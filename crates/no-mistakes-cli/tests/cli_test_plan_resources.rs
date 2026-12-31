@@ -84,7 +84,7 @@ fn direct_test_owner_plan_reports_changed_resource_diagnostics() {
         serde_json::json!([
             {
                 "type": "dynamic-resource-path",
-                "message": "Dynamic filesystem resource path in `extractor-dynamic.ts` at line 4 cannot be resolved statically; use a literal path or configure a test target trigger.",
+                "message": "Dynamic filesystem resource path cannot be resolved statically; use a literal path or configure a test target trigger.",
                 "file": "extractor-dynamic.ts",
                 "line": 4,
             },
@@ -324,6 +324,17 @@ fn dynamic_reads_in_a_selected_test_body_are_reported() {
             ("dynamic-resource-path", Some(10)),
         ]
     );
+    let output = Command::new(bin())
+        .args(["impacted-checks", "src/dynamic.test.ts", "--format", "md", "--root"])
+        .arg(fixture.path())
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let text = String::from_utf8(output.stdout).unwrap();
+    for line in [6, 10] {
+        let expected = format!("warning: src/dynamic.test.ts:{line}: Dynamic filesystem resource path cannot be resolved statically; use a literal path or configure a test target trigger.");
+        assert_eq!(text.lines().filter(|row| *row == expected).count(), 1, "{text}");
+    }
     let plan = plan_change(fixture.path(), "vitest", "src/shared-body.test.ts");
     assert_eq!(plan["warnings"], json!([]));
 }

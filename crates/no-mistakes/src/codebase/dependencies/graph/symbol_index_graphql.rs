@@ -18,6 +18,7 @@ impl SymbolIndex {
         &mut self,
         inputs: &GlobMatchInputs<'_>,
         resolver: &dyn ImportResolution,
+        workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
         session: &crate::codebase::analysis_session::AnalysisSession,
     ) {
         let Some(sources) = session.existing_sources_for(inputs.root) else {
@@ -42,6 +43,7 @@ impl SymbolIndex {
                 &path,
                 inputs.graph_files,
                 resolver,
+                workspace,
             );
             let mut gaps = imports.gaps.clone();
             gaps.extend(unresolved);

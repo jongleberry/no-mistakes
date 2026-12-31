@@ -58,7 +58,7 @@ fn graph_fact_diagnostics(
                 .iter()
                 .filter_map(|call| match call {
                     ProjectHttpCall::Route { .. } => None,
-                    ProjectHttpCall::Skipped(diagnostic) => Some(*diagnostic),
+                    ProjectHttpCall::Skipped(diagnostic) => Some(diagnostic.clone()),
                 })
                 .collect();
             if !skipped.is_empty() {

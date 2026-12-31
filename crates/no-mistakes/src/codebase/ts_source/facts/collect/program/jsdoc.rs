@@ -10,8 +10,10 @@ mod namespace_visit;
 mod scan;
 
 #[derive(Debug, Clone, Default)]
-pub(crate) struct JsdocFacts {
-    pub(crate) imports: Vec<ExtractedImport>,
+#[doc(hidden)]
+pub struct JsdocFacts {
+    #[doc(hidden)]
+    pub imports: Vec<ExtractedImport>,
     pub(crate) symbol_imports: Vec<JsdocSymbolImport>,
     pub(crate) gaps: Vec<JsdocImportGap>,
 }

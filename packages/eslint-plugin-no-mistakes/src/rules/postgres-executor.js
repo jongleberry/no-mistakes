@@ -149,10 +149,6 @@ function calleeName(call, bindings) {
   return null;
 }
 
-function isDatabaseCall(call, bindings) {
-  return call?.type === "CallExpression" && calleeName(call, bindings) != null;
-}
-
 function callDisposition(call, bindings) {
   if (call?.type !== "CallExpression") return null;
   const resolved = bindings?.resolveCall?.(call);
@@ -184,7 +180,6 @@ module.exports = {
   executorOptionDefaults,
   executorOptionSchema,
   firstCallArgument,
-  isDatabaseCall,
   isManualTransactionText,
   memberPropertyName,
 };

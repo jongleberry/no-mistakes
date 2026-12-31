@@ -11,7 +11,8 @@ pub fn resolve_config_path(root: &Path, raw: &str) -> PathBuf {
 
 /// Keep an explicit mapping even when it names the config's own folder:
 /// its project strings still follow the runner root, including imported lists.
-pub(crate) fn mapped_directory(
+#[doc(hidden)]
+pub fn mapped_directory(
     root: &Path,
     framework: Framework,
     path: &Path,
@@ -79,7 +80,8 @@ const VITEST_CONFIGS: &[&str] = &[
 
 /// Vitest loads global options independently of workspace project discovery.
 /// Its Vite fallback follows Vitest extension order, not Vite CLI order.
-pub(crate) fn vitest_root_config(root: &Path, visible: &crate::fx::PathSet) -> Option<String> {
+#[doc(hidden)]
+pub fn vitest_root_config(root: &Path, visible: &crate::fx::PathSet) -> Option<String> {
     ["vitest", "vite"]
         .into_iter()
         .flat_map(|runner| {
@@ -91,7 +93,8 @@ pub(crate) fn vitest_root_config(root: &Path, visible: &crate::fx::PathSet) -> O
         .find(|name| visible.contains(&resolve_config_path(root, name)))
 }
 
-pub(crate) fn discovered_config_paths(
+#[doc(hidden)]
+pub fn discovered_config_paths(
     root: &Path,
     framework: Framework,
     visible_paths: &[PathBuf],

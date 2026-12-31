@@ -1,6 +1,6 @@
 "use strict";
 
-const { rule } = require("../helpers");
+const { mayContainName, rule } = require("../helpers");
 const { isUnresolved, moduleLoad } = require("./module-load");
 const { reportUnanalyzable, UNANALYZABLE_SCHEMA } = require("./rule-unanalyzable");
 const { ruleSuppression } = require("../rule-suppression");
@@ -140,7 +140,9 @@ module.exports = rule(
     },
   },
   (context) => {
-    if (isStaticAnalysisPath(context.filename) || isGeneratedTestPath(context.filename)) return {};
+    const excluded =
+      isStaticAnalysisPath(context.filename) || isGeneratedTestPath(context.filename);
+    if (excluded || !mayContainName(context, "message")) return {};
     const suppressed = ruleSuppression(context, "test-no-error-message-matching");
     let testDepth = 0;
     return {

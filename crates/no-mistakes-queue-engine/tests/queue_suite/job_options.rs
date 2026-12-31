@@ -124,7 +124,7 @@ fn required_job_options_are_reported() {
     );
     assert!(findings.iter().all(|finding| !matches!(
         finding.job.as_deref(),
-        Some("defaults-from-known-spread" | "defaults-after-known")
+        Some("defaults-from-known-spread" | "defaults-after-known" | "defaults-from-mutable")
     )));
     let scoped_jobs = findings
         .iter()

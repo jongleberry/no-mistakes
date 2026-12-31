@@ -9,8 +9,6 @@ pub mod changed_files;
 #[doc(hidden)]
 pub mod comment_render;
 pub mod config_invalidation;
-pub mod configured_plan;
-pub mod configured_plan_candidates;
 pub mod diff_parser;
 pub mod dotnet_dependency_changes;
 #[doc(hidden)]
@@ -18,7 +16,6 @@ pub mod entrypoint_diagnostics;
 pub mod git_diff;
 #[doc(hidden)]
 pub mod hooks;
-pub mod impact_graph;
 mod impacted_checks_args;
 pub mod json_assets;
 pub mod lockfile_changes;
@@ -27,9 +24,6 @@ pub mod plan;
 #[doc(hidden)]
 pub mod plan_config;
 pub mod prepared_plan;
-mod search_strength;
-pub mod setup_candidates;
-pub mod storage_candidates;
 pub mod swift_manifest_changes;
 pub mod swift_resolved_changes;
 #[doc(hidden)]
@@ -38,20 +32,14 @@ pub mod targets_commands;
 #[doc(hidden)]
 #[path = "targets/directory.rs"]
 pub mod targets_directory;
-#[doc(hidden)]
-pub mod task_inputs;
-#[doc(hidden)]
-pub mod timing;
 
-mod plan_finish;
+pub mod plan_finish;
 mod plan_incompleteness;
 mod plan_inventory;
 #[doc(hidden)]
 pub mod queue_globs;
 #[doc(hidden)]
 pub mod unread_markdown;
-#[doc(hidden)]
-pub mod unresolved_config;
 pub use plan_incompleteness::{PlanIncompleteness, PlanIncompletenessKind};
 pub use plan_inventory::{
     PlanInventory, PlanInventoryProject, PlanInventoryScope, PlanInventorySources,
@@ -61,7 +49,8 @@ pub use args::TestsArgs;
 pub use args::*;
 pub use impacted_checks_args::ImpactedChecksArgs;
 
-mod plan_types;
+#[doc(hidden)]
+pub mod plan_types;
 pub use plan_types::*;
 
 pub use crate::playwright::plan_warnings::{

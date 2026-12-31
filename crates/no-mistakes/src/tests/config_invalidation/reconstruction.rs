@@ -118,11 +118,7 @@ fn read_optional(path: &Path) -> Result<Option<String>> {
     }
 }
 
-pub(in crate::tests) fn apply_unified_hunks(
-    source: &str,
-    diff: &DiffFile,
-    reverse: bool,
-) -> Result<String> {
+pub fn apply_unified_hunks(source: &str, diff: &DiffFile, reverse: bool) -> Result<String> {
     if diff.hunks.is_empty() {
         if matches!(
             diff.status,

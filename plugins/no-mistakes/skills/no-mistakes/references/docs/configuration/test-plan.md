@@ -123,9 +123,11 @@ whole-project checks that cover other selected commands, configure
 command and combine its matched files. `globalConfigFallback` controls broader
 full-suite triggers independently.
 
-A dynamic Playwright `storageState` dependency has its own fallback reason
-and a `playwright-storage-state-unresolved` warning. It stays advisory in
-error mode. Use a literal or a Node path join on the config directory
+A dynamic Playwright `storageState` dependency produces a
+`playwright-storage-state-unresolved` warning. Only changed or deleted paths
+with a `.json` extension or no extension trigger this fallback. The planner
+excludes `package.json`, recognized lockfiles and `tsconfig` or `jsconfig`
+JSON configs. The warning stays advisory in error mode. Use a literal or a Node path join on the config directory
 to make the dependency visible.
 
 ### Migrating Playwright configs for static project selection

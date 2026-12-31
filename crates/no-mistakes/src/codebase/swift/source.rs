@@ -4,6 +4,7 @@ use std::path::Path;
 
 mod aliases;
 mod extract;
+mod extract_ast;
 pub(super) mod http;
 pub(crate) mod invocations;
 mod patterns;
@@ -26,7 +27,8 @@ pub(super) fn parse_swift_file_with_sources(
     let source = SourceStore::read_prepared_or_open(sources, path).ok()?;
     let code_mask = crate::codebase::rules::swift_code_mask(&source);
     let declaration_mask = crate::codebase::rules::swift_declaration_mask(&source);
-    let records = extract_declarations(&declaration_mask);
+    let tree = parse_tree(&source);
+    let records = extract_declarations(&tree, &source, &declaration_mask);
     let (declarations, declaration_lines, declaration_kinds) = unzip_declaration_records(records);
     let test_target = target.as_ref().is_some_and(|(_, test)| *test);
     let mut file = SwiftFileFacts {
@@ -41,7 +43,6 @@ pub(super) fn parse_swift_file_with_sources(
         routes: Vec::new(),
         ..Default::default()
     };
-    let tree = parse_tree(&source);
     file.has_parse_error = tree.root_node().has_error();
     http::collect(&tree, &source, &mut file);
     if include_invocations {

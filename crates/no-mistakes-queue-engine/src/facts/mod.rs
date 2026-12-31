@@ -5,6 +5,8 @@ pub(crate) mod class_fields;
 pub use class_fields::{ClassFieldFacts, HeldNote, BOUND_DEFAULT};
 mod shared;
 pub use shared::FileFacts;
+mod enqueue_priority;
+pub use enqueue_priority::EnqueuePriority;
 mod factory_defaults;
 mod job_options;
 mod job_state;
@@ -16,6 +18,7 @@ pub mod usage;
 mod worker;
 mod worker_rate_limit;
 pub mod wrapper;
+pub use self::{ordering_key::OrderingKey, queue_library::QueueLibrary};
 pub use factory_defaults::{
     FactoryArgOptions, FactoryBodyDefaults, FactoryCallRef, FactoryDefaultsFacts, Passthrough,
     PassthroughKind,
@@ -24,8 +27,6 @@ pub use job_options::{
     JobOptionEvidence, JobOptionFinding, JobOptionSite, JobOptionSpread, QueueDefaultOptions,
     RequiredJobOptions, RetentionEvidence, RetentionValue, UnboundedRetentionPolicy,
 };
-pub use ordering_key::OrderingKey;
-pub use queue_library::QueueLibrary;
 pub use rate_limit::{RateLimitExport, RateLimitSite, RateLimitSiteKind};
 pub use worker::{ProcessorModule, SweepCall, WorkerSite};
 pub use worker_rate_limit::{ExportedWorkerBinding, WorkerRateLimitCall, WorkerRateLimitTarget};
@@ -52,6 +53,10 @@ pub struct ProducerSite {
     pub ordering_key: Option<OrderingKey>,
     /// The add reuses the active job's dedup id or job id. Judged after queue resolution.
     pub self_dedup: bool,
+    pub glide_only: bool,
+    pub possible: bool,
+    /// Only the job name is uncertain. The queue stays certain for queue-wide checks.
+    pub job_possible: bool,
     /// Static `priority` on this enqueue. `Dynamic` makes the queue abstain.
     pub priority: EnqueuePriority,
 }
@@ -70,13 +75,6 @@ pub enum LocalQueue {
     Known(String),
     ImportedName(String),
     ImportedQueue(String),
-}
-
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum EnqueuePriority {
-    Unprioritized,
-    Prioritized(f64),
-    Dynamic,
 }
 
 #[derive(Debug, Clone)]

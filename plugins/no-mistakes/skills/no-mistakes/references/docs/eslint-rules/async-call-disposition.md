@@ -374,8 +374,9 @@ explicitly configured `awaitingConsumers` contracts remain available.
 With TypeScript present and no typed program, the rule resolves the import
 using the nearest tsconfig and parses
 only the implementation module. Sources, resolution results, and failures are
-cached in memory. A verified one-shot Oxlint CLI invocation shares imported
-sources, tsconfig options, and resolver results across files. Editor/LSP,
+cached in memory. A verified one-shot Oxlint CLI or built-in `bun lint`
+invocation shares imported sources, tsconfig options, and resolver results
+across files. Editor/LSP,
 `--fix`, programmatic, and unknown hosts keep fresh per-file state because the
 JS plugin API exposes no lint-run boundary. Live host ASTs and target-specific
 proofs stay per file. Resolution follows only reachable imports, with a

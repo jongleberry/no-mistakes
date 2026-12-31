@@ -58,6 +58,18 @@ fn fragment_default(
     expression: &Expression<'_>,
 ) -> Option<ExportedConstant> {
     super::fragment_scan::may_be_fragment(visitor, expression).then(|| ExportedConstant {
+        member_read: match expression {
+            Expression::StaticMemberExpression(member) => {
+                match member.object.get_inner_expression() {
+                    Expression::Identifier(root) => Some(Box::new((
+                        root.name.to_string(),
+                        member.property.name.to_string(),
+                    ))),
+                    _ => None,
+                }
+            }
+            _ => None,
+        },
         fragment: true,
         sql: RecoveredSql {
             invocations: Default::default(),
@@ -77,6 +89,7 @@ fn literal_constant(
     expression: &Expression<'_>,
 ) -> Option<ExportedConstant> {
     Some(ExportedConstant {
+        member_read: None,
         // Template interpolation rejects fragment constants. A string default
         // has to stay a string so `${query}` can splice it.
         fragment: false,

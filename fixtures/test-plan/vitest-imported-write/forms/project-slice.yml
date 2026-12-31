@@ -1,0 +1,3 @@
+tests:
+  vitest:
+    configs: project-slice.config.ts

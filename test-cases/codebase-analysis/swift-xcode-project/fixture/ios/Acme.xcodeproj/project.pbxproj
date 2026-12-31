@@ -10,12 +10,18 @@
 		B10000010000000000000001 /* Router.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000010000000000000001 /* Router.swift */; };
 		B10000020000000000000002 /* RouterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000020000000000000002 /* RouterTests.swift */; };
 		B10000030000000000000003 /* LaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000030000000000000003 /* LaunchTests.swift */; };
+		B10000040000000000000004 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F10000040000000000000004 /* Assets.xcassets */; };
+		B10000050000000000000005 /* testcert.pem in Resources */ = {isa = PBXBuildFile; fileRef = F10000050000000000000005 /* testcert.pem */; };
+		B10000060000000000000006 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = V10000010000000000000001 /* Localizable.strings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		F10000010000000000000001 /* Router.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Router.swift; sourceTree = "<group>"; };
 		F10000020000000000000002 /* RouterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouterTests.swift; sourceTree = "<group>"; };
 		F10000030000000000000003 /* LaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchTests.swift; sourceTree = "<group>"; };
+		F10000040000000000000004 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		F10000050000000000000005 /* testcert.pem */ = {isa = PBXFileReference; lastKnownFileType = file; path = testcert.pem; sourceTree = "<group>"; };
+		F10000060000000000000006 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -48,6 +54,9 @@
 			isa = PBXGroup;
 			children = (
 				F10000020000000000000002 /* RouterTests.swift */,
+				F10000040000000000000004 /* Assets.xcassets */,
+				F10000050000000000000005 /* testcert.pem */,
+				V10000010000000000000001 /* Localizable.strings */,
 			);
 			path = AcmeAppTests;
 			sourceTree = "<group>";
@@ -61,6 +70,17 @@
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
+
+/* Begin PBXVariantGroup section */
+		V10000010000000000000001 /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				F10000060000000000000006 /* en */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
 
 /* Begin PBXNativeTarget section */
 		T10000010000000000000001 /* AcmeApp */ = {
@@ -80,6 +100,7 @@
 			isa = PBXNativeTarget;
 			buildPhases = (
 				P10000020000000000000002 /* Sources */,
+				P10000040000000000000004 /* Resources */,
 			);
 			dependencies = (
 				D10000010000000000000001 /* PBXTargetDependency */,
@@ -136,6 +157,17 @@
 			);
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXResourcesBuildPhase section */
+		P10000040000000000000004 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+				B10000040000000000000004 /* Assets.xcassets in Resources */,
+				B10000050000000000000005 /* testcert.pem in Resources */,
+				B10000060000000000000006 /* Localizable.strings in Resources */,
+			);
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
 		D10000010000000000000001 /* PBXTargetDependency */ = {

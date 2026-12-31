@@ -3,7 +3,8 @@ type ManualLinkLookup<'a> = &'a dyn Fn(&Path) -> Option<PathBuf>;
 impl LinkedInputs {
     // Manual aliases belong exclusively to the planner. In particular pnpm
     // can link a package through node_modules back to an in-root source.
-    pub(crate) fn prepare(
+    #[doc(hidden)]
+    pub fn prepare(
         sources: &crate::codebase::ts_source::SourceStore,
         root: &Path,
         skip: &[String],
@@ -110,5 +111,25 @@ impl VisiblePathLookup for LinkedResolverScope {
 
     fn scope_identity(&self) -> Option<crate::codebase::ts_resolver::VisibleScopeIdentity> {
         Some(self.identity.clone())
+    }
+}
+
+impl GraphFiles {
+    fn prepare_import_scope(
+        &self,
+        overlay: Option<&dyn VisiblePathLookup>,
+        session: &crate::codebase::analysis_session::AnalysisSession,
+    ) -> Arc<dyn VisiblePathLookup> {
+        if let Some(overlay) = overlay {
+            return session.normalized_visible(overlay);
+        }
+        // Only the ordinary inventory can rule out canonical aliases here.
+        // Link projections and overlays have different resolver membership.
+        let ordinary = self.ordinary();
+        let prepared = session.normalized_visible(ordinary);
+        ordinary
+            .scoped_visible
+            .get_or_init(|| Arc::clone(prepared.paths_arc()));
+        prepared
     }
 }

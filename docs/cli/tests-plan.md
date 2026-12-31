@@ -228,13 +228,23 @@ checking unaccounted changes.
 A Django test can depend on a management command without importing its
 implementation. Python plans and `dependents` follow an imported
 `call_command("tally")` to `management/commands/tally.py` when a literal
-`INSTALLED_APPS` list or tuple identifies one owner. Aliases and calls
-through the management module count, as does `call_command(command_name="tally")`.
+`INSTALLED_APPS` list or tuple identifies one owner. With separate development
+and production settings, each readable list contributes its own unique
+owner. Both commands reach the caller if the owners differ. An unrelated
+extra app leaves the selection unchanged.
+Local re-exports through star imports and aliases of the management
+module count, as does `call_command(command_name="tally")`.
 The planner follows literal additions through `+=`, `append`, `extend` and
 `insert`. An unreadable addition keeps the list uncertain even if later
 additions are literal, so computed callers remain in scope.
 For an entry such as `shop.apps.ShopConfig`, the class's literal `name`
-identifies the app directory. An unmatched entry leaves ownership uncertain.
+identifies the app directory. An unmatched entry keeps computed callers in
+scope, but a literal command with one matched owner still gets an edge.
+
+In a package that calls `call_command`, an unreadable `INSTALLED_APPS`
+produces a warning naming the settings file. A change to a possible command
+owner, the settings file or their dependencies can require the suite.
+An unrelated traced change still selects just its affected tests.
 
 A computed name or unpacked argument can reach other commands in the same
 package. Changing a possible command or changing or deleting a module it
@@ -572,10 +582,11 @@ named by a literal `.copy`, `.process` or `.embedInCode` path, including a
 file inside a declared directory, selects tests through the owning target.
 A target's `exclude` entries remove files and subdirectories from a
 `.process` directory. SwiftPM copies a `.copy` directory whole, so exclusions
-inside it do not remove individual files. These rules also apply to tracked
-deletions named individually or in a changed-file list. If one target alternative
-excludes a directory and another excludes a file inside it, both leave that file
-out of the bundle.
+inside it do not remove individual files. An Xcode target likewise bundles
+the files in its Resources build phase, including the contents of an asset
+catalog. These rules also apply to tracked deletions named individually or in
+a changed-file list. If one target alternative excludes a directory and another
+excludes a file inside it, both leave that file out of the bundle.
 
 A `Package.swift` is a program, and many packages build their targets with a
 small helper function. The plan reads such calls, so these modules select their

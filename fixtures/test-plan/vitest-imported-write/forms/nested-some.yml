@@ -1,0 +1,3 @@
+tests:
+  vitest:
+    configs: nested-some.config.ts

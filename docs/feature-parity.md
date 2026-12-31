@@ -1035,6 +1035,12 @@ include [`coverage-patch`](rules/coverage-patch.md),
 Python support is the language frontend. Django, Flask, FastAPI, and Celery
 are configured domain extractors on top of it.
 
+Python test plans follow literal Django `call_command` calls to commands
+with one installed owner per settings list. If development and production
+settings identify different owners, both reach the caller. Computed
+command names keep possible owners in scope. Changing a launcher that configures Django settings and runs the
+suite can select every test in its package.
+
 | Feature          | TS/JS reference           | Python equivalent                                                         |
 | ---------------- | ------------------------- | ------------------------------------------------------------------------- |
 | Module graph     | `import` / `require`      | `import`, `from … import`, relative `.` / `..` imports                    |

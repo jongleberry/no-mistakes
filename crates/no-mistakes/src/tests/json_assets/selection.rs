@@ -14,12 +14,8 @@ pub struct JsonAssetSelection {
 }
 
 impl JsonAssetChanges {
-    pub(in crate::tests) fn select(
-        &self,
-        root: &Path,
-        graph: &DepGraph,
-        files: &GraphFiles,
-    ) -> JsonAssetSelection {
+    #[doc(hidden)]
+    pub fn select(&self, root: &Path, graph: &DepGraph, files: &GraphFiles) -> JsonAssetSelection {
         let mut selection = JsonAssetSelection {
             warnings: self.warnings.clone(),
             ..Default::default()

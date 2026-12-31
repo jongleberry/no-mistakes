@@ -1,0 +1,4 @@
+diff --git a/sql/old.sql b/sql/new.sql
+similarity index 100%
+copy from sql/old.sql
+copy to sql/new.sql

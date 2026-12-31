@@ -5,7 +5,7 @@ use super::{
     NoMistakesConfig, NodeId, Path, PathBuf, Result, SelectedTest, TestPlan, WarningKey,
 };
 use crate::storage_dependents;
-use no_mistakes_core::tests::{setup_candidates::Trace, storage_candidates};
+use crate::{setup_candidates::Trace, storage_candidates};
 
 /// Project an impact plan from a request-scoped graph prepared by the caller.
 /// The caller owns the graph's discovery snapshot, facts, and canonical graph.
@@ -13,7 +13,7 @@ pub(crate) fn generate_impact_plan_with_prepared(
     args: &ImpactArgs,
     root: &Path,
     config: &NoMistakesConfig,
-    mut impact_graph: no_mistakes_core::tests::impact_graph::ImpactGraph,
+    mut impact_graph: crate::impact_graph::ImpactGraph,
 ) -> Result<TestPlan> {
     impact_graph.graph.link_possible_type_readers();
     super::launch_links::add(root, args, &mut impact_graph);

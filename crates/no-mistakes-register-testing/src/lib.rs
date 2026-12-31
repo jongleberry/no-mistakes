@@ -103,7 +103,7 @@ pub static RULES: TestingRules = TestingRules {
         },
     },
     test_no_dependency_pins: TestNoDependencyPinsRule {
-        validate: |rule| dep_pins::compile_options(&rule.strict_rule_options()?).map(drop),
+        validate: |rule| dep_pins::validate_options(&rule.strict_rule_options()?),
         scan_with_sources: |root, rule, files, sources| {
             let opts: dep_pins::Options = rule.try_rule_options()?;
             dep_pins::scan_with_sources(root, &opts, files, sources)

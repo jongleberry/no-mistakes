@@ -8,6 +8,26 @@ fn vitest_literal_setup_paths_use_each_effective_project_root() {
     );
     let path = root.join("vitest.config.ts");
     let source = std::fs::read_to_string(&path).unwrap();
+    {
+        use crate::integration_tests::test_config::vitest::setup_resolution::SetupPathDemand;
+        let _graph_only = SetupPathDemand::enter(false);
+        let projects = parse_vitest_fixture(&source, &path, &root).unwrap();
+        let setup = &projects
+            .iter()
+            .find(|p| p.policy_name.as_deref() == Some("web"))
+            .unwrap()
+            .vitest_setup[0];
+        assert_eq!(setup.resolved_path, Some(root.join("web/setup/start.ts")));
+        assert!(setup.transitive_trigger_paths.is_empty());
+        let _deletion = SetupPathDemand::enter(true);
+        let nested = parse_vitest_fixture(&source, &path, &root).unwrap();
+        assert!(nested
+            .iter()
+            .flat_map(|p| &p.vitest_setup)
+            .any(|setup| setup
+                .transitive_trigger_paths
+                .contains(&root.join("web/setup/helper.ts"))));
+    }
     let projects = parse_vitest_fixture(&source, &path, &root).unwrap();
     for (name, expected) in [
         (

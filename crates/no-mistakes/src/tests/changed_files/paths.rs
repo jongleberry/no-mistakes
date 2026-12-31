@@ -5,7 +5,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 impl ChangedFiles {
-    pub(crate) fn push_manual_path(&mut self, path: &Path, root: &Path) -> Result<()> {
+    #[doc(hidden)]
+    pub fn push_manual_path(&mut self, path: &Path, root: &Path) -> Result<()> {
         let (inventory_path, analysis_path) = resolve_manual_path(path, root)?;
         record_alias(
             &mut self.manual_aliases,
@@ -75,7 +76,8 @@ pub(super) fn resolve_manual_path(path: &Path, root: &Path) -> Result<(PathBuf, 
     Ok((lexical, analysis))
 }
 
-pub(crate) fn existing_changed_files(changed: &ChangedFiles) -> Vec<PathBuf> {
+#[doc(hidden)]
+pub fn existing_changed_files(changed: &ChangedFiles) -> Vec<PathBuf> {
     changed
         .files
         .iter()

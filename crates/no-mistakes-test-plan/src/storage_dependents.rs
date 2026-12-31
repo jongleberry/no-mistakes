@@ -1,8 +1,8 @@
+use crate::{configured_plan, plan, prepared_plan};
 use no_mistakes_core::codebase::dependencies::graph::{DepGraph, NodeId};
 use no_mistakes_core::codebase::test_filter::TestFileFilter;
 use no_mistakes_core::tests::{
-    configured_plan, entrypoint_diagnostics, plan, prepared_plan, Confidence, ImpactReason,
-    PlanArgs, SelectedTest, Warning,
+    entrypoint_diagnostics, Confidence, ImpactReason, PlanArgs, SelectedTest, Warning,
 };
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
@@ -15,21 +15,7 @@ type Output<'a> = (
     Option<&'a no_mistakes_core::codebase::rules::path_filter::GlobMatcher>,
 );
 
-pub fn entry_files<'a>(
-    root: &'a Path,
-    inputs: &'a [String],
-    symbols: &'a [Option<String>],
-) -> impl Iterator<Item = PathBuf> + 'a {
-    inputs.iter().enumerate().filter_map(move |(index, raw)| {
-        let (path, symbol) =
-            entrypoint_diagnostics::parse(raw, symbols.get(index).and_then(Option::as_ref));
-        symbol.is_none().then(|| {
-            no_mistakes_core::codebase::ts_resolver::normalize_path(
-                &no_mistakes_core::config::resolve(root, &path),
-            )
-        })
-    })
-}
+pub use entrypoint_diagnostics::entry_files;
 
 pub(super) fn for_plan(
     prepared: &prepared_plan::PreparedTestPlanRequest,

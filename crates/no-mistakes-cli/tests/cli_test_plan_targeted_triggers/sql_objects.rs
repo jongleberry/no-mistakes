@@ -52,7 +52,12 @@ fn sql_objects_warn_only_when_unaccounted() {
             .unwrap()
             .iter()
             .any(|warning| {
-                warning["type"] == "unaccounted-change" && warning["file"] == "db/removed.sql"
+                warning["type"] == "unaccounted-change"
+                    && warning["file"] == "db/removed.sql"
+                    && warning["message"]
+                        .as_str()
+                        .unwrap()
+                        .contains("SQL file with unavailable contents")
             }),
         "{deleted}"
     );
@@ -144,4 +149,87 @@ fn sql_base_warns_when_a_query_replaces_the_only_view() {
     );
     assert_eq!(report["warnings"][0]["file"], file);
     assert_eq!(report["fallback_triggered"], false);
+}
+
+fn rename_report(diff: &str) -> serde_json::Value {
+    let fixture = saved_fixture::materialize("test-plan", "sql-renames");
+    let root = fixture.path();
+    let mut command = Command::new(bin());
+    command
+        .args(["tests", "plan", "bun", "--json", "--root"])
+        .arg(root);
+    let path = root.join(diff);
+    if diff == "edited.diff" {
+        command.arg("--diff").arg(path);
+    } else {
+        command
+            .arg("--diff-stdin")
+            .stdin(std::fs::File::open(path).unwrap());
+    }
+    json(&command.output().unwrap())
+}
+
+#[test]
+fn sql_rename_query_stdin() {
+    assert_eq!(rename_report("new.diff")["warnings"], serde_json::json!([]));
+}
+
+#[test]
+fn sql_rename_edited_query_file() {
+    assert_eq!(
+        rename_report("edited.diff")["warnings"],
+        serde_json::json!([])
+    );
+}
+
+#[test]
+fn sql_rename_copy_without_source_in_checkout() {
+    assert_eq!(
+        rename_report("copy.diff")["warnings"],
+        serde_json::json!([])
+    );
+}
+
+#[test]
+fn sql_rename_diagnostics_cover_both_paths() {
+    for (diff, destination, reason) in [
+        ("view.diff", "sql/view.sql", "SQL object definition"),
+        ("removed-view.diff", "sql/new.sql", "SQL object definition"),
+        (
+            "broken.diff",
+            "sql/broken.sql",
+            "SQL file with a parse error",
+        ),
+        (
+            "missing.diff",
+            "sql/missing.sql",
+            "SQL file with unavailable contents",
+        ),
+    ] {
+        let report = rename_report(diff);
+        let warnings = report["warnings"].as_array().unwrap();
+        assert_eq!(warnings.len(), 2, "{diff}: {report}");
+        for path in ["sql/old.sql", destination] {
+            assert!(
+                warnings.iter().any(|warning| {
+                    warning["file"] == path && warning["message"].as_str().unwrap().contains(reason)
+                }),
+                "{diff}: {report}"
+            );
+        }
+    }
+}
+
+#[test]
+fn sql_rename_query_before_checkout_moves() {
+    let fixture = saved_fixture::materialize("test-plan", "sql-renames");
+    let root = fixture.path();
+    std::fs::rename(root.join("sql/new.sql"), root.join("sql/old.sql")).unwrap();
+    let diff = root.join("new.diff");
+    let report = json(&plan(
+        root,
+        "bun",
+        &["--diff", diff.to_str().unwrap(), "--json"],
+    ));
+    assert_eq!(report["warnings"], serde_json::json!([]), "{report}");
 }

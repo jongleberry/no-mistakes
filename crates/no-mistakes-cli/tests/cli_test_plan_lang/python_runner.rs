@@ -188,7 +188,7 @@ fn python_runner_unreadable_conftest_is_local_and_advisory() {
     let project = crate::saved_fixture::materialize_path(&fixture("python-runner"));
     let root = project.path();
     let blocked = root.join("configure/conftest.py");
-    std::fs::set_permissions(&blocked, std::fs::Permissions::from_mode(0)).unwrap();
+    std::fs::set_permissions(&blocked, std::fs::Permissions::from_mode(0o000)).unwrap();
     if std::fs::File::open(blocked).is_ok() {
         // Privileged test processes can still read mode 000 files.
         return;

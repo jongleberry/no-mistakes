@@ -1,0 +1,8 @@
+{
+  "targets": {
+    "build": {
+      "executor": "@nx/angular:application",
+      "options": { "stylePreprocessorOptions": { "includePaths": ["theme"] } }
+    }
+  }
+}

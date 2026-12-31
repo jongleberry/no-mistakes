@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: exercises Sass edges across graph and runner commands through the compiled CLI
 use crate::common::{run, stdout};
 use serde_json::{json, Value};
 use std::path::Path;

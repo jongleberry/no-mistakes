@@ -75,6 +75,12 @@ pub(super) fn apply_fallback_args(
                     &mut BTreeSet::new(),
                     &mut arg_opts,
                 )?;
+                options
+                    .transforms
+                    .overlay(std::mem::take(&mut arg_opts.transforms));
+                // An opaque factory may replace the supplied table or ignore list.
+                options.transforms.unknown = true;
+                options.transforms.ignore = None;
                 options.add(arg_opts);
             }
         }
@@ -85,6 +91,7 @@ pub(super) fn apply_fallback_args(
 pub(super) fn commit_candidate(options: &mut JestRawOptions, candidate: JestRawOptions) {
     let JestRawOptions {
         display_name,
+        transforms,
         root_dir,
         roots,
         test_match,
@@ -113,6 +120,7 @@ pub(super) fn commit_candidate(options: &mut JestRawOptions, candidate: JestRawO
         partly_read,
         written: _, // Rules re-parse the whole config when needed.
     } = candidate;
+    options.transforms.overlay(transforms);
     if display_name.is_some() {
         options.display_name = display_name;
     }

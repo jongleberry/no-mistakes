@@ -23,6 +23,7 @@ pub(crate) enum KafkaAbstainReason {
 pub(crate) struct KafkaTsFacts {
     pub produces: Vec<String>,
     pub consumes: Vec<String>,
+    pub consumer_lines: std::collections::BTreeMap<String, usize>,
     /// `(1-based line, topic, reason)` for sends with an undecided receiver or a topic
     /// that a later spread or computed key may override.
     pub unanalyzable: Vec<(usize, String, KafkaAbstainReason)>,
@@ -118,8 +119,7 @@ pub(crate) fn extract_from_program(
     }
     facts.produces.sort();
     facts.produces.dedup();
-    facts.consumes.sort();
-    facts.consumes.dedup();
+    facts.consumes = facts.consumer_lines.keys().cloned().collect();
     facts.unanalyzable.sort();
     facts.unanalyzable.dedup();
     facts.unanalyzable_consumes.sort();
@@ -153,8 +153,10 @@ impl<'a> Visit<'a> for QuickScan<'_, '_> {
                 }
                 ("subscribe", arg) => {
                     let sub = collect_subscribe_topics(arg);
-                    self.facts.consumes.extend(sub.definite);
                     let line = line_at(self.source, call.span.start);
+                    for topic in sub.definite {
+                        self.facts.consumer_lines.entry(topic).or_insert(line);
+                    }
                     for t in sub.abstain {
                         self.facts.unanalyzable_consumes.push((line, t));
                     }

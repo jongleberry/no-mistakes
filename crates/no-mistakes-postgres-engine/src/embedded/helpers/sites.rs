@@ -78,6 +78,17 @@ impl Sites {
         first.map_or(0, |(_, index)| self.starts[index])
     }
 
+    /// A destructured import is only a candidate query until its module is
+    /// resolved. Appended text or additional holes no longer qualify.
+    pub(crate) fn is_projected_field(&self, text: &str) -> bool {
+        let holes = sentinel::find_all(text);
+        matches!(holes.as_slice(), [(range, index)] if range.len() == text.len()
+        && self.list.get(*index).is_some_and(|site| {
+            site.kind == SiteKind::Sql && site.member.is_some() && site.constant.is_none()
+                && site.given.is_empty()
+        }))
+    }
+
     /// The site, when it is a helper call that can return a statement.
     pub(crate) fn returns_statement(&self, index: usize) -> bool {
         self.list.get(index).is_some_and(|site| {

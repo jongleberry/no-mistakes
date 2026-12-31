@@ -24,12 +24,11 @@ pub(super) enum Val {
     Num(u64),
     Null,
     Undef,
-    /// A scalar the call site passed whose value is not known. Under
-    /// `Machine::strict` it may be SQL.
+    /// A call-site value that may be SQL. Strict evaluation needs proof
+    /// at the hole before a fragment-writing tag can bind it.
     Unknown,
-    /// An unknown value that a type annotation or module constant proves is
-    /// never SQL, or an import the module cannot resolve, which binds as the
-    /// template always did. It binds in either run.
+    /// A value treated as scalar in both modes. This includes unresolved
+    /// imports as well as values proven scalar by a type or constant.
     Scalar,
     /// Call-site non-builder or primitive of unknown value.
     Plain,

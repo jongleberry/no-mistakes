@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import childProcess, { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -75,10 +76,10 @@ test("outside job stays out of the release gate and runs only on main pushes", (
   }
 });
 
-test("archives both versions and distinguishes download failures without network access", (t) => {
+function setup(t) {
   const dir = mkdtempSync(join(tmpdir(), "audit-test-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  t.mock.method(console, "log", () => {});
+  const log = t.mock.method(console, "log", () => {});
   const previous = process.env.GITHUB_STEP_SUMMARY;
   process.env.GITHUB_STEP_SUMMARY = join(dir, "step.md");
   t.after(() => {
@@ -86,6 +87,11 @@ test("archives both versions and distinguishes download failures without network
     else process.env.GITHUB_STEP_SUMMARY = previous;
   });
   const cli = join(fixtures, "cli.sh");
+  return { dir, cli, log };
+}
+
+test("archives both versions and distinguishes download failures without network access", (t) => {
+  const { dir, cli } = setup(t);
   const asset = {
     name: "no-mistakes-v1-x86_64-unknown-linux-gnu",
     browser_download_url: pathToFileURL(cli).href,
@@ -114,4 +120,62 @@ test("archives both versions and distinguishes download failures without network
   main([cli, output], [project], fetchFile);
   assert.match(read(join(output, "summary.md")), /unavailable.*release download.*checksum/);
   assert.throws(() => download(pathToFileURL(join(dir, "missing")).href, join(dir, "file")));
+});
+
+test("shares the deadline across downloads and several hanging projects", (t) => {
+  const { dir, cli, log } = setup(t);
+  let elapsed = 0;
+  t.mock.method(performance, "now", () => elapsed);
+  const timeouts = [];
+  const spawn = t.mock.method(childProcess, "spawnSync", (file, args, options) => {
+    if (file === "tar") return { status: 0 };
+    if (args[0] === "check") return { status: 0, stdout: "[]", stderr: "" };
+    timeouts.push(options.timeout);
+    elapsed += options.timeout;
+    return { error: { code: "ETIMEDOUT" } };
+  });
+  syncBuiltinESMExports();
+  t.after(() => {
+    spawn.mock.restore();
+    syncBuiltinESMExports();
+  });
+  const manifest = ["done", "first", "second", "unstarted"].map((name, i) => ({
+    ...projects[0],
+    repo: "demo/" + name,
+    commands: i === 0 ? ["check"] : ["plan", "graph"],
+  }));
+  manifest[2].commands.push("check");
+  const downloads = [];
+  main([cli, dir, cli], manifest, (_url, _path, timeout) => {
+    downloads.push(timeout);
+    elapsed += 15000;
+  });
+  assert.equal(elapsed, 270000);
+  assert.deepEqual(downloads, [40000, 40000, 40000]);
+  assert.deepEqual(timeouts, [...Array(7).fill(30000), 15000]);
+  const table = read(join(dir, "summary.md"));
+  assert.equal(read(join(dir, "step.md")), table);
+  assert.match(table, /same.*demo\/done/);
+  assert.equal(table.match(/not run.*demo\/unstarted/g)?.length, 2);
+  assert.match(table, /completed.*demo\/second.*check.*published: no comparison/);
+  assert.match(table, /not run.*demo\/second.*check.*main: overall deadline/);
+  const warnings = log.mock.calls
+    .map((call) => call.arguments[0])
+    .filter((line) => line.startsWith("::warning::"));
+  assert.equal(warnings.length, 8);
+  for (const repo of ["first", "second"]) {
+    for (const version of ["published", "main"]) {
+      for (const command of ["plan", "graph"]) {
+        assert.ok(
+          warnings.some(
+            (line) =>
+              line.includes("demo/" + repo) &&
+              line.includes(version) &&
+              line.includes(command) &&
+              line.includes("timeout"),
+          ),
+        );
+      }
+    }
+  }
 });

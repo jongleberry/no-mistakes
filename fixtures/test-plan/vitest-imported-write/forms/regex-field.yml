@@ -1,0 +1,3 @@
+tests:
+  vitest:
+    configs: regex-field.config.ts

@@ -41,10 +41,12 @@ pub(in crate::production_exports_test_only) fn consumers(
                     let path = importer.as_file().expect("selector importers are files");
                     if let Some(facts) = alias {
                         match namespace::reads_alias(
+                            graph,
                             facts,
                             path,
                             &node,
-                            typed || *kind == EdgeKind::SymbolTypeImport,
+                            typed,
+                            *kind == EdgeKind::SymbolTypeImport,
                         ) {
                             Some(true) => {
                                 result.files.insert(path.to_path_buf());

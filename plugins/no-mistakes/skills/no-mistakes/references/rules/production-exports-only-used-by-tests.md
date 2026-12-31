@@ -246,9 +246,11 @@ A glob whose patterns end in other extensions, such as `@assets/*.svg` or
 For a constant and type alias with the same exported name, check each
 namespace separately through named and star barrels. A type-only barrel
 forwards only the type. A local alias beside an imported value owns the type
-at that relay. If a selector cannot be linked to a unique named import,
-the rule reports the ambiguity under `unanalyzable`. Use distinct exported
-names at the source barrels to make the reference unambiguous.
+at that relay. Match imports by resolved module and exported name. Namespace
+annotations and qualified inline import types read the alias. Runtime member
+access reads the value. If a namespace mixes several qualified names with
+`typeof` and the rule cannot attribute the query, it reports `unanalyzable`.
+Use named imports to make those references explicit.
 
 A type-only reference (`import type { X }`, an inline `type` specifier,
 `import("x").X`, `typeof import("x").x`, `import type * as ns` members such as

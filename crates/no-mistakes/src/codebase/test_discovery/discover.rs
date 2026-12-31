@@ -23,7 +23,6 @@ impl<'a> DiscoveryRequest<'a> {
         self.linked_tests = linked_tests;
         self
     }
-
     fn with_lang_facts(mut self, retain: bool) -> Self { self.retain_lang_facts = retain; self }
     fn with_go_module_boundaries(mut self, boundaries: Option<&'a crate::codebase::lang_frontends::GoModuleBoundaries>) -> Self { self.go_module_boundaries = boundaries; self }
 }
@@ -151,7 +150,8 @@ fn discover_from_projects_from_files(
             }
             if let Some(command) = project.command_config() {
                 use crate::codebase::testing_analysis::discovered_tests::AdditionalConfig;
-                for input in project.additional_configs() {
+                let transforms = project.jest.as_ref().and_then(|j| j.transform_inputs.get(path)).map(|inputs| &inputs.files);
+                for input in project.additional_configs().into_iter().chain(transforms.into_iter().flatten().map(String::as_str)) {
                     additional_configs
                         .entry(path.clone())
                         .or_default()

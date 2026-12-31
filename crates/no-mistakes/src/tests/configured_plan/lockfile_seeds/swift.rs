@@ -7,7 +7,7 @@ use super::{
 /// A semantic `Package.resolved` delta starts at its owning manifest. The
 /// manifest-to-resolved edge is still represented in each reason so formatting-only
 /// lockfile edits never become graph seeds.
-pub(in crate::tests::configured_plan) fn swift_resolved_seed_candidates(
+pub fn swift_resolved_seed_candidates(
     root: &Path,
     seeds: &[(PathBuf, PathBuf)],
     graph: &DepGraph,
@@ -60,7 +60,7 @@ pub(in crate::tests::configured_plan) fn swift_resolved_seed_candidates(
         .collect()
 }
 
-pub(in crate::tests::configured_plan) fn swift_manifest_seed_candidates(
+pub fn swift_manifest_seed_candidates(
     root: &Path,
     manifests: &[PathBuf],
     graph: &DepGraph,

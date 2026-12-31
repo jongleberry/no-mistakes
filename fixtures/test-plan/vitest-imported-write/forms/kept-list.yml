@@ -1,0 +1,3 @@
+tests:
+  vitest:
+    configs: kept-list.config.ts

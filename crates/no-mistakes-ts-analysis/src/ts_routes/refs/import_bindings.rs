@@ -4,12 +4,72 @@ fn collect_import_bindings<'a>(stmts: &[Statement<'a>]) -> RouterBindings<'a> {
         let Statement::ImportDeclaration(import) = stmt else {
             continue;
         };
-        if import.import_kind == oxc_ast::ast::ImportOrExportKind::Value {
-            for specifier in import.specifiers.iter().flatten() {
-                if let ImportDeclarationSpecifier::ImportDefaultSpecifier(default) = specifier {
-                    if no_mistakes_ts_facts::ast::js_literal(&import.source).as_ref() == "axios" {
+        let source = no_mistakes_ts_facts::ast::js_literal(&import.source);
+        if matches!(source.as_ref(), "@playwright/test" | "playwright/test") {
+            collect_playwright_import_bindings(import, &mut bindings);
+        } else if import.import_kind == oxc_ast::ast::ImportOrExportKind::Value
+            && !matches!(
+                source.as_ref(),
+                "vitest" | "node:test" | "bun:test" | "jest" | "@jest/globals"
+            )
+        {
+            for spec in import.specifiers.iter().flatten() {
+                match spec {
+                    ImportDeclarationSpecifier::ImportSpecifier(spec)
+                        if spec.import_kind == oxc_ast::ast::ImportOrExportKind::Value =>
+                    {
+                        let imported =
+                            no_mistakes_ts_facts::ast::module_export_name(&spec.imported);
+                        let local = spec.local.name.as_str();
+                        if source.starts_with('.') || imported.as_ref() == "test" || local == "test" {
+                            insert_shared_map(
+                                &mut bindings.playwright_tests,
+                                local,
+                                PlaywrightTestOrigin::Imported {
+                                    source: source.to_string(),
+                                    imported: imported.to_string(),
+                                },
+                            );
+                        }
+                    }
+                    ImportDeclarationSpecifier::ImportDefaultSpecifier(spec)
+                        if source.starts_with('.') || spec.local.name.as_str() == "test" =>
+                    {
+                        insert_shared_map(
+                            &mut bindings.playwright_tests,
+                            spec.local.name.as_str(),
+                            PlaywrightTestOrigin::Imported {
+                                source: source.to_string(),
+                                imported: "default".to_string(),
+                            },
+                        );
+                    }
+                    ImportDeclarationSpecifier::ImportNamespaceSpecifier(spec) => {
+                        insert_shared_map(
+                            &mut bindings.playwright_namespaces,
+                            spec.local.name.as_str(),
+                            PlaywrightTestOrigin::Imported {
+                                source: source.to_string(),
+                                imported: "test".into(),
+                            },
+                        );
+                    }
+                    _ => {}
+                }
+            }
+            if source.as_ref() == "axios" {
+                for specifier in import.specifiers.iter().flatten() {
+                    if let ImportDeclarationSpecifier::ImportDefaultSpecifier(default) = specifier {
                         insert_shared(&mut bindings.axios, default.local.name.as_str());
                     }
+                }
+            }
+        } else if import.import_kind == oxc_ast::ast::ImportOrExportKind::Value
+            && source.as_ref() == "axios"
+        {
+            for specifier in import.specifiers.iter().flatten() {
+                if let ImportDeclarationSpecifier::ImportDefaultSpecifier(default) = specifier {
+                    insert_shared(&mut bindings.axios, default.local.name.as_str());
                 }
             }
         }
@@ -103,7 +163,7 @@ fn register_router_bindings_from_statement<'a>(
             }
             _ => {}
         },
-        _ => {}
+        _ => register_playwright_hook_assignments_stmt(stmt, bindings),
     }
 }
 

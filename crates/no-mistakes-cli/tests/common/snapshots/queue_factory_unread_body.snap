@@ -156,6 +156,8 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
+        "queues-check: create-queue.ts:10 unbounded-job-retention was not judged for a required defaultJobOptions value because it is not statically known",
+        "queues-check: create-queue.ts:16 unbounded-job-retention was not judged for a required defaultJobOptions value because it is not statically known",
         "queues-check: create-queue.ts:26 unbounded-job-retention was not judged for a required defaultJobOptions value because it is not statically known",
         "queues-check: create-queue.ts:33 unbounded-job-retention was not judged for a required defaultJobOptions value because it is not statically known",
         "queues-check: create-queue.ts:37 unbounded-job-retention was not judged for a required defaultJobOptions value because it is not statically known",

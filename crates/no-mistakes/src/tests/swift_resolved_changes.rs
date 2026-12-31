@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 
 #[derive(Clone, Default)]
 pub struct SwiftResolvedAnalysis {
-    pub(crate) seeds: Vec<(PathBuf, PathBuf)>,
+    pub seeds: Vec<(PathBuf, PathBuf)>,
     pub warnings: Vec<Warning>,
     pub fallback_triggered: bool,
     handled_files: HashSet<PathBuf>,

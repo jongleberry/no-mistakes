@@ -1,4 +1,5 @@
 "use strict";
+const { mayContainName } = require("../helpers");
 const { createTargetMatcher } = require("./async-targets");
 const { ruleSuppression } = require("../rule-suppression");
 const { createClassifier, ARGV, MAIN } = require("./argv-main-values");
@@ -19,6 +20,7 @@ module.exports = {
     messages: { argvMain: "{{message}}" },
   },
   create(context) {
+    if (!mayContainName(context, "argv")) return {};
     const matcherContext = Object.create(context);
     Object.defineProperty(matcherContext, "options", {
       value: [

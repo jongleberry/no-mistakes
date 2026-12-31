@@ -25,7 +25,6 @@ const {
   executorOptionDefaults,
   executorOptionSchema,
   firstCallArgument,
-  isDatabaseCall,
   isManualTransactionText,
   isOwnerFile,
   isPromiseAllCallee,
@@ -439,14 +438,6 @@ describe("postgres runtime helpers", () => {
 
   it("detects database calls, owners, and Promise.all map shapes", () => {
     const bindings = new Set(["query"]);
-    assert.equal(isDatabaseCall({ type: "Identifier" }, bindings), false);
-    assert.equal(
-      isDatabaseCall(
-        { type: "CallExpression", callee: { type: "Identifier", name: "query" } },
-        bindings,
-      ),
-      true,
-    );
     assert.equal(
       calleeName(
         {

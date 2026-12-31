@@ -188,10 +188,14 @@ same optimized CLI with the latest published Linux release on public source
 archives. It runs alongside the blocking consumers. No outside result or
 download failure blocks a release. Manual dispatches skip this comparison.
 
-The summary puts candidate problems first and annotates each with a warning.
-A change shows added and removed rows, including duplicates. A known failure
-means both commands failed the same way. An unavailable comparison means
-the job could not prepare its inputs. The `outside-project-reports` artifact
+Downloads and commands share a 270-second limit across all projects. The
+summary lists `problem` rows first and warns about each one. If the published
+and candidate CLIs both time out, each gets its own `problem` row. Other
+matching failures count as a `known failure`. A command that finished without
+a comparison is `completed`. Commands that never started appear last as
+`not run`. A change shows added and removed rows, including duplicates. An
+unavailable comparison means the job could not prepare its inputs.
+The `outside-project-reports` artifact
 keeps the manifest and raw output for seven days. Within each repository
 directory, the number after `main-` or `published-` is the zero-based command
 index in the manifest.

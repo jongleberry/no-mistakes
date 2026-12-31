@@ -1,0 +1,30 @@
+tests:
+  dotnet:
+    projects:
+      App:
+        project: App/App.csproj
+      Bridge:
+        project: Bridge/Bridge.csproj
+      Direct.Tests:
+        project: Direct.Tests/Direct.Tests.csproj
+        test: true
+      Indirect.Tests:
+        project: Indirect.Tests/Indirect.Tests.csproj
+        test: true
+      Image.Tests:
+        project: Image.Tests/Image.Tests.csproj
+        test: true
+      Dependent.Tests:
+        project: Dependent.Tests/Dependent.Tests.csproj
+        test: true
+testPlan:
+  dotnet:
+    fullSuiteTriggers:
+      triggers:
+        - name: image
+          paths: [Image.Tests/Image.Tests.csproj]
+    environments:
+      pre-push:
+        groups:
+          - type: direct
+          - type: dependencies

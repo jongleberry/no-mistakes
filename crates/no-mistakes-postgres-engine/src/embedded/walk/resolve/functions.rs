@@ -8,6 +8,7 @@ mod exports;
 mod frozen;
 mod identifier_clauses;
 mod parameter;
+mod projected;
 mod records;
 use records::Returned;
 mod positions;
@@ -33,6 +34,7 @@ use std::collections::HashMap;
 pub(super) const MAX_RESOLVE_DEPTH: u8 = 8;
 pub struct LocalFunctions {
     pub(in crate::embedded::walk) returned_factories: FxHashMap<String, String>,
+    projected: FxHashMap<String, (String, Vec<super::super::variants::Recovered>)>,
     records: FxHashMap<String, records::Fields>,
     resolved: FxHashMap<String, provenance::RecoveredSql>,
     guarded_identifiers: FxHashMap<String, Vec<String>>,
@@ -60,6 +62,7 @@ impl LocalFunctions {
     ) -> Self {
         Self {
             returned_factories: Default::default(),
+            projected: Default::default(),
             records: Default::default(),
             resolved: Default::default(),
             guarded_identifiers: Default::default(),

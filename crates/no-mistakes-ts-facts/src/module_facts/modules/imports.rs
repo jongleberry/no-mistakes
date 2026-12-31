@@ -73,9 +73,13 @@ pub(super) fn collect(
 /// Records `import("x").Name` written as a type.
 pub(super) fn type_reference(
     value: &TSImportType<'_>,
+    parent: AstKind<'_>,
     picked: Option<Vec<String>>,
     facts: &mut TypeScriptModuleFacts,
 ) {
+    if value.qualifier.is_some() && matches!(parent, AstKind::TSTypeQuery(_)) {
+        facts.import_type_queries.push(value.span.start);
+    }
     facts.imports.push(ModuleImport {
         specifier: crate::ast::js_literal(&value.source).into_owned(),
         type_only: true,

@@ -1,0 +1,58 @@
+---
+source: crates/no-mistakes-cli/tests/cli_postgres_lock_inventory_catalog.rs
+expression: "String::from_utf8(output.stdout).unwrap()"
+---
+{
+  "sites": [
+    {
+      "key": "efcb0e5eb3e1daa3955e6a844c7de5c0#1",
+      "file": "reads.mts",
+      "line": 6,
+      "category": "for-update"
+    },
+    {
+      "key": "efcb0e5eb3e1daa3955e6a844c7de5c0#2",
+      "file": "reads.mts",
+      "line": 6,
+      "category": "for-update"
+    },
+    {
+      "key": "1a1e7be99ccf9b1fbd056ddbe991067b#1",
+      "file": "reads.mts",
+      "line": 31,
+      "category": "for-update"
+    }
+  ],
+  "counts": {
+    "for-update": 3
+  },
+  "unanalyzed": [],
+  "unanalyzedByReason": {},
+  "unanalyzedByDirectory": {},
+  "baselineFile": ".no-mistakes/postgres-locks.json",
+  "baselineUnanalyzed": false,
+  "added": [
+    {
+      "key": "efcb0e5eb3e1daa3955e6a844c7de5c0#1",
+      "file": "reads.mts",
+      "line": 6,
+      "category": "for-update"
+    },
+    {
+      "key": "efcb0e5eb3e1daa3955e6a844c7de5c0#2",
+      "file": "reads.mts",
+      "line": 6,
+      "category": "for-update"
+    },
+    {
+      "key": "1a1e7be99ccf9b1fbd056ddbe991067b#1",
+      "file": "reads.mts",
+      "line": 31,
+      "category": "for-update"
+    }
+  ],
+  "removed": [],
+  "unanalyzedAdded": [],
+  "unanalyzedRemoved": [],
+  "baselineUpdated": false
+}

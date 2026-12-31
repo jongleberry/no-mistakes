@@ -5,6 +5,14 @@ use no_mistakes::config::v2::schema::{NoMistakesConfig, StringOrList};
 use std::borrow::Cow;
 
 impl PreparedTestPlanRequest {
+    /// Reuse discovery's module boundaries when planning Go fallback.
+    #[doc(hidden)]
+    pub fn go_module_boundaries(
+        &self,
+    ) -> Option<&no_mistakes::codebase::lang_frontends::GoModuleBoundaries> {
+        self.prepared_test_projects.go_module_boundaries()
+    }
+
     /// Discover a runner outside the request's original preparation demand.
     /// The warning path uses this lazily so ordinary plans do not parse every
     /// runner configuration; it still reuses this request's file inventory,

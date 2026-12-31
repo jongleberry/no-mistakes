@@ -12,6 +12,7 @@ mod exports;
 
 #[derive(Default)]
 pub(super) struct Names {
+    pub(super) django: super::django::Django,
     pub(super) package_data: Vec<PathBuf>,
     pub(super) launches: Vec<super::reads::Launch>,
     pub(super) targets: BTreeSet<StringTarget>,
@@ -190,7 +191,7 @@ fn declaration(
 }
 
 include!("python_modules.rs");
-
+include!("python_command_aliases.rs");
 include!("python_imported_routes.rs");
 include!("python_fastapi_mounts.rs");
 

@@ -51,6 +51,7 @@ impl IndexedWorkspaceMap {
                     TypeScriptPackageManifest {
                         main: Some(main),
                         main_missing: false,
+                        unbuilt_entry: None,
                         types: None,
                     },
                 ))

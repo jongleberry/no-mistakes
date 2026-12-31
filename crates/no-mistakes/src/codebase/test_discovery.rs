@@ -36,10 +36,10 @@ pub use cargo_targets::cargo_base_command;
 #[doc(hidden)]
 pub use dotnet_ownership::could_own_with_facts;
 pub use dotnet_ownership::dotnet_failure_could_own;
+pub(crate) use filters::compile_any_folder_filter;
 #[doc(hidden)]
 pub use filters::compile_project_filter;
-pub(crate) use filters::{compile_any_folder_filter, fallback_runner_match};
-pub use filters::{fallback_test_path, ProjectTestFilter};
+pub use filters::{fallback_runner_match, fallback_test_path, ProjectTestFilter};
 pub use named_projects::RunnerProjects;
 pub(crate) use named_projects::{NamedProjects, Ownership};
 pub use no_mistakes_rule_kernel::paths::literal_path_glob;
@@ -51,7 +51,8 @@ pub use python_support::split_python_support;
 pub use targets::TestExecutionTarget;
 pub use types::{DiscoveredTests, PreparedRunnerProject, TestRunner};
 /// Like `compile_project_filter`, with the tests that an unread config can also own.
-pub(crate) fn runner_candidate_filter(
+/// Only the tests it certainly owns are confirmed. For plans, which may be too broad.
+pub fn runner_candidate_filter(
     runner: TestRunner,
     project: &ConfigProject,
 ) -> anyhow::Result<ProjectTestFilter> {
@@ -88,7 +89,7 @@ fn with_default_suite(
     )
 }
 
-pub(crate) fn playwright_fallback_target(
+pub fn playwright_fallback_target(
     config: Option<&str>,
     project: Option<&str>,
     test: &str,
@@ -117,7 +118,6 @@ struct DiscoveryRequest<'a> {
     go_module_boundaries: Option<&'a crate::codebase::lang_frontends::GoModuleBoundaries>,
 }
 include!("test_discovery/dart_suites.rs");
-
 // A second config can enable type checking independently of the inferred
 // default. A single dynamic config already has a project fallback warning.
 fn secondary_config_dirs(request: DiscoveryRequest<'_>) -> BTreeSet<&Path> {
@@ -187,7 +187,6 @@ pub(crate) fn omitted_runner_configs(
     use crate::integration_tests::project_config::{
         config_values_from_visible, resolve_config_path,
     };
-
     runners
         .iter()
         .copied()

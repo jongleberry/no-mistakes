@@ -8,7 +8,7 @@ use std::path::Path;
 pub fn generate_plan_with_prepared(
     args: &PlanArgs,
     prepared: &no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
-    timing: Option<&mut no_mistakes_core::tests::timing::TimingTracker>,
+    timing: Option<&mut crate::timing::TimingTracker>,
 ) -> Result<TestPlan> {
     let include_glob = if args.framework.is_none() || args.direct_test_owner {
         &args.include_glob[..]
@@ -56,7 +56,7 @@ pub fn generate_plan_with_prepared(
             retain_include_glob(&mut plan, &matcher);
         }
         prepared.attribute_links(&mut plan);
-        let total = prepared.output.total(prepared, &plan, cargo_view.as_ref());
+        let total = super::threshold::total(&prepared.output, prepared, &plan, cargo_view.as_ref());
         if !prepared.output.exceeded(plan.selected_tests.len(), total) {
             super::unaccounted::apply(args, prepared, &mut plan, cargo_view)?;
         }
@@ -99,9 +99,9 @@ pub fn generate_plan_with_prepared(
         plan.warnings.extend(unread);
         super::unconfigured_runner::apply(args, prepared, &mut plan);
         resolve_kotlin_tasks(prepared, &mut plan);
-        prepared.output.compact(&mut plan, total);
+        super::threshold::compact(&prepared.output, &mut plan, total);
         directory::apply_plan(prepared, &mut plan);
-        prepared.output.finish_prepared(prepared, &mut plan, args)?;
+        super::size_comment::finish_prepared(&prepared.output, prepared, &mut plan, args)?;
         Ok(())
     })?;
     Ok(plan)
@@ -121,7 +121,7 @@ fn retain_include_glob(plan: &mut TestPlan, matcher: &GlobMatcher) {
 
 // Include the framework because impacted-checks deduplicates warnings across plans.
 fn warn_about_truncation(plan: &mut TestPlan, framework: TestFramework) {
-    let name = no_mistakes_core::tests::configured_plan::framework_name(framework);
+    let name = crate::configured_plan::framework_name(framework);
     for (index, group) in plan.groups.iter().enumerate() {
         if let Some(cut) = &group.truncation {
             plan.warnings.push(Warning {

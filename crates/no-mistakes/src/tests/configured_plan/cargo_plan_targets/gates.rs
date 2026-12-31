@@ -2,7 +2,7 @@ use super::{relative_path, BTreeSet, CargoPlanView, DiscoveredTests, Path, PathB
 use no_mistakes::codebase::dependencies::graph::rust_test_facts::RustTestFacts;
 use std::collections::BTreeMap;
 
-pub(in super::super) fn warning(view: &CargoPlanView, file: &str) -> crate::tests::Warning {
+pub fn warning(view: &CargoPlanView, file: &str) -> crate::tests::Warning {
     let mut warning = super::super::super::plan_finish::unresolved_cargo_target(file);
     if let Some(features) = view.missing_features.get(file) {
         warning.message = format!("Cargo skips `{file}` because workspace tests do not enable the required features `{features}`. Check the feature declarations in Cargo.toml.");

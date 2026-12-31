@@ -1,0 +1,34 @@
+---
+source: crates/no-mistakes-cli/tests/cli_postgres_lock_inventory_catalog.rs
+expression: "String::from_utf8(direct).unwrap()"
+---
+{
+  "sites": [
+    {
+      "key": "efcb0e5eb3e1daa3955e6a844c7de5c0#1",
+      "file": "reads.mts",
+      "line": 7,
+      "category": "for-update"
+    }
+  ],
+  "counts": {
+    "for-update": 1
+  },
+  "unanalyzed": [],
+  "unanalyzedByReason": {},
+  "unanalyzedByDirectory": {},
+  "baselineFile": ".no-mistakes/postgres-locks.json",
+  "baselineUnanalyzed": false,
+  "added": [
+    {
+      "key": "efcb0e5eb3e1daa3955e6a844c7de5c0#1",
+      "file": "reads.mts",
+      "line": 7,
+      "category": "for-update"
+    }
+  ],
+  "removed": [],
+  "unanalyzedAdded": [],
+  "unanalyzedRemoved": [],
+  "baselineUpdated": false
+}

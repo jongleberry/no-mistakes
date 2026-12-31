@@ -18,6 +18,7 @@ fn swift_http_lexical_gate_covers_supported_route_and_client_forms() {
         "let url = URL(string: \"/api/ping\")!"
     ));
     assert!(super::may_have_facts("client.delete(\"/api/orders\")"));
+    assert!(super::may_have_facts("client.get?(\"/api/orders\")"));
     assert!(super::may_have_facts("Endpoint(path: \"/api/ping\")"));
     assert!(super::may_have_facts("client\n  .post (\"/api/orders\")"));
     assert!(!super::may_have_facts("struct Plain { let value = 1 }"));
@@ -74,6 +75,7 @@ func call(_ client: Client) {
     req.httpMethod = "PUT"
     URLSession.shared.dataTask(with: req).resume()
     client.delete("/api/orders")
+    client.get?("/api/optional")
     client.patch("/api/orders")
     _ = URL(string: "/api/direct")
     _ = URLRequest(url: URL(string: "/api/inline")!)
@@ -113,6 +115,13 @@ func call(_ client: Client) {
         file.http_call_facts
             .iter()
             .any(|c| c.method == "PATCH" && c.path == "/api/orders"),
+        "{:?}",
+        file.http_call_facts
+    );
+    assert!(
+        file.http_call_facts
+            .iter()
+            .any(|c| c.method == "GET" && c.path == "/api/optional"),
         "{:?}",
         file.http_call_facts
     );

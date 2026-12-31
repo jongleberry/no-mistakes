@@ -44,7 +44,7 @@ pub(super) fn parse_swift_file_with_sources(
         ..Default::default()
     };
     file.has_parse_error = tree.root_node().has_error();
-    if http::may_have_facts(&code_mask) {
+    if http::may_have_facts(&code_mask) || http::may_have_facts(&declaration_mask) {
         http::collect(&tree, &source, &mut file);
     }
     if include_invocations {

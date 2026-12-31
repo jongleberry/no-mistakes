@@ -567,6 +567,51 @@ jobs:
         shell: bash
         run: node "$CHECK_SCRIPT" compare "$RUNNER_TEMP/baseline.json" "$RUNNER_TEMP/candidate.json"
 
+  outside:
+    name: Outside project diagnostics
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - name: Check out diagnostic scripts
+        timeout-minutes: 3
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - name: Install Node.js
+        timeout-minutes: 2
+        continue-on-error: true
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Download candidate CLI
+        timeout-minutes: 2
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: consumer-check-cli
+          path: ${{ runner.temp }}/cli
+      - name: Compare public projects against the latest release
+        timeout-minutes: 6
+        continue-on-error: true
+        run: |
+          chmod +x "$RUNNER_TEMP/cli/no-mistakes"
+          node .github/scripts/outside-check.mts "$RUNNER_TEMP/cli/no-mistakes" reports
+      - name: Upload outside project reports
+        timeout-minutes: 2
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: outside-project-reports
+          path: reports
+          retention-days: 7
+          if-no-files-found: warn
+
   summary:
     name: Consumer check summary
     if: ${{ always() }}

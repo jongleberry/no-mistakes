@@ -1,0 +1,35 @@
+version: 2
+tests:
+  jest:
+    configs:
+      - reassign/jest.config.js
+      - compound/jest.config.js
+      - logical/jest.config.js
+      - destructure/jest.config.js
+      - push/jest.config.js
+      - unshift/jest.config.js
+      - splice/jest.config.js
+      - nested/jest.config.js
+      - assign/jest.config.js
+      - property/jest.config.js
+      - reflect/jest.config.js
+      - alias/jest.config.js
+      - index/jest.config.js
+      - delete/jest.config.js
+      - update/jest.config.js
+      - callback/jest.config.js
+      - preset/jest.config.js
+      - swc/jest.config.js
+      - ts/jest.config.js
+      - named/jest.config.js
+      - namespace/jest.config.js
+      - unknown/jest.config.js
+      - babel/jest.config.js
+      - helper/jest.config.js
+      - indirect/jest.config.js
+      - exported/jest.config.js
+      - dynamic/jest.config.js
+      - forward/jest.config.js
+      - common/jest.config.js
+      - bare/jest.config.js
+      - unrelated/jest.config.js

@@ -26,33 +26,24 @@ impl Transformer {
         let name = super::super::mapper::expand_root_dir_in_value(name?, root);
         let from = no_mistakes_invocation::RepoPath::resolve_os_path(root, "jest.config.js");
         let module = files::local(ctx, &from, &name)?;
-        let mut babel = Vec::new();
-        let mut next = Some((module.clone(), String::from("default")));
-        let mut seen = std::collections::BTreeSet::new();
-        let mut called = false;
-        while let Some((path, export)) = next.take() {
-            let read = (seen.len() < 32 && seen.insert(path.clone()))
-                .then(|| wrapper::read(ctx, &path, &export))
-                .flatten();
-            let Some((loads, options, forwarded)) = read else {
+        let (origin, mut options) = wrapper::read(ctx, &module, "default", &mut Default::default())
+            .unwrap_or_else(|| (wrapper::Source::Unreadable(module.clone()), Vec::new()));
+        match origin {
+            wrapper::Source::Babel if options.is_empty() => options.push(value[1].clone()),
+            wrapper::Source::Unreadable(path) => {
                 files::unread(&path);
-                babel.extend(lookups(ctx, root, &value[1], configs));
-                babel.extend(lookups(ctx, root, &Value::Null, configs));
-                break;
-            };
-            next = forwarded;
-            if loads && options.is_empty() && !called {
-                babel.extend(lookups(ctx, root, &value[1], configs));
+                options.extend([value[1].clone(), Value::Null]);
             }
-            called |= !options.is_empty();
-            for option in options {
-                babel.extend(lookups(ctx, root, &option, configs));
-            }
-            if called && !loads && next.is_none() {
+            wrapper::Source::Unknown(path) if !options.is_empty() => {
                 files::unread(&path);
-                babel.extend(lookups(ctx, root, &Value::Null, configs));
+                options.push(Value::Null);
             }
+            _ => {}
         }
+        let babel = options
+            .iter()
+            .flat_map(|option| lookups(ctx, root, option, configs))
+            .collect();
         Some(Self {
             babel,
             module: Some(module),

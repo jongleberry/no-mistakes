@@ -94,6 +94,7 @@ fn read_active(
                             return None;
                         }
                         let mut values = read_options(ctx, &module, seen)?;
+                        values.retain(|v| !v.is_null());
                         if values.len() == 1 {
                             values.pop()
                         } else {
@@ -142,7 +143,11 @@ pub(super) fn expand(
                     let Some(name) = item.as_str().or_else(|| item[0].as_str()) else {
                         continue;
                     };
-                    files.extend(local(ctx, &path, name));
+                    if key == "presets" {
+                        inputs.extend(local(ctx, &path, name));
+                    } else {
+                        files.extend(local(ctx, &path, name));
+                    }
                 }
             }
         }

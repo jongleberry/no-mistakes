@@ -1,4 +1,5 @@
 //! Read all possible results without executing Babel's caller or environment API.
+mod mutations;
 use super::super::ast::exported_expression;
 use super::Value;
 use crate::codebase::ts_source::unwrap_ts_wrappers;
@@ -7,7 +8,7 @@ use oxc_ast::ast::{
     ArrowFunctionBody, ArrowFunctionExpression, ExportDefaultDeclarationKind, Expression, Function,
     ObjectExpression, Program, ReturnStatement, Statement,
 };
-use oxc_ast::ast::{AssignmentExpression, BindingIdentifier, BlockStatement, CallExpression};
+use oxc_ast::ast::{BindingIdentifier, BlockStatement};
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
 use std::collections::BTreeMap;
@@ -17,7 +18,7 @@ type Bindings<'a> = BTreeMap<String, &'a Expression<'a>>;
 #[derive(Default)]
 struct Returns<'a> {
     values: Vec<&'a Expression<'a>>,
-    uncertain: std::collections::BTreeSet<String>,
+    shadowed: std::collections::BTreeSet<String>,
     in_block: bool,
 }
 
@@ -37,31 +38,8 @@ impl<'a> Visit<'a> for Returns<'a> {
 
     fn visit_binding_identifier(&mut self, id: &BindingIdentifier<'a>) {
         if self.in_block {
-            self.uncertain.insert(id.name.to_string());
+            self.shadowed.insert(id.name.to_string());
         }
-    }
-
-    fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        if let Some(member) = call.callee.get_member_expr() {
-            if member
-                .static_property_name()
-                .is_some_and(|name| name == "push" || name == "unshift" || name == "splice")
-            {
-                if let Expression::Identifier(id) = member.object() {
-                    self.uncertain.insert(id.name.to_string());
-                }
-            }
-        }
-        walk::walk_call_expression(self, call);
-    }
-
-    fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {
-        if let Some(member) = assignment.left.as_member_expression() {
-            if let Expression::Identifier(id) = member.object() {
-                self.uncertain.insert(id.name.to_string());
-            }
-        }
-        walk::walk_assignment_expression(self, assignment);
     }
 
     // Nested callbacks do not return the exported options.
@@ -75,7 +53,7 @@ pub(super) fn objects<'a>(
 ) -> Vec<Option<&'a ObjectExpression<'a>>> {
     let mut returns = Returns::default();
     returns.visit_program(program);
-    bindings.retain(|name, _| !returns.uncertain.contains(name));
+    bindings.retain(|name, _| !returns.shadowed.contains(name));
     let exported = exported_expression(program)
         .map(|expr| unwrap_ts_wrappers(shared::expression_value(expr, bindings)));
     let body = match exported {
@@ -106,18 +84,25 @@ pub(super) fn objects<'a>(
             None
         }
         _ => {
-            return shared::default_export_object(program, bindings)
-                .map(Some)
-                .into_iter()
-                .collect()
+            let Some(object) = shared::default_export_object(program, bindings) else {
+                return Vec::new();
+            };
+            let mut objects = vec![Some(object)];
+            if mutations::affects(program, bindings, exported_expression(program).as_slice()) {
+                objects.push(None);
+            }
+            return objects;
         }
     };
     if let Some(body) = body {
         bindings.extend(shared::function_body_bindings(body));
         returns.visit_function_body(body);
-        bindings.retain(|name, _| !returns.uncertain.contains(name));
+        bindings.retain(|name, _| !returns.shadowed.contains(name));
     }
     let mut objects = Vec::new();
+    if mutations::affects(program, bindings, &returns.values) {
+        objects.push(None);
+    }
     let mut seen = std::collections::BTreeSet::new();
     while let Some(expr) = returns.values.pop() {
         match unwrap_ts_wrappers(shared::expression_value(expr, bindings)) {

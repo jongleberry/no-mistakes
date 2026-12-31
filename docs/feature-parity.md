@@ -50,7 +50,9 @@ extension `activate` and `deactivate` hooks, and Go test functions keep a
 zero-importer row out of the dead set with a typed reason. A possible WXT
 background default also stays out of the dead set, marked uncertain. An Angular
 `fileReplacements` target counts the importers of the matching export in the
-file it replaces.
+file it replaces. React Router 7 framework mode and Remix 2 also retain
+registered route, root and server entry exports. Both interfaces flag
+uncertain registrations.
 
 | Framework | Consumers recognized by both CLI `dead-exports` and Node `deadExports()`                 | Reason                            |
 | --------- | ---------------------------------------------------------------------------------------- | --------------------------------- |

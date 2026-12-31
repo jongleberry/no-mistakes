@@ -230,7 +230,12 @@ fn walk_only_inventory_scratch_is_empty_and_projection_fields_release() {
     let files = vec![helper_path.clone(), query_path];
     let sources = crate::codebase::rules::source_store_for_files(&files);
     let facts = collect_check_facts_with_graph_files_playwright_and_sources(
-        &root, files, vec![], plan, None, sources,
+        &root,
+        files,
+        vec![],
+        plan,
+        None,
+        sources,
     );
     let after = facts.embedded_sql(&helper_path, &tracked).unwrap();
     assert!(after.inventory_helpers.top_level.is_empty());

@@ -28,7 +28,10 @@ impl EmbeddedSqlFileFacts {
             || !self.exported_const_records.is_empty()
             || !self.imported_record_escapes.is_empty()
             || !self.pending_imported.is_empty()
-            || self.calls.iter().any(|call| call.deferred_template.is_some())
+            || self
+                .calls
+                .iter()
+                .any(|call| call.deferred_template.is_some())
     }
 
     /// Drop projection-only tables after relative/helper projection completes.

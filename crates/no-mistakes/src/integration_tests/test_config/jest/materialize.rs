@@ -166,6 +166,7 @@ pub(super) fn materialize_project(
         unproven_include,
         any_folder: Default::default(),
         matcher_warnings: compiler.warnings,
+        vitest_conditions: Default::default(),
         runtime_aliases: if options.mapper_unread || mapper_count != module_name_mapper.len() {
             RuntimeAliases::Unknown
         } else {

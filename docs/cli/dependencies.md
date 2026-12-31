@@ -4,6 +4,10 @@ A missing or invalid auto-import declaration or a stale source target can
 hide an edge. The `auto-import-declaration` entry in `diagnostics` identifies
 the declaration so callers can recognize an incomplete traversal.
 
+A `playwright-navigation-limit` diagnostic names a spec that may open more
+pages than the graph shows. It appears when the query starts at or reaches
+that spec before output filters and the traversal includes `route-test` edges.
+
 A root still listed in the Git index or `HEAD` but absent from the working
 tree gets a `missing-traversal-root` diagnostic. This can happen after a
 deletion, a staged rename or a sparse checkout. Only resolved edges count,

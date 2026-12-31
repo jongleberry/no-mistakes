@@ -1,4 +1,4 @@
-use super::{LinkedInputs, LinkedResolverScope, LinkedVisible};
+use super::LinkedInputs;
 use crate::codebase::ts_resolver::{ResolverCacheScopeKey, TsConfig, VisiblePathLookup};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -48,24 +48,19 @@ fn linked_resolver_scopes_do_not_copy_inventory_per_config() {
         links,
         skip: Vec::new(),
     });
-    let scope = || {
-        LinkedResolverScope::new(LinkedVisible {
-            ordinary: inventory.clone(),
-            inputs: inputs.clone(),
-        })
-    };
+    let scope = || inputs.resolver_scope(inventory.clone());
     let lookup = scope();
     for alias in ["outer/nested/value.ts", "direct/value.ts"] {
         assert!(lookup.contains_visible(&root.join(alias)));
     }
     assert!(!lookup.contains_visible(&root.join("outer/nested/missing.ts")));
-    let key = |lookup: &LinkedResolverScope, dir| {
+    let key = |lookup: &Arc<dyn VisiblePathLookup>, dir| {
         ResolverCacheScopeKey::for_lookup(
             &TsConfig {
                 dir,
                 ..Default::default()
             },
-            Some(lookup),
+            Some(lookup.as_ref()),
             None,
             &[],
         )

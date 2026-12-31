@@ -17,6 +17,8 @@ pub(super) fn uses_project_page(values: &Values) -> bool {
 /// What the code reachable from one spec opens.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Navigations {
+    /// Further calls could open other routes. Keep this spec in test plans.
+    pub limited: bool,
     /// Values passed to `goto` that are a path or an absolute URL.
     pub urls: BTreeSet<String>,
     /// Relative destinations need the discovering project's base before matching.
@@ -117,6 +119,7 @@ impl Evaluator<'_> {
 
     pub(super) fn navigations(&mut self) -> Navigations {
         let mut found = Navigations {
+            limited: self.at_limit(),
             unparsed: std::mem::take(&mut self.unparsed),
             ..Navigations::default()
         };

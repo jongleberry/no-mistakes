@@ -10,6 +10,8 @@ use crate::integration_tests::runner_config::{
 use crate::integration_tests::types::Framework;
 use std::sync::Arc;
 
+mod routes;
+
 pub(super) fn contract(
     target: &Target,
     export: &Export,
@@ -17,7 +19,7 @@ pub(super) fn contract(
     vitest_active: bool,
 ) -> Option<&'static str> {
     if !next::is_default_value(export) {
-        return None;
+        return routes::contract(target, export);
     }
     if vitest_active {
         return Some("vitest-config");

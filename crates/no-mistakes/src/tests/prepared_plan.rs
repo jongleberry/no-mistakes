@@ -15,8 +15,7 @@ use no_mistakes::codebase::workspaces::WorkspaceMap;
 use no_mistakes::config::v2::NoMistakesConfig;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::AtomicUsize;
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{atomic::AtomicUsize, Arc, Mutex, OnceLock};
 mod closure;
 mod closure_edges;
 #[path = "../prepared_plan/closure_facts.rs"]
@@ -34,6 +33,7 @@ mod native_filters;
 mod plan_inputs_guard;
 mod queue_glob_warnings;
 mod request;
+mod runner_discovery;
 mod rust_fixture_seeds;
 mod scope;
 mod scope_frameworks;

@@ -14,6 +14,7 @@ pub(super) struct WalkSink {
     pub(super) var_types: HashMap<String, (Option<String>, String)>,
     pub(super) returned_vars: HashSet<String>,
     pub(super) tracked_returns: HashSet<String>,
+    pub(super) local_returns: super::returns::LocalReturnMap,
 }
 
 fn collect_helpers<'a>(root: Node<'a>, source: &str) -> HashMap<String, GoHelper<'a>> {
@@ -31,10 +32,7 @@ fn collect_helpers<'a>(root: Node<'a>, source: &str) -> HashMap<String, GoHelper
         ) else {
             continue;
         };
-        let returns_router = child
-            .child_by_field_name("result")
-            .and_then(|r| source.get(r.byte_range()))
-            .is_some_and(is_router_type);
+        let returns_router = super::returns::result_returns_router(child, source);
         let params = seed_params(child, source);
         if params
             .values()
@@ -85,7 +83,12 @@ impl WalkSink {
 fn wrap_return_state(id: &str, state: RouterState, sink: &mut WalkSink) -> RouterState {
     if !sink.inlining
         && sink.returned_vars.contains(id)
-        && matches!(state, RouterState::Prefix(_) | RouterState::PartialGroup(_))
+        && matches!(
+            state,
+            RouterState::Prefix(_)
+                | RouterState::PartialGroup(_)
+                | RouterState::Returned(_, ReturnedKind::Known(_))
+        )
     {
         sink.tracked_returns.insert(id.to_owned());
         RouterState::Parameter(RETURN_SLOT, Box::new(state))
@@ -116,7 +119,12 @@ fn visit_var_spec(
                     if let Some(call_ref) =
                         super::mount_call::extract_router_call_ref(rhs, source, env, &sink.var_types)
                     {
-                        return RouterState::Returned(call_ref);
+                        return super::returns::resolve_returned(
+                            rhs,
+                            call_ref,
+                            source,
+                            &sink.local_returns,
+                        );
                     }
                 }
                 state
@@ -165,13 +173,24 @@ fn assignment_bindings(
                 if let Some(call_ref) =
                     super::mount_call::extract_router_call_ref(expr, source, env, &sink.var_types)
                 {
-                    state = RouterState::Returned(call_ref);
+                    state = super::returns::resolve_returned(
+                        expr,
+                        call_ref,
+                        source,
+                        &sink.local_returns,
+                    );
                 }
             }
             let state = wrap_return_state(id, state, sink);
             let binding = super::constructors::router_owner(expr, source, env)
                 .filter(|owner| *owner != id && expr.kind() != "identifier")
-                .filter(|_| matches!(state.concrete(), RouterState::Prefix(_)))
+                .filter(|_| {
+                    matches!(
+                        state.concrete(),
+                        RouterState::Prefix(_)
+                            | RouterState::Returned(_, ReturnedKind::Known(_))
+                    )
+                })
                 .map_or(state, |owner| RouterState::Inline(owner.to_owned()));
             Some((id.to_owned(), binding))
         })

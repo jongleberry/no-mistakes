@@ -1,4 +1,4 @@
-use super::env::{eval_receiver, parse_go_pattern, string_literal, RouterState};
+use super::env::{eval_receiver, parse_go_pattern, string_literal, ReturnedKind, RouterState};
 use super::link::GoLocalGap;
 use super::mount::{handler_name, join_if};
 use super::walk::WalkSink;
@@ -38,10 +38,10 @@ pub(super) fn handle_net_http(
         return;
     };
     let implicit_head = method == "GET";
-    if matches!(receiver, RouterState::Tainted) {
+    if let Some(suffix) = receiver.net_http_tainted_suffix() {
         let route = NativeRouteFact {
             method,
-            path: join_if("", &pat),
+            path: join_if(suffix, &pat),
             handler: h,
             line,
             implicit_head,
@@ -56,10 +56,12 @@ pub(super) fn handle_net_http(
         out.push(route);
         return sink.owners.push((owner, None));
     }
-    if let Some(base) = receiver
-        .prefix()
-        .filter(|_| matches!(receiver.concrete(), RouterState::Prefix(_)))
-    {
+    if let Some(base) = receiver.prefix().filter(|_| {
+        matches!(
+            receiver.concrete(),
+            RouterState::Prefix(_) | RouterState::Returned(_, ReturnedKind::Known(_))
+        )
+    }) {
         out.push(NativeRouteFact {
             method,
             path: join_if(base, &pat),
@@ -93,11 +95,11 @@ pub(super) fn handle_verb(
     ) else {
         return;
     };
-    if matches!(state, RouterState::Tainted) {
-        let routes = if raw.starts_with('/') {
+    if let Some(suffix) = state.tainted_suffix() {
+        let routes = if raw.starts_with('/') || (!suffix.is_empty() && raw.is_empty()) {
             let route = NativeRouteFact {
                 method: method.to_string(),
-                path: join_if("", &raw),
+                path: join_if(suffix, &raw),
                 handler: h,
                 line,
                 implicit_head: false,

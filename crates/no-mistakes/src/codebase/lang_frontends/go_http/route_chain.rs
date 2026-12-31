@@ -89,7 +89,7 @@ pub(super) fn try_handle_strip_prefix(
     out: &mut Vec<NativeRouteFact>,
     line: usize,
 ) -> bool {
-    let recv_ok = eval_receiver(recv, source, env).is_router()
+    let recv_ok = eval_receiver(recv, source, env).is_net_http_router()
         && (recv.kind() != "identifier"
             || env.contains_key(&source[recv.byte_range()])
             || is_net_http_alias(recv, source, &source[recv.byte_range()]));
@@ -128,8 +128,8 @@ pub(super) fn try_handle_strip_prefix(
         !is_net_http_call(*inner, source)
     } else if inner.kind() == "identifier" {
         matches!(
-            eval_receiver(*inner, source, env),
-            RouterState::Prefix(_) | RouterState::PartialGroup(_) | RouterState::Returned(_)
+            eval_receiver(*inner, source, env).concrete(),
+            RouterState::Prefix(_) | RouterState::PartialGroup(_) | RouterState::Returned(..)
         )
     } else {
         false

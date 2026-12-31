@@ -17,12 +17,16 @@ mod link;
 mod mount;
 #[path = "go_http/mount_call.rs"]
 mod mount_call;
+#[path = "go_http/returns.rs"]
+mod returns;
 #[path = "go_http/route_calls.rs"]
 mod route_calls;
 #[path = "go_http/route_chain.rs"]
 mod route_chain;
 #[path = "go_http/route_emit.rs"]
 mod route_emit;
+#[path = "go_http/state.rs"]
+mod state;
 #[path = "go_http/walk.rs"]
 mod walk;
 

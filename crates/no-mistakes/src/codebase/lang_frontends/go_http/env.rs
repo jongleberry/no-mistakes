@@ -1,4 +1,3 @@
-use crate::codebase::lang_frontends::http_evidence::{join_route_prefix, normalize_http_method};
 use std::collections::HashMap;
 use tree_sitter::Node;
 
@@ -13,6 +12,14 @@ pub(super) struct RouterCallRef {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) enum ReturnedKind {
+    Known(String),
+    UnknownFramework,
+    UnknownNetHttp,
+    External,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum RouterState {
     Prefix(String),
     // A group parameter can already carry a mount from another file.
@@ -21,40 +28,11 @@ pub(super) enum RouterState {
     Parameter(usize, Box<RouterState>),
     Variadic(usize),
     Bound(Vec<RouterState>),
-    Returned(RouterCallRef),
+    Returned(RouterCallRef, ReturnedKind),
     UnknownParameter,
     Inline(String),
-    Tainted,
+    Tainted(String),
     NotRouter,
-}
-
-impl RouterState {
-    pub(super) fn is_router(&self) -> bool {
-        matches!(
-            self,
-            Self::Prefix(_)
-                | Self::PartialGroup(_)
-                | Self::Parameter(..)
-                | Self::UnknownParameter
-                | Self::Tainted
-        )
-    }
-
-    // An empty path on a parameter only identifies a route once the caller
-    // supplies the group. Keep it in the summary until linking.
-    pub(super) fn pending_root(&self) -> bool {
-        self.slot().is_some() && matches!(self.concrete(), Self::PartialGroup(_))
-    }
-
-    pub(super) fn nested(self, segment: &str) -> Self {
-        match self {
-            Self::Prefix(base) => Self::Prefix(join_route_prefix(&base, segment)),
-            Self::PartialGroup(base) => Self::PartialGroup(join_route_prefix(&base, segment)),
-            Self::Parameter(i, base) => Self::Parameter(i, Box::new(base.nested(segment))),
-            Self::UnknownParameter => Self::UnknownParameter,
-            _ => Self::Tainted,
-        }
-    }
 }
 
 #[derive(Clone)]
@@ -152,7 +130,7 @@ pub(super) fn eval_receiver(
                         .and_then(first_expression)
                         .and_then(|first| string_literal(first, source))
                     else {
-                        return RouterState::Tainted;
+                        return RouterState::Tainted(String::new());
                     };
                     return parent.nested(&seg);
                 }

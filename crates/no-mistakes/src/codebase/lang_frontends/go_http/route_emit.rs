@@ -83,10 +83,10 @@ pub(super) fn push_state_route(
     sink: &mut WalkSink,
     out: &mut Vec<NativeRouteFact>,
 ) {
-    if matches!(state, RouterState::Tainted) {
+    if let Some(suffix) = state.tainted_suffix() {
         let route = NativeRouteFact {
             method,
-            path: join_if("", raw),
+            path: join_if(suffix, raw),
             handler,
             line,
             implicit_head: false,

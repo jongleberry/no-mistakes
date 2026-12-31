@@ -223,3 +223,98 @@ fn non_router_mount_and_helpers_emit_no_routes_or_warnings() {
         "unexpected warning: {warnings}"
     );
 }
+
+#[test]
+fn returned_router_single_file_resolves_local_factories_and_ignores_non_routers() {
+    let (rows, warnings) = routes("go-returned-router-single");
+    let mut expected = vec![
+        ("GET", "/admin/audit"),
+        ("GET", "/api/bins"),
+        ("GET", "/cond"),
+        ("GET", "/dyn"),
+        ("GET", "/err-ok"),
+        ("GET", "/health"),
+        ("GET", "/items"),
+        ("GET", "/private"),
+        ("GET", "/users/{id}"),
+        ("GET", "/v1/ping"),
+        ("POST", "/items"),
+        ("POST", "/jobs"),
+    ];
+    expected.sort_unstable();
+    assert_eq!(
+        rows,
+        expected
+            .into_iter()
+            .map(|(m, p)| (m.to_owned(), p.to_owned()))
+            .collect::<Vec<_>>()
+    );
+    for site in ["routes.go:79", "routes.go:104"] {
+        assert!(warnings.contains(site), "missing {site}: {warnings}");
+    }
+    for unexpected in [
+        "routes.go:28",
+        "routes.go:30",
+        "routes.go:33",
+        "routes.go:36",
+        "routes.go:37",
+        "routes.go:39",
+        "routes.go:40",
+        "routes.go:41",
+        "routes.go:57",
+        "routes.go:67",
+        "routes.go:68",
+        "routes.go:90",
+    ] {
+        assert!(
+            !warnings.contains(unexpected),
+            "unexpected warning {unexpected}: {warnings}"
+        );
+    }
+}
+
+#[test]
+fn returned_router_split_file_keeps_routes_and_warns_only_when_router_imported() {
+    let (rows, warnings) = routes("go-returned-router-split");
+    let mut expected = vec![
+        ("GET", "/admin/audit"),
+        ("GET", "/api/bins"),
+        ("GET", "/health"),
+        ("GET", "/items"),
+        ("GET", "/net"),
+        ("GET", "/private"),
+        ("GET", "/sub/local"),
+        ("GET", "/users/{id}"),
+        ("GET", "/v1/ping"),
+        ("POST", "/items"),
+        ("POST", "/jobs"),
+    ];
+    expected.sort_unstable();
+    assert_eq!(
+        rows,
+        expected
+            .into_iter()
+            .map(|(m, p)| (m.to_owned(), p.to_owned()))
+            .collect::<Vec<_>>()
+    );
+    for site in [
+        "nethttp.go:7",
+        "nethttp.go:8",
+        "routes.go:12",
+        "routes.go:13",
+        "routes.go:17",
+        "routes.go:19",
+        "routes.go:20",
+        "routes.go:23",
+        "routes.go:29",
+        "routes.go:30",
+    ] {
+        assert!(warnings.contains(site), "missing {site}: {warnings}");
+    }
+    for unexpected in ["nethttp.go:10", "storage.go"] {
+        assert!(
+            !warnings.contains(unexpected),
+            "unexpected warning {unexpected}: {warnings}"
+        );
+    }
+}

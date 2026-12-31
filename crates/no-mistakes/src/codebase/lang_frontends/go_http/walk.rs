@@ -1,5 +1,5 @@
 use super::calls::handle_call;
-use super::env::{eval_receiver, is_router_type, seed_params, GoHelper, RouterState, RETURN_SLOT};
+use super::env::{eval_receiver, seed_params, GoHelper, ReturnedKind, RouterState, RETURN_SLOT};
 use super::link::{
     populate_file_meta, GoExportedHelper, GoFileHttpSummary, GoHelperCall, GoLocalGap,
 };
@@ -17,6 +17,7 @@ pub(super) fn extract_with_summary(
     let mut summary = GoFileHttpSummary::default();
     populate_file_meta(tree, source, &mut summary);
     let (mut out, mut sink, mut top_env) = (Vec::new(), WalkSink::default(), HashMap::new());
+    sink.local_returns = super::returns::collect_local_returns(root, source);
     let top_nodes: Vec<_> = root.named_children(&mut root.walk()).collect();
     let mut groups = Vec::new();
     for child in top_nodes {
@@ -25,10 +26,7 @@ pub(super) fn extract_with_summary(
                 continue;
             };
             let is_method = child.kind() == "method_declaration";
-            let returns_router = child
-                .child_by_field_name("result")
-                .and_then(|r| source.get(r.byte_range()))
-                .is_some_and(is_router_type);
+            let returns_router = super::returns::result_returns_router(child, source);
             let receiver_type = is_method
                 .then(|| super::fields::extract_receiver_type(child, source))
                 .flatten();

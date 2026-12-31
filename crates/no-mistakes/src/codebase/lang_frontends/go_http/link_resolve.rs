@@ -32,7 +32,11 @@ fn collect_prefixes(
             .prefix()
             .filter(|_| !matches!(arg, RouterState::UnknownParameter))
         else {
-            keep_raw = true;
+            if let Some(suffix) = arg.tainted_suffix().filter(|s| !s.is_empty()) {
+                out.insert(suffix.to_owned());
+            } else {
+                keep_raw = true;
+            }
             let message = if slot == super::env::RETURN_SLOT {
                 format!(
                     "Cannot resolve Go mount prefix passed to {} on line {}. Mounted route prefixes may be missing.",

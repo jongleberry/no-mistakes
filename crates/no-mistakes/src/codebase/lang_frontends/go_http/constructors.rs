@@ -59,6 +59,26 @@ pub(super) fn imports_chi(expr: Node<'_>, source: &str) -> bool {
     })
 }
 
+pub(super) fn imports_router_framework(expr: Node<'_>, source: &str) -> bool {
+    matches_import(root(expr), source, |_, path| {
+        matches!(
+            path,
+            "github.com/go-chi/chi"
+                | "github.com/go-chi/chi/v5"
+                | "github.com/gorilla/mux"
+                | "github.com/gin-gonic/gin"
+                | "github.com/labstack/echo"
+                | "github.com/labstack/echo/v4"
+                | "github.com/gofiber/fiber/v2"
+                | "github.com/gofiber/fiber/v3"
+        )
+    })
+}
+
+pub(super) fn imports_net_http(expr: Node<'_>, source: &str) -> bool {
+    matches_import(root(expr), source, |_, path| path == "net/http")
+}
+
 pub(super) fn is_net_http_alias(expr: Node<'_>, source: &str, pkg: &str) -> bool {
     matches_import(root(expr), source, |node, path| {
         path == "net/http"

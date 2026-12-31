@@ -28,15 +28,10 @@ pub(super) fn record_call(
             ) else {
                 return;
             };
+            let recv_state = eval_receiver(op, source, env);
             if op.kind() != "identifier"
-                || matches!(
-                    eval_receiver(op, source, env),
-                    RouterState::Prefix(_)
-                        | RouterState::PartialGroup(_)
-                        | RouterState::Parameter(..)
-                        | RouterState::Inline(_)
-                        | RouterState::Tainted
-                )
+                || recv_state.is_router()
+                || matches!(recv_state, RouterState::Inline(_))
             {
                 return;
             }
@@ -52,10 +47,12 @@ pub(super) fn record_call(
     };
     // Even an entirely opaque argument list can target a typed router helper
     // in another file. Only a resolved helper can turn that into a warning.
-    let arguments = if args
-        .iter()
-        .all(|a| matches!(a, RouterState::NotRouter | RouterState::Returned(_)))
-    {
+    let arguments = if args.iter().all(|a| {
+        matches!(
+            a,
+            RouterState::NotRouter | RouterState::Returned(_, super::env::ReturnedKind::External)
+        )
+    }) {
         Vec::new()
     } else {
         args.to_vec()
@@ -107,7 +104,8 @@ fn should_warn_unresolved_go(
     }
     call.mount_prefix.is_some()
         || call.arguments.iter().any(|arg| {
-            matches!(arg, RouterState::Tainted | RouterState::UnknownParameter)
+            arg.tainted_suffix().is_some()
+                || matches!(arg, RouterState::UnknownParameter)
                 || arg.prefix().is_some_and(|seg| !seg.is_empty())
         })
 }

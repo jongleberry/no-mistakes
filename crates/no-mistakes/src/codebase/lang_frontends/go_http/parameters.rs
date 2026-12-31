@@ -22,7 +22,10 @@ pub(super) fn parse_go_pattern(raw: &str) -> Option<(String, String)> {
         ) {
             let path = rest.trim();
             if path.starts_with('/') {
-                return Some((normalize_http_method(verb), path.to_string()));
+                return Some((
+                    crate::codebase::lang_frontends::http_evidence::normalize_http_method(verb),
+                    path.to_string(),
+                ));
             }
             return None;
         }
@@ -100,31 +103,6 @@ pub(super) fn seed_params(func: Node<'_>, source: &str) -> HashMap<String, Route
         index += count.max(1);
     }
     env
-}
-
-impl RouterState {
-    pub(super) fn slot(&self) -> Option<usize> {
-        match self {
-            Self::Parameter(i, _) => Some(*i),
-            _ => None,
-        }
-    }
-
-    pub(super) fn concrete(&self) -> &Self {
-        if let Self::Parameter(_, base) = self {
-            base
-        } else {
-            self
-        }
-    }
-
-    pub(super) fn prefix(&self) -> Option<&str> {
-        match self.concrete() {
-            Self::Prefix(p) | Self::PartialGroup(p) => Some(p),
-            Self::UnknownParameter => Some(""),
-            _ => None,
-        }
-    }
 }
 
 fn variadic_slot(start: usize, offset: usize) -> RouterState {

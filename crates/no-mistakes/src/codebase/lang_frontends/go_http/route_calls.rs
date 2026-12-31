@@ -31,12 +31,13 @@ pub(super) fn handle_route(
         return;
     };
     let prefix = args.first().and_then(|a| string_literal(*a, source));
-    let child = prefix
-        .filter(|s| s.starts_with('/'))
-        .map_or(RouterState::Tainted, |seg| parent.nested(&seg));
+    let child = prefix.filter(|s| s.starts_with('/')).map_or_else(
+        || RouterState::Tainted(String::new()),
+        |seg| parent.nested(&seg),
+    );
     let start = out.len();
     let gap_start = sink.local_gaps.len();
-    let tainted_closure = matches!(child, RouterState::Tainted) && cb.kind() == "func_literal";
+    let tainted_closure = child.tainted_suffix().is_some() && cb.kind() == "func_literal";
     dispatch_callback(
         cb, child, owner, source, helpers, env, depth, sink, out, line,
     );

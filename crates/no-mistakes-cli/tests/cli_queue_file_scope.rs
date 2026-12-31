@@ -496,3 +496,5 @@ fn commonjs_queue_planning() {
         assert_eq!(planned_tests(&impact), ["src/send.test.js"]);
     }
 }
+#[path = "cli_queue_file_scope/dynamic_planning.rs"]
+mod dynamic_planning;

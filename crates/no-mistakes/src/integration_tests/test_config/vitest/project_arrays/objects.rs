@@ -25,6 +25,7 @@ mod merge;
 mod module_candidates;
 mod object_expressions;
 mod pattern_arrays;
+mod plugin;
 mod properties;
 mod property_options;
 mod setup_dependencies;

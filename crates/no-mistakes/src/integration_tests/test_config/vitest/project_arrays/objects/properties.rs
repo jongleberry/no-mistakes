@@ -23,6 +23,9 @@ pub(super) fn merge_property(
     }
     let resolved = shared::expression_value(value, &ctx.bindings);
     match name.as_deref() {
+        Some("plugins") if !ctx.test_scope.is_nested() => {
+            options.storybook = super::plugin::read(resolved, ctx);
+        }
         Some("alias") if ctx.test_scope.is_nested() => {
             options.test_alias_sources.clear();
             options.test_aliases = aliases::read_map(value, ctx, &mut options.test_alias_sources)

@@ -4,10 +4,14 @@ fn to_project(
     mut options: Options,
     resolver: &dyn ImportResolution,
 ) -> ConfigProject {
+    let story_patterns = options.storybook.take().map(|plugin| {
+        let base = options.config_base.as_deref().unwrap_or(config_dir).to_owned();
+        plugin.apply(&mut options, &base, root, resolver)
+    });
     let config_dir = options.config_base.as_deref().unwrap_or(config_dir);
     let unproven_include = options.unproven_include();
     let any_folder = options.any_folder();
-    let defaults = options.include.is_none() && unproven_include.is_empty();
+    let defaults = story_patterns.is_none() && options.include.is_none() && unproven_include.is_empty();
     let mut include = options.include.unwrap_or_else(default_include);
     if options.proven_only || options.unread_exclude {
         include.retain(|pattern| !unproven_include.contains(pattern));
@@ -43,9 +47,13 @@ fn to_project(
         merge::dedupe_resolved_setups(setups);
     }
     // An explicit test.exclude replaces the runner defaults, even when empty.
-    let exclude = options
+    let mut exclude = options
         .exclude
         .unwrap_or_else(|| defaults::exclude(config_dir));
+    if story_patterns.is_some() {
+        // The addon excludes documentation even when main lists it alongside CSF.
+        exclude.push("**/*.mdx".to_owned());
+    }
     patterns::include_source(
         &mut include,
         &options.suites.in_source,
@@ -70,7 +78,7 @@ fn to_project(
         policy_name: options.name.clone(),
         runner_project_arg: options.name,
         scope: Some(relative_slash_path(root, &project_root)),
-        include: patterns::prefix_globs(root, &project_root, &include),
+        include: story_patterns.unwrap_or_else(|| patterns::prefix_globs(root, &project_root, &include)),
         exclude: patterns::prefix_globs(root, &project_root, &exclude),
         jest: None,
         directory_fallback: None,

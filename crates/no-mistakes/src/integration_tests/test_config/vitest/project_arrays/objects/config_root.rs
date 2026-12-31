@@ -50,6 +50,14 @@ fn static_path(value: &Expression<'_>, ctx: &Ctx<'_, '_>, names_left: usize) -> 
             }
             static_path(bound, ctx, names_left - 1)
         }
+        // Storybook's generated ESM config falls back to the file URL when
+        // __dirname is absent. Both branches must denote the same folder.
+        Expression::ConditionalExpression(choice)
+            if choice.consequent.is_specific_id("__dirname") && is_global("__dirname", ctx) =>
+        {
+            let alternate = static_path(&choice.alternate, ctx, names_left)?;
+            folder().filter(|dir| *dir == alternate)
+        }
         Expression::StaticMemberExpression(member)
             if member.property.name == "dirname" && is_import_meta(&member.object) =>
         {

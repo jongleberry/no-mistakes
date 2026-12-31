@@ -17,6 +17,7 @@ mod options;
 mod patterns;
 mod project_arrays;
 pub(crate) mod setup_resolution;
+mod storybook;
 mod suites;
 #[cfg(test)]
 pub(in crate::integration_tests) mod tests;

@@ -10,6 +10,7 @@ mod validate;
 pub(in crate::integration_tests::test_config) use include_gap::IncludeGap;
 #[derive(Default, Clone)]
 pub(in crate::integration_tests::test_config) struct Options {
+    pub(super) storybook: Option<Box<super::storybook::Plugin>>,
     pub(super) conditions: no_mistakes_testing_engine::vitest_project_merge::VitestConditions,
     pub(in crate::integration_tests::test_config) test_aliases: RuntimeAliases,
     pub(in crate::integration_tests::test_config) aliases: RuntimeAliases,

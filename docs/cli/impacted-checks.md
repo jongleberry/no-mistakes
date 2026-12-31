@@ -15,6 +15,9 @@ Recovered imports still select tests. The warning alone never selects a full sui
 A changed file can require several kinds of validation. The report collects
 applicable checks and explains when a broader fallback was necessary.
 
+For Storybook’s Vitest addon, browser checks use the project’s story patterns.
+A unit test for the same component stays with its unit project.
+
 Vitest checks keep the working directory of each mapped config. Two packages
 with the same local test path and command run separately. Identical commands
 at the repository root appear once whether `cwd` is `.` or omitted. The report keeps

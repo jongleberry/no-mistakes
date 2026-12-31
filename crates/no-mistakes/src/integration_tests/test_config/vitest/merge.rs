@@ -63,6 +63,13 @@ pub(super) fn merge_options(root: &Options, mut project: Options, modern: bool) 
     };
     modules.extend(project.modules);
     Options {
+        storybook: project.storybook.or_else(|| {
+            if may_inherit {
+                root.storybook.clone()
+            } else {
+                None
+            }
+        }),
         modules,
         conditions: if may_inherit {
             let mut conditions = root.conditions.clone().merged(project.conditions);

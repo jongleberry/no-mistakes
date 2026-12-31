@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: CLI subprocess tests exercise the compiled no-mistakes binary
 use crate::common::{fixture, run, stdout};
 use serde_json::Value;
 
@@ -57,7 +58,7 @@ fn assert_selection(changed: &str, expected: &[(&str, &str)]) {
                 }
             }
         }
-        actual.sort();
+        actual.sort_unstable();
         assert_eq!(actual, expected, "{changed}: {result}");
     }
 }

@@ -18,7 +18,7 @@ impl PreparedTestPlanRequest {
         if self.prepared_test_projects.is_prepared(runner) {
             return self.discover_tests(framework);
         }
-        let config = self.runner_discovery_config(framework);
+        let config = self.runner_discovery_config(framework)?;
         let visible_paths = self.root_visible_paths();
         match runner {
             TestRunner::Cargo => {
@@ -49,12 +49,15 @@ impl PreparedTestPlanRequest {
         }
     }
 
-    fn runner_discovery_config(&self, framework: TestFramework) -> Cow<'_, NoMistakesConfig> {
+    fn runner_discovery_config(
+        &self,
+        framework: TestFramework,
+    ) -> Result<Cow<'_, NoMistakesConfig>> {
         match framework {
             TestFramework::Vitest => {
                 let vitest = &self.config.tests.vitest;
                 if vitest.configs.is_some() || !vitest.projects.is_empty() {
-                    return Cow::Borrowed(&self.config);
+                    return Ok(Cow::Borrowed(&self.config));
                 }
                 let mut paths =
                     no_mistakes::integration_tests::project_config::workspace_vitest_configs(
@@ -73,17 +76,21 @@ impl PreparedTestPlanRequest {
                             &self.root, &visible,
                         )
                     {
-                        if is_vite_config(&raw) && self.vite_config_has_test_block(&raw) {
+                        if is_vite_config(&raw) && self.vite_config_has_test_block(&raw)? {
                             paths.push(raw);
                         }
                     }
                 } else {
-                    paths.retain(|path| {
-                        !is_vite_config(path) || self.vite_config_has_test_block(path)
-                    });
+                    let mut proven = Vec::with_capacity(paths.len());
+                    for path in paths {
+                        if !is_vite_config(&path) || self.vite_config_has_test_block(&path)? {
+                            proven.push(path);
+                        }
+                    }
+                    paths = proven;
                 }
                 if paths.is_empty() {
-                    return Cow::Borrowed(&self.config);
+                    return Ok(Cow::Borrowed(&self.config));
                 }
                 let mut config = self.config.clone();
                 for path in &paths {
@@ -97,12 +104,12 @@ impl PreparedTestPlanRequest {
                     }
                 }
                 config.tests.vitest.configs = Some(StringOrList::Many(paths));
-                Cow::Owned(config)
+                Ok(Cow::Owned(config))
             }
             TestFramework::Playwright => {
                 let playwright = &self.config.tests.playwright;
                 if playwright.configs.is_some() || !playwright.projects.is_empty() {
-                    return Cow::Borrowed(&self.config);
+                    return Ok(Cow::Borrowed(&self.config));
                 }
                 let paths =
                     no_mistakes::integration_tests::project_config::workspace_playwright_configs(
@@ -111,23 +118,24 @@ impl PreparedTestPlanRequest {
                         self.sources.inventory(),
                     );
                 if paths.is_empty() {
-                    return Cow::Borrowed(&self.config);
+                    return Ok(Cow::Borrowed(&self.config));
                 }
                 let mut config = self.config.clone();
                 config.tests.playwright.configs = Some(StringOrList::Many(paths));
-                Cow::Owned(config)
+                Ok(Cow::Owned(config))
             }
-            _ => Cow::Borrowed(&self.config),
+            _ => Ok(Cow::Borrowed(&self.config)),
         }
     }
 
-    fn vite_config_has_test_block(&self, raw_path: &str) -> bool {
+    fn vite_config_has_test_block(&self, raw_path: &str) -> Result<bool> {
         let path = no_mistakes::integration_tests::project_config::resolve_config_path(
             &self.root, raw_path,
         );
-        let Ok(source) = self.sources.read_path(&path) else {
-            return true;
-        };
+        let source = self
+            .sources
+            .read_path(&path)
+            .map_err(|error| anyhow::anyhow!("read {}: {error}", path.display()))?;
         no_mistakes::integration_tests::project_config::vite_config_has_test_block(&path, &source)
     }
 }

@@ -6,7 +6,7 @@ impl<'a> DiscoveryRequest<'a> {
         visible_paths: &'a [PathBuf],
         tsconfig: &'a crate::codebase::ts_resolver::TsConfig,
     ) -> Self {
-        Self { root, config, runner, visible_paths, tsconfig, swift_facts: None, sources: None, linked_tests: None }
+        Self { root, config, runner, visible_paths, tsconfig, swift_facts: None, sources: None, linked_tests: None, retain_lang_facts: false }
     }
 
     fn with_sources(mut self, sources: Option<&'a crate::codebase::ts_source::SourceStore>) -> Self {
@@ -21,6 +21,11 @@ impl<'a> DiscoveryRequest<'a> {
 
     fn with_linked_tests(mut self, linked_tests: Option<&'a linked_discovery::LinkedTestMap>) -> Self {
         self.linked_tests = linked_tests;
+        self
+    }
+
+    fn with_lang_facts(mut self, retain: bool) -> Self {
+        self.retain_lang_facts = retain;
         self
     }
 }
@@ -78,6 +83,7 @@ fn discover_from_projects_from_files(
     prepared_reserved_projects: Option<Vec<ConfigProject>>,
     files: &[PathBuf],
 ) -> Result<DiscoveredTests> {
+    let project_count = projects.len();
     let candidates = runner_candidates(request, files);
     let files = candidates.as_ref();
     let mut targets_by_path: BTreeMap<PathBuf, BTreeSet<TestExecutionTarget>> = BTreeMap::new();
@@ -182,6 +188,7 @@ fn discover_from_projects_from_files(
     );
     discovered.additional_configs = additional_configs;
     discovered.matcher_fallback_projects_by_path = matcher_fallback_projects_by_path;
+    discovered.project_count = project_count;
     class_support::split(request, &mut discovered);
     targets::narrow_filters(request, &mut discovered)?;
     if request.runner == TestRunner::Dart {

@@ -1346,3 +1346,449 @@ export async function stateObjectPropCapturedWriteDropDirect() {
   } while (st.key);
   return all;
 }
+
+// Capped reused-response loops, whole-response tests, and early matched-item returns.
+export async function cappedReuseReturnKeyDirect() {
+  const all = [];
+  let r = await page(); // cappedReuseReturnKeyPre Direct
+  all.push(...(r.Items ?? []));
+  while (r.LastEvaluatedKey && all.length < 5) {
+    r = await page(r.LastEvaluatedKey); // cappedReuseReturnKey Direct
+    all.push(...(r.Items ?? []));
+  }
+  return { all, next: r.LastEvaluatedKey };
+}
+
+export async function cappedReuseReturnEncodedDirect() {
+  const all = [];
+  let r = await page(); // cappedReuseReturnEncodedPre Direct
+  all.push(...(r.Items ?? []));
+  while (r.LastEvaluatedKey && all.length < 5) {
+    r = await page(r.LastEvaluatedKey); // cappedReuseReturnEncoded Direct
+    all.push(...(r.Items ?? []));
+  }
+  return {
+    all,
+    next: r.LastEvaluatedKey ? JSON.stringify(r.LastEvaluatedKey) : undefined,
+  };
+}
+
+export async function wholeRespWhileAndDirect() {
+  const all = [];
+  let r = await page(); // wholeRespWhileAndPre Direct
+  all.push(...(r.Items ?? []));
+  while (r && r.LastEvaluatedKey) {
+    r = await page(r.LastEvaluatedKey); // wholeRespWhileAnd Direct
+    all.push(...(r.Items ?? []));
+  }
+  return all;
+}
+
+export async function wholeRespIfNotBreakTernaryDirect() {
+  const all = [];
+  let r: Awaited<ReturnType<typeof page>> | undefined;
+  do {
+    r = await page(r ? r.LastEvaluatedKey : undefined); // wholeRespIfNotBreakTernary Direct
+    if (!r) break;
+    all.push(...(r.Items ?? []));
+  } while (r && r.LastEvaluatedKey);
+  return all;
+}
+
+export async function wholeRespNullCheckDirect() {
+  const all = [];
+  let r = await page(); // wholeRespNullCheckPre Direct
+  all.push(...(r.Items ?? []));
+  while (r != null && r.LastEvaluatedKey) {
+    r = await page(r.LastEvaluatedKey); // wholeRespNullCheck Direct
+    all.push(...(r.Items ?? []));
+  }
+  return all;
+}
+
+export async function wholeRespBoolTypeofInDirect() {
+  const all = [];
+  let r = await page(); // wholeRespBoolTypeofInPre Direct
+  all.push(...(r.Items ?? []));
+  while (Boolean(r) && typeof r === "object" && "LastEvaluatedKey" in r && r.LastEvaluatedKey) {
+    r = await page(r.LastEvaluatedKey); // wholeRespBoolTypeofIn Direct
+    all.push(...(r.Items ?? []));
+  }
+  return all;
+}
+
+export async function findForOfReturnDirect(id: string) {
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const r = await page(key); // findForOfReturn Direct
+    for (const i of r.Items ?? []) {
+      if (i.id === id) return i;
+    }
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return undefined;
+}
+
+export async function findForOfDestructReturnDirect(id: string) {
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const r = await page(key); // findForOfDestructReturn Direct
+    for (const { id: itemId, name } of r.Items ?? []) {
+      if (itemId === id) return name;
+    }
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return undefined;
+}
+
+export async function findArrayFindReturnDirect(id: string) {
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const r = await page(key); // findArrayFindReturn Direct
+    const hit = r.Items?.find((i) => i.id === id);
+    if (hit) return hit;
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return undefined;
+}
+
+export async function findArrayFindNeUndefDirect(id: string) {
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const r = await page(key); // findArrayFindNeUndef Direct
+    const hit = (r.Items ?? []).find((i) => i.id === id);
+    if (hit !== undefined) return hit.name;
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return undefined;
+}
+
+export async function findNegContinueReturnDirect(id: string) {
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const r = await page(key); // findNegContinueReturn Direct
+    const hit = r.Items?.find((i) => i.id === id);
+    if (!hit) {
+      key = r.LastEvaluatedKey;
+      continue;
+    }
+    return hit;
+  } while (key);
+  return undefined;
+}
+
+export async function findLetBreakReturnDirect(id: string) {
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  let hit: Record<string, any> | undefined;
+  do {
+    const r = await page(key); // findLetBreakReturn Direct
+    hit = r.Items?.find((i) => i.id === id);
+    if (hit) break;
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return hit;
+}
+
+export async function findDestructItemsDirect(id: string) {
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const { Items, LastEvaluatedKey } = await page(key); // findDestructItems Direct
+    const hit = Items?.find((i) => i.id === id);
+    if (hit) return hit;
+    key = LastEvaluatedKey;
+  } while (key);
+  return undefined;
+}
+
+export async function findReuseWhileTrueDirect(id: string) {
+  let r = await page(); // findReuseWhileTruePre Direct
+  const seen: number[] = [];
+  while (true) {
+    const hit = r.Items?.find((i) => i.id === id);
+    if (hit) return hit;
+    if (!r.LastEvaluatedKey) break;
+    r = await page(r.LastEvaluatedKey); // findReuseWhileTrue Direct
+    seen.push((r.Items ?? []).length);
+  }
+  return seen.length ? undefined : undefined;
+}
+
+export async function findReuseForOfWhileTrueDirect(id: string) {
+  let r = await page(); // findReuseForOfWhileTruePre Direct
+  const seen: number[] = [];
+  while (true) {
+    for (const item of r.Items ?? []) {
+      if (item.id === id) return item;
+    }
+    if (!r.LastEvaluatedKey) break;
+    r = await page(r.LastEvaluatedKey); // findReuseForOfWhileTrue Direct
+    seen.push((r.Items ?? []).length);
+  }
+  return seen.length ? undefined : undefined;
+}
+
+// Losing twins for capped reused-response, whole-response escape, and early returns.
+export async function cappedReuseDropKeyDirect() {
+  const all = [];
+  let r = await page(); // cappedReuseDropKeyPre Direct
+  all.push(...(r.Items ?? []));
+  while (r.LastEvaluatedKey && all.length < 5) {
+    r = await page(r.LastEvaluatedKey); // cappedReuseDropKey Direct
+    all.push(...(r.Items ?? []));
+  }
+  return all;
+}
+
+export async function cappedReuseNoArgDropDirect() {
+  const all = [];
+  let r = await page();
+  all.push(...(r.Items ?? []));
+  while (r.LastEvaluatedKey && all.length < 5) {
+    r = await page(); // cappedReuseNoArgDrop Direct
+    all.push(...(r.Items ?? []));
+  }
+  return { all, next: r.LastEvaluatedKey };
+}
+
+export async function cappedReuseStaleKeyDropDirect() {
+  const all = [];
+  let r = await page(); // cappedReuseStaleKeyPre Direct
+  all.push(...(r.Items ?? []));
+  while (r.LastEvaluatedKey && all.length < 5) {
+    const next = await page(r.LastEvaluatedKey); // cappedReuseStaleKeyDrop Direct
+    all.push(...(next.Items ?? []));
+  }
+  return { all, next: r.LastEvaluatedKey };
+}
+
+export async function cappedReuseDeleteKeyDropDirect() {
+  const all = [];
+  let r = await page(); // cappedReuseDeleteKeyPre Direct
+  all.push(...(r.Items ?? []));
+  while (r.LastEvaluatedKey && all.length < 5) {
+    r = await page(r.LastEvaluatedKey); // cappedReuseDeleteKeyDrop Direct
+    all.push(...(r.Items ?? []));
+    delete r.LastEvaluatedKey;
+  }
+  return { all, next: r.LastEvaluatedKey };
+}
+
+export async function wholeRespEscapeFnDropDirect(handle: (res: unknown) => void) {
+  const all = [];
+  let r = await page(); // wholeRespEscapeFnPre Direct
+  all.push(...(r.Items ?? []));
+  while (r && r.LastEvaluatedKey) {
+    handle(r);
+    r = await page(r.LastEvaluatedKey); // wholeRespEscapeFnDrop Direct
+    all.push(...(r.Items ?? []));
+  }
+  return all;
+}
+
+export async function wholeRespOrAliasDropDirect(fallback: unknown) {
+  const all = [];
+  let r = await page(); // wholeRespOrAliasPre Direct
+  all.push(...(r.Items ?? []));
+  while (r && r.LastEvaluatedKey) {
+    const saved = r || fallback;
+    if (saved) console.log(saved);
+    r = await page(r.LastEvaluatedKey); // wholeRespOrAliasDrop Direct
+    all.push(...(r.Items ?? []));
+  }
+  return all;
+}
+
+export async function wholeRespInvertedTernaryDirect() {
+  const all = [];
+  let r: Awaited<ReturnType<typeof page>> | undefined;
+  do {
+    r = await page(r ? undefined : r?.LastEvaluatedKey); // wholeRespInvertedTernary Direct
+    if (!r) break;
+    all.push(...(r.Items ?? []));
+  } while (r && r.LastEvaluatedKey);
+  return all;
+}
+
+export async function earlyReturnPartialListDirect() {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const r = await page(key); // earlyReturnPartialList Direct
+    all.push(...(r.Items ?? []));
+    if (all.length >= 5) return all;
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return all;
+}
+
+export async function earlyReturnPartialListOnHitDirect(id: string) {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const r = await page(key); // earlyReturnPartialListOnHit Direct
+    all.push(...(r.Items ?? []));
+    const hit = r.Items?.find((i) => i.id === id);
+    if (hit) return all;
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return all;
+}
+
+export async function earlyBreakPartialListDirect() {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const r = await page(key); // earlyBreakPartialList Direct
+    all.push(...(r.Items ?? []));
+    if (all.length >= 5) break;
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return all;
+}
+
+export async function earlyReturnCountDirect() {
+  let count = 0;
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const r = await page(key); // earlyReturnCount Direct
+    count += (r.Items ?? []).length;
+    if (count >= 5) return count;
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return count;
+}
+
+export async function earlyReturnAllLengthDirect() {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const r = await page(key); // earlyReturnAllLength Direct
+    all.push(...(r.Items ?? []));
+    if (all.length >= 5) return all.length;
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return 0;
+}
+
+export async function earlyReturnFlagSomeDirect(id: string) {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const r = await page(key); // earlyReturnFlagSome Direct
+    all.push(...(r.Items ?? []));
+    if (all.some((i) => i.id === id)) return true;
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return false;
+}
+
+export async function earlyReturnItemsSomeDirect(id: string) {
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const r = await page(key); // earlyReturnItemsSome Direct
+    const found = r.Items?.some((i) => i.id === id);
+    if (found) return found;
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return false;
+}
+
+export async function earlyReturnBoolHitDirect(id: string) {
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const r = await page(key); // earlyReturnBoolHit Direct
+    const hit = r.Items?.find((i) => i.id === id);
+    if (hit) return Boolean(hit);
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return false;
+}
+
+export async function findUnguardedReturnDirect(id: string, early: boolean) {
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const r = await page(key); // findUnguardedReturn Direct
+    const hit = r.Items?.find((i) => i.id === id);
+    if (early) return hit;
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return undefined;
+}
+
+export async function findCappedBreakReturnDirect(id: string) {
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  let hit: Record<string, any> | undefined;
+  for (let i = 0; i < 10; i++) {
+    const r = await page(key); // findCappedBreakReturn Direct
+    hit = r.Items?.find((i) => i.id === id);
+    if (hit) break;
+    key = r.LastEvaluatedKey;
+    if (!key) break;
+  }
+  return hit;
+}
+
+export async function findKeyNotPassedDirect(id: string) {
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const r = await page(); // findKeyNotPassed Direct
+    for (const i of r.Items ?? []) {
+      if (i.id === id) return i;
+    }
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return undefined;
+}
+
+export async function findStaleKeyDirect(id: string) {
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const r = await page(key); // findStaleKey Direct
+    const hit = r.Items?.find((i) => i.id === id);
+    if (hit) return hit;
+  } while (key);
+  return undefined;
+}
+
+export async function findStraightLineNoLoopDirect(id: string) {
+  const r = await page(); // findStraightLineNoLoop Direct
+  const hit = r.Items?.find((i) => i.id === id);
+  if (hit) return hit;
+  return undefined;
+}
+
+export async function findStrictNeNullDropDirect(id: string) {
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const r = await page(key); // findStrictNeNullDrop Direct
+    const hit = r.Items?.find((i) => i.id === id);
+    if (hit !== null) return hit;
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return undefined;
+}
+
+export async function findStrictEqNullElseDropDirect(id: string) {
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const r = await page(key); // findStrictEqNullElseDrop Direct
+    const hit = r.Items?.find((i) => i.id === id);
+    if (hit === null) {
+    } else return hit;
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return undefined;
+}
+
+export async function inLastEvaluatedKeyOtherPropDropDirect() {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const r = await page(key); // inLastEvaluatedKeyOtherPropDrop Direct
+    all.push(...(r.Items ?? []));
+    const w = { next: r.LastEvaluatedKey };
+    if (!("LastEvaluatedKey" in w)) return all;
+    key = w.next;
+  } while (key);
+  return all;
+}

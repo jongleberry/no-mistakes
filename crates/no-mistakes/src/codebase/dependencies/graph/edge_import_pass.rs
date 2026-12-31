@@ -135,7 +135,7 @@ fn import_file_pass(
                 } else {
                     edges.extend(import_edge(interner, path, kind, imp, target_path, &classification));
                 }
-                if let Some(raw) = classification.possible_path() {
+                for raw in classification.possible_paths() {
                     for target in graph_files.visible_paths(raw).into_iter().filter(|t| links_target(kind, t)) {
                         possible_edges.push((NodeId::file_in(interner, path), NodeId::file_in(interner, target), kind));
                     }

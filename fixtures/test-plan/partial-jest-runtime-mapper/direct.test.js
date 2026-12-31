@@ -1,0 +1,2 @@
+require("alias");
+test("direct", () => {});

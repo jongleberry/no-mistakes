@@ -7,6 +7,20 @@ forms, Symfony, Rust, ASP.NET, Spring Java/Kotlin, Phoenix verb literals and
 (`app/routes/users.$id.tsx` → `/users/:id`). Remix is not a Playwright
 frontend app: this index does not change Next.js coverage or fetches.
 
+Use literal Spring `value` or `path` strings or arrays and explicit
+`RequestMethod` values. Conditions such as `produces` do not filter callers.
+For Symfony, set `tests.php.framework: symfony` and include the controller and
+its `config/routes` files under the same app. Use literal directory imports and
+prefixes in YAML or PHP. Directory imports can omit the type and trailing
+slash. Repeated imports retain every known path. A warning
+about a missing prefix means the local route may need an additional mount.
+Use Symfony method strings or `Request::METHOD_*` constants. Use literal paths
+or arrays keyed by locale. A bare `#[Route]` supplies an empty path. Nested
+trait and inherited routes use the consuming class prefix. Check both URL lengths for trailing
+parameters with defaults. For both frameworks an unresolved verb warns and
+matches all methods (`*`), and an unresolved class prefix warns and retains
+the method path.
+
 FastAPI `APIRouter` and `include_router`, Gin and Echo group helpers, Actix
 scopes, Axum nesting and Rocket `mount` calls contribute one row per known
 mounted path. A Go helper can take multiple routers. Each route uses its
@@ -136,7 +150,12 @@ The router declaration can be exported. Chaining also works, as in
 
 When checking a GET registration, look for the handler. A direct one-argument
 Express or unknown receiver lookup such as `fields.get("shade")` contributes
-no route. A chained `router.route("/cloth").get(list)` has a handler.
+no route, and on an unknown receiver a `.get()` or `.delete()` call whose
+remaining arguments are only literals or options objects with known,
+non-computed keys and no `handler` property or method (including inside `as`
+or `satisfies`, such as `configService.get("mail.host", { infer: true })`)
+contributes no route either. Fastify-style options objects with a `handler`,
+a spread, or a computed key remain extracted. A chained `router.route("/cloth").get(list)` has a handler.
 On a known Express app, chain a handler after `use`, `enable`, `disable`,
 two-argument `set`, `engine`, `param` or a previous registration such as `all`.
 Both `app.set('view engine', 'pug').get('/users', handler)` and

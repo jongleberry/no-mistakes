@@ -1,5 +1,10 @@
 # `no-mistakes dependents`
 
+Ordinary traversal follows the selected TypeScript `moduleSuffixes`.
+If `./Button` resolves to `Button.ios.tsx`, the import does not appear under
+`Button.tsx` merely because a test runner might load that file. Test plans
+can therefore select tests even when this traversal returns no files.
+
 A root still listed in the Git index or `HEAD` but absent from the working
 tree gets a `missing-traversal-root` diagnostic. This can happen after a
 deletion, a staged rename or a sparse checkout. Only resolved edges count,

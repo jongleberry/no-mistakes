@@ -1,7 +1,6 @@
 use super::{attribute, compile_patterns, scope, BTreeMap, BTreeSet, Node, Path, PathBuf};
 use crate::codebase::dotnet::types::{CopyAction, CopyPattern};
 use crate::codebase::dotnet::{msbuild_paths::has_msbuild_expression, DotnetProjectFacts};
-use roxmltree::Document;
 
 impl DotnetProjectFacts {
     // A deleted path is absent from the inventory. Only copy declarations
@@ -12,48 +11,35 @@ impl DotnetProjectFacts {
     }
 }
 
-pub(super) fn collect(
-    project: &Document<'_>,
-    directory: &Path,
-    inventory: &[PathBuf],
-) -> (BTreeSet<PathBuf>, Vec<CopyPattern>) {
-    // MSBuild evaluates static items before executing targets. Keep that order
-    // for both inventory matching and replay against deleted paths.
-    let mut patterns = Vec::new();
-    let mut target_patterns = Vec::new();
-    for item in project.descendants().filter(Node::is_element) {
-        let Some(pattern) = copy_item(item) else {
-            continue;
+impl super::Items<'_> {
+    pub(super) fn record_copy(&mut self, item: Node<'_, '_>, uncertainty: u8) {
+        let Some(pattern) = copy_item(item, uncertainty) else {
+            return;
         };
+        self.item_operations += 1;
+        // Target items execute after all static items, including imports.
         if scope::inside_target(item) {
-            target_patterns.push(pattern);
+            self.metadata.resources.targets.push(pattern);
         } else {
-            patterns.push(pattern);
+            self.metadata.copy_patterns.push(pattern);
         }
     }
-    patterns.extend(target_patterns);
-    let files = evaluate(directory, &patterns, inventory);
-    (files, patterns)
+
+    pub(super) fn finish_copies(&mut self) {
+        self.metadata
+            .copy_patterns
+            .append(&mut self.metadata.resources.targets);
+        self.metadata.copied_files =
+            evaluate(self.directory, &self.metadata.copy_patterns, self.inventory);
+    }
 }
 
-fn copy_item(item: Node<'_, '_>) -> Option<CopyPattern> {
+fn copy_item(item: Node<'_, '_>, uncertainty: u8) -> Option<CopyPattern> {
     let kind = ["None", "Content", "EmbeddedResource"]
         .into_iter()
         .find(|kind| item.tag_name().name().eq_ignore_ascii_case(kind))?;
-    if !item
-        .parent_element()?
-        .tag_name()
-        .name()
-        .eq_ignore_ascii_case("ItemGroup")
-    {
-        return None;
-    }
-    let scope = scope::classify_scope(item);
-    if scope == scope::Scope::Disabled {
-        return None;
-    }
     let (paths, action) = if let Some(paths) = attribute(item, "Remove") {
-        if scope != scope::Scope::Active || has_msbuild_expression(paths) {
+        if uncertainty != 0 || has_msbuild_expression(paths) {
             return None;
         }
         (paths, CopyAction::Remove)
@@ -61,7 +47,9 @@ fn copy_item(item: Node<'_, '_>) -> Option<CopyPattern> {
         (
             paths,
             CopyAction::Include {
-                copies: copies_to_output(item),
+                // Embedded resources travel inside the assembly even when
+                // MSBuild never copies a loose file to the output directory.
+                copies: kind == "EmbeddedResource" || copies_to_output(item),
             },
         )
     } else {
@@ -152,7 +140,11 @@ fn matches_for_item(
     inventory: &[PathBuf],
 ) -> BTreeSet<PathBuf> {
     let mut files = expand_paths(directory, Some(paths), inventory);
-    let excluded = expand_paths(directory, exclude, inventory);
+    if files.is_empty() || exclude.is_none() {
+        return files;
+    }
+    let matches: Vec<_> = files.iter().cloned().collect();
+    let excluded = expand_paths(directory, exclude, &matches);
     files.retain(|file| !excluded.contains(file));
     files
 }

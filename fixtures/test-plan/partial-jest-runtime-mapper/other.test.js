@@ -1,0 +1,2 @@
+require("./other");
+test("other", () => {});

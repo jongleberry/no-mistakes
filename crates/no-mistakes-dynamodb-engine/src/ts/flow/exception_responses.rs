@@ -10,7 +10,7 @@ use rustc_hash::FxHashMap;
 pub(crate) struct CursorCatch {
     function_base: usize,
     scope_depth: usize,
-    before_keys: FxHashMap<KeySlot, usize>,
+    before_keys: FxHashMap<KeySlot, Vec<usize>>,
     before_live: bool,
     thrown: Vec<State>,
 }

@@ -1,6 +1,13 @@
-<!-- cspell:ignore haml jbuilder Robolectric -->
+<!-- cspell:ignore haml jbuilder resx Robolectric -->
 
 # `no-mistakes tests plan`
+
+TypeScript's `moduleSuffixes` can select `Button.ios.tsx` for `./Button`
+while Vitest or plain Jest loads `Button.tsx`. A change to either file can
+affect a test. Plans follow both the compiler target and the target found
+without the suffix list, including directory indexes. This also applies
+through intermediate imports. Other siblings such as `Button.android.tsx`
+do not become dependencies just because they share the basename.
 
 Long lists of files in planner warnings show the first five sorted paths,
 the remaining count and the total. The full list is available with
@@ -115,6 +122,22 @@ does not change the setup value. Both runners can read literal setup paths
 written with `require.resolve` or `path.join(__dirname, ...)`.
 Vitest retains its existing fallback for `path.resolve` setup entries.
 
+When a Vitest include list has runtime entries, tests with unusual names
+can still depend on the change. The planner also checks files in that project
+that import Vitest or call a global test API, respecting exclusions. A readable
+list keeps its exact scope.
+
+Jest can map many import names to different files with one pattern.
+The planner applies captures to readable paths, including paths built from
+the config directory, and expands imported TypeScript paths with the
+ts-jest prefix. Resolving one package leaves unrelated packages alone.
+
+When a replacement stays unknown, the planner follows imports matching its
+key back to their tests. With unknown keys it considers unresolved imports,
+excluding built-ins and declared dependencies. README and package manifest
+edits do not trigger this fallback. A possible match has low confidence
+and adds no speculative graph edge.
+
 A wide plan recommends running the full suite when it selects more than
 half of the scoped test files, regardless of suite size. Selecting one of
 one or two of two files recommends the full suite. Selecting one of two
@@ -135,6 +158,18 @@ the report small even when many dependencies reach the same tests. The planner s
 collects edge and resource warnings for every selected path, including
 paths from later changed files. Markdown and explain output keep the warnings
 and the incomplete dependency coverage notice.
+
+An empty named-framework plan includes an `unconfigured-test-runner` warning
+when the requested runner is not configured, another runner is configured, and
+planner discovery finds neither tests nor runner configuration it could
+plan from. The warning's `file` names the missing `tests.<runner>` setting
+(`tests.rust` for Cargo), and its message names the requested runner and the
+configured runners. A plan stays quiet when the requested runner is configured,
+when no runner is configured, when planner discovery is inconclusive or the
+plan already falls back, or when discovery finds tests or runner configuration
+even though the current change selects none. JSON output carries the warning in
+`warnings`; paths and commands output print it to stderr because
+those formats have no warning field.
 
 A few selected tests can still produce a large report when many changes
 reach each one. After the file threshold, the planner checks the requested
@@ -383,14 +418,30 @@ remains incomplete instead of using the star candidate.
 When a .NET project names a file in a literal or wildcard `None`, `Content`,
 or `EmbeddedResource` item with `CopyToOutputDirectory` set to `Always`,
 `PreserveNewest`, or `IfDifferent`, dependency planning selects the project’s
-tests when that file changes. `Include` and `Update` paths can use MSBuild
+tests when that file changes. An explicit `EmbeddedResource Include` also
+selects dependent tests without copy metadata because the assembly itself
+contains the resource.
+
+SDK projects also embed `**/*.resx` by default. The SDK can be declared
+with a project attribute, an `Sdk` element or explicit SDK imports. This
+includes satellite files such as `Strings.fr.resx` and files with only
+`Update` metadata. A nested project's resource can belong to both projects.
+Each project excludes its own `bin` and `obj` directories, hidden folders
+and `DefaultItemExcludes` matches. Setting `EnableDefaultItems` or
+`EnableDefaultEmbeddedResourceItems` to false disables the default glob.
+An `EmbeddedResource Remove` takes matching items out in declaration order.
+A removal in `Directory.Build.props` precedes the default glob, while one
+in `Directory.Build.targets` follows it. A deleted resource
+still selects dependent tests when the glob would have included it.
+
+`Include` and `Update` paths can use MSBuild
 `*`, `?`, and `**` wildcards. A linked item connects through its `Include`
 source path, and an `Exclude` on that `Include` removes matching inputs.
 A deletion still selects the copying project’s tests even when the deleted
 file was the last match for a wildcard.
 MSBuild expressions in those paths are not expanded. `tests plan dotnet`
-without `--direct-test-owner` and `impacted-checks` emit the copied-file
-warning (`unaccounted-change`). The copy identifies the project but leaves
+without `--direct-test-owner` and `impacted-checks` emit the build input
+warning (`unaccounted-change`). The declaration identifies the project but leaves
 individual runtime readers unknown. A JSON file’s location alone does not
 trigger this warning.
 

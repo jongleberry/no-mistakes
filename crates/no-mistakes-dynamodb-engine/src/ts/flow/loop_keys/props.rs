@@ -5,6 +5,7 @@ use oxc_ast::ast::{
     AssignmentExpression, AssignmentTarget, Expression, MemberExpression, ObjectExpression,
     ObjectPropertyKind,
 };
+use rustc_hash::FxHashMap;
 
 impl FlowIndex {
     pub(in crate::ts::flow) fn static_prop_slot(&self, expr: &Expression<'_>) -> Option<KeySlot> {
@@ -19,6 +20,32 @@ impl FlowIndex {
         Some(KeySlot::Prop(self.timers.declaration(id)?, prop.to_owned()))
     }
 
+    pub(super) fn object_presence_keys_in(
+        &self,
+        keys: &FxHashMap<KeySlot, Vec<usize>>,
+        value: &Expression<'_>,
+    ) -> Vec<usize> {
+        let exact = self.exact_carried_keys_in(keys, value);
+        if !exact.is_empty() {
+            return exact;
+        }
+        let Expression::Identifier(id) = unwrap_ast(self.cursor_return_value(value)) else {
+            return Vec::new();
+        };
+        let Some(binding) = self.timers.declaration(id) else {
+            return Vec::new();
+        };
+        let mut out = Vec::new();
+        for (slot, calls) in keys {
+            if matches!(slot, KeySlot::Prop(b, _) if *b == binding) {
+                out.extend(calls.iter().copied());
+            }
+        }
+        out.sort_unstable();
+        out.dedup();
+        out
+    }
+
     pub(super) fn seed_carried_object(&mut self, binding: u32, obj: &ObjectExpression<'_>) {
         if !self.cursor_flow.can_track_prop(binding) {
             return;
@@ -29,8 +56,9 @@ impl FlowIndex {
                     if let Some(name) = prop_key_name(&prop.key) {
                         let slot = KeySlot::Prop(binding, name);
                         self.cursor_flow.keys.remove(&slot);
-                        if let Some(call) = self.exact_carried_key(&prop.value) {
-                            self.cursor_flow.keys.insert(slot, call);
+                        let calls = self.exact_carried_keys(&prop.value);
+                        if !calls.is_empty() {
+                            self.cursor_flow.keys.insert(slot, calls);
                         }
                     } else {
                         self.cursor_flow.clear_var(binding);
@@ -53,8 +81,7 @@ impl FlowIndex {
             && self.ts_response_field(call, "LastEvaluatedKey").is_some()
         {
             self.cursor_flow
-                .keys
-                .insert(KeySlot::Prop(binding, "LastEvaluatedKey".to_owned()), call);
+                .insert_key(KeySlot::Prop(binding, "LastEvaluatedKey".to_owned()), call);
         }
     }
 
@@ -65,19 +92,17 @@ impl FlowIndex {
         if let AssignmentTarget::StaticMemberExpression(m) = &expr.left {
             if let Expression::Identifier(id) = unwrap_ast(&m.object) {
                 if let Some(binding) = self.timers.binding_at(id.span.start) {
-                    let key_val = expr
-                        .operator
-                        .is_assign()
-                        .then(|| self.exact_carried_key(&expr.right))
-                        .flatten();
+                    let key_vals = if expr.operator.is_assign() {
+                        self.exact_carried_keys(&expr.right)
+                    } else {
+                        Vec::new()
+                    };
                     self.cursor_flow
                         .remove_slot_and_aliases(&KeySlot::Var(binding));
                     let slot = KeySlot::Prop(binding, m.property.name.to_string());
                     self.cursor_flow.keys.remove(&slot);
-                    if self.cursor_flow.can_track_prop(binding) {
-                        if let Some(call) = key_val {
-                            self.cursor_flow.keys.insert(slot, call);
-                        }
+                    if self.cursor_flow.can_track_prop(binding) && !key_vals.is_empty() {
+                        self.cursor_flow.keys.insert(slot, key_vals);
                     }
                 }
                 return;
@@ -133,22 +158,31 @@ impl FlowIndex {
         }
     }
 
-    pub(in crate::ts::flow) fn carried_loop_return_key(
+    pub(in crate::ts::flow) fn carried_loop_return_keys(
         &self,
         expr: &Expression<'_>,
-    ) -> Option<usize> {
+    ) -> Vec<usize> {
         let value = self.cursor_return_value(expr);
-        let call = if let Some(slot) = self.static_prop_slot(value) {
-            self.cursor_flow.keys.get(&slot).copied()?
+        let calls = if let Some(slot) = self.static_prop_slot(value) {
+            self.cursor_flow.keys.get(&slot)
         } else if let Expression::Identifier(id) = unwrap_ast(value) {
-            let binding = self.timers.declaration(id)?;
-            self.cursor_flow.keys.get(&KeySlot::Var(binding)).copied()?
+            self.timers
+                .declaration(id)
+                .and_then(|b| self.cursor_flow.keys.get(&KeySlot::Var(b)))
         } else {
-            return None;
+            None
         };
-        (self.calls.get(&call).is_some_and(|c| c.helper_received_key)
-            && self.mutations.get(&call).is_some_and(|f| f.owes_key()))
-        .then_some(call)
+        let Some(calls) = calls else {
+            return Vec::new();
+        };
+        calls
+            .iter()
+            .copied()
+            .filter(|call| {
+                self.calls.get(call).is_some_and(|c| c.helper_received_key)
+                    && self.mutations.get(call).is_some_and(|f| f.owes_key())
+            })
+            .collect()
     }
 }
 

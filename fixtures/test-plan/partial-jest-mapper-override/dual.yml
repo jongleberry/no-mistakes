@@ -1,0 +1,1 @@
+tests: {jest: {configs: [jest.dual.config.cjs]}}

@@ -1,8 +1,9 @@
 use super::{
-    Edge, EdgeKind, GraphEdgeBuildInputs, GraphFactDiagnostics, GraphFiles, ImportResolution,
-    SourceStore,
+    graph_edge_kind_for_extracted_import, module_references, Edge, EdgeKind, GraphEdgeBuildInputs,
+    GraphFactDiagnostics, GraphFiles, ImportResolution, ParsedImports, SourceStore,
 };
-use std::path::Path;
+use rayon::prelude::*;
+use std::path::{Path, PathBuf};
 
 pub(crate) fn is_graphql_document(path: &Path) -> bool {
     path.extension()
@@ -62,6 +63,7 @@ pub(super) fn expand(
     inputs: &GraphEdgeBuildInputs<'_>,
     sources: &SourceStore,
     resolver: &dyn ImportResolution,
+    parsed_imports: &ParsedImports<'_>,
     imports: &[Edge],
     assets: &mut Vec<Edge>,
     diagnostics: &mut GraphFactDiagnostics,
@@ -69,18 +71,32 @@ pub(super) fn expand(
     if !inputs.plan.assets {
         return;
     }
-    let conditional = imports.iter().filter(|(_, _, kind)| {
-        matches!(
-            kind,
-            EdgeKind::ConditionalRequire | EdgeKind::ConditionalDynamicImport
-        )
-    });
     let mut pending: Vec<_> = assets
         .iter()
-        .chain(conditional)
         .filter_map(|(_, to, _)| to.as_file().filter(|path| is_graphql_document(path)))
         .map(|path| (path.to_owned(), ()))
         .collect();
+    if inputs.plan.imports {
+        let conditional = imports.iter().filter(|(_, _, kind)| {
+            matches!(
+                kind,
+                EdgeKind::ConditionalRequire | EdgeKind::ConditionalDynamicImport
+            )
+        });
+        pending.extend(
+            conditional
+                .filter_map(|(_, to, _)| to.as_file().filter(|path| is_graphql_document(path)))
+                .map(|path| (path.to_owned(), ())),
+        );
+    } else {
+        // Asset-only plans skip import edges, so seed conditional GraphQL load
+        // targets directly without emitting the conditional edges.
+        pending.extend(
+            conditional_seeds(parsed_imports, inputs.graph_files, resolver)
+                .into_iter()
+                .map(|path| (path, ())),
+        );
+    }
     pending.sort_unstable();
     pending.dedup();
     super::nested_assets::expand(
@@ -98,6 +114,33 @@ pub(super) fn expand(
         },
         is_graphql_document,
     );
+}
+
+fn conditional_seeds(
+    parsed_imports: &ParsedImports<'_>,
+    graph_files: &GraphFiles,
+    resolver: &dyn ImportResolution,
+) -> Vec<PathBuf> {
+    parsed_imports
+        .par_iter()
+        .flat_map_iter(|(path, facts, reachable)| {
+            module_references(facts)
+                .filter(|imp| {
+                    matches!(
+                        graph_edge_kind_for_extracted_import(imp, facts, reachable),
+                        Some(EdgeKind::ConditionalRequire | EdgeKind::ConditionalDynamicImport)
+                    )
+                })
+                .flat_map(move |imp| {
+                    resolver
+                        .resolve(&imp.specifier, path)
+                        .into_iter()
+                        .flat_map(|raw| graph_files.visible_paths(&raw))
+                        .filter(|target| is_graphql_document(target))
+                        .map(Path::to_path_buf)
+                })
+        })
+        .collect()
 }
 
 impl super::DepGraph {

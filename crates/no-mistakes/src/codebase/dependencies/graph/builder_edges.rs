@@ -53,7 +53,7 @@ fn collect_and_merge_all_edges(
     selector_import_sites.extend(std::mem::take(&mut core.symbols.1));
     let mut import_targets = std::mem::take(&mut core.import_targets);
     let edge_roles = std::mem::take(&mut core.edge_roles);
-    expand_nested_assets(edge_inputs, &resolution, &mut core, diagnostics);
+    expand_nested_assets(edge_inputs, &resolution, parsed_imports, &mut core, diagnostics);
     merge_independent_core_edges(forward, core);
     merge_barrel_reexport_selectors(
         edge_inputs, facts, resolution.resolver, workspace, &import_targets,

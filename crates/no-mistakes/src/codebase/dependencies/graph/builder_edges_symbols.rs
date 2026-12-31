@@ -108,12 +108,21 @@ mod sass;
 fn expand_nested_assets(
     edge_inputs: &GraphEdgeBuildInputs<'_>,
     resolution: &EdgeResolutionContext<'_>,
+    parsed_imports: &ParsedImports<'_>,
     core: &mut CoreIndependentEdges,
     diagnostics: &mut GraphFactDiagnostics,
 ) {
     let assets = &mut core.assets;
     sass::expand(edge_inputs, resolution.sources, assets, diagnostics);
-    graphql::expand(edge_inputs, resolution.sources, resolution.resolver, &core.imports, assets, diagnostics);
+    graphql::expand(
+        edge_inputs,
+        resolution.sources,
+        resolution.resolver,
+        parsed_imports,
+        &core.imports,
+        assets,
+        diagnostics,
+    );
 }
 
 fn collect_asset_edges_for_core(

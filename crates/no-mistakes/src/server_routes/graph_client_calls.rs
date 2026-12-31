@@ -62,12 +62,12 @@ fn client_call_relationships(
                     &pw_projects,
                 );
             references.extend(resolved);
-            diagnostics.extend(warnings.into_iter().map(|line| Diagnostic {
+            diagnostics.extend(warnings.into_iter().map(|(line, failure)| Diagnostic {
                 severity: Severity::Warning,
                 file: relative_string(&inputs.analysis.root, path),
                 affected_files: Default::default(),
                 line: line as usize,
-                message: pw_projects.failure.as_deref().unwrap_or(
+                message: failure.as_deref().unwrap_or(
                     "Cannot resolve Playwright request. Use a static method, URL and baseURL.",
                 ).into(),
             }));

@@ -134,6 +134,8 @@ pub(crate) fn load_playwright_projects_for_server(
     )
 }
 
+type RequestWarning = (u32, Option<std::sync::Arc<str>>);
+
 pub(crate) fn resolved_playwright_route_refs(
     root: &Path,
     path: &Path,
@@ -141,7 +143,7 @@ pub(crate) fn resolved_playwright_route_refs(
     facts: &dyn TsFactLookup,
     resolver: &dyn ImportResolution,
     projects: &super::projects::RequestProjects,
-) -> (Vec<String>, Vec<u32>) {
+) -> (Vec<String>, Vec<RequestWarning>) {
     let mut warnings = Vec::new();
     let base = projects.base_urls(root, path);
     let mut cache: FxHashMap<(String, String), Fixture> = FxHashMap::default();
@@ -156,11 +158,11 @@ pub(crate) fn resolved_playwright_route_refs(
         match fixture.resolve(&call.target, &base) {
             urls::TargetResolution::Refs { patterns, warn } => {
                 if warn {
-                    warnings.push(call.line);
+                    warnings.push((call.line, base.failure.clone()));
                 }
                 out.extend(patterns);
             }
-            urls::TargetResolution::Warn => warnings.push(call.line),
+            urls::TargetResolution::Warn => warnings.push((call.line, None)),
             urls::TargetResolution::Silent => {}
         }
     }

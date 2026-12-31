@@ -40,10 +40,39 @@ fn server_edges_keep_readable_origins_when_another_config_fails() {
             warning.file == "e2e/items.spec.ts"
                 && warning.line == 4
                 && warning.message.contains("playwright.invalid.config.ts")
+                && warning.message.contains("static path")
                 && !warning.message.contains("playwright.config.ts")
                 && warning.message.contains("baseURL")
         }),
         "{:?}",
         report.diagnostics
     );
+}
+
+#[test]
+fn server_edges_distinguish_dynamic_paths_from_failed_origins() {
+    let root = no_mistakes_invocation::RepoPath::resolve_os_path(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/test-plan/playwright-request-mixed",
+    )
+    .canonicalize()
+    .unwrap();
+    let report = analyze_project(&root, None, &[]).unwrap();
+    assert!(!report
+        .edges
+        .iter()
+        .any(|edge| edge.kind == EdgeKind::ClientCall));
+    let mut warnings: Vec<_> = report
+        .diagnostics
+        .iter()
+        .filter(|d| d.file.ends_with(".spec.ts"))
+        .map(|d| (d.file.as_str(), d.line, d.message.as_str()))
+        .collect();
+    warnings.sort_unstable();
+    let dynamic = "Cannot resolve Playwright request. Use a static method, URL and baseURL.";
+    assert_eq!(warnings, [
+        ("broken/dynamic.spec.ts", 4, dynamic),
+        ("broken/relative.spec.ts", 4, "Cannot read Playwright baseURL from playwright.broken.config.ts. Check the config and its projects."),
+        ("readable/dynamic.spec.ts", 4, dynamic),
+    ]);
 }

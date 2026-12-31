@@ -110,10 +110,16 @@ pub(super) fn project(
                         )
                     }
                 };
+                let mut warn_once = |detail| {
+                    urls::push_warning_once(
+                        &mut output.project_http_calls, &mut warned, call.line,
+                        detail,
+                    );
+                };
                 match fixture.resolve(&call.target, &base) {
                     urls::TargetResolution::Refs { patterns, warn } => {
                         if warn {
-                            urls::push_warning_once(&mut output.project_http_calls, &mut warned, call.line, projects.failure.clone());
+                            warn_once(base.failure.clone());
                         }
                         for pattern in patterns {
                             urls::push_route_ref_once(
@@ -123,7 +129,7 @@ pub(super) fn project(
                         }
                     }
                     urls::TargetResolution::Warn => {
-                        urls::push_warning_once(&mut output.project_http_calls, &mut warned, call.line, projects.failure.clone());
+                        warn_once(None);
                     }
                     urls::TargetResolution::Silent => {}
                 }

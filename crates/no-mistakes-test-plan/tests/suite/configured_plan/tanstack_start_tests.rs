@@ -256,3 +256,23 @@ fn playwright_request_failed_config_names_config_at_request_line() {
             && warning.message.contains("baseURL")
     }));
 }
+
+#[test]
+fn playwright_request_mixed_ownership_warns_only_for_the_affected_origin() {
+    let plan = run_fixture_plan("playwright-request-mixed", "src/routes/api/items.ts");
+    assert!(selected_files(&plan).is_empty(), "{plan:?}");
+    let mut warnings: Vec<_> = plan
+        .warnings
+        .iter()
+        .filter(|w| w.r#type == "playwright-backend-unreachable" && w.line.is_some())
+        .map(|w| (w.file.as_str(), w.line, w.message.as_str()))
+        .collect();
+    warnings.sort_unstable();
+    let dynamic =
+        "Cannot link this Playwright request to a backend route. Pass a static root-relative path.";
+    assert_eq!(warnings, [
+        ("broken/dynamic.spec.ts", Some(4), dynamic),
+        ("broken/relative.spec.ts", Some(4), "Cannot read Playwright baseURL from playwright.broken.config.ts. Check the config and its projects."),
+        ("readable/dynamic.spec.ts", Some(4), dynamic),
+    ]);
+}

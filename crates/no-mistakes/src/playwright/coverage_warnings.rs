@@ -95,9 +95,11 @@ pub(crate) fn for_plan(
 
 fn skipped_helper_warning(file: &str, line: usize, reason: &SkippedHttpHelperReason) -> Warning {
     let reason = match reason {
-        SkippedHttpHelperReason::PlaywrightRequest(failure) => return Warning {
+        SkippedHttpHelperReason::PlaywrightRequest(detail) => return Warning {
             r#type: "playwright-backend-unreachable".into(),
-            message: failure.as_deref().unwrap_or("Cannot link this Playwright request to a backend route. Pass a static root-relative path.").into(),
+            message: detail.as_deref().unwrap_or(
+                "Cannot link this Playwright request to a backend route. Pass a static root-relative path.",
+            ).into(),
             file: file.to_owned(),
             line: Some(line as u32),
         },

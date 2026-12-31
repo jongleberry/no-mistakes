@@ -1,6 +1,7 @@
 use super::QueueVisitor;
 use crate::extract_helpers::is_queue_package;
 use crate::extract_model::ProducerBinding;
+use crate::namespace_lookup::NamespaceLookup;
 use no_mistakes_ts_facts::ast::namespace_path::{COMPUTED, SEPARATOR};
 use oxc_ast::ast::{Expression, Program};
 use oxc_span::GetSpan;
@@ -21,13 +22,17 @@ impl<'a> QueueVisitor<'a> {
         if name == "*" {
             return None;
         }
-        if let Some((prefix, _)) = name.split_once(COMPUTED) {
+        if let Some((prefix, suffix)) = name.split_once(COMPUTED) {
             if let Some(at) = policy_site {
                 let prefix = prefix.trim_end_matches(SEPARATOR);
                 self.facts.forwarding.namespace_calls.push((
                     crate::source::line_number(self.source, at),
                     source,
-                    (!prefix.is_empty()).then(|| prefix.to_owned()),
+                    if !prefix.is_empty() {
+                        NamespaceLookup::Named(prefix.to_owned())
+                    } else {
+                        NamespaceLookup::computed(suffix.is_empty())
+                    },
                 ));
             }
             return None;

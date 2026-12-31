@@ -8,7 +8,23 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "advisories": [
         {
           "file": "src/dynamic.js",
-          "line": 3,
+          "line": 11,
+          "message": "Job options could not be judged because the receiver may be a queue from a module namespace. Import the queue by name.",
+          "rule": "queues-check",
+          "sourceLine": "grouped.jobs[key].add(\"nested\", {});",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/dynamic.js",
+          "line": 13,
+          "message": "Job options could not be judged because the receiver may be a queue from a module namespace. Import the queue by name.",
+          "rule": "queues-check",
+          "sourceLine": "grouped[key].mail.add(\"deep\", {});",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/dynamic.js",
+          "line": 4,
           "message": "Job options could not be judged because the receiver may be a queue from a module namespace. Import the queue by name.",
           "rule": "queues-check",
           "sourceLine": "jobs[name].add(\"unknown\", {});",

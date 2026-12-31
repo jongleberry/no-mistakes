@@ -21,6 +21,7 @@ mod extract_visitor;
 mod extract_worker_rate_limit;
 mod factory_coverage;
 mod factory_resolve;
+mod namespace_lookup;
 pub use export_origin::{follow_export, ExportEnd, ExportOrigin, FollowKind, FollowedExport};
 pub mod facts;
 mod file_scope;

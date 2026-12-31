@@ -10,7 +10,8 @@ pub use supplemental::SupplementalImportKind;
 type ResolvedImport<'a> = (&'a str, Option<&'a Path>, ImportKind);
 
 impl DepGraph {
-    pub(crate) fn injected_targets(&self, file: &Path) -> &[PathBuf] {
+    #[doc(hidden)]
+    pub fn injected_targets(&self, file: &Path) -> &[PathBuf] {
         self.import_targets
             .get(file)
             .and_then(FileImportTargets::extras)

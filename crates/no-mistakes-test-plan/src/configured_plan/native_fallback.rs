@@ -27,7 +27,7 @@ pub struct NativeFallbackScope<'a> {
     pub graph: Option<&'a DepGraph>,
     pub sources: &'a no_mistakes_core::codebase::ts_source::SourceStore,
     pub revisions: Option<&'a crate::prepared_plan::revisions::RevisionSources>,
-    pub diff_files: &'a [no_mistakes_core::tests::diff_parser::DiffFile],
+    pub diff_files: &'a [crate::diff_parser::DiffFile],
     pub links: Option<&'a no_mistakes_core::codebase::dependencies::graph::LinkedInputs>,
 }
 

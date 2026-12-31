@@ -5,9 +5,7 @@ use super::{
     PreparedDependencies, PreparedTestPlanInputs, PreparedTestPlanRequest, Result,
     VisiblePathSnapshot,
 };
-use anyhow::Context;
-use no_mistakes_core::integration_tests::test_config::vitest::setup_resolution::SetupPathDemand;
-use no_mistakes_core::tests::{
+use crate::{
     changed_files::{collect_changed_files, existing_changed_files},
     dotnet_dependency_changes::analyze_dotnet_dependency_changes,
     lockfile_changes::analyze_lockfile_changes,
@@ -15,6 +13,8 @@ use no_mistakes_core::tests::{
     swift_manifest_changes::analyze_swift_manifest_changes,
     swift_resolved_changes::analyze_swift_resolved_changes,
 };
+use anyhow::Context;
+use no_mistakes_core::integration_tests::test_config::vitest::setup_resolution::SetupPathDemand;
 impl PreparedTestPlanInputs {
     pub fn prepare(args: &PlanArgs) -> Result<Self> {
         no_mistakes_core::perf_trace::trace("tests_plan.inventory", || {

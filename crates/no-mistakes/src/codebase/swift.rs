@@ -32,10 +32,12 @@ use rayon::prelude::*;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-pub(crate) use manifest::{
+#[doc(hidden)]
+pub use manifest::{
     dependency_only_manifest_change, formatting_only_manifest_change, SwiftManifestDiagnostic,
 };
-pub(crate) use resolved::{diff_resolved_pins, parse_resolved_pins, SwiftResolvedDiagnostic};
+#[doc(hidden)]
+pub use resolved::{diff_resolved_pins, parse_resolved_pins, SwiftResolvedDiagnostic};
 #[doc(hidden)]
 pub use source::http::{extract_routes_from_tree, labeled_args, trailing_closure};
 pub(crate) use source::invocations::resolve_swift_invocations;
@@ -160,7 +162,6 @@ fn collect_projected_swift_facts_inner(
         };
     }
     let swift_files = collect_swift_source_files(all_files, &package_facts);
-
     let mut target_by_file = target_index(&mut package_facts, &swift_files);
     project(&mut package_facts, &swift_files, &mut target_by_file);
     let mut parsed: Vec<(PathBuf, Option<SwiftFileFacts>)> = swift_files

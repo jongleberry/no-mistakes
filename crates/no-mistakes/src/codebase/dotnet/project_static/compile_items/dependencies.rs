@@ -2,6 +2,23 @@ use super::super::super::msbuild_paths::{has_msbuild_expression, resolve_msbuild
 use super::{Items, Node, Path, PathBuf};
 
 impl Items<'_> {
+    pub(super) fn project_item(&mut self, item: Node<'_, '_>, base: &Path, item_uncertainty: u8) {
+        let name = item.tag_name().name();
+        if name.eq_ignore_ascii_case("Compile") {
+            self.item_operations += 1;
+            self.compile(item, item_uncertainty);
+        } else if name.eq_ignore_ascii_case("PackageReference") {
+            self.item_operations += 1;
+            self.package_reference(item, item_uncertainty);
+        } else if name.eq_ignore_ascii_case("GlobalPackageReference") {
+            self.item_operations += 1;
+            self.global_package_reference(item, item_uncertainty);
+        } else if name.eq_ignore_ascii_case("ProjectReference") {
+            self.item_operations += 1;
+            self.project_reference(item, base, item_uncertainty);
+        }
+    }
+
     pub(super) fn package_reference(&mut self, item: Node<'_, '_>, uncertainty: u8) {
         apply_package_item(
             &mut self.package_references,

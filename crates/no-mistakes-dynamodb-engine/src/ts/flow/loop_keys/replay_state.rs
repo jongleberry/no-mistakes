@@ -115,15 +115,40 @@ pub(super) fn replay_exact_key(
     kb.exact.then_some(kb.call)
 }
 
+pub(super) fn replay_presence_keys(
+    flow: &FlowIndex,
+    keys: &FxHashMap<KeySlot, KeyBinding>,
+    expr: &Expression<'_>,
+) -> Vec<usize> {
+    if let Some(call) = replay_exact_key(flow, keys, expr) {
+        return vec![call];
+    }
+    let Expression::Identifier(id) = unwrap_ast(flow.cursor_return_value(expr)) else {
+        return Vec::new();
+    };
+    let Some(binding) = flow.timers.declaration(id) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for (slot, kb) in keys {
+        if kb.exact && matches!(slot, KeySlot::Prop(b, _) if *b == binding) {
+            out.push(kb.call);
+        }
+    }
+    out.sort_unstable();
+    out.dedup();
+    out
+}
+
 pub(super) fn replay_presence(
     flow: &FlowIndex,
     keys: &FxHashMap<KeySlot, KeyBinding>,
     test: &Expression<'_>,
-) -> Option<(usize, bool)> {
+) -> Option<(Vec<usize>, bool)> {
     match unwrap_ast(test) {
         Expression::UnaryExpression(expr) if expr.operator == UnaryOperator::LogicalNot => {
-            let (call, present) = replay_presence(flow, keys, &expr.argument)?;
-            Some((call, !present))
+            let (calls, present) = replay_presence(flow, keys, &expr.argument)?;
+            Some((calls, !present))
         }
         Expression::BinaryExpression(expr) => {
             let present = match expr.operator {
@@ -138,14 +163,18 @@ pub(super) fn replay_presence(
             } else {
                 return None;
             };
-            Some((replay_exact_key(flow, keys, key)?, present))
+            let calls = replay_presence_keys(flow, keys, key);
+            (!calls.is_empty()).then_some((calls, present))
         }
         Expression::CallExpression(call)
             if flow.timers.global(unwrap_ast(&call.callee), "Boolean") =>
         {
             replay_presence(flow, keys, call.arguments.first()?.as_expression()?)
         }
-        other => Some((replay_exact_key(flow, keys, other)?, true)),
+        other => {
+            let calls = replay_presence_keys(flow, keys, other);
+            (!calls.is_empty()).then_some((calls, true))
+        }
     }
 }
 

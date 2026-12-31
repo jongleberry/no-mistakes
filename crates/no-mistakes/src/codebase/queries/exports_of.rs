@@ -96,7 +96,7 @@ fn compute_with_config(
         .then(|| {
             target
                 .config_with_emit()
-                .map(|(config, emit, conditions, suffixes)| {
+                .map(|(config, emit, conditions, _, suffixes)| {
                     ImportResolver::new_with_mode(config, emit.resolution_mode())
                         .with_custom_conditions(conditions)
                         .with_module_suffix_list(suffixes.clone())

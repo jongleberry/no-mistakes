@@ -6,6 +6,12 @@ check whether the plain sibling can also affect tests.
 
 Check whether every import in one or more files resolves.
 
+For an erased relative import, the check tries TypeScript's `rootDirs` after
+the physical path misses. For example, with `[".", ".react-router/types"]`,
+`import type { Route } from "./+types/order"` in `app/order.tsx` can read
+`.react-router/types/app/+types/order.ts`. An existing Git-ignored file is
+reported as ignored. A runtime import still needs a loadable module.
+
 JavaScript JSDoc `@import` clauses and inline import types appear as `type`
 rows. A resolved local type can have a `compilerTarget`. The comment never
 loads the module, so its row omits `runtimeTarget`. An unresolved JSDoc type

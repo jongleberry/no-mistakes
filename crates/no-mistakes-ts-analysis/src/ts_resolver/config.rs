@@ -45,6 +45,7 @@ pub struct LoadedTsConfig {
     pub emit: EmitOptions,
     pub module_suffixes: Option<Arc<[String]>>,
     pub custom_conditions: Vec<String>,
+    pub root_dirs: Vec<PathBuf>,
 }
 
 /// Return the effective emit settings and gated custom conditions from the same extends walk.
@@ -70,6 +71,7 @@ pub fn load_tsconfig_with_options(
     Ok(LoadedTsConfig {
         config,
         emit: found.emit,
+        root_dirs: found.root_dirs.unwrap_or_default(),
         module_suffixes: found.module_suffixes,
         custom_conditions,
     })
@@ -92,6 +94,7 @@ pub fn load_tsconfig_with_emit(
 struct TsConfigFound {
     emit: EmitOptions,
     missing_base: bool,
+    root_dirs: Option<Vec<PathBuf>>,
     module_suffixes: Option<Arc<[String]>>,
     custom_conditions: Option<Vec<String>>,
     inner: TsConfig,

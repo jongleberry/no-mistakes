@@ -60,6 +60,8 @@ impl<'a> Visit<'a> for BackEdgeReplay<'_> {
                 if self.flow.cursor_flow.can_track(binding) {
                     self.state.keys.insert(KeySlot::Var(binding), entry);
                 }
+            } else {
+                self.replay_bind_item_init(binding, init);
             }
         } else if let Some(init) = &decl.init {
             self.visit_expression(init);
@@ -147,6 +149,7 @@ impl<'a> Visit<'a> for BackEdgeReplay<'_> {
     fn visit_for_of_statement(&mut self, stmt: &ForOfStatement<'a>) {
         self.visit_expression(&stmt.right);
         self.clear_for_left(&stmt.left);
+        self.replay_bind_for_of_items(&stmt.left, &stmt.right);
         self.run_inner_loop(&stmt.body, None, None, true);
     }
     fn visit_for_in_statement(&mut self, stmt: &ForInStatement<'a>) {
@@ -166,6 +169,9 @@ impl<'a> Visit<'a> for BackEdgeReplay<'_> {
     fn visit_return_statement(&mut self, stmt: &ReturnStatement<'a>) {
         if let Some(arg) = &stmt.argument {
             self.visit_expression(arg);
+            for call in self.replay_matched_item_calls(arg) {
+                self.state.absent.insert(call);
+            }
         }
         self.record_drop_if_unsatisfied();
         self.state.live = false;

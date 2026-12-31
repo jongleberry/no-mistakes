@@ -1,5 +1,4 @@
 use crate::codebase::ts_source::SourceStore;
-use no_mistakes_rule_kernel::source_access::reread_source;
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
@@ -34,7 +33,7 @@ pub(in crate::check_ratchet) fn line_at<'a>(
     let file = files.entry((path.clone(), javascript)).or_insert_with(|| {
         let Some(source) = sources
             .guarded_regular_path(root, &path)
-            .and_then(|path| reread_source(sources, &path))
+            .and_then(|path| sources.read_suppression_source(&path))
         else {
             return Lines::default();
         };

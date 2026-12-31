@@ -40,6 +40,8 @@ mod check_commands;
 mod deprecations;
 mod external_config;
 mod json_relation_map_keys;
+#[doc(hidden)]
+pub mod legacy_guardrails;
 use deprecations::emit_v2_deprecation_warnings;
 mod path_globs;
 mod project_roots;
@@ -71,6 +73,7 @@ pub fn load_v2_config_with_path_using(
         if let Some((path, source)) = find_by_stems_with(root, V2_STEMS, discover_visible)? {
             return Ok((parse_v2_config(root, &source, &path)?, Some(path)));
         }
+        legacy_guardrails::reject_automatic(root)?;
         return Ok((NoMistakesConfig::default(), None));
     }
     let visible = discover_visible(root);
@@ -98,6 +101,7 @@ pub fn load_v2_config_with_path_from_visible(
         if !resolved.exists() {
             anyhow::bail!("config file does not exist: {}", resolved.display());
         }
+        legacy_guardrails::reject_explicit(&resolved)?;
         let source = std::fs::read_to_string(&resolved)?;
         return Ok((parse_v2_config(root, &source, &resolved)?, Some(resolved)));
     }
@@ -119,9 +123,14 @@ pub fn effective_v2_config_path_from_visible(
         if !resolved.exists() {
             anyhow::bail!("config file does not exist: {}", resolved.display());
         }
+        legacy_guardrails::reject_explicit(&resolved)?;
         Some(resolved)
     } else {
-        find_automatic_config_path_from_visible(root, V2_STEMS, visible_paths)?
+        let path = find_automatic_config_path_from_visible(root, V2_STEMS, visible_paths)?;
+        if path.is_none() {
+            legacy_guardrails::reject_automatic_when_no_modern_config(root, visible_paths)?;
+        }
+        path
     })
 }
 

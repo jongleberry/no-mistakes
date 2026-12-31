@@ -11,6 +11,12 @@ configuration. A result describes the selected configuration. Vitest and Jest
 can load the plain file independently of that setting, so test plans also
 consider the target found without the suffix list.
 
+For an erased relative import, the check tries TypeScript's `rootDirs` after
+the physical path misses. For example, with `[".", ".react-router/types"]`,
+`import type { Route } from "./+types/order"` in `app/order.tsx` can read
+`.react-router/types/app/+types/order.ts`. An existing Git-ignored file is
+reported as ignored. A runtime import still needs a loadable module.
+
 JavaScript JSDoc `@import` clauses and inline import types appear as `type`
 rows. A resolved local type can have a `compilerTarget`. The comment never
 loads the module, so its row omits `runtimeTarget`. An unresolved JSDoc type

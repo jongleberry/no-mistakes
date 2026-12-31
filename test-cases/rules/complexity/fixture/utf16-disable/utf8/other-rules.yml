@@ -1,0 +1,8 @@
+version: 2
+reportUnusedDisableDirectives: report
+rules:
+  - rule: csharp-max-lines-per-file
+    scope: repository
+    include: ["OtherRulesDisabled.cs"]
+    options:
+      srcMax: 1

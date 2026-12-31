@@ -61,7 +61,7 @@ pub(crate) fn read_directive_source(
     sources: &SourceStore,
     path: &Path,
 ) -> Option<std::sync::Arc<str>> {
-    no_mistakes_rule_kernel::source_access::reread_source(sources, path)
+    sources.read_suppression_source(path)
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

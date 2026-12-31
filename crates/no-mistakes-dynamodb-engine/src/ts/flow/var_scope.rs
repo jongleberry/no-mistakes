@@ -1,4 +1,5 @@
 mod captures;
+mod safe_reads;
 
 use self::captures::VarDeclarations;
 use super::super::{const_scope::unwrap_call_start, literals::unwrap_ast};

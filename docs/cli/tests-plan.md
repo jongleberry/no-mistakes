@@ -1,4 +1,4 @@
-<!-- cspell:ignore haml jbuilder Robolectric -->
+<!-- cspell:ignore haml jbuilder resx Robolectric -->
 
 # `no-mistakes tests plan`
 
@@ -390,14 +390,30 @@ remains incomplete instead of using the star candidate.
 When a .NET project names a file in a literal or wildcard `None`, `Content`,
 or `EmbeddedResource` item with `CopyToOutputDirectory` set to `Always`,
 `PreserveNewest`, or `IfDifferent`, dependency planning selects the project’s
-tests when that file changes. `Include` and `Update` paths can use MSBuild
+tests when that file changes. An explicit `EmbeddedResource Include` also
+selects dependent tests without copy metadata because the assembly itself
+contains the resource.
+
+SDK projects also embed `**/*.resx` by default. The SDK can be declared
+with a project attribute, an `Sdk` element or explicit SDK imports. This
+includes satellite files such as `Strings.fr.resx` and files with only
+`Update` metadata. A nested project's resource can belong to both projects.
+Each project excludes its own `bin` and `obj` directories, hidden folders
+and `DefaultItemExcludes` matches. Setting `EnableDefaultItems` or
+`EnableDefaultEmbeddedResourceItems` to false disables the default glob.
+An `EmbeddedResource Remove` takes matching items out in declaration order.
+A removal in `Directory.Build.props` precedes the default glob, while one
+in `Directory.Build.targets` follows it. A deleted resource
+still selects dependent tests when the glob would have included it.
+
+`Include` and `Update` paths can use MSBuild
 `*`, `?`, and `**` wildcards. A linked item connects through its `Include`
 source path, and an `Exclude` on that `Include` removes matching inputs.
 A deletion still selects the copying project’s tests even when the deleted
 file was the last match for a wildcard.
 MSBuild expressions in those paths are not expanded. `tests plan dotnet`
-without `--direct-test-owner` and `impacted-checks` emit the copied-file
-warning (`unaccounted-change`). The copy identifies the project but leaves
+without `--direct-test-owner` and `impacted-checks` emit the build input
+warning (`unaccounted-change`). The declaration identifies the project but leaves
 individual runtime readers unknown. A JSON file’s location alone does not
 trigger this warning.
 

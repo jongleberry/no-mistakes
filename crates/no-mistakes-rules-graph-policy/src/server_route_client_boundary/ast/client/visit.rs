@@ -76,6 +76,9 @@ impl<'a> Visit<'a> for ClientHttpVisitor<'a> {
                 self.shadow_name(id.name.to_string());
             }
         }
+        // Only captured writes can escape. Evaluate returns before joining
+        // the outer scopes with the path where this function never runs.
+        let enclosing = self.scopes.results();
         self.enter_scope(true);
         if !declares_function_binding {
             if let Some(id) = function.id.as_ref() {
@@ -89,12 +92,14 @@ impl<'a> Visit<'a> for ClientHttpVisitor<'a> {
         }
         walk::walk_function(self, function, flags);
         self.leave_scope();
+        self.scopes.join_results(enclosing);
     }
 
     fn visit_arrow_function_expression(
         &mut self,
         arrow: &oxc_ast::ast::ArrowFunctionExpression<'a>,
     ) {
+        let enclosing = self.scopes.results();
         self.enter_scope(true);
         self.mark_parameters_shadowed(&arrow.params);
         if let Some(statements) = no_mistakes_core::ast::arrow_function_body_statements(&arrow.body)
@@ -104,6 +109,7 @@ impl<'a> Visit<'a> for ClientHttpVisitor<'a> {
         }
         self.walk_arrow(arrow);
         self.leave_scope();
+        self.scopes.join_results(enclosing);
     }
 
     fn visit_catch_clause(&mut self, catch_clause: &oxc_ast::ast::CatchClause<'a>) {

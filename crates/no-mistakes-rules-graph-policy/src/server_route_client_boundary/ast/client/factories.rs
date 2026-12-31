@@ -66,12 +66,9 @@ impl<'a> ClientHttpVisitor<'a> {
 
     // Evaluate the return while the ordinary visitor still owns the body's
     // lexical bindings. Nested functions get their own creation evidence.
-    // Visiting a closure does not prove it ran. An outer binding may keep its value.
     pub(super) fn walk_factory_body(&mut self, body: &FunctionBody<'a>) {
         let outer = std::mem::take(&mut self.created_client);
-        let enclosing = self.scopes.results();
         oxc_ast_visit::walk::walk_function_body(self, body);
-        self.scopes.join_results(enclosing);
         let created = std::mem::replace(&mut self.created_client, outer);
         let Some(names) = self.factory_bodies.remove(&body.span.start) else {
             return;
@@ -93,9 +90,7 @@ impl<'a> ClientHttpVisitor<'a> {
 
     pub(super) fn walk_arrow(&mut self, arrow: &ArrowFunctionExpression<'a>) {
         let outer = std::mem::take(&mut self.created_client);
-        let enclosing = self.scopes.results();
         oxc_ast_visit::walk::walk_arrow_function_expression(self, arrow);
-        self.scopes.join_results(enclosing);
         let created = std::mem::replace(&mut self.created_client, outer);
         if let Some(names) = self.factory_bodies.remove(&arrow.span.start) {
             self.factory_return(names, arrow.body.as_expression(), true, created);

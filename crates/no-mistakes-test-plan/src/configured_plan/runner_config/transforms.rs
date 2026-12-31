@@ -1,11 +1,10 @@
 //! Babel transforms imports and setup modules too. Start from modules whose
 //! transform inputs changed and use the prepared graph to find their tests.
 use super::{relative_path, DepGraph, DiscoveredTests, NodeId, Path, PathBuf, TestFramework};
+use crate::configured_plan_candidates::bfs_path_find_set_from;
+use crate::plan::import_deletions;
+use crate::prepared_plan::PreparedTestPlanRequest;
 use no_mistakes_core::integration_tests::test_config::jest::babel::lookup::{RC, ROOT};
-use no_mistakes_core::tests::{
-    configured_plan_candidates::bfs_path_find_set_from, plan::import_deletions,
-    prepared_plan::PreparedTestPlanRequest,
-};
 use no_mistakes_testing_engine::vitest_project_merge::TransformInputs;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 

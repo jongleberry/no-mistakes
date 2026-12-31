@@ -1,9 +1,9 @@
 use super::vitest_setup_groups::VitestSetupFallback;
+use crate::configured_plan::lockfile_seeds::LockfileSeedResult;
+use crate::configured_plan_candidates::CoverageHints;
 use no_mistakes_core::codebase::dependencies::graph::DepGraph;
 use no_mistakes_core::codebase::test_filter::TestFileFilter;
 use no_mistakes_core::config::v2::schema::TestPlanGroup;
-use no_mistakes_core::tests::configured_plan::lockfile_seeds::LockfileSeedResult;
-use no_mistakes_core::tests::configured_plan_candidates::CoverageHints;
 use no_mistakes_core::tests::{
     SelectedTest, TestFramework, TestPlanGroupResult, Warning, WarningKey,
 };
@@ -11,8 +11,7 @@ use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
 pub(super) struct GroupSelectionInputs<'a, 'b> {
-    pub(super) dotnet:
-        Option<no_mistakes_core::tests::configured_plan_candidates::dotnet_inputs::Projects<'a>>,
+    pub(super) dotnet: Option<crate::configured_plan_candidates::dotnet_inputs::Projects<'a>>,
     pub(super) reason_limit: usize,
     pub(super) framework: TestFramework,
     pub(super) root: &'a Path,

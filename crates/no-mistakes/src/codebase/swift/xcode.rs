@@ -34,12 +34,10 @@ pub(crate) use resolve::normalize_test_plan_name;
 #[cfg(any(test, feature = "test-support"))]
 #[doc(hidden)]
 pub use test_plan::parse_test_plan;
-pub(crate) use test_plan_match::XcodeTestSelector;
-#[cfg(any(test, feature = "test-support"))]
 #[doc(hidden)]
-pub use test_plan_match::{evaluate_file_against_binding, XcodeFileTestPlanMatch};
-#[cfg(not(any(test, feature = "test-support")))]
-pub(crate) use test_plan_match::{evaluate_file_against_binding, XcodeFileTestPlanMatch};
+pub use test_plan_match::{
+    evaluate_file_against_binding, XcodeFileTestPlanMatch, XcodeTestSelector,
+};
 pub(crate) use test_plan_validate::validate_target_filters;
 pub(crate) use types::{SwiftXcodeDiagnostic, SwiftXcodeOrigin};
 

@@ -1,6 +1,5 @@
 use super::size::ReportSizePolicy;
 use super::{PlanArgs, TestPlan};
-use crate::tests::prepared_plan::PreparedTestPlanRequest;
 use std::sync::OnceLock;
 
 #[doc(hidden)]
@@ -108,24 +107,4 @@ impl TestPlan {
                 && reason.starts_with(INSTRUCTION)
         })
     }
-}
-
-pub fn discover_slice(
-    prepared: &PreparedTestPlanRequest,
-    args: &PlanArgs,
-    tests: &[std::path::PathBuf],
-) -> anyhow::Result<()> {
-    let matcher = no_mistakes::codebase::rules::path_filter::GlobMatcher::new(
-        &args.include_glob,
-        "includeGlob",
-    )?;
-    prepared.output.discover(if matcher.is_empty() {
-        tests.len()
-    } else {
-        tests
-            .iter()
-            .filter(|path| matcher.is_match(&super::relative_path(&prepared.root, path)))
-            .count()
-    });
-    Ok(())
 }

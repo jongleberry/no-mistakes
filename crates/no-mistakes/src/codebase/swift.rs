@@ -136,7 +136,7 @@ fn collect_projected_swift_facts_inner(
     include_invocations: bool,
     project: impl FnOnce(&mut [SwiftPackageFacts], &[PathBuf], &mut SwiftOwners),
 ) -> SwiftFactMap {
-    #[cfg(any(test, feature = "test-instrumentation"))]
+    #[cfg(any(test, feature = "test-support", feature = "test-instrumentation"))]
     test_support::record_fact_collection(root);
     if packages.is_empty() && xcode.is_empty() {
         return SwiftFactMap {
@@ -193,7 +193,7 @@ fn collect_projected_swift_facts_inner(
     facts
 }
 
-#[cfg(any(test, feature = "test-instrumentation"))]
+#[cfg(any(test, feature = "test-support", feature = "test-instrumentation"))]
 pub mod test_support;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

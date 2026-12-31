@@ -10,8 +10,10 @@ struct SwiftRouteDefInputs<'a> {
 }
 
 pub struct SwiftReverseSeeds {
-    pub(crate) inputs: Vec<PathBuf>,
-    pub(crate) expansion: Vec<PathBuf>,
+    #[doc(hidden)]
+    pub inputs: Vec<PathBuf>,
+    #[doc(hidden)]
+    pub expansion: Vec<PathBuf>,
 }
 
 struct SwiftEdgeInputs<'a> {

@@ -29,6 +29,21 @@ With migration-only evidence, the rule still checks unrelated relations when
 replay proves the dependencies of a conditional index drop. The scoped warning
 identifies each omitted relation and its available migration locations.
 
+A lookup by a unique key can return at most one row per input value.
+For example, when `parts.id` is the primary key, both forms below bound
+the lookup, even inside a materialized CTE.
+
+```sql
+SELECT * FROM parts WHERE EXISTS (
+  SELECT 1 FROM unnest($1::uuid[]) AS batch(k) WHERE batch.k = parts.id
+);
+SELECT * FROM parts WHERE id IN (SELECT batch.k FROM unnest($1::uuid[]) AS batch(k));
+```
+
+The `EXISTS` proof requires a direct equality between qualified columns.
+A non-unique category can match many parts per input. Negating the test
+or adding an `OR` that admits unrelated rows also loses the bound.
+
 A lookup by a list of lower-case names is as safe as one by a list of ids when each
 name can match one row. The rule accepts `LOWER(handle) = ANY($1)` when a unique
 index holds `lower(handle)`, or when `handle` is a unique `text` or `varchar` column

@@ -547,6 +547,21 @@ Nested fragments are spliced SQL, so an opaque fragment is never accepted as a b
 `unanalyzableSql: ignore` skips those statements instead, as it does for the sibling
 rules; every statement that can be analyzed is still judged.
 
+A lookup by a unique key can return at most one row per input value.
+For example, when `parts.id` is the primary key, both forms below bound
+the lookup, even inside a materialized CTE.
+
+```sql
+SELECT * FROM parts WHERE EXISTS (
+  SELECT 1 FROM unnest($1::uuid[]) AS batch(k) WHERE batch.k = parts.id
+);
+SELECT * FROM parts WHERE id IN (SELECT batch.k FROM unnest($1::uuid[]) AS batch(k));
+```
+
+The `EXISTS` proof requires a direct equality between qualified columns.
+A non-unique category can match many parts per input. Negating the test
+or adding an `OR` that admits unrelated rows also loses the bound.
+
 `(a, b) IN (SELECT ... LIMIT $n)` and caller-sized tuple `unnest` inputs pin
 both components of a composite catalog key. A LIMIT-less input supplies no cap.
 `ANY(ARRAY(SELECT ...))` and `ANY((SELECT array_agg(id) FROM batch)::uuid[])`

@@ -80,6 +80,8 @@ mod cli_test_plan_playwright_uncertain_ids;
 mod cli_test_plan_scope_workflow_devdeps;
 #[path = "cli_test_plan_selector_grouping.rs"]
 mod cli_test_plan_selector_grouping;
+#[path = "cli_test_plan_swift_cross_package_visibility.rs"]
+mod cli_test_plan_swift_cross_package_visibility;
 #[path = "cli_test_plan_swift_declaration_scoping.rs"]
 mod cli_test_plan_swift_declaration_scoping;
 #[path = "cli_test_plan_swift_graph_bounce.rs"]

@@ -1,7 +1,7 @@
 pub mod exports;
 #[doc(hidden)]
 pub mod imports;
-mod manifest;
+pub(crate) mod manifest;
 mod manifest_files;
 mod package_loader;
 mod resolved;

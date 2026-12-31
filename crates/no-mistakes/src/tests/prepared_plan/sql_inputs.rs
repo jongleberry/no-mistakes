@@ -10,18 +10,11 @@ impl PreparedTestPlanRequest {
     pub fn unaccounted_sql_input(&self, file: &str) -> Option<&'static str> {
         let path = crate::config::resolve(&self.root, Path::new(file));
         *self.sql_inputs.entry(path.clone()).or_insert_with(|| {
-            let mut evidence = SqlEvidence::Unavailable;
-            let mut current = self.revisions.read_after(&path);
-            // An explicit diff has no implied Git head. The checkout can
-            // represent either side, so try the patch in both directions.
-            if self.revisions.is_diff_only() {
-                if let Ok(checkout) = self.sources.read_path(&path) {
-                    current = Some(checkout);
-                }
-            }
-            if let Some(source) = &current {
-                evidence = classify(source);
-            }
+            // The checkout can represent either side of an explicit diff.
+            let current = self.revisions.read_head_or_checkout(&path).into_source();
+            let mut evidence = current
+                .as_deref()
+                .map_or(SqlEvidence::Unavailable, classify);
             if evidence != SqlEvidence::Definition {
                 if let Some(base) = self.revisions.read_base(&path) {
                     evidence = evidence.max(classify(&base));

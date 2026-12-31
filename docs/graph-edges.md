@@ -1,4 +1,4 @@
-<!-- cspell:ignore writeln eprint redocly resx graphqls -->
+<!-- cspell:ignore writeln eprint redocly resx graphqls fileprivate -->
 
 # Graph Edges
 

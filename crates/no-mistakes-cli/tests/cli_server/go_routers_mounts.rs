@@ -51,3 +51,39 @@ fn chi_shadow_mount_isolates_inner_block_and_param_redeclarations() {
         "unexpected warnings: {warnings}"
     );
 }
+
+#[test]
+fn chi_factory_multi_mount_keeps_factory_routes_isolated_from_caller() {
+    let (rows, warnings) = routes("go-chi-factory-multi-mount");
+    let expected = [
+        ("GET", "/api/b/x"),
+        ("GET", "/api/x"),
+        ("GET", "/c1/caller"),
+        ("GET", "/c2/caller"),
+    ]
+    .map(|(m, p)| (m.to_owned(), p.to_owned()))
+    .to_vec();
+    assert_eq!(rows, expected);
+    assert!(
+        !warnings.contains("warning:"),
+        "unexpected warnings: {warnings}"
+    );
+}
+
+#[test]
+fn chi_reassign_cycle_terminates_without_stale_parent_links() {
+    let (rows, warnings) = routes("go-chi-reassign-cycle");
+    let expected = [
+        ("GET", "/a/b/back/late"),
+        ("GET", "/new/late"),
+        ("GET", "/sa/sb/sback/slate"),
+        ("GET", "/snew/slate"),
+    ]
+    .map(|(m, p)| (m.to_owned(), p.to_owned()))
+    .to_vec();
+    assert_eq!(rows, expected);
+    assert!(
+        !warnings.contains("warning:"),
+        "unexpected warnings: {warnings}"
+    );
+}

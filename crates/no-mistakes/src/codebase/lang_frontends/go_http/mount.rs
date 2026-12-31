@@ -4,7 +4,7 @@ use super::env::{
 use super::link::GoLocalGap;
 use super::mount_call::extract_router_call_ref;
 use super::mounted::{
-    combine_rel, record_mounted_local_mount_call, resolve_owner_rel, save_mounted_route_to_root,
+    combine_rel, record_mounted_local_mount_call, resolve_owner, save_mounted_route_to_root,
 };
 use super::walk::{visit_node, WalkSink};
 use crate::codebase::lang_frontends::http_evidence::{join_route_prefix, NativeRouteFact};
@@ -48,7 +48,7 @@ pub(super) fn handle_mount(
         None => args.first().and_then(|a| string_literal(*a, source)),
     }
     .filter(|p| p.starts_with('/') || p.is_empty());
-    let parent_target = resolve_owner_rel(owner.as_deref(), &sink.owner_aliases, sink.inlining);
+    let parent_target = resolve_owner(owner.as_deref(), sink);
     let parent_rel = parent_target
         .as_ref()
         .map(|(root, rel)| (root.clone(), combine_rel(rel.clone(), prefix.as_deref())));

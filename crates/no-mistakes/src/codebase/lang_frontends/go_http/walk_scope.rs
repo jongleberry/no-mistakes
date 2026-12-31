@@ -52,7 +52,7 @@ fn visit_node_scoped(
                             shadowed.shadow(&name, sink);
                         }
                     } else if !same_router {
-                        super::mounted_scope::clear_var_history(&name, sink);
+                        super::mounted::clear_var_history(&name, sink);
                     }
                     env.insert(name, binding);
                 }

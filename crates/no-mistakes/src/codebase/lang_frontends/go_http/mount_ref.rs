@@ -70,6 +70,13 @@ fn mount_call_ref_branch(
     let (mut sub_out, mut sub_env) = (Vec::new(), HashMap::new());
     let prev = std::mem::take(&mut sink.owners);
     let prev_inlining = std::mem::replace(&mut sink.inlining, true);
+    let scope = (
+        std::mem::take(&mut sink.mounted_locals),
+        std::mem::take(&mut sink.mounted_local_calls),
+        std::mem::take(&mut sink.mounted_local_parents),
+        std::mem::take(&mut sink.owner_aliases),
+        std::mem::replace(&mut sink.require_owner_alias, false),
+    );
     visit_node(
         helper.body,
         source,
@@ -79,6 +86,13 @@ fn mount_call_ref_branch(
         sink,
         &mut sub_out,
     );
+    (
+        sink.mounted_locals,
+        sink.mounted_local_calls,
+        sink.mounted_local_parents,
+        sink.owner_aliases,
+        sink.require_owner_alias,
+    ) = scope;
     sink.inlining = prev_inlining;
     sink.owners = prev;
     sink.active.remove(&key);

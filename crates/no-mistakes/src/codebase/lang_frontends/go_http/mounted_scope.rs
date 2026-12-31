@@ -65,12 +65,6 @@ pub(super) fn clear_mount_state(sink: &mut WalkSink) {
     sink.mounted_local_parents.clear();
 }
 
-pub(super) fn clear_var_history(name: &str, sink: &mut WalkSink) {
-    sink.mounted_locals.remove(name);
-    sink.mounted_local_calls.remove(name);
-    sink.mounted_local_parents.remove(name);
-}
-
 pub(super) fn shadow_closure_params(
     closure_params: &HashMap<String, RouterState>,
     alias: Option<&str>,

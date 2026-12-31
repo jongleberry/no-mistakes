@@ -26,6 +26,10 @@ fn finish_mount(
     env.insert(sub_name.to_owned(), next);
 }
 
+#[expect(
+    clippy::too_many_arguments,
+    reason = "Propagates shared Go route walker state"
+)]
 fn mount_local(
     sub_name: &str,
     child: RouterState,
@@ -37,8 +41,17 @@ fn mount_local(
     line: usize,
 ) {
     for (idx, branch) in child.branches().into_iter().enumerate() {
-        let link = (idx == 0).then_some(parent_rel).flatten();
-        mount_local_branch(sub_name, branch, owner.clone(), link, env, sink, out, line);
+        let save_parent = (idx == 0).then_some(parent_rel).flatten();
+        mount_local_branch(
+            sub_name,
+            branch,
+            owner.clone(),
+            save_parent,
+            env,
+            sink,
+            out,
+            line,
+        );
     }
 }
 

@@ -13,6 +13,7 @@ pub(super) struct WalkSink {
     pub(super) calls: Vec<GoHelperCall>,
     pub(super) caller: Option<(Option<String>, String)>,
     pub(super) inlining: bool,
+    pub(super) require_owner_alias: bool,
     pub(super) var_types: HashMap<String, (Option<String>, String)>,
     pub(super) returned_vars: HashSet<String>,
     pub(super) tracked_returns: HashSet<String>,

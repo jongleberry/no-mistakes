@@ -98,7 +98,7 @@ pub(super) fn handle_call(
         .iter()
         .map(|arg| {
             let raw_owner = super::constructors::router_owner(*arg, source, env);
-            super::mounted::resolve_owner_rel(raw_owner, &sink.owner_aliases, sink.inlining)
+            super::mounted::resolve_owner(raw_owner, sink)
         })
         .collect();
     if !sink.inlining {
@@ -158,6 +158,7 @@ pub(super) fn inline_helper(
     let mut nested = Vec::new();
     let prev = std::mem::take(&mut sink.owners);
     let prev_inlining = std::mem::replace(&mut sink.inlining, true);
+    let prev_require_alias = std::mem::replace(&mut sink.require_owner_alias, true);
     visit_node(
         helper.body,
         source,
@@ -168,6 +169,7 @@ pub(super) fn inline_helper(
         &mut nested,
     );
     super::mounted_scope::exit_inline_scope(scope, sink);
+    sink.require_owner_alias = prev_require_alias;
     sink.inlining = prev_inlining;
     sink.restore_owners(prev, owner);
     sink.active.remove(&(None, name.to_owned()));

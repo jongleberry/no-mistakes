@@ -2,7 +2,7 @@ use super::calls::first_param_name;
 use super::env::{eval_receiver, seed_params, string_literal, GoHelper, RouterState};
 use super::link::GoLocalGap;
 use super::mount_call::unwrap_parens;
-use super::mounted::{combine_rel, record_mounted_local_calls, resolve_owner_rel, OwnerAlias};
+use super::mounted::{combine_rel, record_mounted_local_calls, resolve_owner, OwnerAlias};
 use super::walk::{visit_node, WalkSink};
 use crate::codebase::lang_frontends::http_evidence::NativeRouteFact;
 use std::collections::HashMap;
@@ -129,8 +129,8 @@ fn dispatch_callback(
     line: usize,
 ) {
     let cb = unwrap_parens(*cb).unwrap_or(*cb);
-    let target = resolve_owner_rel(owner.as_deref(), &sink.owner_aliases, sink.inlining)
-        .map(|(root, rel)| (root, combine_rel(rel, rel_seg)));
+    let target =
+        resolve_owner(owner.as_deref(), sink).map(|(root, rel)| (root, combine_rel(rel, rel_seg)));
     if cb.kind() == "func_literal" {
         if depth >= 4 {
             return;

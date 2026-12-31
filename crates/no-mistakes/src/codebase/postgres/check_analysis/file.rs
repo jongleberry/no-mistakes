@@ -26,7 +26,7 @@ pub struct PostgresFileFacts {
     pub(crate) caller_alias: super::caller_alias::Evidence,
     pub(crate) ratchet_profiles: std::collections::BTreeMap<EmbeddedSqlOptions, (bool, bool)>,
     pub(crate) ratchet_calls: super::super::ratchet::CallFingerprints,
-    pub embedded_sql: Vec<(EmbeddedSqlOptions, Arc<EmbeddedSqlFileFacts>)>,
+    pub embedded_sql: Vec<(Arc<EmbeddedSqlOptions>, Arc<EmbeddedSqlFileFacts>)>,
     pub query_annotation: Vec<(
         EmbeddedSqlOptions,
         query_annotation::QueryAnnotationFileFacts,
@@ -47,15 +47,15 @@ pub struct PostgresFileFacts {
 /// Compare the complete result, since equal calls alone do not imply equal helpers.
 fn share_profiles(
     profiles: Vec<(EmbeddedSqlOptions, EmbeddedSqlFileFacts)>,
-) -> Vec<(EmbeddedSqlOptions, Arc<EmbeddedSqlFileFacts>)> {
-    let mut shared: Vec<(_, Arc<_>)> = Vec::with_capacity(profiles.len());
+) -> Vec<(Arc<EmbeddedSqlOptions>, Arc<EmbeddedSqlFileFacts>)> {
+    let mut shared: Vec<(Arc<_>, Arc<_>)> = Vec::with_capacity(profiles.len());
     for (options, mut facts) in profiles {
-        facts.postgres_rule_ids = Vec::new();
+        facts.release_collect_state();
         let record = shared
             .iter()
             .find(|(_, prior)| **prior == facts)
             .map_or_else(|| Arc::new(facts), |(_, prior)| Arc::clone(prior));
-        shared.push((options, record));
+        shared.push((Arc::new(options), record));
     }
     shared
 }

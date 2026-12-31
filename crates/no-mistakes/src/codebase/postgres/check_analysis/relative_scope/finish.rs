@@ -1,42 +1,106 @@
 use super::{unproven, CheckFileFacts, FileIdMap};
 use crate::codebase::postgres::{EmbeddedSqlFileFacts, EmbeddedSqlOptions};
+use crate::fx::{FxHashMap, FxHashSet};
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+type RetainedQueries = FxHashMap<Arc<EmbeddedSqlOptions>, FxHashSet<PathBuf>>;
+
+/// Release caller aliases and projection-only embedded SQL inputs once
+/// relative and helper projection finish, coalescing equal results and
+/// sharing profile options across files.
+///
+/// Only `postgres-lock-reason`'s `judged_nowhere` reads `inventory_helpers.queries`
+/// after projection, and only for `helper.sql_file` when `origin_file` is `None`.
 pub(super) fn finish_projection(files: &mut FileIdMap<CheckFileFacts>) -> u32 {
+    let keep_queries = collect_retained_queries(files);
     let vacant = Arc::default();
     let mut aliases = Vec::new();
-    for (_, facts) in &mut *files {
+    let mut shared_options: Vec<Arc<EmbeddedSqlOptions>> = Vec::new();
+    for (path, facts) in &mut *files {
         let Some(postgres) = facts.postgres_if_present_mut() else {
             continue;
         };
         postgres.caller_alias = Default::default();
-        compact_profiles(&mut postgres.embedded_sql, &vacant, &mut aliases);
+        for (options, _) in &mut postgres.embedded_sql {
+            if let Some(shared) = shared_options.iter().find(|prior| *prior == options) {
+                *options = Arc::clone(shared);
+            } else {
+                shared_options.push(Arc::clone(options));
+            }
+        }
+        compact_profiles(
+            path,
+            &mut postgres.embedded_sql,
+            &vacant,
+            &keep_queries,
+            &mut aliases,
+        );
     }
     let count = unproven::count_unproven_member_queries(files.values());
     unproven::note_unproven_member_queries(count);
     count
 }
 
-// Detach the other slots for this record before make_mut. Otherwise dropping
-// projection inputs would deep-copy calls and helper bodies for each alias.
-fn compact_profiles(
-    profiles: &mut [(EmbeddedSqlOptions, Arc<EmbeddedSqlFileFacts>)],
-    vacant: &Arc<EmbeddedSqlFileFacts>,
-    aliases: &mut Vec<usize>,
-) {
-    for index in 0..profiles.len() {
-        let (prior, rest) = profiles.split_at_mut(index);
-        let ((_, record), later) = rest.split_first_mut().unwrap();
-        if prior.iter().any(|(_, facts)| Arc::ptr_eq(facts, record)) {
+fn collect_retained_queries(files: &FileIdMap<CheckFileFacts>) -> RetainedQueries {
+    let mut keep: RetainedQueries = FxHashMap::default();
+    for (_, facts) in files {
+        let Some(postgres) = facts.postgres_if_present() else {
             continue;
-        }
-        for (slot, (_, other)) in later.iter_mut().enumerate() {
-            if Arc::ptr_eq(record, other) {
-                *other = Arc::clone(vacant);
-                aliases.push(slot);
+        };
+        for (options, embedded) in &postgres.embedded_sql {
+            for helper in &embedded.inventory_helper_calls {
+                if helper.origin_file.is_none() {
+                    let paths = match keep.get_mut(options) {
+                        Some(paths) => paths,
+                        None => keep.entry(Arc::clone(options)).or_default(),
+                    };
+                    paths.insert(helper.sql_file.clone());
+                }
             }
         }
-        release_inputs(Arc::make_mut(record), vacant);
+    }
+    keep
+}
+
+// Detach later aliases that share this record and retention policy before
+// make_mut, so dropping projection inputs mutates in place instead of copying.
+fn compact_profiles(
+    path: &Path,
+    profiles: &mut [(Arc<EmbeddedSqlOptions>, Arc<EmbeddedSqlFileFacts>)],
+    vacant: &Arc<EmbeddedSqlFileFacts>,
+    keep_queries: &RetainedQueries,
+    aliases: &mut Vec<usize>,
+) {
+    let keep_flags: Vec<bool> = profiles
+        .iter()
+        .map(|(options, facts)| {
+            !facts.inventory_helpers.queries.is_empty()
+                && keep_queries
+                    .get(options)
+                    .is_some_and(|paths| paths.contains(path))
+        })
+        .collect();
+    let mut processed = vec![false; profiles.len()];
+    for index in 0..profiles.len() {
+        if processed[index] {
+            continue;
+        }
+        let keep = keep_flags[index];
+        let (prior, rest) = profiles.split_at_mut(index);
+        let ((_, record), later) = rest.split_first_mut().unwrap();
+        for (slot, (_, other)) in later.iter_mut().enumerate() {
+            let later_index = index + 1 + slot;
+            if !processed[later_index]
+                && keep_flags[later_index] == keep
+                && Arc::ptr_eq(record, other)
+            {
+                *other = Arc::clone(vacant);
+                aliases.push(slot);
+                processed[later_index] = true;
+            }
+        }
+        Arc::make_mut(record).release_projection_state(keep, &vacant.pending_relative.typed.module);
         // Different projections can leave identical rule inputs.
         if let Some((_, equal)) = prior.iter().find(|(_, facts)| facts == record) {
             *record = Arc::clone(equal);
@@ -45,18 +109,4 @@ fn compact_profiles(
             later[slot].1 = Arc::clone(record);
         }
     }
-}
-
-// All importer joins have finished, including the ones that use other
-// files' declarations. Rules consume the completed calls and their origins.
-fn release_inputs(facts: &mut EmbeddedSqlFileFacts, vacant: &EmbeddedSqlFileFacts) {
-    facts.pending_relative.typed.module = Arc::clone(&vacant.pending_relative.typed.module);
-    facts.exported_helpers = Default::default();
-    facts.exported_programs = Default::default();
-    facts.silent_functions = Default::default();
-    facts.function_return_fragments = Default::default();
-    facts.exported_constants = Default::default();
-    facts.exported_const_records = Default::default();
-    facts.imported_record_escapes = Vec::new();
-    facts.pending_imported = Vec::new();
 }

@@ -184,7 +184,7 @@ pub(super) fn embedded<'a, R>(
 ) -> Option<&'a EmbeddedSqlFileFacts> {
     let facts = shared.files.get(origin)?.postgres();
     let mut profiles = facts.embedded_sql.iter();
-    Some(&profiles.find(|(known, _)| known == options)?.1)
+    Some(&profiles.find(|(known, _)| known.as_ref() == options)?.1)
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

@@ -134,3 +134,16 @@ fn typescript_kafka_keeps_registry_and_record_undecided_but_skips_http() {
         ]
     );
 }
+
+#[test]
+fn typescript_kafka_checks_reply_chain_root_imports() {
+    let facts = scan("typescript/replies/producer.ts");
+    assert!(facts.produces.is_empty());
+    assert_eq!(
+        facts.unanalyzable,
+        vec![
+            (8, "broker".into(), KafkaAbstainReason::Receiver),
+            (17, "shadow".into(), KafkaAbstainReason::Receiver),
+        ]
+    );
+}

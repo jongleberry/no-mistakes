@@ -381,7 +381,11 @@ literal forms (such as Go backtick topics or Rust raw strings) are not.
 In TypeScript and JavaScript, positional `.send("...")` calls on proven
 non-Kafka receivers (HTTP reply chains, known non-Kafka packages/globals,
 local classes with no Kafka base, object literals, `ClientTCP`, and
-`Transport.TCP` factories) produce no edges or diagnostics. When a receiver is
+`Transport.TCP` factories) produce no edges or diagnostics.
+For HTTP chains such as `rep.code(201).send("orders")`, the root must be
+an identifier named `res`, `reply`, or `response`, or have a type that resolves
+to `FastifyReply` from `fastify` or `Response` from `express`. This includes
+typed fields such as `this.res`. An untyped `this.res` remains a possible send. When a receiver is
 undecided (untyped parameter, `any`, `unknown`, unknown member or method result, local re-export, imported
 instance or factory, external base class, or `ClientProxy` without a local
 `Transport.KAFKA` assignment) or a later spread or computed key may override `topic`,

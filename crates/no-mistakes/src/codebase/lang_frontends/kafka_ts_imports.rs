@@ -16,6 +16,7 @@ pub(super) enum ImportedKind {
     Transport,
     ClientProxy,
     KafkaPackageNs,
+    HttpReply,
     NonKafka,
     UnknownImport,
 }
@@ -55,7 +56,13 @@ fn record_es_import(
             ImportDeclarationSpecifier::ImportSpecifier(spec) => {
                 let imported = module_export_name(&spec.imported);
                 if let Some(sym) = spec.local.symbol_id.get() {
-                    kinds.insert(sym, named_kind(imported.as_ref(), nest, kafka, non_kafka));
+                    let kind = match (source, imported.as_ref()) {
+                        ("fastify", "FastifyReply") | ("express", "Response") => {
+                            ImportedKind::HttpReply
+                        }
+                        _ => named_kind(imported.as_ref(), nest, kafka, non_kafka),
+                    };
+                    kinds.insert(sym, kind);
                 }
             }
             ImportDeclarationSpecifier::ImportNamespaceSpecifier(spec) => {

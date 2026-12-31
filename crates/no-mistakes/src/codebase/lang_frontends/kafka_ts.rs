@@ -190,7 +190,7 @@ impl<'a> FrameHandler<'a> for PositionalCollector<'_, 'a, '_> {
                 topic,
                 KafkaAbstainReason::Receiver,
             )),
-            ReceiverStatus::NotKafka => {}
+            ReceiverStatus::NotKafka | ReceiverStatus::HttpReply => {}
         }
     }
 }

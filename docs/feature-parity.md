@@ -50,7 +50,9 @@ extension `activate` and `deactivate` hooks, and Go test functions keep a
 zero-importer row out of the dead set with a typed reason. A possible WXT
 background default also stays out of the dead set, marked uncertain. An Angular
 `fileReplacements` target counts the importers of the matching export in the
-file it replaces.
+file it replaces. React Router 7 framework mode and Remix 2 also retain
+registered route, root and server entry exports. Both interfaces flag
+uncertain registrations.
 
 | Framework | Consumers recognized by both CLI `dead-exports` and Node `deadExports()`                 | Reason                            |
 | --------- | ---------------------------------------------------------------------------------------- | --------------------------------- |
@@ -1261,6 +1263,10 @@ chains like `reply.status(401).send(...)`, known non-Kafka imports like
 `express`/`fastify`/`ws`/`socket.io` and globals like `Response`/`WebSocket`,
 local classes with no Kafka base, object literals, `ClientTCP`, and
 `Transport.TCP` factories) produces no queue edges or diagnostics.
+For HTTP chains such as `rep.code(201).send("orders")`, the root must be
+an identifier named `res`, `reply`, or `response`, or have a type that resolves
+to `FastifyReply` from `fastify` or `Response` from `express`. This includes
+typed fields such as `this.res`. An untyped `this.res` remains a possible send.
 Rust record constructors and Ruby and Dart named producers decode supported
 string escapes. Static subscription literals in those languages use the same
 decoding when matching topics. Raw Rust and Dart literals preserve their

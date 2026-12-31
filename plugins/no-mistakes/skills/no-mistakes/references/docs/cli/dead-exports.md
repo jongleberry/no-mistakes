@@ -56,6 +56,22 @@ or contributes a name to paths output.
   root inside that package takes precedence. A root `app` directory takes precedence over `src/app`.
   In that case, unused page defaults and route methods under `src/app` can
   be reported dead. A named helper in the same file gets no exemption.
+- React Router framework mode and Remix consume registered route exports
+  (`react-router-route`), root exports including `Layout` (`react-router-root`)
+  and the server entry default and hooks (`react-router-server-entry`).
+  For example, a registered login route can export `loader`, `action`, `meta`
+  and a default component with zero importers. Its unused helpers, a client
+  entry default and an unregistered module's `loader` can still be dead.
+  Installing only `react-router` or `@remix-run/react` leaves ordinary
+  single-page apps outside these conventions, even with `app/root.tsx`
+  and `app/routes.ts`. Framework tooling or configuration establishes ownership.
+  A custom route factory, a mutated route array, a non-literal `appDirectory`,
+  or unreadable Remix Vite plugin options (`routes`, `presets`, spreads, or
+  non-literal values) can leave possible framework exports uncertain
+  (`react-router-unknown`). Known registrations in the same list still count.
+  For Remix, `app/routes.ts` applies only when `future.v3_routeConfig` is
+  enabled. Flat routes recognize only supported route extensions for both
+  direct files and directory `route`/`index` entries.
 - In a package that declares a TanStack Router or Start package, a value export
   named `Route` initialized by a TanStack route factory (`createFileRoute`,
   `createLazyFileRoute`, `createRootRoute`, `createRootRouteWithContext`, or

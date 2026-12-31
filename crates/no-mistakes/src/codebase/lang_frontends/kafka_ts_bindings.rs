@@ -8,6 +8,7 @@ use oxc_semantic::{Scoping, SymbolId};
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(super) enum ReceiverStatus {
     Kafka,
+    HttpReply,
     NotKafka,
     Unanalyzable,
 }
@@ -20,6 +21,9 @@ pub(super) fn merge_status(
         (Some(ReceiverStatus::Kafka), _) | (_, ReceiverStatus::Kafka) => ReceiverStatus::Kafka,
         (Some(ReceiverStatus::Unanalyzable), _) | (_, ReceiverStatus::Unanalyzable) => {
             ReceiverStatus::Unanalyzable
+        }
+        (None | Some(ReceiverStatus::HttpReply), ReceiverStatus::HttpReply) => {
+            ReceiverStatus::HttpReply
         }
         _ => ReceiverStatus::NotKafka,
     }
@@ -110,7 +114,7 @@ impl<'a> KafkaEnv<'a> {
             match self.classify_type(m) {
                 ReceiverStatus::Kafka => saw_kafka = true,
                 ReceiverStatus::Unanalyzable => return ReceiverStatus::Unanalyzable,
-                ReceiverStatus::NotKafka => saw_not = true,
+                ReceiverStatus::HttpReply | ReceiverStatus::NotKafka => saw_not = true,
             }
         }
         match (saw_kafka, saw_not) {
@@ -138,6 +142,7 @@ impl<'a> KafkaEnv<'a> {
                     return s;
                 }
                 match self.imports.get(&sym) {
+                    Some(ImportedKind::HttpReply) => ReceiverStatus::HttpReply,
                     Some(ImportedKind::KafkaClient | ImportedKind::KafkaPackageNs) => {
                         ReceiverStatus::Kafka
                     }

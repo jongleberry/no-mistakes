@@ -4,8 +4,9 @@ use no_mistakes_core::config::v2::schema::{NoMistakesConfig, TestPlanFrameworkCo
 use no_mistakes_core::tests::TestFramework;
 use std::path::{Path, PathBuf};
 
-/// A framework is "present" when it is explicitly configured or its config file
-/// exists at the repo root (matching how `tests plan` discovers frameworks).
+/// A framework is "present" for impacted checks when it is explicitly
+/// configured or its root runner config file exists. The test-plan runner
+/// warning uses planner discovery evidence rather than this lightweight check.
 pub(crate) fn framework_present(
     root: &Path,
     config: &NoMistakesConfig,
@@ -13,9 +14,26 @@ pub(crate) fn framework_present(
     visible_paths: &[PathBuf],
 ) -> bool {
     match framework {
+        TestFramework::Vitest => {
+            framework_declared(config, framework)
+                // Only `vitest.config.*` proves Vitest in this lightweight
+                // check — a bare `vite.config.*` may belong to a Vite app
+                // that uses Jest/Mocha.
+                || config_file_present(root, "vitest.config", visible_paths)
+        }
+        TestFramework::Playwright => {
+            framework_declared(config, framework)
+                || config_file_present(root, "playwright.config", visible_paths)
+        }
+        _ => framework_declared(config, framework),
+    }
+}
+
+fn framework_declared(config: &NoMistakesConfig, framework: TestFramework) -> bool {
+    match framework {
         TestFramework::Dotnet => dotnet_present(config),
-        TestFramework::Vitest => vitest_present(root, config, visible_paths),
-        TestFramework::Playwright => playwright_present(root, config, visible_paths),
+        TestFramework::Vitest => vitest_configured(config),
+        TestFramework::Playwright => playwright_configured(config),
         TestFramework::Swift => swift_present(config),
         TestFramework::Python => {
             nonempty_or_plan(&config.tests.python.packages, &config.test_plan.python)
@@ -46,14 +64,10 @@ pub(crate) fn framework_present(
     }
 }
 
-pub(crate) fn configured_test_frameworks(
-    root: &Path,
-    config: &NoMistakesConfig,
-    visible_paths: &[PathBuf],
-) -> Vec<TestFramework> {
+pub(crate) fn configured_test_frameworks(config: &NoMistakesConfig) -> Vec<TestFramework> {
     all_test_frameworks()
         .into_iter()
-        .filter(|framework| runner_configured(root, config, *framework, visible_paths))
+        .filter(|framework| runner_configured(config, *framework))
         .collect()
 }
 
@@ -78,14 +92,8 @@ pub(crate) fn all_test_frameworks() -> [TestFramework; 16] {
     ]
 }
 
-fn runner_configured(
-    root: &Path,
-    config: &NoMistakesConfig,
-    framework: TestFramework,
-    visible_paths: &[PathBuf],
-) -> bool {
-    framework_present(root, config, framework, visible_paths)
-        || test_plan_configured(test_plan_for(config, framework))
+fn runner_configured(config: &NoMistakesConfig, framework: TestFramework) -> bool {
+    framework_declared(config, framework) || test_plan_configured(test_plan_for(config, framework))
 }
 
 fn test_plan_for(config: &NoMistakesConfig, framework: TestFramework) -> &TestPlanFrameworkConfig {
@@ -120,22 +128,16 @@ fn dotnet_present(config: &NoMistakesConfig) -> bool {
         || test_plan_configured(&config.test_plan.dotnet)
 }
 
-fn vitest_present(root: &Path, config: &NoMistakesConfig, visible_paths: &[PathBuf]) -> bool {
+fn vitest_configured(config: &NoMistakesConfig) -> bool {
     let c = &config.tests.vitest;
-    c.configs.is_some()
-        || !c.projects.is_empty()
-        || test_plan_configured(&config.test_plan.vitest)
-        // Only `vitest.config.*` proves Vitest — a bare `vite.config.*`
-        // may belong to a Vite app that uses Jest/Mocha.
-        || config_file_present(root, "vitest.config", visible_paths)
+    c.configs.is_some() || !c.projects.is_empty() || test_plan_configured(&config.test_plan.vitest)
 }
 
-fn playwright_present(root: &Path, config: &NoMistakesConfig, visible_paths: &[PathBuf]) -> bool {
+fn playwright_configured(config: &NoMistakesConfig) -> bool {
     let c = &config.tests.playwright;
     c.configs.is_some()
         || !c.projects.is_empty()
         || test_plan_configured(&config.test_plan.playwright)
-        || config_file_present(root, "playwright.config", visible_paths)
 }
 
 fn swift_present(config: &NoMistakesConfig) -> bool {

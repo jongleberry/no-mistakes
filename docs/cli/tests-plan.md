@@ -137,13 +137,14 @@ and the incomplete dependency coverage notice.
 
 An empty named-framework plan includes an `unconfigured-test-runner` warning
 when the requested runner is not configured, another runner is configured, and
-planner discovery finds no tests that runner could plan for any change. The
-warning's `file` names the missing `tests.<runner>` setting, and its message
-names the requested runner and the configured runners. A plan stays quiet when
-the requested runner is configured, when no runner is configured, when planner
-discovery is inconclusive or the plan already falls back, or when discovery
-finds tests even though the current change selects none. JSON output carries the
-warning in `warnings`; paths and commands output print it to stderr because
+planner discovery finds neither tests nor runner configuration it could
+plan from. The warning's `file` names the missing `tests.<runner>` setting
+(Cargo uses `tests.rust`), and its message names the requested runner and the
+configured runners. A plan stays quiet when the requested runner is configured,
+when no runner is configured, when planner discovery is inconclusive or the
+plan already falls back, or when discovery finds tests or runner configuration
+even though the current change selects none. JSON output carries the warning in
+`warnings`; paths and commands output print it to stderr because
 those formats have no warning field.
 
 A few selected tests can still produce a large report when many changes

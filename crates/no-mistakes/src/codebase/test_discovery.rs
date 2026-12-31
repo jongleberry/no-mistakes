@@ -36,10 +36,9 @@ pub use cargo_targets::cargo_base_command;
 #[doc(hidden)]
 pub use dotnet_ownership::could_own_with_facts;
 pub use dotnet_ownership::dotnet_failure_could_own;
-pub(crate) use filters::compile_any_folder_filter;
-#[doc(hidden)]
-pub use filters::compile_project_filter;
 pub use filters::fallback_runner_match;
+#[doc(hidden)]
+pub use filters::{compile_any_folder_filter, compile_project_filter};
 pub use filters::{fallback_test_path, ProjectTestFilter};
 pub use named_projects::RunnerProjects;
 pub(crate) use named_projects::{NamedProjects, Ownership};

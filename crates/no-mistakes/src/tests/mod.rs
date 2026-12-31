@@ -18,7 +18,6 @@ pub mod entrypoint_diagnostics;
 pub mod git_diff;
 #[doc(hidden)]
 pub mod hooks;
-pub mod impact_graph;
 mod impacted_checks_args;
 pub mod json_assets;
 pub mod lockfile_changes;

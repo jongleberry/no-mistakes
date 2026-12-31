@@ -1,7 +1,17 @@
 use super::super::parse_local_replaces_checked;
+use super::parse_replacement;
 
 #[test]
 fn parses_single_and_block_local_replaces() {
+    assert_eq!(
+        parse_replacement("example.com/sdk => ./sdk").unwrap(),
+        Some("./sdk".to_string())
+    );
+    assert_eq!(
+        parse_replacement("example.com/remote => example.com/other v1.2.3").unwrap(),
+        None
+    );
+
     let content = "\
 module example.com/root
 
@@ -37,13 +47,16 @@ replace (
 #[test]
 fn rejects_invalid_replace_syntax() {
     for bad in [
-        "module example.com/root\nreplace example.com/a =>\n",
-        "module example.com/root\nreplace example.com/a => ./b => ./c\n",
-        "module example.com/root\nreplace example.com/a => \"unterminated\n",
-        "module example.com/root\nreplace (\n\texample.com/a v1.0.0\n)\n",
+        "example.com/a =>",
+        "example.com/a => ./b => ./c",
+        "example.com/a => \"unterminated",
     ] {
-        assert!(parse_local_replaces_checked(bad).is_err(), "{bad:?}");
+        assert!(parse_replacement(bad).is_err(), "{bad:?}");
     }
+    assert!(parse_local_replaces_checked(
+        "module example.com/root\nreplace (\n\texample.com/a v1.0.0\n)\n"
+    )
+    .is_err());
 }
 
 #[test]

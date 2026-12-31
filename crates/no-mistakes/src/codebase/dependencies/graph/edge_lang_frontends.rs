@@ -1,5 +1,7 @@
+use crate::codebase::lang_frontends::kafka::KafkaFile;
 use crate::codebase::lang_frontends::{
-    scan_kafka_file, topic_identity, LangFactMap, LangFileFacts, LangFrontendConfig, RustMembers,
+    scan_kafka_file, scan_kafka_ts_fallback, topic_identity, LangFactMap, LangFileFacts,
+    LangFrontendConfig, RustMembers,
 };
 include!("rust_symbol_edges.rs");
 include!("php_edges.rs");

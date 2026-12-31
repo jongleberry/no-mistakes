@@ -1,6 +1,48 @@
 use no_mistakes_ts_facts::ast::js_literal;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{Expression, VariableDeclaration};
+use oxc_ast::ast::Expression;
+
+pub(super) const HTTP_CHAIN_METHODS: &[&str] = &[
+    "status",
+    "code",
+    "header",
+    "headers",
+    "type",
+    "cookie",
+    "redirect",
+    "setHeader",
+    "contentType",
+    "json",
+    "end",
+];
+
+pub(super) const NON_KAFKA_GLOBAL_TYPES: &[&str] = &[
+    "Response",
+    "WebSocket",
+    "XMLHttpRequest",
+    "MessagePort",
+    "BroadcastChannel",
+    "EventSource",
+    "ServerResponse",
+    "Socket",
+    "Array",
+    "ReadonlyArray",
+    "Map",
+    "Set",
+    "WeakMap",
+    "WeakSet",
+    "Promise",
+    "Date",
+    "RegExp",
+    "Error",
+    "Buffer",
+    "Uint8Array",
+    "Record",
+];
+
+pub(super) const NON_KAFKA_GLOBALS: &[&str] = &[
+    "console", "process", "window", "document", "Math", "JSON", "Object", "Array", "Promise",
+];
 
 const KAFKA_PACKAGES: &[&str] = &[
     "kafkajs",
@@ -49,23 +91,9 @@ const NON_KAFKA_PACKAGES: &[&str] = &[
 pub(super) fn classify_source(source: &str) -> (bool, bool, bool) {
     let nest = source == "@nestjs/microservices" || source.starts_with("@nestjs/microservices/");
     let kafka = matches_pkg(source, KAFKA_PACKAGES);
-    let non_kafka = !nest && !kafka && is_non_kafka_package(source);
+    let non_kafka =
+        !nest && !kafka && (source.starts_with("node:") || matches_pkg(source, NON_KAFKA_PACKAGES));
     (nest, kafka, non_kafka)
-}
-
-pub(super) fn is_non_kafka_package(source: &str) -> bool {
-    source.starts_with("node:") || matches_pkg(source, NON_KAFKA_PACKAGES)
-}
-
-pub(super) fn has_relevant_require(decl: &VariableDeclaration<'_>) -> bool {
-    decl.declarations.iter().any(|declarator| {
-        declarator
-            .init
-            .as_ref()
-            .map(unwrap_ts_wrappers)
-            .and_then(require_source)
-            .is_some_and(|src| !is_non_kafka_package(src.as_ref()))
-    })
 }
 
 pub(super) fn require_source<'a>(expr: &'a Expression<'a>) -> Option<std::borrow::Cow<'a, str>> {
@@ -83,6 +111,29 @@ pub(super) fn require_source<'a>(expr: &'a Expression<'a>) -> Option<std::borrow
         return None;
     };
     Some(js_literal(literal))
+}
+
+pub(super) fn has_member_access(source: &str, name: &str) -> bool {
+    let bytes = source.as_bytes();
+    source.match_indices(name).any(|(idx, _)| {
+        let end = idx + name.len();
+        if (idx > 0 && is_ident_byte(bytes[idx - 1]))
+            || (end < bytes.len() && is_ident_byte(bytes[end]))
+        {
+            return false;
+        }
+        let mut back = idx;
+        while back > 0 && bytes[back - 1].is_ascii_whitespace() {
+            back -= 1;
+        }
+        back > 0
+            && (bytes[back - 1] == b'.'
+                || (back >= 2 && bytes[back - 2] == b'*' && bytes[back - 1] == b'/'))
+    })
+}
+
+fn is_ident_byte(byte: u8) -> bool {
+    byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'$')
 }
 
 fn matches_pkg(source: &str, packages: &[&str]) -> bool {

@@ -15,7 +15,7 @@ pub(super) use messenger::Gaps;
 
 pub(super) const DEFAULT_CLUSTER: &str = "default";
 
-/// The queue code of the files that are not TypeScript or JavaScript.
+/// The queue code from the language scanners, including TypeScript and JavaScript Kafka.
 #[derive(Default)]
 pub(super) struct LanguageSites {
     pub(super) gaps: Gaps,

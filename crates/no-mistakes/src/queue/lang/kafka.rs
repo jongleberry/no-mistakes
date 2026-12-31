@@ -1,11 +1,27 @@
+#[path = "kafka_gaps.rs"]
+mod gaps;
+
 use super::{
     cli_allows, language_producer, language_worker, matching_cluster, topic_identity, GlobSet,
-    LanguageSites, Path, PathBuf, QueueGlobMatchers,
+    LanguageSites, Path, PathBuf, QueueGlobMatchers, DEFAULT_CLUSTER,
 };
 use crate::codebase::dependencies::graph::TsFactLookup;
 use crate::codebase::lang_frontends::kafka::KafkaFile;
-use crate::codebase::lang_frontends::{scan_kafka_file, scan_kafka_ts_fallback};
-use crate::queue::{relative_string, Diagnostic, DiagnosticKind, Severity};
+use crate::codebase::lang_frontends::{
+    scan_kafka_file, scan_kafka_ts_fallback, KafkaAbstainReason,
+};
+use std::collections::BTreeSet;
+
+type PendingProduce = (PathBuf, usize, String, KafkaAbstainReason, Option<String>);
+type PendingConsume = (PathBuf, usize, String, Option<String>);
+
+#[derive(Default)]
+struct KafkaCollection {
+    worker_topics: BTreeSet<(String, String)>,
+    producer_topics: BTreeSet<(String, String)>,
+    pending_produces: Vec<PendingProduce>,
+    pending_consumes: Vec<PendingConsume>,
+}
 
 pub(super) fn extend_kafka(
     root: &Path,
@@ -16,6 +32,7 @@ pub(super) fn extend_kafka(
     cli_filter: Option<&GlobSet>,
     sites: &mut LanguageSites,
 ) {
+    let mut acc = KafkaCollection::default();
     for path in all_files {
         if !cli_allows(root, path, cli_filter) {
             continue;
@@ -40,7 +57,15 @@ pub(super) fn extend_kafka(
                     &owned
                 }
             };
-            push_ts_kafka(root, path, enqueue.as_ref(), worker.as_ref(), kafka, sites);
+            collect_ts_kafka(
+                root,
+                path,
+                enqueue.as_ref(),
+                worker.as_ref(),
+                kafka,
+                sites,
+                &mut acc,
+            );
             continue;
         }
         let Some((prod, cons)) = scan_kafka_file(path, sources) else {
@@ -48,54 +73,113 @@ pub(super) fn extend_kafka(
         };
         if let Some(cluster) = enqueue {
             for topic in prod {
-                sites
-                    .producers
-                    .push(language_producer(root, path, &topic, cluster.as_deref()));
+                push_producer(
+                    root,
+                    path,
+                    &topic,
+                    cluster.as_deref(),
+                    sites,
+                    &mut acc.producer_topics,
+                );
             }
         }
         if let Some(cluster) = worker {
             for topic in cons {
-                sites
-                    .workers
-                    .push(language_worker(root, path, &topic, cluster.as_deref()));
+                push_worker(
+                    root,
+                    path,
+                    &topic,
+                    cluster.as_deref(),
+                    sites,
+                    &mut acc.worker_topics,
+                );
             }
         }
     }
+    gaps::emit_gaps(
+        root,
+        sites,
+        &acc.worker_topics,
+        &acc.producer_topics,
+        acc.pending_produces,
+        acc.pending_consumes,
+    );
 }
 
-fn push_ts_kafka(
+fn collect_ts_kafka(
     root: &Path,
     path: &Path,
     enqueue: Option<&Option<String>>,
     worker: Option<&Option<String>>,
     kafka: &crate::codebase::lang_frontends::KafkaTsFacts,
     sites: &mut LanguageSites,
+    acc: &mut KafkaCollection,
 ) {
     if let Some(cluster) = enqueue {
         for topic in &kafka.produces {
-            sites
-                .producers
-                .push(language_producer(root, path, topic, cluster.as_deref()));
+            push_producer(
+                root,
+                path,
+                topic,
+                cluster.as_deref(),
+                sites,
+                &mut acc.producer_topics,
+            );
         }
-        for (line, topic) in &kafka.unanalyzable {
-            let identity = topic_identity(cluster.as_deref(), topic);
-            sites.gaps.block_job("unmatched-worker", identity.clone());
-            sites.gaps.push_note(Diagnostic {
-                severity: Severity::Warning,
-                file: relative_string(root, path),
-                line: *line,
-                kind: DiagnosticKind::KafkaGap,
-                message: format!(
-                    "Cannot determine whether the receiver of .send({topic:?}) is a Kafka client. unmatched-worker cannot be judged for topic `{identity}`."
-                ),
-            });
+        for &(line, ref topic, reason) in &kafka.unanalyzable {
+            acc.pending_produces.push((
+                path.to_path_buf(),
+                line,
+                topic.clone(),
+                reason,
+                cluster.clone(),
+            ));
         }
     }
     if let Some(cluster) = worker {
         for topic in &kafka.consumes {
-            sites
-                .workers
-                .push(language_worker(root, path, topic, cluster.as_deref()));
+            push_worker(
+                root,
+                path,
+                topic,
+                cluster.as_deref(),
+                sites,
+                &mut acc.worker_topics,
+            );
+        }
+        for &(line, ref topic) in &kafka.unanalyzable_consumes {
+            acc.pending_consumes
+                .push((path.to_path_buf(), line, topic.clone(), cluster.clone()));
         }
     }
+}
+
+fn push_producer(
+    root: &Path,
+    path: &Path,
+    topic: &str,
+    cluster: Option<&str>,
+    sites: &mut LanguageSites,
+    seen: &mut BTreeSet<(String, String)>,
+) {
+    let qname = cluster.unwrap_or(DEFAULT_CLUSTER).to_string();
+    seen.insert((qname, topic_identity(cluster, topic)));
+    sites
+        .producers
+        .push(language_producer(root, path, topic, cluster));
+}
+
+fn push_worker(
+    root: &Path,
+    path: &Path,
+    topic: &str,
+    cluster: Option<&str>,
+    sites: &mut LanguageSites,
+    seen: &mut BTreeSet<(String, String)>,
+) {
+    let qname = cluster.unwrap_or(DEFAULT_CLUSTER).to_string();
+    seen.insert((qname, topic_identity(cluster, topic)));
+    sites
+        .workers
+        .push(language_worker(root, path, topic, cluster));
 }

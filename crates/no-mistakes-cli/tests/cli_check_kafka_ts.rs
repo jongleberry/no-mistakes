@@ -128,7 +128,7 @@ fn typescript_positional_send_does_not_report_unmatched_kafka_producer() {
 }
 
 #[test]
-fn typescript_unanalyzable_kafka_receivers_withhold_unmatched_worker_and_keep_http_silent() {
+fn typescript_unanalyzable_kafka_receivers_withhold_only_kafka_workers_and_keep_graph_edges() {
     let root = fixture("test-cases/queue-ast-hop/kafka-ts-unanalyzable/fixture");
     let check = run(&root, &["queues", "check", "--include-diagnostics"]);
     assert_eq!(check.status.code(), Some(1));
@@ -137,9 +137,21 @@ fn typescript_unanalyzable_kafka_receivers_withhold_unmatched_worker_and_keep_ht
         .as_array()
         .unwrap()
         .iter()
-        .map(|f| (f["kind"].as_str().unwrap(), f["job"].as_str().unwrap()))
+        .map(|f| {
+            (
+                f["kind"].as_str().unwrap(),
+                f["queueName"].as_str().unwrap(),
+                f["job"].as_str().unwrap(),
+            )
+        })
         .collect();
-    assert_eq!(jobs, vec![("unmatched-worker", "order.orphan")]);
+    assert_eq!(
+        jobs,
+        vec![
+            ("unmatched-worker", "unrelated-bull", "order.reexport"),
+            ("unmatched-worker", "default", "order.orphan"),
+        ]
+    );
     let diag_files: Vec<_> = report["diagnostics"]
         .as_array()
         .unwrap()
@@ -153,6 +165,11 @@ fn typescript_unanalyzable_kafka_receivers_withhold_unmatched_worker_and_keep_ht
             ("src/api/imported-client.ts", 6),
             ("src/api/reexport.ts", 7),
             ("src/api/remote-sub.ts", 5),
+            ("src/api/spread-and-shapes.ts", 9),
+            ("src/api/spread-and-shapes.ts", 13),
+            ("src/api/untyped-client.ts", 2),
+            ("src/api/untyped-client.ts", 13),
+            ("src/work/orders.ts", 21),
         ]
     );
     let agg = run(&root, &["check"]);
@@ -162,9 +179,15 @@ fn typescript_unanalyzable_kafka_receivers_withhold_unmatched_worker_and_keep_ht
         .as_array()
         .unwrap()
         .iter()
-        .map(|f| (f["kind"].as_str().unwrap(), f["job"].as_str().unwrap()))
+        .map(|f| {
+            (
+                f["kind"].as_str().unwrap(),
+                f["queueName"].as_str().unwrap(),
+                f["job"].as_str().unwrap(),
+            )
+        })
         .collect();
-    assert_eq!(agg_jobs, vec![("unmatched-worker", "order.orphan")]);
+    assert_eq!(agg_jobs, jobs);
     let advisories: Vec<_> = agg_json["advisories"]
         .as_array()
         .unwrap()
@@ -173,4 +196,37 @@ fn typescript_unanalyzable_kafka_receivers_withhold_unmatched_worker_and_keep_ht
         .map(|a| (a["file"].as_str().unwrap(), a["line"].as_u64().unwrap()))
         .collect();
     assert_eq!(advisories, diag_files);
+
+    // Dependency graph keeps possible edges for undecided receivers and omits HTTP replies.
+    let deps = run(
+        &root,
+        &[
+            "dependents",
+            "src/work/orders.ts",
+            "--relationship",
+            "queue",
+            "--depth",
+            "2",
+        ],
+    );
+    assert!(
+        deps.status.success(),
+        "{}",
+        String::from_utf8_lossy(&deps.stderr)
+    );
+    let deps_text = String::from_utf8_lossy(&deps.stdout);
+    for expected in [
+        "src/api/reexport.ts",
+        "src/api/remote-sub.ts",
+        "src/api/imported-client.ts",
+        "src/api/untyped-client.ts",
+        "src/api/spread-and-shapes.ts",
+        "src/api/sub-spread-producer.ts",
+    ] {
+        assert!(
+            deps_text.contains(expected),
+            "missing {expected} in {deps_text}"
+        );
+    }
+    assert!(!deps_text.contains("src/api/http-reply.ts"), "{deps_text}");
 }

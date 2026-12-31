@@ -5,7 +5,7 @@ import { ClientKafka } from "./kafka-barrel";
 import { createKafka, kafkaClient, kafkaMod } from "./kafka-instance";
 
 export class RemoteSub extends BaseOrders {
-  private res!: { send(body: string): unknown };
+  private res!: Response;
 
   place(o: unknown) {
     this.res.send("not.kafka");

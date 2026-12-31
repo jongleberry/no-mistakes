@@ -1,3 +1,6 @@
+import type { FastifyReply } from "fastify";
+import type { WebSocket } from "ws";
+
 class ClientKafka {
   send(_topic: string, _payload?: unknown) {}
 }
@@ -5,29 +8,18 @@ class ClientKafka {
 export class FakeOrders {
   constructor(private readonly c: ClientKafka) {}
 
-  place(
-    reply: { status: (code: number) => { send: (body: string) => unknown } },
-    res: { send: (body: string) => unknown },
-    socket: { send: (data: string) => unknown },
-    untraced: unknown,
-  ) {
+  place(reply: FastifyReply, socket: WebSocket) {
     new ClientKafka().send("fake.local_class");
     this.c.send("fake.local_param");
     reply.status(401).send("Authentication required");
-    res.send("ok");
+    reply.send("ok");
     socket.send("pong");
-    (untraced as { send: (body: string) => unknown }).send("fake.untraced");
+    const obj = { send: (_body: string) => {} };
+    obj.send("fake.object_literal");
   }
 }
 
-export function shadowedBinding(
-  res: { send: (body: string) => unknown },
-) {
+export function shadowedBinding(res: FastifyReply) {
   const client = res;
   client.send("fake.shadowed");
-}
-
-export function objectSpread(producer: { send: (input: Record<string, unknown>) => unknown }) {
-  const extra = { topic: "override" };
-  producer.send({ topic: "fake.spread", ...extra });
 }

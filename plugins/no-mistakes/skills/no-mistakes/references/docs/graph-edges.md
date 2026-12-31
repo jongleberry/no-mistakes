@@ -541,6 +541,16 @@ one of its globs matches no file, or when none matches a TypeScript or JavaScrip
 file, because losing edges to a typo would hide affected files.
 Commands that read the edges also name a glob that matches no file.
 
+For TypeScript and JavaScript Kafka, proven non-Kafka positional `.send("...")`
+receivers (HTTP replies, sockets, local non-Kafka classes, `ClientTCP`, and
+`Transport.TCP` factories) produce no edge. When a receiver cannot be proven
+either way (for example an untyped parameter, `any`, `unknown`, a local
+re-export, an imported instance or factory, or an external base class), or a
+spread after `topic`, `topics`, or `transport` may override it, the dependency
+graph and test plans keep the possible `queue-enqueue` and `queue-worker` edge
+whenever a matching Kafka worker exists, so `dependents` and test selection do
+not miss affected tests.
+
 Static tRPC routers and client calls produce virtual procedure nodes:
 
 ```ts

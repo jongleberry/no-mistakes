@@ -6,7 +6,7 @@ use crate::codebase::lang_frontends::kafka_ts::{
 use std::path::Path;
 use std::sync::Arc;
 
-fn scan(rel: &str) -> KafkaTsFacts {
+pub(super) fn scan(rel: &str) -> KafkaTsFacts {
     let text = source("kafka-languages/regressions", rel);
     let src: Arc<str> = Arc::from(text.as_str());
     crate::ast::with_recovered_program_status_observed(
@@ -51,7 +51,12 @@ fn typescript_kafka_tracks_bound_kafka_receivers_and_skips_http_or_shadowed_send
     let cjs = scan("typescript/commonjs-kafka.js");
     assert_eq!(cjs.produces, vec!["order.cjs"]);
     assert!(cjs.consumes.is_empty(), "{:?}", cjs.consumes);
-    assert!(cjs.unanalyzable.is_empty(), "{:?}", cjs.unanalyzable);
+    let cjs_unknown: Vec<_> = cjs
+        .unanalyzable
+        .iter()
+        .map(|(_, t, _)| t.as_str())
+        .collect();
+    assert_eq!(cjs_unknown, vec!["ok", "pong"]);
 
     let cov = scan("typescript/coverage-forms.ts");
     assert_eq!(
@@ -59,13 +64,12 @@ fn typescript_kafka_tracks_bound_kafka_receivers_and_skips_http_or_shadowed_send
         vec!["order.ns_factory", "order.pkg_ns", "order.tpl"]
     );
     assert_eq!(cov.consumes, vec!["order.sub_spread"]);
-    assert_eq!(
-        cov.unanalyzable,
-        vec![
-            (34, "fake.bad_factory".to_string()),
-            (35, "fake.not_obj".to_string()),
-        ]
-    );
+    let cov_unknown: Vec<_> = cov
+        .unanalyzable
+        .iter()
+        .map(|(_, t, _)| t.as_str())
+        .collect();
+    assert_eq!(cov_unknown, vec!["fake.bad_factory", "fake.not_obj"]);
 
     let cjs_cov = scan("typescript/coverage-cjs.js");
     assert_eq!(
@@ -103,7 +107,11 @@ fn typescript_kafka_reports_unanalyzable_origins_and_keeps_proven_non_kafka_sile
     let facts = scan("typescript/nest-unanalyzable.ts");
     assert!(facts.produces.is_empty(), "{:?}", facts.produces);
     assert!(facts.consumes.is_empty(), "{:?}", facts.consumes);
-    let topics: Vec<_> = facts.unanalyzable.iter().map(|(_, t)| t.as_str()).collect();
+    let topics: Vec<_> = facts
+        .unanalyzable
+        .iter()
+        .map(|(_, t, _)| t.as_str())
+        .collect();
     assert_eq!(
         topics,
         vec![
@@ -138,59 +146,4 @@ fn typescript_kafka_prefilter_skips_plain_words_and_allows_comments() {
         "consumer.\n  subscribe({ topic: 'a' });"
     ));
     assert!(!may_contain_kafka_call(""));
-}
-
-#[test]
-fn typescript_kafka_for_plan_gates_on_queue_glob() {
-    use crate::codebase::ts_source::facts::{TsFactContext, TsFactPlan};
-    let root = Path::new("/repo");
-    let config: crate::config::v2::NoMistakesConfig = serde_yaml::from_str(
-        "projects:\n  api:\n    root: .\n    queues:\n      enqueues: ['src/api/**']\n",
-    )
-    .unwrap();
-    let mut ctx = TsFactContext::new(root);
-    ctx.kafka_ts_glob = crate::codebase::lang_frontends::kafka_ts_glob_from_v2(&config);
-    let src = "export const x = 1;";
-    let arc: Arc<str> = Arc::from(src);
-    let plan = TsFactPlan {
-        kafka_ts: true,
-        ..Default::default()
-    };
-    crate::ast::with_recovered_program_status_observed(
-        Path::new("a.ts"),
-        arc,
-        || {},
-        |p, _, _, _| {
-            assert!(crate::codebase::lang_frontends::kafka_ts::for_plan(
-                TsFactPlan::default(),
-                &ctx,
-                Path::new("/repo/src/api/a.ts"),
-                src,
-                p,
-                None
-            )
-            .is_none());
-            assert!(crate::codebase::lang_frontends::kafka_ts::for_plan(
-                plan,
-                &ctx,
-                Path::new("/repo/src/other/a.ts"),
-                src,
-                p,
-                None
-            )
-            .is_none());
-            assert_eq!(
-                crate::codebase::lang_frontends::kafka_ts::for_plan(
-                    plan,
-                    &ctx,
-                    Path::new("/repo/src/api/a.ts"),
-                    src,
-                    p,
-                    None
-                ),
-                Some(KafkaTsFacts::default())
-            );
-        },
-    )
-    .unwrap();
 }

@@ -1,23 +1,32 @@
 use super::kafka_ts_bindings::{KafkaEnv, ReceiverStatus};
 use super::kafka_ts_collect::collect_env;
-use super::kafka_ts_frames::{unwrap_expr, walk_with_frames, Frame, FrameHandler};
-use super::kafka_ts_imports::program_may_have_kafka_or_unknown_import;
-use super::kafka_ts_topics::{collect_subscribe_topics, object_topic, static_topic_literal};
+use super::kafka_ts_frames::{walk_with_frames, Frame, FrameHandler};
+use super::kafka_ts_packages::has_member_access;
+use super::kafka_ts_topics::{
+    collect_subscribe_topics, is_trivial_non_kafka, line_at, object_topic,
+    send_and_subscribe_parts, static_topic_literal, ObjectTopic,
+};
 use crate::codebase::ts_source::facts::{TsFactContext, TsFactPlan};
-use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression, Program};
 use oxc_ast_visit::{walk, Visit};
 use oxc_semantic::{Scoping, SemanticBuilder, SemanticBuilderReturn};
 use std::path::Path;
 use std::sync::Arc;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum KafkaAbstainReason {
+    Receiver,
+    TopicSpread,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct KafkaTsFacts {
     pub produces: Vec<String>,
     pub consumes: Vec<String>,
-    /// `(1-based line, topic)` for positional `.send("...")` calls whose
-    /// receiver origin could not be determined in this file.
-    pub unanalyzable: Vec<(usize, String)>,
+    /// `(1-based line, topic, reason)` for sends that cannot be proven Kafka or non-Kafka.
+    pub unanalyzable: Vec<(usize, String, KafkaAbstainReason)>,
+    /// `(1-based line, topic)` for `subscribe` topics followed by a spread that may override them.
+    pub unanalyzable_consumes: Vec<(usize, String)>,
 }
 
 pub(crate) fn for_plan(
@@ -41,6 +50,24 @@ pub(crate) fn for_plan(
     ))
 }
 
+pub(crate) fn kafka_ts_scan_fallback(
+    path: &Path,
+    sources: &crate::codebase::ts_source::SourceStore,
+) -> Option<KafkaTsFacts> {
+    if !matches!(
+        super::kafka::KafkaFile::from_path(path),
+        super::kafka::KafkaFile::TypeScript
+    ) {
+        return None;
+    }
+    let source = crate::codebase::ts_source::SourceStore::read_any_encoding(Some(sources), path)
+        .map_err(|error| {
+            sources.record_unread_source(path, super::source_text::SourceLanguage::Queue, &error);
+        })
+        .ok()?;
+    Some(extract_from_source(&source, path))
+}
+
 pub(super) fn extract_from_source(source: &str, path: &Path) -> KafkaTsFacts {
     if !may_contain_kafka_call(source) {
         return KafkaTsFacts::default();
@@ -59,29 +86,6 @@ pub(crate) fn may_contain_kafka_call(source: &str) -> bool {
     has_member_access(source, "send") || has_member_access(source, "subscribe")
 }
 
-fn has_member_access(source: &str, name: &str) -> bool {
-    let bytes = source.as_bytes();
-    source.match_indices(name).any(|(idx, _)| {
-        let end = idx + name.len();
-        if (idx > 0 && is_ident_byte(bytes[idx - 1]))
-            || (end < bytes.len() && is_ident_byte(bytes[end]))
-        {
-            return false;
-        }
-        let mut back = idx;
-        while back > 0 && bytes[back - 1].is_ascii_whitespace() {
-            back -= 1;
-        }
-        back > 0
-            && (bytes[back - 1] == b'.'
-                || (back >= 2 && bytes[back - 2] == b'*' && bytes[back - 1] == b'/'))
-    })
-}
-
-fn is_ident_byte(byte: u8) -> bool {
-    byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'$')
-}
-
 pub(crate) fn extract_from_program(
     program: &Program<'_>,
     source: &str,
@@ -89,12 +93,12 @@ pub(crate) fn extract_from_program(
 ) -> KafkaTsFacts {
     let mut facts = KafkaTsFacts::default();
     let mut quick = QuickScan {
+        source,
         facts: &mut facts,
         has_positional_send: false,
     };
     quick.visit_program(program);
-    let has_positional_send = quick.has_positional_send;
-    if has_positional_send && program_may_have_kafka_or_unknown_import(program) {
+    if quick.has_positional_send {
         let owned;
         let scoping = match existing_scoping {
             Some(scoping) => scoping,
@@ -117,39 +121,43 @@ pub(crate) fn extract_from_program(
     facts.consumes.dedup();
     facts.unanalyzable.sort();
     facts.unanalyzable.dedup();
+    facts.unanalyzable_consumes.sort();
+    facts.unanalyzable_consumes.dedup();
     facts
 }
 
-fn send_and_subscribe_parts<'a>(
-    call: &'a CallExpression<'a>,
-) -> Option<(&'a str, &'a Expression<'a>, &'a Expression<'a>)> {
-    let Expression::StaticMemberExpression(member) = unwrap_expr(&call.callee) else {
-        return None;
-    };
-    let first = call
-        .arguments
-        .first()
-        .and_then(|a| a.as_expression())
-        .map(unwrap_ts_wrappers)?;
-    Some((member.property.name.as_str(), &member.object, first))
-}
-
-struct QuickScan<'f> {
+struct QuickScan<'f, 's> {
+    source: &'s str,
     facts: &'f mut KafkaTsFacts,
     has_positional_send: bool,
 }
 
-impl<'a> Visit<'a> for QuickScan<'_> {
+impl<'a> Visit<'a> for QuickScan<'_, '_> {
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        if let Some((method, _, first)) = send_and_subscribe_parts(call) {
+        if let Some((method, object, first)) = send_and_subscribe_parts(call) {
             match (method, first) {
-                ("send", Expression::ObjectExpression(obj)) => {
-                    self.facts.produces.extend(object_topic(obj));
-                }
-                ("send", _) if static_topic_literal(first).is_some() => {
+                ("send", Expression::ObjectExpression(obj)) => match object_topic(obj) {
+                    ObjectTopic::Definite(t) => self.facts.produces.push(t),
+                    ObjectTopic::Abstain(t) => self.facts.unanalyzable.push((
+                        line_at(self.source, call.span.start),
+                        t,
+                        KafkaAbstainReason::TopicSpread,
+                    )),
+                    ObjectTopic::None => {}
+                },
+                ("send", _)
+                    if static_topic_literal(first).is_some() && !is_trivial_non_kafka(object) =>
+                {
                     self.has_positional_send = true;
                 }
-                ("subscribe", arg) => collect_subscribe_topics(arg, &mut self.facts.consumes),
+                ("subscribe", arg) => {
+                    let sub = collect_subscribe_topics(arg);
+                    self.facts.consumes.extend(sub.definite);
+                    let line = line_at(self.source, call.span.start);
+                    for t in sub.abstain {
+                        self.facts.unanalyzable_consumes.push((line, t));
+                    }
+                }
                 _ => {}
             }
         }
@@ -176,15 +184,11 @@ impl<'a> FrameHandler<'a> for PositionalCollector<'_, 'a, '_> {
         };
         match self.env.classify_expr(object, frame) {
             ReceiverStatus::Kafka => self.facts.produces.push(topic),
-            ReceiverStatus::Unanalyzable => {
-                let offset = (call.span.start as usize).min(self.source.len());
-                let line = self.source.as_bytes()[..offset]
-                    .iter()
-                    .filter(|&&b| b == b'\n')
-                    .count()
-                    + 1;
-                self.facts.unanalyzable.push((line, topic));
-            }
+            ReceiverStatus::Unanalyzable => self.facts.unanalyzable.push((
+                line_at(self.source, call.span.start),
+                topic,
+                KafkaAbstainReason::Receiver,
+            )),
             ReceiverStatus::NotKafka => {}
         }
     }

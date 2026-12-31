@@ -13,9 +13,6 @@ use oxc_semantic::{Scoping, SymbolId};
 
 pub(super) fn collect_env<'a>(program: &'a Program<'a>, scoping: &'a Scoping) -> KafkaEnv<'a> {
     let mut env = KafkaEnv::new(scoping, collect_imports(program));
-    if env.imports.is_empty() {
-        return env;
-    }
     let mut classes = ClassPass { env: &mut env };
     walk_with_frames(program, &mut classes);
     for _ in 0..8 {
@@ -48,25 +45,25 @@ struct BindingPass<'e, 'a> {
 }
 
 impl BindingPass<'_, '_> {
-    fn mark_field(
-        &mut self,
-        frame: Frame,
-        is_static: bool,
-        name: String,
+    fn status_of(
+        &self,
+        frame: Option<Frame>,
         ty: Option<&TSType<'_>>,
         expr: Option<&Expression<'_>>,
-        record_not_kafka: bool,
-    ) {
-        let key = (frame.class_idx, is_static, name);
-        let status = merge_status(
-            ty.map(|t| self.env.classify_type(t)),
-            expr.map_or(ReceiverStatus::NotKafka, |e| {
-                self.env.classify_expr(e, Some(frame))
-            }),
-        );
-        if status == ReceiverStatus::NotKafka && !record_not_kafka {
-            return;
+    ) -> Option<ReceiverStatus> {
+        match (ty, expr) {
+            (None, None) => None,
+            (Some(t), None) => Some(self.env.classify_type(t)),
+            (None, Some(e)) => Some(self.env.classify_expr(e, frame)),
+            (Some(t), Some(e)) => Some(merge_status(
+                Some(self.env.classify_type(t)),
+                self.env.classify_expr(e, frame),
+            )),
         }
+    }
+
+    fn mark_field(&mut self, frame: Frame, is_static: bool, name: String, status: ReceiverStatus) {
+        let key = (frame.class_idx, is_static, name);
         let merged = merge_status(self.env.field_status.get(&key).copied(), status);
         if self.env.field_status.get(&key).copied() != Some(merged) {
             self.env.field_status.insert(key, merged);
@@ -74,22 +71,7 @@ impl BindingPass<'_, '_> {
         }
     }
 
-    fn mark_val(
-        &mut self,
-        sym: SymbolId,
-        frame: Option<Frame>,
-        ty: Option<&TSType<'_>>,
-        expr: Option<&Expression<'_>>,
-    ) {
-        let status = merge_status(
-            ty.map(|t| self.env.classify_type(t)),
-            expr.map_or(ReceiverStatus::NotKafka, |e| {
-                self.env.classify_expr(e, frame)
-            }),
-        );
-        if status == ReceiverStatus::NotKafka {
-            return;
-        }
+    fn mark_val(&mut self, sym: SymbolId, status: ReceiverStatus) {
         self.changed |= update_map(&mut self.env.value_status, sym, status);
     }
 }
@@ -98,19 +80,24 @@ impl<'a> FrameHandler<'a> for BindingPass<'_, 'a> {
     fn on_property(&mut self, frame: Frame, prop: &PropertyDefinition<'a>) {
         if let Some(name) = key_name(&prop.key) {
             let ty = prop.type_annotation.as_deref().map(|a| &a.type_annotation);
-            self.mark_field(frame, prop.r#static, name, ty, prop.value.as_ref(), true);
+            if let Some(status) = self.status_of(Some(frame), ty, prop.value.as_ref()) {
+                self.mark_field(frame, prop.r#static, name, status);
+            }
         }
     }
     fn on_parameter(&mut self, frame: Option<Frame>, param: &FormalParameter<'a>) {
         if let Some(id) = param.pattern.get_binding_identifier() {
             let ty = param.type_annotation.as_deref().map(|a| &a.type_annotation);
             let init = param.initializer.as_deref();
+            let status = self
+                .status_of(frame, ty, init)
+                .unwrap_or(ReceiverStatus::Unanalyzable);
             if let Some(sym) = id.symbol_id.get() {
-                self.mark_val(sym, frame, ty, init);
+                self.mark_val(sym, status);
             }
             if param.accessibility.is_some() || param.readonly || param.r#override {
                 if let Some(frame) = frame.filter(|f| f.in_constructor) {
-                    self.mark_field(frame, false, id.name.to_string(), ty, init, true);
+                    self.mark_field(frame, false, id.name.to_string(), status);
                 }
             }
         }
@@ -122,15 +109,18 @@ impl<'a> FrameHandler<'a> for BindingPass<'_, 'a> {
             .and_then(|id| id.symbol_id.get())
         {
             let ty = decl.type_annotation.as_deref().map(|a| &a.type_annotation);
-            self.mark_val(sym, frame, ty, decl.init.as_ref());
+            if let Some(status) = self.status_of(frame, ty, decl.init.as_ref()) {
+                self.mark_val(sym, status);
+            }
         }
     }
     fn on_assignment(&mut self, frame: Option<Frame>, assign: &AssignmentExpression<'a>) {
+        let status = self.env.classify_expr(&assign.right, frame);
         if let (Some(f), Some(name)) = (frame, this_field_target(&assign.left)) {
-            self.mark_field(f, f.is_static, name, None, Some(&assign.right), false);
+            self.mark_field(f, f.is_static, name, status);
         } else if let AssignmentTarget::AssignmentTargetIdentifier(id) = &assign.left {
             if let Some(sym) = referenced_symbol(self.env.scoping, id) {
-                self.mark_val(sym, frame, None, Some(&assign.right));
+                self.mark_val(sym, status);
             }
         }
     }

@@ -1,6 +1,4 @@
-use super::kafka_ts_packages::{
-    classify_source, has_relevant_require, is_non_kafka_package, require_source,
-};
+use super::kafka_ts_packages::{classify_source, require_source};
 use no_mistakes_ts_facts::ast::{js_literal, module_export_name};
 use no_mistakes_ts_facts::fx::FxHashMap;
 use no_mistakes_ts_facts::syntax_helpers::{static_property_key_name, unwrap_ts_wrappers};
@@ -20,28 +18,6 @@ pub(super) enum ImportedKind {
     KafkaPackageNs,
     NonKafka,
     UnknownImport,
-}
-
-pub(super) fn program_may_have_kafka_or_unknown_import(program: &Program<'_>) -> bool {
-    for statement in &program.body {
-        match statement {
-            Statement::ImportDeclaration(import) => {
-                if !is_non_kafka_package(js_literal(&import.source).as_ref()) {
-                    return true;
-                }
-            }
-            Statement::VariableDeclaration(decl) if has_relevant_require(decl) => return true,
-            Statement::ExportDeclaration(export) => {
-                if let Declaration::VariableDeclaration(decl) = &export.declaration {
-                    if has_relevant_require(decl) {
-                        return true;
-                    }
-                }
-            }
-            _ => {}
-        }
-    }
-    false
 }
 
 pub(super) fn collect_imports(program: &Program<'_>) -> FxHashMap<SymbolId, ImportedKind> {

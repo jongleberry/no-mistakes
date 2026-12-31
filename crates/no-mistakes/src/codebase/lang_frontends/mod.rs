@@ -39,6 +39,7 @@ pub(crate) mod kafka_ts;
 mod kafka_ts_bindings;
 mod kafka_ts_collect;
 mod kafka_ts_expr;
+mod kafka_ts_factory;
 mod kafka_ts_frames;
 mod kafka_ts_imports;
 mod kafka_ts_packages;
@@ -93,6 +94,8 @@ mod tests_kafka_native;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests_kafka_ts;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests_kafka_ts_gaps;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests_more;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests_p2;
@@ -126,8 +129,9 @@ pub(crate) use java::collect_java_facts;
 pub(crate) use jvm::{extract_jvm_symbols, JvmSymbols};
 pub(crate) use kafka::scan_file as scan_kafka_file;
 pub use kafka::topic_identity;
-pub(crate) use kafka_ts::KafkaTsFacts;
-pub(crate) use kafka_ts_topics::kafka_ts_scan_fallback as scan_kafka_ts_fallback;
+pub(crate) use kafka_ts::{
+    kafka_ts_scan_fallback as scan_kafka_ts_fallback, KafkaAbstainReason, KafkaTsFacts,
+};
 pub(crate) use kotlin::collect_kotlin_facts;
 pub(crate) use php::{
     collect_php_facts, extract_tree_facts as extract_php_tree_facts, PhpTreeFacts,

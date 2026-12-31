@@ -31,8 +31,20 @@ fn literal_load_subject() {
         &[],
     );
     let rules = report["ruby"]["report"]["rules"].as_array().unwrap();
-    assert_eq!(rules.len(), 2);
-    assert!(rules
+    assert_eq!(rules.len(), 3, "{report}");
+    let external = rules
         .iter()
-        .all(|finding| finding["target"] == "unanalyzable"));
+        .find(|rule| rule["file"] == "spec/lib/external_spec.rb")
+        .unwrap();
+    assert_eq!(
+        external["message"],
+        "spec/lib/external_spec.rb: test has no corresponding source in its expected location"
+    );
+    assert_eq!(
+        rules
+            .iter()
+            .filter(|rule| rule["target"] == "unanalyzable")
+            .count(),
+        2
+    );
 }

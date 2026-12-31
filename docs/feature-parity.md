@@ -1369,7 +1369,7 @@ Sidekiq extractors.
 
 | Feature          | TS/JS reference     | Rails equivalent                                                                                          |
 | ---------------- | ------------------- | --------------------------------------------------------------------------------------------------------- |
-| Module graph     | `import`            | `require`, `require_relative`, literal `autoload` paths, `ActiveSupport::Autoload` default paths, and Zeitwerk constant references in configured apps |
+| Module graph     | `import`            | `require`, `require_relative`, unique literal `load` paths (including `.rake` files), literal `autoload` paths, `ActiveSupport::Autoload` default paths, and Zeitwerk constant references in configured apps |
 | Package identity | workspace packages  | configured engine/app roots and `Gemfile` path gems                                                       |
 | Tests            | `tests plan vitest` | `tests plan rails` over Minitest / RSpec files                                                            |
 | HTTP routes      | `server routes`     | configured `config/routes.rb` (and engine routes) → controller#action, including bare `resources :name`   |

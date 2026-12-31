@@ -12,6 +12,13 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "spec/lib/external_spec.rb",
+          "line": 1,
+          "message": "spec/lib/external_spec.rb: test has no corresponding source in its expected location",
+          "rule": "test-correspondence",
+          "sourceLine": "load \"example_gem/railties/databases.rake\""
+        },
+        {
           "file": "spec/lib/missing_spec.rb",
           "line": 1,
           "message": "spec/lib/missing_spec.rb: load did not identify one file relative to the app or spec. Use require_relative to identify the test subject",

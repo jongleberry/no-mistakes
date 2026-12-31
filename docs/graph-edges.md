@@ -1375,6 +1375,14 @@ it does not mean the referenced object is frozen or its members cannot change.
 one package. A reference edge that trusted the name alone would report a
 dependency between packages that never see each other.
 
+A literal Ruby `load` creates a `ruby-require` edge when the exact filename
+resolves to one file across the configured app root and the caller's directory.
+For example, `load "lib/tasks/clean.rake"` links a spec to the task file.
+`dependents` lists the spec and the Rails test plan selects it when the task
+changes. A second argument, a `before` block or a method body preserves the
+link. If both paths name different files or neither exists, the graph adds
+no edge for that load.
+
 Ruby can load a feature the first time a caller uses a constant. A literal
 `autoload :Rate, "parcel/rate"` links the registering file to that feature.
 The graph follows `autoload :Rate` directly or inside `eager_autoload` only when

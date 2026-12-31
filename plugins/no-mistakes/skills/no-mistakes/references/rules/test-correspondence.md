@@ -80,8 +80,9 @@ import when a glob re-export hides the subject of an associated path. References
 name is shared by multiple packages require an unambiguous path.
 For a literal Ruby `load`, the check looks for the exact file relative to the
 configured app root and the spec directory. If neither path exists or they
-name different files, use `require_relative` with the intended path to make
-the subject explicit.
+name different files and the expected source exists, use `require_relative`
+with the intended path to make the subject explicit. If the expected source
+is missing, fix the location finding first.
 
 A Vitest test that calls `vi.importActual` or `vi.importMock` must also
 have a static `import` of the subject; the dynamic call alone does not count.

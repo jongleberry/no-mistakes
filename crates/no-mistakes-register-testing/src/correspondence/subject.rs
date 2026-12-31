@@ -136,6 +136,7 @@ impl Application<'_> {
             return;
         }
         if self.layout.options.language == Language::Ruby
+            && !expected.is_empty()
             && self.graph.uncertain_ruby_load(file)
             && !expected.iter().any(|source| local.contains(source))
         {

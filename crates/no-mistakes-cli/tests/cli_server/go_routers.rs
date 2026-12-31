@@ -46,7 +46,7 @@ fn fiber_groups_routes_and_mounts_preserve_prefixes_and_warn_on_dynamic() {
         ("GET", "/v2/items"),
         ("GET", "/v3/stock"),
     ];
-    expected.sort();
+    expected.sort_unstable();
     assert_eq!(
         rows,
         expected
@@ -80,7 +80,7 @@ fn chi_subrouters_preserve_groups_routes_mounts_methods_and_comments() {
         ("GET", "/v2/items"),
         ("POST", "/jobs"),
     ];
-    expected.sort();
+    expected.sort_unstable();
     assert_eq!(
         rows,
         expected
@@ -100,7 +100,7 @@ fn chi_unknown_warns_and_surfaces_omitted_server_routes_in_test_plan() {
         ("GET", "/linux"),
         ("GET", "/users"),
     ];
-    expected.sort();
+    expected.sort_unstable();
     assert_eq!(
         rows,
         expected
@@ -141,7 +141,7 @@ fn gorilla_mux_path_prefix_subrouter_and_methods_preserve_prefixes() {
         ("GET", "/v1/shop/bins"),
         ("POST", "/items"),
     ];
-    expected.sort();
+    expected.sort_unstable();
     assert_eq!(
         rows,
         expected
@@ -162,7 +162,7 @@ fn net_http_strip_prefix_mounts_sub_muxes_and_warns_on_dynamic() {
         ("GET", "/local/ping"),
         ("GET", "/v1/items"),
     ];
-    expected.sort();
+    expected.sort_unstable();
     assert_eq!(
         rows,
         expected

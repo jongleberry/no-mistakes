@@ -86,3 +86,24 @@ fn go_kafka_bridge_warns_without_inventing_a_worker() {
     assert_eq!(workers, ["default#orders.direct", "default#orders.grouped"]);
     assert!(report.check.is_empty(), "{:?}", report.check);
 }
+
+#[test]
+fn go_kafka_collection_elements_and_default_produce_topic() {
+    let expected = [
+        "orders.array",
+        "orders.batch",
+        "orders.default",
+        "orders.map",
+        "orders.nested",
+        "orders.pointer",
+    ];
+    let batch = saved_go_kafka_client("batches.go");
+    assert_eq!(batch.produces, expected);
+    assert!(batch.consumes.is_empty());
+    assert!(batch.unresolved.is_empty());
+
+    let readers = saved_go_kafka_client("readers.go");
+    assert_eq!(readers.consumes, expected);
+    assert!(readers.produces.is_empty());
+    assert!(readers.unresolved.is_empty());
+}

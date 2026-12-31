@@ -3,6 +3,9 @@ use super::kafka_go_imports::{Binding, Scope};
 use super::kafka_topic_text::{go_raw_topic, static_topic, DollarScope};
 use tree_sitter::Node;
 
+#[path = "kafka_go_record_types.rs"]
+mod record_types;
+
 fn children(node: Node<'_>) -> impl Iterator<Item = Node<'_>> {
     (0..node.named_child_count())
         .filter_map(move |i| node.named_child(u32::try_from(i).ok()?))
@@ -33,7 +36,7 @@ fn subscription(node: Node<'_>, scope: &Scope<'_>) -> Option<String> {
 pub(super) fn visit(node: Node<'_>, scope: &mut Scope<'_>, topics: &mut Topics) {
     match node.kind() {
         "composite_literal" => {
-            record(node, scope, topics);
+            record_types::records(node, scope, topics);
         }
         "call_expression" => {
             call(node, scope, topics);
@@ -106,6 +109,9 @@ fn call(node: Node<'_>, scope: &Scope<'_>, topics: &mut Topics) -> Option<()> {
     let field = function.child_by_field_name("field")?;
     let mut args = children(node.child_by_field_name("arguments")?);
     match scope.text(field) {
+        "DefaultProduceTopic" if scope.lookup(operand) == Binding::Franz => {
+            topics.produces.extend(topic(args.next()?, scope));
+        }
         "ConsumeTopics" if scope.lookup(operand) == Binding::Franz => {
             topics
                 .consumes
@@ -122,45 +128,6 @@ fn call(node: Node<'_>, scope: &Scope<'_>, topics: &mut Topics) -> Option<()> {
             }
         }
         _ => {}
-    }
-    Some(())
-}
-
-fn record(node: Node<'_>, scope: &Scope<'_>, topics: &mut Topics) -> Option<()> {
-    let ty = node.child_by_field_name("type")?;
-    let package = scope.lookup(ty.child_by_field_name("package")?);
-    let reader = match (package, scope.text(ty.child_by_field_name("name")?)) {
-        (Binding::Segment, "ReaderConfig") => true,
-        (Binding::Segment, "WriterConfig" | "Message") | (Binding::Franz, "Record") => false,
-        _ => return None,
-    };
-    for item in children(node.child_by_field_name("body")?) {
-        let Some(key) = item.child_by_field_name("key") else {
-            continue;
-        };
-        let Some(value) = item.child_by_field_name("value").and_then(inner) else {
-            continue;
-        };
-        match scope.text(key) {
-            "Topic" if reader => topics.consumes.extend(topic(value, scope)),
-            "Topic" => topics.produces.extend(topic(value, scope)),
-            "GroupTopics" if reader => {
-                let Some(ty) = value.child_by_field_name("type") else {
-                    continue;
-                };
-                if ty.kind() == "slice_type"
-                    && ty
-                        .child_by_field_name("element")
-                        .is_some_and(|n| scope.text(n) == "string")
-                {
-                    topics.consumes.extend(
-                        children(value.child_by_field_name("body")?)
-                            .filter_map(|n| subscription(n, scope)),
-                    );
-                }
-            }
-            _ => {}
-        }
     }
     Some(())
 }

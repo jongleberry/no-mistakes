@@ -7,10 +7,12 @@ projects:
   app:
     queues:
       enqueues:
+        - "batches.go"
         - "bridge.go"
         - "producer.go"
         - "aliased.go"
       workers:
+        - "readers.go"
         - "bridge.go"
         - "consumer.go"
         - "aliased.go"

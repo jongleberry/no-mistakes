@@ -60,6 +60,7 @@ fn producer(root: &Path, job: &str, key: &str, line: usize) -> InternalProducer 
 
 fn worker_with_sweep(root: &Path, queue: &QueueKey, job: &str, sweep: SweepCall) -> InternalWorker {
     InternalWorker {
+        check: Default::default(),
         site: WorkerSite {
             file: root.join(format!("{job}.worker.ts")),
             line: 1,

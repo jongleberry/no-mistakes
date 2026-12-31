@@ -133,6 +133,7 @@ fn language_producer(
 
 fn language_worker(root: &Path, path: &Path, job: &str, cluster: Option<&str>) -> InternalWorker {
     InternalWorker {
+        check: Default::default(),
         site: WorkerSite {
             file: path.to_path_buf(),
             line: 0,

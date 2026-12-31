@@ -105,7 +105,10 @@ impl InternalWorker {
         CheckFinding {
             kind: "unmatched-worker".to_string(),
             file: relative_string(root, &self.site.file),
-            line: self.site.line,
+            line: match self.check {
+                crate::graph_model::WorkerCheck::Call(line) => line,
+                _ => self.site.line,
+            },
             queue_file: Some(relative_string(root, &job.queue_file)),
             queue_name: Some(job.queue_name.clone()),
             job: Some(job.job.clone()),

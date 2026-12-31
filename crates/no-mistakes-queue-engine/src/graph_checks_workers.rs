@@ -21,7 +21,10 @@ pub(in crate::graph_build) fn unmatched_workers(
     let unresolved = unresolved_locations(root, producers);
     let mut out = Vec::new();
     for worker in workers {
-        if test_scope.is_match(root, &worker.site.file)
+        if matches!(
+            worker.check,
+            crate::graph_model::WorkerCheck::BrokerProduced
+        ) || test_scope.is_match(root, &worker.site.file)
             || !crate::file_scope::judges_unmatched_worker(root, worker, test_scope)
         {
             continue;

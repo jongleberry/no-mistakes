@@ -93,6 +93,7 @@ pub(super) fn extend_kafka(
                     root,
                     path,
                     &topic,
+                    scan.consumer_lines.get(&topic).copied(),
                     cluster.as_deref(),
                     sites,
                     &mut acc.worker_topics,
@@ -146,6 +147,7 @@ fn collect_ts_kafka(
                 root,
                 path,
                 topic,
+                kafka.consumer_lines.get(topic).copied(),
                 cluster.as_deref(),
                 sites,
                 &mut acc.worker_topics,
@@ -177,13 +179,18 @@ fn push_worker(
     root: &Path,
     path: &Path,
     topic: &str,
+    line: Option<usize>,
     cluster: Option<&str>,
     sites: &mut LanguageSites,
     seen: &mut BTreeSet<(String, String)>,
 ) {
     let qname = cluster.unwrap_or(DEFAULT_CLUSTER).to_string();
     seen.insert((qname, topic_identity(cluster, topic)));
-    sites
-        .workers
-        .push(language_worker(root, path, topic, cluster));
+    use crate::queue::graph_model::WorkerCheck;
+    let mut worker = language_worker(root, path, topic, cluster);
+    worker.check = match topic {
+        "__consumer_offsets" | "__transaction_state" => WorkerCheck::BrokerProduced,
+        _ => line.map_or(WorkerCheck::Site, WorkerCheck::Call),
+    };
+    sites.workers.push(worker);
 }

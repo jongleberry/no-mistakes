@@ -34,6 +34,7 @@ fn subscription(node: Node<'_>, scope: &Scope<'_>) -> Option<String> {
 }
 
 pub(super) fn visit(node: Node<'_>, scope: &mut Scope<'_>, topics: &mut Topics) {
+    let start = topics.consumes.len();
     match node.kind() {
         "composite_literal" => {
             record_types::records(node, scope, topics);
@@ -45,6 +46,12 @@ pub(super) fn visit(node: Node<'_>, scope: &mut Scope<'_>, topics: &mut Topics) 
             bind(node, scope);
         }
         _ => {}
+    }
+    for topic in &topics.consumes[start..] {
+        topics
+            .consumer_lines
+            .entry(topic.clone())
+            .or_insert_with(|| node.start_position().row + 1);
     }
 }
 

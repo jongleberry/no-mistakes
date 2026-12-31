@@ -49,9 +49,11 @@ or contributes a name to paths output.
   references. Without a WXT dependency, these paths receive no special handling.
   If the nearest manifest cannot be read, the default stays uncertain.
 - In a package that declares Next.js, an App Router page default
-  (`next-page`), a package-level Next config default (`next-config`), or an
+  (`next-page`), a Next config default (`next-config`), or an
   HTTP method export of an App Router route file (`next-route`) has a
-  framework consumer. A root `app` directory takes precedence over `src/app`.
+  framework consumer. A configured `nextjs` project can have its own app and
+  config under a package that declares Next.js. The deepest matching project
+  root inside that package takes precedence. A root `app` directory takes precedence over `src/app`.
   In that case, unused page defaults and route methods under `src/app` can
   be reported dead. A named helper in the same file gets no exemption.
 - In a package that declares a TanStack Router or Start package, a value export

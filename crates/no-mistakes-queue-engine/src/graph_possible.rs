@@ -16,9 +16,11 @@ impl PossibleSites {
     pub(super) fn take_possible(producers: &mut [InternalProducer]) -> Self {
         let mut possible = Self::default();
         for producer in producers {
-            if producer.site.possible {
+            if producer.site.possible || producer.site.job_possible {
                 possible.producers.push(producer.clone());
-                producer.queue = None;
+                if producer.site.possible {
+                    producer.queue = None;
+                }
                 producer.site.job = None;
                 producer.site.worker_index = None;
             }

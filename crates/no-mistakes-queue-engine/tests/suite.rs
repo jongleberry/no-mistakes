@@ -61,3 +61,5 @@ fn build_filter_rejects_an_invalid_glob() {
 
 #[path = "queue_suite/glide_review.rs"]
 mod glide_review;
+#[path = "queue_suite/glide_template_scope.rs"]
+mod glide_template_scope;

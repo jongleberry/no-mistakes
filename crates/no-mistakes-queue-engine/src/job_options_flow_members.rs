@@ -66,7 +66,10 @@ impl<'bindings, 'ast, const KEEP_LITERALS: bool> Reader<'bindings, 'ast, KEEP_LI
         members
     }
 
-    fn expression<'node>(&mut self, expr: &'node Expression<'ast>) -> FlowMembers<'node, 'ast> {
+    pub(crate) fn expression<'node>(
+        &mut self,
+        expr: &'node Expression<'ast>,
+    ) -> FlowMembers<'node, 'ast> {
         match expr.get_inner_expression() {
             Expression::ObjectExpression(object) => self.object(object),
             Expression::UnaryExpression(op) if op.operator == UnaryOperator::Void => {

@@ -58,18 +58,6 @@ impl Reader<'_> {
     fn django_call(&mut self, api: &str, call: &ruff_python_ast::ExprCall) {
         let facts = &mut self.file.django;
         match api {
-            "django.core.management.call_command" => {
-                let args = &call.arguments;
-                let command = args
-                    .args
-                    .first()
-                    .or_else(|| args.find_keyword("command_name").map(|kw| &kw.value));
-                if let Some(Expr::StringLiteral(name)) = command {
-                    facts.commands.insert(name.value.to_str().to_owned());
-                } else {
-                    facts.unknown_command = true;
-                }
-            }
             "django.conf.settings.configure" => {
                 facts.configured = true;
                 for kw in &call.arguments.keywords {
@@ -84,6 +72,18 @@ impl Reader<'_> {
             }
             "django.test.runner.DiscoverRunner" | "django.test.utils.get_runner" => {
                 facts.runner = true;
+            }
+            _ if api.contains('.') => {
+                let args = &call.arguments;
+                let command = args
+                    .args
+                    .first()
+                    .or_else(|| args.find_keyword("command_name").map(|kw| &kw.value));
+                let name = match command {
+                    Some(Expr::StringLiteral(name)) => Some(name.value.to_str().to_owned()),
+                    _ => None,
+                };
+                facts.candidates.insert((api.to_owned(), name));
             }
             _ => {}
         }

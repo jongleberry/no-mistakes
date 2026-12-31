@@ -28,6 +28,7 @@ it("checks imported names before looking up a relative import's package", () => 
       collectScopedExecutors(ast, configured, filename).map((entry) => entry.name),
       ["tx"],
     );
+    assert.equal(read.mock.calls[0][0], resolve(filename, "../package.json"));
   } finally {
     read.mockRestore();
   }

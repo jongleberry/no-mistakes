@@ -1,7 +1,4 @@
-use super::{
-    Edge, EdgeKind, GraphEdgeBuildInputs, GraphFactDiagnostics, GraphFiles, NodeId, SourceStore,
-};
-use crate::fx::FxHashSet;
+use super::{Edge, GraphEdgeBuildInputs, GraphFactDiagnostics, GraphFiles, SourceStore};
 use std::path::Path;
 use std::sync::Arc;
 
@@ -42,46 +39,33 @@ pub(super) fn expand(
         }
     }
     pending.sort_unstable();
-    let mut visited = FxHashSet::default();
-    while let Some((path, roots)) = pending.pop() {
-        if !visited.insert((path.clone(), roots.clone())) {
-            continue;
-        }
-        let loads = sources.sass_loads(&path);
-        let mut gaps = loads.gaps.clone();
-        for (url, import) in &loads.paths {
-            match resolve::resolve(inputs.graph_files, &path, &roots, url, *import) {
-                Ok(target) => {
-                    assets.push((
-                        NodeId::file_in(&inputs.interner, &path),
-                        NodeId::file_in(&inputs.interner, &target),
-                        EdgeKind::AssetImport,
-                    ));
-                    if is_sass(&target) {
-                        pending.push((target, roots.clone()));
-                    }
+    super::nested_assets::expand(
+        inputs,
+        assets,
+        diagnostics,
+        pending,
+        |path| sources.sass_loads(path),
+        |path, roots, loads| {
+            let mut targets = Vec::new();
+            let mut gaps = loads.gaps.clone();
+            for (url, import) in &loads.paths {
+                match resolve::resolve(inputs.graph_files, path, roots.as_slice(), url, *import) {
+                    Ok(target) => targets.push(target),
+                    Err(gap) => gaps.push(gap),
                 }
-                Err(gap) => gaps.push(gap),
             }
-        }
-        if !gaps.is_empty() {
-            diagnostics
-                .component_resource_gaps
-                .entry(path)
-                .or_insert_with(|| gaps.join("; "));
-        }
-    }
+            (targets, gaps)
+        },
+        is_sass,
+    );
 }
 
 impl super::DepGraph {
     pub(crate) fn sass_gaps(&self) -> impl Iterator<Item = (&Path, &str)> {
-        let mut gaps: Vec<_> = self
-            .component_resource_gaps
-            .iter()
-            .filter(|(file, _)| is_sass(file))
-            .map(|(file, gap)| (file.as_path(), gap.as_str()))
-            .collect();
-        gaps.sort_unstable();
-        gaps.into_iter()
+        super::nested_assets::sorted_gaps(
+            self.component_resource_gaps
+                .iter()
+                .filter(|(file, _)| is_sass(file)),
+        )
     }
 }

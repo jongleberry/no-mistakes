@@ -1,0 +1,9 @@
+#import `./fragment.graphql`
+#import './missing.graphql'
+#import dynamicDocument
+#import './unterminated
+query Card {
+  card {
+    ...cardFields
+  }
+}

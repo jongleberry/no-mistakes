@@ -88,6 +88,7 @@ pub(crate) fn finish_reverse_analysis(
         &target.abs_file,
     );
     diagnostics.record_jsdoc_gaps(&analysis.index, &target.abs_file, &target.root);
+    diagnostics.record_graphql_gaps(&analysis.index, &target.abs_file, &target.root);
     diagnostics.record_build_output_imports_skipped(omitted_build_output_imports);
     super::record_missing_resource_gaps(
         &prepared.graph_files,

@@ -121,6 +121,7 @@ impl Items<'_> {
             }
         }
         self.add_resource_defaults();
+        self.add_build_input_defaults();
         self.files.append(&mut self.defaults);
     }
 

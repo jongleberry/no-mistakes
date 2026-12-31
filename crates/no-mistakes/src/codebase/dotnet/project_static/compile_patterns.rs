@@ -7,6 +7,10 @@ use std::path::{Path, PathBuf};
 // brackets in directory names, is literal. Match only the prepared inventory.
 pub(super) fn expand(directory: &Path, value: &str, files: &[PathBuf]) -> Vec<PathBuf> {
     let path = resolve_msbuild_path(directory, value);
+    expand_path(path, files)
+}
+
+pub(super) fn expand_path(path: PathBuf, files: &[PathBuf]) -> Vec<PathBuf> {
     matches(path, files, is_windows_host())
 }
 

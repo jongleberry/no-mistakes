@@ -33,7 +33,8 @@ pub(super) struct UntraceableLockfileDependency {
     pub(super) unreached_files: Vec<String>,
 }
 
-pub(crate) fn first_untraceable_lockfile_dependency(
+#[doc(hidden)]
+pub fn first_untraceable_lockfile_dependency(
     prepared: &crate::tests::prepared_plan::PreparedTestPlanRequest,
     discovered: &DiscoveredTests,
     framework: Option<crate::tests::TestFramework>,

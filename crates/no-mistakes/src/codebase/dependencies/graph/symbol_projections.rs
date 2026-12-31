@@ -42,7 +42,7 @@ impl ImportResolution for SymbolProjection<'_> {
         let found = self
             .resolver
             .classify_import(source, importer, workspace, visible, kind);
-        if found.additional_runtime_path(kind).is_some() {
+        if super::additional_workspace_runtime(&found, workspace, source, kind).is_some() {
             if self.runtime {
                 return found.into_runtime_projection();
             }

@@ -38,28 +38,31 @@ fn collect_symbol_edges_for_core(
         edge_inputs.config_options,
         interner,
     );
-    let resolve = |specifier: &str, kind, path: &Path| {
-        import_target_with_graph_files(
-            specifier,
-            kind,
-            path,
-            resolver,
-            workspace,
-            graph_files,
-            interner,
-        )
-    };
-    let reads = collect_module_read_edges(
-        source_files.as_ref(),
-        &edges,
-        &members,
-        facts,
-        edge_inputs.plan.jsdoc_imports,
-        resolve,
-    );
-    selectors.1.module_read_edges.extend(reads.iter().cloned());
+    symbol_projections::for_symbol_projections(resolver, |projection| {
+        let reads = collect_module_read_edges(
+            source_files.as_ref(),
+            &edges,
+            &members,
+            facts,
+            edge_inputs.plan.jsdoc_imports,
+            |specifier, kind, path| {
+                import_target_with_graph_files(
+                    specifier,
+                    kind,
+                    path,
+                    projection,
+                    workspace,
+                    graph_files,
+                    interner,
+                )
+            },
+        );
+        selectors.1.module_read_edges.extend(reads);
+    });
     selectors.0.extend(edges);
-    selectors.0.extend(reads);
+    selectors
+        .0
+        .extend(selectors.1.module_read_edges.iter().cloned());
     selectors
 }
 

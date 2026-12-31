@@ -25,6 +25,13 @@ pub struct CargoPlanView {
     pub(super) allowed_fallback_entries: PathSet,
 }
 
+impl CargoPlanView {
+    #[doc(hidden)]
+    pub fn doctest_package_count(&self) -> usize {
+        self.doc_packages.len()
+    }
+}
+
 pub(in crate::tests) fn build_cargo_plan_view(
     args: &PlanArgs,
     prepared: &crate::tests::prepared_plan::PreparedTestPlanRequest,

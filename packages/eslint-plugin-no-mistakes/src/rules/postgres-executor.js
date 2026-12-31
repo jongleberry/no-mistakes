@@ -157,8 +157,8 @@ function callDisposition(call, bindings) {
   if (call?.type !== "CallExpression") return null;
   const resolved = bindings?.resolveCall?.(call);
   if (resolved?.unanalyzable) return "unresolved";
-  if (resolved?.name || calleeName(call, bindings) != null) return "call";
-  return null;
+  if (bindings?.resolveCall) return resolved?.name ? "call" : null;
+  return calleeName(call, bindings) != null ? "call" : null;
 }
 
 function firstCallArgument(call, bindings) {

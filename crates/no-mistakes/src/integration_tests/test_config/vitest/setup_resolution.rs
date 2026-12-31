@@ -83,6 +83,17 @@ fn resolve_setup_specifier(
         target_path = resolver.resolve_for_load(&relative, source, kind);
         candidates.extend(resolver.resolution_candidates_for_load(&relative, source, kind));
     }
+    if target_path.is_none()
+        && Path::new(specifier)
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| matches!(e.to_ascii_lowercase().as_str(), "json" | "jsonc" | "toml"))
+    {
+        let base = source.parent().unwrap_or(Path::new("."));
+        let path = crate::codebase::ts_resolver::normalize_path(&base.join(specifier));
+        candidates.insert(path.clone());
+        return (Some(path), candidates);
+    }
     candidates.retain(|candidate| is_runtime_module(candidate));
     (
         target_path.filter(|path| is_runtime_module(path)),

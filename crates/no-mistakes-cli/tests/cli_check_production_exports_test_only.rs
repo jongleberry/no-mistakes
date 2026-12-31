@@ -415,7 +415,7 @@ fn local_uses_check_json_snapshot() {
 
 #[test]
 fn merged_exports_check_json_snapshot() {
-    let cases = ["merged-exports", "merged-barrels"].map(|case| {
+    let cases = ["merged-exports", "merged-barrels", "members"].map(|case| {
         let root = crate::check_json_snapshot::rules_path(RULE, "fixture", case);
         (case, root.clone(), root.join(".no-mistakes.yml"))
     });
@@ -425,21 +425,31 @@ fn merged_exports_check_json_snapshot() {
         &[],
         &[],
     );
-    // Production reads Label as a value and Code as a type. Both has a
-    // mixed consumer, and typeof Query does not consume the alias.
     for (case, expected) in [
         (
             "merged-exports",
             vec![("defaulted", 1), ("Inline", 2), ("Merged", 6)],
         ),
-        ("merged-barrels", vec![("Label", 2), ("Code", 3)]),
+        (
+            "merged-barrels",
+            vec![("Choice", 10), ("Label", 2), ("Code", 3)],
+        ),
+        // Only the mixed query lacks a per-member attribution.
+        (
+            "members",
+            vec![
+                ("Code", 2),
+                ("Other", 3),
+                ("Code", 2),
+                ("Code", 2),
+                ("Code", 2),
+                ("Code", 1),
+            ],
+        ),
     ] {
         let report = &snapshots[case]["report"];
-        let expected_gaps = usize::from(case == "merged-barrels");
-        assert_eq!(
-            report["advisories"].as_array().unwrap().len(),
-            expected_gaps
-        );
+        let gaps = report["advisories"].as_array().unwrap();
+        assert_eq!(gaps.len(), usize::from(case == "members"), "{report}");
         let targets: Vec<_> = report["rules"]
             .as_array()
             .unwrap()

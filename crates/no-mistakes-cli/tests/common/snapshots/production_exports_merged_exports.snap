@@ -2,16 +2,16 @@
 source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
-  "merged-barrels": {
+  "members": {
     "exitCode": 1,
     "report": {
       "advisories": [
         {
-          "file": "src/ambiguous.mts",
+          "file": "tests/mixed.test.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: cannot distinguish type and value uses of `Choice` because the selector does not identify a unique named import; use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: cannot distinguish type and value uses of `Code` because the selector does not identify a unique named import; use explicit named imports and statically analyzable exports",
           "rule": "production-exports-only-used-by-tests",
-          "sourceLine": "import { Choice } from \"./status.mts\";",
+          "sourceLine": "import * as S from \"../src/mixed/status.mts\";",
           "target": "unanalyzable"
         }
       ],
@@ -20,6 +20,83 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "src/inline/status.mts",
+          "line": 2,
+          "message": "production export `Code` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export type Code = number;",
+          "target": "Code"
+        },
+        {
+          "file": "src/mixed/status.mts",
+          "line": 3,
+          "message": "production export `Other` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export type Other = string;",
+          "target": "Other"
+        },
+        {
+          "file": "src/type-only/status.mts",
+          "line": 2,
+          "message": "production export `Code` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export type Code = number;",
+          "target": "Code"
+        },
+        {
+          "file": "src/type/status.mts",
+          "line": 2,
+          "message": "production export `Code` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export type Code = number;",
+          "target": "Code"
+        },
+        {
+          "file": "src/unrelated/status.mts",
+          "line": 2,
+          "message": "production export `Code` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export type Code = number;",
+          "target": "Code"
+        },
+        {
+          "file": "src/value/status.mts",
+          "line": 1,
+          "message": "production export `Code` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export const Code = 1;",
+          "target": "Code"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "merged-barrels": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/status.mts",
+          "line": 10,
+          "message": "production export `Choice` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export type Choice = string;",
+          "target": "Choice"
+        },
         {
           "file": "src/status.mts",
           "line": 2,

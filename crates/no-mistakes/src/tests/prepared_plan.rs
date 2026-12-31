@@ -8,7 +8,7 @@ use super::swift_resolved_changes::SwiftResolvedAnalysis;
 use super::{PlanArgs, TestFramework};
 use anyhow::Result;
 use no_mistakes::codebase::dependencies::graph::{GraphBuildPlan, PreparedGraphConfig};
-use no_mistakes::codebase::test_discovery::{DiscoveredTests, TestRunner};
+use no_mistakes::codebase::test_discovery::{DiscoveredTests, PreparedTestProjects, TestRunner};
 use no_mistakes::codebase::ts_resolver::TsConfig;
 use no_mistakes::codebase::ts_source::{SourceStore, VisiblePathSnapshot};
 use no_mistakes::codebase::workspaces::WorkspaceMap;
@@ -43,6 +43,7 @@ mod scope_projects;
 mod scope_server_routes;
 mod scope_test_inventory;
 mod skipped;
+mod sql_inputs;
 mod swift_graph_scope;
 mod swift_graph_scope_dotnet;
 mod tsconfig_warnings;
@@ -82,8 +83,7 @@ pub(in crate::tests::prepared_plan) struct GraphInputs {
     pub(super) seed_inventory: scope::SeedInventory,
     pub(super) graph_plan: GraphBuildPlan,
     pub(super) prepared_graph_config: PreparedGraphConfig,
-    pub(super) prepared_test_projects:
-        Arc<no_mistakes::codebase::test_discovery::PreparedTestProjects>,
+    pub(super) prepared_test_projects: Arc<PreparedTestProjects>,
     pub(super) test_filter: no_mistakes::codebase::test_filter::TestFileFilter,
 }
 pub(super) struct PreparedDependencies {
@@ -135,6 +135,7 @@ pub struct PreparedTestPlanRequest {
     pub visible_paths: Arc<VisiblePathSnapshot>,
     sources: Arc<SourceStore>,
     pub(in crate::tests) revisions: revisions::RevisionSources,
+    sql_inputs: dashmap::DashMap<PathBuf, Option<&'static str>>,
     root_visible_paths: Arc<Vec<PathBuf>>,
     pub config: NoMistakesConfig,
     config_path: Option<PathBuf>,
@@ -157,9 +158,8 @@ pub struct PreparedTestPlanRequest {
     seed_inventory: scope::SeedInventory,
     graph_plan: GraphBuildPlan,
     prepared_graph_config: PreparedGraphConfig,
-    pub(super) prepared_test_projects:
-        Arc<no_mistakes::codebase::test_discovery::PreparedTestProjects>,
-    ignored_test_projects: OnceLock<no_mistakes::codebase::test_discovery::PreparedTestProjects>,
+    pub(super) prepared_test_projects: Arc<PreparedTestProjects>,
+    ignored_test_projects: OnceLock<PreparedTestProjects>,
     test_filter: no_mistakes::codebase::test_filter::TestFileFilter,
     graph: OnceLock<std::result::Result<closure::PreparedGraph, String>>,
     discovered_tests: Mutex<HashMap<TestFramework, std::result::Result<DiscoveredTests, String>>>,

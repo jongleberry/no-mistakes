@@ -339,8 +339,13 @@ fallback. Environment filters and limits run afterward. Legacy `true` and path
 list entries remain broad fallbacks. Trigger paths are ordered: later `!`
 patterns exclude earlier matches and later positive patterns can re-include.
 
-For an `unaccounted-change` warning about a Prisma schema, SQL migration or
-package test script, add the relevant paths to the owning project's trigger.
+For an `unaccounted-change` warning about a Prisma schema, SQL migration,
+SQL object definition or package test script, add the relevant paths to the owning project's trigger.
+If a setup step applies `db/views/*.sql`, include that path in the trigger.
+Pass `--base HEAD` with a working-tree edit or supply a unified diff to
+detect removed definitions even when the file still exists. With `--diff`,
+`--diff-stdin` or `--diff-command` and no `--head`, the planner uses the
+checkout and the patch. Check both sides for parse errors.
 For example, use `paths: ["db/**/*.prisma", "db/migrations/**/*.sql", "package.json"]`
 only if that project uses all three inputs. Supply `--base HEAD` for a working
 tree edit to compare `scripts.test`. The trigger matches the manifest path,
@@ -710,7 +715,7 @@ still strict: discovery errors such as invalid include patterns are returned.
 
 Resolved setup edges use `via: ["vitest-setup"]`; optional aligned
 `via_details` records `{ type: "vitest-setup", field: "setupFiles" |
-"globalSetup" | "runner" | "environment" | "snapshotEnvironment" }`. `tests why` and `tests graph` expose the same structured
+"globalSetup" | "runner" | "environment" | "snapshotEnvironment" | "poolOptions.workers" | "cloudflareTest" }`. `tests why` and `tests graph` expose the same structured
 `detail`.
 
 ### Rails mixins

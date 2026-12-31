@@ -377,3 +377,27 @@ fn indexed_helper_literals_respect_receivers_and_spreads() {
     let urls = extract_playwright_url_literals_with_helpers(&src, &helpers);
     assert_eq!(urls, vec!["/first", "/goto", "/second"]);
 }
+
+#[test]
+fn native_goto_keeps_argument_zero_with_indexed_helpers() {
+    let urls = ["popup", "alias", "helpers", "external"].map(|name| {
+        let source = fixture_source(&[
+            "playwright",
+            "native-goto",
+            "tests",
+            "pw",
+            &format!("{name}.spec.mts"),
+        ]);
+        extract_playwright_url_literals_with_helpers(&source, &["goto[1]".to_owned()])
+    });
+    assert_eq!(
+        urls,
+        [vec!["/red"], vec!["/red"], vec!["/red"], vec!["/red"]]
+    );
+
+    let source = fixture_source(&["ast-snippets", "playwright-urls", "native-goto.ts"]);
+    assert_eq!(
+        extract_playwright_url_literals_with_helpers(&source, &["goto[1]".to_owned()]),
+        ["/alias", "/external", "/popup"]
+    );
+}

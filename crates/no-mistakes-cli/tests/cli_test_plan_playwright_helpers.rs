@@ -385,3 +385,38 @@ fn configured_navigation_uses_only_the_declared_destination() {
         assert_eq!(plan["fallback_triggered"], false);
     }
 }
+
+#[test]
+fn native_goto_keeps_specs_with_indexed_helpers() {
+    let query = visits("native-goto/fixture");
+    for page in ["red", "blue"] {
+        let plan = query(&[
+            "tests",
+            "plan",
+            "playwright",
+            "--full-suite-threshold=off",
+            "--changed-file",
+            &format!("app/{page}/page.tsx"),
+        ]);
+        let files: Vec<_> = plan["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|test| test["test_file"].as_str().unwrap())
+            .collect();
+        if page == "red" {
+            assert_eq!(
+                files,
+                [
+                    "tests/pw/alias.spec.mts",
+                    "tests/pw/external.spec.mts",
+                    "tests/pw/helpers.spec.mts",
+                    "tests/pw/popup.spec.mts"
+                ]
+            );
+        } else {
+            assert!(files.is_empty(), "{plan}");
+        }
+        assert_eq!(plan["fallback_triggered"], false);
+    }
+}

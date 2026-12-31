@@ -53,6 +53,7 @@ pub(super) fn patterns(
             if directory.is_empty() {
                 files
             } else {
+                let files = no_mistakes_rule_kernel::paths::without_dot_slash(&files);
                 format!("{directory}/{files}")
             }
         } else {
@@ -86,3 +87,6 @@ pub(super) fn patterns(
     let incomplete = globs.len() != list.elements.len();
     (globs, incomplete)
 }
+
+#[cfg(test)]
+mod tests;

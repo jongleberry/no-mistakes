@@ -23,6 +23,14 @@ pub(super) fn merge_property(
     }
     let resolved = shared::expression_value(value, &ctx.bindings);
     match name.as_deref() {
+        Some("plugins") if !ctx.test_scope.is_nested() => {
+            options.plugins_declared = true;
+            options.storybook = super::plugin::read(resolved, ctx);
+            options.unread_storybook = (options.storybook.is_none()
+                && super::plugin::references_addon(resolved, ctx))
+            .then(|| ctx.path.to_owned());
+            options.workers_plugin_inputs = Some(super::workers_inputs::from_plugins(value, ctx));
+        }
         Some("alias") if ctx.test_scope.is_nested() => {
             options.test_alias_sources.clear();
             options.test_aliases = aliases::read_map(value, ctx, &mut options.test_alias_sources)
@@ -69,9 +77,6 @@ pub(super) fn merge_property(
             } else if ctx.test_scope == TestScope::Suite {
                 options.enabled = Some(Err(()));
             }
-        }
-        Some("plugins") if !ctx.test_scope.is_nested() => {
-            options.workers_plugin_inputs = Some(super::workers_inputs::from_plugins(value, ctx));
         }
         Some(key @ ("include" | "exclude")) => {
             if let Err(error) = read_patterns(options, key, value, ctx) {
@@ -171,27 +176,5 @@ fn merge_test_property(
     }
 }
 
-fn merge_suite(options: &mut Options, key: &str, value: &Expression<'_>, ctx: &mut Ctx<'_, '_>) {
-    // An explicit empty include disables this suite without invalidating its project.
-    let previous = std::mem::replace(&mut ctx.test_scope, TestScope::Suite);
-    let parsed = super::expression_object_options(value, ctx);
-    ctx.test_scope = previous;
-    let nested = parsed.ok().flatten().unwrap_or_else(|| Options {
-        incomplete_projects: true,
-        ..Options::default()
-    });
-    let suite = options.suites.get_mut(key);
-    suite.unresolved = (nested.incomplete_projects
-        || nested.hidden_fields
-        || nested.unread_exclude
-        || nested.include_gap.unread
-        || nested.unresolved_entry)
-        .then(|| ctx.path.to_owned());
-    suite.enabled = nested
-        .enabled
-        .map(|flag| flag.map_err(|()| ctx.path.to_owned()));
-    suite.include = nested.include;
-    suite.exclude = nested.exclude;
-}
-
+include!("properties/suite.rs");
 include!("properties/name.rs");

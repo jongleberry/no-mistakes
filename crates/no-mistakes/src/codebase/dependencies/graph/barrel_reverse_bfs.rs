@@ -75,36 +75,43 @@ impl DepGraph {
             {
                 reachable.push((current.node.clone(), walk.path(current)));
             }
-            for (neighbor, kind) in self.dependents_of_node(current.node).into_iter().flatten() {
-                if *kind == EdgeKind::RustMod
-                    || (*kind == EdgeKind::RustReexport && current.node != start)
-                {
-                    continue;
-                }
-                let Some(reachability) =
-                    self.reverse_import_reach(current.reachability, current.node, neighbor, *kind)
-                else {
-                    continue;
-                };
-                if reachability != Reachability::Initialization && selects_barrel_exports(*kind) {
-                    if let (NodeId::File(target), NodeId::File(importer)) = (current.node, neighbor)
-                    {
-                        if barrels.is_pure_reexport(importer, target) {
-                            continue;
-                        }
-                    }
-                }
-                walk.enqueue(
-                    Visit {
-                        node: neighbor,
-                        reachability,
-                    },
-                    Some((current, *kind)),
-                );
-            }
+            self.enqueue_reverse_dependents(current, current.node == start, barrels, &mut walk);
             self.enqueue_barrel_relays(current, barrels, &mut walk);
         }
         reachable
+    }
+
+    pub(super) fn enqueue_reverse_dependents<'a>(
+        &'a self,
+        current: Visit<'a>,
+        at_start: bool,
+        barrels: &'a BarrelReexportIndex,
+        walk: &mut ReverseWalk<'a>,
+    ) {
+        for (neighbor, kind) in self.dependents_of_node(current.node).into_iter().flatten() {
+            if *kind == EdgeKind::RustMod || (*kind == EdgeKind::RustReexport && !at_start) {
+                continue;
+            }
+            let Some(reachability) =
+                self.reverse_import_reach(current.reachability, current.node, neighbor, *kind)
+            else {
+                continue;
+            };
+            if reachability != Reachability::Initialization && selects_barrel_exports(*kind) {
+                if let (NodeId::File(target), NodeId::File(importer)) = (current.node, neighbor) {
+                    if barrels.is_pure_reexport(importer, target) {
+                        continue;
+                    }
+                }
+            }
+            walk.enqueue(
+                Visit {
+                    node: neighbor,
+                    reachability,
+                },
+                Some((current, *kind)),
+            );
+        }
     }
 
     pub(super) fn enqueue_barrel_relays<'a>(

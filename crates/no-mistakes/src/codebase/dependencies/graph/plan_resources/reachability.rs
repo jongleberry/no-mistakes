@@ -1,6 +1,6 @@
 use super::super::barrel_import_edge::Reachability;
 use super::super::barrel_reverse_bfs::{ReverseWalk, Visit};
-use super::super::{selects_barrel_exports, BarrelReexportIndex, DepGraph, EdgeKind, NodeId};
+use super::super::{BarrelReexportIndex, DepGraph, NodeId};
 use crate::codebase::ts_resources::ResourceDiagnosticKind::UnreadableHtmlBundle;
 use crate::fx::fx_set;
 use std::collections::HashSet;
@@ -97,33 +97,12 @@ impl DepGraph {
                     return;
                 }
             }
-            for (neighbor, kind) in self.dependents_of_node(current.node).into_iter().flatten() {
-                if *kind == EdgeKind::RustMod
-                    || (*kind == EdgeKind::RustReexport && !start_set.contains(current.node))
-                {
-                    continue;
-                }
-                let Some(reachability) =
-                    self.reverse_import_reach(current.reachability, current.node, neighbor, *kind)
-                else {
-                    continue;
-                };
-                if reachability != Reachability::Initialization && selects_barrel_exports(*kind) {
-                    if let (NodeId::File(target), NodeId::File(importer)) = (current.node, neighbor)
-                    {
-                        if barrels.is_pure_reexport(importer, target) {
-                            continue;
-                        }
-                    }
-                }
-                walk.enqueue(
-                    Visit {
-                        node: neighbor,
-                        reachability,
-                    },
-                    Some((current, *kind)),
-                );
-            }
+            self.enqueue_reverse_dependents(
+                current,
+                start_set.contains(current.node),
+                barrels,
+                &mut walk,
+            );
             self.enqueue_barrel_relays(current, barrels, &mut walk);
         }
     }

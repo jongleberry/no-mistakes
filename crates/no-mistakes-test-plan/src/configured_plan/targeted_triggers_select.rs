@@ -8,10 +8,8 @@ pub(crate) fn targeted_dependency_candidates(
     root: &Path,
     all_tests: &[PathBuf],
     discovered: &DiscoveredTests,
-    (changed_targets, changed_tests): (
-        &BTreeMap<PathBuf, BTreeSet<String>>,
-        &BTreeMap<PathBuf, BTreeSet<PathBuf>>,
-    ),
+    changed_targets: &BTreeMap<PathBuf, BTreeSet<String>>,
+    changed_tests: &BTreeMap<PathBuf, BTreeSet<PathBuf>>,
 ) -> Vec<SelectedTest> {
     let requested_targets = changed_targets
         .values()

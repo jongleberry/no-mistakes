@@ -70,7 +70,7 @@ impl GraphBuildPlan {
             resources: allowed.contains(&EdgeKind::Resource),
             generated_sources: allowed.contains(&EdgeKind::GeneratedSource),
             angular_replacements: allowed.contains(&EdgeKind::AngularFileReplacement),
-            angular_workspace: false,
+            angular_workspace: allowed.contains(&EdgeKind::AngularFileReplacement),
             react: allowed.contains(&EdgeKind::ReactRender),
             symbols: false,
             never_reexports: false,

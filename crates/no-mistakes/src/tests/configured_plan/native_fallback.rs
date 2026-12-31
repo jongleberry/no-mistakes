@@ -17,7 +17,7 @@ use dotnet::{
     project_is_test as dotnet_project_is_test,
 };
 mod path;
-pub(super) use path::normalize_config_path;
+pub(super) use path::{normalize_config_path, slash_path};
 
 #[derive(Clone, Copy)]
 pub(super) struct NativeFallbackScope<'a> {
@@ -32,6 +32,7 @@ pub(super) struct NativeFallbackScope<'a> {
     pub(super) graph: Option<&'a DepGraph>,
     pub(super) sources: &'a no_mistakes::codebase::ts_source::SourceStore,
     pub(super) revisions: Option<&'a crate::tests::prepared_plan::revisions::RevisionSources>,
+    pub(super) diff_files: &'a [crate::tests::diff_parser::DiffFile],
     pub(super) links: Option<&'a no_mistakes::codebase::dependencies::graph::LinkedInputs>,
 }
 
@@ -186,10 +187,6 @@ use scope::untraced_native_changes;
 pub(in crate::tests) use scope::UNTRACED_DELETED_FILE_WARNING;
 use targets::{dotnet_fallback_tests, swift_manifest_fallback_tests, tests_with_target_configs};
 pub(super) use unknown_users::UnknownUsers;
-
-pub(super) fn slash_path(path: &str) -> String {
-    no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(path))
-}
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod deleted_tests;

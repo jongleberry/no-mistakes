@@ -1,0 +1,10 @@
+diff --git a/pkg/wasm/main.go b/pkg/wasm/main.go
+index 1111111..2222222 100644
+--- a/pkg/wasm/main.go
++++ b/pkg/wasm/main.go
+@@ -2,4 +2,4 @@
+ 
+ package wasm
+ 
+-func Run() int { return 1 }
++func Run() int { return 2 }

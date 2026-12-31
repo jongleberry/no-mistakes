@@ -3,7 +3,6 @@ use super::{
     dotnet, dotnet_fallback_tests, slash_path, swift_manifest_fallback_tests, NativeFallbackScope,
     NoMistakesConfig, Path, PathBuf, TestFramework as F,
 };
-use crate::tests::prepared_plan::revisions::RevisionSources;
 use no_mistakes::codebase::ts_source::SourceStore;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
@@ -47,13 +46,17 @@ pub(super) fn scoped_tests(
 }
 
 pub(super) fn is_scoped_native_change(scope: NativeFallbackScope<'_>, rel: &str) -> bool {
+    let history = lang::ChangeHistory {
+        revisions: scope.revisions,
+        diff_files: scope.diff_files,
+    };
     is_native_change(
         scope.framework,
         scope.root,
         scope.config,
         rel,
         scope.sources,
-        scope.revisions,
+        history,
     )
 }
 
@@ -65,7 +68,14 @@ pub(super) fn is_native_source_or_project_change(
     rel: &str,
     sources: &SourceStore,
 ) -> bool {
-    is_native_change(framework, root, config, rel, sources, None)
+    is_native_change(
+        framework,
+        root,
+        config,
+        rel,
+        sources,
+        lang::ChangeHistory::default(),
+    )
 }
 
 fn is_native_change(
@@ -74,7 +84,7 @@ fn is_native_change(
     config: &NoMistakesConfig,
     rel: &str,
     sources: &SourceStore,
-    revisions: Option<&RevisionSources>,
+    history: lang::ChangeHistory<'_>,
 ) -> bool {
     let rel = slash_path(rel);
     match framework {
@@ -95,8 +105,8 @@ fn is_native_change(
                         .any(|part| part.eq_ignore_ascii_case("tests")))
         }
         F::Playwright | F::Vitest | F::Jest | F::Bun | F::Node => false,
-        _ => lang::is_language_native_change_with_revisions(
-            framework, root, config, &rel, sources, revisions,
+        _ => lang::is_language_native_change_with_history(
+            framework, root, config, &rel, sources, history, None,
         ),
     }
 }
@@ -131,6 +141,10 @@ pub(super) fn untraced_native_changes(
         .collect();
     traced.extend(extra_traced_changed_files.iter().cloned());
     let supplemental_only = super::unknown_users::supplemental_only(scope);
+    let history = lang::ChangeHistory {
+        revisions: scope.revisions,
+        diff_files: scope.diff_files,
+    };
     let mut triggers = BTreeMap::new();
     let [modified, deleted] = changed_and_deleted;
     let modified = modified.iter().map(|p| (p, false));
@@ -148,7 +162,7 @@ pub(super) fn untraced_native_changes(
                 changed,
                 scope.links,
                 scope.sources,
-                scope.revisions,
+                history,
             )
         {
             continue;
@@ -163,36 +177,8 @@ pub(super) fn untraced_native_changes(
     triggers
 }
 
-pub(in crate::tests) const UNTRACED_DELETED_FILE_WARNING: &str = "untraced-deleted-file";
-
-pub(in super::super) fn untraced_deleted_file_warning(
-    framework: F,
-    root: &Path,
-    path: &Path,
-) -> crate::tests::Warning {
-    let name = super::framework_name(framework);
-    let file = super::relative_path(root, path);
-    crate::tests::Warning {
-        r#type: UNTRACED_DELETED_FILE_WARNING.to_string(),
-        message: format!("File `{file}` was deleted; {name} users of it could not be determined."),
-        file,
-        line: None,
-    }
-}
-
-pub(super) fn untraced_deleted_warnings(
-    framework: F,
-    root: &Path,
-    untraced: &BTreeMap<PathBuf, BTreeSet<PathBuf>>,
-    deleted_files: &[PathBuf],
-) -> Vec<crate::tests::Warning> {
-    if deleted_files.is_empty() {
-        return Vec::new();
-    }
-    let deleted: HashSet<&Path> = deleted_files.iter().map(PathBuf::as_path).collect();
-    untraced
-        .keys()
-        .filter(|path| deleted.contains(path.as_path()))
-        .map(|path| untraced_deleted_file_warning(framework, root, path))
-        .collect()
-}
+#[path = "scope_deleted.rs"]
+mod deleted;
+pub(in crate::tests::configured_plan) use deleted::untraced_deleted_file_warning;
+pub(in crate::tests::configured_plan::native_fallback) use deleted::untraced_deleted_warnings;
+pub(in crate::tests) use deleted::UNTRACED_DELETED_FILE_WARNING;

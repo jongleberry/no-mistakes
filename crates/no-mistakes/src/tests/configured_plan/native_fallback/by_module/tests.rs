@@ -22,6 +22,7 @@ fn lookups(framework: TestFramework, files: &[&str]) -> Vec<PathBuf> {
         graph: None,
         sources: &test_store,
         revisions: None,
+        diff_files: &[],
         links: None,
     };
     let files: Vec<_> = files
@@ -99,6 +100,7 @@ fn untested_extra_triggers_full_suite_for_python_but_not_go() {
             graph: None,
             sources: &test_store,
             revisions: None,
+            diff_files: &[],
             links: None,
         };
         let mut tests = ModuleTests::new(scope, |file: &Path| {
@@ -159,6 +161,7 @@ fn unowned_linked_targets_cache_by_alias_owners() {
         graph: None,
         sources: &test_store,
         revisions: None,
+        diff_files: &[],
         links: Some(&linked_inputs),
     };
     let mut tests = ModuleTests::new(scope, |file: &Path| {

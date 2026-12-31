@@ -398,3 +398,32 @@ test(
     }
   },
 );
+
+test("prepared symbols preserve the supported entry next to Vue", { skip: !compiled }, async () => {
+  const api = require("../index.js");
+  const project = join(__dirname, "../../../test-cases/codebase-analysis/symbols-output/fixture");
+  const files = ["src/Card.vue", "src/a.mts"];
+  const { reports } = await api.analyzeProject({
+    root: project,
+    reports: [{ type: "symbols", mode: "list", files }],
+  });
+  const batch = reports[0].result;
+  assert.deepEqual(
+    batch.files.map((entry) => entry.path),
+    ["src/a.mts"],
+  );
+  assert.equal(batch.files[0].exports[0].name, "alpha");
+  const reason =
+    "symbols does not support Vue single-file components (.vue). Use dependents to find importers.";
+  assert.deepEqual(batch.unanalyzed, [{ file: "src/Card.vue", reason }]);
+  assert.deepEqual(batch, await api.symbols({ root: project, files }));
+  const impact = {
+    type: "symbols",
+    mode: "signature-impact",
+    files: ["src/Card.vue"],
+    symbol: "Card",
+  };
+  await assert.rejects(api.analyzeProject({ root: project, reports: [impact] }), (error) =>
+    error.message.includes(`src/Card.vue: ${reason}`),
+  );
+});

@@ -3,6 +3,15 @@ fn collect_swift_import_edges(
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
 ) {
+    collect_swift_imports_with_observer(facts, edges, interner, || {});
+}
+
+fn collect_swift_imports_with_observer(
+    facts: &crate::codebase::swift::SwiftFactMap,
+    edges: &mut Vec<Edge>,
+    interner: &PathInterner,
+    mut on_target_build: impl FnMut(),
+) {
     // Import visibility depends on the complete allowed root set, including
     // local packages. Files with the same roots can share the filtered nodes.
     let (roots, by_file) = build_swift_allowed_roots_map(facts);
@@ -14,6 +23,7 @@ fn collect_swift_import_edges(
                 continue;
             };
             let targets = visible.entry((scope, import)).or_insert_with(|| {
+                on_target_build();
                 files.iter()
                     .filter(|path| roots[scope].iter().any(|root| path.starts_with(root)))
                     .map(|path| (path.as_path(), NodeId::file_in(interner, path)))

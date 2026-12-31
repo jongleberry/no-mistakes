@@ -6,6 +6,8 @@ use std::path::{Path, PathBuf};
 
 #[path = "factory_coverage_tests/extra.rs"]
 mod extra;
+#[path = "factory_coverage_tests/review.rs"]
+mod review;
 
 fn fixture_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -39,6 +41,11 @@ pub(super) fn parse_fixture(
         "star-dup.mjs",
         "default-var-reexport.mjs",
         "unreadable-factory.cjs",
+        "module-ext-factory.cjs",
+        "base-roots-assign.cjs",
+        "param-shadow-nested.cjs",
+        "factory-post-write.cjs",
+        "factory-replace-setup.cjs",
         "setup/a.js",
         "setup/b.js",
         "setup/c.js",

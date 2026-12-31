@@ -5,6 +5,7 @@ mod commit;
 mod eval;
 mod export;
 mod function;
+mod post_writes;
 mod reexport;
 
 use super::super::super::shared_project_arrays as project_imports;
@@ -142,20 +143,28 @@ fn evaluate_imported(
                     return Ok(false);
                 };
                 let params = commit::bind_params(&params_def, call_args, site.bindings);
+                let target_bindings = post_writes::shadow_params(&callee_bindings, &params);
+                let site = EvalEnv {
+                    bindings: site.bindings,
+                    source: site.source,
+                    scope: site.scope,
+                };
+                let target = EvalEnv {
+                    bindings: &target_bindings,
+                    source: callee_source,
+                    scope: &callee_scope,
+                };
                 let ctx = FactoryCtx {
                     params,
-                    site: EvalEnv {
-                        bindings: site.bindings,
-                        source: site.source,
-                        scope: site.scope,
-                    },
-                    target: EvalEnv {
-                        bindings: &callee_bindings,
-                        source: callee_source,
-                        scope: &callee_scope,
-                    },
+                    site,
+                    target,
                 };
-                apply_factory_body(body_expr, &ctx, &mut BTreeSet::new(), candidate)
+                if !apply_factory_body(body_expr, &ctx, &mut BTreeSet::new(), candidate)? {
+                    return Ok(false);
+                }
+                let env = (callee_program, &callee_bindings, callee_source, &callee_scope);
+                post_writes::apply_post_writes(body_expr, ctx.target.bindings, env, path, candidate)?;
+                Ok(true)
             }
             ExportLookup::Reexport(next_path, next_imported) if can_reexport => {
                 options.imported_configs.insert(next_path.clone());

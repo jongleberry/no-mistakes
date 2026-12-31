@@ -143,19 +143,15 @@ impl<'a> Scope<'a> {
                         } else {
                             BTreeSet::from([imported.clone()])
                         };
-                        let changed = assignments::apply(
-                            program, &names, &bindings, source, &scope, options,
-                        )?;
-                        if changed {
+                        if let Some((line, deps)) =
+                            assignments::apply(program, &names, &bindings, source, &scope, options)?
+                        {
                             options.partly_read = true;
                             options.test_match_has_dynamic = true;
                             crate::integration_tests::runner_config::record_unresolved_jest_config(
-                                &path, 1,
+                                &path, line,
                             );
-                            super::setup::add(
-                                options,
-                                super::setup::unread(None, source, expr, &path, 1),
-                            );
+                            super::setup::add(options, deps);
                         }
                         Ok(true)
                     })

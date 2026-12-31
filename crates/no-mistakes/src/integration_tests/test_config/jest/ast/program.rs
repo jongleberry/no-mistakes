@@ -36,7 +36,8 @@ pub(in super::super) fn parse_program_options(
         }
     };
     let names = assignments::exported_names(program, &bindings);
-    let changed = assignments::apply(program, &names, &bindings, source, &scope, &mut options)?;
+    let changed =
+        assignments::apply(program, &names, &bindings, source, &scope, &mut options)?.is_some();
     if let (Some(body), Some(object)) = (body, found) {
         let changed = factory::changed(program, body, &bindings);
         factory::lists::apply(body, object, &bindings, source, path, &mut options, changed);

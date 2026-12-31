@@ -81,49 +81,91 @@ pub(super) fn apply_fallback_args(
 }
 
 pub(super) fn commit_candidate(options: &mut JestRawOptions, candidate: JestRawOptions) {
-    if candidate.display_name.is_some() {
-        options.display_name = candidate.display_name;
+    let JestRawOptions {
+        display_name,
+        root_dir,
+        roots,
+        test_match,
+        test_match_has_dynamic,
+        test_regex_has_dynamic,
+        module_extensions,
+        callback_defaults,
+        widen_for_plan,
+        written_test_matches,
+        test_match_lines,
+        test_regex,
+        test_path_ignore_patterns,
+        setup_files,
+        global_setup,
+        explicit_setup_fields,
+        imported_configs,
+        mapper_unread,
+        explicit_module_name_mapper,
+        module_name_mapper,
+        deadlines,
+        projects,
+        unread,
+        roots_unread,
+        partly_read,
+        written: _, // Rules re-parse the whole config when needed.
+    } = candidate;
+    if display_name.is_some() {
+        options.display_name = display_name;
     }
-    if candidate.root_dir.is_some() {
-        options.root_dir = candidate.root_dir;
+    if root_dir.is_some() {
+        options.root_dir = root_dir;
     }
-    if candidate.roots.is_some() {
-        options.roots = candidate.roots;
+    if roots.is_some() {
+        options.roots = roots;
     }
-    if candidate.test_match.is_some() {
-        options.test_match = candidate.test_match;
+    if test_match.is_some() {
+        options.test_match = test_match;
     }
-    if candidate.test_regex.is_some() {
-        options.test_regex = candidate.test_regex;
+    if test_regex.is_some() {
+        options.test_regex = test_regex;
     }
-    if candidate.test_path_ignore_patterns.is_some() {
-        options.test_path_ignore_patterns = candidate.test_path_ignore_patterns;
+    if test_path_ignore_patterns.is_some() {
+        options.test_path_ignore_patterns = test_path_ignore_patterns;
     }
-    options.test_match_has_dynamic |= candidate.test_match_has_dynamic;
-    options.test_regex_has_dynamic |= candidate.test_regex_has_dynamic;
-    options.widen_for_plan |= candidate.widen_for_plan;
-    options
-        .written_test_matches
-        .extend(candidate.written_test_matches);
-    options.test_match_lines.extend(candidate.test_match_lines);
-    options.setup_files.extend(candidate.setup_files);
-    options.global_setup.extend(candidate.global_setup);
-    options
-        .explicit_setup_fields
-        .extend(candidate.explicit_setup_fields);
-    options.imported_configs.extend(candidate.imported_configs);
-    options.mapper_unread |= candidate.mapper_unread;
-    if candidate.explicit_module_name_mapper || !candidate.module_name_mapper.is_empty() {
+    if !matches!(
+        module_extensions,
+        no_mistakes_testing_engine::vitest_project_merge::ModuleExtensions::Inherit
+    ) {
+        options.module_extensions = module_extensions;
+    }
+    options.callback_defaults |= callback_defaults;
+    options.test_match_has_dynamic |= test_match_has_dynamic;
+    options.test_regex_has_dynamic |= test_regex_has_dynamic;
+    options.widen_for_plan |= widen_for_plan;
+    options.written_test_matches.extend(written_test_matches);
+    options.test_match_lines.extend(test_match_lines);
+    if !explicit_setup_fields.is_empty() {
+        options
+            .setup_files
+            .retain(|dep| !explicit_setup_fields.contains(&dep.field));
+        options
+            .global_setup
+            .retain(|dep| !explicit_setup_fields.contains(&dep.field));
+    }
+    options.setup_files.extend(setup_files);
+    options.global_setup.extend(global_setup);
+    options.explicit_setup_fields.extend(explicit_setup_fields);
+    options.imported_configs.extend(imported_configs);
+    options.mapper_unread |= mapper_unread;
+    if explicit_module_name_mapper || !module_name_mapper.is_empty() {
         options.explicit_module_name_mapper = true;
-        options.module_name_mapper = candidate.module_name_mapper;
+        options.module_name_mapper = module_name_mapper;
     }
-    if candidate.deadlines.case.is_some() {
-        options.deadlines.case = candidate.deadlines.case;
+    if deadlines.case.is_some() {
+        options.deadlines.case = deadlines.case;
     }
-    if candidate.projects.is_some() {
-        options.projects = candidate.projects;
+    if deadlines.hook.is_some() {
+        options.deadlines.hook = deadlines.hook;
     }
-    options.unread.extend(candidate.unread);
-    options.roots_unread |= candidate.roots_unread;
-    options.partly_read |= candidate.partly_read;
+    if projects.is_some() {
+        options.projects = projects;
+    }
+    options.unread.extend(unread);
+    options.roots_unread |= roots_unread;
+    options.partly_read |= partly_read;
 }

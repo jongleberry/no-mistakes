@@ -66,14 +66,16 @@ pub(super) fn apply_fallback_args(
             if let Expression::ObjectExpression(obj) =
                 unwrap_ts_wrappers(shared::expression_value(expr, bindings))
             {
+                let mut arg_opts = JestRawOptions::default();
                 apply_object_properties(
                     obj,
                     bindings,
                     source,
                     scope,
                     &mut BTreeSet::new(),
-                    options,
+                    &mut arg_opts,
                 )?;
+                options.add(arg_opts);
             }
         }
     }

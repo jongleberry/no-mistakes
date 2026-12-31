@@ -5,6 +5,9 @@ use anyhow::Result;
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
 use std::collections::{BTreeMap, BTreeSet};
 
+mod params;
+use params::{apply_param_object, apply_param_property};
+
 #[derive(Clone, Copy)]
 pub(super) enum ParamValue<'a> {
     Site(&'a Expression<'a>),
@@ -22,6 +25,8 @@ pub(super) struct FactoryCtx<'a> {
     pub(super) params: BTreeMap<&'a str, ParamValue<'a>>,
     pub(super) site: EvalEnv<'a>,
     pub(super) target: EvalEnv<'a>,
+    pub(super) callee: &'a super::post_writes::CalleeEnv<'a>,
+    pub(super) path: &'a std::path::Path,
 }
 
 fn resolve_param<'a>(expr: &Expression<'_>, ctx: &FactoryCtx<'a>) -> Option<ParamValue<'a>> {
@@ -47,52 +52,40 @@ pub(super) fn apply_factory_body(
     if let Some(param) = resolve_param(expr, ctx) {
         return apply_param_object(param, ctx, seen, options);
     }
+    let ident = match unwrap_ts_wrappers(expr) {
+        Expression::Identifier(id) => Some(id.name.as_str()),
+        _ => None,
+    };
     let resolved = unwrap_ts_wrappers(shared::expression_value(expr, ctx.target.bindings));
-    if let Some(assign_call) = assign::as_object_assign(resolved) {
+    let ok = if let Some(assign_call) = assign::as_object_assign(resolved) {
+        let mut all_ok = true;
         for argument in &assign_call.arguments {
             let Some(arg_expr) = argument.as_expression() else {
                 return Ok(false);
             };
             if !apply_factory_body(arg_expr, ctx, seen, options)? {
-                return Ok(false);
+                all_ok = false;
+                break;
             }
         }
-        return Ok(true);
-    }
-    if let Expression::ObjectExpression(obj) = resolved {
-        return apply_factory_object(obj, ctx, seen, options);
-    }
-    ctx.target.scope.apply_import(resolved, options)
-}
-
-fn apply_param_object(
-    param: ParamValue<'_>,
-    ctx: &FactoryCtx<'_>,
-    seen: &mut BTreeSet<String>,
-    options: &mut JestRawOptions,
-) -> Result<bool> {
-    let (expr, env) = match param {
-        ParamValue::Omitted => return Ok(true),
-        ParamValue::Site(expr) => (expr, &ctx.site),
-        ParamValue::Target(expr) => (expr, &ctx.target),
+        all_ok
+    } else if let Expression::ObjectExpression(obj) = resolved {
+        apply_factory_object(obj, ctx, seen, options)?
+    } else {
+        ctx.target.scope.apply_import(resolved, options)?
     };
-    let resolved = unwrap_ts_wrappers(shared::expression_value(expr, env.bindings));
-    if let Some(assign_call) = assign::as_object_assign(resolved) {
-        assign::apply_object_assign(
-            assign_call,
-            env.bindings,
-            env.source,
-            env.scope,
-            seen,
-            options,
-        )?;
-        return Ok(true);
+    if ok {
+        if let Some(name) = ident {
+            super::post_writes::apply_ident_writes(
+                name,
+                ctx.target.bindings,
+                ctx.callee,
+                ctx.path,
+                options,
+            )?;
+        }
     }
-    if let Expression::ObjectExpression(obj) = resolved {
-        apply_object_properties(obj, env.bindings, env.source, env.scope, seen, options)?;
-        return Ok(true);
-    }
-    env.scope.apply_import(resolved, options)
+    Ok(ok)
 }
 
 fn apply_factory_object(
@@ -127,14 +120,40 @@ fn apply_factory_spread(
         return apply_param_object(param, ctx, seen, options);
     }
     let resolved = unwrap_ts_wrappers(shared::expression_value(argument, ctx.target.bindings));
-    if assign::as_object_assign(resolved).is_some() {
-        return apply_factory_body(argument, ctx, seen, options);
+    if let Expression::CallExpression(call) = resolved {
+        if assign::as_object_assign(resolved).is_some() {
+            return apply_factory_body(argument, ctx, seen, options);
+        }
+        if ctx.target.scope.apply_import(argument, options)? {
+            return Ok(true);
+        }
+        return super::apply_factory_call(
+            call,
+            ctx.target.bindings,
+            ctx.target.source,
+            ctx.target.scope,
+            options,
+        );
     }
-    if let Some(target_obj) = shared::expression_config_object(argument, ctx.target.bindings, seen)
+    let ok = if let Some(target_obj) =
+        shared::expression_config_object(argument, ctx.target.bindings, seen)
     {
-        return apply_factory_object(target_obj, ctx, seen, options);
+        apply_factory_object(target_obj, ctx, seen, options)?
+    } else {
+        ctx.target.scope.apply_import(argument, options)?
+    };
+    if ok {
+        if let Expression::Identifier(id) = unwrap_ts_wrappers(argument) {
+            super::post_writes::apply_ident_writes(
+                id.name.as_str(),
+                ctx.target.bindings,
+                ctx.callee,
+                ctx.path,
+                options,
+            )?;
+        }
     }
-    ctx.target.scope.apply_import(argument, options)
+    Ok(ok)
 }
 
 fn apply_factory_property(
@@ -157,38 +176,4 @@ fn apply_factory_property(
         ctx.target.scope,
         options,
     )
-}
-
-fn apply_param_property(
-    key: &str,
-    param: ParamValue<'_>,
-    ctx: &FactoryCtx<'_>,
-    options: &mut JestRawOptions,
-) -> Result<()> {
-    match param {
-        ParamValue::Omitted => {}
-        ParamValue::Site(arg) => {
-            let site_val = shared::expression_value(arg, ctx.site.bindings);
-            apply_property(
-                key,
-                site_val,
-                ctx.site.bindings,
-                ctx.site.source,
-                ctx.site.scope,
-                options,
-            )?;
-        }
-        ParamValue::Target(def) => {
-            let target_val = shared::expression_value(def, ctx.target.bindings);
-            apply_property(
-                key,
-                target_val,
-                ctx.target.bindings,
-                ctx.target.source,
-                ctx.target.scope,
-                options,
-            )?;
-        }
-    }
-    Ok(())
 }

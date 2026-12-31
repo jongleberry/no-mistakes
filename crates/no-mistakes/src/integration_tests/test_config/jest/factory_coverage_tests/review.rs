@@ -121,3 +121,56 @@ fn covers_default_param_base_object_assign_and_mapper_together() {
         combined.module_name_mapper
     );
 }
+
+#[test]
+fn covers_write_order_spread_helper_and_fallback_arg_union() {
+    let over = parse_fixture(
+        "jest.config.cjs",
+        r#"const make = require("./base-write-overridden.cjs"); module.exports = make({ setupFiles: ["./setup/b.js"], moduleNameMapper: { "^b$": "<rootDir>/setup/b.js" } });"#,
+    );
+    assert!(over
+        .vitest_setup
+        .iter()
+        .any(|s| s.specifier.as_deref() == Some("./setup/b.js")));
+    assert!(over
+        .vitest_setup
+        .iter()
+        .all(|s| s.specifier.as_deref() != Some("./setup/a.js")));
+    assert_eq!(over.module_name_mapper.len(), 1);
+    assert_eq!(over.module_name_mapper[0].pattern, "^b$");
+
+    let over_assign = parse_fixture(
+        "jest.config.cjs",
+        r#"const make = require("./base-write-assign-overridden.cjs"); module.exports = make({ setupFiles: ["./setup/b.js"] });"#,
+    );
+    assert!(over_assign
+        .vitest_setup
+        .iter()
+        .any(|s| s.specifier.as_deref() == Some("./setup/b.js")));
+    assert!(over_assign
+        .vitest_setup
+        .iter()
+        .all(|s| s.specifier.as_deref() != Some("./setup/a.js")));
+
+    let helper = parse_fixture(
+        "jest.config.cjs",
+        r#"const make = require("./spread-helper-call.cjs"); module.exports = make();"#,
+    );
+    assert!(helper
+        .vitest_setup
+        .iter()
+        .any(|s| s.dynamic_expression.is_some()));
+
+    let union = parse_fixture(
+        "jest.config.cjs",
+        r#"const make = require("./unreadable-factory.cjs"); module.exports = make({ setupFiles: ["./setup/a.js"] }, { setupFiles: ["./setup/b.js"] });"#,
+    );
+    assert!(union
+        .vitest_setup
+        .iter()
+        .any(|s| s.specifier.as_deref() == Some("./setup/a.js")));
+    assert!(union
+        .vitest_setup
+        .iter()
+        .any(|s| s.specifier.as_deref() == Some("./setup/b.js")));
+}

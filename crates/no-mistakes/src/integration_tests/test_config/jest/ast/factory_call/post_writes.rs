@@ -1,8 +1,8 @@
 use super::super::spreads::Scope;
-use super::super::{assign, assignments, record_unresolved_jest_config, setup, JestRawOptions};
+use super::super::{assignments, record_unresolved_jest_config, setup, JestRawOptions};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use anyhow::Result;
-use oxc_ast::ast::{Expression, ObjectPropertyKind, Program};
+use oxc_ast::ast::{Expression, Program};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -34,12 +34,10 @@ pub(super) fn eval_local<'a>(
             source: callee.source,
             scope: callee.scope,
         },
+        callee,
+        path,
     };
-    if !super::eval::apply_factory_body(body_expr, &ctx, &mut BTreeSet::new(), candidate)? {
-        return Ok(false);
-    }
-    apply_post_writes(body_expr, ctx.target.bindings, callee, path, candidate)?;
-    Ok(true)
+    super::eval::apply_factory_body(body_expr, &ctx, &mut BTreeSet::new(), candidate)
 }
 
 pub(super) fn shadow_params<'a>(
@@ -53,15 +51,15 @@ pub(super) fn shadow_params<'a>(
     target_bindings
 }
 
-pub(super) fn apply_post_writes(
-    body_expr: &Expression<'_>,
+pub(super) fn apply_ident_writes(
+    name: &str,
     target_bindings: &BTreeMap<String, &Expression<'_>>,
     callee: &CalleeEnv<'_>,
     path: &Path,
-    candidate: &mut JestRawOptions,
+    options: &mut JestRawOptions,
 ) -> Result<()> {
     let mut ref_names = BTreeSet::new();
-    collect_top_names(body_expr, target_bindings, &mut ref_names);
+    collect_ident_chain(name, target_bindings, &mut ref_names);
     if ref_names.is_empty() {
         return Ok(());
     }
@@ -71,46 +69,28 @@ pub(super) fn apply_post_writes(
         callee.bindings,
         callee.source,
         callee.scope,
-        candidate,
+        options,
     )? {
-        candidate.partly_read = true;
-        candidate.test_match_has_dynamic = true;
+        options.partly_read = true;
+        options.test_match_has_dynamic = true;
         record_unresolved_jest_config(path, line);
-        setup::add(candidate, deps);
+        setup::add(options, deps);
     }
     Ok(())
 }
 
-fn collect_top_names(
-    expr: &Expression<'_>,
+fn collect_ident_chain(
+    name: &str,
     bindings: &BTreeMap<String, &Expression<'_>>,
     out: &mut BTreeSet<String>,
 ) {
-    let unwrapped = unwrap_ts_wrappers(expr);
-    match unwrapped {
-        Expression::Identifier(id) => {
-            let name = id.name.as_str();
-            if let Some(bound) = bindings.get(name).copied() {
-                if out.insert(name.to_string()) {
-                    collect_top_names(bound, bindings, out);
-                }
-            }
-        }
-        Expression::ObjectExpression(obj) => {
-            for prop in &obj.properties {
-                if let ObjectPropertyKind::SpreadProperty(spread) = prop {
-                    collect_top_names(&spread.argument, bindings, out);
-                }
-            }
-        }
-        _ => {
-            if let Some(call) = assign::as_object_assign(unwrapped) {
-                for arg in &call.arguments {
-                    if let Some(arg_expr) = arg.as_expression() {
-                        collect_top_names(arg_expr, bindings, out);
-                    }
-                }
-            }
-        }
+    let Some(bound) = bindings.get(name).copied() else {
+        return;
+    };
+    if !out.insert(name.to_string()) {
+        return;
+    }
+    if let Expression::Identifier(id) = unwrap_ts_wrappers(bound) {
+        collect_ident_chain(id.name.as_str(), bindings, out);
     }
 }

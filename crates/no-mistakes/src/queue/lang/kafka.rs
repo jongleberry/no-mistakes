@@ -68,11 +68,11 @@ pub(super) fn extend_kafka(
             );
             continue;
         }
-        let Some((prod, cons)) = scan_kafka_file(path, sources) else {
+        let Some(scan) = scan_kafka_file(path, sources) else {
             continue;
         };
         if let Some(cluster) = enqueue {
-            for topic in prod {
+            for topic in scan.produces {
                 push_producer(
                     root,
                     path,
@@ -84,7 +84,10 @@ pub(super) fn extend_kafka(
             }
         }
         if let Some(cluster) = worker {
-            for topic in cons {
+            for (line, topic) in scan.unresolved {
+                gaps::unresolved_receiver(root, sites, path, line, &topic, cluster.as_deref());
+            }
+            for topic in scan.consumes {
                 push_worker(
                     root,
                     path,

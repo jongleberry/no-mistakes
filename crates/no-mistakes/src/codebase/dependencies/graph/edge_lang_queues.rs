@@ -134,10 +134,10 @@ fn emit_kafka_edges(
                         .collect(),
                 )
             } else {
-                let Some((prod, cons)) = scan_kafka_file(path, sources) else {
+                let Some(scan) = scan_kafka_file(path, sources) else {
                     continue;
                 };
-                (prod, Vec::new(), cons, Vec::new())
+                (scan.produces, Vec::new(), scan.consumes, Vec::new())
             };
         if let Some(cluster) = enqueue {
             produces.push((path.clone(), prod, cluster.clone()));

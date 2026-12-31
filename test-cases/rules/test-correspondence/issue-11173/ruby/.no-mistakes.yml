@@ -1,0 +1,8 @@
+version: 2
+tests:
+  rails: {apps: [.]}
+rules:
+  - rule: test-correspondence
+    scope: repository
+    include: ['**/*.rb']
+    options: {language: ruby, direction: test-to-source}

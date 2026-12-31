@@ -1,0 +1,74 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "rust": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/count.rs",
+          "line": 1,
+          "message": "tests/count.rs: a macro may declare the referenced library module. Declare it outside the macro to verify the test subject",
+          "rule": "test-correspondence",
+          "sourceLine": "#[test] fn mixed() { assert_ne!(counter_kit::count::value(), counter_kit::other::other()); }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/direct.rs",
+          "line": 1,
+          "message": "tests/direct.rs: a macro may declare the referenced library module. Declare it outside the macro to verify the test subject",
+          "rule": "test-correspondence",
+          "sourceLine": "#[test]",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/nested.rs",
+          "line": 1,
+          "message": "tests/nested.rs: a macro may declare the referenced library module. Declare it outside the macro to verify the test subject",
+          "rule": "test-correspondence",
+          "sourceLine": "#[test]",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/outside.rs",
+          "line": 1,
+          "message": "tests/outside.rs: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "mod kit {",
+          "target": "src/outside.rs"
+        },
+        {
+          "file": "tests/reads.rs",
+          "line": 1,
+          "message": "tests/reads.rs: a macro may declare the referenced library module. Declare it outside the macro to verify the test subject",
+          "rule": "test-correspondence",
+          "sourceLine": "#[test] fn reads_value() { assert_eq!(counter_kit::count::value(), 3); }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/renamed.rs",
+          "line": 1,
+          "message": "tests/renamed.rs: a macro may declare the referenced library module. Declare it outside the macro to verify the test subject",
+          "rule": "test-correspondence",
+          "sourceLine": "use counter_kit as kit;",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -63,6 +63,7 @@ impl DepGraph {
             playwright_navigations: Default::default(),
             skipped_http_helpers: Vec::new(),
             browser_setting_warnings: Vec::new(),
+            plan_links: None,
             include_mapped_imports: true,
             import_targets: fx_map(),
             visible_files: Default::default(),

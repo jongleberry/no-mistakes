@@ -1,6 +1,7 @@
 const { assert, test, readFileSync, join, packageRoot } = require("./context");
 const { repositoryRoot, assertFixturesCompile } = require("./context");
 require("./declarations-mock-rules");
+require("./declarations-dead-export-reasons");
 const packageFile = (name) => readFileSync(join(packageRoot, name), "utf8");
 test("related remains declared as a deprecated alias for dependents", () => {
   const declarations = packageFile("index.d.ts");
@@ -17,10 +18,7 @@ test("related remains declared as a deprecated alias for dependents", () => {
 
 test("analyzeProject declarations mirror report-specific runtime requirements", () => {
   const traversalDeclarations = packageFile("traversal-types.d.ts");
-  const analyzeProjectDeclarations = readFileSync(
-    join(packageRoot, "analyze-project-types.d.ts"),
-    "utf8",
-  );
+  const analyzeProjectDeclarations = packageFile("analyze-project-types.d.ts");
   assert.match(
     traversalDeclarations,
     /export type SymbolsOptions = SymbolsListOptions \| SymbolsSignatureImpactOptions;/,
@@ -182,24 +180,4 @@ test("query annotation configuration exposes the unknown SQL policy", () => {
 test("test-no-retries exposes the cap used for Bun defaults", () => {
   const declaration = packageFile("test-reliability-types.d.ts");
   assert.match(declaration, /export interface TestNoRetriesOptions \{[^}]*maxRetries\?: number;/);
-});
-
-test("dead export reasons are named and optional", () => {
-  const source = packageFile("query-types.d.ts");
-  assert.match(source, /export type DeadExportReason =/);
-  for (const reason of [
-    "next-page",
-    "next-config",
-    "next-route",
-    "vite-config",
-    "vitest-config",
-    "angular-file-replacement",
-    "angular-server",
-    "go-interface",
-    "go-test",
-    "csharp-extension",
-  ]) {
-    assert.match(source, new RegExp(`\\| "${reason}"`));
-  }
-  assert.match(source, /reason\?: DeadExportReason;/);
 });

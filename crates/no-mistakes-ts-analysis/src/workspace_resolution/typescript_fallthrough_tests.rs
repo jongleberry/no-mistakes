@@ -34,6 +34,8 @@ fn resolve(
             mode,
             conditions: &[],
             runtime: None,
+            suffixes: None,
+            missing: None,
         },
     )
 }

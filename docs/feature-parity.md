@@ -43,10 +43,20 @@ the same graph in CLI and Node requests. Bun tests also follow literal
 `Bun.file` reads and local module scripts in HTML pages imported as routes.
 
 CLI and Node `dead-exports` treat configured runtime consumers the same way:
-Next.js route handlers, Vite and Vitest config defaults, Angular
-`fileReplacements` targets, Angular `server` / `:server` / `:webpack-server`
-`main` defaults and `ssr.entry` `reqHandler` exports, and Go test functions
-keep a zero-importer row out of the dead set with a typed reason.
+Next.js route handlers, TanStack Router route exports and Start entrypoints,
+Vite and Vitest config defaults, Angular `server`, `:server` and
+`:webpack-server` `main` defaults and `ssr.entry` `reqHandler` exports, and Go
+test functions keep a zero-importer row out of the dead set with a typed
+reason. An Angular `fileReplacements` target counts the importers of the
+matching export in the file it replaces.
+
+| Framework | Consumers recognized by both CLI `dead-exports` and Node `deadExports()`                 | Reason                            |
+| --------- | ---------------------------------------------------------------------------------------- | --------------------------------- |
+| SvelteKit | Page and layout loads and options, form actions, endpoints, hooks and parameter matchers | `sveltekit-route`                 |
+| Astro     | Endpoint methods and build options, middleware and content collections                   | `astro-endpoint`, `astro-content` |
+
+See [framework export names and file locations](cli/dead-exports.md) for the
+per-module rules and version limits.
 
 The opt-in [`complexity`](rules/complexity.md) rule computes per-function
 McCabe cyclomatic complexity for TS/JS (`oxc`, reusing the single shared parse),
@@ -1373,7 +1383,7 @@ Sidekiq extractors.
 
 | Feature          | TS/JS reference     | Rails equivalent                                                                                          |
 | ---------------- | ------------------- | --------------------------------------------------------------------------------------------------------- |
-| Module graph     | `import`            | `require`, `require_relative`, literal `autoload` paths, `ActiveSupport::Autoload` default paths, and Zeitwerk constant references in configured apps |
+| Module graph     | `import`            | `require`, `require_relative`, unique literal `load` paths (including `.rake` files), literal `autoload` paths, `ActiveSupport::Autoload` default paths, and Zeitwerk constant references in configured apps |
 | Package identity | workspace packages  | configured engine/app roots and `Gemfile` path gems                                                       |
 | Tests            | `tests plan vitest` | `tests plan rails` over Minitest / RSpec files                                                            |
 | HTTP routes      | `server routes`     | configured `config/routes.rb` (and engine routes) → controller#action, including bare `resources :name`   |

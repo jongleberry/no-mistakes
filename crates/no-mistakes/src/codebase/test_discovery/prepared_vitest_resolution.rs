@@ -42,6 +42,22 @@ impl PreparedTestProjects {
             .collect()
     }
 
+    #[doc(hidden)]
+    pub fn plan_mappers(&self, workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap) -> Vec<BoundMapper> {
+        let mut mappers = self.jest_mappers();
+        let fallback = self.default_vitest_project();
+        let projects = self.prepared_projects(TestRunner::Vitest).unwrap_or_default();
+        let mut seen = std::collections::BTreeSet::new();
+        for project in projects.iter().chain(&fallback) {
+            let config = &project.vitest_conditions;
+            if !seen.insert((&config.names, config.browser, config.unknown)) {
+                continue;
+            }
+            mappers.extend(vitest_mapper(project, workspace));
+        }
+        mappers
+    }
+
     /// Re-resolve setup modules after parsed project scopes seed the final
     /// importer-scoped catalog. Runner config source/AST facts remain cached;
     /// this only refreshes resolver-derived setup paths and candidates.
@@ -72,7 +88,6 @@ impl PreparedTestProjects {
         }) {
             return;
         }
-        use crate::codebase::dependencies::graph::LinkedVisible;
         use crate::codebase::ts_resolver::ScopedImportResolver;
         use std::sync::Arc;
         let visible = Arc::new(
@@ -83,12 +98,11 @@ impl PreparedTestProjects {
         );
         let links = sources.plan_links.get().cloned();
         let scoped = match &links {
+            // All setup imports share this frozen linked inventory, even when
+            // they select different tsconfigs.
             Some(inputs) => ScopedImportResolver::from_prepared_lookup(
                 catalog,
-                Arc::new(LinkedVisible {
-                    ordinary: visible.clone(),
-                    inputs: inputs.clone(),
-                }),
+                inputs.resolver_scope(visible.clone()),
             ),
             None => ScopedImportResolver::from_visible(catalog, visible.as_ref()),
         }

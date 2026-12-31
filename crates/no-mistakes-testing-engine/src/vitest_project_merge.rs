@@ -1,5 +1,7 @@
 //! Explicit project overrides preserve runner-owned warnings, setup and deadlines.
 
+mod conditions;
+pub use conditions::{RuntimeAliases, VitestConditions};
 mod run_config;
 pub use run_config::RunConfig;
 
@@ -64,15 +66,6 @@ pub struct AnyFolder {
     pub exclude: Vec<String>,
 }
 
-/// Runner facts that determine whether a workspace entry can execute.
-#[derive(Debug, Clone, Default)]
-pub enum RuntimeAliases {
-    #[default]
-    Absent,
-    Vite(Vec<(String, String)>),
-    Unknown,
-}
-
 /// An independently collected suite with its own exclusions.
 #[derive(Debug, Clone)]
 pub struct SuitePatterns {
@@ -120,6 +113,7 @@ pub struct ConfigProject<W, S, D, P> {
     pub matcher_warnings: Vec<W>,
     /// Setup modules statically declared for this effective project.
     pub vitest_setup: Vec<S>,
+    pub vitest_conditions: VitestConditions,
     pub runtime_aliases: RuntimeAliases,
     /// Candidate files relative to the runner working directory and whether
     /// the effective setting is proven. Only a proven read yields an edge.
@@ -149,6 +143,7 @@ impl<W, S, D: Default, P> Default for ConfigProject<W, S, D, P> {
             directory_fallback: None,
             matcher_warnings: Vec::new(),
             vitest_setup: Vec::new(),
+            vitest_conditions: Default::default(),
             runtime_aliases: Default::default(),
             playwright_storage_state: None,
             playwright_patterns: None,

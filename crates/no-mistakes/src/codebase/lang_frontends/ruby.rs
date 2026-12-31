@@ -60,7 +60,7 @@ fn parse_ruby_file(
     let declaration_lines = extract_ruby_declarations(&code);
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
     let mut linked = Vec::new();
-    let facts = LangFileFacts {
+    let mut facts = LangFileFacts {
         path: path.to_path_buf(),
         package: owning_package(path, roots, apps),
         // `files_under` already scoped this path to a configured root, so the
@@ -79,6 +79,12 @@ fn parse_ruby_file(
         mods: Vec::new(),
         ..Default::default()
     };
+    for literal in autoloads.literals {
+        match autoload::resolve(&literal, path, roots, sources) {
+            Some(target) => facts.resolved_imports.push(target),
+            None => facts.uncertain_ruby_load = true,
+        }
+    }
     (facts, (path.to_owned(), reads, linked))
 }
 

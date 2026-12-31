@@ -104,8 +104,7 @@ impl Navigations<'_> {
         let evaluated = crate::diagnostics::with_observer(observer.clone(), || {
             reachability::evaluate_active_specs(self, &spec_paths)
         });
-        let lowered = self.lowered_files.load(Ordering::Relaxed);
-        if lowered > 0 {
+        if let lowered @ 1.. = self.lowered_files.load(Ordering::Relaxed) {
             no_mistakes_ts_facts::hooks::record_work("playwright.navigation_files", lowered);
         }
         let reached: Vec<_> = test_files
@@ -153,9 +152,11 @@ impl Navigations<'_> {
                     .collect(),
             )
         });
-        // Many specs open the same pattern.
         let mut unlinked = HashMap::new();
         for (test_file, (reached, opened, uses, found)) in test_files.iter().zip(reached) {
+            if found.limited {
+                navigations.limited.insert(test_file.path.clone());
+            }
             edges.extend(reached);
             navigations.opened.extend(opened);
             navigations.browser_setting_uses.extend(uses);

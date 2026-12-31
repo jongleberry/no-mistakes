@@ -1,5 +1,10 @@
 # Node/N-API Guide
 
+When Playwright navigation reaches its per-spec function limit, `testsPlan()`
+keeps the spec with a `playwright-navigation-unresolved` warning. The
+`dependents()` diagnostic `playwright-navigation-limit` names the spec whose
+route edges may be incomplete.
+
 `testsPlan()` follows [component imports](graph-edges.md#component-imports) (including
 MDX ESM imports) and Angular template and style assets. `deadExports()` counts
 script imports even when the binding appears only in markup.

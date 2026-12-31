@@ -55,7 +55,6 @@ impl<'a> Lowerer<'_> {
                         &field.key,
                         field.value.as_ref(),
                         field.type_annotation.as_deref(),
-                        field.optional,
                     );
                 }
                 ClassElement::AccessorProperty(field) if field.r#static == is_static => {
@@ -64,7 +63,6 @@ impl<'a> Lowerer<'_> {
                         &field.key,
                         field.value.as_ref(),
                         field.type_annotation.as_deref(),
-                        false,
                     );
                 }
                 ClassElement::StaticBlock(block) if is_static => {
@@ -81,7 +79,6 @@ impl<'a> Lowerer<'_> {
         key: &PropertyKey<'a>,
         value: Option<&Expression<'a>>,
         annotation: Option<&TSTypeAnnotation<'a>>,
-        optional: bool,
     ) {
         let name = self.member_name(key);
         if let Some(value) = value {
@@ -93,7 +90,7 @@ impl<'a> Lowerer<'_> {
         if let Some(target) = target {
             self.file.classes[id as usize]
                 .field_types
-                .push((name, target, optional));
+                .push((name, target));
         }
     }
 

@@ -521,6 +521,12 @@ navigation whose URL is not readable, or a page object that does not parse, is
 reported when it can be the reason a spec is missing, so an incomplete plan does
 not look complete. See [route-test edges](../graph-edges.md#examples-and-counterexamples).
 
+When one spec reaches 4,096 distinct functions during navigation analysis,
+the plan keeps that spec and names it in a `playwright-navigation-unresolved`
+warning. This includes module initializers and separate copies of methods
+on different instances. The limit prevents one spec from exhausting the
+analysis while other specs still receive their own budgets.
+
 For helpers listed in `tests.playwright.navigationHelpers`, the plan reads
 the URL at the call site even if the helper delegates to an npm package.
 For example, `navigateTo(page, path)` selects the spec when `path` is a

@@ -1,30 +1,9 @@
 use super::expressions::receiver;
-use super::instances::InstanceId;
 use super::state::ANY_MEMBER;
 use super::{Arguments, Cell, Evaluator, FixtureKey, Memo, Receiver, Site, TextId, Value, Values};
 use crate::navigation::ir::{Expr, ExprId, Key};
 
 impl Evaluator<'_> {
-    fn add_field_type(&mut self, values: &mut Values, instance: InstanceId, name: TextId) {
-        if values.is_known() || !self.uses_types() {
-            return;
-        }
-        for class in self.ancestry(self.class_of(instance)).0 {
-            let facts = self.facts_arc(class.0);
-            for &(field, target, optional) in &facts.classes[class.1 as usize].field_types {
-                if !self.text_matches(class.0, field, name) {
-                    continue;
-                }
-                // An optional field can be absent. Its type can explain a write
-                // from unknown code, but cannot establish that a write happened.
-                if optional && !self.has_field_write(Receiver::Instance(instance), name) {
-                    continue;
-                }
-                self.add_declared_type(values, (class.0, target));
-            }
-        }
-    }
-
     pub(super) fn member(&mut self, objects: &Values, name: TextId) -> Values {
         let mut values = Values::default();
         for object in objects.iter() {
@@ -34,7 +13,7 @@ impl Evaluator<'_> {
                 fields.extend(&self.cell(Cell::Field(receiver, ANY_MEMBER)));
             }
             if let Value::Instance(instance) = object {
-                self.add_field_type(&mut fields, instance, name);
+                self.add_field_type(&mut fields, self.class_of(instance), name);
             }
             values.extend(&fields);
             values.extend(&match object {

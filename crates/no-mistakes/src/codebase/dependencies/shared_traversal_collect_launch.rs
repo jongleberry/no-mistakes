@@ -10,7 +10,6 @@ fn report_graph(
         shared.graph_shared()
     }
 }
-
 /// What the traversal reached. A filter can leave out the file a gap is about
 /// and keep the report it changes.
 fn reached_before_filters(entries: &[graph::NodeEntry]) -> Vec<NodeId> {
@@ -48,8 +47,12 @@ fn graph_gap_diagnostics(
         });
     let mut diagnostics = Vec::new();
     let routes = wants(EdgeKind::RouteRef) || wants(EdgeKind::HttpCall);
-    if launches || names || python || routes || wants(EdgeKind::Resource) {
+    let navigation = matches!(direction, Direction::Dependents) && wants(EdgeKind::RouteTest);
+    if launches || names || python || routes || navigation || wants(EdgeKind::Resource) {
         let graph = report_graph(use_symbols, shared, allowed)?;
+        if navigation {
+            diagnostics.extend(graph.playwright_navigations().limit_diagnostics());
+        }
         if wants(EdgeKind::Resource) {
             let answered = answered_files([roots, before], entries);
             diagnostics.extend(graph.unreadable_bundles(&answered, matches!(direction, Direction::Deps)));

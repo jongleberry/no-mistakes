@@ -59,6 +59,14 @@ pub(crate) fn for_selection(
         .into_iter()
         .map(|((file, line), specs)| warning(file, line, &specs))
         .chain(suites)
+        .chain(graph.playwright_navigations().limited.iter()
+            .filter(|spec| discovered.contains(spec.as_path()))
+            .map(|spec| Warning {
+                r#type: "playwright-navigation-unresolved".into(),
+                file: relative_path(root, spec),
+                line: None,
+                message: format!("Navigation analysis reached the {}-function limit. Run this spec because it may open other pages.", no_mistakes_playwright::navigation::FUNCTION_LIMIT),
+            }))
         .collect()
 }
 
@@ -85,4 +93,52 @@ fn warning(file: String, line: Option<u32>, specs: &BTreeSet<String>) -> Warning
         file,
         line,
     }
+}
+
+/// A limit gives no evidence for any particular route edge. Keep the test
+/// independently of graph reachability, with its configured runner targets.
+pub(crate) fn limited_candidates(
+    root: &Path,
+    graph: &DepGraph,
+    discovered: &DiscoveredTests,
+    changed: &[PathBuf],
+) -> Vec<SelectedTest> {
+    use crate::tests::{Confidence, ImpactReason};
+    let limited = &graph.playwright_navigations().limited;
+    if limited.is_empty() {
+        return Vec::new();
+    }
+    discovered
+        .tests
+        .iter()
+        .filter(|spec| limited.contains(*spec))
+        .map(|spec| {
+            let test_file = relative_path(root, spec);
+            let reasons = changed
+                .first()
+                .map(|file| {
+                    let file = relative_path(root, file);
+                    ImpactReason::new(
+                        file.clone(),
+                        vec![file, test_file.clone()],
+                        vec!["playwright-navigation-limit".into()],
+                        Vec::new(),
+                    )
+                })
+                .into_iter()
+                .collect();
+            SelectedTest {
+                kind: None,
+                native_scope: Default::default(),
+                test_file,
+                confidence: Confidence::Low,
+                reasons,
+                targets: discovered
+                    .targets_by_path
+                    .get(spec)
+                    .cloned()
+                    .unwrap_or_default(),
+            }
+        })
+        .collect()
 }

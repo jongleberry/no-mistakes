@@ -95,6 +95,20 @@ impl Evaluator<'_> {
         }
     }
 
+    pub(super) fn add_field_type(&mut self, values: &mut Values, class: Site, name: TextId) {
+        if values.is_known() || !self.uses_types() {
+            return;
+        }
+        for class in self.ancestry(class).0 {
+            let facts = self.facts_arc(class.0);
+            for &(field, target) in &facts.classes[class.1 as usize].field_types {
+                if self.text_matches(class.0, field, name) {
+                    self.add_declared_type(values, (class.0, target));
+                }
+            }
+        }
+    }
+
     /// `creator` is the `new` expression, when the analysis sees one.
     pub(super) fn construct(
         &mut self,

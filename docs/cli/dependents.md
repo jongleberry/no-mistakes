@@ -1,5 +1,9 @@
 # `no-mistakes dependents`
 
+A `playwright-navigation-limit` diagnostic names a spec whose navigation
+analysis reached 4,096 distinct functions. It may depend on additional
+routes. The report includes only the route edges the analysis found.
+
 A root still listed in the Git index or `HEAD` but absent from the working
 tree gets a `missing-traversal-root` diagnostic. This can happen after a
 deletion, a staged rename or a sparse checkout. Only resolved edges count,

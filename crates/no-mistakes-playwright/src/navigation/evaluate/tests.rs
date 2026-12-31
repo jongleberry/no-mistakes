@@ -191,16 +191,42 @@ module.exports.dup = '/second';
 }
 
 #[test]
-fn optional_field_needs_a_value_before_following_its_declared_type() {
+fn declared_optional_fields_keep_navigation_through_unresolved_writes() {
+    let source = |name| {
+        crate::test_support::fixture_source(&["playwright", "optional-field", "recall", name])
+    };
+    let settings = source("settings.ts");
+    for name in [
+        "assign.spec.ts",
+        "assign-constructor.spec.ts",
+        "destructure.spec.ts",
+        "package.spec.ts",
+        "declared.spec.ts",
+        "constructor.spec.ts",
+        "subclass.spec.ts",
+        "coalesce.spec.ts",
+    ] {
+        let modules =
+            MemoryModules::from_sources(&[(name, &source(name)), ("./settings.ts", &settings)]);
+        let found = super::evaluate(Path::new(name), &modules);
+        assert!(!found.limited, "{name}");
+        assert_eq!(
+            found.urls,
+            BTreeSet::from(["/settings".to_string()]),
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn declared_optional_field_limits_distinct_functions_per_spec() {
     let source =
         |name| crate::test_support::fixture_source(&["playwright", "optional-field", name]);
     let modules = MemoryModules::from_sources(&[
-        ("spec.ts", &source("spec.ts")),
-        ("./server.ts", &source("server.ts")),
-        ("./settings.ts", &source("settings.ts")),
+        ("limit.spec.ts", &source("limit.spec.ts")),
+        ("./tree.ts", &source("tree.ts")),
     ]);
-    let (evaluator, found) = eval_with_state(&modules, "spec.ts");
-    // Instance copies share a source. Count only modules loaded by the evaluator.
-    assert_eq!(evaluator.file_ids.values().flatten().count(), 2);
-    assert_eq!(found.urls, BTreeSet::from(["/settings".to_string()]));
+    let (evaluator, found) = eval_with_state(&modules, "limit.spec.ts");
+    assert_eq!(evaluator.reached.len(), super::FUNCTION_LIMIT);
+    assert!(found.limited);
 }

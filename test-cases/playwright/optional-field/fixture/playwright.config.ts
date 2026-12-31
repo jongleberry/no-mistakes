@@ -1,1 +1,1 @@
-export default { testDir: '.', testMatch: '**/spec.ts' };
+export default { testDir: '.', testMatch: '**/*.spec.ts' };

@@ -36,7 +36,7 @@ pub(in crate::codebase::dotnet) fn parse_project(
 ) -> (Option<DotnetProjectFacts>, Vec<String>) {
     let root = normalize_path(root);
     let project_path = normalize_path(&crate::config::resolve(&root, Path::new(&config.project)));
-    let project_dir = project_path.parent().unwrap_or(&root).to_path_buf();
+    let dir = project_path.parent().unwrap_or(&root);
     let label = crate::codebase::ts_source::relative_slash_path(&root, &project_path);
     let mut warnings = Vec::new();
     let source = match SourceStore::read_any_encoding(sources, &project_path) {
@@ -100,14 +100,7 @@ pub(in crate::codebase::dotnet) fn parse_project(
         }
     }
     super::linked_items::project(&mut facts, inventory_set, sources);
-    finalize_project_facts(
-        &mut facts,
-        &root,
-        all_files,
-        config,
-        &project_path,
-        &project_dir,
-    );
+    finalize_project_facts(&mut facts, &root, all_files, config, &project_path, dir);
     (Some(facts), warnings)
 }
 
@@ -122,9 +115,7 @@ pub(in crate::codebase::dotnet) fn finalize_project_facts(
     facts.name = config.name.clone();
     facts.project_path = project_path.to_path_buf();
     facts.project_dir = project_dir.to_path_buf();
-    if config.test {
-        facts.is_test = true;
-    }
+    facts.is_test |= config.test;
     if facts.assembly_name.is_empty() {
         facts.assembly_name = project_path
             .file_stem()
@@ -137,9 +128,15 @@ pub(in crate::codebase::dotnet) fn finalize_project_facts(
     }
     let visible_files: BTreeSet<PathBuf> =
         all_files.iter().map(|path| normalize_path(path)).collect();
-    facts
-        .compile_files
-        .retain(|path| path.starts_with(root) && visible_files.contains(&normalize_path(path)));
+    // A deleted literal Compile include still affects its project, but cannot
+    // participate in source parsing or become a test file itself.
+    facts.compile_files.retain(|path| {
+        let visible = visible_files.contains(&normalize_path(path));
+        if !visible {
+            facts.build_inputs.insert(path.clone());
+        }
+        visible && path.starts_with(root)
+    });
     facts.build_inputs.retain(|path| path.starts_with(root));
 }
 

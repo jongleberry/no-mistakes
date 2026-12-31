@@ -119,9 +119,7 @@ fn parse_go_work(text: &str) -> Result<(Vec<String>, Vec<String>, bool)> {
     Ok((uses, local_replaces, has_unreadable_replace))
 }
 
-#[path = "workspace_path.rs"]
-mod path;
-use path::{decode_go_path, is_local_replace_path};
+use no_mistakes_invocation::go_path::{decode_go_path, is_local_replace_path};
 
 #[cfg(test)]
 #[path = "workspace_tests.rs"]

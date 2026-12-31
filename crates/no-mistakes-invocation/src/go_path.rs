@@ -1,6 +1,9 @@
+//! Go `replace` / `use` path decoding shared by config and lockfile parsers.
+
 use std::path::Path;
 
-pub(super) fn is_local_replace_path(target: &str) -> bool {
+/// Returns whether a decoded Go `replace` target points at a local directory path.
+pub fn is_local_replace_path(target: &str) -> bool {
     target == "."
         || target == ".."
         || target.starts_with("./")
@@ -10,7 +13,9 @@ pub(super) fn is_local_replace_path(target: &str) -> bool {
         || Path::new(target).is_absolute()
 }
 
-pub(super) fn decode_go_path(raw: &str) -> Option<String> {
+/// Decodes an unquoted, backtick-raw, or double-quoted Go string path operand.
+/// Returns `None` when a double-quoted literal contains an invalid escape or non-UTF-8 bytes.
+pub fn decode_go_path(raw: &str) -> Option<String> {
     if raw.starts_with('"') {
         return decode_go_quoted(raw);
     }
@@ -80,3 +85,7 @@ fn push_char_utf8(out: &mut Vec<u8>, ch: char) {
     let mut buf = [0u8; 4];
     out.extend_from_slice(ch.encode_utf8(&mut buf).as_bytes());
 }
+
+#[cfg(test)]
+#[path = "go_path_tests.rs"]
+mod tests;

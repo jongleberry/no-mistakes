@@ -66,8 +66,9 @@ pub(super) fn evaluate_sites<'a, 'g>(
                 &ctx.options.enumerators,
             );
             findings::unresolved_findings(diagnostics, ctx.options.unresolved_root).extend(loads);
-            sites.visit(site, &ctx.options.enumerators);
-            let Some(scan) = enumerators::scan_of(site, &ctx.options.enumerators) else {
+            let scan = enumerators::scan_of(site, &ctx.options.enumerators);
+            sites.visit(site, &ctx.options.enumerators, scan);
+            let Some(scan) = scan else {
                 continue;
             };
             let ts = ctx.facts.get_ts_facts(&site.file);

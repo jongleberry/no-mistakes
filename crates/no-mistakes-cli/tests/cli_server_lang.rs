@@ -448,3 +448,51 @@ fn symfony_joins_locales_and_retains_uncertain_imports() {
         "{warnings}"
     );
 }
+
+#[test]
+fn symfony_defaults_and_invoke_follow_effective_methods() {
+    for (fixture, expected, gap) in [
+        (
+            "symfony-defaults",
+            vec![
+                "/v1",
+                "/v1/admin/users",
+                "/v1/blog/archive",
+                "/v1/blog/archive/{year}",
+                "/v1/blog/archive/{year}/{month}",
+                "/v1/blog/archives",
+                "/v1/blog/archives/{year}",
+                "/v1/blog/archives/{year}/{month}",
+                "/v1/blog/pages",
+                "/v1/blog/pages/{page}",
+                "/v1/blog/{year}/entry/{id}",
+                "/v1/search",
+                "/v1/search/{term}",
+                "/v1/{locale}",
+            ],
+            false,
+        ),
+        ("symfony-computed", vec!["/ping"], true),
+    ] {
+        let root = controller_fixture(fixture);
+        let output = run(&[
+            "server",
+            "routes",
+            "--root",
+            root.to_str().unwrap(),
+            "--format",
+            "json",
+        ]);
+        let warnings = String::from_utf8(output.stderr).unwrap();
+        assert!(output.status.success(), "{warnings}");
+        let rows: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout).unwrap();
+        let mut paths: Vec<_> = rows.iter().map(|r| r["route"].as_str().unwrap()).collect();
+        paths.sort_unstable();
+        assert_eq!(paths, expected, "{fixture}");
+        assert_eq!(
+            warnings.contains("Symfony route loader prefix may be missing"),
+            gap,
+            "{warnings}"
+        );
+    }
+}

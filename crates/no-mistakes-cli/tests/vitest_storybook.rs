@@ -217,6 +217,34 @@ fn storybook_review_preserves_merged_plugins_and_reports_mutated_lists() {
             .contains("Storybook stories"),
         "{mutated}"
     );
+    let first = report("vitest-storybook-mutation", "first/card.stories.ts", false);
+    assert_eq!(
+        first["selected_tests"][0]["test_file"], "first/card.stories.ts",
+        "{first}"
+    );
+}
+
+#[test]
+fn storybook_config_directory_with_glob_characters_still_matches() {
+    let result = report("vitest-storybook-glob-dir", "[ui]/card.stories.ts", false);
+    assert_eq!(result["warnings"], serde_json::json!([]), "{result}");
+    assert_eq!(
+        result["selected_tests"][0]["test_file"], "[ui]/card.stories.ts",
+        "{result}"
+    );
+}
+
+#[test]
+fn storybook_imported_default_object_warns_about_unread_tags() {
+    let result = report("vitest-storybook-imported-tags", "card.stories.ts", false);
+    assert!(
+        result["warnings"].to_string().contains("Storybook test tags"),
+        "{result}"
+    );
+    assert_eq!(
+        result["selected_tests"][0]["test_file"], "card.stories.ts",
+        "{result}"
+    );
 }
 
 #[test]

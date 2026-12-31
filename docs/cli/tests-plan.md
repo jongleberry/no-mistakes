@@ -90,6 +90,10 @@ A repository with `testPlan.unresolvedConfig: error` can now fail on an
 unreadable Storybook pattern or tag filter. Only tags on the default meta,
 an exported story object or the default preview object affect discovery.
 A component's `args.tags` or `argTypes.tags` does not trigger fallback.
+A story list changed after its creation keeps its literal entries and warns
+about the rest. A config directory whose name has glob characters is matched
+literally. A default object that is imported or spread from another module
+warns that its tags are unread.
 
 A Vitest project with `test.typecheck.enabled: true` runs type tests during
 a plain run. Changing an exported type can therefore select a file such as

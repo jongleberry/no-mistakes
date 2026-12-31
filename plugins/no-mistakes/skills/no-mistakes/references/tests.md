@@ -63,7 +63,11 @@ When the plan warns about Storybook patterns or tags, run the browser project
 without file filters. Keep patterns literal to make the list readable. A
 file with a skipped story can still contain runnable stories. Declare the
 addon call directly in the array. A namespace call, wrapper or spread can
-hide its options. Declare stories in the initial list instead of mutating it.
+hide its options. Declare stories in the initial list instead of mutating it:
+the literal entries of a mutated list are kept and the plan warns about the
+rest. Declare `tags` in the meta object itself: a default object that is
+imported or spread from another module warns that its tags are unread. A
+config directory name with glob characters, such as `[ui]/`, is matched literally.
 With `testPlan.unresolvedConfig: error`, an unreadable Storybook pattern or
 tag filter can now fail the command. Check the meta, story exports and
 preview default export for tags. Component props named `tags` are ignored.

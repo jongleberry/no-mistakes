@@ -1,6 +1,7 @@
 use super::{read_request_source, shared, with_program, ImportResolution, Path};
 use crate::integration_tests::project_config::build_globset;
 use oxc_ast::ast::{Declaration, Expression, Statement};
+use shared::PropertyLookup;
 
 // The file plan cannot represent per-export filtering. Keep possible tests and
 // disclose skip tags instead of removing a whole file for one skipped export.
@@ -51,12 +52,30 @@ fn has_filter(path: &Path, story: bool) -> bool {
     }
     with_program(path, &source, |program, source| {
         let bindings = shared::top_level_object_bindings(program);
-        let filtered = |object| {
-            shared::property_expression_deep(object, "tags", &bindings)
-                .is_some_and(|tags| uncertain(shared::expression_value(tags, &bindings), source))
+        let filtered = |object| match shared::property_lookup_deep(
+            object,
+            "tags",
+            &bindings,
+            &Default::default(),
+        ) {
+            PropertyLookup::Missing => false,
+            PropertyLookup::Value(tags) => {
+                uncertain(shared::expression_value(tags, &bindings), source)
+            }
+            // A spread or computed key from another module can hold the filter.
+            _ => true,
         };
-        if shared::default_export_object(program, &bindings).is_some_and(filtered) {
-            return true;
+        match shared::default_export_object(program, &bindings) {
+            Some(object) if filtered(object) => return true,
+            // An imported default object hides its tags.
+            None if program
+                .body
+                .iter()
+                .any(|stmt| matches!(stmt, Statement::ExportDefaultDeclaration(_))) =>
+            {
+                return true
+            }
+            _ => {}
         }
         // Preview's other exports are configuration helpers, not stories.
         let exported = |name: &str| {

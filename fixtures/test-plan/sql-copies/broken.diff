@@ -1,0 +1,9 @@
+diff --git a/sql/old.sql b/sql/broken.sql
+similarity index 0%
+copy from sql/old.sql
+copy to sql/broken.sql
+--- a/sql/old.sql
++++ b/sql/broken.sql
+@@ -1 +1 @@
+-SELECT 1;
++SELECT (;

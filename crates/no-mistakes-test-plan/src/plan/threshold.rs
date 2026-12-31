@@ -1,12 +1,29 @@
+use crate::configured_plan::CargoPlanView;
+use crate::prepared_plan::PreparedTestPlanRequest;
 use no_mistakes_core::codebase::rules::path_filter::GlobMatcher;
-use no_mistakes_core::tests::configured_plan::CargoPlanView;
 use no_mistakes_core::tests::plan::relative_path;
 use no_mistakes_core::tests::plan::threshold::INSTRUCTION;
 pub use no_mistakes_core::tests::plan::threshold::{FullSuiteThreshold, PlanOutput};
-use no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest;
-use no_mistakes_core::tests::TestPlan;
+use no_mistakes_core::tests::{PlanArgs, TestPlan};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
+
+pub fn discover_slice(
+    prepared: &PreparedTestPlanRequest,
+    args: &PlanArgs,
+    tests: &[PathBuf],
+) -> anyhow::Result<()> {
+    let matcher = GlobMatcher::new(&args.include_glob, "includeGlob")?;
+    prepared.output.discover(if matcher.is_empty() {
+        tests.len()
+    } else {
+        tests
+            .iter()
+            .filter(|path| matcher.is_match(&relative_path(&prepared.root, path)))
+            .count()
+    });
+    Ok(())
+}
 
 /// Include runnable Cargo fallbacks missing from the sorted projection.
 pub fn total(

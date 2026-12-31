@@ -1,5 +1,5 @@
 type Candidate<'a> = (&'a Path, &'a GoExportedHelper);
-type HelperIndex<'a> = HashMap<(PathBuf, String, String), Vec<Candidate<'a>>>;
+type HelperIndex<'a> = HashMap<(PathBuf, String, Option<String>, String), Vec<Candidate<'a>>>;
 
 fn helper_candidates<'a>(
     caller: &Path,
@@ -20,7 +20,7 @@ fn helper_candidates<'a>(
                     let helper = summary
                         .helpers
                         .iter()
-                        .find(|h| h.name == call.callee_name)?;
+                        .find(|h| h.receiver_type == call.receiver_type && h.name == call.callee_name)?;
                     Some((path.as_path(), helper))
                 })
                 .collect(),
@@ -29,7 +29,7 @@ fn helper_candidates<'a>(
     let dir = caller.parent()?.to_path_buf();
     let pkg = caller_sum.package_name.as_ref()?;
     by_dir_pkg
-        .get(&(dir, pkg.clone(), call.callee_name.clone()))
+        .get(&(dir, pkg.clone(), call.receiver_type.clone(), call.callee_name.clone()))
         .cloned()
 }
 
@@ -114,7 +114,7 @@ fn record_unresolved_call<'a>(
         .collect();
     let mut seen = BTreeSet::new();
     while let Some(((path, helper), slot)) = pending.pop() {
-        if !seen.insert((path, &helper.name, slot)) {
+        if !seen.insert((path, &helper.receiver_type, &helper.name, slot)) {
             continue;
         }
         for (&index, routes) in &helper.routes {
@@ -123,16 +123,22 @@ fn record_unresolved_call<'a>(
             }
         }
         for next in &summaries[path].calls {
-            if next.caller_helper.as_ref() != Some(&helper.name) {
+            let ok = next.caller_helper.as_ref().is_some_and(|(r, n)| {
+                r == &helper.receiver_type && n == &helper.name
+            });
+            if !ok {
                 continue;
             }
-            let mut slots = next
+            let mut slots: Vec<_> = next
                 .arguments
                 .iter()
                 .enumerate()
-                .filter_map(|(index, arg)| slot.forward(index, arg))
-                .peekable();
-            if slots.peek().is_none() {
+                .filter_map(|(i, arg)| slot.forward(i, arg))
+                .collect();
+            if next.mount_prefix.as_ref().is_some_and(|mp| slot.forward(super::env::RETURN_SLOT, mp).is_some()) {
+                slots.push(Slots::One(super::env::RETURN_SLOT));
+            }
+            if slots.is_empty() {
                 continue;
             }
             if let Some(file) = facts.files.get_mut(caller) {

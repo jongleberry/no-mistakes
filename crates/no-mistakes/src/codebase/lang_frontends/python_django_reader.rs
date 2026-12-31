@@ -55,6 +55,23 @@ impl Reader<'_> {
             .add_apps(items.filter(|_| args.keywords.is_empty()));
     }
 
+    fn django_star_call(&mut self, call: &ruff_python_ast::ExprCall) {
+        let Expr::Name(name) = call.func.as_ref() else {
+            return;
+        };
+        let local = name.id.as_str();
+        if local == "call_command"
+            && !self.file.stars.is_empty()
+            && self.patch_binding(local).1 == 0
+            && !self
+                .scopes
+                .iter()
+                .any(|scope| scope.global_writes.contains_key(local))
+        {
+            self.django_call(local, call);
+        }
+    }
+
     fn django_call(&mut self, api: &str, call: &ruff_python_ast::ExprCall) {
         let facts = &mut self.file.django;
         match api {
@@ -73,7 +90,7 @@ impl Reader<'_> {
             "django.test.runner.DiscoverRunner" | "django.test.utils.get_runner" => {
                 facts.runner = true;
             }
-            _ if api.contains('.') => {
+            _ if api.contains('.') || api == "call_command" => {
                 let args = &call.arguments;
                 let command = args
                     .args

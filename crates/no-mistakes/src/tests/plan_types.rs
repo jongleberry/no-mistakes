@@ -98,7 +98,7 @@ pub struct GroupTruncation {
 }
 
 impl GroupTruncation {
-    pub(super) fn new(selected_count: usize, candidate_count: usize) -> Option<Self> {
+    pub fn new(selected_count: usize, candidate_count: usize) -> Option<Self> {
         (selected_count < candidate_count).then_some(Self {
             truncated: true,
             selected_count,
@@ -108,7 +108,8 @@ impl GroupTruncation {
 }
 
 impl TestPlanGroupResult {
-    pub(super) fn extend_candidates(&mut self, picked: impl Iterator<Item = String>, count: usize) {
+    #[doc(hidden)]
+    pub fn extend_candidates(&mut self, picked: impl Iterator<Item = String>, count: usize) {
         let previous = self
             .truncation
             .as_ref()

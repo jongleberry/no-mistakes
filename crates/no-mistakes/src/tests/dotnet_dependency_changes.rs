@@ -9,32 +9,38 @@ use std::collections::{BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum DotnetArtifactKind {
+#[doc(hidden)]
+pub enum DotnetArtifactKind {
     Project,
     CentralPackages,
     Lockfile,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct DotnetDependencyArtifact {
-    pub(crate) path: PathBuf,
-    pub(crate) kind: DotnetArtifactKind,
-    pub(crate) changed_dependencies: BTreeSet<String>,
-    pub(crate) owning_project: Option<PathBuf>,
+pub struct DotnetDependencyArtifact {
+    pub path: PathBuf,
+    #[doc(hidden)]
+    pub kind: DotnetArtifactKind,
+    #[doc(hidden)]
+    pub changed_dependencies: BTreeSet<String>,
+    #[doc(hidden)]
+    pub owning_project: Option<PathBuf>,
 }
 #[derive(Clone, Default)]
 pub struct DotnetDependencyAnalysis {
-    pub(crate) artifacts: Vec<DotnetDependencyArtifact>,
+    pub artifacts: Vec<DotnetDependencyArtifact>,
     pub warnings: Vec<Warning>,
     pub fallback_triggered: bool,
     handled: HashSet<PathBuf>,
 }
 impl DotnetDependencyAnalysis {
-    pub(crate) fn handles(&self, path: &Path) -> bool {
+    #[doc(hidden)]
+    pub fn handles(&self, path: &Path) -> bool {
         self.handled.contains(path)
     }
 }
 
-pub(crate) fn analyze_dotnet_dependency_changes(
+#[doc(hidden)]
+pub fn analyze_dotnet_dependency_changes(
     root: &Path,
     changed: &[PathBuf],
     revisions: &RevisionSources,
@@ -92,6 +98,11 @@ pub(crate) fn analyze_dotnet_dependency_changes(
                     // select its owning tests.
                     analysis.handled.insert(path.clone());
                 }
+            }
+            // An unsupported project may change more than dependencies.
+            // Leave it visible to full-suite triggers and project traversal.
+            Err(d) if kind == DotnetArtifactKind::Project => {
+                push_warning(&mut analysis, diagnostic_type(d), file);
             }
             Err(d) => warning(&mut analysis, path, diagnostic_type(d), file),
         }

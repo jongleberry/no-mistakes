@@ -34,19 +34,29 @@ use std::path::{Path, PathBuf};
 pub(crate) use central_packages::central_package_imports;
 pub use config::configured_projects;
 pub use config::MALFORMED_SLNX_PREFIX;
-pub(crate) use config::{
-    configured_projects_with_diagnostics, is_dotnet_lockfile, is_solution_path,
-    parse_solution_projects_for_path,
-};
+pub(crate) use config::{configured_projects_with_diagnostics, is_dotnet_lockfile};
+#[doc(hidden)]
+pub use config::{is_solution_path, parse_solution_projects_for_path};
 use csharp::parse_csharp_file_with_sources;
 pub(crate) use dependency_diff::{
     dependency_only_central_packages_change, dependency_only_lockfile_change,
     dependency_only_project_change, DotnetDependencyDiagnostic,
 };
-pub(crate) use msbuild_paths::resolve_msbuild_path;
+#[doc(hidden)]
+pub fn resolve_msbuild_path(base: &Path, raw: &str) -> PathBuf {
+    let slash = no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(raw));
+    let slash_path = Path::new(&slash);
+    if slash_path.is_absolute() {
+        return normalize_path(slash_path);
+    }
+    normalize_path(&no_mistakes_invocation::RepoPath::resolve_os_path(
+        base, &slash,
+    ))
+}
 #[doc(hidden)]
 pub use project_index::{configured_source_files, ProjectOwner};
-pub(crate) use route_scan::dotnet_may_affect_swift_plan;
+#[doc(hidden)]
+pub use route_scan::dotnet_may_affect_swift_plan;
 pub(crate) use types::DotnetConfiguredProjects;
 pub use types::SCENARIO_BLOCKER;
 pub use types::{
@@ -70,7 +80,7 @@ pub(crate) fn collect_dotnet_facts_with_options<'a>(
     sources: Option<&crate::codebase::ts_source::SourceStore>,
     include_invocations: impl Into<InvocationDemand<'a>>,
 ) -> DotnetFactMap {
-    #[cfg(any(test, feature = "test-instrumentation"))]
+    #[cfg(any(test, feature = "test-support", feature = "test-instrumentation"))]
     test_support::record_fact_collection(root);
     let demand = include_invocations.into();
     if projects.is_empty() {
@@ -119,7 +129,7 @@ pub(super) fn normalize_path(path: &Path) -> PathBuf {
 
 #[cfg(any(test, feature = "test-instrumentation"))]
 pub mod inventory_counter;
-#[cfg(any(test, feature = "test-instrumentation"))]
+#[cfg(any(test, feature = "test-support", feature = "test-instrumentation"))]
 pub mod test_support;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;

@@ -1,7 +1,7 @@
 //! What the Python analysis of a prepared request could not prove.
 
+use crate::prepared_plan::PreparedTestPlanRequest;
 use no_mistakes_core::tests::plan::relative_path;
-use no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest;
 use no_mistakes_core::tests::{TestFramework, Warning};
 use std::path::Path;
 
@@ -104,8 +104,12 @@ fn framework_warnings(request: &PreparedTestPlanRequest) -> Vec<Warning> {
             warning
         })
         .chain(request.source_store().unread_apps().map(|file| {
-            warning(request, "django-settings-unresolved", file,
-                "Cannot determine INSTALLED_APPS statically. Use a literal list or tuple to trace management commands.".into())
+            warning(
+                request,
+                "django-settings-unresolved",
+                file,
+                no_mistakes_core::codebase::ts_source::SourceStore::UNREAD_APPS_MESSAGE.into(),
+            )
         }))
         .chain(
             request

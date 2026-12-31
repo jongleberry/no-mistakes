@@ -11,19 +11,21 @@ use std::path::{Path, PathBuf};
 
 #[derive(Clone, Default)]
 pub struct SwiftResolvedAnalysis {
-    pub(crate) seeds: Vec<(PathBuf, PathBuf)>,
+    pub seeds: Vec<(PathBuf, PathBuf)>,
     pub warnings: Vec<Warning>,
     pub fallback_triggered: bool,
     handled_files: HashSet<PathBuf>,
 }
 
 impl SwiftResolvedAnalysis {
-    pub(crate) fn handles(&self, path: &Path) -> bool {
+    #[doc(hidden)]
+    pub fn handles(&self, path: &Path) -> bool {
         self.handled_files.contains(path)
     }
 }
 
-pub(crate) fn analyze_swift_resolved_changes(
+#[doc(hidden)]
+pub fn analyze_swift_resolved_changes(
     root: &Path,
     config: &NoMistakesConfig,
     changed_files: &[PathBuf],

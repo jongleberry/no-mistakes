@@ -1,20 +1,11 @@
 use super::calls::handle_call;
-use super::env::{eval_receiver, is_router_type, seed_params, GoHelper, RouterState};
-use super::link::{populate_file_meta, GoExportedHelper, GoFileHttpSummary, GoHelperCall};
+use super::env::{eval_receiver, seed_params, GoHelper, ReturnedKind, RouterState, RETURN_SLOT};
+use super::link::{
+    populate_file_meta, GoExportedHelper, GoFileHttpSummary, GoHelperCall, GoLocalGap,
+};
 use crate::codebase::lang_frontends::http_evidence::NativeRouteFact;
 use std::collections::{HashMap, HashSet};
 use tree_sitter::{Node, Tree};
-
-#[derive(Default)]
-pub(super) struct WalkSink {
-    pub(super) active: HashSet<String>,
-    pub(super) mounted: HashSet<String>,
-    pub(super) owners: Vec<(Option<String>, Option<usize>)>,
-    pub(super) pending_roots: HashSet<NativeRouteFact>,
-    pub(super) gaps: Vec<usize>,
-    pub(super) calls: Vec<GoHelperCall>,
-    pub(super) caller: Option<String>,
-}
 
 pub(super) fn extract_with_summary(
     tree: &Tree,
@@ -25,30 +16,50 @@ pub(super) fn extract_with_summary(
     let fields = super::fields::collect(root, source);
     let mut summary = GoFileHttpSummary::default();
     populate_file_meta(tree, source, &mut summary);
-    let mut out = Vec::new();
-    let mut sink = WalkSink::default();
-    let mut top_env = HashMap::new();
-    let mut cursor = root.walk();
-    let top_nodes: Vec<_> = root.named_children(&mut cursor).collect();
+    let (mut out, mut sink, mut top_env) = (Vec::new(), WalkSink::default(), HashMap::new());
+    sink.local_returns = super::returns::collect_local_returns(root, source);
+    let top_nodes: Vec<_> = root.named_children(&mut root.walk()).collect();
     let mut groups = Vec::new();
     for child in top_nodes {
         if matches!(child.kind(), "function_declaration" | "method_declaration") {
-            if let Some(body) = child.child_by_field_name("body") {
-                let mut routes = Vec::new();
-                let mut env = seed_params(child, source);
-                super::fields::seed(child, source, &fields, &mut env);
-                // Methods can share a function name but cannot be called as package helpers.
-                let name = child
-                    .child_by_field_name("name")
-                    .filter(|_| child.kind() == "function_declaration")
-                    .map(|n| &source[n.byte_range()]);
-                let prev_owners = std::mem::take(&mut sink.owners);
-                sink.caller = name.filter(|n| helpers.contains_key(*n)).map(str::to_owned);
-                visit_node(body, source, &helpers, &mut env, 0, &mut sink, &mut routes);
-                sink.caller = None;
-                let owners = std::mem::replace(&mut sink.owners, prev_owners);
-                groups.push((name, routes, owners));
-            }
+            let Some(body) = child.child_by_field_name("body") else {
+                continue;
+            };
+            let is_method = child.kind() == "method_declaration";
+            let returns_router = super::returns::result_returns_router(child, source);
+            let receiver_type = is_method
+                .then(|| super::fields::extract_receiver_type(child, source))
+                .flatten();
+            let raw_name = child
+                .child_by_field_name("name")
+                .map(|n| &source[n.byte_range()]);
+            // Methods can share a function name but cannot be called as package helpers.
+            let export_key = match (is_method, returns_router, raw_name) {
+                (false, _, Some(n)) if helpers.contains_key(n) => Some((None, n)),
+                (true, true, Some(n)) => receiver_type.clone().map(|ty| (Some(ty), n)),
+                _ => None,
+            };
+            let mut routes = Vec::new();
+            let mut env = seed_params(child, source);
+            super::fields::seed(child, source, &fields, &mut env);
+            sink.var_types = super::fields::seed_var_types(child, source);
+            sink.returned_vars = if returns_router {
+                super::mount_call::returned_identifiers(body, source)
+            } else {
+                HashSet::new()
+            };
+            sink.tracked_returns.clear();
+            let prev_owners = std::mem::take(&mut sink.owners);
+            sink.mounted_locals.clear();
+            sink.caller = export_key
+                .as_ref()
+                .map(|(r, n)| (r.clone(), (*n).to_owned()));
+            visit_node(body, source, &helpers, &mut env, 0, &mut sink, &mut routes);
+            sink.caller = None;
+            let unknown_return = returns_router
+                && super::mount_call::has_unknown_return(body, source, &sink.tracked_returns);
+            let owners = std::mem::replace(&mut sink.owners, prev_owners);
+            groups.push((export_key, routes, owners, unknown_return));
         } else {
             visit_node(
                 child,
@@ -61,13 +72,17 @@ pub(super) fn extract_with_summary(
             );
         }
     }
-    for (name, routes, owners) in groups {
-        let locally_mounted = name.is_some_and(|n| sink.mounted.contains(n));
-        if let Some(n) = name.filter(|n| helpers.contains_key(*n)) {
+    for (export_key, routes, owners, unknown_return) in groups {
+        let locally_mounted = export_key
+            .as_ref()
+            .is_some_and(|(r, n)| sink.mounted.contains(&(r.clone(), (*n).to_owned())));
+        if let Some((r, n)) = export_key {
             summary.helpers.push(GoExportedHelper {
+                receiver_type: r,
                 name: n.to_owned(),
                 routes: parameter_routes(&routes, owners),
                 locally_mounted,
+                unknown_return,
             });
         }
         if !locally_mounted {
@@ -79,6 +94,7 @@ pub(super) fn extract_with_summary(
         }
     }
     summary.gaps = sink.gaps;
+    summary.local_gaps = sink.local_gaps;
     summary.calls = sink.calls;
     (out, summary)
 }
@@ -118,8 +134,7 @@ fn visit_node_scoped(
                 node.child_by_field_name("left"),
                 node.child_by_field_name("right"),
             ) {
-                let bindings = assignment_bindings(left, right, source, env);
-                for (name, binding) in bindings {
+                for (name, binding) in assignment_bindings(left, right, source, env, sink) {
                     if node.kind() == "short_var_declaration" {
                         locals.insert(name.clone());
                     }
@@ -128,29 +143,7 @@ fn visit_node_scoped(
             }
         }
         "var_spec" => {
-            let mut cursor = node.walk();
-            let names: Vec<_> = node
-                .children_by_field_name("name", &mut cursor)
-                .filter_map(|n| source.get(n.byte_range()))
-                .collect();
-            let values = node.child_by_field_name("value");
-            let states: Vec<_> = (0u32..)
-                .take(names.len())
-                .map(|i| match values {
-                    Some(v) => v.named_child(i).map_or(RouterState::NotRouter, |rhs| {
-                        eval_receiver(rhs, source, env)
-                    }),
-                    None => super::fields::declared_router(
-                        node.child_by_field_name("type")
-                            .and_then(|t| source.get(t.byte_range()))
-                            .unwrap_or(""),
-                    ),
-                })
-                .collect();
-            for (name, state) in names.into_iter().zip(states) {
-                locals.insert(name.to_string());
-                env.insert(name.to_string(), state);
-            }
+            visit_var_spec(node, source, env, locals, sink);
         }
         "block"
         | "if_statement"

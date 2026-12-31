@@ -13,6 +13,7 @@ fn collect_with_context(
     cwd_early: &Path,
     timings: &mut crate::codebase::timing::PhaseTimings,
 ) -> Result<(TraversalResult, SharedTraversalContext)> {
+    let _setup_paths = crate::integration_tests::test_config::vitest::setup_resolution::SetupPathDemand::enter(false);
     let root = resolve_root(args, cwd_early);
     let root = crate::codebase::ts_resolver::normalize_path(&root);
     let allowed = relationship_filter(&args.relationships);

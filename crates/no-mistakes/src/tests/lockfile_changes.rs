@@ -2,19 +2,19 @@ use super::prepared_plan::revisions::RevisionSources;
 use super::Warning;
 use no_mistakes::codebase::lockfile;
 use std::path::{Path, PathBuf};
-
 mod helpers;
 mod native;
 pub(super) use helpers::find_git_root;
-pub(crate) use helpers::LockfileAnalysis;
+#[doc(hidden)]
+pub use helpers::LockfileAnalysis;
 use helpers::{
     push_no_baseline_warning, push_validation_warning, record_lockfile_diff, ComposerNamespace,
 };
 pub use native::applies;
 #[doc(hidden)]
 pub use native::{native_framework, native_manager};
-
-pub(crate) fn analyze_lockfile_changes(
+#[doc(hidden)]
+pub fn analyze_lockfile_changes(
     root: &Path,
     all_files: &[PathBuf],
     revisions: &RevisionSources,

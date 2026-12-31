@@ -1,0 +1,3 @@
+tests:
+  vitest:
+    configs: arg-impure-delete.config.ts

@@ -478,3 +478,17 @@ fn symbol_roles_through_named_and_star_barrels() {
         assert_eq!(entry["roles"], expected, "{report}");
     }
 }
+
+#[test]
+fn unbuilt_main_keeps_runtime_importers_without_inventing_a_compiler_target() {
+    let root = fixture("workspace-dist-runtime");
+    let source = "packages/utils/src/index.ts";
+    let reverse = run_json(&root, &["importers", source]);
+    assert_eq!(
+        reverse["directImporters"],
+        serde_json::json!(["apps/web/main.ts"])
+    );
+    let forward = run_json(&root, &["dependencies", "apps/web/main.ts"]);
+    assert_eq!(forward["files"][0]["path"], source);
+    assert_eq!(forward["files"][0]["roles"], serde_json::json!(["runtime"]));
+}

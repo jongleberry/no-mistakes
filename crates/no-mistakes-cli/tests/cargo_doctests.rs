@@ -65,7 +65,7 @@ fn included_markdown_merges_library_and_doctest_entries() {
             .iter()
             .filter_map(cargo_flag)
             .collect();
-        flags.sort();
+        flags.sort_unstable();
         assert_eq!(flags, ["--doc", "--lib"]);
         assert!(picks[0]["reasons"]
             .as_array()

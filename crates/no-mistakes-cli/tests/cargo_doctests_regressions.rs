@@ -1,7 +1,7 @@
 // no-mistakes-disable-file test-correspondence: CLI subprocess exercises the compiled binary
 use crate::common::{run, stdout};
 use serde_json::{json, Value};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Output;
 use tempfile::NamedTempFile;
 
@@ -18,7 +18,7 @@ fn run_plan(change: &str, extra: &[&str]) -> Output {
     run_plan_in(&root(), change, extra)
 }
 
-fn run_plan_in(fixture: &PathBuf, change: &str, extra: &[&str]) -> Output {
+fn run_plan_in(fixture: &Path, change: &str, extra: &[&str]) -> Output {
     let root = fixture.to_string_lossy().into_owned();
     let mut owned = vec![
         "tests".to_string(),
@@ -39,7 +39,7 @@ fn plan(change: &str, extra: &[&str]) -> Value {
     plan_in(&root(), change, extra)
 }
 
-fn plan_in(fixture: &PathBuf, change: &str, extra: &[&str]) -> Value {
+fn plan_in(fixture: &Path, change: &str, extra: &[&str]) -> Value {
     let mut args = vec!["--format", "json"];
     args.extend_from_slice(extra);
     let output = run_plan_in(fixture, change, &args);
@@ -89,7 +89,7 @@ fn target_flags(test: &Value) -> Vec<String> {
         .iter()
         .filter_map(cargo_flag)
         .collect();
-    flags.sort();
+    flags.sort_unstable();
     flags
 }
 

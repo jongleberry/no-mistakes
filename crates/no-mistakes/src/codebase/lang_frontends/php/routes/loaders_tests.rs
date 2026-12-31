@@ -2,6 +2,18 @@ use super::*;
 use crate::codebase::lang_frontends::{LangFactMap, NativeRouteFact};
 use std::path::Path;
 
+fn yaml_parse(
+    source: &str,
+) -> Result<
+    crate::codebase::yaml_document::Document,
+    crate::codebase::yaml_document::SingleDocumentError,
+> {
+    if source.trim().is_empty() {
+        return Ok(crate::codebase::yaml_document::Document::empty());
+    }
+    crate::codebase::yaml_document::Document::parse_single_with_scalars(source)
+}
+
 #[test]
 fn loader_maps_preserve_unknown_prefixes_and_directory_scope() {
     let root = Path::new("app");
@@ -20,7 +32,7 @@ fn loader_maps_preserve_unknown_prefixes_and_directory_scope() {
         .unwrap();
     let tree = parser.parse(source, None).unwrap();
     php(tree.root_node(), source, root, dir, &mut loads);
-    let document = yaml_imports::parse(
+    let document = yaml_parse(
         r#"
 when@dev:
   admin:
@@ -135,7 +147,7 @@ fn php_path_strings_preserve_unknown_escapes_and_decode_known_ones() {
 
 #[test]
 fn symfony_yaml_imports_read_merged_fields() {
-    let document = yaml_imports::parse(
+    let document = yaml_parse(
         r#"
 template: &template
   type: attribute
@@ -166,7 +178,7 @@ fn empty_symfony_yaml_is_not_a_parse_error_and_multiple_documents_use_their_line
         path: path.clone(),
         ..Default::default()
     };
-    let (loads, _) = yaml_file(&mut file, "# comment only\n", &[root.clone()]);
+    let (loads, _) = yaml_file(&mut file, "# comment only\n", std::slice::from_ref(&root));
     assert!(loads.is_empty());
     assert!(file.route_diagnostics.is_empty());
 

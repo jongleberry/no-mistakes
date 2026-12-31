@@ -127,7 +127,6 @@ fn yaml(data: &Value, root: &Path, dir: &Path, loads: &mut Vec<Load>) {
     }
 }
 
-#[expect(clippy::too_many_arguments, reason = "one route import fact")]
 fn add(
     root: &Path,
     dir: &Path,

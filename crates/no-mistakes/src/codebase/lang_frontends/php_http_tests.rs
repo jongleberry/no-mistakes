@@ -130,10 +130,12 @@ class Vendor extends AbstractController {}
         .set_language(&tree_sitter_php::LANGUAGE_PHP.into())
         .unwrap();
     let tree = parser.parse(source, None).unwrap();
-    let mut file = LangFileFacts::default();
-    file.php_names = Some(Box::new(
-        super::super::super::correspondence_symbols::php_symbols(tree.root_node(), source),
-    ));
+    let mut file = LangFileFacts {
+        php_names: Some(Box::new(
+            super::super::super::correspondence_symbols::php_symbols(tree.root_node(), source),
+        )),
+        ..Default::default()
+    };
     let mut contributions = Default::default();
     super::super::routes::attributes(tree.root_node(), source, &mut file, &mut contributions);
     let mut facts = super::super::LangFactMap::default();

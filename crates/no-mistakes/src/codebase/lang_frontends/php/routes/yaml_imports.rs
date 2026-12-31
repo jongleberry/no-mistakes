@@ -34,14 +34,6 @@ pub(super) fn yaml_source(
     }
 }
 
-#[cfg(test)]
-pub(super) fn parse(source: &str) -> Result<Document, SingleDocumentError> {
-    if source.trim().is_empty() {
-        return Ok(Document::empty());
-    }
-    Document::parse_single_with_scalars(source)
-}
-
 pub(super) fn yaml(document: &Document, root: &Path, dir: &Path, loads: &mut Vec<Load>) {
     for &root_id in document.roots() {
         entries(document, root_id, root, dir, loads);
@@ -56,8 +48,8 @@ fn entries(document: &Document, id: usize, root: &Path, dir: &Path, loads: &mut 
     let Some(children) = document.mapping(id) else {
         return;
     };
-    for pair in children.chunks_exact(2) {
-        let [name, row] = pair else { continue };
+    for pair in children.as_chunks::<2>().0 {
+        let [name, row] = pair;
         if document
             .key(*name)
             .is_some_and(|key| key.starts_with("when@"))

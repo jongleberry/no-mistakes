@@ -85,3 +85,61 @@ fn component_route_seeds_respect_nearest_package_when_routes_unreadable() {
         super::component_route_seeds_for_workspace(&[root_page.clone(), web_page], &workspace);
     assert_eq!(seeds, vec![root_page]);
 }
+
+#[test]
+fn detect_unreadable_config_requires_routes_and_preserves_read_error() {
+    let missing = PathBuf::from("/nonexistent-sveltekit-repo");
+    let with_root = VisiblePathSnapshot::from_paths(
+        &missing,
+        &[PathBuf::from("/"), missing.join("svelte.config.js")],
+    );
+    let ws = detect_sveltekit_workspace(&missing, &with_root, None);
+    assert_eq!(ws.apps.len(), 1);
+    let app = &ws.apps[0];
+    assert!(app.routes_unreadable);
+    assert_eq!(app.config.unreadable_config, Some(1));
+    assert!(app
+        .config
+        .unreadable_reason
+        .as_deref()
+        .is_some_and(|r| r.contains("failed to read")));
+
+    let with_routes = VisiblePathSnapshot::from_paths(
+        &missing,
+        &[
+            missing.join("svelte.config.js"),
+            missing.join("src/routes/+page.svelte"),
+        ],
+    );
+    let ws_routes = detect_sveltekit_workspace(&missing, &with_routes, None);
+    assert_eq!(ws_routes.apps.len(), 1);
+    assert!(ws_routes.apps[0].routes_unreadable);
+}
+
+#[test]
+fn detect_includes_config_with_kit_without_package_json_and_ignores_non_kit_manifest() {
+    let cfg_root = crate::codebase::ts_resolver::normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/playwright/sveltekit-config"),
+    );
+    let cfg_snapshot =
+        VisiblePathSnapshot::from_paths(&cfg_root, &[cfg_root.join("svelte.config.js")]);
+    let cfg_ws = detect_sveltekit_workspace(&cfg_root, &cfg_snapshot, None);
+    assert_eq!(cfg_ws.apps.len(), 1);
+    assert_eq!(cfg_ws.apps[0].routes_dir, cfg_root.join("src/pages"));
+    assert!(!cfg_ws.apps[0].routes_unreadable);
+
+    let web_root = crate::codebase::ts_resolver::normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/playwright/sveltekit-next-subpackage/web"),
+    );
+    let web_snapshot = VisiblePathSnapshot::from_paths(
+        &web_root,
+        &[
+            web_root.join("package.json"),
+            web_root.join("src/routes/+page.svelte"),
+        ],
+    );
+    let web_ws = detect_sveltekit_workspace(&web_root, &web_snapshot, None);
+    assert!(web_ws.apps.is_empty());
+    assert_eq!(web_ws.package_dirs, vec![web_root]);
+}

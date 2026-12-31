@@ -1,7 +1,7 @@
-use crate::CheckFactMapPostgresExt as _;
 use super::collect_postgres_facts;
-use no_mistakes_core::codebase::check_facts::CheckFactPlan;
 use crate::postgres::{EmbeddedSqlOptions, PostgresSchemaOptions};
+use crate::CheckFactMapPostgresExt as _;
+use no_mistakes_core::codebase::check_facts::CheckFactPlan;
 use no_mistakes_core::codebase::ts_source::{FileInventory, SourceStore};
 use std::path::PathBuf;
 use std::sync::Arc;

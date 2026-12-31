@@ -1,5 +1,5 @@
-use no_mistakes_core::codebase::check_facts::{CheckFactMap, CheckFactPlan};
 use crate::postgres::statement_facts::SqlStatementFileFacts;
+use no_mistakes_core::codebase::check_facts::{CheckFactMap, CheckFactPlan};
 
 fn encoding_marker(head: &str) -> bool {
     head == "invalid UTF-8 SQL file; save the file as UTF-8"
@@ -17,7 +17,8 @@ fn rejects_encoding_marker(file: &SqlStatementFileFacts) {
 #[test]
 fn standalone_and_prepared_dml_decode_invalid_utf8_and_keep_valid_siblings() {
     use crate::postgres::extract_schema_facts;
-    let root = no_mistakes_core::test_support::rule_fixture_root("postgres-regress-sql").join("encoding");
+    let root =
+        no_mistakes_core::test_support::rule_fixture_root("postgres-regress-sql").join("encoding");
     let files = vec![root.join("bad.sql"), root.join("good.sql")];
     let sources = no_mistakes_core::codebase::rules::source_store_for_files(&files);
     let facts = extract_schema_facts(&root, &sources, &files).unwrap();
@@ -169,7 +170,8 @@ fn invalid_utf8_schema_sql_keeps_foreign_keys_and_indexes() {
 
 #[test]
 fn required_missing_sql_retains_its_read_error() {
-    let root = no_mistakes_core::test_support::rule_fixture_root("postgres-regress-sql").join("encoding");
+    let root =
+        no_mistakes_core::test_support::rule_fixture_root("postgres-regress-sql").join("encoding");
     let files = vec![root.join("intentionally-absent.sql")];
     let sources = no_mistakes_core::codebase::rules::source_store_for_files(&files);
     let error = match crate::postgres::collect_postgres_facts(

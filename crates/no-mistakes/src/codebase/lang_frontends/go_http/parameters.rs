@@ -57,6 +57,20 @@ pub(super) fn is_router_type(raw: &str) -> bool {
 
 pub(super) fn seed_params(func: Node<'_>, source: &str) -> HashMap<String, RouterState> {
     let mut env = HashMap::new();
+    if func.kind() == "method_declaration" {
+        if let Some(recv) = func.child_by_field_name("receiver") {
+            for param in recv.named_children(&mut recv.walk()) {
+                let declared = param
+                    .child_by_field_name("type")
+                    .map_or(RouterState::NotRouter, |ty| {
+                        super::fields::declared_router(&source[ty.byte_range()])
+                    });
+                for name in param.children_by_field_name("name", &mut param.walk()) {
+                    env.insert(source[name.byte_range()].to_owned(), declared.clone());
+                }
+            }
+        }
+    }
     let Some(params) = func.child_by_field_name("parameters") else {
         return env;
     };

@@ -46,7 +46,7 @@ pub(super) fn handle_gorilla_methods(
     ) else {
         return false;
     };
-    if matches!(state, RouterState::NotRouter) {
+    if !state.is_router() {
         return false;
     }
     let owner = router_owner(inner_recv, source, env).map(str::to_owned);
@@ -89,6 +89,13 @@ pub(super) fn try_handle_strip_prefix(
     out: &mut Vec<NativeRouteFact>,
     line: usize,
 ) -> bool {
+    let recv_ok = eval_receiver(recv, source, env).is_router()
+        && (recv.kind() != "identifier"
+            || env.contains_key(&source[recv.byte_range()])
+            || is_net_http_alias(recv, source, &source[recv.byte_range()]));
+    if !recv_ok {
+        return false;
+    }
     let Some(second) = args
         .get(1)
         .and_then(|n| unwrap_parens(*n))
@@ -117,10 +124,17 @@ pub(super) fn try_handle_strip_prefix(
     let (Some(strip_arg), Some(inner)) = (strip_args.first(), strip_args.get(1)) else {
         return false;
     };
-    if is_net_http_call(*inner, source)
-        || (inner.kind() == "identifier"
-            && matches!(eval_receiver(*inner, source, env), RouterState::NotRouter))
-    {
+    let inner_is_submux = if inner.kind() == "call_expression" {
+        !is_net_http_call(*inner, source)
+    } else if inner.kind() == "identifier" {
+        matches!(
+            eval_receiver(*inner, source, env),
+            RouterState::Prefix(_) | RouterState::PartialGroup(_) | RouterState::Returned(_)
+        )
+    } else {
+        false
+    };
+    if !inner_is_submux {
         return false;
     }
     let effective = match (

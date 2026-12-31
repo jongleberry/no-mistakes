@@ -29,6 +29,17 @@ pub(super) enum RouterState {
 }
 
 impl RouterState {
+    pub(super) fn is_router(&self) -> bool {
+        matches!(
+            self,
+            Self::Prefix(_)
+                | Self::PartialGroup(_)
+                | Self::Parameter(..)
+                | Self::UnknownParameter
+                | Self::Tainted
+        )
+    }
+
     // An empty path on a parameter only identifies a route once the caller
     // supplies the group. Keep it in the summary until linking.
     pub(super) fn pending_root(&self) -> bool {
@@ -130,10 +141,10 @@ pub(super) fn eval_receiver(
                 }
                 if field == "Group" || field == "PathPrefix" {
                     let Some(recv) = func.child_by_field_name("operand") else {
-                        return RouterState::Tainted;
+                        return RouterState::NotRouter;
                     };
                     let parent = eval_receiver(recv, source, env);
-                    if matches!(parent, RouterState::NotRouter) {
+                    if !parent.is_router() {
                         return RouterState::NotRouter;
                     }
                     let Some(seg) = expr
@@ -155,7 +166,7 @@ pub(super) fn eval_receiver(
             RouterState::NotRouter
         }
         "parenthesized_expression" => first_expression(expr)
-            .map_or(RouterState::Tainted, |inner| {
+            .map_or(RouterState::NotRouter, |inner| {
                 eval_receiver(inner, source, env)
             }),
         _ => RouterState::NotRouter,

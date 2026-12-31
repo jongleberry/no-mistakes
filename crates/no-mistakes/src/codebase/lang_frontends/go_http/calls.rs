@@ -82,10 +82,12 @@ pub(super) fn handle_call(
         {
             return;
         }
-        if field == "Mount" {
-            return handle_mount(
+        if field == "Mount"
+            && handle_mount(
                 recv, &args, owner, source, helpers, env, depth, sink, out, None, line,
-            );
+            )
+        {
+            return;
         }
     }
     let states: Vec<_> = args

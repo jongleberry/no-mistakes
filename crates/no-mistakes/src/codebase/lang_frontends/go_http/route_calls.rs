@@ -24,7 +24,7 @@ pub(super) fn handle_route(
     line: usize,
 ) {
     let parent = eval_receiver(recv, source, env);
-    if matches!(parent, RouterState::NotRouter) {
+    if !parent.is_router() {
         return;
     }
     let Some(cb) = args.get(1) else {
@@ -72,7 +72,7 @@ pub(super) fn handle_group_callback(
         return false;
     }
     let parent = eval_receiver(recv, source, env);
-    if matches!(parent, RouterState::NotRouter) {
+    if !parent.is_router() {
         return false;
     }
     let cb = args[0];

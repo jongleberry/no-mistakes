@@ -209,3 +209,17 @@ fn go_edge_cases_warn_on_tainted_and_unresolvable_mounts() {
         assert!(warnings.contains(site), "missing {site}: {warnings}");
     }
 }
+
+#[test]
+fn non_router_mount_and_helpers_emit_no_routes_or_warnings() {
+    let (rows, warnings) = routes("go-non-router-mount");
+    assert!(rows.is_empty(), "unexpected routes: {rows:?}");
+    assert!(
+        !warnings.contains("warning:"),
+        "unexpected warning: {warnings}"
+    );
+    assert!(
+        !warnings.contains("Cannot resolve"),
+        "unexpected warning: {warnings}"
+    );
+}

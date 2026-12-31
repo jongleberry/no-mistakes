@@ -22,10 +22,17 @@ pub(super) fn handle_mount(
     out: &mut Vec<NativeRouteFact>,
     prefix_override: Option<Option<String>>,
     line: usize,
-) {
+) -> bool {
     let parent = eval_receiver(recv, source, env);
+    if !parent.is_router()
+        || (prefix_override.is_none()
+            && recv.kind() == "identifier"
+            && !env.contains_key(&source[recv.byte_range()]))
+    {
+        return false;
+    }
     let Some(sub) = args.get(1) else {
-        return;
+        return true;
     };
     let owner = resolve_owner(owner, &sink.owner_aliases);
     let prefix = match prefix_override {
@@ -39,18 +46,18 @@ pub(super) fn handle_mount(
     };
     if sub.kind() == "identifier" {
         let Some(sub_name) = source.get(sub.byte_range()) else {
-            return;
+            return true;
         };
         if let Some(RouterState::Returned(call_ref)) = env.get(sub_name).cloned() {
             mount_call_ref(call_ref, child, owner, source, helpers, depth, sink, out);
-            return;
+            return true;
         }
         mount_local(sub_name, child, owner, env, sink, out, line);
-        return;
+        return true;
     }
     if let Some(call_ref) = extract_router_call_ref(*sub, source, env, &sink.var_types) {
         mount_call_ref(call_ref, child, owner, source, helpers, depth, sink, out);
-        return;
+        return true;
     }
     sink.local_gaps.push(GoLocalGap {
         line,
@@ -59,6 +66,7 @@ pub(super) fn handle_mount(
         ),
         routes: Vec::new(),
     });
+    true
 }
 
 fn mount_local(

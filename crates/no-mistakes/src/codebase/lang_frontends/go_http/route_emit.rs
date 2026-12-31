@@ -24,7 +24,7 @@ pub(super) fn handle_chi_method(
         return false;
     }
     let state = eval_receiver(recv, source, env);
-    if matches!(state, RouterState::NotRouter) {
+    if !state.is_router() {
         return false;
     }
     let (Some(raw), Some(h)) = (

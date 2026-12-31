@@ -26,7 +26,7 @@ const ROUTE_FACTORIES: &[&str] = &[
 const ENTRY_EXTENSIONS: &[&str] = &["ts", "tsx", "js", "jsx", "mts", "mjs"];
 
 pub(super) struct TanstackContext {
-    pkg_root: PathBuf,
+    rel_str: String,
     has_router: bool,
     has_start: bool,
     routes_dir: Result<String, (PathBuf, Reason, String)>,
@@ -66,8 +66,10 @@ impl TanstackContext {
         } else {
             Ok("src/routes".to_string())
         };
+        let rel = target.abs_file.strip_prefix(&pkg_root).ok()?;
+        let rel_str = no_mistakes_invocation::RepoPath::slash_portable_display(rel);
         Some(Self {
-            pkg_root,
+            rel_str,
             has_router,
             has_start,
             routes_dir,
@@ -84,16 +86,12 @@ impl TanstackContext {
         if export.is_type_only {
             return (None, false);
         }
-        let Ok(rel) = target.abs_file.strip_prefix(&self.pkg_root) else {
-            return (None, false);
-        };
-        let rel_str = no_mistakes_invocation::RepoPath::slash_portable_display(rel);
-        if self.has_start && is_start_entry(&rel_str, export) {
+        if self.has_start && is_start_entry(&self.rel_str, export) {
             return (Some("tanstack-start-entry"), false);
         }
         if self.has_router && export.name == "Route" && self.route_export {
             match &self.routes_dir {
-                Ok(routes_dir) if is_in_routes_dir(&rel_str, routes_dir) => {
+                Ok(routes_dir) if is_in_routes_dir(&self.rel_str, routes_dir) => {
                     return (Some("tanstack-route"), false);
                 }
                 Err((file, reason, message)) => {
@@ -112,19 +110,13 @@ fn read_routes_dir(target: &Target, pkg_root: &Path) -> Result<String, (PathBuf,
     if !target.visible_files().contains(&config_path) {
         return Ok("src/routes".to_string());
     }
+    let fail = |reason, message| (config_path.clone(), reason, message);
     let text = target
         .sources
         .read_source_path(&config_path)
-        .map_err(|err| {
-            (
-                config_path.clone(),
-                Reason::OperationalError,
-                err.to_string(),
-            )
-        })?;
+        .map_err(|err| fail(Reason::OperationalError, err.to_string()))?;
     let value: serde_json::Value = serde_json::from_str(&text).map_err(|err| {
-        (
-            config_path.clone(),
+        fail(
             Reason::ParseError,
             format!("invalid tsr.config.json: {err}"),
         )
@@ -133,8 +125,7 @@ fn read_routes_dir(target: &Target, pkg_root: &Path) -> Result<String, (PathBuf,
         return Ok("src/routes".to_string());
     };
     let Some(dir) = raw.as_str() else {
-        return Err((
-            config_path,
+        return Err(fail(
             Reason::ParseError,
             "invalid tsr.config.json: routesDirectory must be a string".to_string(),
         ));
@@ -148,18 +139,14 @@ fn read_routes_dir(target: &Target, pkg_root: &Path) -> Result<String, (PathBuf,
 }
 
 fn is_start_entry(rel: &str, export: &Export) -> bool {
-    let Some((stem, ext)) = rel.rsplit_once('.') else {
-        return false;
-    };
-    if !ENTRY_EXTENSIONS.contains(&ext) {
-        return false;
-    }
-    match stem {
-        "src/router" => matches!(export.name.as_str(), "getRouter" | "createRouter"),
-        "src/start" => export.name == "startInstance",
-        "src/server" => next::is_default_value(export),
-        _ => false,
-    }
+    rel.rsplit_once('.')
+        .filter(|(_, ext)| ENTRY_EXTENSIONS.contains(ext))
+        .is_some_and(|(stem, _)| match stem {
+            "src/router" => matches!(export.name.as_str(), "getRouter" | "createRouter"),
+            "src/start" => export.name == "startInstance",
+            "src/server" => next::is_default_value(export),
+            _ => false,
+        })
 }
 
 fn is_in_routes_dir(rel: &str, routes_dir: &str) -> bool {

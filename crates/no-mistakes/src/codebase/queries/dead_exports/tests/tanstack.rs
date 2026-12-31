@@ -113,4 +113,34 @@ fn tanstack_custom_routes_directory_and_malformed_config() {
     let row = find_row(&malformed, "Route");
     assert!(row.uncertain);
     assert!(row.reason.is_none());
+
+    let root_dir = dead_report("tanstack-router-root-dir", "home.tsx");
+    assert!(!root_dir.any_dead);
+    assert_eq!(find_row(&root_dir, "Route").reason, Some("tanstack-route"));
+
+    let default_cfg = dead_report("tanstack-router-default-config", "src/routes/home.tsx");
+    assert!(!default_cfg.any_dead);
+    assert_eq!(
+        find_row(&default_cfg, "Route").reason,
+        Some("tanstack-route")
+    );
+
+    let nonstring = dead_report("tanstack-router-nonstring-dir", "src/routes/home.tsx");
+    assert!(!nonstring.any_dead);
+    assert!(nonstring.diagnostics.is_partial());
+    let nonstring_row = find_row(&nonstring, "Route");
+    assert!(nonstring_row.uncertain);
+    assert!(nonstring_row.reason.is_none());
+}
+
+#[test]
+fn tanstack_reexport_type_and_non_factory_variants() {
+    let variants = dead_report("tanstack-start", "src/routes/variants.tsx");
+    assert_eq!(find_row(&variants, "Route").reason, Some("tanstack-route"));
+    assert!(find_row(&variants, "helperRoute").dead());
+    assert!(find_row(&variants, "ReexportRoute").dead());
+
+    let ns_invalid = dead_report("tanstack-start", "src/routes/ns-invalid.tsx");
+    assert!(ns_invalid.any_dead);
+    assert!(find_row(&ns_invalid, "Route").dead());
 }

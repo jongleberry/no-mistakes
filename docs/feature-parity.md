@@ -43,10 +43,12 @@ the same graph in CLI and Node requests. Bun tests also follow literal
 `Bun.file` reads and local module scripts in HTML pages imported as routes.
 
 CLI and Node `dead-exports` treat configured runtime consumers the same way:
-Next.js route handlers, Vite and Vitest config defaults, Angular
-`fileReplacements` targets, Angular `server` / `:server` / `:webpack-server`
-`main` defaults and `ssr.entry` `reqHandler` exports, and Go test functions
-keep a zero-importer row out of the dead set with a typed reason.
+Next.js route handlers, TanStack Router route exports and Start entrypoints,
+Vite and Vitest config defaults, Angular `server`, `:server` and
+`:webpack-server` `main` defaults and `ssr.entry` `reqHandler` exports, and Go
+test functions keep a zero-importer row out of the dead set with a typed
+reason. An Angular `fileReplacements` target counts the importers of the
+matching export in the file it replaces.
 
 The opt-in [`complexity`](rules/complexity.md) rule computes per-function
 McCabe cyclomatic complexity for TS/JS (`oxc`, reusing the single shared parse),

@@ -144,3 +144,63 @@ fn tanstack_reexport_type_and_non_factory_variants() {
     assert!(ns_invalid.any_dead);
     assert!(find_row(&ns_invalid, "Route").dead());
 }
+
+#[test]
+fn angular_and_tanstack_coexist_in_one_repository() {
+    let replaced = dead_report("angular-and-tanstack", "src/config/runtime.prod.ts");
+    let runtime = find_row(&replaced, "runtime");
+    assert!(runtime.referenced);
+    assert_eq!(runtime.importer_count, 1);
+    assert_eq!(runtime.reason, Some("angular-file-replacement"));
+    assert!(find_row(&replaced, "leftover").dead());
+
+    let entry = dead_report("angular-and-tanstack", "src/entry.server.ts");
+    assert_eq!(find_row(&entry, "render").reason, Some("angular-server"));
+    assert!(find_row(&entry, "unusedEntry").dead());
+
+    let server = dead_report("angular-and-tanstack", "src/server.ts");
+    assert_eq!(
+        find_row(&server, "reqHandler").reason,
+        Some("angular-server")
+    );
+    assert_eq!(
+        find_row(&server, "handler").reason,
+        Some("tanstack-start-entry")
+    );
+    assert!(find_row(&server, "unusedServer").dead());
+
+    let about = dead_report("angular-and-tanstack", "src/routes/about.tsx");
+    assert_eq!(find_row(&about, "Route").reason, Some("tanstack-route"));
+    assert!(find_row(&about, "unusedRouteHelper").dead());
+
+    let bad_angular = dead_report(
+        "angular-and-tanstack",
+        "apps/malformed-angular/src/routes/home.tsx",
+    );
+    assert!(!bad_angular.any_dead);
+    assert!(bad_angular.diagnostics.is_partial());
+    let angular_route = find_row(&bad_angular, "Route");
+    assert_eq!(angular_route.reason, Some("tanstack-route"));
+    assert!(!angular_route.uncertain);
+    let angular_unused = find_row(&bad_angular, "unused");
+    assert!(angular_unused.uncertain);
+    assert!(angular_unused.reason.is_none());
+
+    let bad_tsr = dead_report(
+        "angular-and-tanstack",
+        "apps/malformed-tsr/src/routes/home.tsx",
+    );
+    assert!(!bad_tsr.any_dead);
+    assert!(bad_tsr.diagnostics.is_partial());
+    let tsr_route = find_row(&bad_tsr, "Route");
+    assert!(tsr_route.uncertain);
+    assert!(tsr_route.reason.is_none());
+
+    let tsr_entry = dead_report(
+        "angular-and-tanstack",
+        "apps/malformed-tsr/src/entry.server.ts",
+    );
+    let tsr_render = find_row(&tsr_entry, "render");
+    assert_eq!(tsr_render.reason, Some("angular-server"));
+    assert!(!tsr_render.uncertain);
+}

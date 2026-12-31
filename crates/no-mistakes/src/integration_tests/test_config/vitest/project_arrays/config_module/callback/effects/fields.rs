@@ -7,7 +7,9 @@ use crate::integration_tests::test_config::shared;
 use oxc_ast::ast::{Expression, ObjectProperty, ObjectPropertyKind, StaticMemberExpression};
 
 mod names;
-use names::{CONFIG_FIELDS, LIST_FIELDS, READING_METHODS, ROOT_FIELDS, TEST_FIELDS};
+use names::{
+    ARRAY_CALLBACK_METHODS, CONFIG_FIELDS, LIST_FIELDS, READING_METHODS, ROOT_FIELDS, TEST_FIELDS,
+};
 
 const LISTS: &[&str] = &[
     "include",
@@ -17,11 +19,19 @@ const LISTS: &[&str] = &[
     "globalSetup",
 ];
 
+pub(super) fn reading_method(name: &str) -> bool {
+    READING_METHODS.contains(&name)
+}
+
+pub(super) fn callback_receives_receiver(name: &str) -> bool {
+    ARRAY_CALLBACK_METHODS.contains(&name)
+}
+
 /// `console.log(config)`, `JSON.stringify(config)` and `list.concat(other)` only read
 /// their arguments.
 pub(super) fn only_reads(callee: &Expression<'_>, ctx: &Ctx<'_, '_>) -> bool {
     matches!(callee, Expression::StaticMemberExpression(member)
-        if READING_METHODS.contains(&member.property.name.as_str())
+        if reading_method(member.property.name.as_str())
             || ["console", "JSON"].into_iter().any(|name| member.object.is_specific_id(name)
             && !ctx.bindings.contains_key(name)
             && !ctx.imports.contains_key(name)))
@@ -50,7 +60,9 @@ pub(in super::super) fn is_exclude_list(property: &ObjectProperty<'_>) -> bool {
 }
 
 /// `config.test.reporters` as `config` and `["test", "reporters"]`.
-fn member_path<'m>(member: &'m StaticMemberExpression<'_>) -> Option<(&'m str, Vec<&'m str>)> {
+pub(super) fn member_path<'m>(
+    member: &'m StaticMemberExpression<'_>,
+) -> Option<(&'m str, Vec<&'m str>)> {
     let mut path = vec![member.property.name.as_str()];
     let mut object = unwrap_ts_wrappers(&member.object);
     while let Expression::StaticMemberExpression(member) = object {

@@ -30,6 +30,11 @@ impl Warning {
                 | "go-work-unreadable"
                 | "junit-extension-autodetection"
                 | "kotlin-task-unresolved"
+                | "django-route-unresolved"
+                | "django-settings-unresolved"
+                | "fastapi-route-unresolved"
+                | "python-fixture-unanalyzable"
+                | "python-http-unresolved"
                 | "python-django-runner"
                 | "python-django-setup"
                 | crate::tests::entrypoint_diagnostics::SYMBOL_WARNING

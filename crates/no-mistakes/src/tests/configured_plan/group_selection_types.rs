@@ -9,6 +9,8 @@ use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
 pub(super) struct GroupSelectionInputs<'a, 'b> {
+    pub(super) dotnet:
+        Option<super::super::configured_plan_candidates::dotnet_inputs::Projects<'a>>,
     pub(super) reason_limit: usize,
     pub(super) framework: TestFramework,
     pub(super) root: &'a Path,

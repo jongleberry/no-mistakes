@@ -1,0 +1,3 @@
+tests:
+  vitest:
+    configs: primitive-elements.config.ts

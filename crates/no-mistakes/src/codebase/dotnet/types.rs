@@ -56,6 +56,8 @@ pub struct DotnetProjectFacts {
     /// MSBuild evaluated a multi-framework project without one of its
     /// frameworks, so it listed no default compile items.
     pub without_framework: bool,
+    /// Static declarations indicate references the evaluated list may omit.
+    pub(crate) incomplete_evaluated_references: bool,
     /// Enabled runner properties that count only if the project file sets them.
     pub runner_properties_to_confirm: Vec<&'static str>,
     pub defines: Option<BTreeSet<String>>,

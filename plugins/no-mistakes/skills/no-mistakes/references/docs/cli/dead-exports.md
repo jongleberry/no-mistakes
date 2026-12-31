@@ -30,7 +30,7 @@ possible use. Neither case sets `anyDead` or contributes a name to paths output.
 - VS Code loads the value exports `activate` and `deactivate` from the
   extension entry module (`vscode-extension`). An enclosing package must
   declare `engines.vscode` and point `main` or `browser` at the file or its
-  TypeScript output. An extensionless entry can name the emitted `.js`.
+  TypeScript output. The entry can omit the emitted `.js` suffix.
   For example, `client/src/start.ts` can supply `client/out/start.js` through
   `rootDir` and `outDir`. Bundler renames cannot be inferred from those fields.
 - A package declaring WXT may load the default export of

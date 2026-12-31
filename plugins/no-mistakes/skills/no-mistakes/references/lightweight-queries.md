@@ -105,8 +105,12 @@ Check `anyDead` before acting on zero importers. A [retention reason](docs/cli/d
 identifies a framework or dispatch contract. With `uncertain: true` the use is
 plausible and still excluded from the dead set.
 
-For React Router framework mode, check the package dependencies and
-`appDirectory` in `react-router.config.ts` (default `app`). Follow the default
+For React Router framework mode, look for `@react-router/dev` in the package
+or an ancestor manifest within the repository, a `react-router.config` file,
+or an import from `@react-router/dev/routes` in the route list. For Remix,
+look for `@remix-run/dev` or for `@remix-run/react` with a Remix config or
+an active Remix plugin in the exported Vite plugins array.
+Check `appDirectory` in `react-router.config.ts` (default `app`). Follow the default
 export of `routes.ts` through `route`, `index`, `layout`, `prefix` and
 `flatRoutes`. Check `rootDirectory` and app-relative `ignoredRouteFiles` globs
 for flat routes. Remix uses file routes by default. A flat route folder

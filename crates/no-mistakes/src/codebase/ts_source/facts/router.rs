@@ -4,9 +4,11 @@ use oxc_ast::ast::{
     ObjectPropertyKind, Program, Statement, VariableDeclarationKind,
 };
 use std::path::Path;
+mod vite;
 
 #[derive(Default, Debug, Clone)]
 pub(crate) struct Config {
+    pub remix_plugin: bool,
     pub directory: Option<String>,
     pub files: Vec<String>,
     pub flat: Vec<Flat>,
@@ -23,7 +25,7 @@ pub(crate) struct Flat {
 pub(crate) fn collect(path: &Path, program: &Program<'_>) -> Option<Box<Config>> {
     let routes = match path.file_stem()?.to_str()? {
         "routes" => true,
-        "react-router.config" | "remix.config" => false,
+        "react-router.config" | "remix.config" | "vite.config" => false,
         _ => return None,
     };
     let mut config = Config::default();
@@ -40,6 +42,10 @@ pub(crate) fn collect(path: &Path, program: &Program<'_>) -> Option<Box<Config>>
         }
         _ => None,
     });
+    if path.file_stem()?.to_str()? == "vite.config" {
+        config.remix_plugin = vite::remix(program, default?)?;
+        return Some(Box::new(config));
+    }
     let result = default.and_then(|expr| {
         if routes {
             config.visit(program, expr, 0)

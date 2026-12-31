@@ -100,3 +100,44 @@ fn router_unknown_is_neither_dead_nor_confirmed() {
         })
     );
 }
+
+#[test]
+fn framework_evidence_uses_the_owning_app() {
+    let root = named_fixture("queries-router-mode");
+    for (file, expected) in [
+        ("spa/app/root.tsx", None),
+        ("spa/app/routes/page.ts", None),
+        ("remix-spa/app/routes/page.ts", None),
+        ("hoisted/site/app/root.tsx", Some("react-router-root")),
+        ("config/app/root.tsx", Some("react-router-root")),
+        ("imported/app/routes/page.ts", Some("react-router-route")),
+        (
+            "remix-config/app/routes/page.ts",
+            Some("react-router-route"),
+        ),
+        ("remix-vite/app/routes/page.ts", Some("react-router-route")),
+    ] {
+        let target =
+            super::resolve_target_with_config(std::path::Path::new(file), Some(&root), None, None)
+                .unwrap();
+        let analysis = super::super::reverse::build_reverse_analysis(&target).unwrap();
+        let consumer = super::router::select(&target, &analysis);
+        let symbols = analysis.symbols(&target).unwrap();
+        assert_eq!(consumer.is_some(), expected.is_some(), "{file}");
+        for export in symbols.listed_exports() {
+            assert_eq!(
+                consumer.as_ref().and_then(|c| c.reason(export)),
+                expected,
+                "{file}"
+            );
+        }
+        let mut options = args(file, &[]);
+        options.root = Some(root.clone());
+        let result = compute(&options).unwrap();
+        assert_eq!(result.any_dead, expected.is_none(), "{file}");
+        assert!(result
+            .results
+            .iter()
+            .all(|row| row.dead() == expected.is_none()));
+    }
+}

@@ -1,5 +1,5 @@
 use super::super::{reverse::ReverseAnalysis, shared::Target};
-use crate::codebase::package_deps::{dependency_entries_from_source_store, ALL_DEPENDENCY_FIELDS};
+mod framework;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::facts::router::{Config, Flat};
 use crate::codebase::ts_symbols::Export;
@@ -72,29 +72,11 @@ fn module(target: &Target, base: &Path, stem: &str) -> Option<PathBuf> {
 
 pub(super) fn select(target: &Target, analysis: &ReverseAnalysis) -> Option<Consumer> {
     let file = &target.abs_file;
-    let manifest = file
-        .ancestors()
-        .skip(1)
-        .take_while(|p| p.starts_with(&target.root))
-        .map(|dir| dir.join("package.json"))
-        .find(|p| target.visible_files().contains(p))?;
-    let base = manifest.parent()?;
-    let deps =
-        dependency_entries_from_source_store(&manifest, ALL_DEPENDENCY_FIELDS, &target.sources);
-    let has = |name: &str| deps.iter().any(|dep| dep.name == name);
-    let remix = !has("@react-router/dev") && (has("@remix-run/dev") || has("@remix-run/react"));
-    if !remix && !has("@react-router/dev") && !has("react-router") {
-        return None;
-    }
-    let config = module(
-        target,
+    let framework::App {
         base,
-        if remix {
-            "remix.config"
-        } else {
-            "react-router.config"
-        },
-    );
+        config,
+        remix,
+    } = framework::detect(target, analysis)?;
     let read = |p: &Path| analysis.facts.get(p)?.router.as_deref();
     let settings = config.as_deref().and_then(read);
     let app = normalize_path(

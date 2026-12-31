@@ -26,6 +26,9 @@ possible use. Neither case sets `anyDead` or contributes a name to paths output.
   For example, a registered login route can export `loader`, `action`, `meta`
   and a default component with zero importers. Its unused helpers, a client
   entry default and an unregistered module's `loader` can still be dead.
+  Installing only `react-router` or `@remix-run/react` leaves ordinary
+  single-page apps outside these conventions, even with `app/root.tsx`
+  and `app/routes.ts`. Framework tooling or configuration establishes ownership.
   A custom route factory can leave a possible route's exports uncertain
   (`react-router-unknown`). Known registrations in the same list still count.
 - The default of the active Vite config of a configured `type: vitejs`

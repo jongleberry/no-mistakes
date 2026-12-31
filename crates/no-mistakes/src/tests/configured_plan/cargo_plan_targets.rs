@@ -19,6 +19,7 @@ pub struct CargoPlanView {
     pub unfiltered_discovered: DiscoveredTests,
     pub(super) candidate_test_set: HashSet<PathBuf>,
     pub disabled_changes: BTreeSet<String>,
+    pub(in crate::tests) doc_packages: PathSet,
     pub(super) configured_packages: PathSet,
     pub(super) allowed_fallback_entries: PathSet,
 }
@@ -127,7 +128,6 @@ fn project(
             }
         }
     }
-
     let runner = config.tests.rust.runner;
     for (file, mod_targets) in &facts.test_module_targets {
         let scoped: Vec<&RustTestModuleTarget> = mod_targets
@@ -174,7 +174,6 @@ fn project(
     unfiltered_discovered.tests.dedup();
     filtered_discovered.tests.sort();
     filtered_discovered.tests.dedup();
-
     let changed_set: PathSet = changed_files.iter().cloned().collect();
     let candidate_test_set = filtered_discovered
         .tests
@@ -186,7 +185,9 @@ fn project(
         .cloned()
         .collect();
 
+    let doc_packages = super::cargo_docs::allowed(facts, &configured_packages, is_allowed);
     CargoPlanView {
+        doc_packages,
         workspace_config_fallback,
         filtered_discovered,
         unfiltered_discovered,

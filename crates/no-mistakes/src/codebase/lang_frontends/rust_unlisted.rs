@@ -71,7 +71,10 @@ pub(super) fn links(
     sources: &SourceStore,
 ) -> ExternalPaths {
     match syn::parse_file(source) {
-        Ok(file) => ordinary_links(&file, None, path, package, |_| None).external_paths,
+        Ok(file) => {
+            sources.project_cargo_docs(path, &file);
+            ordinary_links(&file, None, path, package, |_| None).external_paths
+        }
         Err(error) => {
             sources.record_rust_parse_error_line(path, error.span().start().line);
             ExternalPaths::unparsed(source)

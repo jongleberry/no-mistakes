@@ -116,9 +116,7 @@ fn parse_rust_file(
     if let Err(error) = &syntax {
         sources.record_rust_parse_error_line(path, error.span().start().line);
     }
-    if let Some(plan) = sources.rust_scans.get() {
-        plan.project(path, syntax.as_ref());
-    }
+    sources.project_rust(path, syntax.as_ref());
     let parsed_rs = syntax.ok();
     let (mut capture_lines, mut members, mut syn_paths) = Default::default();
     let has_deps = loc.local_deps.is_some_and(|d| !d.is_empty());

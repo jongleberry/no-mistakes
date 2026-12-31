@@ -75,11 +75,17 @@ pub(super) fn apply(
     }
 
     // Preserve the evidence that prompted fallback, including earlier scoped picks.
+    let picks = std::mem::take(&mut plan.selected_tests);
+    let (docs, ordinary): (Vec<_>, Vec<_>) = if cargo.is_some() {
+        picks.into_iter().partition(|test| test.is_cargo_doctest())
+    } else {
+        (Vec::new(), picks)
+    };
     let discovered = match cargo {
         Some(view) => view.unfiltered_discovered,
         None => discover_framework_tests_from_prepared(args, framework, prepared)?,
     };
-    let mut selected = std::mem::take(&mut plan.selected_tests)
+    let mut selected = ordinary
         .into_iter()
         .map(|test| (test.test_file.clone(), test))
         .collect::<BTreeMap<_, _>>();
@@ -97,6 +103,11 @@ pub(super) fn apply(
         }
     }
     plan.selected_tests = selected.into_values().collect();
+    if !docs.is_empty() {
+        plan.selected_tests.extend(docs);
+        plan.selected_tests
+            .sort_by(|a, b| a.test_file.cmp(&b.test_file));
+    }
     attach_command_warnings(plan, &prepared.root, &discovered);
     added.sort();
     plan.groups.push(TestPlanGroupResult {

@@ -11,7 +11,7 @@ mod imports;
 mod includes_fixtures;
 pub(super) mod macros;
 mod model;
-mod module_attributes;
+pub(super) mod module_attributes;
 mod names;
 mod paths;
 mod project;

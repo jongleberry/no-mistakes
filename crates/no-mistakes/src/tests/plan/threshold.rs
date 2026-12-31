@@ -91,6 +91,7 @@ impl PlanOutput {
         };
         let files = &view.unfiltered_discovered.tests;
         total
+            + view.doc_packages.len()
             + plan
                 .selected_tests
                 .iter()
@@ -99,7 +100,7 @@ impl PlanOutput {
                         &prepared.root,
                         std::path::Path::new(&test.test_file),
                     );
-                    files.binary_search(&path).is_err()
+                    !test.is_cargo_doctest() && files.binary_search(&path).is_err()
                 })
                 .count()
     }

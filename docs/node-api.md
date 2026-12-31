@@ -1,5 +1,11 @@
 # Node/N-API Guide
 
+For Cargo, `testsPlan()` can return separate `selectedTests` entries with the
+same `testFile` for library tests and doctests. The latter have a
+`cargo doctest` reason and a separate `executionTargets` command with
+`baseCommand: ["cargo", "test"]` and `--doc` in `runnerArgs`, including when
+the configured runner is Nextest.
+
 When Playwright navigation reaches its per-spec function limit, `testsPlan()`
 keeps the spec with a `playwright-navigation-unresolved` warning. The limit
 alone leaves changes unaccounted. Both `dependents()` and `dependencies()`

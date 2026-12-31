@@ -39,6 +39,7 @@ exists. Recheck changed files after editing, then validate before handoff.
 ```bash
 # Before editing: scope impact and focused tests.
 no-mistakes dependents <file> --format json
+no-mistakes tests plan cargo --changed-file <file> --format commands
 no-mistakes tests plan vitest --changed-file <file> --format json
 no-mistakes tests plan bun --changed-file <file> --format json
 no-mistakes tests plan node --changed-file <file> --format json

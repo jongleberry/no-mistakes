@@ -5,8 +5,7 @@ pub fn generate_configured_plan_with_prepared(
     let ConfiguredPlanInputs {
         args, framework, root, config, changed_files, deleted_files, diff_files,
         lockfile_changed_packages, workspace_map, forced_fallback, discovered_tests,
-        prepared,
-        mut timing,
+        prepared, mut timing,
     } = inputs;
     *cargo_view = (framework == TestFramework::Cargo).then(|| {
         let (graph, _) = graph::prepared_graph(prepared, timing.as_deref_mut())?;
@@ -51,9 +50,11 @@ pub fn generate_configured_plan_with_prepared(
     })?;
     let (env, effective_limit, vitest_setup_warnings, all_test_set, has_global_limit,
         dependency_triggers, global_config_fallback, all_plan) = early_outcome;
-    // Only native deletions need tracing when configuration already chose the suite.
     if deleted_files.is_empty() || !native_fallback_lang::is_native_framework(framework) {
-        if let Some(plan) = all_plan { return Ok(plan); }
+        if let Some(mut plan) = all_plan {
+            cargo_docs::append(prepared, cargo_view.as_ref(), changed_files, &mut plan, true)?;
+            return Ok(plan);
+        }
     }
     let (graph, json_assets) = graph::prepared_graph(prepared, timing)?;
     let discovered_tests = cargo_view
@@ -169,24 +170,23 @@ pub fn generate_configured_plan_with_prepared(
             vitest_setup_fallback, selection,
         ))
     })?;
-    // A dependency group may consume a test before direct selection records all owners.
     let mut owners = dotnet_owners::Owners::default();
     if framework == TestFramework::Dotnet {
         owners.direct.extend(changed_files.iter().map(|path| relative_path(root, path)));
     }
     let mut plan = finish_configured_plan(FinalizeInputs {
-        owners: &mut owners, warning_files: args.warning_files(),
-        framework, root, config, changed_files, deleted_files, discovered_tests, graph,
+        owners: &mut owners, warning_files: args.warning_files(), framework, root, config, changed_files, deleted_files, discovered_tests, graph,
         prepared, cargo_view: cargo_view.as_ref(),
-        native_dependency_candidates, native_semantic_seeds,
-        dotnet_facts: prepared.dotnet_facts(),
+        native_dependency_candidates, native_semantic_seeds, dotnet_facts: prepared.dotnet_facts(),
         global_config_fallback, global_limit, has_global_limit,
         lockfile_seed_result, vitest_setup_fallback, selection,
     })?;
+    let full_suite = all_plan.is_some();
     if let Some(mut all) = all_plan {
         all.warnings.extend(plan.warnings.into_iter().filter(|w| w.r#type == native_fallback::UNTRACED_DELETED_FILE_WARNING));
-        return Ok(all);
+        plan = all;
     }
+    cargo_docs::append(prepared, cargo_view.as_ref(), changed_files, &mut plan, full_suite)?;
     if framework == TestFramework::Playwright {
         plan.warnings.extend(crate::playwright::navigation_warnings::for_selection(root, graph, changed_files, discovered_tests, &plan.selected_tests));
         plan.warnings = sorted_warnings(plan.warnings);

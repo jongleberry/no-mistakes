@@ -37,7 +37,7 @@ pub(super) fn build_cargo_target_entry(
     ];
     if let Some(flag) = spec.flag {
         runner_args.push(flag.into());
-        if flag != "--lib" {
+        if !matches!(flag, "--lib" | "--doc") {
             runner_args.push(spec.target_name.to_string());
         }
     }

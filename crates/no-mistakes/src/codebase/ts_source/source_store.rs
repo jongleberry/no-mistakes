@@ -92,6 +92,8 @@ pub struct SourceStore {
     guarded_workflows: DashSet<PathBuf>,
     trusted_regular_paths: DashSet<PathBuf>,
     physical_reads: AtomicUsize,
+    pub(crate) cargo_docs:
+        OnceLock<crate::codebase::dependencies::graph::rust_test_facts::doctests::Documents>,
     rust_parses: rust_parses::RustParses,
     json_parse_count: AtomicUsize,
     yaml_parse_count: AtomicUsize,
@@ -153,6 +155,7 @@ impl SourceStore {
             guarded_workflows: DashSet::new(),
             trusted_regular_paths: DashSet::new(),
             physical_reads: AtomicUsize::new(0),
+            cargo_docs: Default::default(),
             rust_parses: Default::default(),
             json_parse_count: AtomicUsize::new(0),
             yaml_parse_count: AtomicUsize::new(0),

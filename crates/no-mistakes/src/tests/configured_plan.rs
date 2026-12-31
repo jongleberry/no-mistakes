@@ -32,6 +32,7 @@ pub struct ConfiguredPlanInputs<'a> {
     pub timing: Option<&'a mut crate::tests::timing::TimingTracker>,
 }
 
+mod cargo_docs;
 mod cargo_plan;
 mod cargo_plan_classify;
 mod cargo_plan_entries;

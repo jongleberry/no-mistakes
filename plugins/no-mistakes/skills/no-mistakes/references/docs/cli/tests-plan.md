@@ -1398,6 +1398,17 @@ no-mistakes tests plan cargo --root . --changed-file crates/core/src/alpha.rs --
 no-mistakes tests plan cargo --root . --changed-file crates/app/fixtures/sample/input.txt --format commands
 ```
 
+Run every `execution_targets` command. A library root can appear twice in
+`selected_tests`, once for ordinary tests and once with `cargo doctest` in
+`reasons[].via`. Nextest plans use a separate `cargo test` command for `--doc`.
+Use `--full-suite-threshold=off` to inspect individual commands in a large plan.
+
+The planner counts Rust code blocks including `no_run`, `should_panic` and
+`compile_fail`. It skips `ignore`, `text`, other languages and libraries with
+`doctest = false`. For a `cargo-doctest-path` warning, replace a computed path
+with a literal `#[doc = include_str!("../README.md")]` or run
+`cargo test --doc -p <package>` for the affected library.
+
 Configure Rust workspace packages and the runner in `.no-mistakes.yml`:
 
 ```yaml

@@ -613,6 +613,14 @@ modules, merging module filters per target command and failing closed to
 unfiltered crate or workspace runs whenever static soundness breaks (macros,
 build scripts, manifests, unparseable files, or unmatched fixtures).
 
+A library change can break examples in its documentation or in a dependent
+library. Cargo plans select a separate doctest target for each affected library
+with Rust examples, including examples from Markdown loaded by a literal
+`#[doc = include_str!(...)]`. Each target names the library root and runs with
+`cargo test --doc`, even when Nextest runs the other tests. Libraries with
+`doctest = false` have no such target. A computed doc path produces a warning
+because the planner cannot tell which edits affect that documentation.
+
 A source file's own inline tests say nothing about the tests of its users, and
 in a package with integration tests neither do its other unit tests. Integration
 tests that run a binary name no source file, so a file the binary uses needs

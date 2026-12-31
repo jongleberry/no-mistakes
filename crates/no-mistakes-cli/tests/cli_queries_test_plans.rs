@@ -50,6 +50,8 @@ mod cli_test_plan_dart;
 mod cli_test_plan_kotlin;
 #[path = "cli_test_plan_cargo_targets.rs"]
 mod cli_test_plan_cargo_targets;
+#[path = "cargo_doctests.rs"]
+mod cargo_doctests;
 #[path = "cli_test_plan_cargo.rs"]
 mod cli_test_plan_cargo;
 #[path = "cli_test_plan_project_discovery.rs"]

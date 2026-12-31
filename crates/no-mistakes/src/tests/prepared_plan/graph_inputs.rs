@@ -70,6 +70,7 @@ impl PreparedTestPlanInputs {
             );
             let graph_plan = self.graph_plan;
             if graph_plan.rust_test_plan {
+                sources.request_cargo_docs();
                 super::plan_inputs_guard::include_cargo_fixtures(
                     root,
                     config,

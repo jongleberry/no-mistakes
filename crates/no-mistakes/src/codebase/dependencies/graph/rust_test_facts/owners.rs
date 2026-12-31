@@ -166,9 +166,7 @@ pub(super) fn parse(file: &Path, sources: &SourceStore) -> Option<syntax::Parsed
     if let Err(error) = &syntax {
         sources.record_rust_parse_error_line(file, error.span().start().line);
     }
-    if let Some(plan) = sources.rust_scans.get() {
-        plan.project(file, syntax.as_ref());
-    }
+    sources.project_rust(file, syntax.as_ref());
     syntax.ok().as_ref().map(syntax::project)
 }
 

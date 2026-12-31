@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 pub(crate) type RouteScopes = std::collections::BTreeMap<PathBuf, Vec<(PathBuf, Vec<String>)>>;
 mod cargo_config;
 pub(crate) mod default_features;
+pub(crate) mod doctests;
 pub(crate) mod invocations;
 mod links;
 mod literal_includes;
@@ -40,6 +41,7 @@ pub(crate) use test_modules::{materialize_rust_fixture_edges, RustFixtureSeeds};
 
 #[derive(Default)]
 pub struct RustTestFacts {
+    pub doctests: doctests::Libraries,
     crates: FxHashMap<PathBuf, Package>,
     target_owners: owners::TargetOwners,
     explicit_tests: PathSet,
@@ -111,12 +113,11 @@ pub(super) fn collect(
     let inventory: PathSet = parsed.iter().map(|(file, _, _)| (*file).clone()).collect();
     let mut test_roots = facts.explicit_tests.clone();
     manifests::include_inferred_targets(&prep.crates, &parsed, &mut prep.roots, &mut test_roots);
-    let build_files = facts.target_owners.build_files();
     let modules = Modules::new(
         &parsed,
         &inventory,
         &prep.roots,
-        &build_files,
+        &facts.target_owners.build_files(),
         plan_mode,
         links,
     );
@@ -193,6 +194,7 @@ pub(super) fn collect(
         interner,
         defer_fixtures,
     );
+    facts.doctests = doctests::libraries(&prep, &modules, sources);
     facts.crates = prep.crates;
     (facts, edges)
 }

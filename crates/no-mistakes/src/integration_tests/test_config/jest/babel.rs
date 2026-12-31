@@ -18,6 +18,7 @@ use std::path::{Path, PathBuf};
 pub(super) fn record(
     ctx: &MaterializeContext<'_>,
     root: &Path,
+    roots: &[PathBuf],
     mut transforms: Transforms,
     project: &mut ConfigProject,
 ) {
@@ -70,7 +71,16 @@ pub(super) fn record(
         .filter_map(|s| Regex::new(&super::mapper::expand_root_dir_in_value(&s, root)).ok())
         .collect::<Vec<_>>();
     let mut cache = HashMap::new();
-    for file in files {
+    // Match discovery scope before running regexes or allocating per-file keys.
+    // A project can also name setup files outside all its discovery roots.
+    let setups = project
+        .vitest_setup
+        .iter()
+        .filter_map(|s| s.resolved_path.as_ref());
+    let modules = files
+        .iter()
+        .filter(|file| roots.iter().any(|root| file.starts_with(root)));
+    for file in modules.chain(setups) {
         let Some(dir) = file.parent() else { continue };
         let path = super::mapper::slash_path(file);
         let Some((index, (_, Some(babel)))) = rules
@@ -142,7 +152,11 @@ fn preset(ctx: &MaterializeContext<'_>, root: &Path, name: &str) -> Option<(Path
             resolver: ctx.resolver,
         };
         with_program(&path, &source, |program, source| {
-            super::ast::parse_program_options(program, source, &path, &input)
+            // This read supplies transform options only. A dynamic matcher in
+            // the preset must not introduce a project-discovery fallback.
+            crate::integration_tests::runner_config::without_jest_gaps(|| {
+                super::ast::parse_program_options(program, source, &path, &input)
+            })
         })
         .ok()?
         .ok()?

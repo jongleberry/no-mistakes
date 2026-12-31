@@ -180,7 +180,16 @@ pub(super) fn materialize_project(
         vitest_setup: setups,
         module_name_mapper,
     };
-    super::babel::record(&ctx, &effective_root_dir, options.transforms, &mut project);
+    super::babel::record(
+        &MaterializeContext {
+            visible_files: linked.as_ref().or(ctx.visible_files),
+            ..ctx
+        },
+        &effective_root_dir,
+        &effective_roots,
+        options.transforms,
+        &mut project,
+    );
     Ok(project)
 }
 

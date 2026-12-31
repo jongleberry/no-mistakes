@@ -327,3 +327,27 @@ fn jest_babel_inputs_replay_removed_local_descriptors_and_source_configs() {
     );
     assert!(plan.unaccounted_changed_files.is_empty(), "{plan:#?}");
 }
+
+#[test]
+fn jest_babel_inputs_stay_inside_project_roots_and_skip_preset_matcher_gaps() {
+    let source =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/jest-babel");
+    let fixture = no_mistakes_core::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let mut args = vitest_setup_args(root.clone(), vec![root.join("custom-babel.js")]);
+    args.framework = Some(TestFramework::Jest);
+    let prepared =
+        no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest::prepare(&args).unwrap();
+    let projects = prepared.setup_projects(TestFramework::Jest).unwrap();
+    let project = projects
+        .iter()
+        .find(|p| p.config.as_deref() == Some("jest.config.js"))
+        .unwrap();
+    let inputs = &project.jest.as_ref().unwrap().transform_inputs;
+    assert!(inputs.contains_key(&root.join("plain/a.test.js")));
+    assert!(inputs.contains_key(&root.join("relative/a.test.js")));
+    assert!(!inputs.contains_key(&root.join("app/jest.config.js")));
+    let plan = no_mistakes_test_plan::plan::detailed_plan(&args).unwrap();
+    assert!(!plan.fallback_triggered, "{plan:#?}");
+    assert_eq!(plan.selected_tests.len(), 1);
+}

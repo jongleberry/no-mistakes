@@ -1,1 +1,5 @@
-module.exports = { transform: { ".+": ["babel-jest", { configFile: "./custom-babel.js" }] } };
+const defaults = () => ({ testEnvironment: "node" });
+module.exports = {
+  ...defaults(),
+  transform: { ".+": ["babel-jest", { configFile: "./custom-babel.js" }] },
+};

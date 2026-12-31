@@ -185,6 +185,8 @@ export interface SwiftTestTargetsReport {
 }
 
 export type ServerRouteFramework =
+  | "astro"
+  | "sveltekit"
   | "api-server"
   | "bun"
   | "express"

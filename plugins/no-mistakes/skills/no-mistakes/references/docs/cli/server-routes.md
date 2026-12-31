@@ -1,5 +1,12 @@
 # `no-mistakes server routes`
 
+For packages declaring `@sveltejs/kit` or `astro`, filter by the endpoint
+module, for example `server routes src/pages/rss.xml.ts --format json`.
+Use literal SvelteKit `kit.files.routes` and `kit.paths.base`, or Astro
+`srcDir` and `base`, when overriding defaults. Dynamic settings produce
+warnings. Named re-exports count. Query keys are unknown for these handlers.
+This inventory includes prerenderable handlers and does not change test plans.
+
 List extracted server routes, including configured language HTTP
 registrations (Django, Flask, FastAPI, Go, Rails, Laravel static resource
 forms, Symfony, Rust, ASP.NET, Spring Java/Kotlin, Phoenix verb literals and

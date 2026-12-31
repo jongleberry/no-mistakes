@@ -3,6 +3,16 @@
 The inventory lists routes the analyzer can identify from server registrations.
 It makes the exposed endpoint surface available for review.
 
+Packages declaring SvelteKit or Astro contribute filesystem endpoints. For
+example, `src/routes/(shop)/items/[id]/+server.ts` exporting `GET` contributes
+`GET /items/*` in SvelteKit. Astro's `src/pages/rss.xml.ts` contributes
+`/rss.xml`. The inventory describes source handlers, including handlers that
+can generate static output. It cannot establish which run at request time.
+SvelteKit `fallback` and Astro `ALL` appear as `*`. Parameter matchers are
+not executed. The raw path retains optional parameters and `**` denotes rest
+parameters. When the route directory or base cannot be read statically, the
+report warns and omits uncertain endpoints.
+
 Spring and Symfony routes include the class prefix and declared HTTP methods.
 For example, a Spring `@RequestMapping(path = "/bins", method = RequestMethod.POST)`
 under `/shop` contributes `POST /shop/bins`. Both frameworks warn when a class

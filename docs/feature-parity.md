@@ -798,7 +798,9 @@ graph exists. Full-suite fallback remains explicit opt-in.
 
 **HTTP routes.** `server routes`, `server edges`, `server related`, and
 `server contracts` list configured TS/JS route definitions and static client
-calls. NestJS controller aliases and local URI mounts preserve named `@Query` keys.
+calls. These server reports include SvelteKit and Astro endpoint exports.
+Filesystem endpoints do not add dependencies to Playwright test plans.
+NestJS controller aliases and local URI mounts preserve named `@Query` keys.
 Fastify inline plugins and `@fastify/autoload` directories contribute prefixed
 routes. Unresolved autoload prefixes produce warnings and leave affected paths
 out of the graph. Local Axios option objects

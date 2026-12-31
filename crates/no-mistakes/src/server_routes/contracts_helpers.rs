@@ -15,7 +15,7 @@ impl ClientContractCollector<'_> {
         let file = relative_string(self.root, path);
         let matched_route = if let Some(method) = method {
             let matched = matching_route(self.patterns, &route_path, method);
-            if let Some(route) = matched.filter(|route| !is_unextracted_wildcard_route(route)) {
+            if let Some(route) = matched.filter(|route| !has_unknown_query_keys(route)) {
                 let missing = missing_query_params(&query_params, &route.query_params);
                 if !missing.is_empty() {
                     self.mismatches.push(QueryParamMismatch {
@@ -31,9 +31,9 @@ impl ClientContractCollector<'_> {
         } else {
             let candidates = matching_routes(self.patterns, &route_path);
             if let Some(first) = candidates.first() {
-                let has_wildcard_route = candidates
-                    .iter()
-                    .any(|route| is_wildcard_method(&route.method));
+                let has_wildcard_route = candidates.iter().any(|route| {
+                    is_wildcard_method(&route.method) || has_unknown_query_keys(route)
+                });
                 let definitely_missing: Vec<String> = if has_wildcard_route {
                     Vec::new()
                 } else {
@@ -99,8 +99,21 @@ fn is_wildcard_method(method: &str) -> bool {
     method.eq_ignore_ascii_case("all") || method == "*"
 }
 
-fn is_unextracted_wildcard_route(route: &ServerRoute) -> bool {
-    is_wildcard_method(&route.method) && route.query_params.is_empty()
+fn dynamic_endpoint(route: &ServerRoute) -> bool {
+    matches!(
+        route.framework,
+        super::Framework::Astro | super::Framework::SvelteKit
+    ) && route.route.contains('*')
+}
+
+fn has_unknown_query_keys(route: &ServerRoute) -> bool {
+    // Filesystem handlers may be re-exported. No query-key analysis is available.
+    (is_wildcard_method(&route.method)
+        || matches!(
+            route.framework,
+            super::Framework::Astro | super::Framework::SvelteKit
+        ))
+        && route.query_params.is_empty()
 }
 
 fn matching_route<'a>(

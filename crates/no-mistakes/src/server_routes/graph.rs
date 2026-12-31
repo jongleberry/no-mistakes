@@ -120,7 +120,9 @@ fn analyze_project_with_prepared_inner<T>(
                 facts.insert(path.clone(), failed);
             } else if let Some(routes) = source.server_routes.as_deref() {
                 if matches_cli {
-                    facts.insert(path.clone(), routes.clone());
+                    let mut routes = routes.clone();
+                    filesystem::project(prepared, path, &mut routes);
+                    facts.insert(path.clone(), routes);
                 } else if autoload::is_index(path) || super::model::has_mount_evidence(routes) {
                     facts.insert(path.clone(), super::model::mount_evidence(routes));
                 }
@@ -146,6 +148,7 @@ pub fn public_node(root: &Path, node: &RelationshipNode) -> String {
 }
 
 mod callbacks;
+mod filesystem;
 mod plugin_exports;
 mod plugins;
 mod propagation;

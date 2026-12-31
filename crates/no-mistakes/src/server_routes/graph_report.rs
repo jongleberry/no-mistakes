@@ -171,6 +171,9 @@ fn expand_site(
     facts: &HashMap<PathBuf, FileFacts>,
     mounts: &[crate::server_routes::mounts::ResolvedMount],
 ) -> Vec<ServerRoute> {
+    if let Some(route) = filesystem::expand(root, site) {
+        return vec![route];
+    }
     prefixes_for(site, facts, mounts)
         .into_iter()
         .map(|prefix| {

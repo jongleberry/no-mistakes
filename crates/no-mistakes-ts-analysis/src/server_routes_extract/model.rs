@@ -10,6 +10,9 @@ pub const UNRESOLVED_ROUTE: &str = "Cannot resolve Fastify route method or URL";
 #[serde(rename_all = "kebab-case")]
 pub enum Framework {
     ApiServer,
+    Astro,
+    #[serde(rename = "sveltekit")]
+    SvelteKit,
     Bun,
     Express,
     Fastify,
@@ -72,6 +75,7 @@ pub enum ForwardTarget {
 
 #[derive(Debug, Default, Clone)]
 pub struct FileFacts {
+    pub filesystem: Option<Box<FilesystemFacts>>,
     pub mounted_receivers: std::collections::HashSet<String>,
     pub plugin_wrappers: HashMap<String, (String, String)>,
     pub plugin_scopes: HashMap<String, PluginScope>,
@@ -180,3 +184,15 @@ impl FileFacts {
 
 mod autoload;
 pub use autoload::{Autoload, DirectoryOptions, PluginMount, PluginScope, RegisterCallback};
+
+#[derive(Debug, Clone)]
+pub enum FilesystemFacts {
+    Config {
+        directory: String,
+        base: String,
+    },
+    Handlers {
+        kit: bool,
+        handlers: Vec<(String, usize)>,
+    },
+}

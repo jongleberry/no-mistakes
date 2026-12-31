@@ -66,3 +66,28 @@ fn server_queries_share_the_handler_and_client() {
     assert_eq!(filtered.routes.len(), 1);
     assert_eq!(filtered.routes[0].route, "/forecast");
 }
+
+#[test]
+fn projection_preserves_reexport_locations_and_bounded_parameters() {
+    let prepared = prepare_analysis(&root_fixture("file-endpoints/sky"), None).unwrap();
+    for (file, pattern, line) in [
+        ("src/pages/rss.xml.js", "/rss.xml", 1),
+        ("src/pages/[a]-[b]/index.ts", "/<str:param>", 2),
+        ("src/pages/api/[...path].ts", "/api/**", 1),
+    ] {
+        let path = prepared.root.join(file);
+        let mut facts = prepared.facts[&path]
+            .server_routes
+            .as_deref()
+            .unwrap()
+            .clone();
+        assert!(facts.routes.is_empty());
+        super::project(&prepared, &path, &mut facts);
+        let [site] = facts.routes.as_slice() else {
+            panic!("expected one endpoint in {file}")
+        };
+        let route = super::expand(&prepared.root, site).unwrap();
+        assert_eq!(route.line, line);
+        assert_eq!(route.matching_paths, [pattern]);
+    }
+}

@@ -1,5 +1,5 @@
 use super::dotnet_inputs::complete_scope;
-use super::{EdgeKind, NodeId, Path, PathParents};
+use super::{EdgeKind, NodeId, Path};
 use crate::codebase::dotnet::DotnetFactMap;
 use std::collections::BTreeSet;
 
@@ -8,7 +8,7 @@ pub(super) struct Scope<'a> {
     consumers: BTreeSet<&'a Path>,
 }
 
-fn native(kind: EdgeKind) -> bool {
+pub(super) fn native(kind: EdgeKind) -> bool {
     matches!(
         kind,
         EdgeKind::DotnetReference | EdgeKind::DotnetUsing | EdgeKind::DotnetProjectDependency
@@ -48,22 +48,15 @@ impl<'a> Scope<'a> {
     // One file node can stand for multiple compilations. A native path
     // through it may continue only in a compilation that can see the seed.
     // Resource and cross-language paths have no such restriction.
-    pub(super) fn allows(
-        &self,
-        current: &NodeId,
-        next: &NodeId,
-        kind: EdgeKind,
-        parents: &PathParents,
-    ) -> bool {
+    pub(super) fn allows(&self, current: &NodeId, next: &NodeId) -> bool {
         let (NodeId::File(path), NodeId::File(target)) = (current, next) else {
             return true;
         };
-        if !native(kind)
-            || !self
-                .facts
-                .files
-                .get(path.as_ref())
-                .is_some_and(|f| !f.uncertain_resolution_projects.is_empty())
+        if !self
+            .facts
+            .files
+            .get(path.as_ref())
+            .is_some_and(|f| !f.uncertain_resolution_projects.is_empty())
         {
             return true;
         }
@@ -80,13 +73,6 @@ impl<'a> Scope<'a> {
                 .any(|p| self.consumers.contains(p.as_path()))
         {
             return true;
-        }
-        let mut cursor = current;
-        while let Some((parent, edge)) = parents.get(cursor) {
-            if !native(*edge) {
-                return true;
-            }
-            cursor = parent;
         }
         self.facts.projects.values().any(|p| {
             [path, target].iter().any(|file| {

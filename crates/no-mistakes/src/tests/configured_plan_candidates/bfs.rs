@@ -64,12 +64,19 @@ fn run_bfs_set(
     mut later: StrongestFirst,
 ) -> (ReachableTestPaths, PathParents) {
     let mut reachable = Vec::new();
-    while let Some(current) = queue
+    // A native visit and an unrestricted visit have different successors.
+    // Re-expand a node once if a later route lifts the project restriction,
+    // keeping the original shortest parent and emitting each test only once.
+    let mut unrestricted = HashSet::new();
+    let mut revisit = VecDeque::new();
+    while let Some((current, repeated)) = queue
         .pop_front()
         .or_else(|| later.resume(&mut visited, &mut parents, &mut queue))
+        .map(|node| (node, false))
+        .or_else(|| revisit.pop_front().map(|node| (node, true)))
     {
         if let NodeId::File(path) = &current {
-            if !starts.contains(&current) && test_files.contains(path.as_ref()) {
+            if !repeated && !starts.contains(&current) && test_files.contains(path.as_ref()) {
                 let mut edge_path = Vec::new();
                 let mut curr_node = current.clone();
                 while let Some((parent, kind)) = parents.get(&curr_node) {
@@ -81,6 +88,7 @@ fn run_bfs_set(
             }
         }
         if let Some(neighbors) = graph.dependents_of_node(&current) {
+            let mixed = !unrestricted.is_empty() && unrestricted.contains(&current);
             for (neighbor, kind) in neighbors {
                 // Package membership can lead back through an arbitrary
                 // package root. It does not identify a user of a test helper.
@@ -88,10 +96,20 @@ fn run_bfs_set(
                     continue;
                 }
                 let at_start = starts.contains(&current);
-                if dependency_selection_edge_admissible(*kind, at_start)
-                    && !visited.contains(neighbor)
-                    && scope.is_none_or(|s| s.allows(&current, neighbor, *kind, &parents))
-                {
+                if !dependency_selection_edge_admissible(*kind, at_start) {
+                    continue;
+                }
+                let seen = visited.contains(neighbor);
+                if let Some(scope) = scope {
+                    if mixed || !dotnet_links::native(*kind) {
+                        if unrestricted.insert(neighbor.clone()) && seen {
+                            revisit.push_back(neighbor.clone());
+                        }
+                    } else if !seen && !scope.allows(&current, neighbor) {
+                        continue;
+                    }
+                }
+                if !seen {
                     if later.defers(&current, neighbor, *kind) {
                         continue;
                     }

@@ -1,4 +1,4 @@
-use super::{is_accessible, Node, Range};
+use super::{has_modifier, is_accessible, Node, Range};
 
 // The outer type name remains both a declaration and a reference in every
 // partial part. Those edges cover private members without publishing their
@@ -25,6 +25,8 @@ pub(super) fn private_nested(node: Node<'_>, source: &str) -> bool {
             )
         })
         && !is_accessible(node, source)
+        // Another part may supply public or internal accessibility.
+        && (!has_modifier(node, source, "partial") || has_modifier(node, source, "private"))
 }
 
 pub(super) fn has_token(node: Node<'_>, expected: &str) -> bool {

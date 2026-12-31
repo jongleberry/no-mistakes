@@ -74,3 +74,46 @@ fn unresolved_project_reference_keeps_the_wider_plan() {
     .unwrap();
     assert!(plan_files(root, "Specs/Hook.cs").contains("Other/Consumer.cs"));
 }
+
+#[test]
+fn nested_partial_without_access_inherits_the_other_parts_public_visibility() {
+    let fixture = saved_fixture::materialize("test-plan", "dotnet-visibility");
+    let root = fixture.path();
+    // Outer alone can connect the files. Check the actual member index too.
+    let output = run(&[
+        "symbols",
+        "--root",
+        root.to_str().unwrap(),
+        "Specs/More.cs",
+        "--json",
+    ]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let exports = report["files"][0]["exports"].as_array().unwrap();
+    for name in ["Inner", "Limit", "ReadLimit"] {
+        assert!(
+            exports.iter().any(|entry| entry["name"] == name),
+            "{report}"
+        );
+    }
+    assert!(plan_files(root, "Specs/More.cs").contains("Specs/UsesInner.cs"));
+}
+
+#[test]
+fn later_route_path_through_the_same_linked_source_keeps_the_consumer() {
+    let fixture = saved_fixture::materialize("test-plan", "dotnet-visibility");
+    let root = fixture.path();
+    std::fs::copy(root.join("Relay.cs.sample"), root.join("Specs/Relay.cs")).unwrap();
+    std::fs::copy(root.join("Shared.cs.sample"), root.join("Lib/Shared.cs")).unwrap();
+    // Hook -> Shared is native. Hook -> Relay -> Shared crosses a route edge.
+    for changed in ["Specs/Relay.cs", "Specs/Hook.cs"] {
+        assert!(
+            plan_files(root, changed).contains("Other/Consumer.cs"),
+            "{changed}"
+        );
+    }
+}

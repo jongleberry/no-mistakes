@@ -45,4 +45,5 @@ test("dead export reasons are named and optional", () => {
     assert.match(source, new RegExp(`\\| "${reason}"`));
   }
   assert.match(source, /reason\?: DeadExportReason;/);
+  assert.match(source, /additionalReasons\?: DeadExportReason\[\];/);
 });

@@ -29,15 +29,10 @@ struct DeadResult {
     uncertain: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     reason: Option<&'static str>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    additional_reasons: Vec<&'static str>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     generated: bool,
-}
-
-impl DeadResult {
-    /// An uncertain export is reported, but it is not a finding.
-    fn dead(&self) -> bool {
-        !self.referenced && !self.uncertain && self.reason.is_none()
-    }
 }
 
 #[derive(Serialize)]
@@ -140,21 +135,22 @@ fn compute_with_config(
                 );
             }
             let reason =
-                angular::row_reason(via_rep, &angular, &target, *export, &v2_config, &vitest)
-                    .or_else(|| export.and_then(|item| extension.reason(item)));
+                angular::row_reason(via_rep, &angular, &target, *export, &v2_config, &vitest);
             let uncertain = importers.is_empty()
-                && (reason == Some("wxt-background")
-                    || export.is_none()
+                && (export.is_none()
                     || (vitest == framework::Selection::Unknown
                         && export.is_some_and(next::is_default_value)));
-            Ok(DeadResult {
+            let mut row = DeadResult {
                 reason,
+                additional_reasons: Vec::new(),
                 name: name.clone(),
                 referenced: !importers.is_empty(),
                 importer_count: importers.len(),
                 uncertain,
                 generated,
-            })
+            };
+            extension.apply(*export, &mut row);
+            Ok(row)
         })
         .collect::<Result<_>>()?;
 

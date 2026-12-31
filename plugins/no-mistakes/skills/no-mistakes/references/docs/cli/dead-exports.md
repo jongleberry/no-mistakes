@@ -24,8 +24,12 @@ a name unresolved, the result sets `uncertain: true`, does not count toward
 
 `importerCount` counts distinct other files, and `referenced` indicates a
 nonzero count. A `reason` explains why an export stays out of the dead set
-even when the count is zero. With `uncertain: true`, that reason identifies a
-possible use. Neither case sets `anyDead` or contributes a name to paths output.
+even when the count is zero. When an extension check also applies, the
+original `reason` stays in place and `additionalReasons` lists the extension
+reason. For example, an Angular server entry can also be a possible WXT
+background worker. In that case `uncertain: true` records the possible use
+even though Angular already retains the export. Neither case sets `anyDead`
+or contributes a name to paths output.
 
 - VS Code loads the value exports `activate` and `deactivate` from the
   extension entry module (`vscode-extension`). An enclosing package must

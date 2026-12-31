@@ -18,7 +18,19 @@ fn lifecycle(export: &Export) -> bool {
 }
 
 impl Extension {
-    pub(super) fn reason(&self, export: &Export) -> Option<&'static str> {
+    pub(super) fn apply(&self, export: Option<&Export>, row: &mut super::DeadResult) {
+        let Some(reason) = export.and_then(|item| self.reason(item)) else {
+            return;
+        };
+        row.uncertain |= !row.referenced && reason == "wxt-background";
+        if row.reason.is_some() {
+            row.additional_reasons.push(reason);
+        } else {
+            row.reason = Some(reason);
+        }
+    }
+
+    fn reason(&self, export: &Export) -> Option<&'static str> {
         if self.vscode && lifecycle(export) {
             return Some("vscode-extension");
         }

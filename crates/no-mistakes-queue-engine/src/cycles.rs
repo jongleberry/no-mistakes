@@ -83,7 +83,12 @@ pub(super) fn self_dedup_findings(
     let mut checks = Vec::new();
     let mut diagnostics = Vec::new();
     for producer in producers {
-        if !producer.site.self_dedup || test_scope.is_match(root, &producer.site.file) {
+        let site = &producer.site;
+        if !site.self_dedup
+            || site.job.is_none()
+            || (site.dedup_case.is_some() && site.dedup_case != site.job)
+            || test_scope.is_match(root, &site.file)
+        {
             continue;
         }
         let worker = producer.site.worker_index.and_then(|index| {

@@ -77,6 +77,8 @@ fn publish(
         ordering_key: None,
         possible: false,
         job_possible: false,
+        scheduler_start: None,
+        dedup_case: None,
         self_dedup,
         priority: wrapper.priority,
     });

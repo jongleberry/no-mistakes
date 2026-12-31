@@ -1,6 +1,5 @@
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
-
 pub(crate) mod class_fields;
 pub use class_fields::{ClassFieldFacts, HeldNote, BOUND_DEFAULT};
 mod shared;
@@ -53,6 +52,10 @@ pub struct ProducerSite {
     pub ordering_key: Option<OrderingKey>,
     /// The add reuses the active job's dedup id or job id. Judged after queue resolution.
     pub self_dedup: bool,
+    /// Active switch label to compare after imported job names resolve.
+    pub dedup_case: Option<String>,
+    /// Byte offset shared by the alternative templates of one scheduler call.
+    pub scheduler_start: Option<u32>,
     pub glide_only: bool,
     pub possible: bool,
     /// Only the job name is uncertain. The queue stays certain for queue-wide checks.

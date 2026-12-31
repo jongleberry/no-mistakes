@@ -1,4 +1,4 @@
-use super::model::{WorkersWranglerConfig, WorkersWranglerEnv};
+use super::model::{StaticWranglerConfig, WorkersWranglerConfig, WorkersWranglerEnv};
 use super::{abs_from_ctx, Ctx};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::integration_tests::types::{VitestSetupDependency, VitestSetupField};
@@ -17,11 +17,11 @@ pub(super) fn static_config(
     ctx: &Ctx<'_, '_>,
 ) -> WorkersWranglerConfig {
     let abs_path = abs_from_ctx(raw_path, ctx);
-    WorkersWranglerConfig::Static {
+    WorkersWranglerConfig::Static(Box::new(StaticWranglerConfig {
         dep: abs_dep(abs_path.clone(), expr, field, ctx),
         fallback_dep: dynamic_dep_with_trigger(expr, &abs_path, field, ctx),
         abs_path,
-    }
+    }))
 }
 
 pub(super) fn materialize(
@@ -38,7 +38,7 @@ pub(super) fn materialize(
         Some(WorkersWranglerEnv::Static(name)) => WranglerEnv::Static(name),
         Some(WorkersWranglerEnv::Dynamic(mut env_dep)) => {
             env_dep.trigger_paths.insert(wrangler_abs.to_path_buf());
-            out.push(env_dep);
+            out.push(*env_dep);
             emitted_dynamic = true;
             WranglerEnv::Dynamic
         }

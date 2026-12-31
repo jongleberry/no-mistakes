@@ -12,19 +12,22 @@ pub(in crate::integration_tests::test_config) struct WorkersPoolInputs {
 }
 
 #[derive(Clone)]
+pub(super) struct StaticWranglerConfig {
+    pub(super) abs_path: PathBuf,
+    pub(super) dep: VitestSetupDependency,
+    pub(super) fallback_dep: VitestSetupDependency,
+}
+
+#[derive(Clone)]
 pub(in crate::integration_tests::test_config) enum WorkersWranglerConfig {
-    Static {
-        abs_path: PathBuf,
-        dep: VitestSetupDependency,
-        fallback_dep: VitestSetupDependency,
-    },
-    Dynamic(VitestSetupDependency),
+    Static(Box<StaticWranglerConfig>),
+    Dynamic(Box<VitestSetupDependency>),
 }
 
 #[derive(Clone)]
 pub(in crate::integration_tests::test_config) enum WorkersWranglerEnv {
     Static(String),
-    Dynamic(VitestSetupDependency),
+    Dynamic(Box<VitestSetupDependency>),
 }
 
 impl WorkersPoolInputs {
@@ -64,18 +67,21 @@ impl WorkersPoolInputs {
             out.push(main);
         }
         match self.wrangler_config {
-            Some(WorkersWranglerConfig::Static {
-                abs_path,
-                dep,
-                fallback_dep,
-            }) => out.extend(wrangler::materialize(
-                &abs_path,
-                dep,
-                fallback_dep,
-                self.wrangler_env,
-                has_explicit_main,
-            )),
-            Some(WorkersWranglerConfig::Dynamic(dep)) => out.push(dep),
+            Some(WorkersWranglerConfig::Static(cfg)) => {
+                let StaticWranglerConfig {
+                    abs_path,
+                    dep,
+                    fallback_dep,
+                } = *cfg;
+                out.extend(wrangler::materialize(
+                    &abs_path,
+                    dep,
+                    fallback_dep,
+                    self.wrangler_env,
+                    has_explicit_main,
+                ));
+            }
+            Some(WorkersWranglerConfig::Dynamic(dep)) => out.push(*dep),
             None => {}
         }
         out.extend(self.extra);

@@ -20,17 +20,17 @@ pub(super) fn apply_wrangler_object<'a>(
     match lookup(wrangler, "configPath", safe, ctx) {
         PropertyLookup::Missing => {}
         PropertyLookup::Invalidated { .. } | PropertyLookup::OpaqueSpread { .. } => {
-            out.wrangler_config = Some(WorkersWranglerConfig::Dynamic(dynamic_dep(
+            out.wrangler_config = Some(WorkersWranglerConfig::Dynamic(Box::new(dynamic_dep(
                 wrangler_expr,
                 field,
                 ctx,
-            )));
+            ))));
         }
         PropertyLookup::Value(expr) => match resolve_binding(expr, ctx) {
             Binding::Reassigned | Binding::Cycle => {
-                out.wrangler_config = Some(WorkersWranglerConfig::Dynamic(dynamic_dep(
+                out.wrangler_config = Some(WorkersWranglerConfig::Dynamic(Box::new(dynamic_dep(
                     expr, field, ctx,
-                )));
+                ))));
             }
             Binding::Resolved(resolved) if is_nullish(resolved, ctx) => {}
             Binding::Resolved(_) => match resolve::resolve_path_string(expr, ctx) {
@@ -38,8 +38,8 @@ pub(super) fn apply_wrangler_object<'a>(
                     out.wrangler_config = Some(wrangler::static_config(&raw, expr, field, ctx));
                 }
                 None => {
-                    out.wrangler_config = Some(WorkersWranglerConfig::Dynamic(dynamic_dep(
-                        expr, field, ctx,
+                    out.wrangler_config = Some(WorkersWranglerConfig::Dynamic(Box::new(
+                        dynamic_dep(expr, field, ctx),
                     )));
                 }
             },
@@ -48,22 +48,25 @@ pub(super) fn apply_wrangler_object<'a>(
     match lookup(wrangler, "environment", safe, ctx) {
         PropertyLookup::Missing => {}
         PropertyLookup::Invalidated { .. } | PropertyLookup::OpaqueSpread { .. } => {
-            out.wrangler_env = Some(WorkersWranglerEnv::Dynamic(dynamic_dep(
+            out.wrangler_env = Some(WorkersWranglerEnv::Dynamic(Box::new(dynamic_dep(
                 wrangler_expr,
                 field,
                 ctx,
-            )));
+            ))));
         }
         PropertyLookup::Value(expr) => match resolve_binding(expr, ctx) {
             Binding::Reassigned | Binding::Cycle => {
-                out.wrangler_env = Some(WorkersWranglerEnv::Dynamic(dynamic_dep(expr, field, ctx)));
+                out.wrangler_env = Some(WorkersWranglerEnv::Dynamic(Box::new(dynamic_dep(
+                    expr, field, ctx,
+                ))));
             }
             Binding::Resolved(resolved) => {
                 if let Some(name) = shared::optional_string(resolved, ctx.source) {
                     out.wrangler_env = Some(WorkersWranglerEnv::Static(name));
                 } else if !is_nullish(resolved, ctx) {
-                    out.wrangler_env =
-                        Some(WorkersWranglerEnv::Dynamic(dynamic_dep(expr, field, ctx)));
+                    out.wrangler_env = Some(WorkersWranglerEnv::Dynamic(Box::new(dynamic_dep(
+                        expr, field, ctx,
+                    ))));
                 }
             }
         },

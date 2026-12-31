@@ -56,6 +56,13 @@ pub(super) fn eval_deps<R: IntoTestDeps>(
     source: &str,
     run: impl for<'a> FnOnce(&'a Expression<'a>, &Ctx<'a, '_>) -> R,
 ) -> Vec<VitestSetupDependency> {
+    eval_raw(source, run).into_test_deps()
+}
+
+pub(super) fn eval_raw<T>(
+    source: &str,
+    run: impl for<'a> FnOnce(&'a Expression<'a>, &Ctx<'a, '_>) -> T,
+) -> T {
     let path = Path::new("/repo/vitest.config.ts");
     let resolver = NoopResolver;
     crate::ast::with_program(path, source, |program, source| {
@@ -92,7 +99,7 @@ pub(super) fn eval_deps<R: IntoTestDeps>(
             object_seen: &mut object_seen,
             reassigned: shared::reassigned_program_names(program),
         };
-        run(expr, &ctx).into_test_deps()
+        run(expr, &ctx)
     })
     .expect("program should parse")
 }

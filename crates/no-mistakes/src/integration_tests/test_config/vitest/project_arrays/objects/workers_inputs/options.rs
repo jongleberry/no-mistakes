@@ -81,10 +81,8 @@ fn apply_wrangler<'a>(
             match resolve_binding(wrangler_expr, ctx) {
                 Binding::Reassigned | Binding::Cycle => {
                     *has_wrangler = true;
-                    out.wrangler_config = Some(WorkersWranglerConfig::Dynamic(dynamic_dep(
-                        wrangler_expr,
-                        field,
-                        ctx,
+                    out.wrangler_config = Some(WorkersWranglerConfig::Dynamic(Box::new(
+                        dynamic_dep(wrangler_expr, field, ctx),
                     )));
                 }
                 Binding::Resolved(resolved) if !is_nullish(resolved, ctx) => {
@@ -94,9 +92,9 @@ fn apply_wrangler<'a>(
                             apply_wrangler_object(wrangler, wrangler_expr, safe, field, ctx, out);
                         }
                         Ok(None) | Err(()) => {
-                            out.wrangler_config = Some(WorkersWranglerConfig::Dynamic(
+                            out.wrangler_config = Some(WorkersWranglerConfig::Dynamic(Box::new(
                                 dynamic_dep(wrangler_expr, field, ctx),
-                            ));
+                            )));
                         }
                     }
                 }

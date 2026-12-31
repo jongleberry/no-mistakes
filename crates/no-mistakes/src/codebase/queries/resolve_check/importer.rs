@@ -62,8 +62,16 @@ fn selected_target(
 impl Importer<'_> {
     // TypeScript overlays the suffix below the longest matching root, probing
     // the other roots in declaration order only after the physical path misses.
-    fn virtual_paths(&self, specifier: &str) -> Vec<String> {
+    fn virtual_paths(
+        &self,
+        imp: &ExtractedImport,
+        erased: bool,
+        physical: &crate::codebase::ts_resolver::ImportClassification,
+    ) -> Vec<String> {
+        let specifier = imp.specifier.as_str();
         if self.root_dirs.is_empty()
+            || !erased
+            || selected_target(physical, imp.kind, true).is_some()
             || !specifier.starts_with("./") && !specifier.starts_with("../")
         {
             return Vec::new();

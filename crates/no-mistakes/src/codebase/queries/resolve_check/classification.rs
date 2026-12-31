@@ -49,11 +49,7 @@ pub(super) fn classify(
     } else {
         resolver.classify_import(specifier, importer.file, workspace, visible, operation)
     };
-    let alternatives = if erased && selected_target(&classification, imp.kind, true).is_none() {
-        importer.virtual_paths(specifier)
-    } else {
-        Vec::new()
-    };
+    let alternatives = importer.virtual_paths(imp, erased, &classification);
     for path in &alternatives {
         let candidate =
             resolver.classify_import(path, importer.file, workspace, visible, ImportKind::Type);

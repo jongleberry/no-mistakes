@@ -81,7 +81,7 @@ pub(super) fn unwrap_parens(mut node: Node<'_>) -> Option<Node<'_>> {
 
 pub(super) fn returned_identifiers(body: Node<'_>, source: &str) -> HashSet<String> {
     let mut names = HashSet::new();
-    collect_returns(body, source, &mut |expr| {
+    collect_returns(body, &mut |expr| {
         if let Some(inner) = unwrap_parens(expr).filter(|n| n.kind() == "identifier") {
             if let Some(name) = source.get(inner.byte_range()) {
                 names.insert(name.to_owned());
@@ -97,7 +97,7 @@ pub(super) fn has_unknown_return(
     tracked_vars: &HashSet<String>,
 ) -> bool {
     let mut unknown = false;
-    collect_returns(body, source, &mut |expr| {
+    collect_returns(body, &mut |expr| {
         let is_tracked = unwrap_parens(expr)
             .filter(|n| n.kind() == "identifier")
             .and_then(|n| source.get(n.byte_range()))
@@ -109,7 +109,7 @@ pub(super) fn has_unknown_return(
     unknown
 }
 
-fn collect_returns(node: Node<'_>, source: &str, visit: &mut impl FnMut(Node<'_>)) {
+fn collect_returns(node: Node<'_>, visit: &mut impl FnMut(Node<'_>)) {
     if matches!(
         node.kind(),
         "func_literal" | "function_declaration" | "method_declaration"
@@ -129,7 +129,7 @@ fn collect_returns(node: Node<'_>, source: &str, visit: &mut impl FnMut(Node<'_>
     }
     let mut cursor = node.walk();
     for child in node.named_children(&mut cursor) {
-        collect_returns(child, source, visit);
+        collect_returns(child, visit);
     }
 }
 

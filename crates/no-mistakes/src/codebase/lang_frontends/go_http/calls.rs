@@ -95,6 +95,23 @@ pub(super) fn handle_call(
     if !sink.inlining {
         super::link::record_call(func, &states, source, env, line, sink);
     }
+    inline_helper(func, &states, None, source, helpers, depth, sink, out);
+}
+
+#[expect(
+    clippy::too_many_arguments,
+    reason = "Propagates shared Go route walker state"
+)]
+pub(super) fn inline_helper(
+    func: Node<'_>,
+    states: &[RouterState],
+    owner: Option<String>,
+    source: &str,
+    helpers: &HashMap<String, GoHelper<'_>>,
+    depth: usize,
+    sink: &mut WalkSink,
+    out: &mut Vec<NativeRouteFact>,
+) {
     if depth >= 4 || func.kind() != "identifier" {
         return;
     }
@@ -102,7 +119,7 @@ pub(super) fn handle_call(
     let Some(helper) = helpers.get(name) else {
         return;
     };
-    let mut sub_env = helper.bind(&states);
+    let mut sub_env = helper.bind(states);
     if !sub_env
         .values()
         .any(|s| s.prefix().is_some() || matches!(s, RouterState::Bound(_)))
@@ -128,7 +145,7 @@ pub(super) fn handle_call(
         &mut nested,
     );
     sink.inlining = prev_inlining;
-    sink.restore_owners(prev, None);
+    sink.restore_owners(prev, owner);
     sink.active.remove(&(None, name.to_owned()));
     out.extend(nested);
 }

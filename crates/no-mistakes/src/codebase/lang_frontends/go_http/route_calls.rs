@@ -126,40 +126,14 @@ fn dispatch_callback(
     if !sink.inlining {
         super::link::record_call(*cb, std::slice::from_ref(&child), source, env, line, sink);
     }
-    if depth >= 4 || cb.kind() != "identifier" {
-        return;
-    }
-    let name = &source[cb.byte_range()];
-    let Some(helper) = helpers.get(name) else {
-        return;
-    };
-    let mut sub_env = helper.bind(&[child]);
-    if !sub_env
-        .values()
-        .any(|s| s.prefix().is_some() || matches!(s, RouterState::Bound(_)))
-        || sink
-            .caller
-            .as_ref()
-            .is_some_and(|(r, n)| r.is_none() && n == name)
-        || !sink.active.insert((None, name.to_owned()))
-    {
-        return;
-    }
-    sink.mounted.insert((None, name.to_owned()));
-    let mut nested = Vec::new();
-    let prev_owners = std::mem::take(&mut sink.owners);
-    let prev_inlining = std::mem::replace(&mut sink.inlining, true);
-    visit_node(
-        helper.body,
+    super::calls::inline_helper(
+        *cb,
+        std::slice::from_ref(&child),
+        owner,
         source,
         helpers,
-        &mut sub_env,
-        depth + 1,
+        depth,
         sink,
-        &mut nested,
+        out,
     );
-    sink.inlining = prev_inlining;
-    sink.restore_owners(prev_owners, owner);
-    sink.active.remove(&(None, name.to_owned()));
-    out.extend(nested);
 }

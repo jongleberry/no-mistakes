@@ -167,7 +167,7 @@ fn built(entry: &Path, modules: &Modules<'_>, with_tests: bool) -> PathSet {
     files
 }
 
-pub(super) fn fixture_path(file: &Path, owner: &Path, spec: &str) -> Option<PathBuf> {
+pub(in super::super) fn fixture_path(file: &Path, owner: &Path, spec: &str) -> Option<PathBuf> {
     let (base, rel) = spec.split_once(':')?;
     let base = match base {
         "manifest" => owner,

@@ -1,0 +1,4 @@
+projects:
+  site:
+    type: nextjs
+    root: site

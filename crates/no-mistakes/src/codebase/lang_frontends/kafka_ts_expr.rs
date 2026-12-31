@@ -1,7 +1,7 @@
 use super::kafka_ts_bindings::{merge_status, KafkaEnv, ReceiverStatus};
 use super::kafka_ts_frames::{referenced_symbol, unwrap_expr, Frame};
 use super::kafka_ts_imports::ImportedKind;
-use super::kafka_ts_packages::{HTTP_CHAIN_METHODS, NON_KAFKA_GLOBALS};
+use super::kafka_ts_packages::{is_http_reply_chain, NON_KAFKA_GLOBALS};
 use oxc_ast::ast::{CallExpression, Expression, TSType};
 
 impl KafkaEnv<'_> {
@@ -117,6 +117,9 @@ impl KafkaEnv<'_> {
         if let Some(status) = self.classify_factory_call(call) {
             return status;
         }
+        if is_http_reply_chain(call) {
+            return ReceiverStatus::NotKafka;
+        }
         match unwrap_expr(&call.callee) {
             Expression::Identifier(id) => {
                 // A local function's own status says nothing about its return value.
@@ -130,12 +133,6 @@ impl KafkaEnv<'_> {
                     ReceiverStatus::Unanalyzable
                 }
             }
-            Expression::StaticMemberExpression(m)
-                if HTTP_CHAIN_METHODS.contains(&m.property.name.as_str()) =>
-            {
-                ReceiverStatus::NotKafka
-            }
-
             _ => ReceiverStatus::Unanalyzable,
         }
     }

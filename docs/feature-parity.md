@@ -802,6 +802,10 @@ graphs. Use `dependents --relationship <lang>` for those.
 Python, Go, Rust, Rails, PHP, Java, Kotlin, Elixir, and Dart, `symbols`,
 `call-sites`, and `dead-exports` answer from the same language reference facts
 that build the canonical graph across CLI, N-API, and batched `analyzeProject()`.
+Rust also contributes `resource` edges for files embedded with literal
+`include_str!` and `include_bytes!` paths, including slash-prefixed literal suffixes joined
+to `env!("CARGO_MANIFEST_DIR")` by `concat!`.
+
 Rust, Swift, and .NET emit accurate declaration kinds for `--kind` filtering and
 support `--mode signature-impact`. `exports-of` and `importers` stay TypeScript.
 Aside from the shipped `no-mistakes swift importers|test-targets` CLI, no
@@ -2288,6 +2292,11 @@ The opt-in [`dynamodb-access-budgets`](rules/dynamodb-access-budgets.md) rule, [
 The CLI and Node check API share PostgreSQL migration and external catalog evidence.
 
 ## Bun test projects
+
+Bun test plans and impacted checks respect literal paths and whole
+`**` segments in `test.pathIgnorePatterns` so a
+browser suite can share source modules with unit tests without acquiring
+Bun commands.
 
 Both the CLI and Node checks can target named Bun and Vitest projects for
 [`integration-test-no-mocks`](rules/integration-test-no-mocks.md) and

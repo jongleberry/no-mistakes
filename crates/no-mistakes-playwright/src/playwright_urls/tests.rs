@@ -3,6 +3,14 @@ mod extract;
 mod patterns;
 
 #[test]
+fn url_assertion_keeps_the_route_before_a_query() {
+    let source =
+        include_str!("../../../../test-cases/playwright/query-assertion/specs/view.spec.ts");
+    let urls = super::extract_playwright_url_literals_with_helpers(source, &[]);
+    assert_eq!(urls, ["/", "/records"]);
+}
+
+#[test]
 fn step_info_preserves_the_captured_fixture_and_excludes_a_shadowed_page() {
     let source = crate::test_support::fixture_source(&[
         "codebase-analysis",

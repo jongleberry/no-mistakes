@@ -81,3 +81,31 @@ pub(super) fn matching(raw: &str) -> String {
         .collect::<Vec<_>>()
         .join("/")
 }
+
+// Show the two concrete shapes of a single optional segment. With several
+// independent optionals retain the matcher's :name? syntax to avoid 2^n rows.
+pub(super) fn variants(raw: String) -> Vec<String> {
+    let mut optionals = raw
+        .split('/')
+        .enumerate()
+        .filter(|(_, part)| part.starts_with(':') && part.ends_with('?'));
+    let Some((index, _)) = optionals.next() else {
+        return vec![raw];
+    };
+    if optionals.next().is_some() {
+        return vec![raw];
+    }
+    let mut parts: Vec<_> = raw.split('/').collect();
+    parts[index] = "*";
+    let present = parts.join("/");
+    parts.remove(index);
+    let absent = parts.join("/");
+    vec![
+        present,
+        if absent.is_empty() {
+            "/".into()
+        } else {
+            absent
+        },
+    ]
+}

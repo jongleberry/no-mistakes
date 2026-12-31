@@ -187,6 +187,7 @@ pub use autoload::{Autoload, DirectoryOptions, PluginMount, PluginScope, Registe
 
 #[derive(Debug, Clone)]
 pub enum FilesystemFacts {
+    InvalidConfig(usize),
     Config {
         directory: String,
         base: String,

@@ -9,9 +9,12 @@ example, `src/routes/(shop)/items/[id]/+server.ts` exporting `GET` contributes
 `/rss.xml`. The inventory describes source handlers, including handlers that
 can generate static output. It cannot establish which run at request time.
 SvelteKit `fallback` and Astro `ALL` appear as `*`. Parameter matchers are
-not executed. The raw path retains optional parameters and `**` denotes rest
-parameters. When the route directory or base cannot be read statically, the
-report warns and omits uncertain endpoints.
+not executed. A single optional segment yields both paths. For example,
+`opt/[[lang]]/x/+server.ts` contributes `/opt/x` and `/opt/*/x`. Several
+optional segments retain `:name?` syntax, and `**` denotes rest parameters.
+An unreadable route directory or base produces one warning per config file.
+The warning points to the unresolved setting and explains why the app has
+no endpoints in the inventory.
 
 Spring and Symfony routes include the class prefix and declared HTTP methods.
 For example, a Spring `@RequestMapping(path = "/bins", method = RequestMethod.POST)`

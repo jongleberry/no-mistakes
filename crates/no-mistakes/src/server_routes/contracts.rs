@@ -105,10 +105,12 @@ pub fn analyze_contracts_with_prepared(
     let mut mismatches = Vec::new();
     let mut unjudged = Vec::new();
     {
+        let mut endpoints = false;
         let mut patterns: Vec<_> = route_report
             .routes
             .iter()
             .flat_map(|route| {
+                endpoints |= filesystem_endpoint(route);
                 route
                     .client_matching_patterns()
                     .map(move |pattern| (route, pattern))
@@ -116,12 +118,13 @@ pub fn analyze_contracts_with_prepared(
             .collect();
         // Filesystem routers prefer a concrete endpoint over a catch-all.
         // Leave the relative order of registration-based routes untouched.
-        if patterns.iter().any(|(route, _)| dynamic_endpoint(route)) {
+        if endpoints {
             patterns.sort_by_key(|(route, _)| dynamic_endpoint(route));
         }
         let mut collector = ClientContractCollector {
             root,
             patterns: &patterns,
+            endpoints,
             client_refs: &mut client_refs,
             mismatches: &mut mismatches,
             unjudged: &mut unjudged,
@@ -182,6 +185,7 @@ pub fn analyze_contracts_with_prepared(
 }
 
 include!("contracts_helpers.rs");
+include!("contracts_endpoints.rs");
 
 include!("contracts_scope.rs");
 

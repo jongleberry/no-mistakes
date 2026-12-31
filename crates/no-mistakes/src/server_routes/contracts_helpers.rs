@@ -1,4 +1,5 @@
 struct ClientContractCollector<'a> {
+    endpoints: bool,
     root: &'a Path,
     patterns: &'a [(&'a ServerRoute, String)],
     client_refs: &'a mut Vec<ClientContractRef>,
@@ -9,6 +10,9 @@ struct ClientContractCollector<'a> {
 impl ClientContractCollector<'_> {
     fn push(&mut self, path: &Path, line: u32, pattern: &str, method: Option<&str>) {
         let Some(query_params) = query_params_from_pattern(pattern) else {
+            if self.endpoints {
+                self.endpoint_without_query(path, line, pattern, method);
+            }
             return;
         };
         let route_path = path_without_query(pattern);
@@ -99,20 +103,20 @@ fn is_wildcard_method(method: &str) -> bool {
     method.eq_ignore_ascii_case("all") || method == "*"
 }
 
-fn dynamic_endpoint(route: &ServerRoute) -> bool {
+fn filesystem_endpoint(route: &ServerRoute) -> bool {
     matches!(
         route.framework,
         super::Framework::Astro | super::Framework::SvelteKit
-    ) && route.route.contains('*')
+    )
+}
+
+fn dynamic_endpoint(route: &ServerRoute) -> bool {
+    filesystem_endpoint(route) && (route.route.contains('*') || route.route.contains('?'))
 }
 
 fn has_unknown_query_keys(route: &ServerRoute) -> bool {
     // Filesystem handlers may be re-exported. No query-key analysis is available.
-    (is_wildcard_method(&route.method)
-        || matches!(
-            route.framework,
-            super::Framework::Astro | super::Framework::SvelteKit
-        ))
+    (is_wildcard_method(&route.method) || filesystem_endpoint(route))
         && route.query_params.is_empty()
 }
 

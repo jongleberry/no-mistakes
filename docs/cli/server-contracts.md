@@ -3,6 +3,11 @@
 Comparing client route references with server declarations exposes mismatches
 between requested and available endpoints.
 
+SvelteKit and Astro client references include matching requests without
+query strings. For example, both `fetch("/opt/x")` and `fetch("/opt/en/x")`
+match the SvelteKit endpoint `opt/[[lang]]/x/+server.ts`. The analyzer does
+not infer missing query keys from these filesystem registrations.
+
 Route warnings in `diagnostics` explain gaps in the inventory. For example,
 an unknown Express mount prefix can hide a handler even when the client
 requests its URL. These warnings leave the exit status unchanged.

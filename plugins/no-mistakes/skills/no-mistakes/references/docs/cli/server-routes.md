@@ -3,8 +3,9 @@
 For packages declaring `@sveltejs/kit` or `astro`, filter by the endpoint
 module, for example `server routes src/pages/rss.xml.ts --format json`.
 Use literal SvelteKit `kit.files.routes` and `kit.paths.base`, or Astro
-`srcDir` and `base`, when overriding defaults. Dynamic settings produce
-warnings. Named re-exports count. Query keys are unknown for these handlers.
+`srcDir` and `base`, when overriding defaults. A dynamic directory or base produces
+one warning at the config file. No endpoints are listed for that app.
+Look for both paths when the route has a single optional segment. Named re-exports count. Query keys are unknown for these handlers.
 This inventory includes prerenderable handlers and does not change test plans.
 
 List extracted server routes, including configured language HTTP

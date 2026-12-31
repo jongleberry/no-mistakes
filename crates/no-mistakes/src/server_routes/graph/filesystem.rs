@@ -5,7 +5,12 @@ use crate::server_routes::Framework;
 use no_mistakes_ts_analysis::server_routes_extract::model::FilesystemFacts;
 use std::path::{Path, PathBuf};
 
-pub(super) fn project(prepared: &PreparedServerAnalysis, path: &Path, facts: &mut FileFacts) {
+pub(super) fn project(
+    prepared: &PreparedServerAnalysis,
+    path: &Path,
+    facts: &mut FileFacts,
+    warnings: &mut Warnings,
+) {
     let Some(FilesystemFacts::Handlers { kit, handlers }) = facts.filesystem.as_deref() else {
         return;
     };
@@ -69,8 +74,11 @@ pub(super) fn project(prepared: &PreparedServerAnalysis, path: &Path, facts: &mu
                 .and_then(|routes| routes.filesystem.as_deref());
             let Some(FilesystemFacts::Config { directory, base }) = settings else {
                 let file = super::relative_string(&prepared.root, &file);
-                let message = format!("Cannot determine endpoint directory or base from {file}. Endpoint inventory may be incomplete.");
-                facts.diagnostics.push((1, message));
+                let line = match settings {
+                    Some(FilesystemFacts::InvalidConfig(line)) => *line,
+                    _ => 1,
+                };
+                warnings.record(file, line, super::relative_string(&prepared.root, path));
                 return;
             };
             (directory.as_str(), base.as_str())
@@ -84,22 +92,24 @@ pub(super) fn project(prepared: &PreparedServerAnalysis, path: &Path, facts: &mu
     let Some(raw_path) = paths::route(relative, base, kit) else {
         return;
     };
-    for (method, line) in handlers {
-        facts.routes.push(RouteSite {
-            file: PathBuf::from(path),
-            line: *line,
-            binding: String::new(),
-            method: method.clone(),
-            path: raw_path.clone(),
-            raw_path: raw_path.clone(),
-            query_params: Vec::new(),
-            framework: if kit {
-                Framework::SvelteKit
-            } else {
-                Framework::Astro
-            },
-            implicit_head: method == "get",
-        });
+    for raw_path in paths::variants(raw_path) {
+        for (method, line) in handlers {
+            facts.routes.push(RouteSite {
+                file: PathBuf::from(path),
+                line: *line,
+                binding: String::new(),
+                method: method.clone(),
+                path: raw_path.clone(),
+                raw_path: raw_path.clone(),
+                query_params: Vec::new(),
+                framework: if kit {
+                    Framework::SvelteKit
+                } else {
+                    Framework::Astro
+                },
+                implicit_head: method == "get",
+            });
+        }
     }
 }
 
@@ -112,18 +122,7 @@ pub(super) fn expand(root: &Path, site: &RouteSite) -> Option<super::ServerRoute
     if !matches!(site.framework, Framework::SvelteKit | Framework::Astro) {
         return None;
     }
-    let route = site
-        .raw_path
-        .split('/')
-        .map(|s| {
-            if s.starts_with(':') && s.ends_with('?') {
-                "*"
-            } else {
-                s
-            }
-        })
-        .collect::<Vec<_>>()
-        .join("/");
+    let route = site.raw_path.clone();
     Some(super::ServerRoute {
         file: super::relative_string(root, &site.file),
         line: site.line,
@@ -135,4 +134,26 @@ pub(super) fn expand(root: &Path, site: &RouteSite) -> Option<super::ServerRoute
         matching_paths: vec![paths::matching(&site.raw_path)],
         implicit_head: site.implicit_head,
     })
+}
+
+#[derive(Default)]
+pub(super) struct Warnings(std::collections::BTreeMap<String, super::Diagnostic>);
+
+impl Warnings {
+    fn record(&mut self, file: String, line: usize, handler: String) {
+        self.0.entry(file.clone()).or_insert_with(|| super::Diagnostic {
+            severity: super::Severity::Warning,
+            file,
+            line,
+            message: "Cannot determine the endpoint directory or base path. No endpoints are listed for this app.".into(),
+            affected_files: Default::default(),
+        }).affected_files.insert(handler);
+    }
+
+    pub(super) fn apply(self, report: &mut super::ProjectReport) {
+        if !self.0.is_empty() {
+            report.diagnostics.extend(self.0.into_values());
+            report.diagnostics.sort();
+        }
+    }
 }

@@ -63,7 +63,10 @@ pub fn analyze_project_with_prepared(
     prepared: &PreparedServerAnalysis,
     filters: &[String],
 ) -> anyhow::Result<ProjectReport> {
-    analyze_project_with_prepared_inner(prepared, filters, build_report_with_session)
+    let (mut report, warnings) =
+        analyze_project_with_prepared_inner(prepared, filters, build_report_with_session)?;
+    warnings.apply(&mut report);
+    Ok(report)
 }
 
 #[doc(hidden)]
@@ -71,7 +74,10 @@ pub fn analyze_project_with_prepared_indexed(
     prepared: &PreparedServerAnalysis,
     filters: &[String],
 ) -> anyhow::Result<PreparedProjectReport> {
-    analyze_project_with_prepared_inner(prepared, filters, build_prepared_report)
+    let (mut indexed, warnings) =
+        analyze_project_with_prepared_inner(prepared, filters, build_prepared_report)?;
+    warnings.apply(&mut indexed.report);
+    Ok(indexed)
 }
 
 fn analyze_project_with_prepared_inner<T>(
@@ -83,7 +89,8 @@ fn analyze_project_with_prepared_inner<T>(
         &HashMap<PathBuf, Vec<crate::codebase::lang_frontends::NativeHttpCallFact>>,
         &[PathBuf],
     ) -> T,
-) -> anyhow::Result<T> {
+) -> anyhow::Result<(T, filesystem::Warnings)> {
+    let mut warnings = filesystem::Warnings::default();
     let root = &prepared.root;
     let config_route_filter = prepared
         .config
@@ -121,7 +128,7 @@ fn analyze_project_with_prepared_inner<T>(
             } else if let Some(routes) = source.server_routes.as_deref() {
                 if matches_cli {
                     let mut routes = routes.clone();
-                    filesystem::project(prepared, path, &mut routes);
+                    filesystem::project(prepared, path, &mut routes, &mut warnings);
                     facts.insert(path.clone(), routes);
                 } else if autoload::is_index(path) || super::model::has_mount_evidence(routes) {
                     facts.insert(path.clone(), super::model::mount_evidence(routes));
@@ -137,7 +144,8 @@ fn analyze_project_with_prepared_inner<T>(
         filter.as_ref(),
     );
     crate::server_routes::remix::merge_remix_route_facts(prepared, &mut facts, filter.as_ref());
-    Ok(builder(prepared, &mut facts, &native_calls, &client_paths))
+    let report = builder(prepared, &mut facts, &native_calls, &client_paths);
+    Ok((report, warnings))
 }
 
 pub fn public_node(root: &Path, node: &RelationshipNode) -> String {

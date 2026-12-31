@@ -10,7 +10,10 @@ impl ServerRouteVisitor<'_> {
             return;
         };
         if name.starts_with("svelte.config.") || name.starts_with("astro.config.") {
-            self.facts.filesystem = config(program, name.starts_with("astro.")).map(Box::new);
+            let settings = config(program, name.starts_with("astro.")).unwrap_or_else(|offset| {
+                FilesystemFacts::InvalidConfig(crate::text::line_number(self.source, offset))
+            });
+            self.facts.filesystem = Some(Box::new(settings));
             return;
         }
         let kit = matches!(name, "+server.ts" | "+server.js");
@@ -68,14 +71,15 @@ impl ServerRouteVisitor<'_> {
     }
 }
 
-fn config(program: &Program<'_>, astro: bool) -> Option<FilesystemFacts> {
+fn config(program: &Program<'_>, astro: bool) -> Result<FilesystemFacts, u32> {
     let mut value = program
         .body
         .iter()
         .find_map(|statement| match statement {
             Statement::ExportDefaultDeclaration(export) => export.declaration.as_expression(),
             _ => None,
-        })?
+        })
+        .ok_or(0u32)?
         .get_inner_expression();
     if let Expression::Identifier(id) = value {
         value = program
@@ -88,17 +92,19 @@ fn config(program: &Program<'_>, astro: bool) -> Option<FilesystemFacts> {
                 vars.declarations.iter().find_map(|var| {
                     (var.id.get_binding_identifier()?.name == id.name).then_some(var.init.as_ref()?)
                 })
-            })?
+            })
+            .ok_or(id.span.start)?
             .get_inner_expression();
     }
     if let Expression::CallExpression(call) = value {
         if !matches!(&call.callee, Expression::Identifier(id) if id.name == "defineConfig") {
-            return None;
+            return Err(call.span.start);
         }
         value = call
             .arguments
-            .first()?
-            .as_expression()?
+            .first()
+            .and_then(|arg| arg.as_expression())
+            .ok_or(call.span.start)?
             .get_inner_expression();
     }
     let (directory, base) = if astro {
@@ -112,21 +118,21 @@ fn config(program: &Program<'_>, astro: bool) -> Option<FilesystemFacts> {
             string(value, &["kit", "paths", "base"], "")?,
         )
     };
-    Some(FilesystemFacts::Config { directory, base })
+    Ok(FilesystemFacts::Config { directory, base })
 }
 
-fn string<'a>(mut value: &'a Expression<'a>, keys: &[&str], default: &str) -> Option<String> {
+fn string<'a>(mut value: &'a Expression<'a>, keys: &[&str], default: &str) -> Result<String, u32> {
     for key in keys {
         let Expression::ObjectExpression(obj) = value else {
-            return None;
+            return Err(value.span().start);
         };
-        let Some(next) = option(obj, key).ok()? else {
-            return Some(default.into());
+        let Some(next) = option(obj, key).map_err(|()| obj.span.start)? else {
+            return Ok(default.into());
         };
         value = next.get_inner_expression();
     }
     let Expression::StringLiteral(s) = value else {
-        return None;
+        return Err(value.span().start);
     };
-    Some(js_literal(s).into_owned())
+    Ok(js_literal(s).into_owned())
 }

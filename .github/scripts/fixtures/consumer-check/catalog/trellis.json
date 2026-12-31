@@ -1,0 +1,79 @@
+{
+  "rules": [
+    {
+      "rule": "postgres-catalog-counts",
+      "target": "buds",
+      "message": "buds: count increased from 1 to 2; added objects: trellis.mts:7#1@ab12"
+    }
+  ],
+  "sqlVerdicts": [
+    {
+      "file": "trellis.mts",
+      "span": [
+        239,
+        249
+      ],
+      "profile": {
+        "executorNames": [
+          "query"
+        ]
+      },
+      "rule": "postgres-explicit-columns",
+      "subcheck": "select-star",
+      "advisory": false,
+      "status": "proven-clear",
+      "evidence": "exhaustive-union"
+    },
+    {
+      "file": "trellis.mts",
+      "span": [
+        377,
+        387
+      ],
+      "profile": {
+        "executorNames": [
+          "query"
+        ]
+      },
+      "rule": "postgres-explicit-columns",
+      "subcheck": "select-star",
+      "advisory": false,
+      "status": "proven-clear",
+      "evidence": "exhaustive-union"
+    },
+    {
+      "file": "trellis.mts",
+      "span": [
+        546,
+        556
+      ],
+      "profile": {
+        "executorNames": [
+          "query"
+        ]
+      },
+      "rule": "postgres-explicit-columns",
+      "subcheck": "select-star",
+      "advisory": false,
+      "status": "proven-clear",
+      "evidence": "exhaustive-union"
+    },
+    {
+      "file": "trellis.mts",
+      "span": [
+        700,
+        710
+      ],
+      "profile": {
+        "executorNames": [
+          "query"
+        ]
+      },
+      "rule": "postgres-explicit-columns",
+      "subcheck": "select-star",
+      "advisory": false,
+      "status": "proven-clear",
+      "evidence": "exhaustive-union"
+    }
+  ]
+}

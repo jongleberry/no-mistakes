@@ -1,6 +1,9 @@
-use super::super::{imports::Declarations, messenger::effective_methods, LangFactMap};
+use super::super::{imports::Declarations, messenger::effective_methods_missing, LangFactMap};
 use super::{children, defaults, mappings, LangFileFacts, Mapping, Node};
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
+
+pub(super) type Autoloads = BTreeMap<Option<String>, BTreeSet<String>>;
 
 struct Controller {
     path: PathBuf,
@@ -65,6 +68,7 @@ pub(super) fn link(
     facts: &mut LangFactMap,
     declarations: &Declarations,
     details: Vec<Contributions>,
+    autoloads: &Autoloads,
 ) {
     let empty = Mapping {
         paths: vec![String::new()],
@@ -77,8 +81,11 @@ pub(super) fn link(
             .as_ref()
             .expect("recorded controller")
             .messenger[&controller.qualified];
-        let mut output = LangFileFacts::default();
-        let (methods, _) = effective_methods(ty, facts, declarations, &file.package);
+        let mut output = LangFileFacts {
+            path: controller.path.clone(),
+            ..Default::default()
+        };
+        let (methods, missing) = effective_methods_missing(ty, facts, declarations, &file.package);
         let has_routes = methods.values().any(|method| !method.routes.is_empty());
         for (name, method) in methods {
             let params = &method.parameter_defaults;
@@ -105,11 +112,36 @@ pub(super) fn link(
                 }
             }
         }
+        let application_missing = missing.iter().any(|name| {
+            let controller_root = controller.qualified.split('.').next().unwrap_or_default();
+            !name.contains('.')
+                || name.split('.').next() == Some(controller_root)
+                || autoloads.get(&file.package).is_some_and(|roots| {
+                    roots
+                        .iter()
+                        .any(|root| root.is_empty() || name.starts_with(root))
+                })
+        });
         let file = facts
             .files
             .get_mut(&controller.path)
             .expect("recorded controller");
+        if application_missing {
+            file.route_diagnostics.push((
+                controller.line,
+                "Symfony controller parent or trait is unresolved. Inherited routes may be missing."
+                    .into(),
+            ));
+        }
         file.routes.extend(output.routes);
         file.route_diagnostics.extend(output.route_diagnostics);
+        file.route_diagnostics.sort();
+        file.route_diagnostics.dedup();
+        for (line, handlers) in output.mount_handlers {
+            file.mount_handlers
+                .entry(line)
+                .or_default()
+                .extend(handlers);
+        }
     }
 }

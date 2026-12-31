@@ -151,3 +151,28 @@ fn collect_all_lang_facts_skips_unconfigured_languages() {
     assert!(collected.elixir.files.is_empty());
     assert!(collected.dart.files.is_empty());
 }
+
+#[test]
+fn spring_collection_skips_mapping_free_controller_trees() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/lang-frontends"),
+    );
+    let files = all_files(&root);
+    let store = store_for(&files);
+    collect_java_facts(&root, &files, &["java-spring".into()], &store);
+    collect_kotlin_facts(&root, &files, &["kotlin-spring".into()], &store);
+    let file = |suffix: &str| {
+        files
+            .iter()
+            .find(|path| path.ends_with(suffix))
+            .unwrap_or_else(|| panic!("missing {suffix}"))
+    };
+    let plain_java = file("java-spring/src/main/java/com/example/App.java");
+    let plain_kotlin = file("kotlin-spring/src/main/kotlin/com/example/App.kt");
+    let spring_java = file("java-spring/src/main/java/com/example/Users.java");
+    let spring_kotlin = file("kotlin-spring/src/main/kotlin/com/example/Users.kt");
+    assert!(store.existing_queue_tree(plain_java).is_none());
+    assert!(store.existing_queue_tree(plain_kotlin).is_none());
+    assert!(store.existing_queue_tree(spring_java).is_some());
+    assert!(store.existing_queue_tree(spring_kotlin).is_some());
+}

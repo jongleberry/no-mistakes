@@ -128,7 +128,10 @@ impl DepGraph {
             .chain(self.mount_gaps().iter().filter(|gap| {
                 !dependencies
                     && wants(EdgeKind::HttpCall)
-                    && (gap.file.ends_with(".go") || gap.file.ends_with(".rs"))
+                    && !gap.affected_files.is_empty()
+                    && [".go", ".rs", ".java", ".kt", ".php", ".yaml", ".yml"]
+                        .iter()
+                        .any(|extension| gap.file.ends_with(extension))
             }))
             .filter_map(|gap| {
                 let candidates: Vec<_> = gap

@@ -11,9 +11,10 @@ pub(super) fn link(
     facts: &mut super::LangFactMap,
     declarations: &super::imports::Declarations,
     details: Vec<Details>,
+    autoloads: &traits::Autoloads,
 ) {
     let (loads, uses) = details.into_iter().unzip();
-    traits::link(facts, declarations, uses);
+    traits::link(facts, declarations, uses, autoloads);
     loaders::link(facts, loads);
 }
 
@@ -72,6 +73,9 @@ fn mappings(node: Node<'_>, source: &str, file: &mut LangFileFacts) -> Vec<Mappi
             if parse(args, source, &mut route, file).is_none() {
                 file.route_diagnostics
                     .push((line, "Symfony route path is unresolved".into()));
+                if matches!(node.kind(), "class_declaration" | "trait_declaration") {
+                    route.gap_line = Some(line);
+                }
                 if node.kind() == "class_declaration" {
                     route.paths.push(String::new());
                 }

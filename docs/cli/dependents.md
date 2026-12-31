@@ -39,10 +39,10 @@ build output, even with `filesystem.followBuildOutput` enabled. A missing
 importer there may have been reachable through another import. Counting
 every file in those directories would also flag unrelated sparse paths.
 
-For Go and Rust, an `omitted-server-route` diagnostic names the file and
-line of an unresolved registration. For example, a computed group prefix
-in `app.go` can hide clients of a handler in `routes.go`. The warning adds
-no dependency edge.
+For Go and Rust, Spring Java and Kotlin, and Symfony PHP, an
+`omitted-server-route` diagnostic names the file and line of an unresolved
+registration. For example, a computed group prefix in `app.go` can hide
+clients of a handler in `routes.go`. The warning adds no dependency edge.
 
 When a Fastify prefix is unknown, `omitted-server-route` identifies the
 registration that prevented matching callers to a handler. An empty result

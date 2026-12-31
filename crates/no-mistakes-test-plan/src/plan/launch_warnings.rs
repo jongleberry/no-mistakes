@@ -81,10 +81,11 @@ pub(super) fn graph_warnings(
     };
     let reached = reached_files(false);
     for gap in graph.mount_gaps() {
-        if gap
-            .affected_files
-            .iter()
-            .any(|file| reached.contains(file.as_str()))
+        if reached.contains(gap.file.as_str())
+            || gap
+                .affected_files
+                .iter()
+                .any(|file| reached.contains(file.as_str()))
         {
             plan.warnings.push(Warning {
                 r#type: if gap.file.ends_with(".py") || gap.file.ends_with(".pyi") {

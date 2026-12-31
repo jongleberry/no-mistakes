@@ -1,18 +1,28 @@
-use super::super::LangFactMap;
 use super::{attributes, children, literal, LangFileFacts, Node};
-use crate::codebase::{
-    lang_frontends::{
-        http_evidence::route_pairs_from_facts, http_routes::join_route, NativeRouteFact,
-    },
-    ts_resolver::normalize_path,
-};
+use crate::codebase::ts_resolver::normalize_path;
 use serde_yaml::Value;
 use std::path::{Path, PathBuf};
 
 pub(in crate::codebase::lang_frontends::php) struct Load {
+    file: PathBuf,
+    line: usize,
     directory: PathBuf,
     prefix: Option<String>,
     excluded: bool,
+    emit_diagnostic: bool,
+}
+
+impl Load {
+    fn fallback(file: &Path, root: &Path, line: usize) -> Self {
+        Self {
+            file: file.to_path_buf(),
+            line,
+            directory: root.to_path_buf(),
+            prefix: None,
+            excluded: false,
+            emit_diagnostic: false,
+        }
+    }
 }
 
 pub(in crate::codebase::lang_frontends::php) fn from_tree(
@@ -32,6 +42,7 @@ pub(in crate::codebase::lang_frontends::php) fn from_tree(
         if node.has_error() {
             file.route_diagnostics
                 .push((1, "Cannot parse Symfony routes PHP file".into()));
+            loads.push(Load::fallback(&file.path, root, 1));
         }
         php(
             node,
@@ -40,6 +51,7 @@ pub(in crate::codebase::lang_frontends::php) fn from_tree(
             file.path.parent().unwrap_or(root),
             &mut loads,
         );
+        finish(&mut loads, &file.path);
     }
     (loads, traits)
 }
@@ -65,19 +77,25 @@ pub(in crate::codebase::lang_frontends::php) fn yaml_file(
     source: &str,
     roots: &[PathBuf],
 ) -> super::Details {
-    let path = &file.path;
+    let path = file.path.clone();
     let mut loads = vec![];
-    if let Some(root) = config_root(path, roots) {
+    if let Some(root) = config_root(&path, roots) {
         let dir = path.parent().unwrap_or(root);
-        match serde_yaml::from_str::<Value>(source) {
-            Ok(data) => yaml(&data, root, dir, &mut loads),
-            Err(err) => file.route_diagnostics.push((
-                err.location().map_or(1, |l| l.line()),
-                format!("Cannot parse Symfony routes YAML file: {err}"),
-            )),
-        }
+        yaml_imports::yaml_source(source, root, dir, file, &mut loads);
+        finish(&mut loads, &path);
     }
     (loads, Default::default())
+}
+
+fn finish(loads: &mut [Load], path: &Path) {
+    for load in loads {
+        if load.file.as_os_str().is_empty() {
+            load.file = path.to_path_buf();
+        }
+        if load.line == 0 {
+            load.line = 1;
+        }
+    }
 }
 
 fn yaml(data: &Value, root: &Path, dir: &Path, loads: &mut Vec<Load>) {
@@ -97,7 +115,15 @@ fn yaml(data: &Value, root: &Path, dir: &Path, loads: &mut Vec<Load>) {
             continue;
         }
         let prefix = row.get("prefix").map_or(Some(""), Value::as_str);
-        add(root, dir, raw, prefix, row.get("exclude").is_some(), loads);
+        add(
+            root,
+            dir,
+            raw,
+            prefix,
+            row.get("exclude").is_some(),
+            0,
+            loads,
+        );
     }
 }
 
@@ -107,6 +133,7 @@ fn add(
     raw: Option<&str>,
     prefix: Option<&str>,
     excluded: bool,
+    line: usize,
     loads: &mut Vec<Load>,
 ) {
     let single_file = raw.is_some_and(|r| r.ends_with(".php"));
@@ -121,20 +148,26 @@ fn add(
         .filter(|p| directory.is_some() && !single_file && !p.contains(['%', '$']))
         .map(str::to_owned);
     loads.push(Load {
+        file: PathBuf::new(),
+        line,
         directory: directory.unwrap_or_else(|| root.to_path_buf()),
         prefix,
         excluded,
+        emit_diagnostic: true,
     });
 }
 
 #[path = "php_config.rs"]
 mod php_config;
 use php_config::php;
+#[path = "yaml_imports.rs"]
+mod yaml_imports;
 
 // For an untyped resource, the prepared files below the normalized path
 // establish directory membership without another filesystem lookup.
 fn controller_resource(raw: Option<&str>, kind: Option<&str>) -> bool {
     matches!(kind, Some("attribute" | "annotation"))
+        || (raw.is_none() && kind.is_none())
         || raw.is_some_and(|r| {
             r == "routing.controllers"
                 || r.ends_with('/')
@@ -142,47 +175,9 @@ fn controller_resource(raw: Option<&str>, kind: Option<&str>) -> bool {
         })
 }
 
-pub(in crate::codebase::lang_frontends::php) fn link(
-    facts: &mut LangFactMap,
-    loads: Vec<Vec<Load>>,
-) {
-    for file in facts.files.values_mut().filter(|f| !f.routes.is_empty()) {
-        let mut prefixes = std::collections::BTreeSet::new();
-        for load in loads
-            .iter()
-            .flatten()
-            .filter(|l| file.path.starts_with(&l.directory))
-        {
-            if load.prefix.is_none() || load.excluded {
-                prefixes.insert("");
-                let message = if load.excluded && load.prefix.is_some() {
-                    "Symfony route loader prefix may be missing because of exclusions. Keeping both local and prefixed paths."
-                } else {
-                    "Symfony route loader prefix may be missing. Use a literal directory and prefix."
-                };
-                file.route_diagnostics
-                    .push((file.routes[0].line, message.into()));
-            }
-            prefixes.insert(load.prefix.as_deref().unwrap_or(""));
-        }
-        if !prefixes.is_empty() {
-            let routes = std::mem::take(&mut file.routes);
-            for prefix in prefixes {
-                for route in &routes {
-                    file.routes.push(NativeRouteFact {
-                        path: join_route(Some(prefix), &route.path),
-                        ..route.clone()
-                    });
-                }
-            }
-        }
-        file.route_diagnostics.sort();
-        file.route_diagnostics.dedup();
-        file.routes.sort();
-        file.routes.dedup();
-        file.route_handlers = route_pairs_from_facts(&file.routes);
-    }
-}
+#[path = "link_loads.rs"]
+mod link_loads;
+pub(in crate::codebase::lang_frontends::php) use link_loads::link;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "loaders_tests.rs"]

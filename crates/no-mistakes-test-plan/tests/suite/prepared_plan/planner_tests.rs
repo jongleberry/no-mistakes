@@ -75,6 +75,31 @@ fn framework_plans_pre_filter_endpoints_and_parse_each_config_once() {
 }
 
 #[test]
+fn controller_free_plans_do_not_reparse_controller_bodies() {
+    let source = normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/server-routes/mount-prefixes/controller-plain"),
+    );
+    for (framework, changed) in [
+        (TestFramework::Java, "java/Plain.java"),
+        (TestFramework::Kotlin, "kotlin/Plain.kt"),
+        (TestFramework::Php, "php/src/Plain.php"),
+    ] {
+        let fixture = materialize_saved_fixture(&source);
+        let root = fixture.path().canonicalize().unwrap();
+        let mut args = framework_args(&root, framework);
+        args.changed_file = vec![root.join(changed)];
+        no_mistakes_core::ast::begin_parse_count(&root);
+        generate_plan(&args).unwrap();
+        let counts = no_mistakes_core::ast::finish_parse_count(&root);
+        assert!(
+            counts.values().all(|count| *count <= 1),
+            "{framework:?} parsed a controller body more than once: {counts:#?}"
+        );
+    }
+}
+
+#[test]
 fn dotnet_keeps_javascript_dependency_files_without_js_fallback() {
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/test-plan/package-manifest-plan/fixture");

@@ -1,0 +1,2 @@
+tests:
+  php: { apps: [php], framework: symfony }

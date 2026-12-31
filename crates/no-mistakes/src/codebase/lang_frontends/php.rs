@@ -2,10 +2,14 @@ use super::declaration_lines::{named_declarations, DeclarationLines};
 use super::facts::{configured_roots, files_under, owning_package, LangFactMap, LangFileFacts};
 use super::source_text::{collect_with_details, SourceLanguage};
 use super::strip::strip_comments_keep_strings;
+#[path = "php/composer.rs"]
+mod composer;
 #[path = "php_http.rs"]
 mod http;
 #[path = "php_queue.rs"]
 mod queue;
+#[path = "php/uses.rs"]
+mod uses;
 use crate::codebase::ts_source::SourceStore;
 use regex::Regex;
 use std::path::{Path, PathBuf};
@@ -27,6 +31,11 @@ pub(crate) fn collect_php_facts(
     }
     let laravel = framework.is_some_and(|name| name.eq_ignore_ascii_case("laravel"));
     let symfony = framework.is_some_and(|name| name.eq_ignore_ascii_case("symfony"));
+    let autoloads = if symfony {
+        composer::read_autoloads(&roots, apps, all_files, sources)
+    } else {
+        Default::default()
+    };
     if symfony {
         files.extend(files_under(all_files, &roots, "yaml"));
         files.extend(files_under(all_files, &roots, "yml"));
@@ -35,13 +44,14 @@ pub(crate) fn collect_php_facts(
         collect_with_details(files, SourceLanguage::Php, sources, |path, source| {
             parse_php_file(path, &roots, apps, laravel, symfony, source, sources)
         });
+    facts.unread_files.extend(autoloads.unread.iter().cloned());
     let declarations = imports::declarations(&facts);
     imports::link(&mut facts, &declarations);
     if laravel {
         queue::link_laravel(&mut facts);
     }
     if symfony {
-        routes::link(&mut facts, &declarations, loads);
+        routes::link(&mut facts, &declarations, loads, &autoloads.namespaces);
         messenger::link(&mut facts, &declarations);
         services::link(&mut facts, &roots, apps, sources, &declarations);
     }
@@ -84,7 +94,7 @@ fn parse_php_file(
         },
     );
     let (classes, declaration_lines): (Vec<_>, _) = declaration_lines.into_iter().unzip();
-    let uses = php_use_bindings(&text);
+    let uses = uses::php_use_bindings(&text);
     let requires = queue::extract_php_requires(&text);
     let http_call_facts = super::http_clients::extract_php(&text);
     let file = LangFileFacts {
@@ -97,13 +107,13 @@ fn parse_php_file(
                 .map(|name| no_mistakes_invocation::RepoPath::slash_os_display(Path::new(name)))
         }),
         imports: {
-            let mut imports = extract_php_uses(&text, &uses);
+            let mut imports = uses::extract_php_uses(&text, &uses);
             imports.extend(requires);
             imports
         },
         declarations: classes,
         declaration_lines,
-        references: extract_named(&text, php_use_re()),
+        references: extract_named(&text, uses::php_use_re()),
         route_handlers: if laravel {
             http::extract_laravel_routes(&text)
         } else {
@@ -123,6 +133,7 @@ fn parse_php_file(
     };
     (file, routes)
 }
+
 pub(super) fn extract_named(source: &str, re: &Regex) -> Vec<String> {
     let mut values: Vec<String> = re
         .captures_iter(source)
@@ -136,59 +147,6 @@ fn php_namespace_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| Regex::new(r"(?m)^\s*namespace\s+([A-Za-z_\\][A-Za-z0-9_\\]*)").expect("ns"))
 }
-type PhpUse<'a> = (Option<&'a str>, String);
-
-fn php_use_bindings(source: &str) -> Vec<PhpUse<'_>> {
-    let mut uses = Vec::new();
-    for cap in php_use_re().captures_iter(source) {
-        // A group prefix isn't a binding. Its members are expanded below.
-        if !cap[1].ends_with('\\') {
-            uses.push((cap.get(2).map(|m| m.as_str()), cap[1].replace('\\', ".")));
-        }
-    }
-    for cap in php_group_use_re().captures_iter(source) {
-        let prefix = cap[1].replace('\\', ".");
-        for member in cap.get(2).map_or("", |m| m.as_str()).split(',') {
-            let mut tokens = member.split_whitespace();
-            if let Some(name) = tokens.next() {
-                let alias = tokens
-                    .find(|word| word.eq_ignore_ascii_case("as"))
-                    .and_then(|_| tokens.next());
-                uses.push((alias, format!("{prefix}.{name}")));
-            }
-        }
-    }
-    uses
-}
-
-fn extract_php_uses(source: &str, uses: &[PhpUse<'_>]) -> Vec<String> {
-    let mut imports = extract_named(source, php_use_re());
-    for (alias, target) in uses {
-        imports.push(target.clone());
-        if let Some(alias) = alias {
-            imports.push(format!("{alias}={target}"));
-        }
-    }
-    imports.sort();
-    imports.dedup();
-    imports
-}
-fn php_group_use_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r"(?m)^\s*use\s+([A-Za-z_\\][A-Za-z0-9_\\]*)\\\{([^}]+)\}").expect("group use")
-    })
-}
-fn php_use_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(
-            r"(?m)^\s*use\s+([A-Za-z_\\][A-Za-z0-9_\\]*)(?:\s+as\s+([A-Za-z_][A-Za-z0-9_]*))?",
-        )
-        .expect("use")
-    })
-}
-
 fn php_class_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {

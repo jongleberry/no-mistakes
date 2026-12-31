@@ -1,5 +1,18 @@
 use super::*;
+use crate::codebase::lang_frontends::{LangFactMap, NativeRouteFact};
 use std::path::Path;
+
+fn yaml_parse(
+    source: &str,
+) -> Result<
+    crate::codebase::yaml_document::Document,
+    crate::codebase::yaml_document::SingleDocumentError,
+> {
+    if source.trim().is_empty() {
+        return Ok(crate::codebase::yaml_document::Document::empty());
+    }
+    crate::codebase::yaml_document::Document::parse_single_with_scalars(source)
+}
 
 #[test]
 fn loader_maps_preserve_unknown_prefixes_and_directory_scope() {
@@ -19,7 +32,7 @@ fn loader_maps_preserve_unknown_prefixes_and_directory_scope() {
         .unwrap();
     let tree = parser.parse(source, None).unwrap();
     php(tree.root_node(), source, root, dir, &mut loads);
-    let data: Value = serde_yaml::from_str(
+    let document = yaml_parse(
         r#"
 when@dev:
   admin:
@@ -35,8 +48,22 @@ when@dev:
 "#,
     )
     .unwrap();
-    yaml(&data, root, dir, &mut loads);
+    yaml_imports::yaml(&document, root, dir, &mut loads);
+    let registration = root.join("config/routes.yaml");
+    for load in &mut loads {
+        if load.file.as_os_str().is_empty() {
+            load.file = registration.clone();
+            load.line = 1;
+        }
+    }
     let mut facts = LangFactMap::default();
+    facts.files.insert(
+        registration.clone(),
+        LangFileFacts {
+            path: registration.clone(),
+            ..Default::default()
+        },
+    );
     for name in ["Admin", "User"] {
         let path = root.join("src").join(name).join("Ping.php");
         facts.files.insert(
@@ -54,13 +81,19 @@ when@dev:
     }
     link(&mut facts, vec![loads]);
     let paths = |name: &str| {
-        let file = &facts.files[&root.join("src").join(name).join("Ping.php")];
-        assert_eq!(file.route_diagnostics.is_empty(), name == "User");
-        file.routes
+        facts.files[&root.join("src").join(name).join("Ping.php")]
+            .routes
             .iter()
             .map(|r| r.path.as_str())
             .collect::<Vec<_>>()
     };
+    let registration_facts = &facts.files[&registration];
+    assert_eq!(registration_facts.route_diagnostics.len(), 1);
+    assert!(registration_facts
+        .mount_handlers
+        .values()
+        .flatten()
+        .any(|(handler, _)| handler.ends_with("Admin/Ping.php")));
     assert_eq!(paths("Admin"), ["/admin/ping", "/ping", "/{locale}/ping"]);
     assert_eq!(paths("User"), ["/user/ping", "/{locale}/ping"]);
 }
@@ -82,3 +115,53 @@ fn php_path_strings_preserve_unknown_escapes_and_decode_known_ones() {
         [Some("/\\d/\n\r\t\x0b\x1b\x0c\\\"$AAA\\`".into()), None]
     );
 }
+
+#[test]
+fn symfony_yaml_imports_read_merged_fields() {
+    let document = yaml_parse(
+        r#"
+template: &template
+  type: attribute
+admin:
+  <<: *template
+  resource: '@App/Controller'
+  prefix: '%prefix%'
+"#,
+    )
+    .unwrap();
+    let mut loads = vec![];
+    yaml_imports::yaml(
+        &document,
+        Path::new("app"),
+        Path::new("app/config"),
+        &mut loads,
+    );
+    assert_eq!(loads.len(), 1);
+    assert_eq!(loads[0].prefix, None);
+    assert_eq!(loads[0].line, 4);
+}
+
+#[test]
+fn empty_symfony_yaml_is_not_a_parse_error_and_multiple_documents_use_their_line() {
+    let root = Path::new("app").to_path_buf();
+    let path = root.join("config/routes.yaml");
+    let mut file = LangFileFacts {
+        path: path.clone(),
+        ..Default::default()
+    };
+    let (loads, _) = yaml_file(&mut file, "# comment only\n", std::slice::from_ref(&root));
+    assert!(loads.is_empty());
+    assert!(file.route_diagnostics.is_empty());
+
+    let mut file = LangFileFacts {
+        path,
+        ..Default::default()
+    };
+    let (loads, _) = yaml_file(&mut file, "first: {}\n---\nsecond: {}\n", &[root]);
+    assert_eq!(loads.len(), 1);
+    assert_eq!(file.route_diagnostics.len(), 1);
+    assert_eq!(file.route_diagnostics[0].0, 3);
+}
+
+#[path = "loaders_tests/gaps.rs"]
+mod gaps;

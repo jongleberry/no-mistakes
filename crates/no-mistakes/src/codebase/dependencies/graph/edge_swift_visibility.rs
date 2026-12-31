@@ -75,48 +75,39 @@ fn swift_dependency_roots(
     visible: &SwiftVisibleTargets<'_>,
 ) -> Vec<PathBuf> {
     let source_key = source_package.identity_path();
-    let mut roots = vec![source_package.package_root.clone()];
-    roots.extend(
-        source_package
-            .targets
-            .values()
-            .flat_map(|t| t.roots.iter().cloned()),
-    );
+    let mut roots = Vec::new();
     for package in &facts.packages {
         let pkg_key = package.identity_path();
-        if pkg_key == source_key {
-            continue;
-        }
-        if visible.open_packages.contains(pkg_key) {
+        let whole_package = pkg_key == source_key || visible.open_packages.contains(pkg_key);
+        if whole_package {
             roots.push(package.package_root.clone());
-            roots.extend(
-                package
-                    .targets
-                    .values()
-                    .flat_map(|t| t.roots.iter().cloned()),
-            );
-            continue;
         }
         for member in package.targets.values() {
-            if visible.targets.contains(&(pkg_key, member.name.as_str())) {
-                if member.roots.is_empty() {
+            if !whole_package && !visible.targets.contains(&(pkg_key, member.name.as_str())) {
+                continue;
+            }
+            let covered = if member.roots.is_empty() {
+                if !whole_package {
                     roots.push(package.package_root.clone());
-                } else {
-                    roots.extend(member.roots.iter().cloned());
-                    // Xcode roots cover synchronized folders only. An explicit
-                    // Sources entry can live outside all of those folders.
-                    if package.xcode.is_some() {
-                        roots.extend(
-                            member
-                                .members
-                                .iter()
-                                .filter(|path| {
-                                    !member.roots.iter().any(|root| path.starts_with(root))
-                                })
-                                .cloned(),
-                        );
-                    }
                 }
+                std::slice::from_ref(&package.package_root)
+            } else {
+                roots.extend(member.roots.iter().cloned());
+                if whole_package {
+                    continue;
+                }
+                member.roots.as_slice()
+            };
+            // Explicit Xcode Sources can sit outside the project or its
+            // synchronized folders. Admit only the listed files, never siblings.
+            if package.xcode.is_some() {
+                roots.extend(
+                    member
+                        .members
+                        .iter()
+                        .filter(|path| !covered.iter().any(|root| path.starts_with(root)))
+                        .cloned(),
+                );
             }
         }
     }

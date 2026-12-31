@@ -142,7 +142,10 @@ fn a_profile_keeps_only_the_facts_its_rules_read() {
 
 #[test]
 fn only_locally_indistinguishable_executor_types_share_a_walk() {
-    let (root, _) = fixture();
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/postgres/executor-type-walks"),
+    );
     let path = root.join("src/consumers.ts");
     let source = std::fs::read_to_string(&path).unwrap();
     let allocator = oxc_allocator::Allocator::default();

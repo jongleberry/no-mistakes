@@ -143,13 +143,8 @@ impl Navigations<'_> {
         let mut navigations = PlaywrightNavigations::default();
         let every_page = std::cell::LazyCell::new(|| {
             let config = super::config::possible(self.context.route_index, None);
-            with_layouts(
-                routes
-                    .iter()
-                    .map(|route| route.file.clone())
-                    .chain(config)
-                    .collect(),
-            )
+            let pages = routes.iter().map(|route| route.file.clone());
+            with_layouts(pages.chain(config).collect())
         });
         let mut unlinked = HashMap::new();
         for (test_file, (reached, opened, uses, found)) in test_files.iter().zip(reached) {
@@ -159,23 +154,24 @@ impl Navigations<'_> {
             edges.extend(reached);
             navigations.opened.extend(opened);
             navigations.browser_setting_uses.extend(uses);
-            let mut add = |file: PathBuf, line: Option<u32>, pages: &Arc<Vec<PathBuf>>| {
+            let mut add = |(file, line, helper), pages: &Arc<Vec<PathBuf>>| {
                 navigations.unread.push(UnreadNavigation {
                     spec: test_file.path.clone(),
-                    helper: line.and_then(|n| found.helpers.get(&(file.clone(), n)).cloned()),
+                    helper,
                     file,
                     line,
                     pages: Arc::clone(pages),
                 });
             };
-            for (file, line) in found.unreadable {
-                add(file, Some(line), &every_page);
+            for (file, line, helper) in found.unreadable {
+                add((file, Some(line), helper), &every_page);
             }
             for file in found.unparsed {
-                add(file, None, &every_page);
+                add((file, None, None), &every_page);
             }
             let bases = test_file.base_urls();
-            for (url, file, line) in found.partial {
+            for (url, (file, line, helper)) in found.partial {
+                let site = (file, Some(line), helper);
                 let visits = self.context.route_index.visits(&url, &bases);
                 if !visits.uncertain.is_empty() {
                     let paths = visits
@@ -183,14 +179,14 @@ impl Navigations<'_> {
                         .iter()
                         .map(|page| RepoPath::resolve_os_path(self.context.root, page))
                         .collect();
-                    add(file.clone(), Some(line), &with_layouts(paths));
+                    add(site.clone(), &with_layouts(paths));
                 }
                 for path in visits.paths.into_iter().filter(|path| path.contains("${")) {
                     let pages = unlinked
                         .entry(path)
                         .or_insert_with_key(|url| with_layouts(self.unlinked_pages(url)));
                     if !pages.is_empty() {
-                        add(file.clone(), Some(line), pages);
+                        add(site.clone(), pages);
                     }
                 }
             }

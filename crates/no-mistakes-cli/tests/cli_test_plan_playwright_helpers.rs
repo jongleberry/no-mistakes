@@ -374,9 +374,10 @@ fn configured_navigation_uses_only_the_declared_destination() {
             assert_eq!(selected[0]["test_file"], "tests/pw/readable.spec.mts");
         }
         let warnings = plan["warnings"].as_array().unwrap();
-        assert_eq!(warnings.len(), 2, "{plan}");
+        assert_eq!(warnings.len(), 3, "{plan}");
         assert_eq!(warnings[0]["line"], 5);
-        assert_eq!(warnings[1]["line"], 7);
+        assert_eq!(warnings[1]["line"], 6);
+        assert_eq!(warnings[2]["line"], 7);
         assert!(warnings[0]["message"]
             .as_str()
             .unwrap()

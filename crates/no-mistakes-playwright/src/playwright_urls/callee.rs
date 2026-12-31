@@ -34,34 +34,24 @@ pub(crate) fn navigation_helper<'a>(
     helpers: &'a [String],
 ) -> Option<NavigationHelper<'a>> {
     let last = path.rsplit('.').next()?;
-    let mut bare = None;
-    for entry in helpers {
-        let (name, destination) = entry
-            .strip_suffix(']')
-            .and_then(|s| s.rsplit_once('['))
-            .and_then(|(name, index)| Some((name, Some(index.parse().ok()?))))
-            .unwrap_or((entry.as_str(), None));
-        let helper = NavigationHelper { name, destination };
-        if name == path {
-            return Some(helper);
-        }
-        if name == last {
-            bare = Some(helper);
-        }
-    }
-    bare
+    helpers
+        .iter()
+        .filter_map(|entry| {
+            let (name, destination) = entry
+                .strip_suffix(']')
+                .and_then(|s| s.rsplit_once('['))
+                .and_then(|(name, index)| Some((name, Some(index.parse().ok()?))))
+                .unwrap_or((entry.as_str(), None));
+            (name == path || name == last).then_some(NavigationHelper { name, destination })
+        })
+        .max_by_key(|h| (h.name == path, h.destination))
 }
 
 /// An earlier spread can shift the destination, so leave it to the evaluator.
 pub(crate) fn helper_arguments<'a, 'b>(
     call: &'b CallExpression<'a>,
-    callee: Option<&[String]>,
-    helpers: &[String],
+    helper: NavigationHelper<'_>,
 ) -> &'b [Argument<'a>] {
-    let Some(path) = callee else { return &[] };
-    let Some(helper) = navigation_helper(&path.join("."), helpers) else {
-        return &[];
-    };
     let args = call.arguments.as_slice();
     match helper.destination {
         None => args,

@@ -2,7 +2,7 @@ use super::expressions::UNREADABLE_PART;
 use super::{Arguments, Evaluator, Site, Value, Values};
 use crate::navigation::ir::entries;
 use crate::playwright_urls::callee::is_candidate_url;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 // Computed field writes can also contribute strings to a page slot, but a
@@ -14,6 +14,9 @@ pub(super) fn uses_project_page(values: &Values) -> bool {
             .all(|value| matches!(value, Value::Page | Value::Text(_)))
 }
 
+/// File, line and configured helper, if any. Distinct calls can share a line.
+type CallSite = (PathBuf, u32, Option<String>);
+
 /// What the code reachable from one spec opens.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Navigations {
@@ -22,15 +25,13 @@ pub struct Navigations {
     /// Values passed to `goto` that are a path or an absolute URL.
     pub urls: BTreeSet<String>,
     /// Relative destinations need the discovering project's base before matching.
-    pub relative: BTreeSet<(String, PathBuf, u32)>,
+    pub relative: BTreeSet<(String, CallSite)>,
     /// The file and line of each `goto` with an argument that is not readable.
-    pub unreadable: BTreeSet<(PathBuf, u32)>,
+    pub unreadable: BTreeSet<CallSite>,
     /// Each of `urls` with an unknown part, with the file and line of its `goto`.
-    pub partial: BTreeSet<(String, PathBuf, u32)>,
+    pub partial: BTreeSet<(String, CallSite)>,
     /// Each absolute URL in `urls`, with the file and line of its `goto`.
     pub absolute: BTreeSet<(String, PathBuf, u32)>,
-    /// Configured helper responsible for a navigation at this location.
-    pub helpers: BTreeMap<(PathBuf, u32), String>,
     /// Files the spec uses that do not parse, so what they open is not known.
     pub unparsed: BTreeSet<PathBuf>,
 }
@@ -63,13 +64,8 @@ impl Evaluator<'_> {
             let origin = self.files[file as usize].origin;
             let path = &self.files[origin as usize].path;
             let lines = entries(&self.facts(file).lines, call);
-            if let Some(helper) = self.navigation_helper((file, call)) {
-                for line in lines.clone() {
-                    found
-                        .helpers
-                        .insert((path.clone(), line), helper.name.to_owned());
-                }
-            }
+            let helper = self.navigation_helper((file, call)).map(|h| h.name);
+            let site = |line| (path.clone(), line, helper.map(str::to_owned));
             let mut readable = !urls.is_empty();
             for url in urls.iter() {
                 let text = match url {
@@ -85,34 +81,33 @@ impl Evaluator<'_> {
                     readable = false;
                 } else if is_candidate_url(text) {
                     found.urls.insert(text.to_owned());
-                    let calls = lines
-                        .clone()
-                        .map(|line| (text.to_owned(), path.clone(), line));
                     if text.contains(UNREADABLE_PART) || self.modules.unresolved_mount() {
-                        found.partial.extend(calls.clone());
+                        found
+                            .partial
+                            .extend(lines.clone().map(|line| (text.to_owned(), site(line))));
                     }
                     if !text.starts_with('/') {
-                        found.absolute.extend(calls);
+                        found.absolute.extend(
+                            lines
+                                .clone()
+                                .map(|line| (text.to_owned(), path.clone(), line)),
+                        );
                     }
                 } else if *project_page
                     && !self.has_base_override
                     && !text.contains(UNREADABLE_PART)
                     && crate::url::relative_goto(text)
                 {
-                    found.relative.extend(
-                        lines
-                            .clone()
-                            .map(|line| (text.to_owned(), path.clone(), line)),
-                    );
+                    found
+                        .relative
+                        .extend(lines.clone().map(|line| (text.to_owned(), site(line))));
                 } else if !has_scheme(text) {
                     // A relative URL depends on a base the analysis may not know.
                     readable = false;
                 }
             }
             if !readable {
-                found
-                    .unreadable
-                    .extend(lines.map(|line| (path.clone(), line)));
+                found.unreadable.extend(lines.map(site));
             }
         }
         found

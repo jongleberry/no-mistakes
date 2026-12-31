@@ -147,7 +147,7 @@ pub(super) fn resolve_relative(
     found: &mut no_mistakes_playwright::navigation::Navigations,
 ) -> std::collections::BTreeSet<String> {
     let mut urls = std::mem::take(&mut found.urls);
-    for (raw, file, line) in std::mem::take(&mut found.relative) {
+    for (raw, site) in std::mem::take(&mut found.relative) {
         if spec.contexts.iter().any(|context| {
             context.base_url.as_ref().is_none_or(|base| {
                 // Origin-only projects still use the original matcher. A relative
@@ -161,10 +161,10 @@ pub(super) fn resolve_relative(
                     .is_empty()
             })
         }) {
-            found.unreadable.insert((file.clone(), line));
+            found.unreadable.insert(site.clone());
         }
         if modules.unresolved_mount() {
-            found.partial.insert((raw.clone(), file, line));
+            found.partial.insert((raw.clone(), site));
         }
         urls.insert(raw);
     }

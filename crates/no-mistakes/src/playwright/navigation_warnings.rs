@@ -62,24 +62,31 @@ pub(crate) fn for_selection(
     let mut warnings = Vec::new();
     let mut grouped = BTreeMap::<_, Vec<_>>::new();
     for ((helper, file, line), names) in specs {
-        let item = warning(file, line, &names);
         if let (Some(name), Some(line)) = (helper, line) {
-            grouped.entry(name).or_default().push((line, item));
+            grouped.entry(name).or_default().push((file, line, names));
         } else {
-            warnings.push(item);
+            warnings.push(warning(file, line, &names, None));
         }
     }
     for (name, calls) in grouped {
-        let mut first = calls[0].1.clone();
-        if calls.len() > 1 {
-            let locations = calls
+        let locations = (calls.len() > 1).then(|| {
+            let sites = calls
                 .iter()
-                .map(|(line, call)| format!("{}:{line}", call.file))
+                .map(|(file, line, _)| format!("{file}:{line}"))
                 .collect::<Vec<_>>()
                 .join(", ");
-            first.message = format!("Cannot read the whole URL passed to `{name}` at {locations}. The plan may be missing specs. Pass a root-relative path as a string literal or a constant that static code defines.");
-        }
-        warnings.push(first);
+            format!("`{name}` at {sites}")
+        });
+        let names = calls
+            .iter()
+            .flat_map(|(_, _, names)| names.iter().cloned())
+            .collect();
+        warnings.push(warning(
+            calls[0].0.clone(),
+            Some(calls[0].1),
+            &names,
+            locations,
+        ));
     }
     warnings.sort_by(|a, b| (&a.file, a.line).cmp(&(&b.file, b.line)));
     warnings.into_iter()
@@ -95,7 +102,13 @@ pub(crate) fn for_selection(
         .collect()
 }
 
-fn warning(file: String, line: Option<u32>, specs: &BTreeSet<String>) -> Warning {
+fn warning(
+    file: String,
+    line: Option<u32>,
+    specs: &BTreeSet<String>,
+    locations: Option<String>,
+) -> Warning {
+    let call = locations.as_deref().unwrap_or("this navigation call");
     let mut names = specs
         .iter()
         .take(NAMED_SPECS)
@@ -109,7 +122,7 @@ fn warning(file: String, line: Option<u32>, specs: &BTreeSet<String>) -> Warning
         r#type: "playwright-navigation-unresolved".into(),
         message: match line {
             Some(_) => format!(
-                "Cannot read the whole URL passed to this navigation call, so the plan may be missing {names}. Pass a root-relative path as a string literal or a constant that static code defines."
+                "Cannot read the whole URL passed to {call}, so the plan may be missing {names}. Pass a root-relative path as a string literal or a constant that static code defines."
             ),
             None => format!(
                 "This file does not parse, so the pages it opens are not known and the plan may be missing {names}. Fix the syntax error."

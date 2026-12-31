@@ -46,6 +46,14 @@ impl Evaluator<'_> {
         // label must not become a route just because the path is unknown.
         let remaining = &self.list(site.0, inputs)[usize::from(page)..];
         let values = if let Some(index) = destination {
+            let all = self.list(site.0, inputs);
+            let absent = all
+                .get(index)
+                .is_none_or(|id| matches!(self.expression(site.0, *id), Expr::Undefined));
+            if absent && !arguments.missing.contains(Value::Unknown) {
+                self.navigations.remove(&site);
+                return;
+            }
             arguments.get(index)
         } else {
             match remaining {

@@ -35,18 +35,20 @@ pub(super) fn reads_alias(
     importer: &Path,
     node: &NodeId,
     typed: bool,
+    type_selector: bool,
 ) -> Option<bool> {
     let (target, name) = node.as_symbol()?;
     let module = facts.get_ts_facts(importer)?.module_bindings.as_ref()?;
     let mut matched = false;
     let mut reads = false;
     for import in &module.imports {
-        let kind = if import.type_only {
-            ImportKind::Type
+        // The selector accounts for erased bindings and namespace type members.
+        let resolved = if type_selector {
+            graph.type_selector_target(importer, &import.specifier)
         } else {
-            ImportKind::Static
+            graph.resolved_import_file_for_kind(importer, &import.specifier, ImportKind::Static)
         };
-        if graph.resolved_import_file_for_kind(importer, &import.specifier, kind) != Some(target) {
+        if resolved != Some(target) {
             continue;
         }
         if import.qualifier.as_deref() == Some(name) {
@@ -77,8 +79,8 @@ pub(super) fn reads_alias(
             }
             matched = true;
             let local = module.bindings.get(binding.binding_id)?;
-            reads |=
-                local.references.is_empty() && (typed || binding.type_only || import.type_only);
+            reads |= local.references.is_empty()
+                && (typed || type_selector || binding.type_only || import.type_only);
             reads |= local.references.iter().any(|r| {
                 r.type_only
                     && !r.type_query

@@ -46,6 +46,14 @@ CLI and Node `dead-exports` treat configured runtime consumers the same way:
 Next.js route handlers, Vite and Vitest config defaults, and Go test functions
 keep a zero-importer row out of the dead set with a typed reason.
 
+| Framework | Consumers recognized by both CLI `dead-exports` and Node `deadExports()`                       | Reason                            |
+| --------- | ---------------------------------------------------------------------------------------------- | --------------------------------- |
+| SvelteKit | Page and layout loads and options, form actions, endpoints, hooks and Kit 2 parameter matchers | `sveltekit-route`                 |
+| Astro     | Endpoint methods and build options, middleware and content collections                         | `astro-endpoint`, `astro-content` |
+
+See [framework export names and file locations](cli/dead-exports.md) for the
+per-module rules and version limits.
+
 The opt-in [`complexity`](rules/complexity.md) rule computes per-function
 McCabe cyclomatic complexity for TS/JS (`oxc`, reusing the single shared parse),
 Rust (`syn`), Python (Ruff), C#, Swift, PHP, Ruby, Java, Kotlin and Go (`tree-sitter`) with optional `fileMax` totals in check reports, per-folder `thresholds`, committed `baselineFile` and

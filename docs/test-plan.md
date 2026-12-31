@@ -85,6 +85,11 @@ and Swift packages keep distinct `--filter` values. Identical selectors
 continue to share one grouped target. The Node API exposes these fields as
 `executionTargets` and `runnerArgs`.
 
+For an explicit Python runner, run `base_command` followed by `runner_args`
+and `test_files` from `cwd` (the repository root when omitted). pytest and
+unittest accept paths relative to that directory. Django requires dotted
+module labels in `test_files` and shares one `--settings` option per group.
+
 ## Deleted File Handling
 
 When a diff indicates a file was deleted, the tool:

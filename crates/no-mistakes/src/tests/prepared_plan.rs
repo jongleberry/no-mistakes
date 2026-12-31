@@ -53,7 +53,8 @@ pub use tsconfig_warnings::{is_compiler_config_name, script_graph_warnings};
 mod workspace_vitest;
 mod xcode_filters;
 pub use helpers::test_runner;
-pub(crate) mod revisions;
+#[doc(hidden)]
+pub mod revisions;
 pub(super) fn test_framework(runner: TestRunner) -> TestFramework {
     match runner {
         TestRunner::Dotnet => TestFramework::Dotnet,
@@ -134,7 +135,8 @@ pub struct PreparedTestPlanRequest {
     pub root: PathBuf,
     pub visible_paths: Arc<VisiblePathSnapshot>,
     sources: Arc<SourceStore>,
-    pub(in crate::tests) revisions: revisions::RevisionSources,
+    #[doc(hidden)]
+    pub revisions: revisions::RevisionSources,
     sql_inputs: dashmap::DashMap<PathBuf, Option<&'static str>>,
     root_visible_paths: Arc<Vec<PathBuf>>,
     pub config: NoMistakesConfig,
@@ -191,10 +193,8 @@ impl PreparedTestPlanRequest {
         &self.prepared_graph_config
     }
 }
-
 #[path = "prepared_plan_discovery.rs"]
 mod prepared_plan_discovery;
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "prepared_plan/tests.rs"]
 mod tests;

@@ -170,13 +170,13 @@ impl<T> FileIdMap<T> {
     }
 
     pub(crate) fn map_values<U>(self, mut map: impl FnMut(T) -> U) -> FileIdMap<U> {
+        // In-place collect can retain the full CheckFileFacts allocation
+        // after each slot has been reduced to an Arc. Size the buffer for U.
+        let mut slots = Vec::with_capacity(self.slots.len());
+        slots.extend(self.slots.into_iter().map(|slot| slot.map(&mut map)));
         FileIdMap {
             inventory: self.inventory,
-            slots: self
-                .slots
-                .into_iter()
-                .map(|slot| slot.map(&mut map))
-                .collect(),
+            slots,
             overflow: self
                 .overflow
                 .into_iter()

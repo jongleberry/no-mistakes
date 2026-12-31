@@ -1,5 +1,5 @@
+use crate::configured_plan::CargoPlanView;
 use no_mistakes_core::codebase::rules::path_filter::GlobMatcher;
-use no_mistakes_core::tests::configured_plan::CargoPlanView;
 use no_mistakes_core::tests::plan::relative_path;
 use no_mistakes_core::tests::plan::threshold::INSTRUCTION;
 pub use no_mistakes_core::tests::plan::threshold::{FullSuiteThreshold, PlanOutput};

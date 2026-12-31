@@ -24,13 +24,13 @@ fn sample_candidates(
         })
         .collect()
 }
-pub(super) fn stable_take(mut candidates: Vec<SelectedTest>, limit: usize) -> Vec<SelectedTest> {
+pub fn stable_take(mut candidates: Vec<SelectedTest>, limit: usize) -> Vec<SelectedTest> {
     candidates.sort_by(|a, b| stable_test_key(&a.test_file).cmp(&stable_test_key(&b.test_file)));
     candidates.truncate(limit);
     candidates.sort_by(|a, b| a.test_file.cmp(&b.test_file));
     candidates
 }
-pub(super) fn first_take(mut candidates: Vec<SelectedTest>, limit: usize) -> Vec<SelectedTest> {
+pub fn first_take(mut candidates: Vec<SelectedTest>, limit: usize) -> Vec<SelectedTest> {
     candidates.truncate(limit);
     candidates
 }

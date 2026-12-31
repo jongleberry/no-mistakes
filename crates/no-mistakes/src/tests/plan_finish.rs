@@ -5,7 +5,7 @@ use super::{GroupedExecutionTarget, PlanIncompleteness, PlanIncompletenessKind, 
 use no_mistakes::codebase::test_discovery::TestExecutionTarget;
 use std::collections::BTreeMap;
 
-pub(super) fn unresolved_cargo_target(file: &str) -> super::Warning {
+pub fn unresolved_cargo_target(file: &str) -> super::Warning {
     let message = format!("No unambiguous enabled Cargo test target could be established from visible manifests for `{}`; no execution command was generated. Check its owning Cargo.toml and target entrypoints; shared source directories and disabled targets do not establish ownership.", file);
     super::Warning {
         r#type: "cargo-target-unresolved".into(),

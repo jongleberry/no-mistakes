@@ -25,7 +25,7 @@ pub(in super::super::super) fn tables(
             let mut identity = Identity::inferred(&key);
             identity.visible_by_bare =
                 key.starts_with("public.") || key == relation_suffix_key(&key);
-            let columns = table
+            let columns: BTreeMap<_, _> = table
                 .columns
                 .iter()
                 .map(|column| {
@@ -65,7 +65,7 @@ pub(in super::super::super) fn tables(
                 LiveEntry {
                     display: key,
                     identity,
-                    columns,
+                    columns: columns.into(),
                 },
             );
         }

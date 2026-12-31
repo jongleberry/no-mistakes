@@ -11,8 +11,9 @@ mod git;
 type HistoricalSourceSlots = DashMap<(String, String), Arc<OnceLock<HistoricalShowOutcome>>>;
 type RevisionExistenceSlots = DashMap<String, Arc<OnceLock<bool>>>;
 
+#[doc(hidden)]
 #[derive(Clone)]
-pub(crate) enum RevisionRead {
+pub enum RevisionRead {
     Present(Arc<str>),
     Absent,
     MissingRef,
@@ -34,7 +35,8 @@ impl RevisionRead {
 /// probing Git or opening files. This keeps both successful and failed
 /// working-tree reads in the prepared request's `SourceStore`, while historical
 /// reads are memoized by revision and repository-relative path.
-pub(crate) struct RevisionSources {
+#[doc(hidden)]
+pub struct RevisionSources {
     root: PathBuf,
     git_root: OnceLock<PathBuf>,
     base: Option<String>,
@@ -68,7 +70,8 @@ impl RevisionSources {
         }
     }
 
-    pub(crate) fn base_name(&self) -> Option<&str> {
+    #[doc(hidden)]
+    pub fn base_name(&self) -> Option<&str> {
         self.base.as_deref()
     }
 
@@ -76,7 +79,8 @@ impl RevisionSources {
         self.read_base_state(path).into_source()
     }
 
-    pub(crate) fn read_base_state(&self, path: &Path) -> RevisionRead {
+    #[doc(hidden)]
+    pub fn read_base_state(&self, path: &Path) -> RevisionRead {
         self.base
             .as_deref()
             .map_or(RevisionRead::MissingRef, |revision| {

@@ -18,3 +18,15 @@ func makeSharedBanner() -> String {
 private func hiddenHelper() -> String {
     "hidden"
 }
+
+private struct LocalStub {}
+
+extension LocalStub: Equatable {
+    func reset() {}
+}
+
+extension LocalCache {
+    func clearCache() {}
+}
+
+fileprivate struct LocalCache {}

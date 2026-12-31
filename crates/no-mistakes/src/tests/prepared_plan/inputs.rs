@@ -192,6 +192,7 @@ impl PreparedTestPlanInputs {
             #[cfg(any(test, feature = "test-support"))]
             cargo_view_builds: AtomicUsize::new(0),
             graph_builds: AtomicUsize::new(0),
+            sql_inputs: Default::default(),
             framework_discoveries: AtomicUsize::new(0),
         })
     }

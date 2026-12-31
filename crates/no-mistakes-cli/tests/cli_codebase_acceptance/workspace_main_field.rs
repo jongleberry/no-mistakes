@@ -478,3 +478,13 @@ fn symbol_roles_through_named_and_star_barrels() {
         assert_eq!(entry["roles"], expected, "{report}");
     }
 }
+
+#[test]
+fn extensionless_entry_does_not_fall_back_to_other_js() {
+    let args = ["importers", "packages/exact-extensionless/other.js"];
+    for mode in ["bundler", "node10"] {
+        let root = fixture("workspace-main-field").join(mode);
+        let other = run_json(&root, &args);
+        assert_eq!(other["directImporters"], serde_json::json!([]));
+    }
+}

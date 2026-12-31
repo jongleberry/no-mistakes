@@ -89,6 +89,7 @@ pub(super) fn collect(
         }
     }
     LocalFunctions {
+        projected: Default::default(),
         facts: std::sync::Arc::new(super::FunctionFacts {
             returned_factories: raw
                 .iter()

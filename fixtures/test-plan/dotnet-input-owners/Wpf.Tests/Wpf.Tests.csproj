@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+    <EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
+  </PropertyGroup>
+  <ItemGroup>
+    <AdditionalFiles Include="deleted.json" />
+    <Page Remove="Views/Removed.xaml" />
+  </ItemGroup>
+</Project>

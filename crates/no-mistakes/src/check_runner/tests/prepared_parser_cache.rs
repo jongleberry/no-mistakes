@@ -281,3 +281,22 @@ fn standalone_builder_preservation_reuses_prepared_facts_without_second_parse() 
         "standalone builder preservation must not parse files after extract: {work:?}"
     );
 }
+
+#[test]
+fn aggregate_kafka_parses_queue_files_once_with_an_imports_only_graph() {
+    let source =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/parser-count/kafka-imports");
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+
+    no_mistakes::ast::begin_parse_count(&root);
+    let result = run_all(root.clone(), None, None);
+    let counts = no_mistakes::ast::finish_parse_count(&root);
+    let report = result.unwrap();
+    for file in ["producer.ts", "consumer.ts"] {
+        assert_eq!(counts.get(&root.join(file)), Some(&1), "{counts:#?}");
+    }
+    assert!(report.advisories.iter().any(|note| {
+        note.rule == "queues-check" && note.file == "producer.ts" && note.line == 4
+    }));
+}

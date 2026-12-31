@@ -37,7 +37,13 @@ fn plan_diff(
     diff_file: &str,
 ) -> serde_json::Value {
     let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"));
-    command.args(["--lock-timeout", "0", "tests", "plan", "--full-suite-threshold=off"]);
+    command.args([
+        "--lock-timeout",
+        "0",
+        "tests",
+        "plan",
+        "--full-suite-threshold=off",
+    ]);
     if let Some(framework) = framework {
         command.arg(framework);
     }
@@ -270,4 +276,31 @@ fn bun_resources_report_unavailable_html_in_plans_and_queries() {
         assert_eq!(graph["diagnostics"][0]["kind"], "unreadable-source");
         assert_eq!(graph["diagnostics"][0]["file"], "urls.test.ts");
     }
+}
+
+#[test]
+fn bun_path_ignore_patterns_prune_browser_specs() {
+    let root = fixture("runtime-bun-ignore");
+    let report = plan(Some("bun"), &root, "specs/size.ts");
+    assert_eq!(selected_files(&report), ["specs/size.test.ts"]);
+    let output = run(&[
+        "impacted-checks",
+        "specs/size.ts",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    let checks: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(
+        checks["checks"][0]["files"],
+        serde_json::json!(["specs/size.test.ts"])
+    );
+}
+
+#[test]
+fn bun_path_ignore_patterns_accepts_a_single_string() {
+    let root = fixture("runtime-bun-ignore-single");
+    let report = plan(Some("bun"), &root, "specs/size.ts");
+    assert_eq!(selected_files(&report), ["specs/size.test.ts"]);
 }

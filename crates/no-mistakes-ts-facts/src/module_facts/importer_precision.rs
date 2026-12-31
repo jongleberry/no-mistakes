@@ -4,7 +4,29 @@ use oxc_semantic::Semantic;
 use oxc_span::Span;
 use oxc_syntax::symbol::SymbolId;
 
-pub(super) fn overload(semantic: &Semantic<'_>, id: SymbolId) -> bool {
+// A local alias owns the type namespace even when the value is forwarded.
+// Keep the general module diagnostic for clients without namespace tracking.
+pub(super) fn importer_safe(semantic: &Semantic<'_>, id: SymbolId) -> bool {
+    if let [a, b] = semantic.scoping().symbol_redeclarations(id) {
+        let (ty, value) = if a.flags.is_type_alias() {
+            (a, b)
+        } else {
+            (b, a)
+        };
+        if ty.flags.is_type_alias() {
+            return value.flags.is_const_variable()
+                || (value.flags.is_import()
+                    && !value.flags.is_type_import()
+                    && matches!(
+                        semantic.nodes().kind(value.declaration),
+                        AstKind::ImportSpecifier(_)
+                    ));
+        }
+    }
+    overload(semantic, id)
+}
+
+fn overload(semantic: &Semantic<'_>, id: SymbolId) -> bool {
     let scoping = semantic.scoping();
     let declarations = std::iter::once(scoping.symbol_declaration(id)).chain(
         scoping

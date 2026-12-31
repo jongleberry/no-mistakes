@@ -76,6 +76,7 @@ pub(super) fn resolve_workers<R: ImportResolverFacade>(
                     HashSet::new()
                 };
             out.push(InternalWorker {
+                check: Default::default(),
                 site,
                 queue,
                 alternative_targets,

@@ -62,6 +62,9 @@ fn kafka_file_kind_rejects_templates_concatenation_and_foreign_subscribe() {
     .is_empty());
 }
 
+#[path = "tests_kafka_go_clients.rs"]
+mod go_clients;
+
 #[test]
 fn go_outer_topic_ignores_nested_strings_and_suffixed_types() {
     let before =

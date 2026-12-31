@@ -19,6 +19,8 @@ pub(super) fn project(
     files: &mut FileIdMap<CheckFileFacts>,
     resolve: impl Fn(&str, &Path) -> Option<PathBuf>,
 ) {
+    // Only completed traces are reusable. Each traversal owns its cycle guard.
+    let mut traces = std::collections::HashMap::new();
     let mut selected = Vec::new();
     for (path, file) in &*files {
         for (index, (profile, sql)) in file.postgres().embedded_sql.iter().enumerate() {
@@ -27,7 +29,10 @@ pub(super) fn project(
                 let evidence = origins.entry(call.callee.as_str()).or_insert_with(|| {
                     let (source, name) = imported(file, &call.callee)?;
                     let target = resolve(source, path)?;
-                    Some(trace(files, profile, &resolve, target, name, None))
+                    let key = (profile, target, name);
+                    Some(*traces.entry(key).or_insert_with_key(|(_, target, _)| {
+                        trace(files, profile, &resolve, target.clone(), name, None)
+                    }))
                 });
                 let Some(evidence) = evidence else { continue };
                 if evidence.configured {
@@ -71,7 +76,7 @@ fn imported<'a>(file: &'a CheckFileFacts, local: &str) -> Option<(&'a str, &'a s
         .map(|i| (i.specifier.as_str(), i.imported.as_str()))
 }
 
-#[derive(Default)]
+#[derive(Clone, Copy, Default)]
 struct Evidence {
     configured: bool,
     other: bool,

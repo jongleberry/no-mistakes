@@ -52,20 +52,21 @@ impl PreparedIntegrationRunnerConfigs {
                 } else if spec.framework == Framework::Vitest
                     && crate::integration_tests::is_vitest_project_array_path(&path)
                 {
+                    let mapped = project_config::mapped_directory(
+                        &self.root,
+                        spec.framework,
+                        &path,
+                        &self.vitest_directories,
+                    );
                     project_config::load_vitest_json_projects(ConfigProjectInput {
                         root: &self.root,
                         framework: spec.framework,
                         raw: &spec.raw,
                         path: &path,
                         source,
-                        config_dir: project_config::mapped_directory(
-                            &self.root,
-                            spec.framework,
-                            &path,
-                            &self.vitest_directories,
-                        ).as_deref().unwrap_or(config_dir),
+                        config_dir: mapped.as_deref().unwrap_or(config_dir),
                         resolver: &resolver,
-                    })
+                    }, mapped.as_deref())
                     .map_err(CheckInputFailure::from_error)
                 } else {
                     Err(CheckInputFailure::source(path.clone(), format!(

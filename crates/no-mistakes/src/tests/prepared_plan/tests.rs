@@ -332,3 +332,22 @@ fn cargo_plan_requests_no_rust_item_index() {
         .sum();
     assert_eq!(indexed_items, 0);
 }
+
+#[test]
+fn jest_closure_keeps_unbuilt_outputs_visible_but_indexes_only_the_source() {
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/emitted-test-sources/jest-closure");
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let input = root.join("lib/src/value.ts");
+    let output = root.join("lib/dist/value.js");
+    let mut args = framework_args(&root, TestFramework::Jest);
+    // impacted-checks prepares one shared graph, even for a Jest-only config.
+    args.framework = None;
+    args.changed_file = vec![input.clone()];
+    let request = PreparedTestPlanRequest::prepare(&args).unwrap();
+    let prepared = closure::build_prepared_graph(&request).unwrap();
+    assert!(prepared.graph_files.contains_visible(&output));
+    assert!(!prepared.graph_files.indexable().contains(&output));
+    assert!(prepared.graph_files.indexable().contains(&input));
+}

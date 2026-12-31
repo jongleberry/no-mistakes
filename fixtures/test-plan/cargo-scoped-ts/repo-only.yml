@@ -1,0 +1,5 @@
+filesystem:
+  skipFiles: ["web/data.ts"]
+tests:
+  rust:
+    packages: [.]

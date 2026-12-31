@@ -121,8 +121,10 @@ path is unknown. Its `candidates` list names the affected handler files.
 
 `deadExports()` and its `analyzeProject()` report expose the same optional
 `reason` and `additionalReasons` as [dead-exports](cli/dead-exports.md).
-A retained or uncertain
-result can have zero importers without setting `anyDead`.
+A retained or uncertain result can have zero importers without setting
+`anyDead`. This includes React Router and Remix route modules, roots and
+server entries. An unresolved route factory can produce `react-router-unknown`
+with `uncertain: true`.
 
 `importers()`, `exportsOf()`, `deadExports()` and `callSites()` resolve callers
 with the nested project's `baseUrl` and effective `paths`. Mapped files can

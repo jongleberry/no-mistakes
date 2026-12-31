@@ -1,0 +1,7 @@
+{
+  "extends": "./base.babel.json",
+  "plugins": [["./my-plugin", {}]],
+  "presets": ["./my-preset.js", "external-preset"],
+  "env": { "test": { "extends": "./test.json", "plugins": ["./env-plugin"] } },
+  "overrides": [{ "extends": "./override.json", "presets": ["./override-preset.js"] }]
+}

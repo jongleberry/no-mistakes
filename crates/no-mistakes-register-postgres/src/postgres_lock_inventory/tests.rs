@@ -351,7 +351,7 @@ fn baseline_unanalyzed_ratchets_counts_and_default_mode_prunes_stale_entries() {
         stale_findings[0].1.target.as_deref(),
         Some("stale-baseline")
     );
-    assert!(stale_findings[0].1.message.contains("2 fewer unanalyzed"));
+    assert!(stale_findings[0].1.message.contains("2 excess unanalyzed"));
 }
 
 #[test]

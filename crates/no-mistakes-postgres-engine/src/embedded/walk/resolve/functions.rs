@@ -8,6 +8,7 @@ mod exports;
 mod frozen;
 mod identifier_clauses;
 mod parameter;
+mod projected;
 mod records;
 use records::Returned;
 mod positions;
@@ -54,6 +55,7 @@ impl std::ops::Deref for LocalFunctions {
 // Each walk owns its joins and exported maps. Program edits use Arc::make_mut.
 #[derive(Clone)]
 pub struct LocalFunctions {
+    projected: FxHashMap<String, (String, Vec<super::super::variants::Recovered>)>,
     facts: std::sync::Arc<FunctionFacts>,
     programs: FxHashMap<String, std::sync::Arc<super::super::super::helpers::program::Program>>,
     silent: programs::Silent,
@@ -74,6 +76,7 @@ impl LocalFunctions {
         raw: &[TrustedSqlTag],
     ) -> Self {
         Self {
+            projected: Default::default(),
             facts: std::sync::Arc::new(FunctionFacts {
                 returned_factories: Default::default(),
                 records: Default::default(),

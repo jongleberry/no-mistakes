@@ -11,6 +11,7 @@ pub(super) mod selection;
 mod stmt;
 mod switch;
 mod template;
+pub(crate) use template::membership_receiver;
 
 pub(crate) use switch::names as throwing_names;
 

@@ -113,6 +113,41 @@ fn native_mount_gaps_reach_only_affected_queries() {
 }
 
 #[test]
+fn mount_gaps_name_clients_across_languages() {
+    let (deps, _) = query("gin-computed", &["dependents", "routes.go"]);
+    let candidates = deps["diagnostics"][0]["candidates"].as_array().unwrap();
+    assert!(
+        candidates
+            .iter()
+            .any(|candidate| candidate == "pyclient/test_bins.py"),
+        "{deps}"
+    );
+    assert_mount_warning(
+        &plan("gin-computed", "go", "pyclient/test_bins.py"),
+        "app.go",
+        6,
+    );
+
+    let (deps, _) = query("controller-gaps", &["dependents", "java/Bins.java"]);
+    let candidates = deps["diagnostics"][0]["candidates"].as_array().unwrap();
+    assert!(
+        candidates
+            .iter()
+            .any(|candidate| candidate == "kotlin/src/test/kotlin/BinsClientTest.kt"),
+        "{deps}"
+    );
+    assert_mount_warning(
+        &plan(
+            "controller-gaps",
+            "kotlin",
+            "kotlin/src/test/kotlin/BinsClientTest.kt",
+        ),
+        "java/Bins.java",
+        1,
+    );
+}
+
+#[test]
 fn literal_mounts_preserve_client_selection_without_route_warnings() {
     for (fixture, runner, changed, path, client) in [
         (
@@ -316,21 +351,23 @@ pub(super) fn omitted_warnings(report: &Value) -> Vec<&Value> {
 }
 
 pub(super) fn assert_mount_warning(report: &Value, file: &str, line: u64) {
-    let warnings = omitted_warnings(report);
+    let warnings = omitted_warnings(report)
+        .into_iter()
+        .filter(|warning| warning["file"] == file && warning["line"] == line)
+        .collect::<Vec<_>>();
     assert_eq!(warnings.len(), 1, "{report}");
-    assert_eq!(warnings[0]["file"], file, "{report}");
-    assert_eq!(warnings[0]["line"], line, "{report}");
 }
 
 pub(super) fn assert_query_gap(fixture: &str, command: &str, handler: &str, file: &str, line: u64) {
     let (report, _) = query(fixture, &[command, handler]);
     let diagnostics = report["diagnostics"].as_array().unwrap();
-    let [diagnostic] = diagnostics.as_slice() else {
+    let Some(diagnostic) = diagnostics
+        .iter()
+        .find(|diagnostic| diagnostic["file"] == file && diagnostic["line"] == line)
+    else {
         panic!("{command} {handler}: {report}");
     };
     assert_eq!(diagnostic["kind"], "omitted-server-route", "{report}");
-    assert_eq!(diagnostic["file"], file, "{report}");
-    assert_eq!(diagnostic["line"], line, "{report}");
 }
 
 #[test]

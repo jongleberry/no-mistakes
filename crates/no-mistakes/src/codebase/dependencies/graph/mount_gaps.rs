@@ -15,20 +15,6 @@ fn mount_gaps(
                 .as_ref()
                 .is_some_and(|filter| filter.is_match(root, path))
     };
-    fn extension(path: &Path) -> Option<&str> {
-        path.extension().and_then(|value| value.to_str())
-    }
-    fn native_route_file(source: &Path, candidate: &Path) -> bool {
-        match extension(source) {
-            Some("py" | "pyi") => matches!(extension(candidate), Some("py" | "pyi")),
-            Some("go") => extension(candidate) == Some("go"),
-            Some("rs") => extension(candidate) == Some("rs"),
-            Some("java") => extension(candidate) == Some("java"),
-            Some("kt" | "kts") => matches!(extension(candidate), Some("kt" | "kts")),
-            Some("php" | "yaml" | "yml") => extension(candidate) == Some("php"),
-            _ => false,
-        }
-    }
     let mut gaps = Vec::new();
     let clients = std::cell::LazyCell::new(|| {
         crate::codebase::lang_frontends::each_lang_map(facts)
@@ -77,9 +63,6 @@ fn mount_gaps(
                     affected_files.insert(relative_slash_path(root, handler));
                     let pattern = normalize_route_pattern(&route.path);
                     for (path, calls) in &facts.python.python_mount_calls {
-                        if !native_route_file(&file.path, path) {
-                            continue;
-                        }
                         if calls.iter().any(|(method, url)| {
                             methods_compatible(method, &route.method, route.implicit_head)
                                 && mount_suffix_matches(url, &pattern)
@@ -88,9 +71,6 @@ fn mount_gaps(
                         }
                     }
                     for caller in clients.iter() {
-                        if !native_route_file(&file.path, &caller.path) {
-                            continue;
-                        }
                         if caller.http_call_facts.iter().any(|call| {
                             methods_compatible(&call.method, &route.method, route.implicit_head)
                                 && mount_suffix_matches(&call.path, &pattern)

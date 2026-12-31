@@ -492,5 +492,7 @@ fn commonjs_queue_planning() {
         );
         assert_eq!(plan["fallback_triggered"], false);
         assert_eq!(planned_tests(&plan), ["src/send.test.js"]);
+        let impact = run(&root, &["tests", "impact", changed, "--config", config]);
+        assert_eq!(planned_tests(&impact), ["src/send.test.js"]);
     }
 }

@@ -1008,9 +1008,16 @@ graph automatically. Cloudflare Workers pool configs (`poolOptions.workers` in
 `@cloudflare/vitest-pool-workers` or `@cloudflare/vitest-plugin`) also link
 their static `wrangler.configPath` (`.json`, `.jsonc`, `.toml`), Worker `main`
 (including `env.<environment>.main` overrides when `wrangler.environment` is
-set), and transitive runtime imports of `main` to the project's tests. A
-dynamic `workers`, `wrangler`, `configPath`, `config`, or `main` expression
-falls back conservatively instead of omitting tests. Literal setup paths resolve from each effective Vitest project
+set), and transitive runtime imports of `main` to the project's tests. Readable
+object spreads in `poolOptions`, `workers`, `wrangler`, `plugins`, and
+`cloudflareTest(...)` options (plus `const`-bound `cloudflareTest(...)` plugins)
+are followed, with later spreads overriding earlier keys; unreadable spreads or
+plugin expressions fall back conservatively.
+A computed `wrangler.environment` (such as `process.env.CF_ENV`) follows both
+the top-level `main` and every `env.<name>.main` in that Wrangler file and marks
+the input as dynamic so the plan warns. An existing Wrangler file that cannot be
+parsed, or a dynamic `workers`, `wrangler`, `configPath`, `config`, or `main`
+expression, falls back conservatively instead of omitting tests. Literal setup paths resolve from each effective Vitest project
 root, with or without a leading `./`; package and tsconfig alias resolution takes
 precedence over a project-relative fallback. A change to either configured module, or to a static
 import/re-export reachable from one, selects only the tests owned by that

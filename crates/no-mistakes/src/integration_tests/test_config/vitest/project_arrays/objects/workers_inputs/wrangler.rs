@@ -6,20 +6,41 @@ use oxc_span::GetSpan;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
+mod parse;
+pub(super) use parse::{parse_mains, ParsedMains, WranglerEnv};
+
+enum ReadMains {
+    Found(Vec<String>),
+    ParseFailed,
+    Missing,
+}
+
 pub(super) fn deps(
     raw_path: &str,
-    environment: Option<&str>,
+    env: WranglerEnv<'_>,
     has_explicit_main: bool,
     expr: &Expression<'_>,
     ctx: &Ctx<'_, '_>,
 ) -> Vec<VitestSetupDependency> {
     let wrangler_abs = abs_from_ctx(raw_path, ctx);
     let mut out = vec![abs_dep(wrangler_abs.clone(), expr, ctx)];
+    let mut emitted_dynamic = false;
+    if let WranglerEnv::Dynamic(env_expr) = &env {
+        out.push(dynamic_dep_with_trigger(env_expr, &wrangler_abs, ctx));
+        emitted_dynamic = true;
+    }
     if !has_explicit_main {
-        if let Some(main_rel) = read_main(&wrangler_abs, environment) {
-            let base = wrangler_abs.parent().unwrap_or(Path::new("."));
-            let main_abs = normalize_path(&base.join(main_rel));
-            out.push(abs_dep(main_abs, expr, ctx));
+        match read_mains(&wrangler_abs, &env) {
+            ReadMains::Found(mains) => {
+                let base = wrangler_abs.parent().unwrap_or(Path::new("."));
+                for main_rel in mains {
+                    out.push(abs_dep(normalize_path(&base.join(main_rel)), expr, ctx));
+                }
+            }
+            ReadMains::ParseFailed if !emitted_dynamic => {
+                out.push(dynamic_dep_with_trigger(expr, &wrangler_abs, ctx));
+            }
+            ReadMains::ParseFailed | ReadMains::Missing => {}
         }
     }
     out
@@ -32,38 +53,20 @@ pub(super) fn is_config_path(raw: &str) -> bool {
         .is_some_and(|e| matches!(e.to_ascii_lowercase().as_str(), "json" | "jsonc" | "toml"))
 }
 
-pub(super) fn read_main(path: &Path, environment: Option<&str>) -> Option<String> {
-    let source = crate::integration_tests::runner_config::read_request_source(path).ok()?;
-    let ext = path
+fn read_mains(path: &Path, env: &WranglerEnv<'_>) -> ReadMains {
+    let Ok(source) = crate::integration_tests::runner_config::read_request_source(path) else {
+        return ReadMains::Missing;
+    };
+    let Some(ext) = path
         .extension()
-        .and_then(|e| e.to_str())?
-        .to_ascii_lowercase();
-    parse_main(&source, &ext, environment)
-}
-
-pub(super) fn parse_main(source: &str, ext: &str, environment: Option<&str>) -> Option<String> {
-    match ext {
-        "json" | "jsonc" => {
-            let value = jsonc_parser::parse_to_serde_value::<Option<serde_json::Value>>(
-                source,
-                &crate::config::jsonc_parse_options(),
-            )
-            .ok()??;
-            let env_main =
-                environment.and_then(|env| value.get("env")?.get(env)?.get("main")?.as_str());
-            env_main
-                .or_else(|| value.get("main")?.as_str())
-                .map(str::to_owned)
-        }
-        "toml" => {
-            let value: toml::Value = toml::from_str(source).ok()?;
-            let env_main =
-                environment.and_then(|env| value.get("env")?.get(env)?.get("main")?.as_str());
-            env_main
-                .or_else(|| value.get("main")?.as_str())
-                .map(str::to_owned)
-        }
-        _ => None,
+        .and_then(|e| e.to_str())
+        .map(str::to_ascii_lowercase)
+    else {
+        return ReadMains::ParseFailed;
+    };
+    match parse_mains(&source, &ext, env) {
+        ParsedMains::Ok(mains) => ReadMains::Found(mains),
+        ParsedMains::Invalid => ReadMains::ParseFailed,
     }
 }
 
@@ -83,7 +86,17 @@ pub(super) fn dynamic_dep(expr: &Expression<'_>, ctx: &Ctx<'_, '_>) -> VitestSet
     dep
 }
 
-pub(super) fn build_dep(
+pub(super) fn dynamic_dep_with_trigger(
+    expr: &Expression<'_>,
+    extra_trigger: &Path,
+    ctx: &Ctx<'_, '_>,
+) -> VitestSetupDependency {
+    let mut dep = dynamic_dep(expr, ctx);
+    dep.trigger_paths.insert(extra_trigger.to_path_buf());
+    dep
+}
+
+fn build_dep(
     specifier: Option<String>,
     dynamic_expression: Option<String>,
     expr: &Expression<'_>,

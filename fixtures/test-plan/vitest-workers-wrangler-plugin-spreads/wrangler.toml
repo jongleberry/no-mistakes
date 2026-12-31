@@ -1,0 +1,6 @@
+name = "plugin-spreads-worker"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+[env.staging]
+main = "src/staging.ts"

@@ -32,6 +32,11 @@ fn workspace_features_follow_the_resolver() {
             "kit/tests/forwarded.rs",
             "--features forwarded --test forwarded",
         ),
+        (
+            "cargo-unified",
+            "kit/src/alternative.rs",
+            "--lib -- choice::",
+        ),
         ("cargo-unified", "kit/tests/basic.rs", "--test basic"),
         (
             "cargo-resolver-one",

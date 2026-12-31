@@ -10,7 +10,8 @@ struct Candidate<'a> {
     file: &'a Path,
     target: RustTestModuleTarget,
     names: &'a [String],
-    inline: &'a [super::super::syntax::Inline],
+    inline: &'a [(Vec<String>, String)],
+    inherited: Vec<String>,
     prefix: String,
 }
 
@@ -74,6 +75,7 @@ impl<'a> Filters<'a> {
         target: RustTestModuleTarget,
         parsed: Option<&'a Parsed>,
         path: &[String],
+        inherited: Vec<String>,
     ) {
         let names = parsed
             .and_then(|p| p.test_names.as_deref())
@@ -82,7 +84,8 @@ impl<'a> Filters<'a> {
             file,
             target,
             names,
-            inline: parsed.map_or(&[], |p| &p.inline),
+            inline: parsed.map_or(&[], |p| &p.inline_modules),
+            inherited,
             prefix: path.join("::"),
         });
     }

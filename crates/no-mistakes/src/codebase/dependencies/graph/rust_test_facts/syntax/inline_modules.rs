@@ -60,11 +60,12 @@ impl Parsed {
 
     fn visit_module(&mut self, module: &syn::ItemMod, conditional_paths: Vec<(PathBuf, bool)>) {
         let name = module.ident.unraw().to_string();
+        let mut gates = Vec::new();
         for attr in module.attrs.iter().filter(|a| a.path().is_ident("cfg")) {
             if let Ok(meta) = attr.parse_args::<syn::Meta>() {
                 let mut path = self.scope.clone();
                 path.push(name.clone());
-                feature_gates(&meta, &path, &mut self.feature_modules);
+                feature_gates(&meta, &path, &mut gates);
             }
         }
         // Graph lookup strips raw prefixes. A conditional path can also
@@ -95,10 +96,12 @@ impl Parsed {
                 directory: self.directory.clone(),
                 source_relative: self.source_relative,
                 path,
+                features: gates.into_iter().map(|(_, feature)| feature).collect(),
                 conditional_paths,
                 test_only: self.test_module_depth > 0 || module.attrs.iter().any(cfg_test),
             });
         } else {
+            self.feature_modules.extend(gates);
             self.inline_modules.push((self.scope.clone(), name.clone()));
             let previous_source_relative = self.source_relative;
             if self.scope.is_empty() {

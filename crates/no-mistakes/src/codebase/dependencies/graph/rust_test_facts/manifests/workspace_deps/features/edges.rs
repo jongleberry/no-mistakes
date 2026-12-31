@@ -39,12 +39,18 @@ pub(super) struct Edge<'a> {
     pub(super) to: &'a Path,
     alias: &'a str,
     optional: bool,
+    pub(super) host: bool,
     dev: bool,
     features: Vec<&'a str>,
 }
 
 impl<'a> Edge<'a> {
-    pub(super) fn forward(&self, active: &BTreeSet<&'a str>, member: bool) -> Option<Vec<&'a str>> {
+    pub(super) fn forward(
+        &self,
+        active: &BTreeSet<&'a str>,
+        member: bool,
+        manifest: &Value,
+    ) -> Option<Vec<&'a str>> {
         if self.dev && !member {
             return None;
         }
@@ -56,7 +62,10 @@ impl<'a> Edge<'a> {
                     on |= alias == self.alias;
                     requests.push(feature);
                 }
-            } else if item.strip_prefix("dep:").unwrap_or(item) == self.alias {
+            } else if item.strip_prefix("dep:") == Some(self.alias)
+                || (item == self.alias
+                    && manifest.get("features").and_then(|f| f.get(item)).is_none())
+            {
                 on = true;
             }
         }
@@ -87,16 +96,17 @@ impl<'a> Requests<'a> {
             || {
                 package
                     .and_then(|p| p.get("edition"))
-                    .and_then(Value::as_str)
+                    .and_then(|edition| {
+                        edition
+                            .as_str()
+                            .or_else(|| workspace?.get("package")?.get("edition")?.as_str())
+                    })
                     .is_some_and(|e| e >= "2021")
             },
             |r| r != "1",
         );
         // Resolver 2 separates host builds. Dev edges are live for workspace tests.
-        if modern
-            && (dep.key == "build-dependencies"
-                || dep.platform.is_some_and(super::platform::inactive))
-        {
+        if modern && dep.platform.is_some_and(super::platform::inactive) {
             return;
         }
         let inherited = workspace
@@ -109,15 +119,18 @@ impl<'a> Requests<'a> {
             .filter_map(Value::as_str)
             .collect();
         let defaults = |v: &Value| v.get("default-features").and_then(Value::as_bool);
-        if defaults(spec)
-            .or_else(|| inherited.and_then(defaults))
-            .unwrap_or(true)
+        if defaults(spec) == Some(true)
+            || inherited.map_or_else(
+                || defaults(spec) != Some(false),
+                |base| defaults(base) != Some(false),
+            )
         {
             features.push("default");
         }
         self.edges.entry(dir).or_default().push(Edge {
             to,
             alias,
+            host: modern && dep.key == "build-dependencies",
             dev: dep.key == "dev-dependencies",
             optional: spec.get("optional").and_then(Value::as_bool) == Some(true),
             features,

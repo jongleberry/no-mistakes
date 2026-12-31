@@ -31,9 +31,9 @@ pub(super) fn disabled(
         if facts.explicit_test_helper(file) && !facts.test_module_targets.contains_key(file) {
             let entries = facts.integration_entries(file);
             let features = entries
-                .filter_map(|entry| missing.get(&relative_path(root, entry)))
-                .min()
-                .cloned();
+                .map(|entry| missing.get(&relative_path(root, entry)))
+                .collect::<Option<Vec<_>>>()
+                .and_then(|values| values.into_iter().min().cloned());
             if let Some(features) = features {
                 disabled.insert(file.clone());
                 missing.insert(relative_path(root, file), features);
@@ -50,7 +50,8 @@ pub(super) fn disabled(
         .filter(|path| {
             facts.disabled_features.contains_key(*path)
                 || base.targets_by_path.get(*path).is_some_and(Vec::is_empty)
-                || missing.contains_key(&relative_path(root, path))
+                || (facts.explicit_test_helper(path) || facts.explicit_test(path))
+                    && missing.contains_key(&relative_path(root, path))
         })
         .map(|path| relative_path(root, path))
         .collect();

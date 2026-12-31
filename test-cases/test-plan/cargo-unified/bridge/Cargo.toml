@@ -12,3 +12,5 @@ kit = { package = "core-kit", path = "../kit" }
 
 [lib]
 test = false
+
+[workspace]

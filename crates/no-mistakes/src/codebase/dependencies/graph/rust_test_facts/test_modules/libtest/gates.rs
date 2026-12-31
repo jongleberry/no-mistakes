@@ -7,6 +7,19 @@ impl Candidate<'_> {
         meta: &RustPackageMeta,
         out: &mut TargetWalkOut<'_>,
     ) -> bool {
+        let host = meta.proc_macro && self.target.target_flag == "--lib";
+        let active = |feature: &String| {
+            meta.features.active.contains(feature) || (host && meta.features.host.contains(feature))
+        };
+        for feature in &self.inherited {
+            if !active(feature) {
+                out.disabled.insert(self.file.to_owned(), feature.clone());
+                return false;
+            }
+            if !meta.features.defaults.contains(feature) {
+                self.target.features.push(feature.clone());
+            }
+        }
         for (prefix, feature) in gates {
             let under = |path: &str| {
                 path == prefix
@@ -26,12 +39,11 @@ impl Candidate<'_> {
             let all = !self.names.is_empty() && self.names.iter().all(matches);
             if !inside
                 && !self.names.iter().any(matches)
-                && !self.inline.iter().any(|module| {
+                && !self.inline.iter().any(|(parent, name)| {
                     matches(
-                        &module
-                            .parent
+                        &parent
                             .iter()
-                            .chain([&module.name])
+                            .chain([name])
                             .cloned()
                             .collect::<Vec<_>>()
                             .join("::"),
@@ -40,11 +52,11 @@ impl Candidate<'_> {
             {
                 continue;
             }
-            if !meta.features.active.contains(feature) && (inside || all) {
+            if !active(feature) && (inside || all) {
                 out.disabled.insert(self.file.to_owned(), feature.clone());
                 return false;
             }
-            if meta.features.active.contains(feature) && !meta.features.defaults.contains(feature) {
+            if active(feature) && !meta.features.defaults.contains(feature) {
                 self.target.features.push(feature.clone());
             }
         }

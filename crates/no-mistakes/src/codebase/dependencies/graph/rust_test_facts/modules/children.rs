@@ -171,12 +171,13 @@ impl<'a> Modules<'a> {
             let links = |part: &Module<'a>| {
                 let links = self.child_file_links(part.file).iter();
                 let inline = part.inline.clone();
-                links.filter(move |(scope, _, _, _)| *scope == inline)
+                links.filter(move |(scope, _, _, _, _)| *scope == inline)
             };
             let links: Vec<_> = parts.iter().flat_map(links).collect();
             let replaced = |name: &str| {
                 let inline = |part| self.inline_child(part, name).is_some();
-                links.iter().any(|(_, n, _, test)| !test && *n == name) || parts.iter().any(inline)
+                links.iter().any(|(_, n, _, test, _)| !test && *n == name)
+                    || parts.iter().any(inline)
             };
             let tests = links.iter().filter(|link| link.3 && replaced(link.1));
             tests.map(|link| link.2).collect::<Vec<_>>()

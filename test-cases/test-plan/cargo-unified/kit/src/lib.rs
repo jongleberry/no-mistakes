@@ -3,4 +3,9 @@ mod gated;
 pub struct Kit;
 
 #[cfg(feature = "unused")]
-mod disabled;
+#[path = "disabled.rs"]
+mod choice;
+
+#[cfg(not(feature = "unused"))]
+#[path = "alternative.rs"]
+mod choice;

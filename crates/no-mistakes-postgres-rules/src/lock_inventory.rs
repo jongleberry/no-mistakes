@@ -104,9 +104,9 @@ fn stale_baseline_summary(removed_sites: usize, removed_unanalyzed: usize) -> Op
     match (removed_sites, removed_unanalyzed) {
         (0, 0) => None,
         (sites, 0) => Some(format!("{sites} removed site(s)")),
-        (0, unanalyzed) => Some(format!("{unanalyzed} fewer unanalyzed input(s)")),
+        (0, unanalyzed) => Some(format!("{unanalyzed} excess unanalyzed input(s)")),
         (sites, unanalyzed) => Some(format!(
-            "{sites} removed site(s) and {unanalyzed} fewer unanalyzed input(s)"
+            "{sites} removed site(s) and {unanalyzed} excess unanalyzed input(s)"
         )),
     }
 }

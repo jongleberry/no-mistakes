@@ -51,7 +51,7 @@
     "cli error": { "status": 2 },
     "invalid JSON": { "raw": "truncated" },
     "combined": {
-      "message": "stale PostgreSQL lock baseline contains 1 removed site(s) and 2 fewer unanalyzed input(s). Run `no-mistakes postgres lock-inventory --write-baseline` after resolving any new sites"
+      "message": "stale PostgreSQL lock baseline contains 1 removed site(s) and 2 excess unanalyzed input(s). Run `no-mistakes postgres lock-inventory --write-baseline` after resolving any new sites"
     },
     "unknown stale": {
       "message": "stale PostgreSQL lock baseline contains 1 new site(s). Run check"

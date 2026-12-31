@@ -238,6 +238,7 @@ fn postgres_lock_inventory_baseline_unanalyzed_check_json_snapshot() {
         "resolved-added",
         "shrunk",
         "shrunk-unanalyzed-only",
+        "repaired-query",
         "grew-and-removed",
         "legacy-suppressed-first",
         "mixed-legacy-growth",

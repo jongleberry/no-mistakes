@@ -1,5 +1,5 @@
 ---
-source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
   "clean": {
@@ -195,7 +195,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "baseline.json",
           "line": 1,
-          "message": "stale PostgreSQL lock baseline contains 1 fewer unanalyzed input(s). Run `no-mistakes postgres lock-inventory --write-baseline` after resolving any new sites",
+          "message": "stale PostgreSQL lock baseline contains 1 excess unanalyzed input(s). Run `no-mistakes postgres lock-inventory --write-baseline` after resolving any new sites",
           "rule": "postgres-lock-inventory",
           "sourceLine": "{\"version\":2}",
           "target": "stale-baseline"
@@ -224,7 +224,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "baseline.json",
           "line": 1,
-          "message": "stale PostgreSQL lock baseline contains 1 fewer unanalyzed input(s). Run `no-mistakes postgres lock-inventory --write-baseline` after resolving any new sites",
+          "message": "stale PostgreSQL lock baseline contains 1 excess unanalyzed input(s). Run `no-mistakes postgres lock-inventory --write-baseline` after resolving any new sites",
           "rule": "postgres-lock-inventory",
           "sourceLine": "{\"version\":2}",
           "target": "stale-baseline"
@@ -290,7 +290,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "baseline.json",
           "line": 1,
-          "message": "stale PostgreSQL lock baseline contains 1 fewer unanalyzed input(s). Run `no-mistakes postgres lock-inventory --write-baseline` after resolving any new sites",
+          "message": "stale PostgreSQL lock baseline contains 1 excess unanalyzed input(s). Run `no-mistakes postgres lock-inventory --write-baseline` after resolving any new sites",
           "rule": "postgres-lock-inventory",
           "sourceLine": "{\"version\":2}",
           "target": "stale-baseline"
@@ -414,6 +414,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "repaired-query": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "baseline.json",
+          "line": 1,
+          "message": "stale PostgreSQL lock baseline contains 1 excess unanalyzed input(s). Run `no-mistakes postgres lock-inventory --write-baseline` after resolving any new sites",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "{\"version\":2}",
+          "target": "stale-baseline"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "resolved-added": {
     "exitCode": 1,
     "report": {
@@ -455,7 +484,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "baseline.json",
           "line": 1,
-          "message": "stale PostgreSQL lock baseline contains 1 removed site(s) and 1 fewer unanalyzed input(s). Run `no-mistakes postgres lock-inventory --write-baseline` after resolving any new sites",
+          "message": "stale PostgreSQL lock baseline contains 1 removed site(s) and 1 excess unanalyzed input(s). Run `no-mistakes postgres lock-inventory --write-baseline` after resolving any new sites",
           "rule": "postgres-lock-inventory",
           "sourceLine": "{\"version\":2}",
           "target": "stale-baseline"
@@ -484,7 +513,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "baseline.json",
           "line": 1,
-          "message": "stale PostgreSQL lock baseline contains 1 fewer unanalyzed input(s). Run `no-mistakes postgres lock-inventory --write-baseline` after resolving any new sites",
+          "message": "stale PostgreSQL lock baseline contains 1 excess unanalyzed input(s). Run `no-mistakes postgres lock-inventory --write-baseline` after resolving any new sites",
           "rule": "postgres-lock-inventory",
           "sourceLine": "{\"version\":2}",
           "target": "stale-baseline"
@@ -513,7 +542,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "baseline.json",
           "line": 1,
-          "message": "stale PostgreSQL lock baseline contains 1 fewer unanalyzed input(s). Run `no-mistakes postgres lock-inventory --write-baseline` after resolving any new sites",
+          "message": "stale PostgreSQL lock baseline contains 1 excess unanalyzed input(s). Run `no-mistakes postgres lock-inventory --write-baseline` after resolving any new sites",
           "rule": "postgres-lock-inventory",
           "sourceLine": "{\"version\":2}",
           "target": "stale-baseline"

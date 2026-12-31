@@ -4,7 +4,7 @@ use super::{
 
 pub(super) fn finish(
     (root, config): (&Path, &super::NoMistakesConfig),
-    impact_graph: &no_mistakes_core::tests::impact_graph::ImpactGraph,
+    impact_graph: &crate::impact_graph::ImpactGraph,
     inputs: &Inputs,
     mut selected_map: HashMap<PathBuf, SelectedTest>,
     mut warnings: Vec<Warning>,
@@ -36,16 +36,14 @@ pub(super) fn finish(
         !queried.contains(&warning.file) && warnings_seen.insert(warning_key(warning))
     }));
     let mut fallback_reasons = Vec::new();
-    fallback_reasons.extend(
-        no_mistakes_core::tests::configured_plan::CargoPlanView::add_impact(
-            root,
-            config,
-            impact_graph,
-            (whole_files, uncertain_files),
-            &mut selected_map,
-            (&mut warnings, &mut warnings_seen),
-        ),
-    );
+    fallback_reasons.extend(crate::configured_plan::CargoPlanView::add_impact(
+        root,
+        config,
+        impact_graph,
+        (whole_files, uncertain_files),
+        &mut selected_map,
+        (&mut warnings, &mut warnings_seen),
+    ));
     for (framework, projects, discovered) in [
         (
             no_mistakes_core::tests::TestFramework::Vitest,
@@ -58,13 +56,11 @@ pub(super) fn finish(
             &impact_graph.jest_discovered,
         ),
     ] {
-        for warning in
-            no_mistakes_core::tests::configured_plan::vitest_setup_fallback::warnings_for_framework(
-                framework,
-                root,
-                Some(projects),
-            )
-        {
+        for warning in crate::configured_plan::vitest_setup_fallback::warnings_for_framework(
+            framework,
+            root,
+            Some(projects),
+        ) {
             if warnings_seen.insert(warning_key(&warning)) {
                 warnings.push(warning);
             }
@@ -74,7 +70,7 @@ pub(super) fn finish(
             .map(|test| test.test_file.clone())
             .collect::<HashSet<_>>();
         if let Some(mut fallback) =
-            no_mistakes_core::tests::configured_plan::vitest_setup_fallback::selection_for_framework(
+            crate::configured_plan::vitest_setup_fallback::selection_for_framework(
                 framework,
                 root,
                 (changed_files, deleted_files),
@@ -161,7 +157,7 @@ impl Inputs {
         &mut self,
         root: &Path,
         config: &super::NoMistakesConfig,
-        impact: &no_mistakes_core::tests::impact_graph::ImpactGraph,
+        impact: &crate::impact_graph::ImpactGraph,
         file: &Path,
         whole: bool,
     ) -> bool {

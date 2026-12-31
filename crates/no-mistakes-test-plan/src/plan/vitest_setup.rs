@@ -2,7 +2,7 @@ use super::{
     merge_selected_by_test_file, relative_path, warning_key, GlobMatcher, HashMap, HashSet,
     PathBuf, Result, SelectedTest, Warning, WarningKey,
 };
-use no_mistakes_core::tests::{configured_plan, prepared_plan, TestFramework};
+use no_mistakes_core::tests::{prepared_plan, TestFramework};
 
 /// Apply Vitest's conservative setup handling after ordinary union tracing so
 /// exact graph candidates retain their established priority.
@@ -25,7 +25,7 @@ pub(super) fn apply_union_fallback(
         let Some(projects) = prepared.setup_projects(framework) else {
             continue;
         };
-        for warning in configured_plan::vitest_setup_fallback::warnings_for_framework(
+        for warning in crate::configured_plan::vitest_setup_fallback::warnings_for_framework(
             framework,
             root,
             Some(projects),
@@ -44,7 +44,7 @@ pub(super) fn apply_union_fallback(
             .values()
             .map(|test| test.test_file.clone())
             .collect::<HashSet<_>>();
-        let Some(fallback) = configured_plan::vitest_setup_fallback::selection_for_framework(
+        let Some(fallback) = crate::configured_plan::vitest_setup_fallback::selection_for_framework(
             framework,
             root,
             (changed_files, deleted_files),

@@ -89,7 +89,7 @@ pub fn append(
         && !projects.iter().any(|project| {
             plan.changed_files
                 .iter()
-                .any(|file| super::super::configured_plan::is_jest_module(project, Path::new(file)))
+                .any(|file| super::super::plan_config::is_jest_module(project, Path::new(file)))
         });
     for reason in [UNRESOLVED, IGNORED, MISSING_ROOT_DIR, UNRUNNABLE] {
         super::runner_warnings::push_runner_warnings(

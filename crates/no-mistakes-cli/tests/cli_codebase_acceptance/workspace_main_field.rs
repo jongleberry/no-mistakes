@@ -491,4 +491,10 @@ fn unbuilt_main_keeps_runtime_importers_without_inventing_a_compiler_target() {
     let forward = run_json(&root, &["dependencies", "apps/web/main.ts"]);
     assert_eq!(forward["files"][0]["path"], source);
     assert_eq!(forward["files"][0]["roles"], serde_json::json!(["runtime"]));
+    let args = ["importers", "packages/exact-extensionless/other.js"];
+    for mode in ["bundler", "node10"] {
+        let root = fixture("workspace-main-field").join(mode);
+        let other = run_json(&root, &args);
+        assert_eq!(other["directImporters"], serde_json::json!([]));
+    }
 }

@@ -3,6 +3,9 @@
 #[derive(Debug, Clone, Default)]
 pub struct TypeScriptPackageManifest {
     pub main: Option<String>,
+    /// Exact inventory membership matters even for extensionless files that
+    /// TypeScript cannot load and a separate module entry would shadow.
+    pub main_missing: bool,
     pub types: Option<String>,
 }
 
@@ -43,10 +46,10 @@ impl TypeScriptResolutionMode {
 
 impl IndexedWorkspaceMap {
     /// A module-only entry or an exports subpath is not a legacy package main.
-    pub fn has_legacy_main(&self, specifier: &str) -> bool {
+    pub fn has_missing_legacy_main(&self, specifier: &str) -> bool {
         self.package_by_name(specifier)
             .filter(|package| package.exports.is_none())
             .and_then(|package| self.typescript_entries.get(&package.dir))
-            .is_some_and(|manifest| manifest.main.is_some())
+            .is_some_and(|manifest| manifest.main_missing)
     }
 }

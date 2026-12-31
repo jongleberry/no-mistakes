@@ -62,6 +62,8 @@ mod helper_facts_shapes_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod helper_facts_summary_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod playwright_bindings_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod visitor_tests;

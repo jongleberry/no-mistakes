@@ -1,5 +1,5 @@
 // no-mistakes-disable-file test-correspondence: exercises TanStack Start extraction through extract_program and has_server_route_shape_from_program
-use super::path::normalize_tanstack_path;
+use super::path::{normalize_tanstack_path, tanstack_method};
 use crate::server_routes_extract::extract::{extract_program, has_server_route_shape_from_program};
 use crate::server_routes_extract::model::{FileFacts, Framework};
 use std::path::{Path, PathBuf};
@@ -88,4 +88,21 @@ fn normalizes_tanstack_route_paths() {
         "/.well-known/**"
     );
     assert_eq!(normalize_tanstack_path("/api/auth/$"), "/api/auth/**");
+    assert_eq!(tanstack_method("HEAD"), Some("head"));
+    assert_eq!(tanstack_method("CUSTOM"), None);
+}
+
+#[test]
+fn skips_non_handler_options_and_shadows_with_local_bindings() {
+    let (facts, has_shape) = parse_extract("src/routes/api/shadow-variants.ts");
+    assert!(!has_shape);
+    assert!(facts.routes.is_empty());
+    assert!(
+        facts
+            .diagnostics
+            .iter()
+            .any(|(_, msg)| msg.contains("Unanalyzable TanStack Start server route handlers")),
+        "{:?}",
+        facts.diagnostics
+    );
 }

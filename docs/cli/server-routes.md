@@ -153,15 +153,19 @@ including `let api; test.beforeAll(async ({ playwright }) => { api = await playw
 link only when derived from a callback passed to `test`, one of its hooks, or
 `test.extend`, or from a parameter with an explicit `@playwright/test` type
 annotation (`APIRequestContext`, `Page`, `BrowserContext`, or `Playwright`).
-Relative `test` imports are followed through the import graph and accepted only
-when their `test` comes from `@playwright/test`, directly or through
-`test.extend`. Unrelated destructured `{ request }` helpers, unverified `test`
-imports, and shadowed locals are ignored.
+Relative `test` imports (including custom fixture names and re-exported aliases)
+are followed through the import graph and accepted only when they come from
+`@playwright/test`, directly or through `test.extend`. Unrelated destructured
+`{ request }` helpers, unverified `test` imports, and shadowed locals are
+ignored.
 Root-relative paths and templates prefixed with Playwright's `baseURL` fixture
-link directly. Relative literals (such as `"api/items"`) resolve through a
-readable Playwright `baseURL` or warn when none is readable. Literal absolute
-and protocol-relative URLs link when their origin equals a readable `baseURL`
-and stay silent for other sites. Templates starting with an unknown
+link directly (preserving any path prefix in a readable `baseURL`). Relative
+literals (such as `"api/items"`) resolve through a readable Playwright `baseURL`
+or warn when none is readable. Literal absolute and protocol-relative URLs
+(including templates) link when their origin equals a readable `baseURL`, warn
+when no readable origin matches and an applicable `baseURL` cannot be read, and
+stay silent for other sites when applicable `baseURL` values are readable or
+unset. `server edges` applies the same Playwright project `baseURL` resolution. Templates starting with an unknown
 interpolation (such as `` `${process.env.API_URL}/api/items` ``), dynamic or
 missing URLs, and computed methods (`request[method](...)`) emit a
 `playwright-backend-unreachable` warning (at most once per call site) naming the

@@ -93,12 +93,42 @@ pub(super) fn is_playwright_test_import_cached(
     result
 }
 
+pub(crate) fn load_playwright_projects_for_server(
+    root: &Path,
+    config: Option<&crate::config::v2::NoMistakesConfig>,
+    tsconfig: &crate::codebase::ts_resolver::TsConfig,
+    session: &crate::codebase::analysis_session::AnalysisSession,
+) -> Vec<crate::playwright::analysis::context::TestProjectDiscovery> {
+    let snapshot = session.visible_paths(root);
+    let visible_paths = snapshot.paths_for(root);
+    let sources = snapshot.source_store_for(root);
+    let configs = crate::codebase::dependencies::graph::resolve_graph_playwright_configs(
+        root,
+        config,
+        &visible_paths,
+    );
+    if configs.is_empty() {
+        return Vec::new();
+    }
+    super::load_playwright_projects_from_specs(
+        root,
+        &[(configs.as_slice(), None)],
+        tsconfig,
+        None,
+        &sources,
+    )
+}
+
 pub(crate) fn resolved_playwright_route_refs(
+    root: &Path,
     path: &Path,
     file_facts: &TsFileFacts,
     facts: &dyn TsFactLookup,
     resolver: &dyn ImportResolution,
+    projects: &[crate::playwright::analysis::context::TestProjectDiscovery],
 ) -> Vec<String> {
+    let applicable = urls::applicable_projects(root, path, projects);
+    let base = urls::base_urls_for(&applicable);
     let mut cache: FxHashMap<(String, String), bool> = FxHashMap::default();
     let mut out = Vec::new();
     for call in &file_facts.playwright_routes.requests {
@@ -111,8 +141,7 @@ pub(crate) fn resolved_playwright_route_refs(
         if !verified {
             continue;
         }
-        if let urls::TargetResolution::Refs(patterns) = urls::resolve_target(&call.target, &[], true)
-        {
+        if let urls::TargetResolution::Refs(patterns) = urls::resolve_target(&call.target, &base) {
             out.extend(patterns);
         }
     }

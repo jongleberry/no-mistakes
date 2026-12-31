@@ -1,6 +1,8 @@
 #[path = "builder_core/components.rs"]
 mod builder_core_components;
-pub(crate) use builder_core_components::resolved_playwright_route_refs;
+pub(crate) use builder_core_components::{
+    load_playwright_projects_for_server, resolved_playwright_route_refs,
+};
 
 impl DepGraph {
     fn build_with_plan_files_options_and_facts(

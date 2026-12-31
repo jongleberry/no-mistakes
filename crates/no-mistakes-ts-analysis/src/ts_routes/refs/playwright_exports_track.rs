@@ -12,15 +12,11 @@ fn track_export_var_decl<'a>(
         let Some(init) = decl.init.as_ref() else {
             continue;
         };
-        let Some((origin, is_extended)) = export_expr_origin(init, tracked, merge_tests) else {
+        let Some(origin) = export_expr_origin(init, tracked, merge_tests) else {
             continue;
         };
         tracked.insert(id.name.as_str(), ExportTrack::Origin(origin.clone()));
-        if exported
-            && (is_extended
-                || origin == PlaywrightTestOrigin::Playwright
-                || id.name.as_str() == "test")
-        {
+        if exported {
             out.push(PlaywrightTestExport {
                 exported: id.name.to_string(),
                 origin,
@@ -33,11 +29,11 @@ fn export_expr_origin(
     expr: &Expression<'_>,
     tracked: &HashMap<&str, ExportTrack>,
     merge_tests: &HashSet<&str>,
-) -> Option<(PlaywrightTestOrigin, bool)> {
+) -> Option<PlaywrightTestOrigin> {
     let inner = no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(expr);
     match inner {
         Expression::Identifier(id) => match tracked.get(id.name.as_str())? {
-            ExportTrack::Origin(origin) => Some((origin.clone(), false)),
+            ExportTrack::Origin(origin) => Some(origin.clone()),
             _ => None,
         },
         Expression::CallExpression(call) => {
@@ -45,7 +41,7 @@ fn export_expr_origin(
                 no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(&call.callee)
             {
                 if merge_tests.contains(id.name.as_str()) {
-                    return Some((PlaywrightTestOrigin::Playwright, true));
+                    return Some(PlaywrightTestOrigin::Playwright);
                 }
             }
             let member = call.callee.as_member_expression()?;
@@ -54,7 +50,6 @@ fn export_expr_origin(
                 return None;
             }
             export_expr_origin(member.object(), tracked, merge_tests)
-                .map(|(origin, _)| (origin, true))
         }
         _ => inner.as_member_expression().and_then(|member| {
             let prop = no_mistakes_ts_facts::ast::member_property_name(member)?;
@@ -67,14 +62,11 @@ fn export_expr_origin(
                 return None;
             };
             match tracked.get(id.name.as_str())? {
-                ExportTrack::PwNamespace => Some((PlaywrightTestOrigin::Playwright, false)),
-                ExportTrack::Namespace(source) => Some((
-                    PlaywrightTestOrigin::Imported {
-                        source: source.clone(),
-                        imported: "test".to_string(),
-                    },
-                    false,
-                )),
+                ExportTrack::PwNamespace => Some(PlaywrightTestOrigin::Playwright),
+                ExportTrack::Namespace(source) => Some(PlaywrightTestOrigin::Imported {
+                    source: source.clone(),
+                    imported: "test".to_string(),
+                }),
                 ExportTrack::Origin(_) => None,
             }
         }),

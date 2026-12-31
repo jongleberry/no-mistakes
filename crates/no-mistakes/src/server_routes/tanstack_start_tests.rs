@@ -121,14 +121,47 @@ fn tanstack_start_handler_contracts() {
 #[test]
 fn tanstack_start_warnings_name_the_route_file() {
     let report = analyze_project(&fixture_root(), None, &[]).unwrap();
-    assert!(!report.diagnostics.is_empty());
-    for warning in report
+    let warnings: Vec<_> = report
         .diagnostics
         .iter()
         .filter(|d| d.message.starts_with("Unanalyzable TanStack Start"))
-    {
+        .collect();
+    assert!(!warnings.is_empty(), "{:?}", report.diagnostics);
+    for warning in warnings {
         assert!(warning.affected_files.contains(&warning.file));
     }
+}
+
+#[test]
+fn tanstack_start_server_edges_apply_playwright_base_url() {
+    let root = fixture_root().with_file_name("tanstack-start-playwright-base-url");
+    let report = analyze_project(&root, None, &[]).unwrap();
+    let edges: Vec<_> = report
+        .edges
+        .iter()
+        .filter(|e| e.kind == super::EdgeKind::ClientCall && e.from == "e2e/api-helper.ts")
+        .map(|e| e.to.as_str())
+        .collect();
+    for expected in [
+        "/v1/api/items/*",
+        "/v1/api/health",
+        "/v1/api/legacy",
+        "/v1/api/proto-tpl/*",
+        "/v1/api/prefixed",
+    ] {
+        assert!(
+            edges.contains(&expected),
+            "missing client edge {expected}; got {edges:?}"
+        );
+    }
+    assert!(
+        !edges.contains(&"/api/prefixed"),
+        "baseURL path prefix must be preserved: {edges:?}"
+    );
+    assert!(
+        !edges.contains(&"/v1/api/external"),
+        "other-origin absolute URL must not link: {edges:?}"
+    );
 }
 
 #[test]

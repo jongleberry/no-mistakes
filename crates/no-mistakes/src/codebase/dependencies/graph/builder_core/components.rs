@@ -8,7 +8,9 @@ use super::{
 #[path = "playwright_requests.rs"]
 mod playwright_requests;
 pub(super) use playwright_requests::project_local_facts;
-pub(crate) use playwright_requests::resolved_playwright_route_refs;
+pub(crate) use playwright_requests::{
+    load_playwright_projects_for_server, resolved_playwright_route_refs,
+};
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::ts_resolver::ImportResolution;
 use crate::codebase::ts_source::SourceStore;

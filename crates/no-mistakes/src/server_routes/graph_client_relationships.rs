@@ -4,9 +4,8 @@ pub struct PreparedClientRelationships {
 }
 
 pub(super) struct ClientRelationshipInputs<'a> {
+    pub(super) analysis: &'a PreparedServerAnalysis,
     pub(super) source_paths: &'a [PathBuf],
-    pub(super) facts: &'a crate::codebase::ts_source::facts::TsFactMap,
-    pub(super) prepared: &'a PreparedClientRelationships,
 }
 
 impl PreparedClientRelationships {

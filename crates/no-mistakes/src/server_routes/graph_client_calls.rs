@@ -11,35 +11,56 @@ fn client_call_relationships(
             route.client_matching_patterns().map(move |pattern| (&route.route, pattern))
         })
         .collect();
+    let has_pw_requests = inputs.source_paths.iter().any(|path| {
+        inputs
+            .analysis
+            .facts
+            .get(path)
+            .is_some_and(|f| !f.playwright_routes.requests.is_empty())
+    });
+    let pw_projects = if has_pw_requests {
+        crate::codebase::dependencies::graph::load_playwright_projects_for_server(
+            &inputs.analysis.root,
+            inputs.analysis.config.as_ref(),
+            &inputs.analysis.tsconfig,
+            &inputs.analysis.session,
+        )
+    } else {
+        Vec::new()
+    };
     let mut relationships = Vec::new();
     for path in inputs.source_paths {
-        let Some(file_facts) = inputs.facts.get(path) else {
+        let Some(file_facts) = inputs.analysis.facts.get(path) else {
             continue;
         };
-            let mut references: Vec<_> = file_facts
-                .route_refs
-                .iter()
-                .map(|reference| reference.pattern.clone())
-                .collect();
+        let mut references: Vec<_> = file_facts
+            .route_refs
+            .iter()
+            .map(|reference| reference.pattern.clone())
+            .collect();
+        if !file_facts.playwright_routes.requests.is_empty() {
             references.extend(
                 crate::codebase::dependencies::graph::resolved_playwright_route_refs(
+                    &inputs.analysis.root,
                     path,
                     file_facts,
-                    inputs.facts,
-                    &inputs.prepared.resolver,
+                    &inputs.analysis.facts,
+                    &inputs.analysis.client_relationships.resolver,
+                    &pw_projects,
                 ),
             );
-            references.extend(
-                crate::codebase::dependencies::graph::route_helper_ref_patterns_with_lines(
-                    path,
-                    file_facts,
-                    inputs.facts,
-                    &inputs.prepared.resolver,
-                    &inputs.prepared.graph_files,
-                )
-                .into_iter()
-                .map(|(_, pattern)| pattern),
-            );
+        }
+        references.extend(
+            crate::codebase::dependencies::graph::route_helper_ref_patterns_with_lines(
+                path,
+                file_facts,
+                &inputs.analysis.facts,
+                &inputs.analysis.client_relationships.resolver,
+                &inputs.analysis.client_relationships.graph_files,
+            )
+            .into_iter()
+            .map(|(_, pattern)| pattern),
+        );
         for reference in references {
             relationships.extend(
                 patterns

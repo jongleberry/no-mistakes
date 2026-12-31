@@ -21,7 +21,7 @@ fn collect_import_bindings<'a>(stmts: &[Statement<'a>]) -> RouterBindings<'a> {
                         let imported =
                             no_mistakes_ts_facts::ast::module_export_name(&spec.imported);
                         let local = spec.local.name.as_str();
-                        if imported.as_ref() == "test" || local == "test" {
+                        if source.starts_with('.') || imported.as_ref() == "test" || local == "test" {
                             insert_shared_map(
                                 &mut bindings.playwright_tests,
                                 local,
@@ -33,7 +33,7 @@ fn collect_import_bindings<'a>(stmts: &[Statement<'a>]) -> RouterBindings<'a> {
                         }
                     }
                     ImportDeclarationSpecifier::ImportDefaultSpecifier(spec)
-                        if spec.local.name.as_str() == "test" =>
+                        if source.starts_with('.') || spec.local.name.as_str() == "test" =>
                     {
                         insert_shared_map(
                             &mut bindings.playwright_tests,

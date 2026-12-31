@@ -7,7 +7,7 @@ use crate::fx::FxHashSet;
 use crate::playwright::analysis::context::TestProjectDiscovery;
 use dashmap::DashMap;
 use rayon::prelude::*;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 #[path = "playwright_requests_imports.rs"]
@@ -15,7 +15,7 @@ mod imports;
 #[path = "playwright_requests_url.rs"]
 mod urls;
 
-pub(crate) use imports::resolved_playwright_route_refs;
+pub(crate) use imports::{load_playwright_projects_for_server, resolved_playwright_route_refs};
 
 pub(in crate::codebase::dependencies::graph) fn project_local_facts(
     edge_inputs: &GraphEdgeBuildInputs<'_>,
@@ -85,7 +85,7 @@ pub(super) fn project(
                 return None;
             }
             let applicable = urls::applicable_projects(edge_inputs.root, path, &projects);
-            let (base_urls, any_missing_base) = urls::base_urls_for(&applicable);
+            let base = urls::base_urls_for(&applicable);
             let mut output = file.clone();
             let mut warned: FxHashSet<usize> = output
                 .project_http_calls
@@ -111,9 +111,9 @@ pub(super) fn project(
                 if !verified {
                     continue;
                 }
-                match urls::resolve_target(&call.target, &base_urls, any_missing_base) {
+                match urls::resolve_target(&call.target, &base) {
                     urls::TargetResolution::Refs(patterns) => {
-                        if matches!(call.target, PlaywrightRequestTarget::Relative(_)) && any_missing_base {
+                        if matches!(call.target, PlaywrightRequestTarget::Relative(_)) && base.any_missing {
                             urls::push_warning_once(&mut output.project_http_calls, &mut warned, call.line);
                         }
                         for pattern in patterns {
@@ -155,31 +155,43 @@ fn load_playwright_projects(
             }
         }
     }
+    load_playwright_projects_from_specs(
+        edge_inputs.root,
+        &specs,
+        edge_inputs.tsconfig,
+        edge_inputs.tsconfig_catalog,
+        sources,
+    )
+}
+
+pub(super) fn load_playwright_projects_from_specs(
+    root: &Path,
+    specs: &[(&[PathBuf], Option<&str>)],
+    tsconfig: &crate::codebase::ts_resolver::TsConfig,
+    catalog: Option<&crate::codebase::ts_resolver::TsConfigCatalog>,
+    sources: &Arc<SourceStore>,
+) -> Vec<TestProjectDiscovery> {
     if specs.is_empty() {
         return Vec::new();
     }
-    let mut graph_projects = crate::playwright::playwright_config::GraphProjects::new(
-        edge_inputs.tsconfig,
-        Arc::clone(sources),
-    );
-    graph_projects.catalog = edge_inputs.tsconfig_catalog;
+    let mut graph_projects =
+        crate::playwright::playwright_config::GraphProjects::new(tsconfig, Arc::clone(sources));
+    graph_projects.catalog = catalog;
     let stub = crate::playwright::config::Settings::default();
     let mut out = Vec::new();
     for (configs, project) in specs {
         let Ok(loaded) = crate::playwright::playwright_config::load_selected(
-            edge_inputs.root,
+            root,
             configs,
-            project,
+            *project,
             Some(sources.as_ref()),
             Some(&graph_projects),
         ) else {
             continue;
         };
-        if let Ok(built) = crate::playwright::analysis::discover::build_project_discovery(
-            edge_inputs.root,
-            &stub,
-            &loaded,
-        ) {
+        if let Ok(built) =
+            crate::playwright::analysis::discover::build_project_discovery(root, &stub, &loaded)
+        {
             out.extend(built);
         }
     }

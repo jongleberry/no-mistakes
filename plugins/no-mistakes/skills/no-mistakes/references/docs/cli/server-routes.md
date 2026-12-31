@@ -16,10 +16,10 @@ warning; UI-only routes without `server.handlers` emit nothing. Playwright `requ
 `context.request.*(...)`, and `request.newContext()` calls (including
 `beforeAll` assignments from `playwright.request.newContext()`) link only when
 bound from `test`, a hook, `test.extend`, or an explicit `@playwright/test`
-type annotation. Relative `test` imports are followed through the import graph
-and accepted only when their `test` comes from `@playwright/test`, directly or
-through `test.extend`. Unverified `test` imports and unrelated `{ request }`
-helpers are ignored.
+type annotation. Relative `test` imports (including custom fixture names and
+re-exported aliases) are followed through the import graph and accepted only
+when they come from `@playwright/test`, directly or through `test.extend`.
+Unverified `test` imports and unrelated `{ request }` helpers are ignored.
 
 For TanStack Start contracts, query reads in method shorthand and in
 `GET: { middleware, handler }` count toward the handler's contract. An unreadable
@@ -28,9 +28,13 @@ Playwright plans follow relative fixture imports, including helpers imported
 by another helper. A changed server route selects specs whose own requests or
 imported helpers call that route. Importing a shared fixture alone does not
 select a spec. Root-relative paths and templates prefixed with Playwright's
-`baseURL` fixture link directly. Relative literals resolve through a readable
-Playwright `baseURL` or warn. Literal absolute and protocol-relative URLs link
-when their origin equals a readable `baseURL` and stay silent for other sites.
+`baseURL` fixture link directly (preserving any path prefix in a readable
+`baseURL`). Relative literals resolve through a readable Playwright `baseURL` or
+warn. Literal absolute and protocol-relative URLs (including templates) link
+when their origin equals a readable `baseURL`, warn when no readable origin
+matches and an applicable `baseURL` cannot be read, and stay silent for other
+sites when applicable `baseURL` values are readable or unset. `server edges`
+applies the same Playwright project `baseURL` resolution.
 Unknown leading template interpolations (such as
 `` `${process.env.API_URL}/api/items` ``), dynamic or missing URLs, and
 computed methods (`request[method](...)`) produce a

@@ -54,12 +54,12 @@ pub(crate) fn authored_project_glob(root: Option<&str>, glob: &str) -> String {
     }
 }
 
-fn resolve_graph_playwright_configs(
+pub(in crate::codebase::dependencies::graph) fn resolve_graph_playwright_configs(
     root: &Path,
-    v2_config: &crate::config::v2::NoMistakesConfig,
+    v2_config: Option<&crate::config::v2::NoMistakesConfig>,
     visible_paths: &[PathBuf],
 ) -> Vec<PathBuf> {
-    if let Some(configs) = &v2_config.tests.playwright.configs {
+    if let Some(configs) = v2_config.and_then(|c| c.tests.playwright.configs.as_ref()) {
         return configs
             .values()
             .into_iter()

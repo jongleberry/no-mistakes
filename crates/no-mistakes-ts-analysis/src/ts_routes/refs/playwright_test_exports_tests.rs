@@ -19,6 +19,13 @@ fn records_playwright_test_export_provenance_and_ignores_fake_helpers() {
                 },
             },
             PlaywrightTestExport {
+                exported: "aliasedImported".into(),
+                origin: PlaywrightTestOrigin::Imported {
+                    source: "./pw-reexport".into(),
+                    imported: "test".into(),
+                },
+            },
+            PlaywrightTestExport {
                 exported: "merged".into(),
                 origin: PlaywrightTestOrigin::Playwright,
             },

@@ -127,7 +127,7 @@ fn graph_config_options_from_loaded_with_test_filter(
         http_route: config.rule_options("http-route-static-paths"),
         http_call: config.rule_options("http-call-static-paths"),
         project_route_globset: compile_project_route_globset(&project_route_globs),
-        playwright_configs: resolve_graph_playwright_configs(root, v2_config, visible_paths),
+        playwright_configs: resolve_graph_playwright_configs(root, Some(v2_config), visible_paths),
         http_client_helpers: Arc::new(crate::fetch::configured_http_client_helpers(&v2_config.tests.playwright.http_client_helpers)),
         test_filter,
         rewrites,

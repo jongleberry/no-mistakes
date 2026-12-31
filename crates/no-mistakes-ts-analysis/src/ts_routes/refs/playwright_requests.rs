@@ -116,9 +116,9 @@ fn classify_static_playwright_url(raw: &str) -> PlaywrightRequestTarget {
     }
 }
 
-fn template_tail_pattern(tpl: &TemplateLiteral<'_>) -> String {
+fn template_with_params(tpl: &TemplateLiteral<'_>, start: usize) -> String {
     let mut result = String::new();
-    for (i, quasi) in tpl.quasis.iter().enumerate().skip(1) {
+    for (i, quasi) in tpl.quasis.iter().enumerate().skip(start) {
         if quasi.value.cooked.is_some() {
             result.push_str(no_mistakes_ts_facts::ast::template_quasi_text(quasi).as_ref());
         }
@@ -126,7 +126,7 @@ fn template_tail_pattern(tpl: &TemplateLiteral<'_>) -> String {
             result.push_str(":param");
         }
     }
-    normalize_next_pathname_pattern(&result)
+    result
 }
 
 fn has_scheme_with_path(text: &str) -> bool {
@@ -165,34 +165,35 @@ fn classify_template_playwright_url(
             return PlaywrightRequestTarget::BaseUrlPrefixed("/".to_string());
         }
         return if next_text.starts_with('/') && !next_text.starts_with("//") {
-            PlaywrightRequestTarget::BaseUrlPrefixed(template_tail_pattern(tpl))
+            let tail = normalize_next_pathname_pattern(&template_with_params(tpl, 1));
+            PlaywrightRequestTarget::BaseUrlPrefixed(tail)
         } else {
             PlaywrightRequestTarget::Unreadable
         };
     }
-    let normalized = normalize_template(tpl);
+    let raw = template_with_params(tpl, 0);
     if let Some(rest) = head.strip_prefix("//") {
         return if rest.contains('/') {
-            PlaywrightRequestTarget::AbsoluteUrl(normalized)
+            PlaywrightRequestTarget::AbsoluteUrl(raw)
         } else {
             PlaywrightRequestTarget::Unreadable
         };
     }
     if head.starts_with('/') {
-        return PlaywrightRequestTarget::RootRelative(normalized);
+        return PlaywrightRequestTarget::RootRelative(normalize_next_pathname_pattern(&raw));
     }
     let lower_head = head.to_ascii_lowercase();
     if lower_head.starts_with("http://") || lower_head.starts_with("https://") {
         return if has_scheme_with_path(&head) {
-            PlaywrightRequestTarget::AbsoluteUrl(normalized)
+            PlaywrightRequestTarget::AbsoluteUrl(raw)
         } else {
             PlaywrightRequestTarget::Unreadable
         };
     }
     match url::Url::parse(&head) {
-        Ok(_) => PlaywrightRequestTarget::AbsoluteUrl(normalized),
+        Ok(_) => PlaywrightRequestTarget::AbsoluteUrl(raw),
         Err(url::ParseError::RelativeUrlWithoutBase) => {
-            PlaywrightRequestTarget::Relative(normalized)
+            PlaywrightRequestTarget::Relative(normalize_next_pathname_pattern(&raw))
         }
         Err(_) => PlaywrightRequestTarget::Unreadable,
     }

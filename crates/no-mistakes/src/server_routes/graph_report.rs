@@ -14,11 +14,7 @@ fn build_report_with_session(
         facts,
         native_calls,
         Some(autoload::Modules { session: &prepared.session, paths: &prepared.source_files, lookup: &prepared.facts }),
-        Some(ClientRelationshipInputs {
-            source_paths: client_paths,
-            facts: &prepared.facts,
-            prepared: &prepared.client_relationships,
-        }),
+        Some(ClientRelationshipInputs { analysis: prepared, source_paths: client_paths }),
         &resolver,
     ).0
 }
@@ -46,11 +42,7 @@ pub(super) fn build_prepared_report(
         facts,
         native_calls,
         Some(autoload::Modules { session: &prepared.session, paths: &prepared.source_files, lookup: &prepared.facts }),
-        Some(ClientRelationshipInputs {
-            source_paths: client_paths,
-            facts: &prepared.facts,
-            prepared: &prepared.client_relationships,
-        }),
+        Some(ClientRelationshipInputs { analysis: prepared, source_paths: client_paths }),
         &resolver,
     );
     PreparedProjectReport {

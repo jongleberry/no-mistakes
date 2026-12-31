@@ -32,4 +32,6 @@ test("all request forms", async ({ request, page, context, baseURL }) => {
   await request[Symbol.asyncDispose]();
   const shadowed = (baseURL: string) => request.get(`${baseURL}/api/items/1`);
   void shadowed;
+  await request.get(`//localhost:3000/api/items/${process.env.ITEM_ID}`);
+  await request.get(`http://localhost:3000/api/items/${process.env.ITEM_ID}`);
 });

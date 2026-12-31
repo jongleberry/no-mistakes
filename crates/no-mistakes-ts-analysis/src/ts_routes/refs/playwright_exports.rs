@@ -43,14 +43,15 @@ fn collect_playwright_test_exports(program: &Program<'_>) -> (Vec<PlaywrightTest
                     _ => export
                         .declaration
                         .as_expression()
-                        .and_then(|expr| export_expr_origin(expr, &tracked, &merge_tests).map(|(o, _)| o)),
+                        .and_then(|expr| export_expr_origin(expr, &tracked, &merge_tests)),
                 };
                 if let Some(origin) = origin {
                     test_exports.push(PlaywrightTestExport { exported: "default".to_string(), origin });
                 }
             }
             Statement::ExportAllDeclaration(export)
-                if export.export_kind == oxc_ast::ast::ImportOrExportKind::Value =>
+                if export.export_kind == oxc_ast::ast::ImportOrExportKind::Value
+                    && export.exported.is_none() =>
             {
                 let source = no_mistakes_ts_facts::ast::js_literal(&export.source);
                 if matches!(source.as_ref(), "@playwright/test" | "playwright/test") {
@@ -150,7 +151,11 @@ fn collect_from_test_exports<'a>(
                 exported: exported.to_string(),
                 origin: PlaywrightTestOrigin::Playwright,
             });
-        } else if !is_pw && (matches!(local.as_ref(), "test" | "default") || exported.as_ref() == "test") {
+        } else if !is_pw
+            && (source.starts_with('.')
+                || matches!(local.as_ref(), "test" | "default")
+                || exported.as_ref() == "test")
+        {
             out.push(PlaywrightTestExport {
                 exported: exported.to_string(),
                 origin: PlaywrightTestOrigin::Imported {

@@ -143,6 +143,20 @@ fn classifies_every_playwright_request_form_without_silent_drops() {
                 &PlaywrightRequestTarget::Unreadable,
                 &PlaywrightTestOrigin::Playwright
             ),
+            (
+                35,
+                Some("GET"),
+                &PlaywrightRequestTarget::AbsoluteUrl("//localhost:3000/api/items/:param".into()),
+                &PlaywrightTestOrigin::Playwright
+            ),
+            (
+                36,
+                Some("GET"),
+                &PlaywrightRequestTarget::AbsoluteUrl(
+                    "http://localhost:3000/api/items/:param".into()
+                ),
+                &PlaywrightTestOrigin::Playwright
+            ),
         ]
     );
 }

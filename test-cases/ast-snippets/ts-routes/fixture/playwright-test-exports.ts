@@ -5,6 +5,7 @@ import * as localNs from "./pw-ns";
 
 export const extended = base.extend({});
 export const importedExtended = importedBase.extend({});
+export const aliasedImported = importedBase;
 export const merged = mergeTests(extended, importedExtended);
 export const pwNsTest = pwNs.test;
 export const localNsTest = localNs.test.extend({});

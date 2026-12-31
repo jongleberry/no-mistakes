@@ -1,6 +1,6 @@
 "use strict";
 
-const { isTestFile, rule } = require("../helpers");
+const { isTestFile, mayContainAnyName, rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { unwrapExpression } = require("./async-ast");
 const { literalString, memberPropertyName } = require("./module-mock-helpers");
@@ -116,30 +116,37 @@ module.exports = Object.assign(
           "Do not create aggregate test files that only import other test files; let the test runner discover those files directly.",
       },
     },
-    (context) => ({
-      Program(node) {
-        const suppressed = ruleSuppression(context, "no-import-only-test-files");
-        if (!isTestFile(context.filename) || node.body.length === 0) return;
-        const statements = node.body.filter((statement) => typeof statement.directive !== "string");
-        if (statements.length === 0) return;
-        if (
-          suppressed(node) ||
-          statements.some((statement) => suppressed(statement)) ||
-          !statements.some(
-            (statement) => isTestImport(statement) || isTestRequire(statement, context),
-          ) ||
-          !statements.every(
-            (statement) =>
-              isTestImport(statement) ||
-              isTestRequire(statement, context) ||
-              isRequireAlias(statement, context),
-          )
-        ) {
-          return;
-        }
-        context.report({ node, messageId: "aggregate" });
-      },
-    }),
+    (context) => {
+      if (!isTestFile(context.filename) || !mayContainAnyName(context, [".test", ".spec"])) {
+        return {};
+      }
+      return {
+        Program(node) {
+          const suppressed = ruleSuppression(context, "no-import-only-test-files");
+          if (node.body.length === 0) return;
+          const statements = node.body.filter(
+            (statement) => typeof statement.directive !== "string",
+          );
+          if (statements.length === 0) return;
+          if (
+            suppressed(node) ||
+            statements.some((statement) => suppressed(statement)) ||
+            !statements.some(
+              (statement) => isTestImport(statement) || isTestRequire(statement, context),
+            ) ||
+            !statements.every(
+              (statement) =>
+                isTestImport(statement) ||
+                isTestRequire(statement, context) ||
+                isRequireAlias(statement, context),
+            )
+          ) {
+            return;
+          }
+          context.report({ node, messageId: "aggregate" });
+        },
+      };
+    },
   ),
   { __test: { requireSource } },
 );

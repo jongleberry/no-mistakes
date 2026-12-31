@@ -36,7 +36,8 @@ impl<T> FileIdMap<T> {
         }
     }
 
-    pub(crate) fn from_iter_with_inventory(
+    #[doc(hidden)]
+    pub fn from_iter_with_inventory(
         entries: impl IntoIterator<Item = (PathBuf, T)>,
         inventory: Arc<FileInventory>,
     ) -> Self {
@@ -101,14 +102,8 @@ impl<T> FileIdMap<T> {
         self.overflow.insert(path, value)
     }
 
-    #[cfg(any(test, feature = "test-support"))]
     #[doc(hidden)]
     pub fn remove(&mut self, path: &Path) -> Option<T> {
-        self.remove_inner(path)
-    }
-
-    #[cfg(not(any(test, feature = "test-support")))]
-    pub(crate) fn remove(&mut self, path: &Path) -> Option<T> {
         self.remove_inner(path)
     }
 

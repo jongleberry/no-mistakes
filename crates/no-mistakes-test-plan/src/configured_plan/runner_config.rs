@@ -21,10 +21,7 @@ pub(super) fn with_graph(
     root: &Path,
     changed: &[PathBuf],
     discovered: &DiscoveredTests,
-    analysis: Option<(
-        &DepGraph,
-        &no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
-    )>,
+    analysis: Option<(&DepGraph, &crate::prepared_plan::PreparedTestPlanRequest)>,
 ) -> Vec<SelectedTest> {
     if !matches!(framework, TestFramework::Vitest | TestFramework::Jest) {
         return Vec::new();

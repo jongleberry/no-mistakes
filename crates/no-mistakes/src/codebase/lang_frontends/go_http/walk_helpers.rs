@@ -3,14 +3,17 @@ pub(super) struct WalkSink {
     pub(super) active: HashSet<(Option<String>, String)>,
     pub(super) mounted: HashSet<(Option<String>, String)>,
     pub(super) owners: Vec<(Option<String>, Option<usize>)>,
-    pub(super) owner_aliases: Vec<(String, Option<String>)>,
+    pub(super) owner_aliases: Vec<super::mounted::OwnerAlias>,
     pub(super) mounted_locals: HashMap<String, Vec<NativeRouteFact>>,
+    pub(super) mounted_local_calls: HashMap<String, Vec<super::mounted::MountedLocalCall>>,
+    pub(super) mounted_local_parents: HashMap<String, Vec<(String, String)>>,
     pub(super) pending_roots: HashSet<NativeRouteFact>,
     pub(super) gaps: Vec<usize>,
     pub(super) local_gaps: Vec<GoLocalGap>,
     pub(super) calls: Vec<GoHelperCall>,
     pub(super) caller: Option<(Option<String>, String)>,
     pub(super) inlining: bool,
+    pub(super) require_owner_alias: bool,
     pub(super) var_types: HashMap<String, (Option<String>, String)>,
     pub(super) returned_vars: HashSet<String>,
     pub(super) tracked_returns: HashSet<String>,
@@ -102,6 +105,7 @@ fn visit_var_spec(
     source: &str,
     env: &mut HashMap<String, RouterState>,
     locals: &mut HashSet<String>,
+    shadowed: &mut super::mounted_scope::ShadowedHistory,
     sink: &mut WalkSink,
 ) {
     let mut cursor = node.walk();
@@ -138,6 +142,7 @@ fn visit_var_spec(
         .collect();
     for (name, state) in names.into_iter().zip(states) {
         let wrapped = wrap_return_state(name, state, sink);
+        shadowed.shadow(name, sink);
         locals.insert(name.to_string());
         env.insert(name.to_string(), wrapped);
     }
@@ -150,7 +155,7 @@ fn assignment_bindings(
     source: &str,
     env: &HashMap<String, RouterState>,
     sink: &mut WalkSink,
-) -> Vec<(String, RouterState)> {
+) -> Vec<(String, RouterState, bool)> {
     let mut lc = left.walk();
     let mut rc = right.walk();
     let lhs = left
@@ -182,17 +187,13 @@ fn assignment_bindings(
                 }
             }
             let state = wrap_return_state(id, state, sink);
-            let binding = super::constructors::router_owner(expr, source, env)
+            let expr_owner = super::constructors::router_owner(expr, source, env);
+            let same_router = expr_owner == Some(id);
+            let binding = expr_owner
                 .filter(|owner| *owner != id && expr.kind() != "identifier")
-                .filter(|_| {
-                    matches!(
-                        state.concrete(),
-                        RouterState::Prefix(_)
-                            | RouterState::Returned(_, ReturnedKind::Known(_))
-                    )
-                })
+                .filter(|_| state.is_router())
                 .map_or(state, |owner| RouterState::Inline(owner.to_owned()));
-            Some((id.to_owned(), binding))
+            Some((id.to_owned(), binding, same_router))
         })
         .collect()
 }

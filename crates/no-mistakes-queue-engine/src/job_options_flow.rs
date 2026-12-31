@@ -11,7 +11,7 @@ mod child;
 #[path = "job_options_flow_members.rs"]
 mod members;
 pub(crate) use child::{resolve_child_binding, ChildBinding};
-pub(crate) use members::{read as read_flow_members, Reader as FlowReader};
+pub(crate) use members::Reader as FlowReader;
 #[path = "job_options_flow_opts.rs"]
 mod opts;
 

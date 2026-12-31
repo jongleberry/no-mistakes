@@ -4,6 +4,7 @@ use crate::playwright::analysis::context::TestProjectDiscovery;
 use std::path::Path;
 
 pub(super) enum TargetResolution {
+    // A valid request may have zero known links and still need an origin warning.
     Refs { patterns: Vec<String>, warn: bool },
     Warn,
     Silent,
@@ -40,6 +41,7 @@ pub(super) fn applicable_projects<'a>(
 }
 
 pub(super) struct BaseUrlInfo<'a> {
+    pub(super) failure: Option<std::sync::Arc<str>>,
     pub(super) urls: Vec<&'a str>,
     pub(super) any_missing: bool,
     pub(super) any_unreadable: bool,
@@ -64,7 +66,7 @@ pub(super) fn base_urls_for<'a>(projects: &[&'a TestProjectDiscovery]) -> BaseUr
                 .as_deref()
                 .is_some_and(|b| !has_readable_origin(b))
     });
-    BaseUrlInfo { urls, any_missing, any_unreadable }
+    BaseUrlInfo { failure: None, urls, any_missing, any_unreadable }
 }
 
 pub(super) fn resolve_target(
@@ -93,7 +95,8 @@ pub(super) fn resolve_target(
         PlaywrightRequestTarget::Relative(raw) => {
             let mut patterns: Vec<String> = base.urls.iter().filter_map(|b| resolve_relative_url(b, raw)).collect();
             dedup_preserve(&mut patterns);
-            if patterns.is_empty() { TargetResolution::Warn } else { TargetResolution::Refs { patterns, warn: base.any_missing || base.any_unreadable } }
+            let warn = patterns.is_empty() || base.any_missing || base.any_unreadable;
+            TargetResolution::Refs { patterns, warn }
         }
         PlaywrightRequestTarget::ContextUrl(raw) | PlaywrightRequestTarget::AbsoluteUrl(raw) => {
             // A context-relative request may be local even without a project origin.
@@ -104,13 +107,7 @@ pub(super) fn resolve_target(
             }
             let mut patterns: Vec<String> = base.urls.iter().filter_map(|b| resolve_same_origin_url(b, raw)).collect();
             dedup_preserve(&mut patterns);
-            if !patterns.is_empty() {
-                TargetResolution::Refs { patterns, warn: uncertain }
-            } else if uncertain {
-                TargetResolution::Warn
-            } else {
-                TargetResolution::Silent
-            }
+            TargetResolution::Refs { patterns, warn: uncertain }
         }
         PlaywrightRequestTarget::Unreadable => TargetResolution::Warn,
     }
@@ -120,13 +117,14 @@ pub(super) fn push_warning_once(
     calls: &mut Vec<crate::codebase::ts_source::facts::domain::ProjectHttpCall>,
     warned_lines: &mut rustc_hash::FxHashSet<usize>,
     line: u32,
+    failure: Option<std::sync::Arc<str>>,
 ) {
     use crate::codebase::ts_source::facts::domain::ProjectHttpCall;
     let line = line as usize;
     if warned_lines.insert(line) {
         calls.push(ProjectHttpCall::Skipped(SkippedHttpHelperCall {
             line,
-            reason: SkippedHttpHelperReason::PlaywrightRequest,
+            reason: SkippedHttpHelperReason::PlaywrightRequest(failure),
         }));
     }
 }

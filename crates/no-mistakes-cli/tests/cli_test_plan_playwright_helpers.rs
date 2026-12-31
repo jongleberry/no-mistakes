@@ -301,7 +301,14 @@ fn configured_navigation_reads_arguments_before_the_package_boundary() {
             ][..],
         ),
     ] {
-        let plan = query(&["tests", "plan", "playwright", "--full-suite-threshold=off", "--changed-file", changed]);
+        let plan = query(&[
+            "tests",
+            "plan",
+            "playwright",
+            "--full-suite-threshold=off",
+            "--changed-file",
+            changed,
+        ]);
         let selected: Vec<_> = plan["selected_tests"]
             .as_array()
             .unwrap()
@@ -311,36 +318,70 @@ fn configured_navigation_reads_arguments_before_the_package_boundary() {
         assert_eq!(selected, expected, "{changed}: {plan}");
         assert_eq!(plan["fallback_triggered"], false);
         let warnings = plan["warnings"].as_array().unwrap();
-        let mut expected = vec![
-            ("tests/pw/dynamic.spec.mts", 5),
-            ("tests/pw/dynamic.spec.mts", 6),
-        ];
-        // The literal already selects this spec for profile changes.
-        if changed == "app/settings/page.tsx" {
-            expected.extend([
-                ("tests/pw/overrides.spec.mts", 64),
-                ("tests/pw/template-arguments.spec.mts", 14),
-            ]);
-            expected.extend((5..=12).map(|line| ("tests/pw/unknown.spec.mts", line)));
-            expected.extend([
-                ("tests/pw/unreadable.spec.mts", 5),
-                ("tests/pw/unreadable.spec.mts", 6),
-            ]);
-        }
-        assert_eq!(warnings.len(), expected.len(), "{changed}: {plan}");
-        for (warning, (file, line)) in warnings.iter().zip(expected) {
+        assert_eq!(warnings.len(), 2, "{changed}: {plan}");
+        for (warning, line) in warnings.iter().zip([5, 6]) {
             assert_eq!(warning["type"], "playwright-navigation-unresolved");
-            assert_eq!(warning["file"], file);
+            assert_eq!(warning["file"], "tests/pw/dynamic.spec.mts");
             assert_eq!(warning["line"], line);
+        }
+        let message = warnings[0]["message"].as_str().unwrap();
+        if changed == "app/settings/page.tsx" {
+            for (spec, lines) in [
+                ("dynamic", 5..=5),
+                ("overrides", 64..=64),
+                ("template-arguments", 14..=14),
+                ("unknown", 5..=12),
+                ("unreadable", 5..=6),
+            ] {
+                for line in lines {
+                    assert!(
+                        message.contains(&format!("tests/pw/{spec}.spec.mts:{line}")),
+                        "{message}"
+                    );
+                }
+            }
+        } else {
+            assert!(!message.contains("unknown.spec.mts"));
         }
     }
 
     let direct = query(&[
         "tests",
-        "plan", "playwright",
+        "plan",
+        "playwright",
         "--full-suite-threshold=off",
         "--changed-file",
         "tests/pw/dynamic.spec.mts",
     ]);
     assert_eq!(direct["warnings"], serde_json::json!([]));
+}
+
+#[test]
+fn configured_navigation_uses_only_the_declared_destination() {
+    let query = visits("indexed-navigation");
+    for page in ["red", "blue"] {
+        let plan = query(&[
+            "tests",
+            "plan",
+            "playwright",
+            "--full-suite-threshold=off",
+            "--changed-file",
+            &format!("app/{page}/page.tsx"),
+        ]);
+        let selected = plan["selected_tests"].as_array().unwrap();
+        assert_eq!(selected.len(), usize::from(page == "red"), "{plan}");
+        if page == "red" {
+            assert_eq!(selected[0]["test_file"], "tests/pw/readable.spec.mts");
+        }
+        let warnings = plan["warnings"].as_array().unwrap();
+        assert_eq!(warnings.len(), 3, "{plan}");
+        assert_eq!(warnings[0]["line"], 5);
+        assert_eq!(warnings[1]["line"], 6);
+        assert_eq!(warnings[2]["line"], 7);
+        assert!(warnings[0]["message"]
+            .as_str()
+            .unwrap()
+            .contains("runtime.spec.mts:6"));
+        assert_eq!(plan["fallback_triggered"], false);
+    }
 }

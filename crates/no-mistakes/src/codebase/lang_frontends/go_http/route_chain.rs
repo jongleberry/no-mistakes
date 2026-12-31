@@ -1,6 +1,7 @@
 use super::calls::call_args;
 use super::constructors::{is_net_http_alias, router_owner};
 use super::env::{eval_receiver, string_literal, GoHelper, RouterState};
+use super::link::GoLocalGap;
 use super::mount::{handle_mount, handler_name};
 use super::mount_call::unwrap_parens;
 use super::route_emit::{parse_http_method, push_state_route};
@@ -54,7 +55,16 @@ pub(super) fn handle_gorilla_methods(
         .iter()
         .filter_map(|a| parse_http_method(*a, source))
         .collect();
-    if methods.is_empty() {
+    if methods.len() < args.len() {
+        sink.local_gaps.push(GoLocalGap {
+            line,
+            message: format!(
+                "Cannot resolve Gorilla mux HTTP method on line {line}. Matching all methods."
+            ),
+            routes: Vec::new(),
+        });
+    }
+    if methods.is_empty() || methods.len() < args.len() {
         push_state_route(state, "*".to_owned(), &raw, h, owner, line, sink, out);
     } else {
         for m in methods {

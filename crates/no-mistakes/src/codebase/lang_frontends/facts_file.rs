@@ -1,5 +1,6 @@
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct LangFileFacts {
+#[doc(hidden)]
+pub struct LangFileFacts {
     pub path: PathBuf,
     pub jvm: Option<Box<super::jvm::JvmFile>>,
     pub go_types: Option<Box<super::go_interfaces::Types>>,

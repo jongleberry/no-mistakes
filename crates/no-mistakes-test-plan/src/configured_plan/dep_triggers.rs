@@ -33,7 +33,7 @@ pub fn dependency_triggers(
     framework: TestFramework,
     changed_files: &[PathBuf],
     discovered_test_files: &HashSet<PathBuf>,
-    prepared: &no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
+    prepared: &crate::prepared_plan::PreparedTestPlanRequest,
 ) -> Result<DependencyTriggers> {
     let plan = framework_plan(config, framework);
     dep_triggers_validate::validate_targeted_targets(config, framework, prepared)?;
@@ -146,7 +146,7 @@ fn ignored_changed_test_sets(
     root: &Path,
     ignored: &[TestPlanIgnoredChangedTestsFramework],
     changed_files: &[PathBuf],
-    prepared: &no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
+    prepared: &crate::prepared_plan::PreparedTestPlanRequest,
 ) -> Result<Vec<HashSet<PathBuf>>> {
     let mut sets = Vec::new();
     for framework in ignored {

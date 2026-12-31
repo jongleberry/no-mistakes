@@ -28,6 +28,7 @@ pub(super) enum RouterState {
     Parameter(usize, Box<RouterState>),
     Variadic(usize),
     Bound(Vec<RouterState>),
+    Multi(Vec<RouterState>),
     Returned(RouterCallRef, ReturnedKind),
     UnknownParameter,
     Inline(String),

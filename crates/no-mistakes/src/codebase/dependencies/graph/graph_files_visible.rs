@@ -2,7 +2,6 @@ impl GraphFiles {
     pub(crate) fn universe_identity(&self) -> &std::sync::Arc<()> {
         self.canonical_visible.universe()
     }
-
     /// Join a cache-sharing cohort only after `same_universe_content` proves
     /// the universes equal. A later mutation mints a fresh identity again.
     pub(crate) fn share_universe_identity_from(&mut self, other: &Self) {
@@ -14,7 +13,8 @@ impl GraphFiles {
     ///
     /// This grants authority only to the root target itself. Imports still
     /// resolve against visible paths, so ignored transitive files remain excluded.
-    pub(crate) fn add_explicit_root(&mut self, path: &Path) -> bool {
+    #[doc(hidden)]
+    pub fn add_explicit_root(&mut self, path: &Path) -> bool {
         let path = crate::codebase::ts_resolver::normalize_path(path);
         if !path.is_file() {
             return false;

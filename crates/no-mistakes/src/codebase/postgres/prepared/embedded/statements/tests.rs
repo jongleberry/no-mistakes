@@ -187,6 +187,13 @@ fn only_locally_indistinguishable_executor_types_share_a_walk() {
                 .get("postgres.embedded.collections"),
             Some(&5)
         );
+        assert_eq!(
+            observer
+                .snapshot()
+                .work
+                .get("postgres.embedded.function_summaries"),
+            Some(&5)
+        );
     }
     for (options, facts) in together {
         let mut single = plan.clone();
@@ -243,4 +250,37 @@ fn equal_embedded_facts_share_storage_across_rule_profiles() {
     assert_eq!(embedded(&plain).calls.len(), 1);
     assert!(embedded(&other).calls.is_empty());
     assert!(std::ptr::eq(embedded(&plain), embedded(&appends)));
+}
+
+#[cfg(feature = "test-instrumentation")]
+#[test]
+fn exported_literal_retry_reuses_helper_summaries() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/postgres/exported-paired-find-demo"),
+    );
+    let path = root.join("pairs.mts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let allocator = oxc_allocator::Allocator::default();
+    let source_type = oxc_span::SourceType::from_path(&path).unwrap();
+    let program = oxc_parser::Parser::new(&allocator, &source, source_type)
+        .parse()
+        .program;
+    let plan = CheckFactPlan {
+        embedded_sql: true,
+        embedded_sql_options: vec![profile("@example/db")],
+        ..Default::default()
+    };
+    let observer = crate::diagnostics::InvocationObserver::new(true);
+    let extracted = crate::diagnostics::with_observer(Some(observer.clone()), || {
+        prepared_embedded_sql(&root, &path, &source, &program, &plan)
+    });
+    assert!(extracted[0].1.pending_relative.export_trust.is_some());
+    assert_eq!(
+        observer
+            .snapshot()
+            .work
+            .get("postgres.embedded.function_summaries"),
+        Some(&1)
+    );
 }

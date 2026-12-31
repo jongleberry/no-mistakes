@@ -17,7 +17,8 @@ mod extglob_tests;
 mod factory_tests;
 mod json;
 mod judged;
-pub(crate) mod mapper;
+#[doc(hidden)]
+pub mod mapper;
 mod matchers;
 mod materialize;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

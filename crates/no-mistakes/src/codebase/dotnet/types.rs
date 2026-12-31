@@ -9,13 +9,11 @@ pub struct DotnetConfigProject {
     pub exclude: Vec<String>,
     pub test: bool,
 }
-
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct DotnetSolutionDiagnostic {
     pub path: PathBuf,
     pub message: String,
 }
-
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct DotnetConfiguredProjects {
     pub projects: Vec<DotnetConfigProject>,
@@ -57,7 +55,8 @@ pub struct DotnetProjectFacts {
     /// frameworks, so it listed no default compile items.
     pub without_framework: bool,
     /// Static declarations indicate references the evaluated list may omit.
-    pub(crate) incomplete_evaluated_references: bool,
+    #[doc(hidden)]
+    pub incomplete_evaluated_references: bool,
     /// Enabled runner properties that count only if the project file sets them.
     pub runner_properties_to_confirm: Vec<&'static str>,
     pub defines: Option<BTreeSet<String>>,
@@ -70,7 +69,8 @@ pub struct DotnetProjectFacts {
     pub unresolved_package_references: BTreeSet<String>,
     pub unresolved_project_references: BTreeSet<String>,
     pub skipped_imports: BTreeSet<String>,
-    pub(crate) item_links: BTreeSet<PathBuf>,
+    #[doc(hidden)]
+    pub item_links: BTreeSet<PathBuf>,
     pub copied_files: BTreeSet<PathBuf>,
     /// Files MSBuild may pass into compilation or generation. An unresolved include
     /// widens this to every project file outside `bin` and `obj`.
@@ -112,14 +112,14 @@ pub struct DotnetFileFacts {
     pub has_assembly_attribute: bool,
     pub methods: Vec<String>,
     pub route_handlers: Vec<(String, String)>,
-    pub(crate) routes: Vec<crate::codebase::lang_frontends::NativeRouteFact>,
+    #[doc(hidden)]
+    pub routes: Vec<crate::codebase::lang_frontends::NativeRouteFact>,
     pub http_calls: Vec<String>,
     pub http_call_facts: Vec<crate::codebase::lang_frontends::NativeHttpCallFact>,
     pub(crate) has_extension: bool,
     pub(crate) invocations: super::csharp_invocations::CSharpFileInvocations,
     pub exports: super::csharp_exports::CSharpExportFacts,
-    /// Tree-sitter error-recovered over syntax it could not parse, so facts
-    /// may be incomplete: a file serving routes can look like it serves none.
+    /// Syntax recovery can hide facts such as routes.
     pub has_parse_error: bool,
 }
 
@@ -184,7 +184,8 @@ impl DotnetFactMap {
     }
 
     /// Trace deleted project inputs as graph roots even when a manual change has no diff status.
-    pub(crate) fn missing_copies(&self, changed: &[PathBuf], live: &[PathBuf]) -> Vec<PathBuf> {
+    #[doc(hidden)]
+    pub fn missing_copies(&self, changed: &[PathBuf], live: &[PathBuf]) -> Vec<PathBuf> {
         let live: std::collections::HashSet<_> = live.iter().collect();
         let copied: std::collections::HashSet<_> = self
             .copy_projects()

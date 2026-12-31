@@ -99,7 +99,7 @@ pub(super) fn evaluate_configured_projects(
 /// configured .NET project can carry a path back into Swift: serves a route,
 /// is unread/gutted where routes are allowed, or (when `check_http_calls` is
 /// true) makes an HTTP call.
-pub(crate) fn dotnet_may_affect_swift_plan(
+pub fn dotnet_may_affect_swift_plan(
     root: &Path,
     all_files: &[PathBuf],
     projects: &[DotnetConfigProject],

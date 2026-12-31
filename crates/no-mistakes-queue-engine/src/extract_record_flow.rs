@@ -153,7 +153,7 @@ pub(crate) fn record_flow<'a>(
 }
 
 // An absent field still needs one site so the unresolved producer is visible.
-fn alternatives<'a, T: Copy>(values: &'a [T]) -> impl Iterator<Item = Option<T>> + 'a {
+fn alternatives<T: Copy>(values: &[T]) -> impl Iterator<Item = Option<T>> + '_ {
     values
         .iter()
         .copied()

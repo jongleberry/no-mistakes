@@ -74,7 +74,7 @@ impl Plugin {
     fn setup(&self, path: &Path, base: &Path) -> VitestSetupDependency {
         VitestSetupDependency {
             field: VitestSetupField::SetupFiles,
-            specifier: Some(path.to_string_lossy().into_owned()),
+            specifier: Some(no_mistakes_invocation::RepoPath::slash_os_display(path)),
             dynamic_expression: None,
             needs_final_catalog_reparse: false,
             unresolved_config_extends: None,

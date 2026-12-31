@@ -12,7 +12,7 @@ pub(super) fn command_calls(
             .values()
             .any(|alias| alias == super::django::CALL_COMMAND)
     });
-    for (path, scope) in names.iter() {
+    for (path, scope) in names {
         for (api, name) in &scope.django.candidates {
             if api == super::django::CALL_COMMAND {
                 calls

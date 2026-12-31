@@ -1,6 +1,8 @@
 use super::facts::{configured_roots, files_under, owning_package, LangFactMap, LangFileFacts};
 use super::http_clients::{self, code_captures};
 use super::strip::strip_comments_keep_strings_go;
+#[path = "go_asynq.rs"]
+mod asynq;
 #[path = "go_declarations.rs"]
 mod declarations;
 #[path = "go_embed.rs"]
@@ -58,6 +60,8 @@ fn parse_go_file(
         .map(|tree| http_clients::extract_go_facts_from_tree(tree, source))
         .unwrap_or_default();
     let http_calls = super::http_evidence::call_paths_from_facts(&http_call_facts);
+    let imports = extract_go_imports(&text, &in_code);
+    let (queue_enqueues, queue_workers) = asynq::extract(&text, &imports, &in_code);
     LangFileFacts {
         go_embeds: parsed_go
             .as_ref()
@@ -76,7 +80,7 @@ fn parse_go_file(
         path: path.to_path_buf(),
         package,
         module,
-        imports: extract_go_imports(&text, &in_code),
+        imports,
         declarations,
         declaration_lines,
         references: extract_named(&symbols, go_ref_re(), |_| true),
@@ -84,8 +88,8 @@ fn parse_go_file(
         routes,
         http_calls,
         http_call_facts,
-        queue_enqueues: extract_named(&text, asynq_task_re(), &in_code),
-        queue_workers: extract_named(&text, asynq_handle_re(), &in_code),
+        queue_enqueues,
+        queue_workers,
         mods: Vec::new(),
         ..Default::default()
     }
@@ -167,14 +171,4 @@ fn go_quoted_re() -> &'static Regex {
 fn go_ref_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| Regex::new(r"\b([A-Z][A-Za-z0-9_]*)\b").expect("ref"))
-}
-
-fn asynq_task_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r#"asynq\.NewTask\(\s*"([^"]+)""#).expect("task"))
-}
-
-fn asynq_handle_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r#"HandleFunc\(\s*"([^"/][^"]*)""#).expect("handle"))
 }

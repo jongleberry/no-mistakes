@@ -18,6 +18,10 @@ mod walk;
 
 pub(crate) use link::{link_cross_file, GoFileHttpSummary};
 
+pub(super) fn is_http_pattern(raw: &str) -> bool {
+    env::parse_go_pattern(raw).is_some()
+}
+
 pub(super) fn extract_with_summary(
     tree: &Tree,
     source: &str,

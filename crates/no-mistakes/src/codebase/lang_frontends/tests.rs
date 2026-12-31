@@ -142,6 +142,28 @@ fn go_raw_string_examples_do_not_create_graph_facts() {
 }
 
 #[test]
+fn go_asynq_requires_import_excludes_http_patterns_and_reads_raw_literals() {
+    let root = fixture("go-asynq-http");
+    let files = all_files(&root);
+    let store = store_for(&files);
+    let facts = collect_go_facts(&root, &files, &[".".into()], &store);
+    let server = facts
+        .files
+        .values()
+        .find(|file| file.path.ends_with("server.go"))
+        .expect("server");
+    assert!(server.queue_enqueues.is_empty());
+    assert!(server.queue_workers.is_empty());
+    let mixed = facts
+        .files
+        .values()
+        .find(|file| file.path.ends_with("mixed.go"))
+        .expect("mixed");
+    assert_eq!(mixed.queue_enqueues, vec!["mail:welcome".to_string()]);
+    assert_eq!(mixed.queue_workers, vec!["mail:welcome".to_string()]);
+}
+
+#[test]
 fn go_collects_asynq_task_and_handler() {
     let root = fixture("go-asynq");
     let files = all_files(&root);

@@ -192,3 +192,20 @@ fn configured_skipped_source_gets_no_emitted_output_link() {
         "{impacted}"
     );
 }
+
+#[test]
+fn jest_impact_follows_an_unbuilt_output_to_its_source() {
+    let fixture = materialize("jest-closure");
+    let root = fixture.path();
+    assert!(!root.join("lib/dist/value.js").exists());
+    let report = json_output(run_cli(
+        root,
+        &["impacted-checks", "lib/src/value.ts", "--root", "."],
+    ));
+    assert_eq!(
+        report["checks"][0]["files"],
+        serde_json::json!(["e2e/value.test.ts"]),
+        "{report}"
+    );
+    assert_eq!(report["fallback_triggered"], false, "{report}");
+}

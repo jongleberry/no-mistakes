@@ -18,6 +18,11 @@ invocation, such as `expose! { pub mod count; }`. A reference to
 `counter_kit::count::value()` leaves the subject uncertain because the macro
 can change the declaration. A plain `pub mod count;` establishes ownership.
 
+A Ruby spec can load its subject with `load "lib/basket.rb"`. A single file
+at the app root or relative to the spec proves which file was loaded.
+When both directories contain different matches or neither contains one,
+the check reports uncertainty instead of accusing the test of missing its subject.
+
 A TypeScript test can exercise its source through a package entry point.
 For example, `button.test.ts` can call `draw` from an index that re-exports
 `renderButton` from `button.ts` as `draw`. Named and star re-exports can

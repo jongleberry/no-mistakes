@@ -1,0 +1,42 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "ruby": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "spec/lib/missing_spec.rb",
+          "line": 1,
+          "message": "spec/lib/missing_spec.rb: load did not identify one file relative to the app or spec. Use require_relative to identify the test subject",
+          "rule": "test-correspondence",
+          "sourceLine": "load \"not_here.rb\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "spec/lib/paired_spec.rb",
+          "line": 1,
+          "message": "spec/lib/paired_spec.rb: load did not identify one file relative to the app or spec. Use require_relative to identify the test subject",
+          "rule": "test-correspondence",
+          "sourceLine": "load \"lib/paired.rb\"",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -83,6 +83,32 @@ fn widens_unresolved_input_includes_without_bin_obj_or_exclusions() {
 }
 
 #[test]
+fn ignores_unreadable_input_removes() {
+    let root = normalize_path(&fixture());
+    let project =
+        root.join("tests/InputItemsRemoveUnknown.Tests/InputItemsRemoveUnknown.Tests.csproj");
+    let input = root.join("tests/InputItemsRemoveUnknown.Tests/messages.txt");
+    let source = std::fs::read_to_string(&project).unwrap();
+    let facts = parse_project_static(&project, &source, std::slice::from_ref(&input));
+
+    assert!(facts.build_inputs.contains(&input));
+}
+
+#[test]
+fn ignores_unreadable_input_excludes() {
+    let root = normalize_path(&fixture());
+    let project =
+        root.join("tests/InputItemsExcludeUnknown.Tests/InputItemsExcludeUnknown.Tests.csproj");
+    let input = root.join("tests/InputItemsExcludeUnknown.Tests/keep.txt");
+    let other = root.join("tests/InputItemsExcludeUnknown.Tests/other.txt");
+    let source = std::fs::read_to_string(&project).unwrap();
+    let facts = parse_project_static(&project, &source, &[input.clone(), other.clone()]);
+
+    assert!(facts.build_inputs.contains(&input));
+    assert!(facts.build_inputs.contains(&other));
+}
+
+#[test]
 fn honors_disabled_default_xaml_items() {
     let root = normalize_path(&fixture());
     let project = root.join("tests/InputItemsDisabled.Tests/InputItemsDisabled.Tests.csproj");

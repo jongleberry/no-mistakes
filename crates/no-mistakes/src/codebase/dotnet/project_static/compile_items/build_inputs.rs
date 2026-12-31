@@ -33,12 +33,12 @@ impl Items<'_> {
             .get("defaultitemexcludes")
             .map(String::as_str)
             .unwrap_or_default();
-        let excluded_files = split_paths(
+        let excluded_files = split_static_paths(
             self.directory,
             self.inventory,
             Some(&format!("bin/**;obj/**;{exclude_patterns}")),
         );
-        for file in split_paths(self.directory, self.inventory, Some("**/*.xaml")) {
+        for file in split_static_paths(self.directory, self.inventory, Some("**/*.xaml")) {
             if !excluded_files.contains(&file) {
                 self.metadata.build_inputs.insert(file);
             }
@@ -49,14 +49,15 @@ impl Items<'_> {
         let include = super::properties::attribute_list(item, "Include", &self.properties);
         let exclude_list = super::properties::attribute_list(item, "Exclude", &self.properties);
         let remove = super::properties::attribute_list(item, "Remove", &self.properties);
-        let excluded_files = split_paths(self.directory, self.inventory, exclude_list.as_deref());
+        let excluded_files =
+            split_static_paths(self.directory, self.inventory, exclude_list.as_deref());
         for path in split_inputs(self.directory, self.inventory, include.as_deref()) {
             if !excluded_files.contains(&path) {
                 self.metadata.build_inputs.insert(path);
             }
         }
         if uncertainty == 0 {
-            for path in split_inputs(self.directory, self.inventory, remove.as_deref()) {
+            for path in split_static_paths(self.directory, self.inventory, remove.as_deref()) {
                 self.metadata.build_inputs.remove(&path);
             }
         }
@@ -75,11 +76,11 @@ impl Items<'_> {
     }
 }
 
-fn split_paths(directory: &Path, inventory: &[PathBuf], list: Option<&str>) -> Vec<PathBuf> {
+fn split_static_paths(directory: &Path, inventory: &[PathBuf], list: Option<&str>) -> Vec<PathBuf> {
     list.into_iter()
         .flat_map(|list| list.split(';'))
         .map(str::trim)
-        .filter(|value| !value.is_empty())
+        .filter(|value| !value.is_empty() && !has_msbuild_expression(value))
         .flat_map(|value| compile_patterns::expand(directory, value, inventory))
         .collect()
 }

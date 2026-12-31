@@ -63,7 +63,7 @@ pub(super) fn tagged(scope: &mut Scope<'_, '_>, tagged: &TaggedTemplateExpressio
         .quasi
         .expressions
         .iter()
-        .map(|hole| (expr::lower(scope, hole), scope.mark(hole.span())))
+        .map(|hole| (bind_expression(scope, hole), scope.mark(hole.span())))
         .collect();
     if scope.ctx.tags.raw(&tagged.tag) {
         Expr::RawSql(pieces, holes)
@@ -98,4 +98,55 @@ pub(super) fn returned_text(
         parts.push(tail);
     }
     crate::embedded::helpers::split::compose(parts).map(Expr::Lit)
+}
+
+// A Boolean conversion binds a scalar. Do not fold the receiver or assume
+// that the membership check itself returns a particular truth value.
+fn bind_expression(scope: &mut Scope<'_, '_>, hole: &oxc_ast::ast::Expression<'_>) -> Expr {
+    use oxc_ast::ast::{ChainElement, Expression};
+    if let Expression::CallExpression(call) = hole.get_inner_expression() {
+        if matches!(call.callee.get_inner_expression(), Expression::Identifier(id) if id.name == "Boolean" && !scope.is_rebound("Boolean"))
+            && !call.optional
+            && call.arguments.len() == 1
+        {
+            let receiver = match call.arguments[0]
+                .as_expression()
+                .map(Expression::get_inner_expression)
+            {
+                Some(Expression::ChainExpression(chain)) => match &chain.expression {
+                    ChainElement::CallExpression(test) => membership_receiver(test),
+                    _ => None,
+                },
+                Some(Expression::CallExpression(test)) => membership_receiver(test),
+                _ => None,
+            };
+            if receiver.is_some_and(|name| scope.params.iter().any(|param| param == name)) {
+                return Expr::Num;
+            }
+        }
+    }
+    expr::lower(scope, hole)
+}
+
+/// A literal needle and a simple field read cannot pass a local builder as
+/// an argument or execute a computed key.
+pub(crate) fn membership_receiver<'a>(call: &oxc_ast::ast::CallExpression<'a>) -> Option<&'a str> {
+    use oxc_ast::ast::{Argument, Expression};
+    let Expression::StaticMemberExpression(method) = call.callee.get_inner_expression() else {
+        return None;
+    };
+    if call.optional
+        || method.optional
+        || method.property.name != "includes"
+        || !matches!(call.arguments.as_slice(), [Argument::StringLiteral(_)])
+    {
+        return None;
+    }
+    let Expression::StaticMemberExpression(field) = method.object.get_inner_expression() else {
+        return None;
+    };
+    let Expression::Identifier(id) = field.object.get_inner_expression() else {
+        return None;
+    };
+    Some(id.name.as_str())
 }

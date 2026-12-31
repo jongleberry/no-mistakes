@@ -168,7 +168,7 @@ fn record_declarator(
         if top_level_functions.contains(name) {
             return;
         }
-        if !is_helper_shape || is_trusted_tag_name(name) {
+        if !is_helper_shape || name == "Boolean" || is_trusted_tag_name(name) {
             shadows.names.insert(name.to_string());
         }
     });

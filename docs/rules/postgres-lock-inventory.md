@@ -257,9 +257,15 @@ lock that exists in only one of them is still found. The number of forms is
 bounded; a statement whose constant choices multiply past the bound stays
 unresolved, but its gap says "executor SQL alternatives exceed the analysis limit"
 instead of "executor SQL could not be resolved", so a bounded explosion can
-be told apart from genuinely dynamic SQL. The bound is 16 forms. A statement
-composed from a frozen object record has a separate bound of 64 forms; a
-statement past that bound stays unresolved with the generic reason.
+be told apart from genuinely dynamic SQL.
+
+The bound is 16 forms per helper. When two or more helper results each have
+multiple alternatives, the final statement can have up to 64 forms. This
+lets a query combine a lookup predicate, a cursor and an access filter
+without losing a lock in one combination. Unknown fragments still leave
+the executor unanalyzed. A frozen object record has a separate limit of 64
+forms. Exceeding that limit leaves the statement unresolved with the generic
+reason.
 
 ## Valid example
 

@@ -315,3 +315,19 @@ fn paged_selects_keep_branch_locks_and_unknown_suffixes() {
         .all(|site| site["line"] == 34 && site["category"] == "for-update"));
     insta::assert_snapshot!("paged", String::from_utf8(output.stdout).unwrap());
 }
+
+#[test]
+fn composed_reads_keep_conditional_locks_and_unknown_fragments() {
+    let repo = saved_fixture::materialize("postgres-lock-inventory", "composed-reads");
+    let output = inventory(repo.path(), "2").output().unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let sites = report["sites"].as_array().unwrap();
+    assert_eq!(sites.len(), 1);
+    assert_eq!(sites[0]["category"], "for-update");
+    assert_eq!(sites[0]["file"], "safety.mts");
+    let gaps = report["unanalyzed"].as_array().unwrap();
+    assert_eq!(gaps.len(), 2);
+    assert!(gaps.iter().all(|gap| gap["file"] == "safety.mts"));
+    insta::assert_snapshot!("composed_reads", String::from_utf8(output.stdout).unwrap());
+}

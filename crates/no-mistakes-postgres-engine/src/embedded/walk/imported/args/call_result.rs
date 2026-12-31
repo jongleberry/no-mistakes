@@ -9,6 +9,9 @@ use oxc_ast::ast::{CallExpression, Expression};
 /// is the only place that can read the function's return, so the projection
 /// settles this marker; other calls keep their fail-closed reading.
 pub(super) fn value(visitor: &ScopeVisitor<'_>, call: &CallExpression<'_>) -> Option<SiteArg> {
+    if membership(visitor, call) {
+        return Some(SiteArg::Hidden);
+    }
     if call.optional {
         return None;
     }
@@ -34,4 +37,12 @@ pub(super) fn value(visitor: &ScopeVisitor<'_>, call: &CallExpression<'_>) -> Op
         _ => vec![SiteArg::Hidden; call.arguments.len()],
     };
     Some(SiteArg::ImportedCall((local.to_string(), args).into()))
+}
+
+// A membership test with a literal needle passes no builders. Keep its
+// result opaque: a helper can branch on it but cannot append it as text.
+pub(super) fn membership(visitor: &ScopeVisitor<'_>, call: &CallExpression<'_>) -> bool {
+    crate::embedded::helpers::program::lower::membership_receiver(call)
+        .and_then(|name| visitor.lookup(name))
+        .is_some_and(|binding| !binding.sql_builder && binding.variants.is_none())
 }

@@ -38,7 +38,15 @@ pub(super) fn recover(
         };
         return expression::recover(visitor, arm, depth - 1, constraints).map(mark);
     }
-    if let Some(tests) = expression::recover(visitor, &branch.test, depth - 1, constraints) {
+    // A deferred helper marker is nonempty even when the eventual result
+    // is false. Until it resolves, retain both SQL arms.
+    if let Some(tests) =
+        expression::recover(visitor, &branch.test, depth - 1, constraints).filter(|tests| {
+            !tests
+                .iter()
+                .any(|test| crate::embedded::helpers::sentinel::contains(&test.sql))
+        })
+    {
         let (yes, no): (Vec<_>, Vec<_>) = tests.into_iter().partition(Recovered::truth);
         let left = if yes.is_empty() {
             Vec::new()

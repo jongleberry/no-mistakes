@@ -276,9 +276,13 @@ forms pass the bound and no form can be read at all, the gap is "executor SQL
 alternatives exceed the analysis limit" rather than "executor SQL could not
 be resolved" — reduce the number of independent conditional options that
 multiply one statement's forms, or write the statement at the call. The bound
-is 16 forms. A statement composed from a frozen object record has a separate
-bound of 64 forms; past that bound the statement stays unresolved with the
-generic reason. Recognized tests that must agree count once: `p`, `!p`, `p ? a : b` and
+is 16 forms per helper. When two or more helper results each have
+multiple alternatives, the final statement can have up to 64 forms. This
+lets a query combine a lookup predicate, a cursor and an access filter
+without losing a lock in one combination. Unknown fragments still leave
+the executor unanalyzed. A frozen object record has a separate limit of 64
+forms. Exceeding that limit leaves the statement unresolved with the generic
+reason. Recognized tests that must agree count once: `p`, `!p`, `p ? a : b` and
 `p && x` for a `const` or a parameter that the function never writes, and
 `=== undefined`, `=== null` or `== null` comparisons of it with their negations.
 A lock that needs one of these to both pass and fail cannot run and is not

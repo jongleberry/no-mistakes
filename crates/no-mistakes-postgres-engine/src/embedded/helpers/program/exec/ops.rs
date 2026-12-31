@@ -122,6 +122,23 @@ impl Machine<'_> {
                 }
                 Some(out)
             }
+            // A predicate on a scalar parameter cannot mutate a local SQL
+            // builder. Its unknown truth value still requires both branches.
+            Expr::Call(name, args, _)
+                if path.lookup(name).is_none()
+                    && matches!(args.as_slice(), [Expr::Ident(arg)] if
+                    matches!(path.lookup(arg), Some(Val::Scalar | Val::Str(_) | Val::Unknown))) =>
+            {
+                match self.eval(expr, path.clone()) {
+                    Some(values) => Some(
+                        values
+                            .into_iter()
+                            .flat_map(|(p, v)| self.settle(expr, p, &v))
+                            .collect(),
+                    ),
+                    None => Some(self.settle(expr, path, &Val::Plain)),
+                }
+            }
             _ => {
                 let mut out = Vec::new();
                 for (path, value) in self.eval(expr, path)? {

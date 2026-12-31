@@ -101,7 +101,10 @@ impl ScopeVisitor<'_> {
         if self.head_calls_only {
             return None;
         }
-        self.recover_over_paths(|path| expression::recover(self, expression, 8, path))
+        self.recover_over_paths(|path| {
+            expression::recover(self, expression, 8, path)
+                .or_else(|| super::template::append::imported_text(self, expression))
+        })
     }
     /// Alternatives of an executor call whose argument is ``${b.text}`` of a
     /// fully recovered builder (see `template::builder_text`).

@@ -10,10 +10,10 @@ pub(super) fn record_function_tag_shadow(function: &Function<'_>, shadows: &mut 
     let Some(id) = function.id.as_ref() else {
         return;
     };
-    if !is_trusted_tag_name(id.name.as_str()) {
+    if id.name != "Boolean" && !is_trusted_tag_name(id.name.as_str()) {
         return;
     }
-    if !looks_like_tag_implementation(function) {
+    if id.name == "Boolean" || !looks_like_tag_implementation(function) {
         shadows.names.insert(id.name.to_string());
     }
 }
@@ -27,7 +27,7 @@ pub(super) fn record_class_tag_shadow(class: &Class<'_>, shadows: &mut TagShadow
     let Some(id) = class.id.as_ref() else {
         return;
     };
-    if is_trusted_tag_name(id.name.as_str()) {
+    if id.name == "Boolean" || is_trusted_tag_name(id.name.as_str()) {
         shadows.names.insert(id.name.to_string());
     }
 }

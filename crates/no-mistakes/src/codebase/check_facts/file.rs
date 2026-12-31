@@ -121,3 +121,10 @@ fn duplicate_body_directives(
 }
 
 include!("file/source.rs");
+
+fn needs_import_semantics(source: &str) -> bool {
+    source.contains("import")
+        || ["bun:test", "mock", "Mock", "\\u"]
+            .iter()
+            .any(|name| source.contains(name))
+}

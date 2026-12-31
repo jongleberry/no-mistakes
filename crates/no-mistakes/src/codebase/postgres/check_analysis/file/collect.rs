@@ -38,13 +38,13 @@ pub(crate) fn collect_program(
         )
     })
     .flatten();
-    let module_bindings = !head_candidates.is_empty() || loop_heads.is_some();
+    let bindings = !head_candidates.is_empty() || loop_heads.is_some();
     let raw_sql_literals = crate::codebase::postgres::raw_sql_literals::collect_for_plan(
         root, path, source, program, plan,
     );
     let need_evidence = !embedded_sql.is_empty() || plan.postgres_importer_evidence;
     let importer_evidence = super::importer_evidence::collect(program, source, need_evidence);
-    collect_with_postgres(variant, input, owned_source, module_bindings, |ts| {
+    collect_with_postgres(sources, variant, input, owned_source, bindings, |ts| {
         let query_annotation =
             annotation::collect(root, path, source, program, plan, &embedded_sql);
         let query_annotation_heads = (plan.query_annotation_heads

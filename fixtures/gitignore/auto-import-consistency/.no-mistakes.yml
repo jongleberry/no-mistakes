@@ -1,0 +1,7 @@
+projects:
+  web:
+    root: web
+    autoImportDeclarations: [.nuxt/imports.d.ts, .nuxt/gone.d.ts]
+tests:
+  vitest:
+    configs: [vitest.config.ts]

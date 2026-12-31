@@ -1,5 +1,10 @@
 # `no-mistakes dead-exports`
 
+A missing or invalid auto-import declaration or a stale source target can hide
+a consumer. The result sets `partial` and names the declaration in
+`incompleteFiles` with reason `auto-import-declaration`. An export can still
+appear dead until the declaration is regenerated.
+
 An export with no known consumers may be a removal candidate. The result
 describes references visible within the analyzed repository. External consumers
 can still exist.

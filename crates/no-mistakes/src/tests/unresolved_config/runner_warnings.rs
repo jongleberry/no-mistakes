@@ -40,6 +40,7 @@ fn extra_warning_type(kind: TsConfigDiagnosticKind) -> Option<&'static str> {
         TsConfigDiagnosticKind::EmptyQueueGlob => super::super::queue_globs::WARNING_TYPE,
         TsConfigDiagnosticKind::UnreadableMarkdown => "unreadable-markdown",
         TsConfigDiagnosticKind::IncompleteCheckout => "incomplete-checkout",
+        TsConfigDiagnosticKind::AutoImportDeclaration => "auto-import-declaration",
         TsConfigDiagnosticKind::BuildOutputImportsSkipped => "build-output-imports-skipped",
         _ => return None,
     })

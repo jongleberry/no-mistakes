@@ -62,7 +62,7 @@ For Next.js routes, pages, selectors, or Playwright tests, also run
 [lifecycle recipes](references/lifecycle.md) for package additions, hook
 context, option propagation, and safe command execution.
 
-For generated auto-imports, set [project autoImportDeclarations](references/docs/configuration/projects.md#generated-auto-imports) before tracing unbound names or Vue tags.
+For generated auto-imports, set [project autoImportDeclarations](references/docs/configuration/projects.md#generated-auto-imports) before tracing unbound names or Vue tags. Check `partial` and `incompleteFiles` before acting on dead exports.
 
 For package-local Vitest runs, map each config in [`tests.vitest.workingDirectories`](references/docs/configuration/tests.md) using explicit paths (no glob keys). Run target and impacted-check commands from `cwd` relative to the repository root, defaulting to the root.
 

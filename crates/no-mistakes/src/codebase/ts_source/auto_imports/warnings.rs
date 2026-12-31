@@ -26,7 +26,25 @@ impl Warnings {
     }
 }
 
+use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
+
 impl SourceStore {
+    pub(crate) fn auto_import_diagnostics<'a>(
+        &'a self,
+        root: &'a Path,
+    ) -> impl Iterator<Item = TsConfigDiagnostic> + 'a {
+        self.auto_import_warnings()
+            .iter()
+            .map(move |warning| TsConfigDiagnostic {
+                kind: TsConfigDiagnosticKind::AutoImportDeclaration,
+                config: None,
+                file: Some(root.join(&warning.file)),
+                line: None,
+                detail: warning.message.clone(),
+                candidates: Vec::new(),
+            })
+    }
+
     pub fn auto_import_warnings(&self) -> &[Warning] {
         self.auto_imports
             .get()

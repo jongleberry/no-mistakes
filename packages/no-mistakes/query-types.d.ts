@@ -32,6 +32,7 @@ export type QueryIncompleteReason =
   | "unread-include"
   | "unresolved-glob"
   | "unproven-python-receiver"
+  | "auto-import-declaration"
   | "build-output-imports-skipped";
 
 export interface QueryIncompleteFile {

@@ -1,5 +1,9 @@
 # `no-mistakes dependencies`
 
+A missing or invalid auto-import declaration or a stale source target can
+hide an edge. The `auto-import-declaration` entry in `diagnostics` identifies
+the declaration so callers can recognize an incomplete traversal.
+
 A root still listed in the Git index or `HEAD` but absent from the working
 tree gets a `missing-traversal-root` diagnostic. This can happen after a
 deletion, a staged rename or a sparse checkout. Only resolved edges count,

@@ -145,10 +145,10 @@ test(
 );
 
 test(
-  "missing auto-import declarations warn in Node plans and impacted checks",
+  "missing auto-import declarations warn in Node plans, checks and dead exports",
   { skip },
   async () => {
-    const { testsPlan, impactedChecks } = require("../../index.js");
+    const { testsPlan, impactedChecks, deadExports } = require("../../index.js");
     const directory = await mkdtemp(join(tmpdir(), "auto-import-declarations-"));
     const fixture = join(__dirname, "../../../../fixtures/gitignore/auto-import-declarations");
     try {
@@ -168,6 +168,16 @@ test(
         assert.match(missing.message, /nuxt prepare.*may be incomplete/);
         assert.ok(warnings.some((item) => item.message.includes("missing source ../src/gone")));
       }
+      const dead = await deadExports({ root: directory, file: "web/src/helpers.ts" });
+      assert.equal(dead.partial, true);
+      assert.deepEqual(
+        dead.incompleteFiles.map(({ file, reason }) => [file, reason]),
+        [
+          ["web/.nuxt/imports.d.ts", "auto-import-declaration"],
+          ["web/generated/imports.d.ts", "auto-import-declaration"],
+        ],
+      );
+      assert.match(dead.incompleteFiles[0].message, /nuxt prepare/);
       const disabled = await testsPlan({
         ...options,
         framework: "vitest",

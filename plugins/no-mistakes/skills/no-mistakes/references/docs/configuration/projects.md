@@ -277,5 +277,7 @@ Local variables, parameters and explicit imports take precedence.
 Paths must stay inside the repository. An outside path is a configuration
 error (exit 2). Missing or invalid declarations and missing source targets
 produce `auto-import-declaration` warnings. Check `warnings` in test plans
-and impacted checks, including Node results. For `dependents`, `dependencies`
-and `dead-exports`, read stderr. Their reports have no `warnings` field.
+and impacted checks, including Node results. Inspect `diagnostics` in `dependents`
+and `dependencies`. For `dead-exports`, check `partial` and `incompleteFiles`
+before removing an export. Regenerate the named declaration and rerun the
+query. Valid entries still contribute edges when another declaration fails.

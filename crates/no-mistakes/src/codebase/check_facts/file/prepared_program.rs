@@ -12,6 +12,7 @@ use std::{path::Path, sync::Arc};
 // File-specific annotation candidates extend the request demand before its
 // single semantic/fact pass; no competing collector is created.
 pub(super) struct Demand<'a> {
+    pub sources: Option<&'a crate::codebase::ts_source::SourceStore>,
     pub request: &'a CheckFactPlan,
     pub flow_test: bool,
     pub ts: TsFactPlan,
@@ -62,10 +63,15 @@ pub(super) fn collect<'a>(
     let options = has_specs
         && playwright.is_some_and(|plan| !plan.skip_suite_bindings)
         && super::super::playwright_facts::has_options(program);
+    let catalog = plan
+        .sources
+        .and_then(|s| s.auto_imports.get())
+        .filter(|c| (plan.ts.needs_import_facts() || plan.ts.module_reads) && c.enabled(path));
     let semantic = (collect_vitest
+        || catalog.is_some()
         || !visit_targets.is_empty()
         || options
-        || (plan.request.dynamic_imports && needs_import_semantics(source))
+        || (plan.request.dynamic_imports && super::needs_import_semantics(source))
         || dynamodb.is_some()
         || reliability_demand.is_some()
         || plan.request.test_body_paths.contains(path)
@@ -97,7 +103,7 @@ pub(super) fn collect<'a>(
         || project_list_exports
         || plan.flow_test
         || plan.request.server_route_client_boundary;
-    let ts = facts::collect_file_facts_from_program_with_semantic(
+    let mut ts = facts::collect_file_facts_from_program_with_semantic(
         path,
         ts_plan,
         &ts_extract_context(root, plan.request),
@@ -106,6 +112,9 @@ pub(super) fn collect<'a>(
         (None, stored_source),
         semantic.as_ref(),
     );
+    if let Some((catalog, built)) = catalog.zip(semantic.as_ref()) {
+        catalog.apply(path, source, &built.semantic, &[], &mut ts);
+    }
     let test_reliability =
         reliability_demand
             .zip(semantic.as_ref())
@@ -186,11 +195,4 @@ pub(super) fn collect<'a>(
         playwright_fetch,
         dynamodb_access_safety,
     }
-}
-
-fn needs_import_semantics(source: &str) -> bool {
-    source.contains("import")
-        || ["bun:test", "mock", "Mock", "\\u"]
-            .iter()
-            .any(|name| source.contains(name))
 }

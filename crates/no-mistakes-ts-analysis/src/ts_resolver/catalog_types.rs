@@ -40,6 +40,7 @@ pub enum TsConfigDiagnosticKind {
     SwiftXcodeIncomplete,
     EmptyQueueGlob,
     UnreadableMarkdown,
+    AutoImportDeclaration,
     BuildOutputImportsSkipped,
     IncompleteCheckout,
 }

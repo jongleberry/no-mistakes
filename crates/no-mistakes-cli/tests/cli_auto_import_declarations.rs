@@ -3,7 +3,22 @@ use serde_json::{json, Value};
 use std::process::Command;
 
 fn query(args: &[&str]) -> Value {
-    let fixture = gitignore_fixture::materialize("auto-import-declarations");
+    query_in("auto-import-declarations", args)
+}
+
+fn query_in(name: &str, args: &[&str]) -> Value {
+    query_config(name, args, None)
+}
+
+fn query_config(name: &str, args: &[&str], config: Option<&str>) -> Value {
+    let fixture = gitignore_fixture::materialize(name);
+    if let Some(config) = config {
+        std::fs::copy(
+            fixture.path().join(config),
+            fixture.path().join(".no-mistakes.yml"),
+        )
+        .unwrap();
+    }
     let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
         .current_dir(fixture.path())
         .args(args)
@@ -11,12 +26,17 @@ fn query(args: &[&str]) -> Value {
         .output()
         .unwrap();
     let warnings = String::from_utf8(output.stderr).unwrap();
-    let expected = i32::from(args == ["dead-exports", HELPERS]);
+    let expected = i32::from(
+        args == ["dead-exports", HELPERS]
+            || (args[0] == "dead-exports" && config == Some("missing.yml")),
+    );
     assert_eq!(output.status.code(), Some(expected), "{warnings}");
-    for message in ["nuxt prepare", "missing source ../src/gone"] {
-        assert_eq!(warnings.matches(message).count(), 1, "{warnings}");
+    if name == "auto-import-declarations" && config.is_none() {
+        for message in ["nuxt prepare", "missing source ../src/gone"] {
+            assert_eq!(warnings.matches(message).count(), 1, "{warnings}");
+        }
+        assert!(warnings.contains("Results may be incomplete"), "{warnings}");
     }
-    assert!(warnings.contains("Results may be incomplete"), "{warnings}");
     serde_json::from_slice(&output.stdout).unwrap()
 }
 
@@ -26,7 +46,7 @@ const BADGE: &str = "web/src/MyBadge.vue";
 #[test]
 fn generated_names_only_count_where_unbound_and_used() {
     let report = query(&["dead-exports", HELPERS]);
-    assert_eq!(report["partial"], false, "{report}");
+    assert_eq!(report["partial"], true, "{report}");
     assert_eq!(
         report["results"],
         json!([
@@ -157,4 +177,71 @@ fn outside_project_declaration_is_a_configuration_error() {
         assert!(message.contains(part), "{message}");
     }
     assert!(!message.contains("nuxt prepare"));
+}
+
+#[test]
+fn vitest_checks_follow_unbound_typescript_calls_with_a_missing_sibling_declaration() {
+    let name = "auto-import-consistency";
+    let file = "web/src/thing.ts";
+    let plan = query_in(name, &["tests", "plan", "vitest", "--changed-file", file]);
+    assert_eq!(plan["fallback_triggered"], false, "{plan}");
+    assert_eq!(
+        plan["selected_tests"][0]["reasons"][0]["path"],
+        json!([file, "web/src/page.ts", "web/src/page.test.ts"])
+    );
+    let checks = query_in(name, &["impacted-checks", file]);
+    assert_eq!(
+        checks["checks"][0]["files"],
+        json!(["web/src/page.test.ts"]),
+        "{checks}"
+    );
+    assert_eq!(checks["warnings"][0]["file"], "web/.nuxt/gone.d.ts");
+    let dead = query_in(name, &["dead-exports", file]);
+    assert_eq!(dead["anyDead"], false, "{dead}");
+    assert_eq!(dead["partial"], true, "{dead}");
+    assert_eq!(dead["results"][0]["importerCount"], 1);
+    let missing = query_config(name, &["dead-exports", file], Some("missing.yml"));
+    assert_eq!(missing["anyDead"], true, "{missing}");
+    assert_eq!(missing["partial"], true, "{missing}");
+    assert_eq!(missing["incompleteFiles"][0]["file"], "web/.nuxt/gone.d.ts");
+}
+
+#[test]
+fn graph_queries_identify_incomplete_auto_imports() {
+    for command in ["dependents", "dependencies", "dead-exports"] {
+        let (field, kind) = if command == "dead-exports" {
+            ("incompleteFiles", "reason")
+        } else {
+            ("diagnostics", "kind")
+        };
+        let report = query(&[command, HELPERS]);
+        let gaps = report[field].as_array().unwrap();
+        assert_eq!(gaps.len(), 2, "{report}");
+        for (gap, file) in gaps
+            .iter()
+            .zip(["web/.nuxt/imports.d.ts", "web/generated/imports.d.ts"])
+        {
+            assert_eq!(gap[kind], "auto-import-declaration", "{report}");
+            assert_eq!(gap["file"], file, "{report}");
+        }
+        for (config, expected) in [("invalid.yml", 1), ("disabled.yml", 0)] {
+            let report = query_config(
+                "auto-import-declarations",
+                &[command, HELPERS],
+                Some(config),
+            );
+            assert_eq!(
+                report[field].as_array().unwrap().len(),
+                expected,
+                "{report}"
+            );
+            if expected == 1 {
+                assert_eq!(report[field][0]["file"], "web/generated/invalid.d.ts");
+                assert_eq!(report[field][0][kind], "auto-import-declaration");
+            }
+            if command == "dead-exports" {
+                assert_eq!(report["partial"], expected == 1);
+            }
+        }
+    }
 }

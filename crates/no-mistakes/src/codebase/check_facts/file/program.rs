@@ -22,6 +22,7 @@ pub(crate) fn collect_file_facts_from_program_with_discovery(
 }
 
 pub(crate) fn collect_with_postgres(
+    sources: Option<&crate::codebase::ts_source::SourceStore>,
     variant: &CheckFactVariant<'_>,
     input: postgres_analysis::FileInput<'_, '_>,
     owned_source: Option<Arc<str>>,
@@ -48,6 +49,7 @@ pub(crate) fn collect_with_postgres(
         .then(|| Arc::<str>::from(source))
     });
     let demand = super::prepared_program::Demand {
+        sources,
         request: plan,
         flow_test,
         ts: ts_plan,

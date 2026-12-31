@@ -16,7 +16,9 @@ projects use this lookup. Generated names alone establish no use.
 
 Test plans and impacted checks warn when declarations or source targets are
 unavailable, so automated callers can distinguish an incomplete result from
-a clean negative. A configured path outside the repository is a configuration
+a clean negative. Dependency queries identify these gaps in diagnostics.
+Dead-export reports mark the result partial because an omitted edge can make
+a live export appear unused. A configured path outside the repository is a configuration
 error because generating declarations cannot correct that path.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/projects.md)

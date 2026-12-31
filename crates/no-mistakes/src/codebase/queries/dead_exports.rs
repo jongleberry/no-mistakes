@@ -144,6 +144,14 @@ fn compute_with_config(
     }
     let any_dead = results.iter().any(DeadResult::dead);
     let mut diagnostics = analysis.diagnostics;
+    for warning in target.sources.auto_import_warnings() {
+        diagnostics.record_gap(
+            &target.root.join(&warning.file),
+            &target.root,
+            super::diagnostics::Reason::AutoImportDeclaration,
+            warning.message.clone(),
+        );
+    }
     if symbols.incomplete_cjs_exports {
         diagnostics.record_incomplete_cjs_exports(&target.abs_file, &target.root);
     }

@@ -78,7 +78,8 @@ pub fn collect_postgres_facts(
 }
 
 #[cfg(test)]
-mod tests;
-
+mod fixture_errors_tests;
 #[cfg(test)]
 mod lossy_sql_tests;
+#[cfg(test)]
+mod tests;

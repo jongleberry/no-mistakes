@@ -40,11 +40,6 @@ pub struct Mutations {
     pub shared: HashSet<String>,
 }
 
-#[cfg(test)]
-pub(super) fn mutated_names(program: &Program<'_>, scoping: &Scoping) -> Mutations {
-    scan(program, scoping, false, true, HashSet::new())
-}
-
 fn scan(
     program: &Program<'_>,
     scoping: &Scoping,

@@ -82,9 +82,9 @@ pub mod postgres_unanalyzable_schema;
 pub mod postgres_undeclared_executors;
 pub mod postgres_unmatched_executors;
 
-pub(crate) use entrypoints::{
-    check_prepared_sql_rule, prepared_rule_entrypoints, schema_rule_with_config_entries,
-};
+#[doc(hidden)]
+pub use entrypoints::check_prepared_sql_rule;
+pub(crate) use entrypoints::{prepared_rule_entrypoints, schema_rule_with_config_entries};
 pub(crate) use no_mistakes_core::codebase::rules::selected_files::{
     selected_rule_files, RuleGlobFilter,
 };
@@ -137,18 +137,6 @@ pub static RULES: PostgresRules = PostgresRules {
     },
 };
 
-#[cfg(test)]
-ctor::declarative::ctor! {
-    // SAFETY: Test binary registers immutable static hook tables once at startup.
-    #[ctor(unsafe)]
-    fn register_postgres_for_unit_tests() {
-        no_mistakes_core::codebase::postgres_analysis::register(&ANALYSIS_HOOKS);
-        no_mistakes_core::codebase::rules::rule_set::install_postgres_for_test(&RULES);
-    }
-}
-
-#[cfg(test)]
-mod core_integration_tests;
 #[cfg(test)]
 mod graph_rules_tests;
 #[cfg(test)]

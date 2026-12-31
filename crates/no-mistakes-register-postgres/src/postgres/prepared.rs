@@ -28,7 +28,8 @@ pub use profile_map::ProfileMap;
 #[derive(Clone, Default)]
 pub struct PreparedPostgresFacts {
     pub(crate) explain_write_rollback: BTreeMap<PathBuf, Entry<ExplainWriteRollbackFile>>,
-    pub(crate) ratchet_native_files: BTreeMap<PathBuf, super::ratchet::native::RatchetNativeFile>,
+    #[doc(hidden)]
+    pub ratchet_native_files: BTreeMap<PathBuf, super::ratchet::native::RatchetNativeFile>,
     #[doc(hidden)]
     pub held: BTreeMap<PathBuf, Result<Vec<held::Site>, String>>,
     #[doc(hidden)]

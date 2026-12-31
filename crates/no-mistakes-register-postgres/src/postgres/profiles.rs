@@ -153,6 +153,8 @@ pub fn prepare_embedded_sql_facts(
     )
 }
 
+#[cfg(test)]
+mod executor_names_tests;
 mod lock_inventory;
 mod sql_include;
 #[cfg(test)]

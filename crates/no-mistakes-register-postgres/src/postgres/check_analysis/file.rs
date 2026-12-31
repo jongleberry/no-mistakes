@@ -101,7 +101,6 @@ pub(super) fn file_postgres_and_source_prerequisites(
     });
     (postgres, &mut file.sql_source_prerequisites)
 }
-
 pub(super) fn file_postgres_if_present_mut(
     file: &mut CheckFileFacts,
 ) -> Option<&mut PostgresFileFacts> {
@@ -109,7 +108,6 @@ pub(super) fn file_postgres_if_present_mut(
         .get_mut()
         .map(|facts| facts.downcast_mut().expect("Postgres file fact payload"))
 }
-
 pub(super) fn file_postgres_mut(file: &mut CheckFileFacts) -> &mut PostgresFileFacts {
     file.postgres_file
         .get_or_init(|| Box::<PostgresFileFacts>::default());
@@ -195,6 +193,8 @@ fn lock_syntax(
         })
         .then(|| LockReasonSyntax::collect(source, program))
 }
+#[cfg(test)]
+mod extracted_facts_tests;
 #[cfg(any(test, feature = "test-support"))]
 #[doc(hidden)]
 pub mod test_support;

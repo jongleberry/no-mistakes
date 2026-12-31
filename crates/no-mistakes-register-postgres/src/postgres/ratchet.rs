@@ -13,7 +13,8 @@ pub use advisory::call_digest;
 pub(crate) use advisory::{advisory_digest, line_digest};
 mod fingerprint;
 pub(super) mod gaps;
-pub(crate) mod native;
+#[doc(hidden)]
+pub mod native;
 pub(crate) use native::input_failures;
 mod non_ts;
 pub use fingerprint::sql_fingerprint;

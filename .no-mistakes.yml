@@ -1980,8 +1980,10 @@ rules:
             - crates/no-mistakes-register-postgres/src/postgres/catalog_checks.rs
           programs: [cargo]
           expect:
-            - rust-architecture-validation
+            - rust-integration-validation
+            - rust-napi-validation
             - rust-postgres-engine-contract
+            - rust-register-postgres-validation
         - files:
             - crates/no-mistakes-register-postgres/src/postgres/executed_source.rs
             - crates/no-mistakes-register-postgres/src/postgres/executed_source/output.rs
@@ -1990,7 +1992,6 @@ rules:
             - rust-postgres-engine-contract
           forbid:
             - rust-workspace-validation
-            - rust-integration-validation
         - files:
             - crates/no-mistakes-cli/tests/postgres_engine_contract.rs
           programs: [cargo]

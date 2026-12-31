@@ -376,8 +376,11 @@ fn prepared_migrations_preserve_statement_local_compatibility_ddl() {
     let statements = prepared
         .parse_policy_with_locations(Some(&mut locations))
         .expect("exercise the successful prepared parse");
-    let source_tokens =
-        super::sql::statement_sources::for_schema(prepared.tokens(), &[], Some(&locations));
+    let source_tokens = no_mistakes_postgres_engine::prepared::sql::statement_sources::for_schema(
+        prepared.tokens(),
+        &[],
+        Some(&locations),
+    );
     assert_eq!(source_tokens.len(), statements.len());
     assert!(source_tokens.iter().all(|tokens| !tokens.is_empty()));
     assert!(

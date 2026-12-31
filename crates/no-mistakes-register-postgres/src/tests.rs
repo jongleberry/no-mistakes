@@ -1,3 +1,12 @@
+ctor::declarative::ctor! {
+    // SAFETY: Test binary registers immutable static hook tables once at startup.
+    #[ctor(unsafe)]
+    fn register_postgres_for_unit_tests() {
+        no_mistakes_core::codebase::postgres_analysis::register(&crate::ANALYSIS_HOOKS);
+        no_mistakes_core::codebase::rules::rule_set::install_postgres_for_test(&crate::RULES);
+    }
+}
+
 pub(crate) mod allocations {
     //! Count actual allocation requests only on the observing unit-test thread.
     use std::alloc::{GlobalAlloc, Layout, System};

@@ -1,17 +1,12 @@
 use crate::CheckFileFactsPostgresExt as _;
-#[cfg(test)]
 use no_mistakes_core::codebase::analysis_session::AnalysisSession;
 use no_mistakes_core::codebase::check_facts::CheckFileFacts;
-#[cfg(test)]
 use no_mistakes_core::codebase::check_facts::{
     collect_file_facts_with_request, file_program_with_discovery, CheckFactPlan, CheckFactVariant,
     PlaywrightFactPlan,
 };
-#[cfg(test)]
 use no_mistakes_core::codebase::ts_source::{FileInventory, SourceStore};
-#[cfg(test)]
 use std::path::Path;
-#[cfg(test)]
 use std::sync::Arc;
 
 #[doc(hidden)]
@@ -23,7 +18,6 @@ pub fn importer_evidence_summary(file: &CheckFileFacts) -> (bool, bool) {
     )
 }
 
-#[cfg(test)]
 pub(crate) fn collect_file_facts(
     root: &Path,
     path: &Path,
@@ -38,7 +32,6 @@ pub(crate) fn collect_file_facts(
     )
 }
 
-#[cfg(test)]
 pub(crate) fn collect_file_facts_with_session_and_sources(
     session: &AnalysisSession,
     root: &Path,
@@ -59,7 +52,6 @@ pub(crate) fn collect_file_facts_with_session_and_sources(
     )
 }
 
-#[cfg(test)]
 pub(crate) fn collect_file_facts_from_program(
     root: &Path,
     path: &Path,

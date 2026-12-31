@@ -119,10 +119,3 @@ pub use profiles::{
 };
 pub use sql_identifier_syntax::plan::SqlIdentifierScans;
 pub use verdict::{record_sql_policy_verdicts, SqlBranchJudgment, SqlPolicyVerdictContext};
-
-#[cfg(test)]
-mod collect_fixture_errors_tests;
-#[cfg(test)]
-mod sql_integration_tests;
-#[cfg(test)]
-mod tests;

@@ -1,8 +1,14 @@
-use super::mutated_names;
+use super::{scan, Mutations};
 use oxc_allocator::Allocator;
-use oxc_semantic::SemanticBuilder;
+use oxc_ast::ast::Program;
+use oxc_semantic::{Scoping, SemanticBuilder};
 use oxc_span::SourceType;
+use std::collections::HashSet;
 use std::path::Path;
+
+fn mutated_names(program: &Program<'_>, scoping: &Scoping) -> Mutations {
+    scan(program, scoping, false, true, HashSet::new())
+}
 
 pub(super) fn mutated(source: &str) -> Vec<String> {
     let allocator = Allocator::default();

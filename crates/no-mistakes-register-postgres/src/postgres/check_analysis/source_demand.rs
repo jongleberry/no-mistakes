@@ -49,3 +49,6 @@ pub(crate) fn source_demanded(
         _ => true,
     }
 }
+
+#[cfg(test)]
+mod tests;

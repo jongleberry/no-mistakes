@@ -6,8 +6,6 @@ use no_mistakes_postgres_engine::check_analysis::{locate, BindingSource, Binding
 use std::path::Path;
 
 pub(super) use locate::Located;
-#[cfg(test)]
-pub(super) use locate::MAX_REEXPORT_HOPS;
 pub(super) type Locator<'a, R> = locate::Locator<'a, R, BindingFiles<'a>>;
 
 #[repr(transparent)]

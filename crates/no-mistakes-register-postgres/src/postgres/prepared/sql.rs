@@ -7,8 +7,6 @@ use no_mistakes_postgres_engine::prepared::sql::{project, SqlDemand};
 use rayon::prelude::*;
 
 mod output;
-#[cfg(test)]
-pub(super) use no_mistakes_postgres_engine::prepared::sql::statement_sources;
 
 pub(super) fn collect(
     root: &Path,

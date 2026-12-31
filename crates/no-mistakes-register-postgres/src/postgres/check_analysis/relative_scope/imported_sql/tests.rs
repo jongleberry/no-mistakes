@@ -1,4 +1,4 @@
-use super::locate::{Located, Locator, MAX_REEXPORT_HOPS};
+use super::locate::{Located, Locator};
 use super::{has_candidates, project};
 use crate::postgres::{extract_embedded_sql_from_program, EmbeddedSqlKind, EmbeddedSqlOptions};
 use crate::CheckFileFactsPostgresExt as _;
@@ -13,6 +13,7 @@ use no_mistakes_core::codebase::ts_source::facts::{
 use no_mistakes_core::codebase::ts_source::{discover_visible_paths, FileIdMap};
 use no_mistakes_core::diagnostics::{with_observer, InvocationObserver};
 use no_mistakes_core::fx::FxHashSet;
+use no_mistakes_postgres_engine::check_analysis::locate::MAX_REEXPORT_HOPS;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};

@@ -166,7 +166,8 @@ pub fn extract_executed_postgres_sql_with_imports_and_session(
 }
 
 #[cfg(test)]
-mod tests;
-
+mod no_object_mutation_literal_tests;
 #[cfg(test)]
 mod request_tests;
+#[cfg(test)]
+mod tests;

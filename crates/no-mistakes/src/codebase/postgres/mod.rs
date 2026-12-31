@@ -142,3 +142,6 @@ impl no_mistakes_postgres_engine::query_annotation::modules::ModuleFacts
         &self.star_reexport_specifiers
     }
 }
+
+#[cfg(test)]
+pub(crate) mod tests;

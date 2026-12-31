@@ -12,7 +12,8 @@ use std::{
 #[path = "native/copied_columns.rs"]
 mod copied_columns;
 #[derive(Clone, Default)]
-pub(crate) struct RatchetNativeFile {
+#[doc(hidden)]
+pub struct RatchetNativeFile {
     pub(crate) statements: Vec<(Span, String)>,
     pub(crate) statement_gap_keys: Vec<(Span, String)>,
     reasons: Vec<copied_columns::ReasonDirective>,
@@ -66,11 +67,8 @@ pub(crate) fn ratchet_scope(
     Some((ddl_only, check_copied_columns))
 }
 
-pub(crate) fn prepare(
-    source: &str,
-    tokens: &[TokenWithSpan],
-    has_failures: bool,
-) -> RatchetNativeFile {
+#[doc(hidden)]
+pub fn prepare(source: &str, tokens: &[TokenWithSpan], has_failures: bool) -> RatchetNativeFile {
     let retained;
     let tokens = if (tokens.is_empty() && has_failures)
         || tokens

@@ -12,16 +12,16 @@ use std::collections::{BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
 pub struct CargoPlanView {
-    pub(super) workspace_config_fallback: bool,
-    pub(super) filtered_discovered: DiscoveredTests,
+    pub workspace_config_fallback: bool,
+    pub filtered_discovered: DiscoveredTests,
     pub unfiltered_discovered: DiscoveredTests,
-    pub(super) candidate_test_set: HashSet<PathBuf>,
+    pub candidate_test_set: HashSet<PathBuf>,
     pub missing_features: std::collections::BTreeMap<String, String>,
     pub disabled_changes: BTreeSet<String>,
-    pub(in crate::tests) doc_packages: PathSet,
+    pub doc_packages: PathSet,
     pub(in crate::tests) doctest_roots: PathSet,
-    pub(super) configured_packages: PathSet,
-    pub(super) allowed_fallback_entries: PathSet,
+    pub configured_packages: PathSet,
+    pub allowed_fallback_entries: PathSet,
 }
 
 impl CargoPlanView {
@@ -41,7 +41,7 @@ impl CargoPlanView {
     }
 }
 
-pub(in crate::tests) fn build_cargo_plan_view(
+pub fn build_cargo_plan_view(
     args: &PlanArgs,
     prepared: &crate::tests::prepared_plan::PreparedTestPlanRequest,
     graph: &DepGraph,
@@ -77,7 +77,7 @@ pub(in crate::tests) fn build_cargo_plan_view(
     ))
 }
 
-pub(super) mod gates;
+pub mod gates;
 mod impact;
 mod projection;
 mod scope;

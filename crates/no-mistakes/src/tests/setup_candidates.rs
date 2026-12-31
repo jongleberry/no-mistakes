@@ -9,7 +9,7 @@ use std::path::Path;
 
 /// A directory fallback can produce candidates beyond the normal catalog.
 /// Include those paths in the implicit budget only. Explicit limits stand.
-pub(super) fn budget<'a>(
+pub fn budget<'a>(
     root: &Path,
     discovered: &DiscoveredTests,
     candidates: impl Iterator<Item = &'a SelectedTest>,
@@ -31,7 +31,7 @@ pub(super) fn budget<'a>(
 
 /// Follow known imports to resolved hooks, then add possible owners to the
 /// plan only. No relationship from a hook to an uncertain test is proven.
-pub(super) fn candidates(
+pub fn candidates(
     root: &Path,
     graph: &DepGraph,
     file: &Path,
@@ -55,7 +55,7 @@ mod trace;
 pub use trace::Trace;
 
 impl Trace<'_> {
-    pub(super) fn candidates(
+    pub fn candidates(
         &self,
         root: &Path,
         graph: &DepGraph,

@@ -52,7 +52,7 @@ fn graph_fact_diagnostics(
         );
         let gaps = file_facts.process_spawn_gaps.iter().cloned();
         diagnostics.launch_gaps.extend(gaps);
-        if fact_plan.project_http_calls {
+        if fact_plan.project_http_calls || fact_plan.route_refs {
             let skipped: Vec<_> = file_facts
                 .project_http_calls
                 .iter()

@@ -81,7 +81,7 @@ fn analyze_project_with_prepared_inner<T>(
         &PreparedServerAnalysis,
         &mut HashMap<PathBuf, FileFacts>,
         &HashMap<PathBuf, Vec<crate::codebase::lang_frontends::NativeHttpCallFact>>,
-        &[PathBuf],
+        &[ClientSource],
     ) -> T,
 ) -> anyhow::Result<T> {
     let root = &prepared.root;

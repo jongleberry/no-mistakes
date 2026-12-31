@@ -1,0 +1,3 @@
+tests:
+  vitest:
+    configs: [owner/direct-globalSetup.config.mjs, sibling/vitest.config.mjs]

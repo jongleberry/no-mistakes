@@ -671,8 +671,9 @@ per-language surface when those stacks are configured.
 
 | Domain                  | Module graph                                   | Test plan                                                                | HTTP routes                                                                             | Queues                                                                            | Status                           |
 | ----------------------- | ---------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | -------------------------------- |
-| TypeScript / JavaScript | yes                                            | Vitest, Playwright, Jest, Bun, Node                                      | Express, Hono, Koa, Fastify, NestJS, Bun, Next.js, Remix file routes                    | BullMQ, glide-mq; Kafka static topics                                             | shipped (tRPC procedures opt-in) |
+| TypeScript / JavaScript | yes                                            | Vitest, Playwright, Jest, Bun, Node                                      | Express, Hono, Koa, Fastify, NestJS, Bun, Next.js, Remix file routes, TanStack Start    | BullMQ, glide-mq; Kafka static topics                                             | shipped (tRPC procedures opt-in) |
 | SCSS / indented Sass | reachable `@use`, `@forward`, `@import` assets | Vitest and Jest through component stylesheets | — | — | shipped |
+| GraphQL loader documents | reachable static `#import` assets | Vitest and Jest through document importers | — | — | shipped |
 | Swift                   | `swift-import`, `swift-ref`, `swift-package`   | `tests plan swift`, semantic `Package.swift` / `Package.resolved` impact, opt-in Xcode `.xcodeproj` / `.xcworkspace` / `.xctestplan` (`xcodebuild test`) | opt-in Vapor/Hummingbird routes (`projects.*.routes`); client `http` edges | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 + HTTP + test lint)  |
 | .NET / C#               | `dotnet-using`, `dotnet-ref`, `dotnet-project` | `tests plan dotnet`, semantic project / central NuGet / lock impact      | ASP.NET minimal APIs (`MapGroup`, helpers) + `[Route]`/`[HttpGet]` AST + `HttpClient` AST | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 + HTTP + test lint)  |
 | Python, Django, Celery  | `python-import`, `python-ref`, `resource`      | `tests plan python`                                                      | Django `path`, literal `re_path`, `include` and REST framework routers, Flask, FastAPI                                                          | Celery `.delay(` / `@shared_task`                                                 | shipped (v1 extractors + plan)   |
@@ -1036,6 +1037,12 @@ include [`coverage-patch`](rules/coverage-patch.md),
 
 Python support is the language frontend. Django, Flask, FastAPI, and Celery
 are configured domain extractors on top of it.
+
+Python test plans follow literal Django `call_command` calls to commands
+with one installed owner per settings list. If development and production
+settings identify different owners, both reach the caller. Computed
+command names keep possible owners in scope. Changing a launcher that configures Django settings and runs the
+suite can select every test in its package.
 
 | Feature          | TS/JS reference           | Python equivalent                                                         |
 | ---------------- | ------------------------- | ------------------------------------------------------------------------- |

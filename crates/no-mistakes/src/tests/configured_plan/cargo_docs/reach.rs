@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 /// `changed`. This covers ordinary resources such as `include_str!` data: the
 /// resource is not itself documentation, but a changed resource can change the
 /// behavior exercised by a crate's examples.
-pub(super) fn dependent_input_packages(
+pub fn dependent_input_packages(
     graph: &DepGraph,
     changed: &Path,
     inputs: &FxHashMap<PathBuf, PathSet>,

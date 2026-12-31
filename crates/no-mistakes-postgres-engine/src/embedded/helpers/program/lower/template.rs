@@ -114,10 +114,10 @@ fn bind_expression(scope: &mut Scope<'_, '_>, hole: &oxc_ast::ast::Expression<'_
                 .map(Expression::get_inner_expression)
             {
                 Some(Expression::ChainExpression(chain)) => match &chain.expression {
-                    ChainElement::CallExpression(test) => membership_receiver(test),
+                    ChainElement::CallExpression(test) => membership_receiver(test, false),
                     _ => None,
                 },
-                Some(Expression::CallExpression(test)) => membership_receiver(test),
+                Some(Expression::CallExpression(test)) => membership_receiver(test, false),
                 _ => None,
             };
             if receiver.is_some_and(|name| scope.params.iter().any(|param| param == name)) {
@@ -130,7 +130,10 @@ fn bind_expression(scope: &mut Scope<'_, '_>, hole: &oxc_ast::ast::Expression<'_
 
 /// A literal needle and a simple field read cannot pass a local builder as
 /// an argument or execute a computed key.
-pub(crate) fn membership_receiver<'a>(call: &oxc_ast::ast::CallExpression<'a>) -> Option<&'a str> {
+pub(crate) fn membership_receiver<'a>(
+    call: &oxc_ast::ast::CallExpression<'a>,
+    allow_direct: bool,
+) -> Option<&'a str> {
     use oxc_ast::ast::{Argument, Expression};
     let Expression::StaticMemberExpression(method) = call.callee.get_inner_expression() else {
         return None;
@@ -141,6 +144,11 @@ pub(crate) fn membership_receiver<'a>(call: &oxc_ast::ast::CallExpression<'a>) -
         || !matches!(call.arguments.as_slice(), [Argument::StringLiteral(_)])
     {
         return None;
+    }
+    // The argument walk can also check a direct binding for builder variants.
+    // Template lowering only has the parameter names, so keep its field guard.
+    if let Expression::Identifier(id) = method.object.get_inner_expression() {
+        return allow_direct.then_some(id.name.as_str());
     }
     let Expression::StaticMemberExpression(field) = method.object.get_inner_expression() else {
         return None;

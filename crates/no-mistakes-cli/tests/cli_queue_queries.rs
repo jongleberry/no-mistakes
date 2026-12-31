@@ -407,3 +407,84 @@ fn queue_local_default_selects_only_the_exported_processor() {
     assert_eq!(findings[2]["kind"], "unmatched-worker");
     assert_eq!(findings[2]["job"], "rinse");
 }
+
+#[test]
+fn glide_job_sources_link_only_to_their_own_worker() {
+    let root = fixture("glide-job-sources");
+    let output = run(&[
+        "queues",
+        "edges",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success());
+    let edges = json(&output);
+    let edges = edges.as_array().unwrap();
+    assert_eq!(edges.len(), 12);
+    for job in ["label", "poster", "proof", "summary", "book", "page"] {
+        let node = format!("send.ts#{job}");
+        let worker = if job == "page" {
+            "layout.ts"
+        } else {
+            "print.ts"
+        };
+        assert!(
+            edges.contains(&serde_json::json!({"from":"send.ts","to":node,"kind":"queue-enqueue"}))
+        );
+        assert!(edges.contains(&serde_json::json!({"from":node,"to":worker,"kind":"queue-worker"})));
+    }
+}
+
+#[test]
+fn glide_flow_spreads_keep_literal_jobs_and_apply_static_overrides() {
+    let root = fixture("glide-flow-spreads");
+    let output = run(&[
+        "queues",
+        "edges",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success());
+    let edges = json(&output);
+    let edges = edges.as_array().unwrap();
+    assert_eq!(edges.len(), 8, "{edges:?}");
+    for job in ["render", "cover", "page", "index"] {
+        let node = format!("send.ts#{job}");
+        let worker = if job == "render" {
+            "print.ts"
+        } else {
+            "layout.ts"
+        };
+        assert!(
+            edges.contains(&serde_json::json!({"from":"send.ts","to":node,"kind":"queue-enqueue"}))
+        );
+        assert!(edges.contains(&serde_json::json!({"from":node,"to":worker,"kind":"queue-worker"})));
+    }
+}
+
+#[test]
+fn glide_flow_computed_keys_keep_earlier_literals_and_children() {
+    let root = fixture("glide-flow-computed");
+    let output = run(&[
+        "queues",
+        "edges",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success());
+    assert_eq!(
+        json(&output),
+        serde_json::json!([
+            {"from":"send.ts","to":"send.ts#cover","kind":"queue-enqueue"},
+            {"from":"send.ts","to":"send.ts#render","kind":"queue-enqueue"},
+            {"from":"send.ts#cover","to":"layout.ts","kind":"queue-worker"},
+            {"from":"send.ts#render","to":"print.ts","kind":"queue-worker"}
+        ])
+    );
+}

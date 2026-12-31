@@ -6,12 +6,16 @@ use crate::extract_record::{record_enqueue, record_flow};
 use oxc_ast::ast::{CallExpression, Expression};
 
 impl<'a> QueueVisitor<'a> {
+    pub(crate) fn receiver_replaced(&self, binding: &ProducerBinding) -> bool {
+        matches!(binding, ProducerBinding::Local(at) if self.object_bindings.is_replaced(*at))
+    }
+
     pub(super) fn note_enqueue_call(&mut self, call: &CallExpression<'a>) {
         let Expression::StaticMemberExpression(member) = &call.callee else {
             return;
         };
         let method = member.property.name.as_str();
-        if !matches!(method, "add" | "addBulk") {
+        if !matches!(method, "add" | "addAndWait" | "addBulk") {
             return;
         }
         if let Some(factory) = self
@@ -31,27 +35,27 @@ impl<'a> QueueVisitor<'a> {
             binding
         } else if let Expression::Identifier(object) = &member.object {
             self.producer_binding(object.name.as_str(), call.span.start)
-        } else if method == "add" && self.imported_factory_result(&member.object) {
+        } else if matches!(method, "add" | "addAndWait")
+            && self.imported_factory_result(&member.object)
+        {
             ProducerBinding::Unknown
         } else if let Some(binding) = self.member_receiver(&member.object, call.span.start) {
             binding
         } else {
             return;
         };
+        let possible = self.receiver_replaced(&binding);
         let recorded = self.facts.producers.len();
         if method == "add"
             && matches!(binding, ProducerBinding::Local(at) if self.flow_bindings.contains(&at))
         {
-            record_flow(
-                self.path,
-                self.source,
-                &self.const_strings,
-                &mut self.facts,
-                call,
-            );
+            record_flow(self, call, possible);
             // A queue that only a flow field names is not judged for unmatched workers.
             if let ProducerBinding::Local(FIELD_ID..) = binding {
                 for producer in &self.facts.producers[recorded..] {
+                    if producer.possible {
+                        continue;
+                    }
                     if let ProducerBinding::Flow(queue) = &producer.binding {
                         let flows = &mut self.facts.class_fields.flow_queues;
                         *flows.entry(queue.clone()).or_default() += 1;
@@ -59,6 +63,7 @@ impl<'a> QueueVisitor<'a> {
                 }
             }
         } else {
+            let candidate = self.facts.glide_candidates.len();
             record_enqueue(
                 &binding,
                 method,
@@ -68,6 +73,16 @@ impl<'a> QueueVisitor<'a> {
                 &mut self.facts,
                 call,
             );
+            if method == "addAndWait" {
+                for site in &mut self.facts.glide_candidates[candidate..] {
+                    site.possible = possible;
+                }
+                self.workers.own_glide(candidate);
+                return;
+            }
+            for site in &mut self.facts.producers[recorded..] {
+                site.possible = possible;
+            }
             // An unknown return value supports a diagnostic only.
             if matches!(binding, ProducerBinding::Unknown) {
                 return;
@@ -86,7 +101,7 @@ impl<'a> QueueVisitor<'a> {
 
     // An imported function can return a queue without being a configured
     // factory. Its export identity says nothing about the returned queue.
-    fn imported_factory_result(&self, receiver: &Expression<'_>) -> bool {
+    pub(crate) fn imported_factory_result(&self, receiver: &Expression<'_>) -> bool {
         let Expression::CallExpression(call) = receiver.get_inner_expression() else {
             return false;
         };

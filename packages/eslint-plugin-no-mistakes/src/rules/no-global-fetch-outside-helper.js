@@ -1,6 +1,6 @@
 "use strict";
 
-const { rule } = require("../helpers");
+const { mayContainName, rule } = require("../helpers");
 const { logicalCall } = require("./module-mock-helpers");
 const { isIifeFunction } = require("./no-global-fetch-outside-helper-bindings");
 const helpers = require("./no-global-fetch-outside-helper-helpers");
@@ -38,6 +38,7 @@ module.exports = Object.assign(
       },
     },
     (context) => {
+      if (!mayContainName(context, "fetch")) return {};
       const options = context.options?.[0] ?? {};
       if (!shouldCheckFile(context.filename, options)) return {};
       const suppressed = ruleSuppression(context, "no-global-fetch-outside-helper");

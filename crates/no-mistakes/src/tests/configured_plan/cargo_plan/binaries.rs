@@ -5,7 +5,7 @@ use no_mistakes::codebase::dependencies::graph::rust_test_facts::RustTestFacts;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-pub(super) struct Pick<'a> {
+pub struct Pick<'a> {
     pub(super) changed: &'a PathBuf,
     pub(super) packages: &'a BTreeSet<PathBuf>,
     pub(super) tests: Vec<PathBuf>,
@@ -14,7 +14,7 @@ pub(super) struct Pick<'a> {
 
 /// One pick for each changed file that has an integration test left to add
 /// after the plan's filters.
-pub(super) fn picks<'a>(
+pub fn picks<'a>(
     root: &'a Path,
     facts: &'a RustTestFacts,
     view: &'a CargoPlanView,

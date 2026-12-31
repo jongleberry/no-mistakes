@@ -179,10 +179,7 @@ impl<'a> Collector<'a> {
         } else {
             declarator.span.end
         };
-        let init = (kind == VariableDeclarationKind::Const)
-            .then_some(declarator.init.as_ref())
-            .flatten()
-            .map(no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers);
+        let init = self.bindings.object_initializer(kind, declarator);
         visit::bind_pattern(
             self,
             &declarator.id,

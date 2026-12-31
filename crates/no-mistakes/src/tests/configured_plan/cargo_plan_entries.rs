@@ -11,7 +11,7 @@ use no_mistakes::codebase::ts_source::relative_slash_path;
 use no_mistakes::config::v2::schema::CargoTestRunner;
 use std::path::{Path, PathBuf};
 
-pub(super) struct CargoTargetSpec<'a> {
+pub struct CargoTargetSpec<'a> {
     pub(super) pkg_dir: &'a Path,
     pub(super) pkg_name: &'a str,
     pub(super) manifest_path: &'a Path,
@@ -22,7 +22,7 @@ pub(super) struct CargoTargetSpec<'a> {
     pub(super) module_path: Option<&'a str>,
 }
 
-pub(super) fn build_cargo_target_entry(
+pub fn build_cargo_target_entry(
     root: &Path,
     runner: CargoTestRunner,
     spec: CargoTargetSpec<'_>,
@@ -78,7 +78,7 @@ pub(super) fn build_cargo_target_entry(
     }
 }
 
-pub(super) fn build_cargo_target(
+pub fn build_cargo_target(
     root: &Path,
     runner: CargoTestRunner,
     facts: &RustTestFacts,
@@ -112,7 +112,7 @@ pub(super) fn build_cargo_target(
     )
 }
 
-pub(super) fn entry_targets_for_path(
+pub fn entry_targets_for_path(
     root: &Path,
     runner: CargoTestRunner,
     facts: &RustTestFacts,
@@ -143,7 +143,7 @@ pub(super) fn entry_targets_for_path(
     out
 }
 
-pub(super) fn fallback_candidates_for_tests(
+pub fn fallback_candidates_for_tests(
     root: &Path,
     runner: CargoTestRunner,
     facts: &RustTestFacts,

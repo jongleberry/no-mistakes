@@ -3,7 +3,7 @@ use super::{
     NoMistakesConfig, Path, PathBuf,
 };
 
-pub(super) fn swift_manifest_fallback_tests(
+pub fn swift_manifest_fallback_tests(
     root: &Path,
     trigger_file: &Path,
     all_tests: &[PathBuf],
@@ -20,7 +20,7 @@ pub(super) fn swift_manifest_fallback_tests(
     tests_with_strict_target_configs(all_tests, discovered, [package.to_string()])
 }
 
-pub(super) fn dotnet_fallback_tests(
+pub fn dotnet_fallback_tests(
     root: &Path,
     config: &NoMistakesConfig,
     trigger_file: &Path,
@@ -79,7 +79,7 @@ where
         .collect()
 }
 
-pub(super) fn tests_with_target_configs(
+pub fn tests_with_target_configs(
     root: &Path,
     all_tests: &[PathBuf],
     discovered: &DiscoveredTests,

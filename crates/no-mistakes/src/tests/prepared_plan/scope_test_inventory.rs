@@ -133,7 +133,8 @@ pub(super) fn jest_transform_inputs(request: &super::scope::SeedScopeRequest<'_>
 }
 
 impl super::PreparedTestPlanRequest {
-    pub(in crate::tests) fn previous_babel_key(&self, path: &std::path::Path) -> bool {
+    #[doc(hidden)]
+    pub fn previous_babel_key(&self, path: &std::path::Path) -> bool {
         let has_key = |s: &str| {
             serde_json::from_str::<serde_json::Value>(s).is_ok_and(|v| v.get("babel").is_some())
         };

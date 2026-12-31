@@ -496,3 +496,5 @@ mod excluded_readers;
 
 #[path = "cargo_home.rs"]
 mod cargo_home;
+#[path = "cargo_embedded_resources.rs"]
+mod embedded_resources;

@@ -10,11 +10,13 @@ use syn::visit;
 impl Parsed {
     pub(super) fn record_module(&mut self, module: &syn::ItemMod) {
         // Imports from an enclosing module are not inherited by nested modules.
+        let outer = self.embed_scope;
+        self.embed_scope.enter_module();
         let enclosing_glob = self.glob;
         self.glob = module
             .content
             .as_ref()
-            .map(|(_, items)| super::imports::globs(items.iter()))
+            .map(|(_, items)| super::imports::globs(items.iter(), &mut self.embed_scope))
             .unwrap_or_default();
         let conditional = conditional_paths(&module.attrs);
         if module.content.is_some() {
@@ -32,6 +34,7 @@ impl Parsed {
             self.visit_module(module, conditional);
         }
         self.glob = enclosing_glob;
+        self.embed_scope = outer;
     }
 
     pub(super) fn spot(&self) -> Spot {

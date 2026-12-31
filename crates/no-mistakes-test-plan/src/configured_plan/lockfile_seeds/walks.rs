@@ -7,7 +7,7 @@ use std::collections::HashMap;
 pub fn package_starts(
     graph: &DepGraph,
     prepared: &crate::prepared_plan::PreparedTestPlanRequest,
-    changes: &[no_mistakes_core::tests::prepared_plan::LockfileChangedPackage],
+    changes: &[crate::prepared_plan::LockfileChangedPackage],
     workspace_map: &WorkspaceMap,
     one_search: bool,
 ) -> (

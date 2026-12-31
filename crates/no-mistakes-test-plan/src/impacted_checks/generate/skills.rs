@@ -136,7 +136,7 @@ fn is_dependency_file(file: &str) -> bool {
     let name = file.rsplit('/').next().unwrap_or(file);
     name == "package.json"
         || detect_planning_manager(name).is_some()
-        || no_mistakes_core::tests::lockfile_changes::native_manager(name).is_some()
+        || crate::lockfile_changes::native_manager(name).is_some()
 }
 
 /// Matches a file against the repository-relative globs `select` resolves for each project.

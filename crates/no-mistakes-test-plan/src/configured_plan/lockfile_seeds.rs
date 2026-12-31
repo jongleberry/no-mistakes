@@ -1,18 +1,20 @@
 // Traces lockfile package changes into test candidates for configured framework plans.
 // This mirrors plan.rs §4b (non-framework path) but produces SelectedTest items
 // that the caller can merge into the dependencies group.
+use super::fallback::{fallback_plan, FallbackRequest};
 use crate::configured_plan_candidates::{
     bfs_path_find_set, bfs_path_find_set_from, bfs_path_find_set_prefixed, merge_selected,
 };
-use no_mistakes_core::tests::plan::{impact_reason_label, path_confidence, relative_path, slash_node_name};
-use no_mistakes_core::tests::{
-    via_details_from_edges, ImpactReason, SelectedTest, TestPlan, TestPlanGroupResult,
-};
-use super::fallback::{fallback_plan, FallbackRequest};
 use anyhow::Result;
 use no_mistakes_core::codebase::dependencies::graph::{DepGraph, NodeId};
 use no_mistakes_core::codebase::test_discovery::DiscoveredTests;
 use no_mistakes_core::codebase::workspaces::WorkspaceMap;
+use no_mistakes_core::tests::plan::{
+    impact_reason_label, path_confidence, relative_path, slash_node_name,
+};
+use no_mistakes_core::tests::{
+    via_details_from_edges, ImpactReason, SelectedTest, TestPlan, TestPlanGroupResult,
+};
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 #[cfg(test)]
@@ -63,7 +65,7 @@ pub fn first_untraceable_lockfile_dependency(
     result
         .untraceable_dependencies
         .into_iter()
-        .find(|dep| no_mistakes_core::tests::lockfile_changes::native_framework(&dep.lockfile).is_none())
+        .find(|dep| crate::lockfile_changes::native_framework(&dep.lockfile).is_none())
         .map(|dep| {
             format!(
                 "`{}` changed a dependency without a causal path to a configured test; full-suite selection requires global fallback opt-in",
@@ -73,7 +75,7 @@ pub fn first_untraceable_lockfile_dependency(
 }
 
 pub fn lockfile_seed_candidates(
-    lockfile_changed_packages: &[no_mistakes_core::tests::prepared_plan::LockfileChangedPackage],
+    lockfile_changed_packages: &[crate::prepared_plan::LockfileChangedPackage],
     workspace_map: &WorkspaceMap,
     graph: &DepGraph,
     prepared: &crate::prepared_plan::PreparedTestPlanRequest,

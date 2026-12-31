@@ -1,5 +1,5 @@
-use no_mistakes_core::tests::TestFramework;
 use no_mistakes_core::config::v2::schema::TestPlanGroupType;
+use no_mistakes_core::tests::TestFramework;
 
 pub(super) fn reject_unsupported_coverage_group(
     framework: TestFramework,

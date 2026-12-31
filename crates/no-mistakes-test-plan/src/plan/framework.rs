@@ -1,16 +1,14 @@
 use super::{
     changes, global_config, warning_key, HashSet, Path, PlanArgs, Result, TestPlan, WarningKey,
 };
-use no_mistakes_core::perf_trace::trace;
 use crate::configured_plan::{
     discover_framework_tests_from_prepared, generate_configured_plan_with_prepared,
     generate_direct_test_owner_plan_with_prepared, CargoPlanView, ConfiguredPlanInputs,
 };
-use no_mistakes_core::tests::lockfile_changes;
-use crate::prepared_plan::{
-    javascript_dependency_framework, PreparedTestPlanRequest,
-};
+use crate::lockfile_changes;
+use crate::prepared_plan::{javascript_dependency_framework, PreparedTestPlanRequest};
 use crate::timing::TimingTracker;
+use no_mistakes_core::perf_trace::trace;
 use no_mistakes_core::tests::TestFramework;
 mod junit;
 pub(super) fn generate_framework_plan(

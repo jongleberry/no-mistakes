@@ -24,9 +24,10 @@ pub fn merge_lockfile_seed_candidates(
         .collect();
     for seed in seeds {
         if used.contains(&seed.test_file) {
-            if let Some(existing) =
-                selected.get_mut(&no_mistakes_core::config::resolve(root, Path::new(&seed.test_file)))
-            {
+            if let Some(existing) = selected.get_mut(&no_mistakes_core::config::resolve(
+                root,
+                Path::new(&seed.test_file),
+            )) {
                 merge_seed(existing, seed);
             }
             continue;

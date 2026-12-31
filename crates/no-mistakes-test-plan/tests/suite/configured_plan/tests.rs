@@ -2,8 +2,8 @@ use no_mistakes_core::config::v2::schema::{
     NoMistakesConfig, Project, StringOrList, TestPlanIgnoredChangedTestsFramework,
     TestPlanProjectDependency, TestPlanTargetedProjectDependency,
 };
-use no_mistakes_test_plan::configured_plan::{dep_triggers, dependency_triggers};
 use no_mistakes_core::tests::{PlanArgs, TestFramework};
+use no_mistakes_test_plan::configured_plan::{dep_triggers, dependency_triggers};
 use std::collections::HashSet;
 use std::path::PathBuf;
 

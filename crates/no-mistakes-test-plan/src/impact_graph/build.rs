@@ -3,10 +3,11 @@ use super::{
     prepare, Arc, DepGraph, HashSet, ImpactGraph, PreparedGraphBuild, PreparedImpactGraph,
     PreparedImpactGraphRequest, Result, TestFileFilter, TestRunner,
 };
+use crate::{queue_globs, unread_markdown};
 use no_mistakes_core::codebase::{
     check_facts, dependencies::graph, test_discovery, ts_source::facts as ts_facts,
 };
-use no_mistakes_core::tests::{plan, queue_globs, unread_markdown, WarningFiles};
+use no_mistakes_core::tests::{plan, WarningFiles};
 
 include!("missing_facts.rs");
 

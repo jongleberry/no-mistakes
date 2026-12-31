@@ -161,8 +161,7 @@ fn seed_precollected_check_facts(
                 facts.source = ts.source.clone();
                 facts.parse_error = ts.parse_error.clone();
                 facts.parsed = true;
-                facts.integration_route_occurrences =
-                    routes.get(path).cloned().unwrap_or_default();
+                facts.integration_route_occurrences = routes.get(path).cloned().unwrap_or_default();
                 (path.clone(), facts)
             }),
         Arc::clone(request.sources.inventory()),

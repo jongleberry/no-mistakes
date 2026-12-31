@@ -4,8 +4,8 @@ use crate::configured_plan_candidates::{
     group_candidates, merge_selected, CandidateContext, CoverageHints,
 };
 use crate::impact_graph::ImpactGraph;
-use no_mistakes_core::tests::{SelectedTest, Warning, WarningKey};
 use no_mistakes_core::config::v2::schema::TestPlanGroupType;
+use no_mistakes_core::tests::{SelectedTest, Warning, WarningKey};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 impl CargoPlanView {

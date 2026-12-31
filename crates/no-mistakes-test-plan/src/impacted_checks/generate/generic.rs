@@ -1,11 +1,11 @@
 use super::super::CheckCommand;
 use super::entrypoints::EntrypointReachability;
+use crate::prepared_plan::PreparedTestPlanRequest;
+use crate::task_inputs::{CompiledTaskInputs, TaskInputView};
 use anyhow::Result;
 use globset::GlobSet;
 use no_mistakes_core::codebase::ts_source::SourceStore;
 use no_mistakes_core::config::v2::schema::NoMistakesConfig;
-use crate::prepared_plan::PreparedTestPlanRequest;
-use crate::task_inputs::{CompiledTaskInputs, TaskInputView};
 use no_mistakes_core::tests::Warning;
 use std::collections::BTreeSet;
 use std::path::Path;

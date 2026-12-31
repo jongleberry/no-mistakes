@@ -1,6 +1,6 @@
 use crate::plan::generate_plan_with_prepared;
-use anyhow::{Context, Result};
 use crate::prepared_plan::PreparedTestPlanRequest;
+use anyhow::{Context, Result};
 use no_mistakes_core::tests::{ImpactEdgeDetail, TestPlan};
 use no_mistakes_core::tests::{PlanArgs, WhyArgs, WhyFormat};
 use serde::{Deserialize, Serialize};
@@ -128,7 +128,7 @@ fn why_steps_with_context(args: &WhyArgs, context: &WhyContext) -> Result<WhySte
     let steps = with_unread_sources(args, &plan, steps)?;
     let steps = with_dotnet_failures(args, context, &plan, prepared.as_ref(), steps)?;
     if prepared.is_some() && steps.is_empty() {
-        no_mistakes_core::tests::entrypoint_diagnostics::check_live_why(&context.root, args)?;
+        crate::entrypoint_diagnostics::check_live_why(&context.root, args)?;
     }
     Ok(steps)
 }

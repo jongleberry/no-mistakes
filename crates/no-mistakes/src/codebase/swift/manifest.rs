@@ -34,7 +34,8 @@ use tree_sitter::Tree;
 const UNREAD_LABELS: [&str; 3] = ["requirement:", "condition:", "platforms:"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum SwiftManifestDiagnostic {
+#[doc(hidden)]
+pub enum SwiftManifestDiagnostic {
     UnsupportedDynamicDeclaration,
 }
 
@@ -42,7 +43,8 @@ pub(crate) enum SwiftManifestDiagnostic {
 /// change. Only static package declarations and static target/product/plugin
 /// bindings are removed from the compared projection; every other manifest field
 /// remains structural configuration and therefore stays broad.
-pub(crate) fn dependency_only_manifest_change(
+#[doc(hidden)]
+pub fn dependency_only_manifest_change(
     before: &str,
     after: &str,
 ) -> Result<bool, SwiftManifestDiagnostic> {
@@ -50,7 +52,8 @@ pub(crate) fn dependency_only_manifest_change(
         && normalize_manifest(before) != normalize_manifest(after))
 }
 
-pub(crate) fn formatting_only_manifest_change(before: &str, after: &str) -> bool {
+#[doc(hidden)]
+pub fn formatting_only_manifest_change(before: &str, after: &str) -> bool {
     normalize_manifest(before) == normalize_manifest(after)
 }
 

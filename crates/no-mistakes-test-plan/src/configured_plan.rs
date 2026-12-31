@@ -29,11 +29,10 @@ pub mod vitest_setup_fallback;
 #[doc(hidden)]
 pub mod vitest_setup_groups;
 
-pub use cargo_plan::{cargo_fallback_selection, cargo_upgrade_fallback_targets, CargoFallbackInputs};
+pub use cargo_plan::{
+    cargo_fallback_selection, cargo_upgrade_fallback_targets, CargoFallbackInputs,
+};
 pub use cargo_plan_targets::CargoPlanView;
-pub use possible_consumers::{setup_consumers, storage_consumers};
-pub use project_consumers::ProjectConsumers;
-pub use setup_projects::candidates as project_dependents;
 use fallback::{fallback_plan, FallbackRequest};
 use lockfile_seeds::{
     apply_lockfile_seeds, lockfile_seed_candidates, LockfileSeedApplication, LockfileSeedSelection,
@@ -42,24 +41,25 @@ use native_fallback::{
     native_dependency_candidates, native_fallback_selection, NativeFallbackScope,
     NativeFallbackSelectionInputs, UnknownUsers,
 };
-use vitest_setup_groups::{
-    VitestSetupFallback, VitestSetupFallbackInputs, VitestSetupSelection,
-};
+pub use possible_consumers::{setup_consumers, storage_consumers};
+pub use project_consumers::ProjectConsumers;
+pub use setup_projects::candidates as project_dependents;
+use vitest_setup_groups::{VitestSetupFallback, VitestSetupFallbackInputs, VitestSetupSelection};
 mod jest_mapper;
 mod manual_warnings;
 use crate::configured_plan_candidates::CandidateContext;
-use no_mistakes_core::tests::diff_parser::DiffFile;
+use crate::diff_parser::DiffFile;
+use anyhow::Result;
+use no_mistakes_core::codebase::test_discovery::DiscoveredTests;
+use no_mistakes_core::codebase::workspaces::WorkspaceMap;
+use no_mistakes_core::config::v2::schema::NoMistakesConfig;
+use no_mistakes_core::playwright::coverage_warnings as playwright_coverage_warnings;
 use no_mistakes_core::tests::plan::relative_path;
 use no_mistakes_core::tests::{
     push_resource_diagnostics, push_unique_warnings, untraceable_package_dependency_warning,
     warning_key, PlanArgs, SelectedTest, TestFramework, TestPlan, TestPlanGroupResult, Warning,
     WarningKey,
 };
-use no_mistakes_core::playwright::coverage_warnings as playwright_coverage_warnings;
-use anyhow::Result;
-use no_mistakes_core::codebase::test_discovery::DiscoveredTests;
-use no_mistakes_core::codebase::workspaces::WorkspaceMap;
-use no_mistakes_core::config::v2::schema::NoMistakesConfig;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
@@ -71,7 +71,7 @@ pub struct ConfiguredPlanInputs<'a> {
     pub changed_files: &'a [PathBuf],
     pub deleted_files: &'a [PathBuf],
     pub diff_files: &'a [DiffFile],
-    pub lockfile_changed_packages: &'a [no_mistakes_core::tests::prepared_plan::LockfileChangedPackage],
+    pub lockfile_changed_packages: &'a [crate::prepared_plan::LockfileChangedPackage],
     pub workspace_map: &'a WorkspaceMap,
     pub forced_fallback: Option<(String, PathBuf)>,
     pub discovered_tests: &'a DiscoveredTests,
@@ -95,6 +95,7 @@ pub mod native_semantic_seeds;
 pub mod runner_config;
 mod storage_state;
 mod targeted_triggers;
+pub use crate::plan_config::UNTRACED_DELETED_FILE_WARNING;
 pub use dep_triggers::dependency_triggers;
 pub use direct_test_owner::generate_direct_test_owner_plan_with_prepared;
 pub use discovery::{
@@ -112,7 +113,6 @@ use finalize::{
 use group_selection::select_configured_groups;
 use group_selection_types::GroupSelectionInputs;
 use hints::build_coverage_hints_from_prepared;
-pub use no_mistakes_core::tests::plan_config::UNTRACED_DELETED_FILE_WARNING;
 use native_semantic_fallback::{native_semantic_fallback_plan, NativeSemanticFallbackInputs};
 use native_semantic_seeds::native_semantic_seed_candidates;
 use targeted_triggers::{insert_synthesized_dependency_group, targeted_dependency_candidates};

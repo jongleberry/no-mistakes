@@ -111,28 +111,29 @@ pub use no_mistakes_test_plan::impacted_checks::{run as impacted_checks_run, Imp
 #[doc(hidden)]
 pub mod tests {
     pub use no_mistakes_core::tests::{
-        args, changed_files, comment_render, config_invalidation,
-        diff_parser, dotnet_dependency_changes, entrypoint_diagnostics, git_diff, hooks,
-        json_assets, lockfile_changes, package_manifest_changes, push_edge_warning,
-        push_resource_diagnostics, push_unique_warnings, run,
-        swift_manifest_changes, swift_resolved_changes, targets_commands, targets_directory,
-        unread_markdown, untraceable_package_dependency_warning,
-        via_details_from_edges, warning_key, AuditArgs, AuditFormat, CommentArgs, Confidence,
-        GraphArgs, GraphFormat, GroupTruncation, GroupedExecutionTarget, ImpactArgs,
-        ImpactEdgeDetail, ImpactFormat, ImpactReason, ImpactedChecksArgs, PlanArgs, PlanCommand,
-        PlanFormat, PlanIncompleteness, PlanIncompletenessKind, PlanInventory,
-        PlanInventoryProject, PlanInventoryScope, PlanInventorySources, ResourceCallSite,
-        SelectedTest, SelectedTestKind, TargetsArgs, TargetsFormat, TestFramework, TestPlan,
-        TestPlanGroupResult, TestsArgs, TestsCommand, Warning, WarningKey, WhyArgs, WhyFormat,
+        args, comment_render, hooks, plan_finish, push_edge_warning, push_resource_diagnostics,
+        push_unique_warnings, run, targets_commands, targets_directory,
+        untraceable_package_dependency_warning, via_details_from_edges, warning_key, AuditArgs,
+        AuditFormat, CommentArgs, Confidence, GraphArgs, GraphFormat, GroupTruncation,
+        GroupedExecutionTarget, ImpactArgs, ImpactEdgeDetail, ImpactFormat, ImpactReason,
+        ImpactedChecksArgs, PlanArgs, PlanCommand, PlanFormat, PlanIncompleteness,
+        PlanIncompletenessKind, PlanInventory, PlanInventoryProject, PlanInventoryScope,
+        PlanInventorySources, ResourceCallSite, SelectedTest, SelectedTestKind, TargetsArgs,
+        TargetsFormat, TestFramework, TestPlan, TestPlanGroupResult, TestsArgs, TestsCommand,
+        Warning, WarningKey, WhyArgs, WhyFormat,
     };
     pub use no_mistakes_test_plan::impact_graph::{
         build_test_impact_graph, build_test_impact_graph_for_reverse_query_with_prepared,
         ReverseQueryImpactRequest,
     };
     pub use no_mistakes_test_plan::{
-        audit, comment, configured_plan, configured_plan_candidates, graph, impact, impact_graph,
-        plan, plan_output, prepared_plan, setup_candidates, stderr_warnings, storage_candidates,
-        storage_dependents, targets, task_inputs, timing, unresolved_config, why,
+        audit, changed_files, comment, config_invalidation, configured_plan,
+        configured_plan_candidates, diff_parser, dotnet_dependency_changes, entrypoint_diagnostics,
+        git_diff, graph, impact, impact_graph, json_assets, lockfile_changes,
+        package_manifest_changes, plan, plan_config, plan_output, prepared_plan, queue_globs,
+        setup_candidates, stderr_warnings, storage_candidates, storage_dependents,
+        swift_manifest_changes, swift_resolved_changes, targets, task_inputs, timing,
+        unread_markdown, unresolved_config, why,
     };
 }
 

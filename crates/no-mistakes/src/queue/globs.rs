@@ -7,16 +7,21 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 /// What a glob without a file means for a command that reads queue edges.
-pub(crate) const UNMATCHED_GLOB_EFFECT: &str =
+#[doc(hidden)]
+pub const UNMATCHED_GLOB_EFFECT: &str =
     "Queue edges can be missing or too many until the glob is corrected.";
 
 const REMEDY: &str = "A glob selects files, not folders: write 'src/**' for all files in 'src', or [] for a side without files";
 
 /// A configured queue glob that selects no visible file.
-pub(crate) struct UnmatchedGlob {
-    pub(crate) file: PathBuf,
-    pub(crate) line: usize,
-    pub(crate) message: String,
+#[doc(hidden)]
+pub struct UnmatchedGlob {
+    #[doc(hidden)]
+    pub file: PathBuf,
+    #[doc(hidden)]
+    pub line: usize,
+    #[doc(hidden)]
+    pub message: String,
 }
 
 /// Judge every queue glob against all visible files of the request, the list
@@ -60,7 +65,8 @@ pub(super) fn record_empty_globs(
 }
 
 /// Every configured queue glob that selects none of `files`, in config order.
-pub(crate) fn unmatched_globs(
+#[doc(hidden)]
+pub fn unmatched_globs(
     root: &Path,
     config: &NoMistakesConfig,
     sources: &crate::codebase::ts_source::SourceStore,

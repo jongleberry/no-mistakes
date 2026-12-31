@@ -44,8 +44,10 @@ fn affected_owners(
     let dependency = impact_reason_label(EdgeKind::DotnetProjectDependency);
     let mut selected = BTreeSet::new();
     for (index, target) in test.targets.iter().enumerate() {
-        let config =
-            no_mistakes_core::codebase::dotnet::resolve_msbuild_path(root, target.config.as_deref()?);
+        let config = no_mistakes_core::codebase::dotnet::resolve_msbuild_path(
+            root,
+            target.config.as_deref()?,
+        );
         if projects.contains(&config) {
             selected.insert(index);
         }

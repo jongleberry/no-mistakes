@@ -1,13 +1,11 @@
-use crate::configured_plan_candidates::{
-    group_candidates, merge_selected, CandidateContext,
-};
-use no_mistakes_core::tests::TestPlanGroupResult;
 use super::coverage_support::reject_unsupported_coverage_group;
 use super::group_selection_types::{GroupSelectionInputs, GroupSelectionResult};
-use crate::configured_plan::lockfile_seeds::merge_lockfile_seed_candidates;
 use super::targeted_triggers::{merge_targeted_candidates, TargetedOverlapRecovery};
+use crate::configured_plan::lockfile_seeds::merge_lockfile_seed_candidates;
 use crate::configured_plan::vitest_setup_groups::VitestSetupSelection;
+use crate::configured_plan_candidates::{group_candidates, merge_selected, CandidateContext};
 use no_mistakes_core::config::v2::schema::{TestPlanGroupType, TestPlanLimit};
+use no_mistakes_core::tests::TestPlanGroupResult;
 pub fn effective_limit(
     configured: Option<&TestPlanLimit>,
     inventory: usize,
@@ -161,7 +159,10 @@ pub(super) fn select_configured_groups(
         let result_index = group_results.len();
         group_results.push(TestPlanGroupResult {
             r#type: super::environment::group_type_name(group.type_).to_string(),
-            truncation: no_mistakes_core::tests::GroupTruncation::new(picked.len(), candidate_count),
+            truncation: no_mistakes_core::tests::GroupTruncation::new(
+                picked.len(),
+                candidate_count,
+            ),
             selected: picked.iter().map(|test| test.test_file.clone()).collect(),
             remaining: all_tests.len().saturating_sub(used.len()),
             limit,

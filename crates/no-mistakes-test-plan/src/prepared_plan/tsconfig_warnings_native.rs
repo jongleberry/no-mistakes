@@ -1,7 +1,7 @@
 use super::super::closure::PreparedGraph;
 use super::super::{PreparedTestPlanRequest, TestFramework};
-use no_mistakes_core::tests::Warning;
 use no_mistakes_core::codebase::dependencies::graph::NodeId;
+use no_mistakes_core::tests::Warning;
 use std::path::{Path, PathBuf};
 
 impl PreparedTestPlanRequest {

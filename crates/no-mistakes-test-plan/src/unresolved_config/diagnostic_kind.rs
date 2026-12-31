@@ -37,7 +37,7 @@ fn extra_warning_type(kind: TsConfigDiagnosticKind) -> Option<&'static str> {
         TsConfigDiagnosticKind::UnknownTypesVersion => "unknown-types-version",
         TsConfigDiagnosticKind::SwiftManifestIncomplete => "swift-manifest-incomplete",
         TsConfigDiagnosticKind::SwiftXcodeIncomplete => "swift-xcode-incomplete",
-        TsConfigDiagnosticKind::EmptyQueueGlob => no_mistakes_core::tests::queue_globs::WARNING_TYPE,
+        TsConfigDiagnosticKind::EmptyQueueGlob => crate::queue_globs::WARNING_TYPE,
         TsConfigDiagnosticKind::UnreadableMarkdown => "unreadable-markdown",
         TsConfigDiagnosticKind::IncompleteCheckout => "incomplete-checkout",
         TsConfigDiagnosticKind::BuildOutputImportsSkipped => "build-output-imports-skipped",

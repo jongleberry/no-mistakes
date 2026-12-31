@@ -115,32 +115,33 @@ pub(super) fn extract_resolved_targets(
         // A runtime entry or types fallback can coexist with uncertain declarations.
         targets.extend(workspace.version_candidates(path, specifier));
     };
-    let mut resolve_import = |imp: &no_mistakes_core::codebase::dependencies::extract::ExtractedImport| {
-        if imp.computed {
-            return;
-        }
-        if !scope.jest.is_empty() {
-            let load = no_mistakes_core::codebase::ts_resolver::workspace_import_kind(
-                resolver, workspace, path, imp.kind,
-            );
-            targets.extend(scope.jest.iter().flat_map(|mapper| {
-                lookup.runner_targets(path, mapper, &imp.specifier, load, scope.session)
-            }));
-        }
-        classify(&imp.specifier, imp.kind, &mut targets);
-        if imp.specifier.starts_with('.') || imp.specifier.starts_with('/') {
-            if let Some(resolved) = resolver
-                .resolve_for_load(&imp.specifier, path, imp.kind)
-                .and_then(|target| lookup.visible_path(&target))
-            {
-                targets.push(resolved.to_path_buf());
-            } else if let Some(asset) = paths::existing_relative_asset(path, &imp.specifier)
-                .and_then(|target| lookup.visible_path(&target))
-            {
-                targets.push(asset.to_path_buf());
+    let mut resolve_import =
+        |imp: &no_mistakes_core::codebase::dependencies::extract::ExtractedImport| {
+            if imp.computed {
+                return;
             }
-        }
-    };
+            if !scope.jest.is_empty() {
+                let load = no_mistakes_core::codebase::ts_resolver::workspace_import_kind(
+                    resolver, workspace, path, imp.kind,
+                );
+                targets.extend(scope.jest.iter().flat_map(|mapper| {
+                    lookup.runner_targets(path, mapper, &imp.specifier, load, scope.session)
+                }));
+            }
+            classify(&imp.specifier, imp.kind, &mut targets);
+            if imp.specifier.starts_with('.') || imp.specifier.starts_with('/') {
+                if let Some(resolved) = resolver
+                    .resolve_for_load(&imp.specifier, path, imp.kind)
+                    .and_then(|target| lookup.visible_path(&target))
+                {
+                    targets.push(resolved.to_path_buf());
+                } else if let Some(asset) = paths::existing_relative_asset(path, &imp.specifier)
+                    .and_then(|target| lookup.visible_path(&target))
+                {
+                    targets.push(asset.to_path_buf());
+                }
+            }
+        };
     for extracted in module_references(facts).chain(&facts.jsdoc.imports) {
         resolve_import(extracted);
         if let Some(type_import) = extracted.mixed_type_operation() {
@@ -185,7 +186,9 @@ fn push_classification_targets(
     .chain(classification.possible_paths())
     {
         if let Some(visible) =
-            no_mistakes_core::codebase::dependencies::graph::visible_or_escaped_path(lookup, None, candidate)
+            no_mistakes_core::codebase::dependencies::graph::visible_or_escaped_path(
+                lookup, None, candidate,
+            )
         {
             targets.push(visible);
         }

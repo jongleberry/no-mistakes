@@ -2,14 +2,14 @@ use super::{
     global_config_fallback, relative_path, warnings, Confidence, ImpactReason, PlanArgs,
     SelectedTest, TestPlan, Warning, WarningKey,
 };
-use no_mistakes_core::codebase::dependencies::graph::DepGraph;
-use no_mistakes_core::codebase::test_filter::TestFileFilter;
 use crate::configured_plan::lockfile_seeds::{
     native_unreached::{self, untraceable_package_importer_warning},
     walks::{package_starts, Walks},
 };
 use crate::configured_plan::native_semantic_seeds::NativeSemanticSeedResult;
 use crate::prepared_plan::PreparedTestPlanRequest;
+use no_mistakes_core::codebase::dependencies::graph::DepGraph;
+use no_mistakes_core::codebase::test_filter::TestFileFilter;
 use no_mistakes_core::tests::{push_unique_warnings, untraceable_package_dependency_warning};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::PathBuf;
@@ -121,9 +121,9 @@ pub(super) fn trace_and_fallback(
     );
     if let Some((file, _)) = global_config_fallback(ctx.args)
         .then(|| {
-            untraceable_dependencies.iter().find(|(f, _)| {
-                no_mistakes_core::tests::lockfile_changes::native_framework(f).is_none()
-            })
+            untraceable_dependencies
+                .iter()
+                .find(|(f, _)| crate::lockfile_changes::native_framework(f).is_none())
         })
         .flatten()
     {

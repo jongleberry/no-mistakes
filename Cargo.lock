@@ -2482,6 +2482,7 @@ version = "0.119.1"
 dependencies = [
  "anyhow",
  "clap",
+ "dashmap",
  "globset",
  "insta",
  "no-mistakes-actions-engine",

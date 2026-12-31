@@ -1,5 +1,5 @@
-use no_mistakes_core::tests::{plan::path_confidence, Confidence};
 use no_mistakes_core::codebase::dependencies::graph::{EdgeKind, NodeId};
+use no_mistakes_core::tests::{plan::path_confidence, Confidence};
 use std::collections::{HashMap, HashSet, VecDeque};
 
 /// Order for one search with several starts. The nearest start must not lower
@@ -51,12 +51,7 @@ impl StrongestFirst {
     }
 
     /// Keeps an edge for later when it is too weak for now.
-    pub(crate) fn defers(
-        &mut self,
-        parent: &NodeId,
-        child: &NodeId,
-        kind: EdgeKind,
-    ) -> bool {
+    pub(crate) fn defers(&mut self, parent: &NodeId, child: &NodeId, kind: EdgeKind) -> bool {
         let defers = path_confidence(&[kind]) < self.weakest_taken;
         if defers {
             self.waiting.push((parent.clone(), child.clone(), kind));

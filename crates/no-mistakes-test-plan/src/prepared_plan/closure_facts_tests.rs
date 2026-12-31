@@ -100,8 +100,9 @@ fn relative(root: &Path, outcome: &ClosureOutcome) -> Vec<String> {
 fn broad_scope_parses_discovery_once_without_widening_closure() {
     let (_fixture, request) = broad_request(Vec::new());
     let observer = no_mistakes_core::diagnostics::InvocationObserver::new(true);
-    let outcome =
-        no_mistakes_core::diagnostics::with_observer(Some(Arc::clone(&observer)), || collect_for(&request));
+    let outcome = no_mistakes_core::diagnostics::with_observer(Some(Arc::clone(&observer)), || {
+        collect_for(&request)
+    });
 
     assert_eq!(
         observer
@@ -132,8 +133,9 @@ fn broad_scope_parses_discovery_once_without_widening_closure() {
 fn broad_scope_parses_explicit_ignored_seed_with_discovery() {
     let (_fixture, request) = broad_request(vec!["app/src/generated.ts".to_string()]);
     let observer = no_mistakes_core::diagnostics::InvocationObserver::new(true);
-    let outcome =
-        no_mistakes_core::diagnostics::with_observer(Some(Arc::clone(&observer)), || collect_for(&request));
+    let outcome = no_mistakes_core::diagnostics::with_observer(Some(Arc::clone(&observer)), || {
+        collect_for(&request)
+    });
 
     assert_eq!(
         observer

@@ -1,7 +1,7 @@
-use no_mistakes_core::tests::{Confidence, ImpactReason, SelectedTest};
 use super::{relative_path, DiscoveredTests};
 use no_mistakes_core::codebase::dependencies::graph::{DepGraph, VitestSetupProject};
 use no_mistakes_core::codebase::test_discovery::playwright_fallback_target;
+use no_mistakes_core::tests::{Confidence, ImpactReason, SelectedTest};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 

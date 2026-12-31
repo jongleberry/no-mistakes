@@ -1,12 +1,10 @@
+use crate::plan::{bfs_path_find, resource_edge_detail, symbol_aware_start_nodes};
 use anyhow::{Context, Result};
 use globset::{Glob, GlobSet, GlobSetBuilder};
 use no_mistakes_core::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId};
 use no_mistakes_core::codebase::dependencies::parse_entrypoint;
 use no_mistakes_core::config::v2::NoMistakesConfig;
-use crate::plan::{bfs_path_find, symbol_aware_start_nodes};
-use no_mistakes_core::tests::plan::{
-    path_confidence, relative_path, resource_edge_detail, slash_node_name,
-};
+use no_mistakes_core::tests::plan::{path_confidence, relative_path, slash_node_name};
 use no_mistakes_core::tests::{
     push_resource_diagnostics, warning_key, Confidence, ImpactArgs, ImpactReason, PlanFormat,
     SelectedTest, TestPlan, Warning, WarningKey,

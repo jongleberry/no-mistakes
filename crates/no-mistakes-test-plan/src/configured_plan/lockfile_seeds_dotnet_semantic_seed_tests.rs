@@ -87,9 +87,9 @@ fn lockfile_seeds_every_project_that_shares_its_owner_directory() {
         project.project_dir = owner.clone();
         facts.projects.insert(project_path, project);
     }
-    let artifact = no_mistakes_core::tests::dotnet_dependency_changes::DotnetDependencyArtifact {
+    let artifact = crate::dotnet_dependency_changes::DotnetDependencyArtifact {
         path: owner.join("packages.lock.json"),
-        kind: no_mistakes_core::tests::dotnet_dependency_changes::DotnetArtifactKind::Lockfile,
+        kind: crate::dotnet_dependency_changes::DotnetArtifactKind::Lockfile,
         changed_dependencies: BTreeSet::new(),
         owning_project: Some(owner),
     };

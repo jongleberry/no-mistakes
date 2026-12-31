@@ -43,43 +43,44 @@ pub(super) fn build_repository_graph(
         .with_request_paths(&request.root, graph_files.all());
     let playwright = request.planning_playwright_facts(&graph_visible_paths)?;
     let (graph_plan, playwright) = request.graph_playwright_demand(playwright, &graph_files);
-    let facts: Box<dyn TsFactLookup> = no_mistakes_core::perf_trace::trace("tests_plan.facts", || {
-        if let Some(playwright) = playwright {
-            Box::new(
-                collect_check_facts_with_precollected_graph_facts_and_sources(
-                    &request.root,
-                    graph_files.iter_visible().cloned().collect(),
-                    CheckFactPlan {
-                        graph: fact_plan,
-                        graph_context: fact_context,
-                        ..Default::default()
-                    },
-                    playwright,
-                    request.prepared_test_projects.graph_facts().clone(),
-                    request
-                        .prepared_test_projects
-                        .graph_route_occurrences()
-                        .clone(),
-                    Arc::clone(&request.sources),
-                ),
-            )
-        } else {
-            let mut facts = request.prepared_test_projects.graph_facts().clone();
-            let remaining: Vec<PathBuf> = graph_files
-                .indexable()
-                .iter()
-                .filter(|path| !facts.contains_key(path))
-                .cloned()
-                .collect();
-            facts.extend(collect_ts_facts_with_context_and_sources(
-                &remaining,
-                fact_plan,
-                &fact_context,
-                &request.sources,
-            ));
-            Box::new(facts) as Box<dyn TsFactLookup>
-        }
-    });
+    let facts: Box<dyn TsFactLookup> =
+        no_mistakes_core::perf_trace::trace("tests_plan.facts", || {
+            if let Some(playwright) = playwright {
+                Box::new(
+                    collect_check_facts_with_precollected_graph_facts_and_sources(
+                        &request.root,
+                        graph_files.iter_visible().cloned().collect(),
+                        CheckFactPlan {
+                            graph: fact_plan,
+                            graph_context: fact_context,
+                            ..Default::default()
+                        },
+                        playwright,
+                        request.prepared_test_projects.graph_facts().clone(),
+                        request
+                            .prepared_test_projects
+                            .graph_route_occurrences()
+                            .clone(),
+                        Arc::clone(&request.sources),
+                    ),
+                )
+            } else {
+                let mut facts = request.prepared_test_projects.graph_facts().clone();
+                let remaining: Vec<PathBuf> = graph_files
+                    .indexable()
+                    .iter()
+                    .filter(|path| !facts.contains_key(path))
+                    .cloned()
+                    .collect();
+                facts.extend(collect_ts_facts_with_context_and_sources(
+                    &remaining,
+                    fact_plan,
+                    &fact_context,
+                    &request.sources,
+                ));
+                Box::new(facts) as Box<dyn TsFactLookup>
+            }
+        });
     let skipped_warning = super::skipped::warning(
         request,
         fact_plan,

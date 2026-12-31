@@ -57,7 +57,7 @@ pub(super) fn warn_unaccounted_environment(
             .iter()
             .filter(|path| !source_suffixes.iter().any(|suffix| path.ends_with(suffix)))
         {
-            if no_mistakes_core::tests::lockfile_changes::native_framework(file).is_some()
+            if crate::lockfile_changes::native_framework(file).is_some()
                 && plan.warnings.iter().any(|w| w.file == *file)
             {
                 continue;
@@ -87,7 +87,7 @@ pub(super) fn warn_unaccounted_environment(
             }
         }
     }
-    if !no_mistakes_core::tests::prepared_plan::javascript_dependency_framework(Some(framework)) {
+    if !crate::prepared_plan::javascript_dependency_framework(Some(framework)) {
         return Ok(());
     }
     for file in &plan.unaccounted_changed_files {
@@ -118,8 +118,7 @@ pub(super) fn warn_unaccounted_environment(
         } else {
             continue;
         };
-        let runner =
-            no_mistakes_core::tests::plan_config::framework_name(framework);
+        let runner = crate::plan_config::framework_name(framework);
         plan.warnings.push(warn(
             "unaccounted-change",
             file,
@@ -138,5 +137,5 @@ pub(super) fn account_lockfile_gaps(plan: &TestPlan, accounted: &mut HashSet<&St
 
 fn lockfile_gap(warning: &Warning) -> bool {
     warning.r#type == "package-dependency-untraceable"
-        && no_mistakes_core::tests::lockfile_changes::native_framework(&warning.file).is_some()
+        && crate::lockfile_changes::native_framework(&warning.file).is_some()
 }

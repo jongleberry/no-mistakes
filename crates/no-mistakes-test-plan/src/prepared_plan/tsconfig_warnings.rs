@@ -3,10 +3,10 @@ mod native;
 pub use native::script_graph_warnings;
 
 use super::{javascript_dependency_framework, PreparedTestPlanRequest, TestFramework};
-use no_mistakes_core::fx::{FxHashMap, FxHashSet};
-use no_mistakes_core::tests::diff_parser::DiffFileStatus;
-use no_mistakes_core::tests::Warning;
+use crate::diff_parser::DiffFileStatus;
 use no_mistakes_core::codebase::ts_resolver::TsConfigDiagnostic;
+use no_mistakes_core::fx::{FxHashMap, FxHashSet};
+use no_mistakes_core::tests::Warning;
 use std::path::{Path, PathBuf};
 
 impl PreparedTestPlanRequest {

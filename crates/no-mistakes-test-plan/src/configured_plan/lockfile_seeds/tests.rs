@@ -1,6 +1,6 @@
 use super::*;
-use no_mistakes_core::tests::{Confidence, ImpactReason, TestPlanGroupResult};
 use no_mistakes_core::codebase::test_discovery::{discover_tests, TestRunner};
+use no_mistakes_core::tests::{Confidence, ImpactReason, TestPlanGroupResult};
 
 fn candidate(test_file: &str) -> SelectedTest {
     SelectedTest {

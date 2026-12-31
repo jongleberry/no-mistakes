@@ -1,8 +1,8 @@
-pub use no_mistakes_core::tests::plan_config::{configured_environment, framework_name};
-use no_mistakes_core::tests::{PlanArgs, TestFramework};
+pub use crate::plan_config::{configured_environment, framework_name};
 use no_mistakes_core::config::v2::schema::{
     TestPlanEnvironment, TestPlanGroup, TestPlanGroupType, TestPlanLimit,
 };
+use no_mistakes_core::tests::{PlanArgs, TestFramework};
 
 pub(super) fn effective_global_config_fallback(env: &TestPlanEnvironment, args: &PlanArgs) -> bool {
     args.global_config_fallback
@@ -57,9 +57,7 @@ pub(super) fn override_limit(
 ) -> Option<TestPlanLimit> {
     let mut next = limit.cloned().unwrap_or_default();
     if let Some(percent) = args.limit_percent {
-        next.percent = Some(no_mistakes_core::config::v2::schema::TestPlanPercent::Number(
-            percent,
-        ));
+        next.percent = Some(no_mistakes_core::config::v2::schema::TestPlanPercent::Number(percent));
     }
     if let Some(files) = args.limit_files {
         next.files = Some(files);

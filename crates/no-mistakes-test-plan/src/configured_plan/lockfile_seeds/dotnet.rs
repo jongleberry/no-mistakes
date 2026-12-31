@@ -5,7 +5,7 @@ use super::{
 
 pub fn dotnet_dependency_seed_candidates(
     root: &Path,
-    artifacts: &[no_mistakes_core::tests::dotnet_dependency_changes::DotnetDependencyArtifact],
+    artifacts: &[crate::dotnet_dependency_changes::DotnetDependencyArtifact],
     facts: Option<&no_mistakes_core::codebase::dotnet::DotnetFactMap>,
     visible_paths: &[PathBuf],
     graph: &DepGraph,
@@ -14,7 +14,7 @@ pub fn dotnet_dependency_seed_candidates(
     let mut result = Vec::new();
     for artifact in artifacts {
         let seeds = match artifact.kind {
-            no_mistakes_core::tests::dotnet_dependency_changes::DotnetArtifactKind::CentralPackages => facts
+            crate::dotnet_dependency_changes::DotnetArtifactKind::CentralPackages => facts
                 .map(|facts| {
                     central_package_seed_roots(
                         root,
@@ -26,10 +26,10 @@ pub fn dotnet_dependency_seed_candidates(
                     )
                 })
                 .unwrap_or_default(),
-            no_mistakes_core::tests::dotnet_dependency_changes::DotnetArtifactKind::Project => {
+            crate::dotnet_dependency_changes::DotnetArtifactKind::Project => {
                 artifact.owning_project.clone().into_iter().collect()
             }
-            no_mistakes_core::tests::dotnet_dependency_changes::DotnetArtifactKind::Lockfile => facts
+            crate::dotnet_dependency_changes::DotnetArtifactKind::Lockfile => facts
                 .map(|facts| lockfile_seed_roots(artifact, facts))
                 .unwrap_or_default(),
         };
@@ -67,7 +67,7 @@ pub fn dotnet_dependency_seed_candidates(
 }
 
 fn lockfile_seed_roots(
-    artifact: &no_mistakes_core::tests::dotnet_dependency_changes::DotnetDependencyArtifact,
+    artifact: &crate::dotnet_dependency_changes::DotnetDependencyArtifact,
     facts: &no_mistakes_core::codebase::dotnet::DotnetFactMap,
 ) -> Vec<PathBuf> {
     let Some(owner) = artifact.owning_project.as_ref() else {

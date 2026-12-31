@@ -1,8 +1,8 @@
 use super::super::frameworks::framework_present;
 use super::super::ImpactedChecksArgs;
+use crate::prepared_plan::{PreparedTestPlanInputs, PreparedTestPlanRequest};
 use anyhow::Result;
 use no_mistakes_core::config::v2::schema::NoMistakesConfig;
-use crate::prepared_plan::{PreparedTestPlanInputs, PreparedTestPlanRequest};
 use no_mistakes_core::tests::TestFramework;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};

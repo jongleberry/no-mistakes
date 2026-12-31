@@ -1,6 +1,6 @@
+use no_mistakes_core::codebase::test_discovery::DiscoveredTests;
 use no_mistakes_core::integration_tests::types::ConfigProject;
 use no_mistakes_core::tests::{SelectedTest, TestFramework, TestPlanGroupResult, Warning};
-use no_mistakes_core::codebase::test_discovery::DiscoveredTests;
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 

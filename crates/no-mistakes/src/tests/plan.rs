@@ -1,5 +1,5 @@
-use super::{Confidence, ImpactEdgeDetail, PlanArgs, ResourceCallSite, TestPlan, Warning};
-use no_mistakes::codebase::dependencies::graph::{queue_job_label, DepGraph, EdgeKind, NodeId};
+use super::{Confidence, PlanArgs, TestPlan, Warning};
+use no_mistakes::codebase::dependencies::graph::{queue_job_label, EdgeKind, NodeId};
 use std::collections::HashMap;
 use std::path::Path;
 
@@ -49,4 +49,3 @@ pub fn path_confidence(edges: &[EdgeKind]) -> Confidence {
 
 include!("impact_reason_label.rs");
 include!("plan_node_names.rs");
-include!("plan_resource_details.rs");

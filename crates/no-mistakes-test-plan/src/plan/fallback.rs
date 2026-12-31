@@ -101,10 +101,7 @@ fn warning_trigger(
         .then(|| {
             warnings
                 .iter()
-                .find(|warning| {
-                    no_mistakes_core::tests::lockfile_changes::native_framework(&warning.file)
-                        .is_none()
-                })
+                .find(|warning| crate::lockfile_changes::native_framework(&warning.file).is_none())
                 .map(|warning| {
                     (
                         warning.message.clone(),

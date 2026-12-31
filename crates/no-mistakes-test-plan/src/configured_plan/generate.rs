@@ -70,7 +70,7 @@ pub fn generate_configured_plan_with_prepared(
     ) = no_mistakes_core::perf_trace::trace("tests_plan.select", || -> Result<_> {
         let test_filter = prepared.test_filter().clone();
         let coverage_hints = build_coverage_hints_from_prepared(prepared, config, framework, diff_files, &all_tests, graph);
-        let json_assets = no_mistakes_core::tests::prepared_plan::javascript_dependency_framework(Some(framework))
+        let json_assets = crate::prepared_plan::javascript_dependency_framework(Some(framework))
             .then_some(json_assets);
         let mut warnings: Vec<Warning> = prepared.tsconfig_warnings(Some(framework));
         warnings.extend(manual_warnings::collect(framework, graph, root, changed_files, &all_test_set));
@@ -184,7 +184,7 @@ pub fn generate_configured_plan_with_prepared(
         lockfile_seed_result, vitest_setup_fallback, selection,
     })?;
     if let Some(mut all) = all_plan {
-        all.warnings.extend(plan.warnings.into_iter().filter(|w| w.r#type == no_mistakes_core::tests::plan_config::UNTRACED_DELETED_FILE_WARNING));
+        all.warnings.extend(plan.warnings.into_iter().filter(|w| w.r#type == crate::plan_config::UNTRACED_DELETED_FILE_WARNING));
         return Ok(all);
     }
     if framework == TestFramework::Playwright {

@@ -1,9 +1,9 @@
-use no_mistakes_core::codebase::rules::path_filter::GlobMatcher;
 use crate::configured_plan::CargoPlanView;
-pub use no_mistakes_core::tests::plan::threshold::{FullSuiteThreshold, PlanOutput};
-use no_mistakes_core::tests::plan::threshold::INSTRUCTION;
-use no_mistakes_core::tests::plan::relative_path;
 use crate::prepared_plan::PreparedTestPlanRequest;
+use no_mistakes_core::codebase::rules::path_filter::GlobMatcher;
+use no_mistakes_core::tests::plan::relative_path;
+use no_mistakes_core::tests::plan::threshold::INSTRUCTION;
+pub use no_mistakes_core::tests::plan::threshold::{FullSuiteThreshold, PlanOutput};
 use no_mistakes_core::tests::TestPlan;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -25,7 +25,8 @@ pub fn total(
             .selected_tests
             .iter()
             .filter(|test| {
-                let path = no_mistakes_core::config::resolve(&prepared.root, Path::new(&test.test_file));
+                let path =
+                    no_mistakes_core::config::resolve(&prepared.root, Path::new(&test.test_file));
                 files.binary_search(&path).is_err()
             })
             .count()

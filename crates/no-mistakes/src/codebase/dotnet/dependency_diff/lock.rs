@@ -2,7 +2,8 @@ use super::{DotnetDependencyDiagnostic, DotnetDependencyDiff};
 use crate::codebase::keyed_diff::{diff_entries, nuget_entries};
 use serde_json::Value;
 
-pub(crate) fn dependency_only_lockfile_change(
+#[doc(hidden)]
+pub fn dependency_only_lockfile_change(
     before: &str,
     after: &str,
 ) -> Result<DotnetDependencyDiff, DotnetDependencyDiagnostic> {

@@ -1,7 +1,7 @@
 //! The tests that run a binary of another package than the changed file's.
 use super::CargoPlanView;
-use no_mistakes_core::tests::plan::relative_path;
 use no_mistakes_core::codebase::dependencies::graph::rust_test_facts::RustTestFacts;
+use no_mistakes_core::tests::plan::relative_path;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 

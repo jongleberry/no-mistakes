@@ -5,27 +5,16 @@ mod warning_files;
 #[doc(hidden)]
 pub use warning_files::WarningFiles;
 pub mod args;
-pub mod changed_files;
 #[doc(hidden)]
 pub mod comment_render;
-pub mod config_invalidation;
-pub mod diff_parser;
-pub mod dotnet_dependency_changes;
-#[doc(hidden)]
-pub mod entrypoint_diagnostics;
-pub mod git_diff;
 #[doc(hidden)]
 pub mod hooks;
 mod impacted_checks_args;
-pub mod json_assets;
-pub mod lockfile_changes;
-pub mod package_manifest_changes;
+pub(crate) mod lockfile_changes;
 pub mod plan;
 #[doc(hidden)]
 pub mod plan_config;
-pub mod prepared_plan;
-pub mod swift_manifest_changes;
-pub mod swift_resolved_changes;
+pub mod plan_finish;
 #[doc(hidden)]
 #[path = "targets/commands.rs"]
 pub mod targets_commands;
@@ -33,13 +22,8 @@ pub mod targets_commands;
 #[path = "targets/directory.rs"]
 pub mod targets_directory;
 
-pub mod plan_finish;
 mod plan_incompleteness;
 mod plan_inventory;
-#[doc(hidden)]
-pub mod queue_globs;
-#[doc(hidden)]
-pub mod unread_markdown;
 pub use plan_incompleteness::{PlanIncompleteness, PlanIncompletenessKind};
 pub use plan_inventory::{
     PlanInventory, PlanInventoryProject, PlanInventoryScope, PlanInventorySources,

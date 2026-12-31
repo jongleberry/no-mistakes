@@ -6,7 +6,8 @@ mod supplemental;
 pub use supplemental::SupplementalImportKind;
 
 impl DepGraph {
-    pub(crate) fn injected_targets(&self, file: &Path) -> &[PathBuf] {
+    #[doc(hidden)]
+    pub fn injected_targets(&self, file: &Path) -> &[PathBuf] {
         self.import_targets
             .get(file)
             .map_or(&[], |targets| &targets.injected)

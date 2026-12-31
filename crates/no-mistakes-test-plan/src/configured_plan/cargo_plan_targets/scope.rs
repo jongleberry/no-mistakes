@@ -20,10 +20,9 @@ pub fn configured_package_dirs(
         .packages
         .iter()
         .map(|dir| {
-            no_mistakes_core::codebase::ts_resolver::normalize_path(&no_mistakes_core::config::resolve(
-                root,
-                Path::new(dir),
-            ))
+            no_mistakes_core::codebase::ts_resolver::normalize_path(
+                &no_mistakes_core::config::resolve(root, Path::new(dir)),
+            )
         })
         .collect()
 }

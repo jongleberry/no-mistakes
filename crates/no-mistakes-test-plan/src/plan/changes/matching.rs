@@ -49,8 +49,8 @@ impl<'a> CategoryMatches<'a> {
             .map_err(|error| {
                 format!("Cannot build ID matcher for changes category `{name}`: {error}")
             })?;
-        let attributes =
-            attributes.filter(|_| crate::plan::changes::attributes::loader_template(category).is_some());
+        let attributes = attributes
+            .filter(|_| crate::plan::changes::attributes::loader_template(category).is_some());
         let allow_parse = !prepared.graph_is_initialized();
         let found: Vec<_> = discovered
             .tests

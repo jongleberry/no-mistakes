@@ -1,10 +1,10 @@
 use super::finalize::{attach_targets, sorted_selected_tests, sorted_warnings};
-use crate::configured_plan::vitest_setup_fallback;
 use super::{relative_path, SelectedTest, TestFramework, TestPlan, TestPlanGroupResult};
+use crate::configured_plan::vitest_setup_fallback;
 use crate::configured_plan_candidates::merge_selected;
-use no_mistakes_core::tests::{push_resource_diagnostics, warning_key, Warning, WarningKey};
 use anyhow::Result;
 use no_mistakes_core::codebase::dependencies::graph::NodeId;
+use no_mistakes_core::tests::{push_resource_diagnostics, warning_key, Warning, WarningKey};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::PathBuf;
 /// Select only framework-owned changed tests and framework-owned tests that
@@ -44,11 +44,7 @@ pub fn generate_direct_test_owner_plan_with_prepared(
         });
     let graph = graph?;
     let discovered_tests = discovered_tests?;
-    crate::plan::threshold::discover_slice(
-        prepared,
-        prepared.args(),
-        &discovered_tests.tests,
-    )?;
+    crate::plan::threshold::discover_slice(prepared, prepared.args(), &discovered_tests.tests)?;
     let root = &prepared.root;
     let limit = prepared.output.trace_limit(prepared.args());
     let selected = no_mistakes_core::perf_trace::trace("tests_plan.select", || {
@@ -68,12 +64,13 @@ pub fn generate_direct_test_owner_plan_with_prepared(
             if discovered_set.contains(changed) {
                 let mut test = SelectedTest::without_reasons(changed_rel.clone());
                 if selected.len() <= limit {
-                    test.reasons.push(no_mistakes_core::tests::ImpactReason::new(
-                        changed_rel.clone(),
-                        vec![changed_rel.clone()],
-                        vec!["self".to_string()],
-                        Vec::new(),
-                    ));
+                    test.reasons
+                        .push(no_mistakes_core::tests::ImpactReason::new(
+                            changed_rel.clone(),
+                            vec![changed_rel.clone()],
+                            vec!["self".to_string()],
+                            Vec::new(),
+                        ));
                 }
                 insert_selection(&mut selected, changed.clone(), test);
             }
@@ -108,8 +105,9 @@ pub fn generate_direct_test_owner_plan_with_prepared(
                         reasons: vec![no_mistakes_core::tests::ImpactReason::new(
                             changed_rel.clone(),
                             vec![changed_rel.clone(), test_rel],
-                            vec![no_mistakes_core::tests::plan::impact_reason_label(*edge).to_string()],
-                            vec![no_mistakes_core::tests::plan::resource_edge_detail(
+                            vec![no_mistakes_core::tests::plan::impact_reason_label(*edge)
+                                .to_string()],
+                            vec![crate::plan::resource_edge_detail(
                                 graph,
                                 dependent,
                                 &changed_node,
@@ -123,30 +121,33 @@ pub fn generate_direct_test_owner_plan_with_prepared(
         }
         selected
     });
-    Ok(no_mistakes_core::perf_trace::trace("tests_plan.assemble", || {
-        let selected_tests = sorted_selected_tests(selected);
-        let mut plan = TestPlan {
-            changed_files: Vec::new(),
-            groups: vec![TestPlanGroupResult {
-                truncation: None,
-                r#type: "direct-test-owner".to_string(),
-                selected: selected_tests
-                    .iter()
-                    .map(|test| test.test_file.clone())
-                    .collect(),
-                remaining: discovered_tests
-                    .tests
-                    .len()
-                    .saturating_sub(selected_tests.len()),
-                limit: None,
-            }],
-            selected_tests,
-            warnings: direct_owner_warnings(framework, prepared, graph),
-            ..Default::default()
-        };
-        attach_targets(&mut plan, root, &discovered_tests);
-        plan
-    }))
+    Ok(no_mistakes_core::perf_trace::trace(
+        "tests_plan.assemble",
+        || {
+            let selected_tests = sorted_selected_tests(selected);
+            let mut plan = TestPlan {
+                changed_files: Vec::new(),
+                groups: vec![TestPlanGroupResult {
+                    truncation: None,
+                    r#type: "direct-test-owner".to_string(),
+                    selected: selected_tests
+                        .iter()
+                        .map(|test| test.test_file.clone())
+                        .collect(),
+                    remaining: discovered_tests
+                        .tests
+                        .len()
+                        .saturating_sub(selected_tests.len()),
+                    limit: None,
+                }],
+                selected_tests,
+                warnings: direct_owner_warnings(framework, prepared, graph),
+                ..Default::default()
+            };
+            attach_targets(&mut plan, root, &discovered_tests);
+            plan
+        },
+    ))
 }
 /// Reuse the prepared graph's canonical resource diagnostics. Direct-owner
 /// plans intentionally skip configured-plan candidate traversal, but dynamic

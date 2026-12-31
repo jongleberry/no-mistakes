@@ -1,10 +1,10 @@
 use super::super::cargo_plan_classify::{record_pkg_trigger, CargoTriggerContext};
-use no_mistakes_core::tests::changed_files::ChangedFiles;
-use no_mistakes_core::tests::plan::relative_path;
+use crate::changed_files::ChangedFiles;
 use no_mistakes_core::codebase::dependencies::graph::rust_test_facts::{
     RustTestFacts, WorkspaceDepGraph,
 };
 use no_mistakes_core::codebase::dependencies::graph::{EdgeKind, NodeId};
+use no_mistakes_core::tests::plan::relative_path;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -114,10 +114,7 @@ fn has_binary_in(graph: &WorkspaceDepGraph, deps: &[PathBuf]) -> bool {
 
 /// Cargo dependencies do not expose a package's `tests/` directory.
 /// Other crates can still mount these files with `#[path]` or `include!`.
-pub fn deleted_rs_self_only(
-    owner: Option<&Path>,
-    path: &Path,
-) -> bool {
+pub fn deleted_rs_self_only(owner: Option<&Path>, path: &Path) -> bool {
     is_pkg_tests_file(owner, path)
 }
 

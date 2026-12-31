@@ -5,12 +5,12 @@ use super::{
     PlanArgs, PreparedDependencies, PreparedTestPlanInputs, PreparedTestPlanRequest, Result,
     VisiblePathSnapshot,
 };
-use no_mistakes_core::tests::changed_files::{collect_changed_files, existing_changed_files};
-use no_mistakes_core::tests::dotnet_dependency_changes::analyze_dotnet_dependency_changes;
-use no_mistakes_core::tests::lockfile_changes::analyze_lockfile_changes;
-use no_mistakes_core::tests::package_manifest_changes::analyze_package_manifest_changes;
-use no_mistakes_core::tests::swift_manifest_changes::analyze_swift_manifest_changes;
-use no_mistakes_core::tests::swift_resolved_changes::analyze_swift_resolved_changes;
+use crate::changed_files::{collect_changed_files, existing_changed_files};
+use crate::dotnet_dependency_changes::analyze_dotnet_dependency_changes;
+use crate::lockfile_changes::analyze_lockfile_changes;
+use crate::package_manifest_changes::analyze_package_manifest_changes;
+use crate::swift_manifest_changes::analyze_swift_manifest_changes;
+use crate::swift_resolved_changes::analyze_swift_resolved_changes;
 use anyhow::Context;
 impl PreparedTestPlanInputs {
     pub fn prepare(args: &PlanArgs) -> Result<Self> {
@@ -73,63 +73,68 @@ impl PreparedTestPlanInputs {
         let sources = self.visible_paths.source_store_for(&self.root);
         let mut changed_files = existing_changed_files(&self.collected);
         let linked_targets = self.expand_links_for(&sources, &mut changed_files);
-        let deps = no_mistakes_core::perf_trace::trace("tests_plan.dependencies", || -> Result<_> {
-            let Self {
-                args,
-                root,
-                root_visible_paths,
-                config,
-                collected,
-                ..
-            } = &self;
-            let tsconfig =
-                super::plan_inputs_guard::resolve_plan_tsconfig(args, root, root_visible_paths)?;
-            // This plan owns its source store. Cargo needs module and test links,
-            // but only reference queries consume the per-item Rust use index.
-            sources.declare_no_rust_item_queries();
-            let revisions = RevisionSources::prepare(root, args, Arc::clone(&sources));
-            let json_assets = JsonAssetChanges::prepare(
-                args,
-                root,
-                &config.test_plan.json_assets,
-                collected,
-                &sources,
-                &revisions,
-            );
-            let workspace_map =
-                no_mistakes_core::codebase::workspaces::load_from_source_store(root, &sources)
-                    .unwrap_or_default();
-            let package_manifest_analysis = analyze_package_manifest_changes(
-                root,
-                &collected.files,
-                &revisions,
-                &workspace_map,
-                &sources,
-            );
-            let lockfile_analysis = analyze_lockfile_changes(root, &collected.files, &revisions);
-            let swift_resolved_analysis =
-                analyze_swift_resolved_changes(root, config, &collected.files, &revisions);
-            let swift_manifest_analysis =
-                analyze_swift_manifest_changes(root, config, &collected.files, &revisions);
-            let dotnet_dependency_analysis =
-                analyze_dotnet_dependency_changes(root, &collected.files, &revisions);
-            let lockfile_changed_packages =
-                lockfile_packages(root, &lockfile_analysis, &package_manifest_analysis);
-            Ok(PreparedDependencies {
-                tsconfig,
-                sources,
-                revisions,
-                changed_files,
-                json_assets,
-                workspace_map,
-                package_manifest_analysis,
-                lockfile_analysis,
-                swift_resolved_analysis,
-                swift_manifest_analysis,
-                dotnet_dependency_analysis,
-                lockfile_changed_packages,
-            })
-        })?;
+        let deps =
+            no_mistakes_core::perf_trace::trace("tests_plan.dependencies", || -> Result<_> {
+                let Self {
+                    args,
+                    root,
+                    root_visible_paths,
+                    config,
+                    collected,
+                    ..
+                } = &self;
+                let tsconfig = super::plan_inputs_guard::resolve_plan_tsconfig(
+                    args,
+                    root,
+                    root_visible_paths,
+                )?;
+                // This plan owns its source store. Cargo needs module and test links,
+                // but only reference queries consume the per-item Rust use index.
+                sources.declare_no_rust_item_queries();
+                let revisions = RevisionSources::prepare(root, args, Arc::clone(&sources));
+                let json_assets = JsonAssetChanges::prepare(
+                    args,
+                    root,
+                    &config.test_plan.json_assets,
+                    collected,
+                    &sources,
+                    &revisions,
+                );
+                let workspace_map =
+                    no_mistakes_core::codebase::workspaces::load_from_source_store(root, &sources)
+                        .unwrap_or_default();
+                let package_manifest_analysis = analyze_package_manifest_changes(
+                    root,
+                    &collected.files,
+                    &revisions,
+                    &workspace_map,
+                    &sources,
+                );
+                let lockfile_analysis =
+                    analyze_lockfile_changes(root, &collected.files, &revisions);
+                let swift_resolved_analysis =
+                    analyze_swift_resolved_changes(root, config, &collected.files, &revisions);
+                let swift_manifest_analysis =
+                    analyze_swift_manifest_changes(root, config, &collected.files, &revisions);
+                let dotnet_dependency_analysis =
+                    analyze_dotnet_dependency_changes(root, &collected.files, &revisions);
+                let lockfile_changed_packages =
+                    lockfile_packages(root, &lockfile_analysis, &package_manifest_analysis);
+                Ok(PreparedDependencies {
+                    tsconfig,
+                    sources,
+                    revisions,
+                    changed_files,
+                    json_assets,
+                    workspace_map,
+                    package_manifest_analysis,
+                    lockfile_analysis,
+                    swift_resolved_analysis,
+                    swift_manifest_analysis,
+                    dotnet_dependency_analysis,
+                    lockfile_changed_packages,
+                })
+            })?;
         let GraphInputs {
             tsconfig_catalog,
             discovery_files,

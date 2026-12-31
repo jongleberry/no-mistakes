@@ -1,4 +1,4 @@
-use no_mistakes_core::tests::json_assets::JsonAssetSelection;
+use crate::json_assets::JsonAssetSelection;
 use crate::prepared_plan::PreparedTestPlanRequest;
 use anyhow::Result;
 use no_mistakes_core::codebase::dependencies::graph::DepGraph;
@@ -26,7 +26,7 @@ pub(super) fn selection_changes<'a>(
 ) -> std::borrow::Cow<'a, [std::path::PathBuf]> {
     use no_mistakes_core::codebase::dependencies::graph::{EdgeKind, NodeId};
     let mut files = prepared.selection_roots(graph, changed);
-    if no_mistakes_core::tests::prepared_plan::javascript_dependency_framework(Some(framework)) {
+    if crate::prepared_plan::javascript_dependency_framework(Some(framework)) {
         for path in &prepared.changed_files {
             if prepared.package_manifest_analysis.handles(path)
                 && graph

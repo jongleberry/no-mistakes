@@ -1,10 +1,10 @@
+use anyhow::Result;
+use globset::GlobSet;
 use no_mistakes_core::codebase::rules::path_filter::GlobMatcher;
 use no_mistakes_core::codebase::ts_resolver::normalize_path;
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use no_mistakes_core::config::v2::schema::{NoMistakesConfig, ProjectType};
 use no_mistakes_core::config::v2::view::project_relative_glob;
-use anyhow::Result;
-use globset::GlobSet;
 use std::path::{Path, PathBuf};
 
 /// Server projects whose Playwright server graph starts at configured route

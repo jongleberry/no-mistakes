@@ -1,8 +1,8 @@
 use super::{LockfileChangedPackage, NodeId};
-use no_mistakes_core::tests::lockfile_changes::native_framework;
+use crate::lockfile_changes::native_framework;
 use crate::prepared_plan::PreparedTestPlanRequest;
-use no_mistakes_core::tests::TestFramework;
 use no_mistakes_core::codebase::lockfile::validate::ComposerAutoloadKind;
+use no_mistakes_core::tests::TestFramework;
 use std::collections::{BTreeSet, HashMap};
 
 #[derive(Default)]

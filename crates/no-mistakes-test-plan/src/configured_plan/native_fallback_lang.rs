@@ -1,8 +1,8 @@
 use super::native_fallback::slash_path;
 use super::relative_path;
-use no_mistakes_core::tests::TestFramework;
 use no_mistakes_core::codebase::test_discovery::DiscoveredTests;
 use no_mistakes_core::config::v2::schema::NoMistakesConfig;
+use no_mistakes_core::tests::TestFramework;
 use std::path::{Path, PathBuf};
 
 mod rules;
@@ -143,10 +143,12 @@ fn configured_roots<'a>(
         TestFramework::Kotlin => &config.tests.kotlin.packages,
         TestFramework::Elixir => &config.tests.elixir.apps,
         TestFramework::Dart => {
-            return std::borrow::Cow::Owned(no_mistakes_core::codebase::dependencies::dart_package_roots(
-                root,
-                &config.tests.dart.packages,
-            ));
+            return std::borrow::Cow::Owned(
+                no_mistakes_core::codebase::dependencies::dart_package_roots(
+                    root,
+                    &config.tests.dart.packages,
+                ),
+            );
         }
         _ => &[],
     })

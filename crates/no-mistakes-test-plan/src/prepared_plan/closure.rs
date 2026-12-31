@@ -107,43 +107,46 @@ fn build_scoped_graph(
         graph_files: mut final_graph_files,
         visible_paths: final_visible,
         facts,
-    } = no_mistakes_core::perf_trace::trace("tests_plan.facts", || -> Result<ScopedFacts, String> {
-        if let Some(discovery_playwright) = discovery_playwright {
-            let (graph_files, final_visible, facts) =
-                super::closure_playwright::collect_playwright_closure(
+    } = no_mistakes_core::perf_trace::trace(
+        "tests_plan.facts",
+        || -> Result<ScopedFacts, String> {
+            if let Some(discovery_playwright) = discovery_playwright {
+                let (graph_files, final_visible, facts) =
+                    super::closure_playwright::collect_playwright_closure(
+                        request,
+                        fact_plan,
+                        fact_context,
+                        discovery_playwright,
+                        &scope,
+                        &mut files,
+                        frontier,
+                    )?;
+                Ok(ScopedFacts {
+                    graph_files,
+                    visible_paths: Some(final_visible),
+                    facts,
+                })
+            } else {
+                let facts = super::closure_facts::collect_ts_closure_facts(
                     request,
                     fact_plan,
-                    fact_context,
-                    discovery_playwright,
+                    &fact_context,
                     &scope,
                     &mut files,
                     frontier,
-                )?;
-            Ok(ScopedFacts {
-                graph_files,
-                visible_paths: Some(final_visible),
-                facts,
-            })
-        } else {
-            let facts = super::closure_facts::collect_ts_closure_facts(
-                request,
-                fact_plan,
-                &fact_context,
-                &scope,
-                &mut files,
-                frontier,
-            );
-            Ok(ScopedFacts {
-                graph_files: super::closure_edges::build_final_graph_files_excluding(
-                    request,
-                    std::mem::take(&mut files.paths),
-                    scope.lookup.unparsed_emitted_outputs(),
-                ),
-                visible_paths: None,
-                facts,
-            })
-        }
-    })?;
+                );
+                Ok(ScopedFacts {
+                    graph_files: super::closure_edges::build_final_graph_files_excluding(
+                        request,
+                        std::mem::take(&mut files.paths),
+                        scope.lookup.unparsed_emitted_outputs(),
+                    ),
+                    visible_paths: None,
+                    facts,
+                })
+            }
+        },
+    )?;
     final_graph_files.project_skipped_imports(&discovery_lookup, &session);
     let server_route_closures =
         super::closure_server::collect_server_route_closures(request, facts.as_ref(), &scope);

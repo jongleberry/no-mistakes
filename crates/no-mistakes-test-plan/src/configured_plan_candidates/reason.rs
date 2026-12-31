@@ -25,7 +25,7 @@ fn reason_from_path(
             push_resource_diagnostics(graph, root, file, warnings, warnings_seen);
         }
         node_chain.push(slash_node_name(parent, root));
-        reverse_details.push(no_mistakes_core::tests::plan::resource_edge_detail(
+        reverse_details.push(crate::plan::resource_edge_detail(
             graph, &curr, parent, *kind, root,
         ));
         no_mistakes_core::tests::push_edge_warning(root, &curr, parent, *kind, warnings, warnings_seen);

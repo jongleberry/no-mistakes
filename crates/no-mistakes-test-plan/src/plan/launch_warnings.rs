@@ -56,7 +56,7 @@ pub(super) fn graph_warnings(
     plan: &mut TestPlan,
 ) -> anyhow::Result<()> {
     let (graph, json_assets) = prepared.graph_with_json_assets()?;
-    if no_mistakes_core::tests::prepared_plan::javascript_dependency_framework(args.framework) {
+    if crate::prepared_plan::javascript_dependency_framework(args.framework) {
         json_assets.narrow_plan(&prepared.root, graph, plan);
         extend(&prepared.root, graph, plan);
         names(&prepared.root, graph, plan);

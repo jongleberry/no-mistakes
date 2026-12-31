@@ -1,4 +1,5 @@
 use anyhow::Result;
+use no_mistakes_core::codebase::dependencies::graph::EdgeKind;
 use no_mistakes_core::codebase::dependencies::graph::{DepGraph, NodeId};
 use no_mistakes_core::codebase::rules::path_filter::GlobMatcher;
 use no_mistakes_core::codebase::test_filter::TestFileFilter;
@@ -8,9 +9,8 @@ pub use no_mistakes_core::tests::plan::{
 };
 use no_mistakes_core::tests::{
     push_resource_diagnostics, via_details_from_edges, warning_key, Confidence, ImpactEdgeDetail,
-    ImpactReason, PlanArgs, SelectedTest, TestPlan, Warning, WarningKey,
+    ImpactReason, PlanArgs, ResourceCallSite, SelectedTest, TestPlan, Warning, WarningKey,
 };
-use no_mistakes_core::codebase::dependencies::graph::EdgeKind;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 
@@ -19,6 +19,7 @@ pub mod deleted_imports;
 pub use deleted_imports::{configured_deleted_imports, deleted_group_candidates, import_deletions};
 include!("plan/bfs.rs");
 include!("plan/extra_inputs.rs");
+include!("plan/resource_details.rs");
 use deleted_trace::trace_deleted_files;
 use entrypoints::global_config_fallback;
 pub use global_config::global_config_trigger;
@@ -106,7 +107,11 @@ fn generate_plan_with_prepared_inner(
             threshold::discover_union(prepared, include_glob, &seed_files);
             let native_semantic_seeds =
                 crate::configured_plan::native_semantic_seeds::native_semantic_seed_candidates(
-                    root, prepared, graph, &seed_files, None,
+                    root,
+                    prepared,
+                    graph,
+                    &seed_files,
+                    None,
                 );
             let mut selected_map: HashMap<PathBuf, SelectedTest> = HashMap::new();
             let mut warnings = prepared.tsconfig_warnings(None);

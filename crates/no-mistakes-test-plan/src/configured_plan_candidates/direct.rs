@@ -77,7 +77,7 @@ fn direct_candidates(
                     rel_changed.clone(),
                     vec![rel_changed.clone(), rel_test.clone()],
                     vec![impact_reason_label(*kind).to_string()],
-                    vec![no_mistakes_core::tests::plan::resource_edge_detail(
+                    vec![crate::plan::resource_edge_detail(
                         graph, dependent, &start, *kind, root,
                     )],
                 )],

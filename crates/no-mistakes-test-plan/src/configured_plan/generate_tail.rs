@@ -59,7 +59,7 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
             let fallback = if lockfile_seeds_injected {
                 if let Some(dependency) = global_config_fallback.then(|| {
                     seed_result.untraceable_dependencies.iter().find(|dep| {
-                        no_mistakes_core::tests::lockfile_changes::native_framework(&dep.lockfile).is_none()
+                        crate::lockfile_changes::native_framework(&dep.lockfile).is_none()
                     })
                 }).flatten() {
                     let changed_file = no_mistakes_core::config::resolve(root, Path::new(&dependency.lockfile));

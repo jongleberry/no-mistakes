@@ -1,5 +1,5 @@
 use super::{DepGraph, EdgeKind, LockfileChangedPackage, NodeId};
-use no_mistakes_core::tests::prepared_plan::ResolutionChange;
+use crate::prepared_plan::ResolutionChange;
 use no_mistakes_core::codebase::ts_resolver::{
     alternate_node_builtin_specifier, relative_import_directory,
 };

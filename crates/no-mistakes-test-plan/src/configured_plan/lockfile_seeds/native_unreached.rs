@@ -1,7 +1,7 @@
 use crate::configured_plan_candidates::dependency_selection_edge_admissible;
+use no_mistakes_core::codebase::dependencies::graph::{DepGraph, NodeId};
 use no_mistakes_core::tests::plan::relative_path;
 use no_mistakes_core::tests::Warning;
-use no_mistakes_core::codebase::dependencies::graph::{DepGraph, NodeId};
 use std::collections::{BTreeSet, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 

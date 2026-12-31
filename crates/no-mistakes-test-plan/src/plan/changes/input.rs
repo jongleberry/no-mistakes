@@ -1,7 +1,7 @@
-use no_mistakes_core::tests::plan::relative_path;
 use no_mistakes_core::changes::ChangesReport;
 use no_mistakes_core::codebase::ts_source::{FixtureReadIndex, SourceStore};
 use no_mistakes_core::config::v2::NoMistakesConfig;
+use no_mistakes_core::tests::plan::relative_path;
 use std::path::Path;
 use std::sync::Arc;
 

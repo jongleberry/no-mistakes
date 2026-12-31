@@ -1,7 +1,10 @@
 use super::{test_framework, test_runner, PreparedTestPlanRequest, TestFramework};
-use no_mistakes_core::tests::{config_invalidation, plan};
+use crate::config_invalidation;
 use anyhow::Result;
-use no_mistakes_core::codebase::test_discovery::{configure_python_tests, DiscoveredTests, TestRunner};
+use no_mistakes_core::codebase::test_discovery::{
+    configure_python_tests, DiscoveredTests, TestRunner,
+};
+use no_mistakes_core::tests::plan;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 
@@ -14,14 +17,14 @@ impl PreparedTestPlanRequest {
     pub fn unread_markdown(
         &self,
         graph: &no_mistakes_core::codebase::dependencies::graph::DepGraph,
-    ) -> Vec<no_mistakes_core::tests::unread_markdown::UnreadPage> {
+    ) -> Vec<crate::unread_markdown::UnreadPage> {
         if self.changed_files.is_empty()
             && self.collected.deleted.is_empty()
             && self.args.entrypoints.is_empty()
         {
             return Vec::new();
         }
-        no_mistakes_core::tests::unread_markdown::unread_pages_with_dependents(
+        crate::unread_markdown::unread_pages_with_dependents(
             &self.root_visible_paths,
             &self.sources,
             graph,
@@ -35,8 +38,8 @@ impl PreparedTestPlanRequest {
     pub fn planning_changed_files(&self, framework: Option<TestFramework>) -> Vec<PathBuf> {
         // Prepared resource candidates already include deleted files. Trace their
         // graph nodes even though the files no longer pass the existence check.
-        let swift_removed =
-            matches!(framework, Some(TestFramework::Swift)).then(|| crate::plan::import_deletions(self));
+        let swift_removed = matches!(framework, Some(TestFramework::Swift))
+            .then(|| crate::plan::import_deletions(self));
         let removed = swift_removed
             .as_ref()
             .unwrap_or(&self.collected.deleted)

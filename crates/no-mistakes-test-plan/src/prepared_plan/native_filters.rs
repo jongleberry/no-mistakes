@@ -71,8 +71,10 @@ impl PreparedTestPlanRequest {
             };
             let mut wide = false;
             for target in &mut test.targets {
-                let (runner_args, _) =
-                    no_mistakes_core::tests::plan_finish::split_runner_file_arg(target, &test.test_file);
+                let (runner_args, _) = no_mistakes_core::tests::plan_finish::split_runner_file_arg(
+                    target,
+                    &test.test_file,
+                );
                 let key = (
                     target.runner.clone(),
                     target.config.clone(),

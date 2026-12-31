@@ -1,6 +1,4 @@
 use crate::configured_plan_candidates::selected_from_paths;
-use no_mistakes_core::tests::targets_commands::fits_cargo_command;
-use no_mistakes_core::tests::SelectedTest;
 use no_mistakes_core::codebase::dependencies::graph::rust_test_facts::{
     RustTestFacts, RustTestModuleTarget,
 };
@@ -9,6 +7,8 @@ use no_mistakes_core::codebase::test_discovery::{
 };
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use no_mistakes_core::config::v2::schema::CargoTestRunner;
+use no_mistakes_core::tests::targets_commands::fits_cargo_command;
+use no_mistakes_core::tests::SelectedTest;
 use std::path::{Path, PathBuf};
 
 pub struct CargoTargetSpec<'a> {

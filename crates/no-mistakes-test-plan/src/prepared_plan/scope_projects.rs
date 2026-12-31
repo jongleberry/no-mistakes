@@ -1,5 +1,7 @@
 use super::scope::extend_unique;
 use super::scope_server_routes::ServerRouteProjects;
+use anyhow::Result;
+use globset::GlobSet;
 use no_mistakes_core::codebase::rules::path_filter::GlobMatcher;
 use no_mistakes_core::codebase::rules::target_roots::target_project_root;
 use no_mistakes_core::codebase::ts_resolver::normalize_path;
@@ -7,8 +9,6 @@ use no_mistakes_core::codebase::ts_source::{relative_slash_path, SourceStore};
 use no_mistakes_core::config::v2::NoMistakesConfig;
 use no_mistakes_core::fx::PathSet;
 use no_mistakes_core::tests::{PlanInventoryProject, Warning};
-use anyhow::Result;
-use globset::GlobSet;
 use std::path::{Path, PathBuf};
 
 pub(super) struct ProjectSeedOutput {

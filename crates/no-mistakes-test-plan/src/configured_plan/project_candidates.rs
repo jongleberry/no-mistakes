@@ -1,5 +1,5 @@
-use no_mistakes_core::tests::{Confidence, ImpactReason, SelectedTest};
 use super::{relative_path, DiscoveredTests};
+use no_mistakes_core::tests::{Confidence, ImpactReason, SelectedTest};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 

@@ -57,8 +57,14 @@ fn json_comment_rendering_preserves_the_complete_comment_when_it_fits() {
     let mut plan = detailed_plan(2, 8);
     let expected = no_mistakes_core::tests::comment_render::render_markdown_plan(&plan);
     let policy = ReportSizePolicy::node(ReportSizeLimit(usize::MAX));
-    render_json_comment(policy.limit, &mut plan, policy.json_newline, false, Default::default())
-        .unwrap();
+    render_json_comment(
+        policy.limit,
+        &mut plan,
+        policy.json_newline,
+        false,
+        Default::default(),
+    )
+    .unwrap();
     assert_eq!(plan.comment.as_deref(), Some(expected.as_str()));
 }
 
@@ -69,10 +75,15 @@ fn json_comment_rendering_honors_full_warning_files() {
         ..Default::default()
     };
     let limit = ReportSizeLimit(8192);
-    render_json_comment(limit, &mut plan, false, false, Default::default())
-        .unwrap();
+    render_json_comment(limit, &mut plan, false, false, Default::default()).unwrap();
     assert!(plan.comment.take().unwrap().contains("and 2 more"));
-    render_json_comment(limit, &mut plan, false, false, no_mistakes_core::tests::WarningFiles::All)
-        .unwrap();
+    render_json_comment(
+        limit,
+        &mut plan,
+        false,
+        false,
+        no_mistakes_core::tests::WarningFiles::All,
+    )
+    .unwrap();
     assert!(plan.comment.unwrap().contains("input-6.txt, input-7.txt"));
 }

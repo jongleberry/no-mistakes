@@ -39,7 +39,7 @@ fn normalize_trigger_glob(pattern: &str) -> String {
     part
 }
 
-pub use no_mistakes_core::tests::plan_config::{ignored_runner, test_runner};
+pub use crate::plan_config::{ignored_runner, test_runner};
 
 use no_mistakes_core::codebase::dependencies::graph::LinkedPatterns;
 

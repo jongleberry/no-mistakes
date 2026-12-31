@@ -1,4 +1,5 @@
 mod saved;
+mod warning;
 
 use super::{PlanIncompleteness, PlanInventory};
 use no_mistakes::codebase::test_discovery::TestExecutionTarget;

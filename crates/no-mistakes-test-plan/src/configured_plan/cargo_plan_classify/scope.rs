@@ -1,7 +1,7 @@
 use super::{record_pkg_trigger, test_belongs_to_packages, CargoTriggerContext};
+use no_mistakes_core::fx::FxHashMap;
 use no_mistakes_core::tests::plan::relative_path;
 use no_mistakes_core::tests::SelectedTest;
-use no_mistakes_core::fx::FxHashMap;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 

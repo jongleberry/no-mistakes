@@ -1,12 +1,12 @@
 use super::scope::SeedScopeRequest;
 #[path = "scope_swift.rs"]
 mod scope_swift;
+use crate::plan_config::compile_globset;
+use anyhow::Result;
 use no_mistakes_core::codebase::ts_resolver::normalize_path;
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use no_mistakes_core::config::v2::NoMistakesConfig;
-use no_mistakes_core::tests::plan_config::compile_globset;
 use no_mistakes_core::tests::TestFramework;
-use anyhow::Result;
 use std::path::{Path, PathBuf};
 
 pub(super) fn collect_framework_scope(request: &SeedScopeRequest<'_>) -> Result<Vec<PathBuf>> {

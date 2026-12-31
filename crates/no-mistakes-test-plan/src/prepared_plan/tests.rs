@@ -87,7 +87,8 @@ fn direct_test_owner_rejects_unresolved_config_before_preparing_analysis() {
         .join("../../test-cases/codebase-analysis/test-plan-config/fixture");
     let mut args = framework_args(&root, TestFramework::Vitest);
     args.direct_test_owner = true;
-    args.unresolved_config = Some(no_mistakes_core::config::v2::schema::UnresolvedTestConfig::Error);
+    args.unresolved_config =
+        Some(no_mistakes_core::config::v2::schema::UnresolvedTestConfig::Error);
 
     let error = super::helpers::resolve_args(&args).unwrap_err();
     assert!(error
@@ -242,7 +243,9 @@ fn native_framework_plans_reuse_discovery_facts_in_the_graph() {
     let dotnet = PreparedTestPlanRequest::prepare(&dotnet_args).unwrap();
     dotnet.graph().unwrap();
     assert_eq!(
-        no_mistakes_core::codebase::dotnet::test_support::finish_fact_collection_count(&dotnet_root),
+        no_mistakes_core::codebase::dotnet::test_support::finish_fact_collection_count(
+            &dotnet_root
+        ),
         1
     );
 

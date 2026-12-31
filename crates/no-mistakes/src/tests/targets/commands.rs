@@ -37,10 +37,7 @@ pub(super) fn shell_join_iter<'a>(tokens: impl Iterator<Item = &'a String>) -> S
 }
 
 #[doc(hidden)]
-pub fn fits_cargo_command(
-    base_command: &[String],
-    runner_args: &[String],
-) -> bool {
+pub fn fits_cargo_command(base_command: &[String], runner_args: &[String]) -> bool {
     // Leave headroom below cmd.exe's 8,191-character limit. Count the full
     // rendered command in UTF-16, including separators and shell quoting.
     const MAX_COMMAND_UNITS: usize = 8_000;

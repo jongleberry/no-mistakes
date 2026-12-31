@@ -1,8 +1,8 @@
-use crate::configured_plan_candidates::bfs_path_find_set;
-use no_mistakes_core::tests::{Confidence, SelectedTest};
 use super::project_candidates::AffectedProjects;
 use super::DiscoveredTests;
+use crate::configured_plan_candidates::bfs_path_find_set;
 use no_mistakes_core::codebase::dependencies::graph::{DepGraph, NodeId};
+use no_mistakes_core::tests::{Confidence, SelectedTest};
 use no_mistakes_invocation::RepoPath;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};

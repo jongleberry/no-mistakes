@@ -1,12 +1,12 @@
 use super::relative_path;
-use no_mistakes_core::tests::plan_config::framework_name;
 use crate::configured_plan_candidates::{
     group_candidates, merge_selected, selected_from_paths, CandidateContext,
 };
-use no_mistakes_core::tests::{SelectedTest, TestFramework, Warning};
+use crate::plan_config::framework_name;
 use no_mistakes_core::codebase::dependencies::graph::DepGraph;
 use no_mistakes_core::codebase::test_discovery::DiscoveredTests;
 use no_mistakes_core::config::v2::schema::{NoMistakesConfig, TestPlanGroupType};
+use no_mistakes_core::tests::{SelectedTest, TestFramework, Warning};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -176,12 +176,12 @@ mod rails;
 mod scope;
 mod targets;
 mod unknown_users;
+#[cfg(test)]
+pub use crate::plan_config::UNTRACED_DELETED_FILE_WARNING;
 use by_module::ModuleTests;
 use scope::is_native_source_or_project_change;
 use scope::scoped_tests;
 pub use scope::untraced_deleted_file_warning;
-#[cfg(test)]
-pub use no_mistakes_core::tests::plan_config::UNTRACED_DELETED_FILE_WARNING;
 use scope::untraced_native_changes;
 use targets::{dotnet_fallback_tests, swift_manifest_fallback_tests, tests_with_target_configs};
 pub use unknown_users::UnknownUsers;

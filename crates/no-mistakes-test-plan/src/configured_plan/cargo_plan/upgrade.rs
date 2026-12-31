@@ -1,8 +1,8 @@
 use super::super::cargo_plan_classify::test_belongs_to_packages;
 use super::super::cargo_plan_targets::CargoPlanView;
-use no_mistakes_core::tests::SelectedTest;
 use no_mistakes_core::codebase::dependencies::graph::rust_test_facts::RustTestFacts;
 use no_mistakes_core::fx::PathSet;
+use no_mistakes_core::tests::SelectedTest;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 

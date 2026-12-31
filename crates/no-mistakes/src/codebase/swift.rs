@@ -32,10 +32,12 @@ use rayon::prelude::*;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-pub(crate) use manifest::{
+#[doc(hidden)]
+pub use manifest::{
     dependency_only_manifest_change, formatting_only_manifest_change, SwiftManifestDiagnostic,
 };
-pub(crate) use resolved::{diff_resolved_pins, parse_resolved_pins, SwiftResolvedDiagnostic};
+#[doc(hidden)]
+pub use resolved::{diff_resolved_pins, parse_resolved_pins, SwiftResolvedDiagnostic};
 #[doc(hidden)]
 pub use source::http::{extract_routes_from_tree, labeled_args, trailing_closure};
 pub(crate) use source::invocations::resolve_swift_invocations;

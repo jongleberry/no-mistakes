@@ -1,11 +1,11 @@
 use super::scope_server_routes::ServerRouteProjects;
+use crate::changed_files::ChangedFiles;
+use globset::GlobSet;
 use no_mistakes_core::codebase::dependencies::extract::is_indexable;
 use no_mistakes_core::codebase::ts_resolver::normalize_path;
 use no_mistakes_core::codebase::ts_source::is_under_configured_skip_directories;
 use no_mistakes_core::config::v2::NoMistakesConfig;
-use no_mistakes_core::tests::changed_files::ChangedFiles;
 use no_mistakes_core::tests::PlanArgs;
-use globset::GlobSet;
 use std::path::{Path, PathBuf};
 
 pub(super) fn collect_explicit_inputs(
@@ -38,7 +38,9 @@ pub(super) fn collect_explicit_inputs(
             no_mistakes_core::codebase::dependencies::parse_entrypoint(entrypoint.trim()).0
         };
         if !file_path.as_os_str().is_empty() {
-            paths.push(normalize_path(&no_mistakes_core::config::resolve(root, &file_path)));
+            paths.push(normalize_path(&no_mistakes_core::config::resolve(
+                root, &file_path,
+            )));
         }
     }
     paths.retain(|path| {

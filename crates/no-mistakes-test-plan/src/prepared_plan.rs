@@ -1,15 +1,42 @@
-pub use no_mistakes_core::tests::prepared_plan::{
-    javascript_dependency_framework, LockfileChangedPackage,
-};
-pub(crate) use no_mistakes_core::tests::prepared_plan::{revisions, ResolutionChange};
-use no_mistakes_core::tests::changed_files::ChangedFiles;
-use no_mistakes_core::tests::dotnet_dependency_changes::DotnetDependencyAnalysis;
-use no_mistakes_core::tests::json_assets::{JsonAssetChanges, JsonAssetSelection};
-use no_mistakes_core::tests::lockfile_changes::LockfileAnalysis;
-use no_mistakes_core::tests::package_manifest_changes::PackageManifestAnalysis;
-use no_mistakes_core::tests::swift_manifest_changes::SwiftManifestAnalysis;
-use no_mistakes_core::tests::swift_resolved_changes::SwiftResolvedAnalysis;
-use no_mistakes_core::tests::{PlanArgs, TestFramework};
+pub(crate) mod revisions;
+
+#[doc(hidden)]
+#[derive(Clone, Debug)]
+pub enum ResolutionChange {
+    None,
+    Named,
+    Directory(PathBuf),
+}
+#[derive(Clone, Debug)]
+pub struct LockfileChangedPackage {
+    pub package_name: String,
+    pub lockfile_rel: String,
+    #[doc(hidden)]
+    pub manifest_scope: Vec<PathBuf>,
+    #[doc(hidden)]
+    pub resolution_change: ResolutionChange,
+    pub warn_if_untraceable: bool,
+}
+
+pub fn javascript_dependency_framework(framework: Option<TestFramework>) -> bool {
+    matches!(
+        framework,
+        None | Some(
+            TestFramework::Vitest
+                | TestFramework::Playwright
+                | TestFramework::Jest
+                | TestFramework::Bun
+                | TestFramework::Node
+        )
+    )
+}
+use crate::changed_files::ChangedFiles;
+use crate::dotnet_dependency_changes::DotnetDependencyAnalysis;
+use crate::json_assets::{JsonAssetChanges, JsonAssetSelection};
+use crate::lockfile_changes::LockfileAnalysis;
+use crate::package_manifest_changes::PackageManifestAnalysis;
+use crate::swift_manifest_changes::SwiftManifestAnalysis;
+use crate::swift_resolved_changes::SwiftResolvedAnalysis;
 use anyhow::Result;
 use no_mistakes_core::codebase::dependencies::graph::{GraphBuildPlan, PreparedGraphConfig};
 use no_mistakes_core::codebase::test_discovery::{DiscoveredTests, TestRunner};
@@ -17,6 +44,7 @@ use no_mistakes_core::codebase::ts_resolver::TsConfig;
 use no_mistakes_core::codebase::ts_source::{SourceStore, VisiblePathSnapshot};
 use no_mistakes_core::codebase::workspaces::WorkspaceMap;
 use no_mistakes_core::config::v2::NoMistakesConfig;
+use no_mistakes_core::tests::{PlanArgs, TestFramework};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{atomic::AtomicUsize, Arc, Mutex, OnceLock};
@@ -147,20 +175,20 @@ pub struct PreparedTestPlanRequest {
     prepared_graph_config: PreparedGraphConfig,
     pub(super) prepared_test_projects:
         Arc<no_mistakes_core::codebase::test_discovery::PreparedTestProjects>,
-    ignored_test_projects: OnceLock<no_mistakes_core::codebase::test_discovery::PreparedTestProjects>,
+    ignored_test_projects:
+        OnceLock<no_mistakes_core::codebase::test_discovery::PreparedTestProjects>,
     test_filter: no_mistakes_core::codebase::test_filter::TestFileFilter,
     graph: OnceLock<std::result::Result<closure::PreparedGraph, String>>,
     discovered_tests: Mutex<HashMap<TestFramework, std::result::Result<DiscoveredTests, String>>>,
     changes_input: Option<super::plan::changes::ChangesInput>,
     config_invalidation: OnceLock<
-        std::result::Result<Option<no_mistakes_core::tests::config_invalidation::ConfigInvalidation>, String>,
+        std::result::Result<Option<crate::config_invalidation::ConfigInvalidation>, String>,
     >,
     #[cfg(any(test, feature = "test-support"))]
     pub cargo_view_builds: AtomicUsize,
     graph_builds: AtomicUsize,
     framework_discoveries: AtomicUsize,
 }
-
 
 impl PreparedTestPlanRequest {
     pub fn prepared_graph_config(&self) -> &PreparedGraphConfig {
@@ -178,10 +206,7 @@ impl PreparedTestPlanRequest {
     ) -> std::borrow::Cow<'_, [LockfileChangedPackage]> {
         let packages = self.package_changes();
         let accepts = |change: &LockfileChangedPackage| {
-            no_mistakes_core::tests::lockfile_changes::applies(
-                &change.lockfile_rel,
-                Some(framework),
-            )
+            crate::lockfile_changes::applies(&change.lockfile_rel, Some(framework))
         };
         if packages.iter().all(accepts) {
             packages

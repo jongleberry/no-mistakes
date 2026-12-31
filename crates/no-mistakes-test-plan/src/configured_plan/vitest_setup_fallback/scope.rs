@@ -109,7 +109,8 @@ pub fn owner_tests(
                 let Some(filter) = &scope_filter else {
                     return false;
                 };
-                let relative = no_mistakes_core::codebase::ts_source::relative_slash_path(root, test);
+                let relative =
+                    no_mistakes_core::codebase::ts_source::relative_slash_path(root, test);
                 let mut filters = std::iter::once(filter).chain(&any_folder);
                 if !filter.uses_setup(&relative, field) || !filters.any(|f| f.is_match(&relative)) {
                     return false;
@@ -165,11 +166,7 @@ pub fn owner_is_known(project: &ConfigProject) -> bool {
         || project.scope.is_some()
 }
 
-pub fn config_path(
-    root: &Path,
-    project: &ConfigProject,
-    setup: &VitestSetupDependency,
-) -> String {
+pub fn config_path(root: &Path, project: &ConfigProject, setup: &VitestSetupDependency) -> String {
     relative_path(root, &config_absolute_path(root, project, setup))
 }
 

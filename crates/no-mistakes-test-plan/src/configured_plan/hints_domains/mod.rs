@@ -12,7 +12,7 @@
 //! Matching across the two sides is exact-string for v1; pattern-aware
 //! matching (e.g. `/users/:id` vs `/users/123`) is a known follow-up.
 
-use no_mistakes_core::tests::diff_parser::DiffFile;
+use crate::diff_parser::DiffFile;
 use no_mistakes_core::ast::with_program;
 use no_mistakes_core::codebase::ts_source::byte_offset_to_line;
 use no_mistakes_core::playwright::playwright_tests::{

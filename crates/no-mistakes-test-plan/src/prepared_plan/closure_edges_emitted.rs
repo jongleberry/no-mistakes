@@ -1,4 +1,5 @@
 use super::{ClosureFiles, ClosureScope};
+use crate::prepared_plan::PreparedTestPlanRequest;
 use no_mistakes_core::codebase::check_facts::PlaywrightFactPlan;
 use no_mistakes_core::codebase::dependencies::extract::is_indexable;
 use no_mistakes_core::codebase::dependencies::graph::GraphBuildPlan;
@@ -6,7 +7,6 @@ use no_mistakes_core::codebase::dependencies::graph::GraphFiles;
 use no_mistakes_core::codebase::test_discovery::{fallback_runner_match, TestRunner};
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use no_mistakes_core::fx::{fx_map, FxHashMap};
-use crate::prepared_plan::PreparedTestPlanRequest;
 use std::path::PathBuf;
 
 pub(in crate::prepared_plan) fn emitted_source_map(

@@ -1,7 +1,7 @@
 use crate::plan;
-use no_mistakes_core::tests::{Confidence, ImpactReason, SelectedTest};
 use no_mistakes_core::codebase::dependencies::graph::DepGraph;
 use no_mistakes_core::codebase::test_filter::TestFileFilter;
+use no_mistakes_core::tests::{Confidence, ImpactReason, SelectedTest};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 

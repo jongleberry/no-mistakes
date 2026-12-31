@@ -1,10 +1,10 @@
-use crate::configured_plan_candidates::CoverageHints;
-use no_mistakes_core::tests::diff_parser::DiffFile;
 use super::hints_domains::{
     build_dependents, removed_http_paths_per_file, removed_queue_jobs_per_file,
     removed_route_paths_per_file, DependentDomains, RouteDependentConfig,
 };
 use super::TestFramework;
+use crate::configured_plan_candidates::CoverageHints;
+use crate::diff_parser::DiffFile;
 use no_mistakes_core::codebase::dependencies::graph::DepGraph;
 use no_mistakes_core::config::v2::schema::NoMistakesConfig;
 use no_mistakes_core::playwright::playwright_tests::{TestOccurrenceScope, TestPolicy};
@@ -224,10 +224,11 @@ fn truly_removed_for_file(
     // formatter-wrapped attributes (`<Foo\n  data-pw="x"\n/>`) that span
     // multiple lines, and the context-only set guards against attributes
     // present purely on unchanged context lines.
-    let removed = no_mistakes_core::playwright::selectors::scan_selector_attribute_values_with_regex(
-        re,
-        &df.removed_lines,
-    );
+    let removed =
+        no_mistakes_core::playwright::selectors::scan_selector_attribute_values_with_regex(
+            re,
+            &df.removed_lines,
+        );
     let removed_with_ctx_lines = df.removed_with_context_in_order();
     let removed_with_ctx: Vec<(String, String)> =
         no_mistakes_core::playwright::selectors::scan_selector_attribute_values_with_regex(

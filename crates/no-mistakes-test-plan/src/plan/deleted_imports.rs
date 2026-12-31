@@ -1,8 +1,8 @@
 use super::{
     relative_path, trace_deleted_importer, HashMap, HashSet, PathBuf, Result, SelectedTest,
 };
-use no_mistakes_core::codebase::test_discovery::DiscoveredTests;
 use crate::prepared_plan::PreparedTestPlanRequest;
+use no_mistakes_core::codebase::test_discovery::DiscoveredTests;
 use no_mistakes_core::tests::TestFramework;
 
 pub(crate) enum HookScope<'a> {

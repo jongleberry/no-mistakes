@@ -1,10 +1,12 @@
-use crate::configured_plan_candidates::CoverageHints;
-use no_mistakes_core::tests::{SelectedTest, TestFramework, TestPlanGroupResult, Warning, WarningKey};
 use crate::configured_plan::lockfile_seeds::LockfileSeedResult;
 use crate::configured_plan::vitest_setup_groups::VitestSetupFallback;
+use crate::configured_plan_candidates::CoverageHints;
 use no_mistakes_core::codebase::dependencies::graph::DepGraph;
 use no_mistakes_core::codebase::test_filter::TestFileFilter;
 use no_mistakes_core::config::v2::schema::TestPlanGroup;
+use no_mistakes_core::tests::{
+    SelectedTest, TestFramework, TestPlanGroupResult, Warning, WarningKey,
+};
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 

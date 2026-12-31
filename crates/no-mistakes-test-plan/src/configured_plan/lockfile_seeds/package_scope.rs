@@ -1,7 +1,7 @@
 use super::{DepGraph, NodeId, Path, PathBuf, WorkspaceMap};
-use no_mistakes_core::tests::plan::path_confidence;
-use no_mistakes_core::tests::prepared_plan::LockfileChangedPackage;
+use crate::prepared_plan::LockfileChangedPackage;
 use no_mistakes_core::codebase::dependencies::graph::EdgeKind;
+use no_mistakes_core::tests::plan::path_confidence;
 use std::collections::{hash_map::Entry, HashMap};
 
 mod subpaths;
@@ -15,9 +15,7 @@ impl PackageSubpaths {
         workspace_map: &WorkspaceMap,
         one_search: bool,
     ) -> Vec<ScopedImporterStart> {
-        if let no_mistakes_core::tests::prepared_plan::ResolutionChange::Directory(dir) =
-            &change.resolution_change
-        {
+        if let crate::prepared_plan::ResolutionChange::Directory(dir) = &change.resolution_change {
             // Starting at the entry file would also select unrelated imports of that file.
             let manifest = NodeId::file(dir.join("package.json"));
             let starts = self

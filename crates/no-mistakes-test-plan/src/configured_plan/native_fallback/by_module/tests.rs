@@ -77,9 +77,10 @@ fn untested_extra_triggers_full_suite_for_python_but_not_go() {
     let extra = BTreeSet::from([root.join("shared/plugin.py")]);
 
     let run = |framework: TestFramework| {
-        let test_store = no_mistakes_core::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
-            no_mistakes_core::codebase::ts_source::FileInventory::from_paths(&[]),
-        ));
+        let test_store =
+            no_mistakes_core::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
+                no_mistakes_core::codebase::ts_source::FileInventory::from_paths(&[]),
+            ));
         let mut config = NoMistakesConfig::default();
         if framework == TestFramework::Go {
             config.tests.go.modules = vec!["app".into(), "shared".into(), "billing".into()];

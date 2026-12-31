@@ -1,6 +1,6 @@
-use crate::configured_plan::fallback::{fallback_plan, FallbackRequest};
 use super::native_semantic_seeds::NativeSemanticSeedResult;
 use super::{attach_targets, TestPlan, Warning};
+use crate::configured_plan::fallback::{fallback_plan, FallbackRequest};
 use no_mistakes_core::codebase::test_discovery::DiscoveredTests;
 use std::path::{Path, PathBuf};
 

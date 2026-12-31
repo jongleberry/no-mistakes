@@ -4,7 +4,7 @@ use super::{
     HashSet, ImpactReason, NodeId, Path, PathBuf, PlanArgs, SelectedTest, TestFileFilter, Warning,
     WarningKey,
 };
-use no_mistakes_core::tests::plan::resource_edge_detail;
+use crate::plan::resource_edge_detail;
 
 pub struct TraceChangedContext<'a> {
     pub limit: usize,

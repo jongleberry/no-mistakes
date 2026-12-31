@@ -1,7 +1,6 @@
 // Legacy triggers request a framework-wide fallback. Structured triggers select
 // named runner projects. The last matching pattern decides inclusion.
 
-use no_mistakes_core::tests::plan::relative_path;
 use super::TestFramework;
 use anyhow::Result;
 use globset::{GlobBuilder, GlobMatcher};
@@ -9,6 +8,7 @@ use no_mistakes_core::codebase::test_discovery::project_dependency_patterns;
 use no_mistakes_core::config::v2::schema::{
     NoMistakesConfig, TestPlanIgnoredChangedTestsFramework, TestPlanProjectDependency,
 };
+use no_mistakes_core::tests::plan::relative_path;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -140,7 +140,7 @@ pub(super) fn ignored_changed_test(changed: &Path, ignored_sets: &[HashSet<PathB
     ignored_sets.iter().any(|set| set.contains(changed))
 }
 
-pub use no_mistakes_core::tests::plan_config::framework_plan;
+pub use crate::plan_config::framework_plan;
 
 fn ignored_changed_test_sets(
     root: &Path,

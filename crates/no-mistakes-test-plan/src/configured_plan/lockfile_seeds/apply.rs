@@ -44,9 +44,10 @@ pub fn apply_lockfile_seeds(
         if let Some(dependency) = seed_result
             .untraceable_dependencies
             .iter()
-            .find(|dep| no_mistakes_core::tests::lockfile_changes::native_framework(&dep.lockfile).is_none())
+            .find(|dep| crate::lockfile_changes::native_framework(&dep.lockfile).is_none())
         {
-            let changed_file = no_mistakes_core::config::resolve(root, Path::new(&dependency.lockfile));
+            let changed_file =
+                no_mistakes_core::config::resolve(root, Path::new(&dependency.lockfile));
             let msg = format!(
                 "`{}` changed transitive dependency `{}`; falling back to full test suite",
                 dependency.lockfile, dependency.package_name,
@@ -81,9 +82,10 @@ pub fn apply_lockfile_seeds(
     let mut omitted = HashSet::new();
     for test in &seed_result.candidates {
         if used.contains(&test.test_file) {
-            if let Some(existing) =
-                selected_map.get_mut(&no_mistakes_core::config::resolve(root, Path::new(&test.test_file)))
-            {
+            if let Some(existing) = selected_map.get_mut(&no_mistakes_core::config::resolve(
+                root,
+                Path::new(&test.test_file),
+            )) {
                 super::merge::merge_seed(existing, test);
             }
             continue;
@@ -94,7 +96,10 @@ pub fn apply_lockfile_seeds(
         }
         if used.insert(test.test_file.clone()) {
             selected_map
-                .entry(no_mistakes_core::config::resolve(root, Path::new(&test.test_file)))
+                .entry(no_mistakes_core::config::resolve(
+                    root,
+                    Path::new(&test.test_file),
+                ))
                 .and_modify(|entry| merge_selected(entry, test))
                 .or_insert_with(|| test.clone());
             added.push(test.test_file.clone());

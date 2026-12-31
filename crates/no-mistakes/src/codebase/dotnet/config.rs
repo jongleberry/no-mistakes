@@ -80,7 +80,8 @@ fn solution_projects(
     (projects, errors)
 }
 
-pub(crate) fn is_dotnet_lockfile(path: &Path) -> bool {
+#[doc(hidden)]
+pub fn is_dotnet_lockfile(path: &Path) -> bool {
     let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
         return false;
     };

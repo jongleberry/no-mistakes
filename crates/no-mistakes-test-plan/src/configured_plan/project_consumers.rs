@@ -1,4 +1,6 @@
-use no_mistakes_core::codebase::dependencies::graph::{DepGraph, PlaywrightSetup, VitestSetupProject};
+use no_mistakes_core::codebase::dependencies::graph::{
+    DepGraph, PlaywrightSetup, VitestSetupProject,
+};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 

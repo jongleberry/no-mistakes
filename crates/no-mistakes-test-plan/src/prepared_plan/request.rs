@@ -1,11 +1,11 @@
 use super::{
     closure, JsonAssetSelection, PlanArgs, PreparedTestPlanInputs, PreparedTestPlanRequest, Result,
 };
-use no_mistakes_core::tests::{PlanInventory, Warning};
 use no_mistakes_core::codebase::dependencies::graph::{DepGraph, GraphFiles, TsFactLookup};
 use no_mistakes_core::codebase::test_discovery::TestRunner;
 use no_mistakes_core::codebase::ts_resolver::{normalize_path, ScopedImportResolver};
 use no_mistakes_core::codebase::ts_source::SourceAccess;
+use no_mistakes_core::tests::{PlanInventory, Warning};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{atomic::Ordering, Arc};
@@ -43,7 +43,9 @@ impl PreparedTestPlanRequest {
             .collected
             .inventory_files
             .iter()
-            .map(|path| no_mistakes_core::codebase::ts_source::relative_slash_path(&self.root, path))
+            .map(|path| {
+                no_mistakes_core::codebase::ts_source::relative_slash_path(&self.root, path)
+            })
             .collect();
         files.sort();
         files.dedup();
@@ -93,8 +95,8 @@ impl PreparedTestPlanRequest {
         graph_files: &GraphFiles,
         facts: &dyn TsFactLookup,
     ) {
+        use crate::config_invalidation::apply_unified_hunks;
         use no_mistakes_core::codebase::dependencies::extract::is_indexable;
-        use no_mistakes_core::tests::config_invalidation::apply_unified_hunks;
 
         // A path-only request has the current checkout as its sole input. With
         // a patch, only narrow when the previous body can also be proven inert

@@ -1,9 +1,13 @@
 use super::test_runner;
-use no_mistakes_core::codebase::rules::path_filter::GlobMatcher;
-use no_mistakes_core::codebase::test_discovery::{discover_tests_from_prepared_projects, TestRunner};
-use no_mistakes_core::codebase::ts_source::{is_under_configured_skip_directories, relative_slash_path};
-use no_mistakes_core::tests::plan_config::{compile_globset, configured_environment};
+use crate::plan_config::{compile_globset, configured_environment};
 use anyhow::Result;
+use no_mistakes_core::codebase::rules::path_filter::GlobMatcher;
+use no_mistakes_core::codebase::test_discovery::{
+    discover_tests_from_prepared_projects, TestRunner,
+};
+use no_mistakes_core::codebase::ts_source::{
+    is_under_configured_skip_directories, relative_slash_path,
+};
 use std::path::PathBuf;
 
 pub(super) fn collect_runner_tests(

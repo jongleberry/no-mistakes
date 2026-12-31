@@ -2,7 +2,9 @@ use super::swift_graph_scope_dotnet::{
     dotnet_may_serve_a_route, dotnet_path_is_possible, extract_dotnet_route_scan,
 };
 use super::{PreparedTestPlanRequest, TestFramework};
-use no_mistakes_core::codebase::swift::{is_swift_manifest_file, is_xcode_manifest_path, SwiftFactMap};
+use no_mistakes_core::codebase::swift::{
+    is_swift_manifest_file, is_xcode_manifest_path, SwiftFactMap,
+};
 use no_mistakes_core::codebase::ts_resolver::normalize_path;
 use std::path::{Path, PathBuf};
 
@@ -28,11 +30,12 @@ pub(super) fn swift_only_seeds(
     let Some(facts) = request.prepared_test_projects.swift_facts() else {
         return (None, None);
     };
-    let entrypoints = request
-        .args
-        .entrypoints
-        .iter()
-        .map(|entry| normalize_path(&no_mistakes_core::config::resolve(&request.root, Path::new(entry))));
+    let entrypoints = request.args.entrypoints.iter().map(|entry| {
+        normalize_path(&no_mistakes_core::config::resolve(
+            &request.root,
+            Path::new(entry),
+        ))
+    });
     // `collected.files` keeps missing paths, which `changed_files` drops.
     let seeds: Vec<PathBuf> = request
         .collected

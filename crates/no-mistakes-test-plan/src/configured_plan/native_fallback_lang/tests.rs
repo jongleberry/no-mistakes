@@ -1,7 +1,7 @@
 use super::*;
+use no_mistakes_core::codebase::ts_source::{FileInventory, SourceStore};
 use no_mistakes_core::config::v2::schema::NoMistakesConfig;
 use no_mistakes_core::tests::TestFramework;
-use no_mistakes_core::codebase::ts_source::{FileInventory, SourceStore};
 use std::path::PathBuf;
 use std::sync::Arc;
 

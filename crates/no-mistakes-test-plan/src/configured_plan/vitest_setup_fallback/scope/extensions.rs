@@ -10,10 +10,7 @@ pub fn candidate(framework: TestFramework, project: &ConfigProject, changed: &Pa
     is_module(project, changed)
 }
 
-pub fn is_module(
-    project: &ConfigProject,
-    changed: &Path,
-) -> bool {
+pub fn is_module(project: &ConfigProject, changed: &Path) -> bool {
     let extensions = project.jest.as_ref().map(|jest| &jest.module_extensions);
     matches!(extensions, Some(ModuleExtensions::Unknown))
         || no_mistakes_core::codebase::ts_source::is_oxc_source_path(changed)

@@ -1,4 +1,7 @@
-use super::{dependency_selection_edge_admissible, CandidateContext, Confidence, ImpactReason, NodeId, SelectedTest};
+use super::{
+    dependency_selection_edge_admissible, CandidateContext, Confidence, ImpactReason, NodeId,
+    SelectedTest,
+};
 use no_mistakes_core::tests::plan::{impact_reason_label, relative_path, slash_node_name};
 use std::collections::{BTreeMap, HashMap, VecDeque};
 

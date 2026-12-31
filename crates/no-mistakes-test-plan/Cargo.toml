@@ -31,6 +31,7 @@ test-instrumentation = ["no-mistakes-core/test-instrumentation"]
 [dependencies]
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
+dashmap = "6.2.1"
 globset = "0.4"
 no-mistakes-actions-engine.workspace = true
 no-mistakes-core.workspace = true

@@ -38,14 +38,16 @@ impl PreparedTestPlanRequest {
                     &self.sources,
                 )
             }
-            _ => no_mistakes_core::codebase::test_discovery::discover_tests_from_visible_with_sources(
-                &self.root,
-                &config,
-                runner,
-                visible_paths,
-                &self.tsconfig,
-                Some(&self.sources),
-            ),
+            _ => {
+                no_mistakes_core::codebase::test_discovery::discover_tests_from_visible_with_sources(
+                    &self.root,
+                    &config,
+                    runner,
+                    visible_paths,
+                    &self.tsconfig,
+                    Some(&self.sources),
+                )
+            }
         }
     }
 
@@ -136,7 +138,9 @@ impl PreparedTestPlanRequest {
             .sources
             .read_path(&path)
             .map_err(|error| anyhow::anyhow!("read {}: {error}", path.display()))?;
-        no_mistakes_core::integration_tests::project_config::vite_config_has_test_block(&path, &source)
+        no_mistakes_core::integration_tests::project_config::vite_config_has_test_block(
+            &path, &source,
+        )
     }
 }
 

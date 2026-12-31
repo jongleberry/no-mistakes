@@ -1,14 +1,14 @@
 mod kotlin_extensions;
+use crate::search_strength::StrongestFirst;
+use no_mistakes_core::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId};
+use no_mistakes_core::config::v2::schema::TestPlanGroupType;
 use no_mistakes_core::tests::plan::{
     impact_reason_label, path_confidence, relative_path, slash_node_name, PathParents,
     ReachableTestPaths,
 };
-use crate::search_strength::StrongestFirst;
 use no_mistakes_core::tests::{
     push_resource_diagnostics, Confidence, ImpactReason, SelectedTest, Warning, WarningKey,
 };
-use no_mistakes_core::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId};
-use no_mistakes_core::config::v2::schema::TestPlanGroupType;
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 

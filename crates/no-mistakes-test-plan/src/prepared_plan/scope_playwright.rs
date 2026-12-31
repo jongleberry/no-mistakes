@@ -1,10 +1,10 @@
 use super::scope::SeedScopeRequest;
+use anyhow::Result;
 use no_mistakes_core::codebase::rules::path_filter::GlobMatcher;
 use no_mistakes_core::codebase::ts_resolver::normalize_path;
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use no_mistakes_core::fx::PathSet;
 use no_mistakes_core::playwright::fsutil::build_config_globset;
-use anyhow::Result;
 use no_mistakes_invocation::RepoPath;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -60,7 +60,8 @@ pub(super) fn collect_playwright_scope(
         if include_selectors {
             let include = build_config_globset(&settings.selector_include)?;
             let exclude = build_config_globset(&settings.selector_exclude)?;
-            let selector_files = (no_mistakes_core::codebase::playwright_hooks::hooks().selector_source_files)(
+            let selector_files = (no_mistakes_core::codebase::playwright_hooks::hooks()
+                .selector_source_files)(
                 request.root,
                 settings,
                 &include,
@@ -105,8 +106,11 @@ fn collect_route_entries_and_boundaries(
     scoped: &mut Vec<PathBuf>,
 ) {
     let route_paths = request.visible_paths.paths_for(route_dir);
-    let routes =
-        no_mistakes_core::routes::collect_routes_from_visible_paths(route_dir, &route_paths, &["page"]);
+    let routes = no_mistakes_core::routes::collect_routes_from_visible_paths(
+        route_dir,
+        &route_paths,
+        &["page"],
+    );
     for route in routes {
         let normalized = normalize_path(&route.file);
         if discovery_set.contains(&normalized) {

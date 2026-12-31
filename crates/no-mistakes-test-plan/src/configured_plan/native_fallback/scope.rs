@@ -170,7 +170,7 @@ pub fn untraced_native_changes(
     triggers
 }
 
-use no_mistakes_core::tests::plan_config::UNTRACED_DELETED_FILE_WARNING;
+use crate::plan_config::UNTRACED_DELETED_FILE_WARNING;
 
 pub fn untraced_deleted_file_warning(
     framework: TestFramework,

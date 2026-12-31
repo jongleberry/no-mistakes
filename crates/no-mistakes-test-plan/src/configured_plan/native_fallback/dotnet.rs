@@ -29,10 +29,9 @@ pub fn explicit_test_projects(root: &Path, config: &NoMistakesConfig) -> BTreeSe
         .values()
         .filter(|project| project.test)
         .map(|project| {
-            no_mistakes_core::codebase::ts_resolver::normalize_path(&no_mistakes_core::config::resolve(
-                &root,
-                Path::new(&project.project),
-            ))
+            no_mistakes_core::codebase::ts_resolver::normalize_path(
+                &no_mistakes_core::config::resolve(&root, Path::new(&project.project)),
+            )
         })
         .collect()
 }
@@ -63,10 +62,9 @@ pub fn project_fallback_tests(
     dotnet_facts: Option<&no_mistakes_core::codebase::dotnet::DotnetFactMap>,
 ) -> ScopedTests {
     let rel = relative_path(root, trigger_file);
-    let trigger = no_mistakes_core::codebase::ts_resolver::normalize_path(&no_mistakes_core::config::resolve(
-        root,
-        Path::new(&rel),
-    ));
+    let trigger = no_mistakes_core::codebase::ts_resolver::normalize_path(
+        &no_mistakes_core::config::resolve(root, Path::new(&rel)),
+    );
     let Some(facts) = dotnet_facts else {
         return ScopedTests::default();
     };
@@ -132,11 +130,7 @@ pub fn solution_fallback_tests(
 }
 
 #[cfg(test)]
-pub fn parse_solution_projects(
-    root: &Path,
-    solution_dir: &Path,
-    source: &str,
-) -> Vec<String> {
+pub fn parse_solution_projects(root: &Path, solution_dir: &Path, source: &str) -> Vec<String> {
     let fake_sln = solution_dir.join("solution.sln");
     no_mistakes_core::codebase::dotnet::parse_solution_projects_for_path(root, &fake_sln, source)
         .unwrap_or_default()

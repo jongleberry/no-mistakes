@@ -19,16 +19,16 @@ fn planning_entrypoint_diagnostics_accept_deleted_files_in_git_history() {
         if committed {
             no_mistakes_core::test_support::git_commit_all(root, "delete source");
         }
-        let warnings = no_mistakes_core::tests::entrypoint_diagnostics::warnings(
+        let warnings = crate::entrypoint_diagnostics::warnings(
             root,
             &[deleted.into()],
             &[],
-            no_mistakes_core::tests::entrypoint_diagnostics::SymbolScope::Disabled,
+            crate::entrypoint_diagnostics::SymbolScope::Disabled,
             None,
         )
         .unwrap();
         assert!(warnings.is_empty(), "{warnings:?}");
-        no_mistakes_core::tests::entrypoint_diagnostics::check_live_why(root, &args).unwrap();
+        crate::entrypoint_diagnostics::check_live_why(root, &args).unwrap();
     }
 }
 

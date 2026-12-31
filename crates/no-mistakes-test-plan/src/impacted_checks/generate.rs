@@ -57,16 +57,14 @@ fn generate_impacted_checks_with_timing_and_cache(
     let mut framework_files: Vec<(TestFramework, Vec<String>)> = Vec::new();
 
     if !args.generic_only || prepared.prepared_request().is_some() {
-        warnings.extend(
-            crate::unresolved_config::package_warnings(
-                prepared.root(),
-                prepared.config(),
-                &prepared.source_store(),
-                prepared.prepared_request(),
-                frameworks.contains(&TestFramework::Cargo),
-                &prepared.changed_files,
-            )?,
-        );
+        warnings.extend(crate::unresolved_config::package_warnings(
+            prepared.root(),
+            prepared.config(),
+            &prepared.source_store(),
+            prepared.prepared_request(),
+            frameworks.contains(&TestFramework::Cargo),
+            &prepared.changed_files,
+        )?);
     }
     if let Some(request) = prepared.prepared_request() {
         if !frameworks.is_empty() {
@@ -91,9 +89,7 @@ fn generate_impacted_checks_with_timing_and_cache(
                 fallback_triggered |= plan.fallback_triggered;
                 if plan.fallback_triggered {
                     for file in &plan.changed_files {
-                        if no_mistakes_core::tests::lockfile_changes::native_framework(file)
-                            == Some(*framework)
-                        {
+                        if crate::lockfile_changes::native_framework(file) == Some(*framework) {
                             covered.insert(file.clone());
                         }
                     }
@@ -125,9 +121,8 @@ fn generate_impacted_checks_with_timing_and_cache(
                             continue;
                         }
                         _ => {
-                            if no_mistakes_core::tests::lockfile_changes::native_framework(
-                                &warning.file,
-                            ) == Some(*framework)
+                            if crate::lockfile_changes::native_framework(&warning.file)
+                                == Some(*framework)
                             {
                                 covered.insert(warning.file.clone());
                             }

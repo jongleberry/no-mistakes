@@ -193,7 +193,7 @@ fn collect_explicit_inputs_preserves_structured_and_parses_unstructured_entrypoi
     );
     let fixture = no_mistakes_core::test_support::materialize_saved_fixture(&source);
     let root = fixture.path().canonicalize().unwrap();
-    let empty_collected = no_mistakes_core::tests::changed_files::ChangedFiles {
+    let empty_collected = crate::changed_files::ChangedFiles {
         files: Vec::new(),
         inventory_files: Vec::new(),
         manual_aliases: Default::default(),
@@ -279,91 +279,91 @@ fn advance_frontier_covers_missing_facts_computed_imports_assets_and_vitest_call
     let missing = root.join("missing.ts");
     let mut facts = TsFileFacts::default();
     facts.imports = vec![
-            ExtractedImport {
-                specifier: "./dyn".to_string(),
-                kind: ImportKind::Dynamic,
-                line: 1,
-                function_scope: None,
-                function_scope_id: None,
-                side_effect_only: false,
-                re_export: false,
-                runtime_reachable: true,
-                mixed_type_and_value: false,
-                computed: true,
-            },
-            ExtractedImport {
-                specifier: "./app/docs.md".to_string(),
-                kind: ImportKind::Static,
-                line: 2,
-                function_scope: None,
-                function_scope_id: None,
-                side_effect_only: false,
-                re_export: false,
-                runtime_reachable: false,
-                mixed_type_and_value: false,
-                computed: false,
-            },
-            ExtractedImport {
-                specifier: "/abs/asset.css".to_string(),
-                kind: ImportKind::Static,
-                line: 3,
-                function_scope: None,
-                function_scope_id: None,
-                side_effect_only: false,
-                re_export: false,
-                runtime_reachable: false,
-                mixed_type_and_value: false,
-                computed: false,
-            },
-            ExtractedImport {
-                specifier: "./app/src/core/calc.ts".to_string(),
-                kind: ImportKind::Static,
-                line: 4,
-                function_scope: None,
-                function_scope_id: None,
-                side_effect_only: false,
-                re_export: false,
-                runtime_reachable: false,
-                mixed_type_and_value: false,
-                computed: false,
-            },
+        ExtractedImport {
+            specifier: "./dyn".to_string(),
+            kind: ImportKind::Dynamic,
+            line: 1,
+            function_scope: None,
+            function_scope_id: None,
+            side_effect_only: false,
+            re_export: false,
+            runtime_reachable: true,
+            mixed_type_and_value: false,
+            computed: true,
+        },
+        ExtractedImport {
+            specifier: "./app/docs.md".to_string(),
+            kind: ImportKind::Static,
+            line: 2,
+            function_scope: None,
+            function_scope_id: None,
+            side_effect_only: false,
+            re_export: false,
+            runtime_reachable: false,
+            mixed_type_and_value: false,
+            computed: false,
+        },
+        ExtractedImport {
+            specifier: "/abs/asset.css".to_string(),
+            kind: ImportKind::Static,
+            line: 3,
+            function_scope: None,
+            function_scope_id: None,
+            side_effect_only: false,
+            re_export: false,
+            runtime_reachable: false,
+            mixed_type_and_value: false,
+            computed: false,
+        },
+        ExtractedImport {
+            specifier: "./app/src/core/calc.ts".to_string(),
+            kind: ImportKind::Static,
+            line: 4,
+            function_scope: None,
+            function_scope_id: None,
+            side_effect_only: false,
+            re_export: false,
+            runtime_reachable: false,
+            mixed_type_and_value: false,
+            computed: false,
+        },
     ];
     facts.imported_bindings = vec![ImportedBinding {
-            specifier: "vitest".to_string(),
-            local: "vi".to_string(),
-            imported: "vi".to_string(),
-            kind: ImportedBindingKind::Named,
-            is_type_only: false,
+        specifier: "vitest".to_string(),
+        local: "vi".to_string(),
+        imported: "vi".to_string(),
+        kind: ImportedBindingKind::Named,
+        is_type_only: false,
     }];
     facts.function_calls = vec![
-            FunctionCall {
-                caller: None,
-                caller_id: None,
-                syntactic_caller: None,
-                callee: "vi.importActual".to_string(),
-                line: 5,
-                offset: 0,
-                is_callback: false,
-                invocation: InvocationKind::Call,
-                target_identity: CallTargetIdentity::Unknown,
-                callee_binding_scope: None,
-                static_arg: Some("./shared/format.ts".to_string()),
-            },
-            FunctionCall {
-                caller: None,
-                caller_id: None,
-                syntactic_caller: None,
-                callee: "vi.importMock".to_string(),
-                line: 6,
-                offset: 0,
-                is_callback: false,
-                invocation: InvocationKind::Call,
-                target_identity: CallTargetIdentity::Unknown,
-                callee_binding_scope: None,
-                static_arg: None,
-            },
-        ]
-        .into();
+        FunctionCall {
+            caller: None,
+            caller_id: None,
+            syntactic_caller: None,
+            callee: "vi.importActual".to_string(),
+            line: 5,
+            offset: 0,
+            is_callback: false,
+            invocation: InvocationKind::Call,
+            target_identity: CallTargetIdentity::Unknown,
+            callee_binding_scope: None,
+            static_arg: Some("./shared/format.ts".to_string()),
+        },
+        FunctionCall {
+            caller: None,
+            caller_id: None,
+            syntactic_caller: None,
+            callee: "vi.importMock".to_string(),
+            line: 6,
+            offset: 0,
+            is_callback: false,
+            invocation: InvocationKind::Call,
+            target_identity: CallTargetIdentity::Unknown,
+            callee_binding_scope: None,
+            static_arg: None,
+        },
+    ]
+    .into();
 
     let explicit_set = PathSet::default();
     let mut files = super::super::closure_edges::ClosureFiles::default();
@@ -415,9 +415,6 @@ fn playwright_and_tsconfig_diagnostics_keep_distinct_warning_types() {
         (Kind::EmptyQueueGlob, "empty-queue-glob"),
         (Kind::UnreadableMarkdown, "unreadable-markdown"),
     ] {
-        assert_eq!(
-            crate::unresolved_config::warning_type(kind),
-            expected
-        );
+        assert_eq!(crate::unresolved_config::warning_type(kind), expected);
     }
 }

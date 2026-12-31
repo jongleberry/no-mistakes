@@ -1,9 +1,9 @@
 use super::HintScope;
 use super::{Confidence, ImpactReason, QueueIdent, SelectedTest};
-use no_mistakes_core::tests::plan::{impact_reason_label, path_confidence, relative_path};
 use no_mistakes_core::codebase::dependencies::graph::EdgeKind;
 use no_mistakes_core::codebase::test_filter::TestFileFilter;
 use no_mistakes_core::playwright::matcher;
+use no_mistakes_core::tests::plan::{impact_reason_label, path_confidence, relative_path};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 

@@ -242,9 +242,10 @@ fn edited_php_helper_self_reason_still_triggers_package_fallback() {
         )])
     };
     let run = |changed: &PathBuf, map: &BTreeMap<PathBuf, SelectedTest>| {
-        let test_store = no_mistakes_core::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
-            no_mistakes_core::codebase::ts_source::FileInventory::from_paths(&[]),
-        ));
+        let test_store =
+            no_mistakes_core::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
+                no_mistakes_core::codebase::ts_source::FileInventory::from_paths(&[]),
+            ));
         native_fallback_selection(NativeFallbackSelectionInputs {
             warning_files: Default::default(),
             scope: NativeFallbackScope {

@@ -300,15 +300,17 @@ fn target_config_matching_normalizes_dot_prefixes() {
     discovered.tests = all_tests.clone();
     discovered.targets_by_path = BTreeMap::from([(
         test.clone(),
-        vec![no_mistakes_core::codebase::test_discovery::TestExecutionTarget {
-            cwd: None,
-            runner: "dotnet".to_string(),
-            config: Some("./clients/tests/App.Tests/App.Tests.csproj".to_string()),
-            workspace: false,
-            project: Some("Company.App.Tests".to_string()),
-            base_command: vec!["dotnet".to_string(), "test".to_string()],
-            runner_args: Vec::new(),
-        }],
+        vec![
+            no_mistakes_core::codebase::test_discovery::TestExecutionTarget {
+                cwd: None,
+                runner: "dotnet".to_string(),
+                config: Some("./clients/tests/App.Tests/App.Tests.csproj".to_string()),
+                workspace: false,
+                project: Some("Company.App.Tests".to_string()),
+                base_command: vec!["dotnet".to_string(), "test".to_string()],
+                runner_args: Vec::new(),
+            },
+        ],
     )]);
 
     assert_eq!(
@@ -334,27 +336,31 @@ fn scoped_fallback_preserves_unscoped_discovered_tests() {
     discovered.targets_by_path = BTreeMap::from([
         (
             scoped.clone(),
-            vec![no_mistakes_core::codebase::test_discovery::TestExecutionTarget {
-                cwd: None,
-                runner: "dotnet".to_string(),
-                config: Some("clients/tests/App.Tests/App.Tests.csproj".to_string()),
-                workspace: false,
-                project: Some("Company.App.Tests".to_string()),
-                base_command: vec!["dotnet".to_string(), "test".to_string()],
-                runner_args: Vec::new(),
-            }],
+            vec![
+                no_mistakes_core::codebase::test_discovery::TestExecutionTarget {
+                    cwd: None,
+                    runner: "dotnet".to_string(),
+                    config: Some("clients/tests/App.Tests/App.Tests.csproj".to_string()),
+                    workspace: false,
+                    project: Some("Company.App.Tests".to_string()),
+                    base_command: vec!["dotnet".to_string(), "test".to_string()],
+                    runner_args: Vec::new(),
+                },
+            ],
         ),
         (
             unscoped.clone(),
-            vec![no_mistakes_core::codebase::test_discovery::TestExecutionTarget {
-                cwd: None,
-                runner: "dotnet".to_string(),
-                config: None,
-                workspace: false,
-                project: None,
-                base_command: vec!["dotnet".to_string(), "test".to_string()],
-                runner_args: Vec::new(),
-            }],
+            vec![
+                no_mistakes_core::codebase::test_discovery::TestExecutionTarget {
+                    cwd: None,
+                    runner: "dotnet".to_string(),
+                    config: None,
+                    workspace: false,
+                    project: None,
+                    base_command: vec!["dotnet".to_string(), "test".to_string()],
+                    runner_args: Vec::new(),
+                },
+            ],
         ),
     ]);
 
@@ -379,15 +385,17 @@ fn empty_scoped_configs_do_not_select_unscoped_tests() {
     discovered.tests = all_tests.clone();
     discovered.targets_by_path = BTreeMap::from([(
         unscoped,
-        vec![no_mistakes_core::codebase::test_discovery::TestExecutionTarget {
-            cwd: None,
-            runner: "dotnet".to_string(),
-            config: None,
-            workspace: false,
-            project: None,
-            base_command: vec!["dotnet".to_string(), "test".to_string()],
-            runner_args: Vec::new(),
-        }],
+        vec![
+            no_mistakes_core::codebase::test_discovery::TestExecutionTarget {
+                cwd: None,
+                runner: "dotnet".to_string(),
+                config: None,
+                workspace: false,
+                project: None,
+                base_command: vec!["dotnet".to_string(), "test".to_string()],
+                runner_args: Vec::new(),
+            },
+        ],
     )]);
 
     assert!(
@@ -449,18 +457,21 @@ fn project_fallback_tests_selects_referencing_test_project() {
     discovered.tests = vec![test_file.clone()];
     discovered.targets_by_path = BTreeMap::from([(
         test_file.clone(),
-        vec![no_mistakes_core::codebase::test_discovery::TestExecutionTarget {
-            cwd: None,
-            runner: "dotnet".to_string(),
-            config: Some("tests/App.Tests/App.Tests.csproj".to_string()),
-            workspace: false,
-            project: Some("App.Tests".to_string()),
-            base_command: vec!["dotnet".to_string(), "test".to_string()],
-            runner_args: Vec::new(),
-        }],
+        vec![
+            no_mistakes_core::codebase::test_discovery::TestExecutionTarget {
+                cwd: None,
+                runner: "dotnet".to_string(),
+                config: Some("tests/App.Tests/App.Tests.csproj".to_string()),
+                workspace: false,
+                project: Some("App.Tests".to_string()),
+                base_command: vec!["dotnet".to_string(), "test".to_string()],
+                runner_args: Vec::new(),
+            },
+        ],
     )]);
 
-    let projects = no_mistakes_core::codebase::dotnet::configured_projects(&base, &config.tests.dotnet);
+    let projects =
+        no_mistakes_core::codebase::dotnet::configured_projects(&base, &config.tests.dotnet);
     let facts = no_mistakes_core::codebase::dotnet::collect_dotnet_facts_with_sources(
         &base, &visible, &projects, None,
     );

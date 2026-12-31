@@ -3,18 +3,24 @@ use std::collections::{BTreeMap, BTreeSet};
 mod lock;
 mod projection;
 mod xml;
-pub(crate) use lock::dependency_only_lockfile_change;
+#[doc(hidden)]
+pub use lock::dependency_only_lockfile_change;
 pub(in crate::codebase::dotnet) use xml::parse_open_tag;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct DotnetDependencyDiff {
-    pub(crate) dependency_only: bool,
-    pub(crate) formatting_only: bool,
-    pub(crate) changed_dependencies: BTreeSet<String>,
+#[doc(hidden)]
+pub struct DotnetDependencyDiff {
+    #[doc(hidden)]
+    pub dependency_only: bool,
+    #[doc(hidden)]
+    pub formatting_only: bool,
+    #[doc(hidden)]
+    pub changed_dependencies: BTreeSet<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum DotnetDependencyDiagnostic {
+#[doc(hidden)]
+pub enum DotnetDependencyDiagnostic {
     UnsupportedDynamicDeclaration,
     MalformedXml,
     MalformedLockfile,
@@ -24,7 +30,8 @@ pub(crate) enum DotnetDependencyDiagnostic {
 /// Returns true only when the static dependency declarations are the complete
 /// semantic change. MSBuild conditions, imports, and property expansion are
 /// intentionally diagnostic rather than guessed.
-pub(crate) fn dependency_only_project_change(
+#[doc(hidden)]
+pub fn dependency_only_project_change(
     before: &str,
     after: &str,
 ) -> Result<DotnetDependencyDiff, DotnetDependencyDiagnostic> {
@@ -33,7 +40,8 @@ pub(crate) fn dependency_only_project_change(
     Ok(diff_result(before, after))
 }
 
-pub(crate) fn dependency_only_central_packages_change(
+#[doc(hidden)]
+pub fn dependency_only_central_packages_change(
     before: &str,
     after: &str,
 ) -> Result<DotnetDependencyDiff, DotnetDependencyDiagnostic> {

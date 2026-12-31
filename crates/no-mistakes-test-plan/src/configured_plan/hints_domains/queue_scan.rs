@@ -4,8 +4,8 @@
 //! over removed-only and removed∪context keeps multi-line shapes catchable
 //! without false-flagging values that live purely on unchanged context.
 
-use no_mistakes_core::tests::diff_parser::DiffFile;
 use super::{scan_string_domain, QueueIdent, QUEUE_KIND_JOB, QUEUE_KIND_QUEUE};
+use crate::diff_parser::DiffFile;
 use rayon::prelude::*;
 use std::collections::{BTreeMap, HashSet};
 use std::path::PathBuf;

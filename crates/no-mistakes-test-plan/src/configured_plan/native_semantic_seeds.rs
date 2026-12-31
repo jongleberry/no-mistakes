@@ -3,8 +3,8 @@ use crate::configured_plan::lockfile_seeds::{
     swift_resolved_seed_candidates,
 };
 use crate::prepared_plan::PreparedTestPlanRequest;
-use no_mistakes_core::tests::{warning_key, SelectedTest, TestFramework, Warning, WarningKey};
 use no_mistakes_core::codebase::dependencies::graph::DepGraph;
+use no_mistakes_core::tests::{warning_key, SelectedTest, TestFramework, Warning, WarningKey};
 use std::collections::HashSet;
 use std::path::Path;
 
@@ -121,13 +121,10 @@ pub fn native_semantic_seed_candidates(
             root,
         );
     }
-    let (unread_page_tests, unread_pages) = no_mistakes_core::tests::unread_markdown::unread_page_tests(
-        root,
-        &prepared.unread_markdown(graph),
-        |page| {
+    let (unread_page_tests, unread_pages) =
+        crate::unread_markdown::unread_page_tests(root, &prepared.unread_markdown(graph), |page| {
             crate::configured_plan_candidates::bfs_path_find_set(graph, page, all_test_set)
-        },
-    );
+        });
     candidates.extend(unread_page_tests);
     NativeSemanticSeedResult {
         candidates,

@@ -58,7 +58,10 @@ pub fn apply_selection(
     for test in &picked {
         used.insert(test.test_file.clone());
         selected_map
-            .entry(no_mistakes_core::config::resolve(root, Path::new(&test.test_file)))
+            .entry(no_mistakes_core::config::resolve(
+                root,
+                Path::new(&test.test_file),
+            ))
             .and_modify(|entry| merge_selected(entry, test))
             .or_insert_with(|| test.clone());
     }
@@ -73,7 +76,10 @@ pub fn apply_selection(
         } else {
             group_results.push(TestPlanGroupResult {
                 r#type: "dependencies".to_string(),
-                truncation: no_mistakes_core::tests::GroupTruncation::new(picked.len(), additional_candidates),
+                truncation: no_mistakes_core::tests::GroupTruncation::new(
+                    picked.len(),
+                    additional_candidates,
+                ),
                 selected: picked.iter().map(|test| test.test_file.clone()).collect(),
                 remaining: all_test_count.saturating_sub(used.len()),
                 limit: has_global_limit.then_some(fallback_remaining),

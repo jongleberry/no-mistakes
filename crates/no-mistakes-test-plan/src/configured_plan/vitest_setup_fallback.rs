@@ -2,11 +2,11 @@
 //! resolved statically. These declarations deliberately stay out of the
 //! ordinary dependency graph, but must not produce a confidently empty plan.
 
-use no_mistakes_core::integration_tests::types::{ConfigProject, VitestSetupDependency};
 use crate::configured_plan_candidates::{merge_selected, selected_from_paths, stable_take};
+use no_mistakes_core::codebase::test_discovery::DiscoveredTests;
+use no_mistakes_core::integration_tests::types::{ConfigProject, VitestSetupDependency};
 use no_mistakes_core::tests::plan::relative_path;
 use no_mistakes_core::tests::{SelectedTest, TestFramework, TestPlanGroupResult, Warning};
-use no_mistakes_core::codebase::test_discovery::DiscoveredTests;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 

@@ -26,7 +26,7 @@ fn assert_exhaustive(kind: Kind) -> &'static str {
         Kind::UnknownTypesVersion => "unknown-types-version",
         Kind::SwiftManifestIncomplete => "swift-manifest-incomplete",
         Kind::SwiftXcodeIncomplete => "swift-xcode-incomplete",
-        Kind::EmptyQueueGlob => no_mistakes_core::tests::queue_globs::WARNING_TYPE,
+        Kind::EmptyQueueGlob => crate::queue_globs::WARNING_TYPE,
         Kind::UnreadableMarkdown => "unreadable-markdown",
         Kind::IncompleteCheckout => "incomplete-checkout",
         Kind::BuildOutputImportsSkipped => "build-output-imports-skipped",

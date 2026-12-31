@@ -144,7 +144,9 @@ fn is_rule_test(
     sources: &no_mistakes_core::codebase::ts_source::SourceStore,
 ) -> bool {
     if name.ends_with("_test.dart")
-        && no_mistakes_core::codebase::dependencies::dart_library_without_main(root, rel, roots, sources)
+        && no_mistakes_core::codebase::dependencies::dart_library_without_main(
+            root, rel, roots, sources,
+        )
     {
         return false;
     }

@@ -1,7 +1,9 @@
 use super::{PreparedTestPlanInputs, PreparedTestPlanRequest};
-use no_mistakes_core::tests::TestPlan;
 use no_mistakes_core::codebase::dependencies::graph::{DepGraph, EdgeKind, LinkedInputs, NodeId};
-use no_mistakes_core::codebase::ts_source::{is_under_configured_skip_directories, relative_slash_path};
+use no_mistakes_core::codebase::ts_source::{
+    is_under_configured_skip_directories, relative_slash_path,
+};
+use no_mistakes_core::tests::TestPlan;
 use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};

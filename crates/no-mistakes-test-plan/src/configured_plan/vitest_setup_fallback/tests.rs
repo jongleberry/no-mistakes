@@ -1,9 +1,9 @@
 use super::*;
-use no_mistakes_core::integration_tests::types::{VitestSetupDependency, VitestSetupField};
 use crate::configured_plan::vitest_setup_groups::{
     VitestSetupFallbackInputs, VitestSetupSelection,
 };
 use no_mistakes_core::codebase::test_discovery::TestExecutionTarget;
+use no_mistakes_core::integration_tests::types::{VitestSetupDependency, VitestSetupField};
 use std::collections::BTreeMap;
 
 fn project(scope: Option<&str>, setup: VitestSetupDependency) -> ConfigProject {

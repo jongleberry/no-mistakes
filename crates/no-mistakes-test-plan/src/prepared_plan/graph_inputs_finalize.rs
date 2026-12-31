@@ -18,7 +18,8 @@ pub(super) struct PreliminaryGraphInputs {
     pub(super) codebase_config: no_mistakes_core::codebase::config::Config,
     pub(super) runner_graph_plan: no_mistakes_core::codebase::ts_source::facts::TsFactPlan,
     pub(super) runner_graph_context: no_mistakes_core::codebase::ts_source::facts::TsFactContext,
-    pub(super) playwright_fact_plan: Option<no_mistakes_core::codebase::check_facts::PlaywrightFactPlan>,
+    pub(super) playwright_fact_plan:
+        Option<no_mistakes_core::codebase::check_facts::PlaywrightFactPlan>,
 }
 
 pub(super) struct FinalizeGraphInputs<'a> {
@@ -34,7 +35,8 @@ pub(super) struct FinalizeGraphInputs<'a> {
     pub(super) preliminary_tsconfig_catalog:
         Arc<no_mistakes_core::codebase::ts_resolver::TsConfigCatalog>,
     pub(super) tsconfig_candidate_roots: Vec<PathBuf>,
-    pub(super) prepared_test_projects: no_mistakes_core::codebase::test_discovery::PreparedTestProjects,
+    pub(super) prepared_test_projects:
+        no_mistakes_core::codebase::test_discovery::PreparedTestProjects,
     pub(super) graph_plan: GraphBuildPlan,
     pub(super) codebase_config: &'a no_mistakes_core::codebase::config::Config,
 }
@@ -64,21 +66,22 @@ pub(super) fn finalize_resolver_and_config(
         codebase_config,
     } = input;
     tsconfig_candidate_roots.extend(prepared_test_projects.tsconfig_candidate_roots(root));
-    let tsconfig_catalog = no_mistakes_core::codebase::test_discovery::reuse_or_rebuild_prepared_catalog(
-        preliminary_tsconfig_catalog,
-        preliminary_tsconfig_roots,
-        &mut tsconfig_candidate_roots,
-        |candidate_roots| {
-            super::helpers::build_tsconfig_catalog(
-                root,
-                args.tsconfig.as_deref(),
-                tsconfig,
-                candidate_roots,
-                root_visible_paths,
-                sources,
-            )
-        },
-    );
+    let tsconfig_catalog =
+        no_mistakes_core::codebase::test_discovery::reuse_or_rebuild_prepared_catalog(
+            preliminary_tsconfig_catalog,
+            preliminary_tsconfig_roots,
+            &mut tsconfig_candidate_roots,
+            |candidate_roots| {
+                super::helpers::build_tsconfig_catalog(
+                    root,
+                    args.tsconfig.as_deref(),
+                    tsconfig,
+                    candidate_roots,
+                    root_visible_paths,
+                    sources,
+                )
+            },
+        );
     prepared_test_projects.reparse_vitest_with_final_catalog(
         root,
         config,
@@ -87,12 +90,13 @@ pub(super) fn finalize_resolver_and_config(
         Arc::clone(sources),
     );
     prepared_test_projects.include_runtime_tests(sources, &runner_context)?;
-    let test_filter = no_mistakes_core::codebase::test_filter::TestFileFilter::from_prepared_projects(
-        root,
-        config,
-        root_visible_paths,
-        prepared_test_projects.project_filters(),
-    );
+    let test_filter =
+        no_mistakes_core::codebase::test_filter::TestFileFilter::from_prepared_projects(
+            root,
+            config,
+            root_visible_paths,
+            prepared_test_projects.project_filters(),
+        );
     let prepared_graph_config =
         no_mistakes_core::codebase::dependencies::graph::prepare_graph_config_with_test_filter(
             root,

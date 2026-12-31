@@ -1,5 +1,5 @@
-use no_mistakes_core::tests::args::TestFramework;
 use no_mistakes_core::codebase::dependencies::graph::EdgeKind;
+use no_mistakes_core::tests::args::TestFramework;
 
 /// Browser-only grouping must not discard genuine integration route
 /// dependencies from the actual runner's Dependencies group.

@@ -1,11 +1,11 @@
 //! A runtime Jest alias has no proven graph edge. Follow reverse dependencies from
 //! imports matching a known key (else unresolved loads); keep only affected mappers' tests.
 use super::{relative_path, DiscoveredTests, SelectedTest, TestFramework};
+use crate::configured_plan_candidates::bfs_path_find_set_from;
+use crate::prepared_plan::PreparedTestPlanRequest;
 use no_mistakes_core::codebase::dependencies::graph::{DepGraph, NodeId};
 use no_mistakes_core::codebase::test_discovery::{runner_candidate_filter, TestRunner};
 use no_mistakes_core::codebase::workspaces::IndexedWorkspaceMap;
-use crate::configured_plan_candidates::bfs_path_find_set_from;
-use crate::prepared_plan::PreparedTestPlanRequest;
 use no_mistakes_core::tests::{Confidence, ImpactReason};
 use no_mistakes_testing_engine::vitest_project_merge::RuntimeAliases;
 use no_mistakes_ts_facts::extract::ImportKind;
@@ -35,7 +35,9 @@ pub(super) fn candidates(
             .filter(|path| {
                 path.file_name().is_some_and(|name| name != "package.json")
                     && path.extension().is_some_and(|ext| ext != "md")
-                    && crate::configured_plan::vitest_setup_fallback::scope::extensions::is_module(project, path)
+                    && crate::configured_plan::vitest_setup_fallback::scope::extensions::is_module(
+                        project, path,
+                    )
             })
             .collect::<Vec<_>>();
         if modules.is_empty() {

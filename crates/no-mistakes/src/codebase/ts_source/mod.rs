@@ -29,6 +29,8 @@ pub use file_id_map::{FileIdMap, FileIdMapIter, FileIdMapIterMut};
 pub(crate) use file_inventory::ClassifiedPath;
 #[doc(hidden)]
 pub use file_inventory::{FileClassification, FileId, FileInventory};
+#[doc(hidden)]
+pub use no_mistakes_ts_analysis::source_access::SourceAccess;
 pub use no_mistakes_ts_facts::syntax_helpers::{
     is_test_file, starts_with_use_client, static_property_key_name, unwrap_ts_wrappers,
 };
@@ -36,8 +38,6 @@ pub use no_mistakes_ts_facts::syntax_helpers::{
 pub use path_order::{cmp_os_str_paths, sort_os_str_paths};
 pub(crate) use path_remapper::FrozenPathRemapper;
 pub(crate) use source_store::{is_csharp_path, parse_python, yaml_error_line, MsbuildError};
-#[doc(hidden)]
-pub use no_mistakes_ts_analysis::source_access::SourceAccess;
 #[doc(hidden)]
 pub use source_store::{JsonLoadError, SourceDisableComments, SourceReadOutcome, SourceStore};
 

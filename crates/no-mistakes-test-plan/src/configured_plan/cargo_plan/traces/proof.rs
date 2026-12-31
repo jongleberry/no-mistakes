@@ -19,11 +19,7 @@ pub struct Proof<'a> {
 }
 
 impl<'a> Proof<'a> {
-    pub fn new(
-        facts: &'a RustTestFacts,
-        graph: &'a DepGraph,
-        view: &'a CargoPlanView,
-    ) -> Self {
+    pub fn new(facts: &'a RustTestFacts, graph: &'a DepGraph, view: &'a CargoPlanView) -> Self {
         Proof {
             facts,
             graph,

@@ -15,7 +15,7 @@ pub(crate) fn trace_entrypoints(
     include_symbols: bool,
 ) -> Result<()> {
     for (index, raw) in entrypoints.iter().enumerate() {
-        let (raw_file, symbol) = no_mistakes_core::tests::entrypoint_diagnostics::parse(
+        let (raw_file, symbol) = crate::entrypoint_diagnostics::parse(
             raw,
             entrypoint_symbols.get(index).and_then(Option::as_ref),
         );
@@ -75,12 +75,8 @@ pub(crate) fn trace_entrypoints(
         for start_node in start_nodes {
             let (reachable_tests, path_parents) =
                 bfs_path_find(graph, &start_node, test_filter, root);
-            crate::setup_candidates::Trace::from_node(
-                &start_node,
-                &path_parents,
-                &rel_changed,
-            )
-            .merge(root, graph, test_filter, selected_map);
+            crate::setup_candidates::Trace::from_node(&start_node, &path_parents, &rel_changed)
+                .merge(root, graph, test_filter, selected_map);
 
             for (test_node, edge_path) in reachable_tests {
                 let test_path = match &test_node {

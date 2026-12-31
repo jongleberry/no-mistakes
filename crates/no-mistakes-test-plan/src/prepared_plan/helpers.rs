@@ -26,7 +26,7 @@ pub(super) fn resolve_args(args: &PlanArgs) -> Result<PlanArgs> {
     }
     let mut args = args.clone();
     if let Some(spec) = args.from_git_diff.take() {
-        let (base, head) = no_mistakes_core::tests::changed_files::parse_git_diff_refspec(&spec)?;
+        let (base, head) = crate::changed_files::parse_git_diff_refspec(&spec)?;
         args.base = Some(base);
         args.head = Some(head.unwrap_or_else(|| "HEAD".to_string()));
     }
@@ -83,7 +83,7 @@ pub(super) fn lockfile_packages(
     packages
 }
 
-pub use no_mistakes_core::tests::plan_config::test_runner;
+pub use crate::plan_config::test_runner;
 
 pub(super) fn framework_graph_plan(framework: TestFramework) -> GraphBuildPlan {
     if framework == TestFramework::Cargo {
@@ -121,7 +121,9 @@ pub(super) fn build_tsconfig_catalog(
         no_mistakes_core::codebase::ts_resolver::TsConfigCatalog::forced(
             root,
             tsconfig.clone(),
-            Some(no_mistakes_core::codebase::ts_resolver::normalize_path(&path)),
+            Some(no_mistakes_core::codebase::ts_resolver::normalize_path(
+                &path,
+            )),
         )
     } else {
         no_mistakes_core::codebase::ts_resolver::TsConfigCatalog::from_visible_and_sources_covering(

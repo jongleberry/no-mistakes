@@ -1,9 +1,9 @@
 use super::{CargoPlanView, SelectedTest};
 use crate::configured_plan_candidates::dependency_selection_edge_admissible;
-use no_mistakes_core::tests::plan::relative_path;
 use no_mistakes_core::codebase::dependencies::graph::rust_test_facts::RustTestFacts;
 use no_mistakes_core::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId};
 use no_mistakes_core::fx::PathSet;
+use no_mistakes_core::tests::plan::relative_path;
 use std::collections::{BTreeMap, BTreeSet, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 mod proof;

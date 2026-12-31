@@ -1,9 +1,9 @@
 use super::cargo_plan::deleted::{classify_deleted_include, deleted_rs_self_only};
 use super::cargo_plan_targets::CargoPlanView;
-use no_mistakes_core::tests::plan::relative_path;
 use no_mistakes_core::codebase::dependencies::graph::rust_test_facts::RustTestFacts;
 use no_mistakes_core::codebase::dependencies::graph::DepGraph;
 use no_mistakes_core::fx::{fx_set, PathSet};
+use no_mistakes_core::tests::plan::relative_path;
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -121,11 +121,7 @@ pub fn classify_cargo_trigger(
     false
 }
 
-pub fn owner_pkg_dir(
-    facts: &RustTestFacts,
-    view: &CargoPlanView,
-    path: &Path,
-) -> Option<PathBuf> {
+pub fn owner_pkg_dir(facts: &RustTestFacts, view: &CargoPlanView, path: &Path) -> Option<PathBuf> {
     let dir = facts.owner(path).map(Path::to_path_buf).or_else(|| {
         path.ancestors()
             .skip(1)

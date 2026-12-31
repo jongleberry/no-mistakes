@@ -95,9 +95,8 @@ fn astro_endpoint(page: &Path, name: &str, method: bool) -> bool {
         || matches!(name, "ALL" | "prerender")
         || (name == "getStaticPaths"
             && page.iter().any(|part| {
-                let segment = part.to_string_lossy();
-                segment
-                    .split_once('[')
+                part.to_str()
+                    .and_then(|segment| segment.split_once('['))
                     .is_some_and(|(_, rest)| rest.contains(']'))
             }))
 }

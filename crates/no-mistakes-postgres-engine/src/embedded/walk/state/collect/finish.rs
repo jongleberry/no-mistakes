@@ -23,6 +23,11 @@ pub(super) fn finish(mut visitor: ScopeVisitor<'_>) -> CollectedCalls {
         Default::default()
     };
     let lists = std::mem::take(&mut visitor.arrays.lists);
+    if visitor.member_query_proof.has_calls_or_captures() {
+        if let Some(signals) = visitor.reuse_signals {
+            signals.saw_member_call_or_capture.set(true);
+        }
+    }
     CollectedCalls {
         #[cfg(feature = "test-instrumentation")]
         lock_summary_passes: visitor.lock_summary_passes,

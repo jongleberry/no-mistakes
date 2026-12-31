@@ -100,3 +100,5 @@ fn collect(
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod walk_reuse_tests;

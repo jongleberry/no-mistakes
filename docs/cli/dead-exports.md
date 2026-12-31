@@ -5,6 +5,12 @@ a consumer. The result sets `partial` and names the declaration in
 `incompleteFiles` with reason `auto-import-declaration`. An export can still
 appear dead until the declaration is regenerated.
 
+For Vue files in a project with configured auto-import declarations, the
+report counts consumers of the generated default export, including template
+tags that resolve to that component. Locally registered tags belong to their
+local component. Vue files outside this scope and Svelte files still require
+`dependents` for importer queries.
+
 An export with no known consumers may be a removal candidate. The result
 describes references visible within the analyzed repository. External consumers
 can still exist.

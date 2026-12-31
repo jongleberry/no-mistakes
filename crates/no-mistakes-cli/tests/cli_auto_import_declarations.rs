@@ -58,6 +58,7 @@ fn generated_names_only_count_where_unbound_and_used() {
         ])
     );
     let report = query(&["dead-exports", BADGE]);
+    assert_eq!(report["partial"], true, "{report}");
     assert_eq!(
         report["results"],
         json!([{"name":"default","referenced":true,"importerCount":3}])

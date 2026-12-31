@@ -173,3 +173,20 @@ fn project_config_name(path: &std::path::Path) -> bool {
         .and_then(|name| name.to_str())
         .is_some_and(|name| NAME.is_match(name))
 }
+
+pub(super) fn validate_component(target: &Target) -> anyhow::Result<()> {
+    // Configured Vue projects project scripts and the generated default
+    // export. The standalone parser cannot infer exports from raw markup.
+    if target
+        .abs_file
+        .extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("vue") || ext.eq_ignore_ascii_case("svelte"))
+        && !target.sources.auto_vue(&target.abs_file)
+    {
+        let file = super::rel_str(&target.abs_file, &target.root);
+        anyhow::bail!(
+            "{file}: dead-exports does not support Vue or Svelte components. Use dependents to find importers."
+        );
+    }
+    Ok(())
+}

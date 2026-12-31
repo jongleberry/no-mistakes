@@ -66,18 +66,7 @@ fn compute_with_config(
         args.tsconfig.as_deref(),
         config,
     )?;
-    // Embedded scripts provide graph edges, but the standalone export parser
-    // cannot interpret component markup or compiler-generated exports.
-    if target
-        .abs_file
-        .extension()
-        .is_some_and(|ext| ext.eq_ignore_ascii_case("vue") || ext.eq_ignore_ascii_case("svelte"))
-    {
-        let file = rel_str(&target.abs_file, &target.root);
-        anyhow::bail!(
-            "{file}: dead-exports does not support Vue or Svelte components. Use dependents to find importers."
-        );
-    }
+    framework::validate_component(&target)?;
     let v2_config = target.config(target.explicit_config.as_deref())?;
     let source = target
         .sources

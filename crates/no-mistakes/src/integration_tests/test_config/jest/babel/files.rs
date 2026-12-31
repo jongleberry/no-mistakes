@@ -67,7 +67,7 @@ fn read_options(
                 .starts_with(ctx.root)
                 .then(|| read_options(ctx, &module, seen))
                 .flatten();
-        };
+        }
         let scope = super::super::ast::Scope::new(program, path, ctx.resolver, seen);
         Some(
             objects

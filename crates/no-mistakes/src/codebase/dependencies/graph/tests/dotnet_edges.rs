@@ -465,7 +465,7 @@ fn dotnet_speculative_only_membership_still_scopes_references() {
 
 #[test]
 fn dotnet_file_reference_edges_share_scoped_target_selections() {
-    reset_dotnet_target_selections();
+    DOTNET_TARGET_SELECTIONS.set(0);
     let project = p("/repo/app/App.csproj");
     let caller_a = p("/repo/app/CallerA.cs");
     let caller_b = p("/repo/app/CallerB.cs");
@@ -520,5 +520,5 @@ fn dotnet_file_reference_edges_share_scoped_target_selections() {
     );
 
     assert_eq!(edges.len(), 4);
-    assert_eq!(dotnet_target_selections(), 2);
+    assert_eq!(DOTNET_TARGET_SELECTIONS.get(), 2);
 }

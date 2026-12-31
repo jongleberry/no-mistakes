@@ -159,16 +159,6 @@ thread_local! {
     static DOTNET_TARGET_SELECTIONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
-#[cfg(any(test, feature = "test-instrumentation"))]
-fn reset_dotnet_target_selections() {
-    DOTNET_TARGET_SELECTIONS.with(|count| count.set(0));
-}
-
-#[cfg(any(test, feature = "test-instrumentation"))]
-fn dotnet_target_selections() -> usize {
-    DOTNET_TARGET_SELECTIONS.with(|count| count.get())
-}
-
 fn scoped_dotnet_target_files(
     facts: &crate::codebase::dotnet::DotnetFactMap,
     targets: &std::collections::BTreeSet<PathBuf>,

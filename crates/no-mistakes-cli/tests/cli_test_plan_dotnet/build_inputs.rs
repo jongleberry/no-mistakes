@@ -120,3 +120,46 @@ fn deleted_build_inputs_select_dotnet_tests() {
         "input-app/src/Shell/Views/Deleted.xaml",
     ));
 }
+
+#[test]
+fn deleted_linked_compile_selects_only_the_including_test_project() {
+    let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/dotnet-deleted-link");
+    let fixture = crate::git_tracked_rule::materialize_tracked(&source);
+    let root = fixture.path();
+    let changed = "Shared/Deleted.cs";
+    std::fs::remove_file(root.join(changed)).unwrap();
+
+    let plan = plan_input(root, changed);
+    assert_eq!(plan["fallback_triggered"], false);
+    assert_eq!(
+        plan["selected_tests"].as_array().unwrap().len(),
+        1,
+        "{plan}"
+    );
+    assert_eq!(
+        plan["selected_tests"][0]["test_file"],
+        "Checks/ReaderTests.cs"
+    );
+    let removed = plan_input(root, "Shared/Removed.cs");
+    assert!(
+        removed["selected_tests"].as_array().unwrap().is_empty(),
+        "{removed}"
+    );
+
+    let output = run(&[
+        "impacted-checks",
+        changed,
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(report["checks"].as_array().unwrap().len(), 1, "{report}");
+    assert_eq!(
+        report["checks"][0]["files"],
+        serde_json::json!(["Checks/ReaderTests.cs"])
+    );
+}

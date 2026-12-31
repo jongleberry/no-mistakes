@@ -1,4 +1,5 @@
-use super::super::*;
+use super::super::{DiscoveredTests, NoMistakesConfig};
+use super::*;
 
 #[test]
 fn parse_solution_projects_normalizes_backslash_parent_segments_on_absolute_entries() {
@@ -10,7 +11,7 @@ fn parse_solution_projects_normalizes_backslash_parent_segments_on_absolute_entr
         "\"Relative.Tests\", \"solutions\\..\\tests\\Relative.Tests.csproj\", \"{22222222-2222-2222-2222-222222222222}\"\n",
     );
     assert_eq!(
-        dotnet::parse_solution_projects(base, base, source),
+        parse_solution_projects(base, base, source),
         vec![
             "tests/App.Tests.csproj".to_string(),
             "tests/Relative.Tests.csproj".to_string(),
@@ -66,7 +67,7 @@ fn project_fallback_tests_selects_referencing_test_project() {
     );
     let all_tests = std::slice::from_ref(&test_file);
     assert_eq!(
-        dotnet::project_fallback_tests(
+        project_fallback_tests(
             &base,
             &config,
             &app_proj,
@@ -77,7 +78,7 @@ fn project_fallback_tests_selects_referencing_test_project() {
         .files,
         all_tests
     );
-    assert!(dotnet::project_fallback_tests(
+    assert!(project_fallback_tests(
         &base,
         &NoMistakesConfig::default(),
         &app_proj,
@@ -87,7 +88,7 @@ fn project_fallback_tests_selects_referencing_test_project() {
     )
     .files
     .is_empty());
-    assert!(dotnet::project_fallback_tests(
+    assert!(project_fallback_tests(
         &base,
         &config,
         &base.join("unrelated.csproj"),

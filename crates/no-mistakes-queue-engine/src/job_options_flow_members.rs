@@ -29,7 +29,7 @@ impl<'node, 'ast> Member<'node, 'ast> {
 }
 
 #[derive(Clone, Copy, Default)]
-pub(super) struct FlowMembers<'node, 'ast> {
+pub(crate) struct FlowMembers<'node, 'ast> {
     queue_name: Member<'node, 'ast>,
     job: Member<'node, 'ast>,
     children: Member<'node, 'ast>,
@@ -50,7 +50,15 @@ impl<'node, 'ast> FlowMembers<'node, 'ast> {
         self.job.value().and_then(static_string)
     }
 
-    pub(super) fn children(self) -> Option<&'node Expression<'ast>> {
+    pub(crate) fn queue_expr(self) -> Option<&'node Expression<'ast>> {
+        self.queue_name.value()
+    }
+
+    pub(crate) fn job_expr(self) -> Option<&'node Expression<'ast>> {
+        self.job.value()
+    }
+
+    pub(crate) fn children(self) -> Option<&'node Expression<'ast>> {
         self.children.value()
     }
 
@@ -61,11 +69,11 @@ impl<'node, 'ast> FlowMembers<'node, 'ast> {
     }
 }
 
-pub(super) fn read<'node, 'ast>(
+pub(crate) fn read<'node, 'ast, const KEEP_LITERALS: bool>(
     object: &'node ObjectExpression<'ast>,
     bindings: &ObjectBindings<'ast>,
 ) -> FlowMembers<'node, 'ast> {
-    Reader {
+    Reader::<KEEP_LITERALS> {
         bindings,
         memo: FxHashMap::default(),
         traversal: DeclarationTraversal::default(),
@@ -73,13 +81,13 @@ pub(super) fn read<'node, 'ast>(
     .object(object)
 }
 
-struct Reader<'bindings, 'ast> {
+struct Reader<'bindings, 'ast, const KEEP_LITERALS: bool> {
     bindings: &'bindings ObjectBindings<'ast>,
     memo: FxHashMap<u32, FlowMembers<'ast, 'ast>>,
     traversal: DeclarationTraversal,
 }
 
-impl<'ast> Reader<'_, 'ast> {
+impl<'ast, const KEEP_LITERALS: bool> Reader<'_, 'ast, KEEP_LITERALS> {
     fn object<'node>(&mut self, object: &'node ObjectExpression<'ast>) -> FlowMembers<'node, 'ast> {
         let mut members = FlowMembers::default();
         for property in &object.properties {
@@ -111,27 +119,37 @@ impl<'ast> Reader<'_, 'ast> {
         members
     }
 
+    // Graph reachability keeps an earlier candidate across an opaque spread.
+    // Option checks still need proof that a later spread cannot replace it.
+    fn unresolved_spread() -> FlowMembers<'ast, 'ast> {
+        if KEEP_LITERALS {
+            FlowMembers::default()
+        } else {
+            FlowMembers::UNKNOWN
+        }
+    }
+
     fn expression<'node>(&mut self, expr: &'node Expression<'ast>) -> FlowMembers<'node, 'ast> {
         match expr.get_inner_expression() {
             Expression::ObjectExpression(object) => self.object(object),
             Expression::Identifier(id) => self.binding(id.name.as_str(), expr.span().start),
-            _ => FlowMembers::UNKNOWN,
+            _ => Self::unresolved_spread(),
         }
     }
 
     fn binding(&mut self, name: &str, at: u32) -> FlowMembers<'ast, 'ast> {
         let Some(binding) = self.bindings.lookup(name, at) else {
-            return FlowMembers::UNKNOWN;
+            return Self::unresolved_spread();
         };
         let Some(value) = binding.value() else {
-            return FlowMembers::UNKNOWN;
+            return Self::unresolved_spread();
         };
         let declaration = binding.resolve_at;
         if let Some(members) = self.memo.get(&declaration) {
             return *members;
         }
         let Some(cycle_count) = self.traversal.enter(declaration) else {
-            return FlowMembers::UNKNOWN;
+            return Self::unresolved_spread();
         };
         let members = self.expression(value);
         if self.traversal.complete(declaration, cycle_count) {

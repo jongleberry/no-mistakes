@@ -8,6 +8,7 @@ use oxc_span::GetSpan;
 
 #[path = "job_options_flow_members.rs"]
 mod members;
+pub(crate) use members::read as read_flow_members;
 #[path = "job_options_flow_opts.rs"]
 mod opts;
 
@@ -101,7 +102,7 @@ fn note_flow_node<'a>(
         return;
     }
     *remaining -= 1;
-    let members = members::read(object, &visitor.object_bindings);
+    let members = members::read::<false>(object, &visitor.object_bindings);
     let queue_name = members.queue_name();
     let evidence = opts::flow_opts(object, &visitor.object_bindings);
     let job = members.job();

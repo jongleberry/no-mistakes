@@ -4,7 +4,9 @@ A glide-mq `Producer` publishes to the same worker as a `Queue` of the
 same name. The graph follows `add`, literal `addBulk` items, `Queue.addAndWait`,
 and named inline templates in `upsertJobScheduler`. Each literal child in a
 `FlowProducer.add` tree goes to its own `queueName`, even when its parent runs
-on another queue.
+on another queue. A later spread with unknown contents keeps earlier literal
+flow names and children as possible matches. A static object spread replaces
+the keys it supplies. Bulk jobs still need a proven name.
 
 Queue edges connect enqueue sites and workers through job identities. They
 explain relationships that source imports alone cannot show. A worker connects

@@ -1,13 +1,11 @@
 use crate::extract_helpers::{literal_expr, literal_or_import};
 use crate::extract_model::{FileData, ProducerBinding, ProducerSite};
 use crate::source::line_number;
-use no_mistakes_ts_facts::ast;
 use oxc_ast::ast::{
     Argument, ArrayExpressionElement, CallExpression, Expression, ObjectPropertyKind,
 };
 use oxc_span::GetSpan;
-use std::collections::HashMap;
-use std::path::Path;
+use std::{collections::HashMap, path::Path};
 
 pub(super) fn record_enqueue(
     binding: &ProducerBinding,
@@ -82,36 +80,34 @@ fn record_bulk(
     }
 }
 
-pub(super) fn record_flow(
-    path: &Path,
-    source: &str,
-    consts: &HashMap<String, String>,
-    facts: &mut FileData,
-    call: &CallExpression<'_>,
+pub(super) fn record_flow<'a>(
+    visitor: &mut crate::extract_visitor::QueueVisitor<'a>,
+    call: &CallExpression<'a>,
 ) {
+    let (path, source, consts) = (visitor.path, visitor.source, &visitor.const_strings);
+    let facts = &mut visitor.facts;
     let Some(Argument::ObjectExpression(root)) = call.arguments.first() else {
         return;
     };
+    let mut seen = no_mistakes_ts_facts::fx::FxHashSet::default();
     let mut pending = vec![root.as_ref()];
     while let Some(object) = pending.pop() {
-        if let Some(Expression::ArrayExpression(children)) = effective_member(object, "children") {
-            pending.extend(
-                children
-                    .elements
-                    .iter()
-                    .rev()
-                    .filter_map(|element| match element {
-                        ArrayExpressionElement::ObjectExpression(child) => Some(child.as_ref()),
-                        _ => None,
-                    }),
-            );
+        if !seen.insert(object.span.start) {
+            continue;
         }
-        let Some(queue) =
-            effective_member(object, "queueName").and_then(|expr| literal_expr(expr, consts))
-        else {
+        let members =
+            crate::job_options::read_flow_members::<true>(object, &visitor.object_bindings);
+        if let Some(Expression::ArrayExpression(children)) = members.children() {
+            for element in children.elements.iter().rev() {
+                if let ArrayExpressionElement::ObjectExpression(child) = element {
+                    pending.push(child.as_ref());
+                }
+            }
+        }
+        let Some(queue) = members.queue_expr().and_then(|e| literal_expr(e, consts)) else {
             continue;
         };
-        let name = effective_member(object, "name");
+        let name = members.job_expr();
         let raw_job = name.map(|expr| span(source, expr.span()));
         let (job, job_import) = name
             .map(|expr| literal_or_import(expr, consts, &facts.string_imports))
@@ -196,5 +192,7 @@ pub(crate) fn record_scheduler(
 }
 
 fn span(source: &str, span: oxc_span::Span) -> String {
-    ast::span_text(source, span).trim().to_string()
+    no_mistakes_ts_facts::ast::span_text(source, span)
+        .trim()
+        .to_string()
 }

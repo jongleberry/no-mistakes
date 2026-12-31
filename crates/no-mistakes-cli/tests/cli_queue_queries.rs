@@ -436,3 +436,32 @@ fn glide_job_sources_link_only_to_their_own_worker() {
         assert!(edges.contains(&serde_json::json!({"from":node,"to":worker,"kind":"queue-worker"})));
     }
 }
+
+#[test]
+fn glide_flow_spreads_keep_literal_jobs_and_apply_static_overrides() {
+    let root = fixture("glide-flow-spreads");
+    let output = run(&[
+        "queues",
+        "edges",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success());
+    let edges = json(&output);
+    let edges = edges.as_array().unwrap();
+    assert_eq!(edges.len(), 8, "{edges:?}");
+    for job in ["render", "cover", "page", "index"] {
+        let node = format!("send.ts#{job}");
+        let worker = if job == "render" {
+            "print.ts"
+        } else {
+            "layout.ts"
+        };
+        assert!(
+            edges.contains(&serde_json::json!({"from":"send.ts","to":node,"kind":"queue-enqueue"}))
+        );
+        assert!(edges.contains(&serde_json::json!({"from":node,"to":worker,"kind":"queue-worker"})));
+    }
+}

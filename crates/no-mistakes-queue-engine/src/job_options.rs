@@ -37,6 +37,7 @@ pub(crate) use defaults::{
 pub(crate) use factory_body::{
     note_factory_default_function, note_factory_function, note_factory_variable,
 };
+pub(crate) use flow::read_flow_members;
 pub(crate) use judge::judge_into_facts;
 pub(crate) use note::note_call;
 pub(super) use walk::{finish, read as read_evidence};

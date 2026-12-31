@@ -42,13 +42,7 @@ impl<'a> QueueVisitor<'a> {
         if method == "add"
             && matches!(binding, ProducerBinding::Local(at) if self.flow_bindings.contains(&at))
         {
-            record_flow(
-                self.path,
-                self.source,
-                &self.const_strings,
-                &mut self.facts,
-                call,
-            );
+            record_flow(self, call);
             // A queue that only a flow field names is not judged for unmatched workers.
             if let ProducerBinding::Local(FIELD_ID..) = binding {
                 for producer in &self.facts.producers[recorded..] {

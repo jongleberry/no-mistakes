@@ -29,6 +29,7 @@ pub mod routes;
 pub mod rule_findings;
 pub mod schema;
 pub mod selectors;
+pub mod sveltekit;
 pub mod test_flow;
 #[cfg(test)]
 pub(crate) mod test_support;

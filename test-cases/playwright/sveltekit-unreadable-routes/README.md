@@ -1,0 +1,1 @@
+# SvelteKit unreadable routes fixture

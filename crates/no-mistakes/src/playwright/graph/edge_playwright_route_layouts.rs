@@ -37,20 +37,6 @@ pub(super) struct InterceptedPage<'a> {
 
 pub(super) type InterceptedByOwner<'a> = FxHashMap<PathBuf, Vec<InterceptedPage<'a>>>;
 
-fn is_page_file(relative: &Path) -> bool {
-    let dot_dir = relative
-        .parent()
-        .into_iter()
-        .flat_map(Path::components)
-        .any(|c| c.as_os_str().to_str().is_some_and(|n| n.starts_with('.')));
-    !dot_dir
-        && relative.file_stem().and_then(|s| s.to_str()) == Some("page")
-        && relative
-            .extension()
-            .and_then(|e| e.to_str())
-            .is_some_and(|ext| matches!(ext, "tsx" | "ts" | "jsx" | "js"))
-}
-
 pub(super) fn collect_intercepted_pages<'a>(
     frontend_root: &Path,
     all_files: &'a HashSet<PathBuf>,
@@ -62,7 +48,7 @@ pub(super) fn collect_intercepted_pages<'a>(
         let Ok(rel) = file.strip_prefix(frontend_root) else {
             continue;
         };
-        let Some(owner_rel) = is_page_file(rel)
+        let Some(owner_rel) = super::sveltekit_edges::is_next_page_file(rel)
             .then(|| defs_frontend::intercepting_owner_dir(rel))
             .flatten()
         else {
@@ -120,20 +106,22 @@ pub(super) fn with_layouts(
     frontend_root: &Path,
     all_files: &HashSet<PathBuf>,
     by_owner: &InterceptedByOwner<'_>,
+    kit: Option<&crate::playwright::sveltekit::DetectedSvelteKitApp>,
 ) -> Arc<Vec<PathBuf>> {
     let mut extras: Vec<PathBuf> = pages
         .iter()
-        .flat_map(|page| collect_layout_chain_files_from_file_set(page, frontend_root, all_files))
+        .flat_map(|page| super::sveltekit_edges::layout_files(page, frontend_root, all_files, kit))
         .collect();
     let mut seen_slots = fx_set();
     for page in &pages {
         for slot_page in intercepted_pages_for_opened(page, frontend_root, by_owner) {
             if seen_slots.insert(slot_page) {
                 extras.push(slot_page.clone());
-                extras.extend(collect_layout_chain_files_from_file_set(
+                extras.extend(super::sveltekit_edges::layout_files(
                     slot_page,
                     frontend_root,
                     all_files,
+                    kit,
                 ));
             }
         }
@@ -153,6 +141,7 @@ pub(super) fn route_and_layout_edges(
     all_files: &HashSet<PathBuf>,
     by_owner: &InterceptedByOwner<'_>,
     interner: &PathInterner,
+    kit: Option<&crate::playwright::sveltekit::DetectedSvelteKitApp>,
 ) -> Vec<Edge> {
     let node = |file: &Path| NodeId::file_in(interner, file);
     let mut edges: Vec<_> = opened
@@ -177,7 +166,7 @@ pub(super) fn route_and_layout_edges(
             .into_par_iter()
             .flat_map_iter(|(page_file, slots)| {
                 let page = node(page_file);
-                collect_layout_chain_files_from_file_set(page_file, frontend_root, all_files)
+                super::sveltekit_edges::layout_files(page_file, frontend_root, all_files, kit)
                     .into_iter()
                     .chain(slots.into_iter().cloned())
                     .map(move |layout_file| (page.clone(), node(&layout_file), EdgeKind::Layout))
@@ -188,9 +177,14 @@ pub(super) fn route_and_layout_edges(
             .into_par_iter()
             .flat_map_iter(|intercepted_file| {
                 let page = node(intercepted_file);
-                collect_layout_chain_files_from_file_set(intercepted_file, frontend_root, all_files)
-                    .into_iter()
-                    .map(move |layout_file| (page.clone(), node(&layout_file), EdgeKind::Layout))
+                super::sveltekit_edges::layout_files(
+                    intercepted_file,
+                    frontend_root,
+                    all_files,
+                    kit,
+                )
+                .into_iter()
+                .map(move |layout_file| (page.clone(), node(&layout_file), EdgeKind::Layout))
             }),
     );
     edges

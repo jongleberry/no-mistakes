@@ -50,6 +50,15 @@ links from configured clients so their tests remain eligible. The
 The plan identifies tests relevant to a change. It records selection reasons and
 fallback decisions so reviewers can judge the scope of the proposed run.
 
+SvelteKit route modules (`+page.svelte`, `+page.ts`, `+page.server.ts`,
+`+layout.*`, `+server.*`, `+error.svelte`), route groups, `[param]`,
+`[[optional]]`, `[...rest]`, matchers (`[id=int]`), `[x+2e]` escapes,
+`+page@layout` resets, hooks, and imports from `.svelte` route components
+connect to Playwright specs that visit their URLs. Custom `kit.files.routes`,
+`kit.files.hooks`, and `kit.paths.base` values are read from `svelte.config.*`;
+unreadable values emit `playwright-sveltekit-config-unreadable` and widen the
+plan rather than dropping pages.
+
 When a JavaScript workspace has no root runner config or explicit Vitest
 selection, the repository plan combines package runs. Each workspace member's
 `vitest.config.*` takes precedence over its `vite.config.*`. The plan also

@@ -186,14 +186,6 @@ fn route_file_name(path: &Path, context: &TsFactContext) -> String {
     no_mistakes_invocation::RepoPath::relative_os_display(&context.root, path)
 }
 
-pub(crate) fn next_mappings(
-    path: &std::path::Path,
-    program: &oxc_ast::ast::Program<'_>,
-    requested: bool,
-    failed: bool,
-) -> Option<Box<no_mistakes_playwright::nextjs_redirect_destinations::mappings::Mappings>> {
-    use no_mistakes_playwright::nextjs_redirect_destinations::mappings;
-    let name = path.file_name()?.to_str()?;
-    (requested && crate::codebase::config::NEXT_CONFIG_NAMES.contains(&name))
-        .then(|| Box::new(mappings::collect(path, (!failed).then_some(program))))
-}
+#[path = "domain_configs.rs"]
+mod domain_configs;
+pub(crate) use domain_configs::apply_config_facts;

@@ -1,5 +1,4 @@
-use super::context::{AppMount, RouteIndex, RouteTarget};
-use super::routes_index::route_specificity;
+use super::context::{AppMount, RouteIndex};
 use crate::url::{navigation_paths, split_origin};
 use std::collections::BTreeSet;
 
@@ -84,12 +83,8 @@ impl RouteIndex {
     }
 
     fn best_pages(&self, path: &str) -> BTreeSet<String> {
-        let matches = self.matching(path);
-        let specificity = |route: &RouteTarget| route_specificity(&route.segments);
-        let best = matches.iter().map(|route| specificity(route)).max();
-        matches
+        self.best_visit_matches(path, &mut false)
             .into_iter()
-            .filter(|route| best.as_ref() == Some(&specificity(route)))
             .map(|route| route.route_file.to_string())
             .collect()
     }

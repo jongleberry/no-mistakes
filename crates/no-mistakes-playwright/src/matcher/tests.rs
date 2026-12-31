@@ -113,3 +113,51 @@ fn an_unknown_part_can_match_more_routes_than_it_links() {
         assert!(!can_match(reference, pattern), "{reference} {pattern}");
     }
 }
+
+#[test]
+fn sveltekit_optional_rest_inline_and_escaped_matching_and_specificity() {
+    assert!(matches("/about", "/:lang?/about"));
+    assert!(matches("/en/about", "/:lang?/about"));
+    assert!(!matches("/en/fr/about", "/:lang?/about"));
+    assert!(matches("/files/edit", "/files/**/edit"));
+    assert!(matches("/files/a/b/edit", "/files/**/edit"));
+    assert!(!matches("/files/a/b/view", "/files/**/edit"));
+    assert!(matches("/archive-2026", "/archive-[year]"));
+    assert!(!matches("/archive-", "/archive-[year]"));
+    assert!(matches("/a%2fb", "/a%2Fb"));
+
+    let spec = |ref_url, pat| {
+        match_specificity(&reference_segments(ref_url), &pattern_segments(pat)).unwrap()
+    };
+    assert!(spec("/about", "/about") > spec("/about", "/:lang?/about"));
+    assert!(spec("/about", "/:lang?/about") > spec("/about", "/:slug"));
+    assert!(spec("/shop", "/shop") > spec("/shop", "/shop/**"));
+    assert!(spec("/users/new", "/users/new") > spec("/users/new", "/users/:id"));
+    assert!(spec("/users/1", "/users/:id") > spec("/users/1", "/users/*"));
+    assert!(spec("/users/1", "/users/*") > spec("/users/1", "/users/**"));
+    assert!(spec("/files/a/b/edit", "/files/**/edit") > spec("/files/a/b/edit", "/files/**"));
+    assert!(spec("/archive-2026", "/archive-[year]") > spec("/archive-2026", "/:slug"));
+    assert_eq!(
+        spec("/items/99", "/items/:id"),
+        spec("/items/99", "/items/:slug")
+    );
+
+    let can_match = |reference, pattern| {
+        can_match_segments(&reference_segments(reference), &pattern_segments(pattern))
+    };
+    assert!(can_match("/${}/about", "/:lang?/about"));
+    assert!(can_match("/about", "/:lang?/about"));
+    assert!(!can_match("/en/fr/about", "/:lang?/about"));
+    assert!(can_match("/files/${}/edit", "/files/**/edit"));
+    assert!(can_match("/files/edit", "/files/**/edit"));
+    assert!(!can_match("/files/a/view", "/files/**/edit"));
+    assert!(can_match("/archive-${}", "/archive-[year]"));
+    assert!(can_match("/archive-2026", "/archive-[year]"));
+    assert!(!can_match("/other-2026", "/archive-[year]"));
+    assert!(matches("/pre-foo-post", "/pre-[[opt]]-post"));
+    assert!(matches("/pre--post", "/pre-[[opt]]-post"));
+    assert!(matches("/pre-a-b-post", "/pre-[...rest]-post"));
+    assert!(matches("/pre--post", "/pre-[...rest]-post"));
+    assert!(has_inline_param("archive-[year]"));
+    assert!(!has_inline_param(":id"));
+}

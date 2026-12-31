@@ -167,6 +167,7 @@ impl PreparedTestPlanRequest {
             )
             .any(|path| {
                 crate::playwright::analysis::mount::is_config(path)
+                    || no_mistakes_playwright::sveltekit::is_config_file(path)
                     || roots.iter().any(|root| path.starts_with(root))
             })
     }

@@ -14,6 +14,12 @@ CLI and Node test plans recognize nested Vitest projects, inherited setup
 files and aliases, and configured Next.js proxy suffixes. Both check
 Playwright conditional retry counts against the same cap.
 
+Playwright test plans, `dependents`, and `impacted-checks` recognize SvelteKit
+route modules (`+page.*`, `+layout.*`, `+server.*`, `+error.svelte`), layout
+resets, hooks, param matchers, and `svelte.config.*` routing settings
+(`kit.files.routes`, `kit.files.hooks`, `kit.paths.base`). Unreadable config
+values warn and widen matching rather than dropping pages.
+
 The CLI and Node API use the consuming TypeScript version for workspace
 `types@` conditions in package exports and internal imports.
 

@@ -1,7 +1,6 @@
 use super::super::{domain, TsFactContext, TsFactPlan, TsFileFacts};
 use crate::codebase::ts_source::builtin_receivers;
 use crate::codebase::ts_symbols::{extract_planned_symbols, is_pure_reexport_program};
-use crate::playwright::analysis::mount;
 use std::{path::Path, sync::Arc};
 mod ancestry;
 mod angular;
@@ -87,7 +86,6 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
             source,
             parse_error.as_deref(),
         ),
-        next_mappings: domain::next_mappings(path, program, plan.next_mappings, !parsed),
         literal_sets: super::super::literal_sets::for_file(context, path, program),
         string_literals: plan
             .string_literals
@@ -188,9 +186,14 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         trpc_procedures: domain.trpc_procedures,
         trpc_calls: domain.trpc_calls,
         playwright_navigation,
-        next_mount: mount::prepared(path, plan.next_mappings && parsed, program, source),
         ..Default::default()
     };
+    domain::apply_config_facts(
+        &mut facts,
+        (path, program, source),
+        plan.next_mappings,
+        parsed,
+    );
     angular::apply_resources(&mut facts, program);
     facts.apply_call_demand(plan, context.injected_require);
     facts

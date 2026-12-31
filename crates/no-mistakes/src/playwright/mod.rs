@@ -20,6 +20,7 @@ mod routes;
 mod rule_findings;
 pub mod rules;
 pub mod selectors;
+pub(crate) mod sveltekit;
 pub(crate) mod test_flow;
 pub(crate) use crate::codebase::playwright_facts::test_file_occurrences;
 #[cfg(test)]

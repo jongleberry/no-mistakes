@@ -175,14 +175,9 @@ pub struct TsFileFacts {
     pub(crate) next_mount: no_mistakes_playwright::analysis::context::AppMount,
     pub next_mappings:
         Option<Box<no_mistakes_playwright::nextjs_redirect_destinations::mappings::Mappings>>,
+    pub(crate) sveltekit_config: Option<Box<no_mistakes_playwright::sveltekit::SvelteKitConfig>>,
 }
 include!("facts/slots.rs");
-impl TsFileFacts {
-    pub fn cached_dynamic_import_reachers(&self) -> Option<&std::collections::HashSet<CallableId>> {
-        let reachability = self.call_demand.import_reachability.as_ref()?;
-        Some(&reachability.dynamic_import_reachers)
-    }
-}
 #[derive(Clone)]
 pub struct TsFactMap {
     pub integration_route_links: crate::codebase::playwright_facts::integration::PreparedLinks,

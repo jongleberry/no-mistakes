@@ -104,6 +104,18 @@ fn settings_from_defaults(
                 // package would also parse page objects as application code.
                 settings.selector_roots = vec![app.route_root.clone()];
             }
+        } else if let [kit] =
+            crate::playwright::sveltekit::detect_sveltekit_apps(root, visible_paths, None)
+                .as_slice()
+        {
+            let target = if kit.routes_unreadable {
+                &kit.package_root
+            } else {
+                &kit.routes_dir
+            };
+            let rel = crate::codebase::ts_source::relative_slash_path(root, target);
+            settings.frontend_root = if rel.is_empty() { ".".to_string() } else { rel };
+            settings.selector_roots = vec![settings.frontend_root.clone()];
         }
     }
     Ok(settings)

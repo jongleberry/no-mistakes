@@ -57,29 +57,27 @@ pub(super) fn expand_missing_components(
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     session: &AnalysisSession,
     demand: (TsFactPlan, &TsFactContext, &SourceStore),
+    seed_sveltekit_routes: bool,
 ) -> (Option<TsFactMap>, Vec<(PathBuf, String)>) {
     let (fact_plan, fact_context, edge_sources) = demand;
     let Some(lookup) = facts.filter(|_| fact_plan.needs_import_facts() || fact_plan.symbols) else {
         return (None, Vec::new());
     };
-    use crate::codebase::ts_source::facts::collect::components::{
-        expand_missing_with_resolver, ExpandMissingRequest,
+    let kit_seeds = seed_sveltekit_routes
+        .then(|| crate::playwright::sveltekit::component_route_seeds(graph_files.all(), edge_sources))
+        .unwrap_or_default();
+    let mut combined;
+    let seed_paths = if kit_seeds.is_empty() { graph_files.indexable() } else {
+        combined = graph_files.indexable().to_vec();
+        combined.extend(kit_seeds);
+        &combined
     };
+    use crate::codebase::ts_source::facts::collect::components::{expand_missing_with_resolver, ExpandMissingRequest};
     let expansion = expand_missing_with_resolver(ExpandMissingRequest {
-        seed_paths: graph_files.indexable(),
-        lookup,
-        resolver,
-        workspace,
-        visible: graph_files,
-        session,
-        plan: fact_plan,
-        context: fact_context,
-        sources: edge_sources,
+        seed_paths, lookup, resolver, workspace, visible: graph_files, session,
+        plan: fact_plan, context: fact_context, sources: edge_sources,
     });
-    (
-        (!expansion.extra.is_empty()).then_some(expansion.extra),
-        expansion.gaps,
-    )
+    ((!expansion.extra.is_empty()).then_some(expansion.extra), expansion.gaps)
 }
 
 pub(super) fn record_missing_angular_resources(

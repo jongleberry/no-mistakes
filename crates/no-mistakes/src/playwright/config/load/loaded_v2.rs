@@ -66,7 +66,7 @@ pub(super) fn settings_from_v2(
 
     let frontend_root = frontend_root_explicit
         .or_else(|| resolved_app.as_ref().map(|app| app.route_root.clone()))
-        .unwrap_or_else(|| default_frontend_root(root, "app", &root_paths));
+        .unwrap_or_else(|| default_frontend_root(root, "app", &root_paths, visible_paths));
     let playwright_configs =
         helpers::playwright_configs_from_v2(root, &view, cli_playwright_configs, visible_paths)?;
     let selector_attributes = if view.test_id_attributes().is_empty() {

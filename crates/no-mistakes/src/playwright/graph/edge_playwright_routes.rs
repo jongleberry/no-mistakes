@@ -20,6 +20,8 @@ mod playwright_direct_edges;
 mod playwright_navigations;
 #[path = "edge_playwright_route_layouts.rs"]
 mod playwright_route_layouts;
+#[path = "edge_playwright_sveltekit.rs"]
+mod sveltekit_edges;
 pub(crate) use playwright_route_layouts::collect_layout_chain_files_from_file_set;
 use playwright_route_layouts::{collect_intercepted_pages, route_and_layout_edges, with_layouts};
 
@@ -83,8 +85,13 @@ fn collect_playwright_route_edges_for_settings(
 ) -> PlaywrightRouteEdges {
     let all_file_set: HashSet<PathBuf> = all_files.iter().cloned().collect();
     let frontend_root = RepoPath::resolve_os_path(root, &settings.frontend_root);
+    let kit_app = crate::playwright::sveltekit::detect_app_for_frontend_root(
+        root,
+        &frontend_root,
+        snapshot,
+        facts,
+    );
     let routes = pipeline_routes::shared_playwright_routes(root, settings, facts, snapshot);
-    // Partial URLs and confirmed visits share the same frontend inventory.
     let intercepted =
         std::cell::LazyCell::new(|| collect_intercepted_pages(&frontend_root, &all_file_set));
     let mut test_edges = Vec::new();
@@ -139,60 +146,52 @@ fn collect_playwright_route_edges_for_settings(
                     resolve_cache: dashmap::DashMap::new(),
                     lowered_files: std::sync::atomic::AtomicU64::new(0),
                 };
-                let pages =
-                    |pages| with_layouts(pages, &frontend_root, &all_file_set, &intercepted);
+                let pages = |pages| {
+                    with_layouts(
+                        pages,
+                        &frontend_root,
+                        &all_file_set,
+                        &intercepted,
+                        kit_app.as_ref(),
+                    )
+                };
                 let reached = specs.collect(&test_files, &routes, pages);
                 test_edges.extend(reached.0);
                 navigations = reached.1;
-                for spec in test_files.iter() {
-                    if let Some(test) = facts.get_playwright_facts(&spec.path) {
-                        for usage in test.suite_uses.iter().filter(|usage| {
-                            usage.affects(no_mistakes_playwright::test_calls::TestPolicy {
-                                assert_conditional_tests: false,
-                                allow_skipped_tests: false,
-                            })
-                        }) {
-                            navigations.uncertain_suites.insert((
-                                spec.path.clone(),
-                                usage.line,
-                                usage.label(),
-                            ));
-                        }
-                    }
-                }
+                sveltekit_edges::collect_uncertain_suites(&test_files, facts, &mut navigations);
             }
         }
-        let graph = (interner, &all_file_set);
-        config_edges = config::dependencies(root, &route_idx, &test_edges, &mut navigations, graph);
+        config_edges = config::dependencies(
+            root,
+            &route_idx,
+            &test_edges,
+            &mut navigations,
+            (interner, &all_file_set),
+        );
     }
-    // Registered integration sources visit canonical pages directly.
     if let Ok(integration) = integration_routes::edges(root, settings, &routes, facts) {
         test_edges.extend(integration);
     }
-    let opened: Vec<_> = test_edges
-        .into_par_iter()
-        .filter_map(|edge| {
-            let PlaywrightEdge::Route {
-                test_file,
-                route_file,
-                ..
-            } = edge
-            else {
-                return None;
-            };
-            let test_file = RepoPath::resolve_os_path(root, test_file.as_str());
-            let page_file = RepoPath::resolve_os_path(root, route_file.as_str());
-            (all_file_set.contains(&test_file) && all_file_set.contains(&page_file))
-                .then_some((test_file, page_file))
-        })
-        .collect();
+    let opened = sveltekit_edges::opened_pairs(root, &test_edges, &all_file_set);
     let mut edges = route_and_layout_edges(
         &opened,
         &frontend_root,
         &all_file_set,
         &intercepted,
         interner,
+        kit_app.as_ref(),
     );
+    if let Some(kit) = &kit_app {
+        edges.extend(sveltekit_edges::extra_edges(
+            root,
+            kit,
+            &all_file_set,
+            &opened,
+            &test_edges,
+            &navigations,
+            interner,
+        ));
+    }
     edges.extend(config_edges);
     PlaywrightRouteEdges { edges, navigations }
 }

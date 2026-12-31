@@ -51,7 +51,25 @@ fn prepare_playwright_settings_with(
         return Ok((Vec::new(), Vec::new()));
     }
     if !crate::playwright::config::has_v2_playwright_settings(config) {
-        return Ok((vec![load_settings(root, config, None)?], Vec::new()));
+        let mut settings = vec![load_settings(root, config, None)?];
+        let kit_apps = crate::playwright::sveltekit::detect_sveltekit_apps(root, visible, None);
+        if kit_apps.len() > 1 && !settings[0].playwright_configs.is_empty() {
+            let base = settings[0].clone();
+            settings.clear();
+            for kit in kit_apps {
+                let target = if kit.routes_unreadable {
+                    &kit.package_root
+                } else {
+                    &kit.routes_dir
+                };
+                let rel = crate::codebase::ts_source::relative_slash_path(root, target);
+                let mut app = base.clone();
+                app.frontend_root = if rel.is_empty() { ".".to_string() } else { rel };
+                app.selector_roots = vec![app.frontend_root.clone()];
+                settings.push(app);
+            }
+        }
+        return Ok((settings, Vec::new()));
     }
     let apps = crate::config::v2::frontend_apps_or_default(root, config, &visible.paths_for(root))?;
     let mut settings = Vec::new();

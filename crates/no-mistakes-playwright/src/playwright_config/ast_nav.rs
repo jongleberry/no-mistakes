@@ -12,7 +12,7 @@ pub use elements::{may_override_selection, property_expression};
 pub use properties::{lookup, lookup_skipping, Property};
 pub(crate) use properties::{project_objects, ProjectsLookup};
 
-pub(super) fn export_expression<'a>(program: &'a Program<'a>) -> Option<&'a Expression<'a>> {
+pub(crate) fn export_expression<'a>(program: &'a Program<'a>) -> Option<&'a Expression<'a>> {
     // Only the last top-level CommonJS assignment survives module initialization.
     program
         .body

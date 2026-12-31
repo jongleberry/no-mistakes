@@ -1,9 +1,7 @@
 use crate::codebase::dependencies::graph::TsFactLookup;
+use crate::playwright::analysis::routes_index::route_index;
 use crate::playwright::analysis::types::{Edge, RouteCoverageAttribution};
-use crate::playwright::{
-    analysis::routes_index::{route_index, route_specificity},
-    matcher,
-};
+use crate::playwright::matcher;
 use crate::playwright::{config::Settings, fsutil::relative_string, routes::Route};
 use anyhow::{anyhow, Result};
 use std::path::Path;
@@ -35,18 +33,16 @@ pub(crate) fn edges(
             .map_err(|error| anyhow!("{error}"))?;
         for link in links {
             let segments = matcher::reference_segments(&link.occurrence.value);
-            let matching = index
+            let matching: Vec<_> = index
                 .candidates(&segments)
                 .into_iter()
-                .filter(|route| matcher::matches_segments(&segments, &route.segments))
-                .collect::<Vec<_>>();
-            let specificity = matching
-                .iter()
-                .map(|route| route_specificity(&route.segments))
-                .max();
-            for route in matching.into_iter().filter(|route| {
-                Some(route_specificity(&route.segments)) == specificity
-                    && source.routes.contains(route.pattern.as_ref())
+                .filter_map(|route| {
+                    matcher::match_specificity(&segments, &route.segments).map(|spec| (route, spec))
+                })
+                .collect();
+            let specificity = matching.iter().map(|(_, spec)| spec).max();
+            for (route, _) in matching.iter().filter(|(route, spec)| {
+                Some(spec) == specificity && source.routes.contains(route.pattern.as_ref())
             }) {
                 edges.push(Edge::Route {
                     test_file: Arc::new(relative_string(root, &link.entry_file)),

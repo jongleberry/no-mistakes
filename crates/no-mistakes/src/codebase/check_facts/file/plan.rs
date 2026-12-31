@@ -98,6 +98,7 @@ pub(in crate::codebase::check_facts) fn requires_facts(
 
 fn playwright_requires_parse(plan: &PlaywrightFactPlan, path: &Path) -> bool {
     crate::playwright::analysis::mount::is_config(path)
+        || no_mistakes_playwright::sveltekit::is_config_file(path)
         || plan.file(path).is_some()
         || plan.contains_source(path)
 }
@@ -111,14 +112,8 @@ pub(super) fn requires_parse(
     scoped_rule_requires_parse(plan, path)
         || plan.requires_call_sites(path)
         || plan.production_import_paths.contains(path)
-        || plan
-            .postgres_executor_warning_scans
-            .iter()
-            .any(|scan| scan.includes(root, path))
-        || plan
-            .postgres_raw_sql_literal_scans
-            .iter()
-            .any(|scan| scan.includes(root, path))
+        || plan.postgres_executor_warning_scans.iter().any(|s| s.includes(root, path))
+        || plan.postgres_raw_sql_literal_scans.iter().any(|s| s.includes(root, path))
         || plan.imports
         // A low-effort identifier rule sets `raw_source`, which would otherwise
         // skip every file outside its own scan. Embedded SQL profiles are read

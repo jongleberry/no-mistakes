@@ -13,6 +13,8 @@ use std::sync::Arc;
 
 #[path = "closure_playwright_nav.rs"]
 mod nav;
+#[path = "closure_playwright_svelte.rs"]
+mod svelte;
 
 pub(super) fn collect_playwright_closure(
     request: &PreparedTestPlanRequest,
@@ -60,6 +62,15 @@ pub(super) fn collect_playwright_closure(
             frontier,
         );
     }
+    svelte::expand_sveltekit_components(
+        request,
+        fact_plan,
+        &fact_context,
+        scope,
+        files,
+        &precollected,
+        &mut frontier,
+    );
     while !frontier.is_empty() {
         let to_parse: Vec<PathBuf> = frontier
             .iter()

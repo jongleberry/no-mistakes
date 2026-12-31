@@ -11,6 +11,7 @@ pub(super) fn default_frontend_root(
     root: &Path,
     nextjs_root: &str,
     visible_paths: &[PathBuf],
+    snapshot: &crate::playwright::fsutil::VisiblePathSnapshot,
 ) -> String {
     let app_root = RepoPath::parse(nextjs_root)
         .and_then(|base| base.join("app"))
@@ -23,8 +24,18 @@ pub(super) fn default_frontend_root(
     if visible_paths.iter().any(|path| {
         crate::codebase::ts_resolver::normalize_path(path).starts_with(&absolute_app_root)
     }) {
-        app_root
-    } else {
-        nextjs_root.to_string()
+        return app_root;
     }
+    if let [kit] =
+        crate::playwright::sveltekit::detect_sveltekit_apps(root, snapshot, None).as_slice()
+    {
+        let target = if kit.routes_unreadable {
+            &kit.package_root
+        } else {
+            &kit.routes_dir
+        };
+        let rel = crate::codebase::ts_source::relative_slash_path(root, target);
+        return if rel.is_empty() { ".".to_string() } else { rel };
+    }
+    nextjs_root.to_string()
 }

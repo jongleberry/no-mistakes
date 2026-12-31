@@ -27,7 +27,12 @@ pub(crate) fn for_plan(
         .config_warnings
         .iter()
         .map(|(path, message)| Warning {
-            r#type: "playwright-next-config-unreadable".into(),
+            r#type: if no_mistakes_playwright::sveltekit::is_config_file(path) {
+                "playwright-sveltekit-config-unreadable"
+            } else {
+                "playwright-next-config-unreadable"
+            }
+            .into(),
             message: message.clone(),
             file: relative_path(root, path),
             line: None,

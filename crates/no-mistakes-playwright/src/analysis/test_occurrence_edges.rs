@@ -1,6 +1,5 @@
 use super::browser_setting_warnings::{BrowserSettingUse, SettingUses};
 use super::context::{DiscoveredTestFile, TestAnalysisContext};
-use super::routes_index::route_specificity;
 use super::types::{
     Edge, SelectorHelperReference, SelectorHelperReferenceWithValue, TestFileAnalysis,
 };
@@ -136,33 +135,24 @@ fn route_edges(
         }
         paths.into_iter().map(move |path| (raw, path))
     }) {
-        let matching_routes = routes.visit_matches(&url, &mut uncertain);
-        let Some(best_specificity) = matching_routes
-            .iter()
-            .map(|route| route_specificity(&route.segments))
-            .max()
-        else {
+        let matching_routes = routes.best_visit_matches(&url, &mut uncertain);
+        if matching_routes.is_empty() {
             continue;
-        };
+        }
         let test_name = raw_url.test_name.clone().map(Arc::new);
         let describe_path = Arc::new(raw_url.describe_path.clone());
         let url = Arc::new(url);
-        edges.extend(
-            matching_routes
-                .into_iter()
-                .filter(|route| route_specificity(&route.segments) == best_specificity)
-                .map(|route| Edge::Route {
-                    attribution: None,
-                    test_file: rel_test_file.clone(),
-                    test_name: test_name.clone(),
-                    describe_path: describe_path.clone(),
-                    route_file: route.route_file.clone(),
-                    route: route.pattern.clone(),
-                    url: url.clone(),
-                    hook: raw_url.scope == TestOccurrenceScope::Hook,
-                    line: raw_url.line,
-                }),
-        );
+        edges.extend(matching_routes.into_iter().map(|route| Edge::Route {
+            attribution: None,
+            test_file: rel_test_file.clone(),
+            test_name: test_name.clone(),
+            describe_path: describe_path.clone(),
+            route_file: route.route_file.clone(),
+            route: route.pattern.clone(),
+            url: url.clone(),
+            hook: raw_url.scope == TestOccurrenceScope::Hook,
+            line: raw_url.line,
+        }));
     }
     (edges, uncertain)
 }

@@ -18,7 +18,7 @@ pub fn importer_evidence_summary(file: &CheckFileFacts) -> (bool, bool) {
     )
 }
 
-pub(crate) fn collect_file_facts(
+pub fn collect_file_facts(
     root: &Path,
     path: &Path,
     plan: &CheckFactPlan,
@@ -32,7 +32,7 @@ pub(crate) fn collect_file_facts(
     )
 }
 
-pub(crate) fn collect_file_facts_with_session_and_sources(
+pub fn collect_file_facts_with_session_and_sources(
     session: &AnalysisSession,
     root: &Path,
     path: &Path,
@@ -52,7 +52,7 @@ pub(crate) fn collect_file_facts_with_session_and_sources(
     )
 }
 
-pub(crate) fn collect_file_facts_from_program(
+pub fn collect_file_facts_from_program(
     root: &Path,
     path: &Path,
     plan: &CheckFactPlan,

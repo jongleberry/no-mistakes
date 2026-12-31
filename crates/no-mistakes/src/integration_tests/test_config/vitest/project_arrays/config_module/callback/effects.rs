@@ -13,8 +13,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 mod called;
 mod constants;
-pub(super) mod imported;
 pub(super) mod fields;
+pub(super) mod imported;
 mod returns;
 mod statements;
 pub(super) use constants::is_constant;

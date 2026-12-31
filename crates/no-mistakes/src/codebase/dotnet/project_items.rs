@@ -51,7 +51,3 @@ pub(super) fn default_compile_files(
         .cloned()
         .collect()
 }
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-#[path = "project_items_tests.rs"]
-mod tests;

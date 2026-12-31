@@ -70,12 +70,12 @@ pub(crate) fn for_selection(
     }
     for (name, calls) in grouped {
         let locations = (calls.len() > 1).then(|| {
-            let sites = calls
+            let call_locations = calls
                 .iter()
                 .map(|(file, line, _)| format!("{file}:{line}"))
                 .collect::<Vec<_>>()
                 .join(", ");
-            format!("`{name}` at {sites}")
+            format!("`{name}` at {call_locations}")
         });
         let names = calls
             .iter()

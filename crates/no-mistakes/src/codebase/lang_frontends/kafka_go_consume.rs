@@ -117,7 +117,9 @@ fn call(node: Node<'_>, scope: &Scope<'_>, topics: &mut Topics) -> Option<()> {
             match scope.lookup(operand) {
                 Binding::Consumer => topics.consumes.push(name),
                 Binding::Other => {}
-                _ => topics.unresolved.push(node.start_position().row + 1),
+                _ => topics
+                    .unresolved
+                    .push((node.start_position().row + 1, name)),
             }
         }
         _ => {}

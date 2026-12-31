@@ -8,6 +8,14 @@ the queue name to check its options. A CommonJS barrel can expose a queue
 through `module.exports = require("./warehouse")`. A named namespace export
 hides a same-named star export. Set operations stay quiet.
 
+Use a string or a template without substitutions for a CommonJS path.
+Follow a queue through a constant namespace, destructuring (including aliases),
+or an inline call such as `require("./jobs").mail.add("send", {})`.
+Export the queue directly with `module.exports = mail`, as a named property,
+in an object literal, or through a whole-module forwarding barrel.
+Use a static key when possible. Computed access to an unclassified export
+such as `module.exports = { mail: chooseQueue() }` goes unreported.
+
 For an imported worker, inspect the selected export's first parameter in
 the defining file, including through barrels. A function literal before
 `||` or `??` makes the right processor unreachable.
@@ -738,4 +746,47 @@ One unknown dispatch withholds all
 `unmatched-producer` findings for its queue. Fix the location in the warning
 and rerun. Use `--include-diagnostics` for structured diagnostics. Node
 `queueCheck()` returns `{ findings, diagnostics }` by default for this gap.
+Aggregate `check` follows `queues.unanalyzable`.
+
+## TypeScript and JavaScript Kafka
+
+`queues check` reads `.send({ topic: "..." })` (including quoted `"topic"`
+keys, `topic` after nested objects, and static template literals),
+`.subscribe(...)` (`topic`, `topics: [...]`, and array forms), and positional
+`.send("...", ...)` on receivers proven to be Kafka clients (`ClientKafka`,
+`ClientKafkaProxy`, Kafka client packages, and
+`ClientProxyFactory.create({ transport: Transport.KAFKA })`).
+
+Proven non-Kafka receivers stay silent: HTTP reply chains
+(`reply.status(401).send(...)`), known non-Kafka imports (`express`,
+`fastify`, `ws`, `socket.io`, etc.) and globals (`Response`, `WebSocket`),
+local classes with no Kafka base, object literals, `ClientTCP`, and
+`Transport.TCP` factories.
+
+When a positional `.send("...")` receiver cannot be proven either way
+(untyped parameter, `any`, `unknown`, inline object type, local interface,
+`this.client = client` from such a parameter, external base class, local
+re-export, unresolved member or method result, imported instance or factory, or `ClientProxy` without a local
+`Transport.KAFKA` assignment), or a later spread or computed key may override `topic`,
+`topics`, or `transport`, the check emits a `KafkaGap` warning **only** when
+a Kafka worker on that queue consumes the topic (or a Kafka producer on that
+queue produces it for an uncertain `.subscribe()`). The gap withholds
+`unmatched-worker` (or `unmatched-producer`) **only** for that Kafka queue
+identity and never hides findings on unrelated queues such as BullMQ.
+
+Static rewrites that clear the warning:
+
+- Type the receiver directly as `ClientKafka` or `ClientKafkaProxy` imported
+  from `@nestjs/microservices` (or construct/assign it via
+  `ClientProxyFactory.create({ transport: Transport.KAFKA })` in the same
+  file), instead of an untyped parameter, `any`, `unknown`, `ClientProxy`, or
+  a local re-export.
+- For HTTP replies, sockets, or local senders, type the receiver as a known
+  non-Kafka type (for example `FastifyReply`, `Response`, `WebSocket`, or a
+  local class).
+- Put spreads and computed keys **before** an explicit `topic`, `topics`, or `transport`
+  property, or ensure the spread object cannot set that key.
+
+Use `--include-diagnostics` for structured diagnostics. Node `queueCheck()`
+returns `{ findings, diagnostics }` by default when a `KafkaGap` is present.
 Aggregate `check` follows `queues.unanalyzable`.

@@ -24,15 +24,47 @@ a name unresolved, the result sets `uncertain: true`, does not count toward
 
 `importerCount` counts distinct other files, and `referenced` indicates a
 nonzero count. A `reason` explains why an export stays out of the dead set
-even when the count is zero. With `uncertain: true`, that reason identifies a
-possible use. Neither case sets `anyDead` or contributes a name to paths output.
+even when the count is zero. When an extension check also applies, the
+original `reason` stays in place and `additionalReasons` lists the extension
+reason. For example, an Angular server entry can also be a possible WXT
+background worker. In that case `uncertain: true` records the possible use
+even though Angular already retains the export. Neither case sets `anyDead`
+or contributes a name to paths output.
 
+- VS Code loads the value exports `activate` and `deactivate` from the
+  extension entry module (`vscode-extension`). An enclosing package must
+  declare `engines.vscode` and point `main` or `browser` at the file or its
+  TypeScript output. The entry can omit the emitted `.js` suffix even for
+  dotted names like `extension.web`. Output can sit beside the source or in
+  `outDir`. Without `rootDir`, the common directory of the project's visible
+  input sources supplies the root (the config directory for composite builds).
+  For example, `client/src/start.ts` can supply `client/out/start.js` through
+  `rootDir` and `outDir`. Bundler renames cannot be inferred from those fields.
+  An unreadable enclosing manifest leaves unreferenced hooks uncertain.
+- In a package declaring WXT, the default export of `background.ts` or
+  `background/index.ts` under `entrypoints/` or `src/entrypoints/` can supply
+  the background worker (`wxt-background`). The same applies to `.js`.
+  WXT can override these directories, so a default with no visible importer
+  is uncertain and its importer count stays zero. Named helpers still need
+  references. Without a WXT dependency, these paths receive no special handling.
+  If the nearest manifest cannot be read, the default stays uncertain.
 - In a package that declares Next.js, an App Router page default
   (`next-page`), a package-level Next config default (`next-config`), or an
   HTTP method export of an App Router route file (`next-route`) has a
   framework consumer. A root `app` directory takes precedence over `src/app`.
   In that case, unused page defaults and route methods under `src/app` can
   be reported dead. A named helper in the same file gets no exemption.
+- In a package that declares a TanStack Router or Start package, a value export
+  named `Route` initialized by a TanStack route factory (`createFileRoute`,
+  `createLazyFileRoute`, `createRootRoute`, `createRootRouteWithContext`, or
+  `createServerFileRoute`) inside `routesDirectory` (from `tsr.config.json`, or
+  `src/routes` by default) has reason `tanstack-route`. Files under `-`-prefixed
+  segments and other named exports stay subject to the check. An unreadable or
+  malformed `tsr.config.json` marks the report `partial: true` and keeps a
+  matching `Route` export `uncertain: true`. In a package that declares
+  `@tanstack/react-start` or `@tanstack/solid-start`, `getRouter` and
+  `createRouter` from `src/router.*`, `startInstance` from `src/start.*`, and
+  the default value export of `src/server.*` have reason `tanstack-start-entry`.
 - In a package declaring `@sveltejs/kit`, `sveltekit-route` covers framework
   consumers under `src`. For example, removing a server `load` can leave a page
   without its data. An unused helper beside it still counts as dead.

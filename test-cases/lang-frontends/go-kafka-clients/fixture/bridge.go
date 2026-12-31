@@ -14,7 +14,7 @@ func Bridge(nc *nats.Conn, unknown interface{ Subscribe(string, any) error }) {
 	_ = other.ReaderConfig{Topic: "wrong.reader", GroupTopics: []string{"wrong.group"}}
 	_ = other.WriterConfig{Topic: "wrong.writer"}
 	_ = kg.ReaderConfig{GroupTopics: []string{`orders.grouped`}}
-	_ = unknown.Subscribe("unknown.topic", nil)
+	_ = unknown.Subscribe("orders.updated", nil)
 }
 
 func Shadow(consumer *ck.Consumer, nc *nats.Conn) {

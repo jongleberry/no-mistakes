@@ -154,6 +154,8 @@ mod cli_jest_projects;
 mod cli_jest_project_forms;
 #[path = "cli_jest_precision.rs"]
 mod cli_jest_precision;
+#[path = "cli_jest_local_helper.rs"]
+mod cli_jest_local_helper;
 #[path = "cli_vitest_config_extends.rs"]
 mod cli_vitest_config_extends;
 #[path = "cli_vitest_project_names.rs"]
@@ -195,3 +197,6 @@ mod cli_module_suffixes;
 mod cli_vitest_conditions;
 #[path = "cli_test_plan_lang/python_runner.rs"]
 mod python_runner;
+
+#[path = "cli_sass_assets.rs"]
+mod cli_sass_assets;

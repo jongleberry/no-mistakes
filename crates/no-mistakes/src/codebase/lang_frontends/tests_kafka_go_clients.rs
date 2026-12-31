@@ -56,7 +56,7 @@ fn go_kafka_bridge_resolves_only_imported_clients() {
     let scan = saved_go_kafka_client("bridge.go");
     assert!(scan.produces.is_empty());
     assert_eq!(scan.consumes, ["orders.direct", "orders.grouped"]);
-    assert_eq!(scan.unresolved, [17]);
+    assert_eq!(scan.unresolved, [(17, "orders.updated".to_string())]);
 }
 
 #[test]
@@ -72,7 +72,7 @@ fn go_kafka_bridge_warns_without_inventing_a_worker() {
             .iter()
             .any(|note| note.file == "bridge.go"
                 && note.line == 17
-                && note.message == "dynamic or unresolved queue worker"),
+                && note.message.contains("receiver of .Subscribe")),
         "{:?}",
         report.diagnostics
     );

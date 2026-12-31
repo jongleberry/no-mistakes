@@ -1,4 +1,4 @@
-use super::{binding_names, is_client_http_module, ClientHttpVisitor};
+use super::{is_client_http_module, ClientHttpVisitor};
 use oxc_ast::ast::{
     AssignmentExpression, CallExpression, Class, ClassType, ExportDefaultDeclaration,
     ForInStatement, ForOfStatement, ForStatement, FunctionType, ImportOrExportKind, Program,
@@ -8,6 +8,11 @@ use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
 
 impl<'a> Visit<'a> for ClientHttpVisitor<'a> {
+    fn visit_expression(&mut self, expr: &oxc_ast::ast::Expression<'a>) {
+        self.capture_export(expr);
+        walk::walk_expression(self, expr);
+    }
+
     fn visit_program(&mut self, program: &Program<'a>) {
         self.mark_lexical_declarations_shadowed(&program.body);
         walk::walk_program(self, program);
@@ -42,7 +47,11 @@ impl<'a> Visit<'a> for ClientHttpVisitor<'a> {
     fn visit_variable_declaration(&mut self, declaration: &oxc_ast::ast::VariableDeclaration<'a>) {
         let previous_in_var_declaration = self.in_var_declaration;
         self.in_var_declaration = declaration.kind == VariableDeclarationKind::Var;
-        self.record_declarations(declaration);
+        let boundary = self.boundary;
+        let shadowed = self.scopes.parameter_shadows_require();
+        self.requires.register_with(declaration, |id| {
+            Self::loader_status(boundary?, shadowed, id.span.start)
+        });
         walk::walk_variable_declaration(self, declaration);
         self.in_var_declaration = previous_in_var_declaration;
     }
@@ -56,28 +65,13 @@ impl<'a> Visit<'a> for ClientHttpVisitor<'a> {
         self.visit_assignment_target_reference_exprs(&assignment.left);
         self.visit_expression(&assignment.right);
         self.visit_assignment_target(&assignment.left);
-        self.update_client_assignment(assignment);
+        self.update_assignment(assignment);
     }
 
     fn visit_variable_declarator(&mut self, decl: &oxc_ast::ast::VariableDeclarator<'a>) {
-        if let Some(init) = decl.init.as_ref() {
-            if self.client_factory_method_expr(init) {
-                for name in binding_names(&decl.id) {
-                    self.add_client_factory_callee_name(name);
-                }
-            } else if self.client_object_method_expr(init) {
-                for name in binding_names(&decl.id) {
-                    self.add_client_callee_name(name);
-                }
-            } else if super::client_module_expr(init) || self.client_expr(init) {
-                self.add_client_bindings_from_pattern(&decl.id);
-            } else {
-                self.mark_binding_pattern_shadowed(&decl.id);
-            }
-        } else {
-            self.mark_binding_pattern_shadowed(&decl.id);
-        }
+        self.register_export_initializer(decl);
         walk::walk_variable_declarator(self, decl);
+        self.record_declaration(decl);
     }
 
     fn visit_function(&mut self, function: &oxc_ast::ast::Function<'a>, flags: ScopeFlags) {
@@ -91,6 +85,9 @@ impl<'a> Visit<'a> for ClientHttpVisitor<'a> {
                 self.shadow_name(id.name.to_string());
             }
         }
+        // Only captured writes can escape. Evaluate returns before joining
+        // the outer scopes with the path where this function never runs.
+        let enclosing = self.scopes.results();
         self.enter_scope(true);
         if !declares_function_binding {
             if let Some(id) = function.id.as_ref() {
@@ -104,12 +101,14 @@ impl<'a> Visit<'a> for ClientHttpVisitor<'a> {
         }
         walk::walk_function(self, function, flags);
         self.leave_scope();
+        self.scopes.join_results(enclosing);
     }
 
     fn visit_arrow_function_expression(
         &mut self,
         arrow: &oxc_ast::ast::ArrowFunctionExpression<'a>,
     ) {
+        let enclosing = self.scopes.results();
         self.enter_scope(true);
         self.mark_parameters_shadowed(&arrow.params);
         if let Some(statements) = no_mistakes_core::ast::arrow_function_body_statements(&arrow.body)
@@ -119,6 +118,7 @@ impl<'a> Visit<'a> for ClientHttpVisitor<'a> {
         }
         self.walk_arrow(arrow);
         self.leave_scope();
+        self.scopes.join_results(enclosing);
     }
 
     fn visit_catch_clause(&mut self, catch_clause: &oxc_ast::ast::CatchClause<'a>) {
@@ -166,9 +166,12 @@ impl<'a> Visit<'a> for ClientHttpVisitor<'a> {
     }
 
     fn visit_for_statement(&mut self, for_statement: &ForStatement<'a>) {
-        self.enter_scope(false);
-        walk::walk_for_statement(self, for_statement);
-        self.leave_scope();
+        self.visit_counted_loop(for_statement);
+    }
+
+    fn visit_while_statement(&mut self, stmt: &oxc_ast::ast::WhileStatement<'a>) {
+        self.visit_expression(&stmt.test);
+        self.visit_optional_body(&stmt.body, None);
     }
 
     fn visit_for_in_statement(&mut self, stmt: &ForInStatement<'a>) {

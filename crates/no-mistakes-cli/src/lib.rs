@@ -33,6 +33,9 @@ pub mod codebase {
             load_workflow_topology, load_workflow_topology_from_parsed, render_mermaid,
         };
     }
+    pub mod lang_frontends {
+        pub use no_mistakes_core::codebase::lang_frontends::kafka_ts_glob_from_v2;
+    }
     pub use no_mistakes_core::codebase::{
         analysis_session, check_facts, check_outcome, ci_graph, config, dependencies, fact_panic,
         import_lookup, import_usages, package_analysis, postgres, postgres_analysis, queries,

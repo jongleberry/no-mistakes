@@ -156,7 +156,7 @@ impl<'a> DotnetEdgeVisibility<'a> {
 
 #[cfg(test)]
 thread_local! {
-    static DOTNET_TARGET_SELECTIONS: std::cell::Cell<usize> = std::cell::Cell::new(0);
+    static DOTNET_TARGET_SELECTIONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 #[cfg(test)]

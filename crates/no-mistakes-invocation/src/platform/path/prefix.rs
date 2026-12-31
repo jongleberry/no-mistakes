@@ -11,7 +11,7 @@ pub fn plain_os_path_bytes(path: &Path) -> Option<&[u8]> {
     {
         use std::os::unix::ffi::OsStrExt;
         let bytes = path.as_os_str().as_bytes();
-        return super::is_plain_slash_path(bytes).then_some(bytes);
+        super::is_plain_slash_path(bytes).then_some(bytes)
     }
     #[cfg(not(unix))]
     {
@@ -80,7 +80,7 @@ pub fn strip_normalized_os_path_prefix<'a>(path: &'a Path, prefix: &Path) -> Opt
                 &path_bytes[prefix_bytes.len() + 1..],
             )));
         }
-        return None;
+        None
     }
     #[cfg(not(unix))]
     path.strip_prefix(prefix).ok()

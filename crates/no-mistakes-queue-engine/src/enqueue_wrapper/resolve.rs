@@ -66,6 +66,7 @@ fn publish(
         wrapper.dedup && wrapper.current_case.as_ref().is_none_or(|case| case == job)
     });
     file.producers.push(ProducerSite {
+        glide_only: false,
         file: path.to_path_buf(),
         line: wrapper.options.line,
         binding: binding.clone(),

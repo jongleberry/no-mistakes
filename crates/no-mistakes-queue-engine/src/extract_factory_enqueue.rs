@@ -54,6 +54,7 @@ pub(super) fn note_enqueue<'a>(
         ordering_key: None,
         possible: false,
         self_dedup: false,
+        glide_only: false,
         priority,
     });
     visitor.workers.own_producers(recorded..recorded + 1);

@@ -2,7 +2,12 @@
 
 A glide-mq `Producer` publishes to the same worker as a `Queue` of the
 same name. The graph follows `add`, literal `addBulk` items, `Queue.addAndWait`,
-and named inline templates in `upsertJobScheduler`. Each literal child in a
+and named templates in `upsertJobScheduler`. Literal names, local constants
+and imported string constants link to the same job. Scheduler templates can
+be local objects or spreads. When the template name cannot be read, the
+graph reports an unresolved producer so checks can account for it.
+
+Each literal child in a
 `FlowProducer.add` tree goes to its own `queueName`, even when its parent runs
 on another queue. A later opaque spread or unknown computed key keeps
 earlier literal flow names and children as possible matches. The graph follows unchanged

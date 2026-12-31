@@ -316,3 +316,62 @@ fn conditional_unreadable_children_warn_once() {
         "{lines:?}"
     );
 }
+
+#[test]
+fn glide_options_name_parity() {
+    let report = analyze_project(&fixture("glide-options"), None, &[]).unwrap();
+    assert_eq!(
+        report
+            .producers
+            .iter()
+            .filter(|p| p.file.ends_with("names-use.ts") && p.job.as_deref() == Some("quartz"))
+            .count(),
+        9
+    );
+    assert!(report
+        .edges
+        .iter()
+        .any(|e| e.from.ends_with("#quartz") && e.to.ends_with("names-use.ts")));
+}
+
+#[test]
+fn glide_options_templates() {
+    let report = analyze_project(&fixture("glide-options"), None, &[]).unwrap();
+    assert_eq!(
+        report
+            .producers
+            .iter()
+            .filter(|p| p.file.ends_with("templates.ts") && p.job.as_deref() == Some("quartz"))
+            .count(),
+        2
+    );
+}
+
+#[test]
+fn glide_options_unresolved() {
+    let report = analyze_project(&fixture("glide-options"), None, &[]).unwrap();
+    assert_eq!(
+        report
+            .diagnostics
+            .iter()
+            .filter(|d| d.file.ends_with("templates.ts")
+                && d.message.contains("unresolved queue producer"))
+            .count(),
+        2
+    );
+}
+
+#[test]
+fn glide_options_ordering() {
+    let report = analyze_project(&fixture("glide-options"), None, &[]).unwrap();
+    assert!(report
+        .check
+        .iter()
+        .any(|f| f.kind == "single-flight-ordering"));
+}
+
+#[test]
+fn glide_options_dedup() {
+    let report = analyze_project(&fixture("glide-options"), None, &[]).unwrap();
+    assert!(report.check.iter().any(|f| f.kind == "self-dedup-enqueue"));
+}

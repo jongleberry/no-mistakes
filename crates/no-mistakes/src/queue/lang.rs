@@ -125,6 +125,7 @@ fn language_producer(
             ordering_key: None,
             possible: false,
             self_dedup: false,
+            glide_only: false,
             priority: crate::queue::extract_model::EnqueuePriority::Dynamic,
         },
         queue: Some(queue_key(root, cluster)),

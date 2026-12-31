@@ -17,7 +17,7 @@ impl ServerRouteVisitor<'_> {
     }
 
     pub(super) fn handler_params<'a>(
-        &self,
+        &mut self,
         expr: &'a Expression<'a>,
         consts: &HashMap<&'a str, &'a Expression<'a>>,
         depth: usize,
@@ -31,7 +31,7 @@ impl ServerRouteVisitor<'_> {
     }
 
     fn object_handler_params<'a>(
-        &self,
+        &mut self,
         object: &'a ObjectExpression<'a>,
         consts: &HashMap<&'a str, &'a Expression<'a>>,
         depth: usize,
@@ -52,13 +52,17 @@ impl ServerRouteVisitor<'_> {
                 {
                     Some(self.method_params(&method.value))
                 }
-                ObjectPropertyKind::SpreadProperty(spread) if depth < MAX_CONST_DEPTH => {
-                    let Expression::ObjectExpression(inner) =
-                        resolve_const(&spread.argument, consts)
-                    else {
-                        return None;
-                    };
-                    self.object_handler_params(inner, consts, depth + 1)
+                ObjectPropertyKind::SpreadProperty(spread) => {
+                    if depth < MAX_CONST_DEPTH {
+                        if let Expression::ObjectExpression(inner) =
+                            resolve_const(&spread.argument, consts)
+                        {
+                            return self.object_handler_params(inner, consts, depth + 1);
+                        }
+                    }
+                    self.warn(spread.span.start, "Unanalyzable TanStack Start handler spread. Put handler after the spread or spread a same-file const object.");
+                    // The spread may replace an earlier handler.
+                    Some(Vec::new())
                 }
                 _ => None,
             })

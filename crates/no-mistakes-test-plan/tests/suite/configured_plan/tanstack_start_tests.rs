@@ -170,6 +170,10 @@ fn playwright_request_uses_readable_base_url_for_relative_and_same_origin_urls()
     assert_eq!(
         selected_files(&plan),
         vec![
+            "e2e/context-assigned.spec.ts",
+            "e2e/context-hook.spec.ts",
+            "e2e/context-inherited.spec.ts",
+            "e2e/context-local.spec.ts",
             "e2e/fetch-relative.spec.ts",
             "e2e/relative-with-base.spec.ts",
             "e2e/same-origin-absolute.spec.ts",
@@ -180,7 +184,10 @@ fn playwright_request_uses_readable_base_url_for_relative_and_same_origin_urls()
     );
     assert_eq!(
         unreachable_warnings(&plan),
-        vec![("e2e/leading-interpolation.spec.ts", Some(4))],
+        vec![
+            ("e2e/context-dynamic.spec.ts", Some(5)),
+            ("e2e/leading-interpolation.spec.ts", Some(4))
+        ],
         "{:?}",
         plan.warnings
     );

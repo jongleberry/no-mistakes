@@ -34,7 +34,12 @@ warn. Literal absolute and protocol-relative URLs (including templates) link
 when their origin equals a readable `baseURL`, warn when no readable origin
 matches and an applicable `baseURL` cannot be read, and stay silent for other
 sites when applicable `baseURL` values are readable or unset. `server edges`
-applies the same Playwright project `baseURL` resolution.
+reports unreadable requests in diagnostics with file and line.
+Use a literal `baseURL` in `request.newContext` to override the project URL.
+An omitted option inherits the project setting. Other origins stay external.
+For helpers shared across projects, URL resolution uses the helper path before
+importing specs are known. Different project base URLs can therefore miss a
+route. Put `handler` after an unknown spread to make its query contract clear.
 Unknown leading template interpolations (such as
 `` `${process.env.API_URL}/api/items` ``), dynamic or missing URLs, and
 computed methods (`request[method](...)`) produce a

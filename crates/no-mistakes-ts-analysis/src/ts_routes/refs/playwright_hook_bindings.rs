@@ -48,7 +48,7 @@ fn register_playwright_hook_assignments_stmt<'a>(
 fn scan_hook_stmts<'a>(
     stmts: &[Statement<'a>],
     bindings: &mut RouterBindings<'a>,
-    found: &mut Vec<(&'a str, PlaywrightTestOrigin)>,
+    found: &mut Vec<(&'a str, RequestClient)>,
 ) {
     for stmt in stmts {
         match stmt {
@@ -70,11 +70,11 @@ fn scan_hook_stmts<'a>(
 fn record_hook_assign<'a>(
     assign: &AssignmentExpression<'a>,
     bindings: &RouterBindings<'a>,
-    found: &mut Vec<(&'a str, PlaywrightTestOrigin)>,
+    found: &mut Vec<(&'a str, RequestClient)>,
 ) {
     if assign.operator == oxc_syntax::operator::AssignmentOperator::Assign {
         if let oxc_ast::ast::AssignmentTarget::AssignmentTargetIdentifier(id) = &assign.left {
-            if let Some(origin) = playwright_new_context_origin(&assign.right, bindings) {
+            if let Some(origin) = playwright_client(&assign.right, bindings) {
                 found.push((id.name.as_str(), origin));
             }
         }

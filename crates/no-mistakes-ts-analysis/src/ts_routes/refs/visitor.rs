@@ -129,7 +129,7 @@ impl<'a> RouteRefVisitor<'a, '_> {
 
 impl RouteRefVisitor<'_, '_> {
     fn record_playwright_request(&mut self, call: &CallExpression<'_>) -> bool {
-        let Some((kind, origin)) = classify_playwright_request_call(call, &self.router) else {
+        let Some((kind, client)) = classify_playwright_request_call(call, &self.router) else {
             return false;
         };
         let line = byte_offset_to_line(self.source, call.span.start as usize);
@@ -144,6 +144,8 @@ impl RouteRefVisitor<'_, '_> {
             ),
             PlaywrightCallKind::ComputedMethod => (None, PlaywrightRequestTarget::Unreadable),
         };
+        let target = client.resolve(target);
+        let origin = client.origin;
         if origin == PlaywrightTestOrigin::Playwright {
             if let PlaywrightRequestTarget::RootRelative(pattern) = &target {
                 if !should_skip(pattern) {

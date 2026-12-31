@@ -99,7 +99,7 @@ fn collect_router_bindings_from_var_decl<'a>(
         if let Some(init) = decl.init.as_ref() {
             if is_use_router_call(init) {
                 add_router_binding_pattern(&decl.id, bindings);
-            } else if let Some(origin) = playwright_new_context_origin(init, bindings) {
+            } else if let Some(origin) = playwright_client(init, bindings) {
                 if let BindingPattern::BindingIdentifier(id) = &decl.id {
                     insert_shared_map(&mut bindings.playwright_request, id.name.as_str(), origin);
                 }
@@ -112,13 +112,19 @@ fn collect_router_bindings_from_var_decl<'a>(
     }
 }
 
-fn playwright_new_context_origin(
+fn playwright_client(
     expr: &Expression<'_>,
     bindings: &RouterBindings<'_>,
-) -> Option<PlaywrightTestOrigin> {
+) -> Option<RequestClient> {
     let mut inner = no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(expr);
     if let Expression::AwaitExpression(await_expr) = inner {
         inner = no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(&await_expr.argument);
+    }
+    if let Expression::Identifier(id) = inner {
+        return bindings.playwright_request.get(id.name.as_str()).cloned();
+    }
+    if let Some(member) = inner.as_member_expression() {
+        return page_request_client(member, bindings);
     }
     let Expression::CallExpression(call) = inner else {
         return None;
@@ -127,7 +133,7 @@ fn playwright_new_context_origin(
     if no_mistakes_ts_facts::ast::member_property_name(member).as_deref() != Some("newContext") {
         return None;
     }
-    match no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(member.object()) {
+    let origin = match no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(member.object()) {
         Expression::Identifier(id) => bindings
             .playwright_request_factory
             .contains(id.name.as_str())
@@ -142,7 +148,8 @@ fn playwright_new_context_origin(
                 })
                 .flatten()
         }),
-    }
+    }?;
+    Some(RequestClient { origin, base: context_base(call) })
 }
 
 fn add_router_binding_pattern<'a>(pattern: &BindingPattern<'a>, bindings: &mut RouterBindings<'a>) {

@@ -126,7 +126,8 @@ pub(crate) fn resolved_playwright_route_refs(
     facts: &dyn TsFactLookup,
     resolver: &dyn ImportResolution,
     projects: &[crate::playwright::analysis::context::TestProjectDiscovery],
-) -> Vec<String> {
+) -> (Vec<String>, Vec<u32>) {
+    let mut warnings = Vec::new();
     let applicable = urls::applicable_projects(root, path, projects);
     let base = urls::base_urls_for(&applicable);
     let mut cache: FxHashMap<(String, String), bool> = FxHashMap::default();
@@ -141,9 +142,16 @@ pub(crate) fn resolved_playwright_route_refs(
         if !verified {
             continue;
         }
-        if let urls::TargetResolution::Refs(patterns) = urls::resolve_target(&call.target, &base) {
-            out.extend(patterns);
+        match urls::resolve_target(&call.target, &base) {
+            urls::TargetResolution::Refs(patterns) => {
+                if matches!(call.target, super::PlaywrightRequestTarget::Relative(_)) && base.any_missing {
+                    warnings.push(call.line);
+                }
+                out.extend(patterns);
+            }
+            urls::TargetResolution::Warn => warnings.push(call.line),
+            urls::TargetResolution::Silent => {}
         }
     }
-    out
+    (out, warnings)
 }

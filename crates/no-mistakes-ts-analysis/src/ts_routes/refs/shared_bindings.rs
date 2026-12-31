@@ -38,7 +38,7 @@ fn insert_shared_map<K: Clone + Eq + std::hash::Hash, V: Clone + Eq>(
     }
 }
 
-fn remove_shared_map<K, Q>(map: &mut Rc<HashMap<K, PlaywrightTestOrigin>>, value: &Q)
+fn remove_shared_map<K, Q, V: Clone>(map: &mut Rc<HashMap<K, V>>, value: &Q)
 where
     K: Clone + Eq + std::hash::Hash + std::borrow::Borrow<Q>,
     Q: Eq + std::hash::Hash + ?Sized,

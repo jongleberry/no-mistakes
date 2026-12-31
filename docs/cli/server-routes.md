@@ -165,7 +165,16 @@ or warn when none is readable. Literal absolute and protocol-relative URLs
 (including templates) link when their origin equals a readable `baseURL`, warn
 when no readable origin matches and an applicable `baseURL` cannot be read, and
 stay silent for other sites when applicable `baseURL` values are readable or
-unset. `server edges` applies the same Playwright project `baseURL` resolution. Templates starting with an unknown
+unset.
+
+A request client created with `request.newContext({ baseURL })` resolves paths
+against its own literal URL. The project URL supplies an omitted option and
+determines whether the resolved origin is local. An unreadable override warns
+for calls that depend on it. Absolute URLs and the explicit `baseURL` fixture
+remain independent of the client. `server edges` reports unresolved requests
+in diagnostics with the calling file and line.
+
+Templates starting with an unknown
 interpolation (such as `` `${process.env.API_URL}/api/items` ``), dynamic or
 missing URLs, and computed methods (`request[method](...)`) emit a
 `playwright-backend-unreachable` warning (at most once per call site) naming the
@@ -173,7 +182,12 @@ calling file without adding tests to the plan.
 Playwright plans follow relative fixture imports, including helpers imported
 by another helper. A changed server route selects specs whose own requests or
 imported helpers call that route. Importing a shared fixture alone does not
-select a spec.
+select a spec. Request URLs are resolved before the graph identifies importing
+specs. A helper under one project's test directory can therefore miss a route
+when a spec in another project imports it with a different base URL.
+
+An unresolved spread in a TanStack Start handler object warns because it can
+replace the handler and its query parameters. A later explicit handler wins.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/server-routes.md)
 

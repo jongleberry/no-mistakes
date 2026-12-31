@@ -184,7 +184,7 @@ fn register_playwright_assignment_binding<'a>(
 ) {
     if assign.operator == oxc_syntax::operator::AssignmentOperator::Assign {
         if let oxc_ast::ast::AssignmentTarget::AssignmentTargetIdentifier(id) = &assign.left {
-            if let Some(origin) = playwright_new_context_origin(&assign.right, bindings) {
+            if let Some(origin) = playwright_client(&assign.right, bindings) {
                 insert_shared_map(&mut bindings.playwright_request, id.name.as_str(), origin);
             }
         }

@@ -50,7 +50,7 @@ fn insert_playwright_kind<'a>(
     bindings: &mut RouterBindings<'a>,
 ) {
     match kind {
-        PlaywrightKind::Request => insert_shared_map(&mut bindings.playwright_request, local, origin),
+        PlaywrightKind::Request => insert_shared_map(&mut bindings.playwright_request, local, origin.into()),
         PlaywrightKind::Page => insert_shared_map(&mut bindings.playwright_pages, local, origin),
         PlaywrightKind::Namespace => {
             insert_shared_map(&mut bindings.playwright_namespaces, local, origin);

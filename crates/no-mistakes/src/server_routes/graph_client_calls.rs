@@ -4,6 +4,7 @@
 fn client_call_relationships(
     inputs: ClientRelationshipInputs<'_>,
     routes: &[ServerRoute],
+    diagnostics: &mut Vec<Diagnostic>,
 ) -> Vec<RelationshipEdge> {
     let patterns: Vec<_> = routes
         .iter()
@@ -39,7 +40,7 @@ fn client_call_relationships(
             .map(|reference| reference.pattern.clone())
             .collect();
         if !file_facts.playwright_routes.requests.is_empty() {
-            references.extend(
+            let (resolved, warnings) =
                 crate::codebase::dependencies::graph::resolved_playwright_route_refs(
                     &inputs.analysis.root,
                     path,
@@ -47,8 +48,15 @@ fn client_call_relationships(
                     &inputs.analysis.facts,
                     &inputs.analysis.client_relationships.resolver,
                     &pw_projects,
-                ),
-            );
+                );
+            references.extend(resolved);
+            diagnostics.extend(warnings.into_iter().map(|line| Diagnostic {
+                severity: Severity::Warning,
+                file: relative_string(&inputs.analysis.root, path),
+                affected_files: Default::default(),
+                line: line as usize,
+                message: "Cannot resolve Playwright request. Use a static method, URL and baseURL.".into(),
+            }));
         }
         references.extend(
             crate::codebase::dependencies::graph::route_helper_ref_patterns_with_lines(

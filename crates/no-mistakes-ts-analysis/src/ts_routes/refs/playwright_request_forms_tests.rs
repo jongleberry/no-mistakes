@@ -160,3 +160,31 @@ fn classifies_every_playwright_request_form_without_silent_drops() {
         ]
     );
 }
+
+#[test]
+fn resolves_context_options_in_property_order_and_keeps_explicit_urls() {
+    use PlaywrightRequestTarget::*;
+    let file = "playwright-context-options.ts";
+    let source = super::tests::route_fixture_source(file);
+    let facts = extract_route_ref_facts(&source, file);
+    assert_eq!(
+        facts
+            .playwright
+            .requests
+            .into_iter()
+            .map(|call| call.target)
+            .collect::<Vec<_>>(),
+        [
+            Relative("items".into()),
+            AbsoluteUrl("https://app.example/v2/items".into()),
+            AbsoluteUrl("https://app.example/items".into()),
+            AbsoluteUrl("https://other.example/items".into()),
+            BaseUrlPrefixed("/items".into()),
+            Unreadable,
+            Unreadable,
+            Unreadable,
+            Unreadable,
+            Relative("items".into()),
+        ]
+    );
+}

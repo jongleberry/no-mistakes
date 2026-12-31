@@ -4,26 +4,6 @@ enum PlaywrightCallKind {
     ComputedMethod,
 }
 
-fn playwright_request_receiver_origin(
-    member: &oxc_ast::ast::MemberExpression<'_>,
-    bindings: &RouterBindings<'_>,
-) -> Option<PlaywrightTestOrigin> {
-    let receiver = no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(member.object());
-    match receiver {
-        Expression::Identifier(id) => bindings.playwright_request.get(id.name.as_str()).cloned(),
-        other => other.as_member_expression().and_then(|req| {
-            (no_mistakes_ts_facts::ast::member_property_name(req).as_deref() == Some("request"))
-                .then(|| match no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(req.object()) {
-                    Expression::Identifier(id) => {
-                        bindings.playwright_pages.get(id.name.as_str()).cloned()
-                    }
-                    _ => None,
-                })
-                .flatten()
-        }),
-    }
-}
-
 fn is_symbol_member(expr: &Expression<'_>) -> bool {
     no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(expr)
         .as_member_expression()
@@ -38,9 +18,9 @@ fn is_symbol_member(expr: &Expression<'_>) -> bool {
 fn classify_playwright_request_call(
     call: &CallExpression<'_>,
     bindings: &RouterBindings<'_>,
-) -> Option<(PlaywrightCallKind, PlaywrightTestOrigin)> {
+) -> Option<(PlaywrightCallKind, RequestClient)> {
     let member = call.callee.as_member_expression()?;
-    let origin = playwright_request_receiver_origin(member, bindings)?;
+    let origin = playwright_client(member.object(), bindings)?;
     if let Some(prop) = no_mistakes_ts_facts::ast::member_property_name(member) {
         let kind = match prop.as_ref() {
             "get" | "post" | "put" | "patch" | "delete" | "head" => {

@@ -136,6 +136,19 @@ fn tanstack_start_warnings_name_the_route_file() {
 fn tanstack_start_server_edges_apply_playwright_base_url() {
     let root = fixture_root().with_file_name("tanstack-start-playwright-base-url");
     let report = analyze_project(&root, None, &[]).unwrap();
+    let contexts: Vec<_> = report
+        .edges
+        .iter()
+        .filter(|e| e.kind == super::EdgeKind::ClientCall && e.from == "e2e/contexts.ts")
+        .map(|e| e.to.as_str())
+        .collect();
+    assert_eq!(contexts, ["/api/prefixed"]);
+    assert!(report
+        .diagnostics
+        .iter()
+        .any(|d| d.file == "e2e/contexts.ts"
+            && d.line == 10
+            && d.message.contains("Playwright request")));
     let edges: Vec<_> = report
         .edges
         .iter()

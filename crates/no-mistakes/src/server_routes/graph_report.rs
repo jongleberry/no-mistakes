@@ -122,7 +122,7 @@ fn build_report_and_relationships(
     routes.sort();
     routes.dedup_by(|route, retained| retained.merge_matching_paths(route));
     if let Some(inputs) = client_inputs {
-        relationships.extend(client_call_relationships(inputs, &routes));
+        relationships.extend(client_call_relationships(inputs, &routes, &mut diagnostics));
     }
     relationships.extend(stored_client_call_relationships(facts, native_calls, &routes));
     relationships.sort();

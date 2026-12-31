@@ -114,3 +114,12 @@ const hL3 = { ...hL2 };
 export const DeepHandlersSpreadRoute = createFileRoute("/api/deep-handlers")({
   server: { handlers: { ...hL3 } },
 });
+
+export const HandlerSpreadRoute = createFileRoute("/api/handler-spread")({
+  server: {
+    handlers: {
+      GET: { handler: sharedHandlers.GET, ...importedHandlers },
+      POST: { ...importedHandlers, handler: sharedHandlers.GET },
+    },
+  },
+});

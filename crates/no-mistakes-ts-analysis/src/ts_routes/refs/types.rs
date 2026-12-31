@@ -146,7 +146,7 @@ struct RouterBindings<'a> {
     url_shadowed: bool,
     fetch_shadowed: bool,
     playwright_tests: Rc<HashMap<&'a str, PlaywrightTestOrigin>>,
-    playwright_request: Rc<HashMap<&'a str, PlaywrightTestOrigin>>,
+    playwright_request: Rc<HashMap<&'a str, RequestClient>>,
     playwright_request_factory: Rc<HashSet<&'a str>>,
     playwright_namespaces: Rc<HashMap<&'a str, PlaywrightTestOrigin>>,
     playwright_pages: Rc<HashMap<&'a str, PlaywrightTestOrigin>>,

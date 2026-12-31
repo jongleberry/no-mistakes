@@ -21,6 +21,7 @@ fn project(name: &str, concurrent: bool) -> ConfigProject {
         playwright_name_unresolved: false,
         vitest_setup: Vec::new(),
         module_name_mapper: Vec::new(),
+        vitest_conditions: Default::default(),
         runtime_aliases: Default::default(),
         additional_suites: Vec::new(),
         vitest_concurrent: concurrent,

@@ -1,0 +1,98 @@
+fn to_project(
+    config_dir: &Path,
+    root: &Path,
+    mut options: Options,
+    resolver: &dyn ImportResolution,
+) -> ConfigProject {
+    let config_dir = options.config_base.as_deref().unwrap_or(config_dir);
+    let unproven_include = options.unproven_include();
+    let any_folder = options.any_folder();
+    let defaults = options.include.is_none() && unproven_include.is_empty();
+    let mut include = options.include.unwrap_or_else(default_include);
+    if options.proven_only || options.unread_exclude {
+        include.retain(|pattern| !unproven_include.contains(pattern));
+    }
+    let project_root = options
+        .root
+        .as_deref()
+        .map(|project_root| {
+            if project_root.is_absolute() {
+                project_root.to_path_buf()
+            } else {
+                config_dir.join(project_root)
+            }
+        })
+        .unwrap_or_else(|| config_dir.to_path_buf());
+    let project_root = crate::codebase::ts_resolver::normalize_path(&project_root);
+    let mut modules = modules::dependencies(options.modules);
+    resolve_setup_dependencies(
+        options
+            .setup_files
+            .iter_mut()
+            .chain(options.global_setup.iter_mut())
+            .flatten()
+            .chain(&mut modules),
+        &project_root,
+        root,
+        resolver,
+    );
+    if let Some(setups) = options.setup_files.as_mut() {
+        merge::dedupe_resolved_setups(setups);
+    }
+    if let Some(setups) = options.global_setup.as_mut() {
+        merge::dedupe_resolved_setups(setups);
+    }
+    // An explicit test.exclude replaces the runner defaults, even when empty.
+    let exclude = options
+        .exclude
+        .unwrap_or_else(|| defaults::exclude(config_dir));
+    patterns::include_source(
+        &mut include,
+        &options.suites.in_source,
+        &exclude,
+        &project_root,
+        resolver,
+    );
+    options.conditions.unknown |= options.hidden_fields || options.unresolved_entry;
+    let runtime_aliases = options::combined_aliases(options.test_aliases, options.aliases);
+    let additional_suites =
+        options
+            .suites
+            .patterns(root, &project_root, defaults.then_some(&include));
+    ConfigProject {
+        config: None,
+        run_config: options.standalone_config_path.map(|path| {
+            no_mistakes_testing_engine::vitest_project_merge::RunConfig::AlsoReads(
+                relative_slash_path(root, &path),
+            )
+        }),
+        workspace: false,
+        policy_name: options.name.clone(),
+        runner_project_arg: options.name,
+        scope: Some(relative_slash_path(root, &project_root)),
+        include: patterns::prefix_globs(root, &project_root, &include),
+        exclude: patterns::prefix_globs(root, &project_root, &exclude),
+        jest: None,
+        directory_fallback: None,
+        declared_deadlines: options.deadlines,
+        unproven_include: patterns::prefix_globs(root, &project_root, &unproven_include),
+        any_folder,
+        matcher_warnings: Vec::new(),
+        module_name_mapper: mappings::for_project(&runtime_aliases, &project_root),
+        vitest_conditions: options.conditions,
+        runtime_aliases,
+        additional_suites,
+        vitest_concurrent: options.concurrent.unwrap_or(false),
+        playwright_storage_state: None,
+        playwright_patterns: None,
+        playwright_dependencies: Vec::new(),
+        playwright_name_unresolved: false,
+        vitest_setup: options
+            .setup_files
+            .into_iter()
+            .flatten()
+            .chain(options.global_setup.into_iter().flatten())
+            .chain(modules)
+            .collect(),
+    }
+}

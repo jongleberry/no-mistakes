@@ -57,6 +57,13 @@ links from configured clients so their tests remain eligible. The
 The plan identifies tests relevant to a change. It records selection reasons and
 fallback decisions so reviewers can judge the scope of the proposed run.
 
+A Vitest consumer can run a different workspace entry from the one Node or
+TypeScript selects. Test plans and impacted checks keep the consumer when
+any project that runs it reaches the changed file through package exports
+or private `#` imports. If the mode or condition list is uncertain, more than
+one branch can matter. Ordinary dependency and resolution queries retain
+their own answers.
+
 When a JavaScript workspace has no root runner config or explicit Vitest
 selection, the repository plan combines package runs. Each workspace member's
 `vitest.config.*` takes precedence over its `vite.config.*`. The plan also

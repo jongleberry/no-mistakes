@@ -1,4 +1,5 @@
 mod aliases;
+mod conditions;
 use super::{
     deadlines::declaration, pattern_arrays::resolve_pattern_array, setup_dependencies, shared, Ctx,
     Extends, Options, VitestSetupField,
@@ -16,6 +17,7 @@ pub(super) fn merge_property(
     nested_test: bool,
     ctx: &mut Ctx<'_, '_>,
 ) -> Result<()> {
+    conditions::read(options, name.as_deref(), value, ctx);
     if !nested_test {
         merge_test_property(options, name.as_deref(), value, ctx);
     }
@@ -179,22 +181,4 @@ fn merge_suite(options: &mut Options, key: &str, value: &Expression<'_>, ctx: &m
     suite.exclude = nested.exclude;
 }
 
-fn static_project_name(value: &Expression<'_>, source: &str) -> Option<String> {
-    shared::optional_string(value, source).or_else(|| {
-        let Expression::ObjectExpression(object) = unwrap_ts_wrappers(value) else {
-            return None;
-        };
-        object
-            .properties
-            .iter()
-            .find_map(|property| match property {
-                ObjectPropertyKind::ObjectProperty(property)
-                    if !property.key.is_computed()
-                        && shared::property_key_name(&property.key).as_deref() == Some("label") =>
-                {
-                    shared::optional_string(&property.value, source)
-                }
-                _ => None,
-            })
-    })
-}
+include!("properties/name.rs");

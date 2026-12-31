@@ -100,14 +100,14 @@ impl ProjectTestFilter {
     }
 
     pub fn includes(&self, rel_path: &str) -> bool {
-        if super::snapshot_files::is_snapshot_path(rel_path) {
-            return false;
+        // Most paths in a workspace miss this project's includes. Only
+        // classify snapshot names for files a suite could actually own.
+        if self.primary_includes(rel_path) {
+            return !super::snapshot_files::is_snapshot_path(rel_path);
         }
-        self.primary_includes(rel_path)
-            || self
-                .typecheck
-                .as_ref()
-                .is_some_and(|suite| suite.includes(rel_path))
+        self.typecheck
+            .as_ref()
+            .is_some_and(|suite| suite.includes(rel_path))
     }
 
     fn primary_includes(&self, rel_path: &str) -> bool {

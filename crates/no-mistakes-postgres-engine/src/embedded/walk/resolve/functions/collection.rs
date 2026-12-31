@@ -89,22 +89,24 @@ pub(super) fn collect(
         }
     }
     LocalFunctions {
-        returned_factories: raw
-            .iter()
-            .filter_map(|(name, function)| {
-                returned_factory(function).map(|factory| (name.to_string(), factory))
-            })
-            .collect(),
-        records,
-        resolved,
-        guarded_identifiers,
-        templates,
-        parameter_builders,
-        tag_shadows,
+        facts: std::sync::Arc::new(super::FunctionFacts {
+            returned_factories: raw
+                .iter()
+                .filter_map(|(name, function)| {
+                    returned_factory(function).map(|factory| (name.to_string(), factory))
+                })
+                .collect(),
+            records,
+            resolved,
+            guarded_identifiers,
+            templates,
+            parameter_builders,
+            tag_shadows,
+            declared_elsewhere,
+        }),
         programs,
         silent,
         joins: Default::default(),
-        declared_elsewhere,
     }
 }
 

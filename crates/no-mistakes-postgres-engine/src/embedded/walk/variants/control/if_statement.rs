@@ -36,7 +36,7 @@ fn visit_if<'a, const TRACK: bool>(visitor: &mut ScopeVisitor<'a>, statement: &I
         guard.include = !guard.include;
         guard
     });
-    visitor.restore_variants(&paths::restrict(&original, &yes));
+    visitor.restore_reachable(&original, &yes);
     visitor.variant_paths = yes;
     let outer_write = visitor.optional_write;
     visitor.optional_write = optional_write(statement, taken);
@@ -56,7 +56,7 @@ fn visit_if<'a, const TRACK: bool>(visitor: &mut ScopeVisitor<'a>, statement: &I
         before.restore(visitor);
         left
     });
-    visitor.restore_variants(&paths::restrict(&original, &no));
+    visitor.restore_reachable(&original, &no);
     visitor.variant_paths = no;
     if let Some(alternate) = &statement.alternate {
         visitor.push_domain_guard(&no_guard);

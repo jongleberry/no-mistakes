@@ -18,7 +18,8 @@ pub(in crate::embedded::walk) use paths::branch_paths;
 #[derive(Clone)]
 pub(super) struct Snapshot {
     pub(super) outputs: Option<super::super::outputs::Bindings>,
-    pub(super) scopes: Vec<FxHashMap<String, Option<Vec<Recovered>>>>,
+    // A missing name restores None. Keep Some(empty) distinct for unreachable alternatives.
+    pub(super) scopes: Vec<FxHashMap<String, Vec<Recovered>>>,
     /// The plain texts that a call in the arm can change (`given_calls`).
     pub(super) given: super::given_calls::GivenTexts,
 }
@@ -30,7 +31,12 @@ impl ScopeVisitor<'_> {
             .map(|scope| {
                 scope
                     .iter()
-                    .map(|(name, state)| (name.clone(), state.variants.clone()))
+                    .filter_map(|(name, state)| {
+                        state
+                            .variants
+                            .as_ref()
+                            .map(|values| (name.clone(), values.clone()))
+                    })
                     .collect()
             })
             .collect();
@@ -41,9 +47,12 @@ impl ScopeVisitor<'_> {
         }
     }
     pub(in crate::embedded::walk::variants) fn restore_variants(&mut self, snapshot: &Snapshot) {
+        self.restore_reachable(snapshot, &[]);
+    }
+    fn restore_reachable(&mut self, snapshot: &Snapshot, paths: &[Vec<(u64, u32)>]) {
         for (scope, old) in self.scopes.iter_mut().zip(&snapshot.scopes) {
             for (name, state) in scope {
-                state.variants = old.get(name).cloned().flatten();
+                state.variants = old.get(name).map(|values| paths::reachable(values, paths));
             }
         }
         self.restore_outputs(&snapshot.outputs);
@@ -79,14 +88,12 @@ impl ScopeVisitor<'_> {
                     .scopes
                     .get(index)
                     .and_then(|scope| scope.get(name))
-                    .cloned()
-                    .flatten();
+                    .cloned();
                 let b = right
                     .scopes
                     .get(index)
                     .and_then(|scope| scope.get(name))
-                    .cloned()
-                    .flatten();
+                    .cloned();
                 state.variants = joined(a, b, id, arms, off);
             }
         }
@@ -111,7 +118,7 @@ pub(in crate::embedded::walk) fn conditional<'a>(
         guard.include = !guard.include;
         guard
     });
-    visitor.restore_variants(&paths::restrict(&original, &yes));
+    visitor.restore_reachable(&original, &yes);
     visitor.variant_paths = yes;
     visitor.push_domain_guard(&yes_guard);
     visitor.with_domain_condition(tainted_test, |visitor| {
@@ -119,7 +126,7 @@ pub(in crate::embedded::walk) fn conditional<'a>(
     });
     visitor.pop_domain_guard(&yes_guard);
     let left = visitor.variant_snapshot();
-    visitor.restore_variants(&paths::restrict(&original, &no));
+    visitor.restore_reachable(&original, &no);
     visitor.variant_paths = no;
     visitor.push_domain_guard(&no_guard);
     visitor.with_domain_condition(tainted_test, |visitor| {
@@ -171,7 +178,7 @@ pub(in crate::embedded::walk) fn logical<'a>(
         oxc_ast::ast::LogicalOperator::Or => visitor.domain_guard(&expression.left, false),
         oxc_ast::ast::LogicalOperator::Coalesce => None,
     };
-    visitor.restore_variants(&paths::restrict(&original, &right_paths));
+    visitor.restore_reachable(&original, &right_paths);
     visitor.variant_paths = right_paths;
     visitor.push_domain_guard(&guard);
     visitor.with_domain_condition(tainted_left, |visitor| {
@@ -179,7 +186,7 @@ pub(in crate::embedded::walk) fn logical<'a>(
     });
     visitor.pop_domain_guard(&guard);
     let right = visitor.variant_snapshot();
-    let original = paths::restrict(&original, &omitted_paths);
+    let original = paths::restrict(original, &omitted_paths);
     visitor.variant_paths = paths;
     match take_right {
         Some(true) => select(visitor, &right, &original),

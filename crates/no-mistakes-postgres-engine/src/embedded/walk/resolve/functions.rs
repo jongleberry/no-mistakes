@@ -31,7 +31,9 @@ pub use shadows::looks_like_tag_implementation;
 use shadows::TagShadows;
 use std::collections::HashMap;
 pub(super) const MAX_RESOLVE_DEPTH: u8 = 8;
-pub struct LocalFunctions {
+/// Read-only summaries shared by executor profiles with identical tag settings.
+#[doc(hidden)]
+pub struct FunctionFacts {
     pub(in crate::embedded::walk) returned_factories: FxHashMap<String, String>,
     records: FxHashMap<String, records::Fields>,
     resolved: FxHashMap<String, provenance::RecoveredSql>,
@@ -39,9 +41,22 @@ pub struct LocalFunctions {
     templates: FxHashMap<String, TemplateHelper>,
     parameter_builders: HashMap<String, parameter::ParameterBuilder>,
     tag_shadows: TagShadows,
+    declared_elsewhere: crate::fx::FxHashSet<String>,
+}
+
+impl std::ops::Deref for LocalFunctions {
+    type Target = FunctionFacts;
+    fn deref(&self) -> &Self::Target {
+        &self.facts
+    }
+}
+
+// Each walk owns its joins and exported maps. Program edits use Arc::make_mut.
+#[derive(Clone)]
+pub struct LocalFunctions {
+    facts: std::sync::Arc<FunctionFacts>,
     programs: FxHashMap<String, std::sync::Arc<super::super::super::helpers::program::Program>>,
     silent: programs::Silent,
-    declared_elsewhere: crate::fx::FxHashSet<String>,
     /// Constant `.join()` calls the walk proved, for `programs`.
     pub(in crate::embedded::walk) joins: FxHashMap<(u32, u32), String>,
 }
@@ -59,22 +74,24 @@ impl LocalFunctions {
         raw: &[TrustedSqlTag],
     ) -> Self {
         Self {
-            returned_factories: Default::default(),
-            records: Default::default(),
-            resolved: Default::default(),
-            guarded_identifiers: Default::default(),
-            templates: Default::default(),
-            parameter_builders: Default::default(),
-            tag_shadows: TagShadows::collect(
-                program,
-                trusted,
-                raw,
-                &super::super::super::bindings::sql_statement_type_bindings(program),
-                false,
-            ),
+            facts: std::sync::Arc::new(FunctionFacts {
+                returned_factories: Default::default(),
+                records: Default::default(),
+                resolved: Default::default(),
+                guarded_identifiers: Default::default(),
+                templates: Default::default(),
+                parameter_builders: Default::default(),
+                tag_shadows: TagShadows::collect(
+                    program,
+                    trusted,
+                    raw,
+                    &super::super::super::bindings::sql_statement_type_bindings(program),
+                    false,
+                ),
+                declared_elsewhere: bodies::collect(program),
+            }),
             programs: Default::default(),
             silent: Default::default(),
-            declared_elsewhere: bodies::collect(program),
             joins: Default::default(),
         }
     }

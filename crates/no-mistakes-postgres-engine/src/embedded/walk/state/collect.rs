@@ -28,7 +28,11 @@ pub(crate) fn collect_calls<'a>(
         imported::value_import_names(program, outputs.as_deref_mut(), options);
     let named = !options.import_specifier.is_empty() && !imported_names.is_empty();
     let vitest_it_imports = super::collected::vitest_imports(program, head_calls_only);
-    let functions = super::collected::collect_functions(program, source, options, head_calls_only);
+    let collect = || super::collected::collect_functions(program, source, options, head_calls_only);
+    let functions = match demand.functions {
+        Some(cell) => cell.get_or_init(collect).clone(),
+        None => collect(),
+    };
     let (inventory_helpers, lock_helpers) = super::collected::collect_helpers(
         program,
         source,

@@ -54,11 +54,14 @@ pub(super) fn prepared_with_scopes(
     profiles.dedup();
     let rel = crate::codebase::ts_source::relative_slash_path(root, path);
     let comments = Comments::new(source, program);
+    let multiple = profiles.len() > 1;
+    let mut functions = std::collections::BTreeMap::new();
     profiles
-        .into_iter()
+        .iter()
         .map(|options| {
-            if !scopes.contains_key(&options) {
-                let mut scope = scoped_bindings::collect(program, &options);
+            let head_calls_only = plan.embedded_sql_head_calls_only.contains(options);
+            if !scopes.contains_key(options) {
+                let mut scope = scoped_bindings::collect(program, options);
                 scope.share_declared_types(scopes.values());
                 scopes.insert(options.clone(), scope);
             }
@@ -66,22 +69,31 @@ pub(super) fn prepared_with_scopes(
                 path,
                 program,
                 source,
-                &options,
+                options,
                 SqlProjectionDemand {
                     file_queries: file_queries.map(|queries| &queries.reads),
-                    head_calls_only: plan.embedded_sql_head_calls_only.contains(&options),
+                    functions: multiple.then(|| {
+                        &*functions
+                            .entry((
+                                &options.trusted_sql_tags,
+                                &options.raw_sql_tags,
+                                head_calls_only,
+                            ))
+                            .or_default()
+                    }),
+                    head_calls_only,
                     exact_sql_origins: plan.postgres_grouping,
                     ratchet_member_sql: plan.baseline_ratchet,
                     ..Default::default()
                 },
-                scopes.get_mut(&options).expect("scope was just collected"),
+                scopes.get_mut(options).expect("scope was just collected"),
             );
-            let scans = plan.embedded_sql_rule_ids.get(&options).map(Vec::as_slice);
+            let scans = plan.embedded_sql_rule_ids.get(options).map(Vec::as_slice);
             assign_unproven_rules(&mut facts, scans, &rel, &comments);
             if let Some(trust) = &mut facts.pending_relative.export_trust {
                 assign_unproven_rules(&mut trust.facts, scans, &rel, &comments);
             }
-            (options, facts)
+            (options.clone(), facts)
         })
         .collect()
 }

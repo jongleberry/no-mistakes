@@ -218,3 +218,32 @@ fn linked_input_respects_project_references_and_source_edits() {
     assert!(files.is_superset(&linked_files(&input)));
     assert!(files.contains("Image.Tests/ImageTests.cs"));
 }
+
+#[test]
+fn project_input_keeps_consumers() {
+    let workspace = super::saved_fixture::materialize_path(&fixture("dotnet-project-consumers"));
+    let root = workspace.path();
+    super::git_init(root);
+    let changed = "App/App.csproj";
+    std::fs::copy(root.join("changed.xml"), root.join(changed)).unwrap();
+    let plan = super::semantic_plan(root, changed, false);
+    assert_eq!(
+        linked_files(&plan),
+        std::collections::BTreeSet::from(["CopyTests/CopyTests.cs", "EmbedTests/EmbedTests.cs"]),
+        "{plan}"
+    );
+}
+
+#[test]
+fn project_input_keeps_incomplete_scopes() {
+    let root = fixture("dotnet-incomplete-references");
+    let plan = plan_input(&root, "App/View.xaml");
+    let files = linked_files(&plan);
+    for test in ["ReferenceTests", "SkippedTests", "BrokenTests"] {
+        assert!(
+            files.contains(format!("{test}/{test}.cs").as_str()),
+            "{plan}"
+        );
+    }
+    assert!(!files.contains("LinkTests/LinkTests.cs"), "{plan}");
+}

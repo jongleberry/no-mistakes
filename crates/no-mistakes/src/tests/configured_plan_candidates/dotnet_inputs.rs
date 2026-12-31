@@ -17,7 +17,18 @@ pub(super) fn input_projects(
         return None;
     }
     if facts.projects.contains_key(changed) {
-        return Some(BTreeSet::from([changed.to_owned()]));
+        // A project file can also be data for another project. Its graph
+        // neighbors include compiled sources, so use the prepared input sets.
+        let mut owners = BTreeSet::from([changed.to_owned()]);
+        for project in facts.projects.values() {
+            if project.copied_files.contains(changed)
+                || project.build_inputs.contains(changed)
+                || project.item_links.contains(changed)
+            {
+                owners.insert(project.project_path.clone());
+            }
+        }
+        return Some(owners);
     }
     let mut owners = BTreeSet::new();
     for (node, kind) in graph.dependents_of_node(&NodeId::file(changed))? {
@@ -35,7 +46,8 @@ pub(super) fn input_projects(
 
 #[derive(Default)]
 pub(super) struct InputScope {
-    scopes: HashMap<PathBuf, BTreeSet<PathBuf>>,
+    // None means the absence of a reference cannot rule out this owner.
+    scopes: HashMap<PathBuf, Option<BTreeSet<PathBuf>>>,
 }
 
 impl InputScope {
@@ -60,14 +72,29 @@ impl InputScope {
                 let scope = self
                     .scopes
                     .entry(owner)
-                    .or_insert_with_key(|path| dotnet_project_scope(facts, path));
-                scope.iter().any(|path| {
-                    inputs.contains(path)
-                        || facts
-                            .projects
-                            .get(path)
-                            .is_none_or(|p| p.xml_error.is_some())
-                })
+                    .or_insert_with_key(|path| complete_scope(facts, path));
+                scope
+                    .as_ref()
+                    .is_none_or(|paths| !paths.is_disjoint(inputs))
             })
     }
+}
+
+fn complete_scope(facts: &DotnetFactMap, owner: &Path) -> Option<BTreeSet<PathBuf>> {
+    let scope = dotnet_project_scope(facts, owner);
+    for path in &scope {
+        let project = facts.projects.get(path)?;
+        // An import or a framework condition can add references even when
+        // every visible ProjectReference resolved successfully.
+        if project.xml_error.is_some()
+            || project.without_framework
+            || project.incomplete_evaluated_references
+            || !project.unresolved_project_references.is_empty()
+            || !project.skipped_imports.is_empty()
+            || !project.import_xml_errors.is_empty()
+        {
+            return None;
+        }
+    }
+    Some(scope)
 }

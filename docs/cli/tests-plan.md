@@ -122,6 +122,22 @@ does not change the setup value. Both runners can read literal setup paths
 written with `require.resolve` or `path.join(__dirname, ...)`.
 Vitest retains its existing fallback for `path.resolve` setup entries.
 
+When a Vitest include list has runtime entries, tests with unusual names
+can still depend on the change. The planner also checks files in that project
+that import Vitest or call a global test API, respecting exclusions. A readable
+list keeps its exact scope.
+
+Jest can map many import names to different files with one pattern.
+The planner applies captures to readable paths, including paths built from
+the config directory, and expands imported TypeScript paths with the
+ts-jest prefix. Resolving one package leaves unrelated packages alone.
+
+When a replacement stays unknown, the planner follows imports matching its
+key back to their tests. With unknown keys it considers unresolved imports,
+excluding built-ins and declared dependencies. README and package manifest
+edits do not trigger this fallback. A possible match has low confidence
+and adds no speculative graph edge.
+
 A wide plan recommends running the full suite when it selects more than
 half of the scoped test files, regardless of suite size. Selecting one of
 one or two of two files recommends the full suite. Selecting one of two

@@ -190,3 +190,6 @@ mod cli_newest_tool_versions;
 mod cli_partial_runner_settings;
 #[path = "cli_module_suffixes.rs"]
 mod cli_module_suffixes;
+
+#[path = "cli_test_plan_lang/python_runner.rs"]
+mod python_runner;

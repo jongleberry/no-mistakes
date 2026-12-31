@@ -200,11 +200,13 @@ matcher validation covers projects added by this fallback.
 emit the `unaccounted-change` warning for copied files and embedded resources. For `EmbeddedResource Include`, the assembly contains the input
 even without `CopyToOutputDirectory`.
 
-For projects with an `Sdk` attribute, pass default `.resx` inputs directly,
+For SDK projects, pass default `.resx` inputs directly,
 including deletions, satellite files and files with only `Update` metadata.
 Check the project and inherited `Directory.Build.props` for disabled
 `EnableDefaultItems` or `EnableDefaultEmbeddedResourceItems`, and check
-`DefaultItemExcludes` and `EmbeddedResource Remove`. Each project applies
+`DefaultItemExcludes` and `EmbeddedResource Remove`. Check the import order.
+A removal in `Directory.Build.targets` applies after the default glob,
+whereas `Directory.Build.props` typically runs before it. Each project applies
 its own glob, excluding its own `bin`, `obj` and hidden folders. A parent
 project can embed a nested project's resource too.
 

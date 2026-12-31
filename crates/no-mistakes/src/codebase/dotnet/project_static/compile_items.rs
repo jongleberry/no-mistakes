@@ -20,6 +20,7 @@ use std::path::{Path, PathBuf};
 
 #[derive(Default)]
 pub(super) struct Metadata {
+    resources: resource_defaults::Resources,
     pub(super) item_links: BTreeSet<PathBuf>,
     pub(super) copied_files: BTreeSet<PathBuf>,
     pub(super) copy_patterns: Vec<super::super::types::CopyPattern>,
@@ -124,6 +125,7 @@ pub(super) fn apply<'a>(
     let Some(project) = project else {
         return;
     };
+    items.metadata.resources.sdk = super::usings::is_sdk_project(&super::strip_xml_comments(xml));
     let root = project.root_element();
     let implicit = attribute(root, "Sdk").is_some()
         || !root.children().any(|node| {

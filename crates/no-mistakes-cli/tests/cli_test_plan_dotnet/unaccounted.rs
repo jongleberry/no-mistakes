@@ -391,6 +391,7 @@ fn sdk_default_resources_follow_project_references_and_item_exclusions() {
     let included = [
         "Labels/Strings.resx",
         "Labels/Strings.fr.resx",
+        "Checks/Notice.resx",
         "Labels/Captions.resx",
         "Labels/Nested/Child.resx",
         "Labels/Deleted.resx",
@@ -399,6 +400,8 @@ fn sdk_default_resources_follow_project_references_and_item_exclusions() {
         "Labels/loose.txt",
         "Labels/README.md",
         "Labels/Hidden.resx",
+        "Labels/Retired.resx",
+        "Labels/RetiredDeleted.resx",
         "Labels/Skip/Ignored.resx",
         "Labels/Local/Deleted.resx",
         "Labels/bin/Generated.resx",
@@ -448,4 +451,36 @@ fn sdk_default_resources_follow_project_references_and_item_exclusions() {
             .collect();
         assert_eq!(warnings, expected.iter().copied().collect(), "{report}");
     }
+}
+
+#[test]
+fn sdk_default_resources_with_explicit_sdk_imports() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/dotnet-default-resources");
+    let file = "Labels/Nested/OnlyChild.resx";
+    let output = run(&[
+        "tests",
+        "plan",
+        "dotnet",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        file,
+        "--full-suite-threshold=off",
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    // The parent removes this file. Only the nested project owns it,
+    // and the test project references only the parent.
+    assert_eq!(report["selected_tests"], json!([]), "{report}");
+    assert!(
+        report["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|warning| warning["type"] == "unaccounted-change" && warning["file"] == file),
+        "{report}"
+    );
 }

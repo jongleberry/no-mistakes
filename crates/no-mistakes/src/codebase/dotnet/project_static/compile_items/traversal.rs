@@ -68,18 +68,12 @@ impl Items<'_> {
                     parent.tag_name().name().eq_ignore_ascii_case("ItemGroup")
                 })
             {
-                if name.eq_ignore_ascii_case("Compile") {
-                    self.item_operations += 1;
-                    self.compile(item, item_uncertainty);
-                } else if name.eq_ignore_ascii_case("PackageReference") {
-                    self.item_operations += 1;
-                    self.package_reference(item, item_uncertainty);
-                } else if name.eq_ignore_ascii_case("GlobalPackageReference") {
-                    self.item_operations += 1;
-                    self.global_package_reference(item, item_uncertainty);
-                } else if name.eq_ignore_ascii_case("ProjectReference") {
-                    self.item_operations += 1;
-                    self.project_reference(item, base, item_uncertainty);
+                if name.eq_ignore_ascii_case("EmbeddedResource") || !self.seen.contains_key(current)
+                {
+                    self.record_copy(item, item_uncertainty);
+                }
+                if !self.metadata.resources.copies_only {
+                    self.project_item(item, base, item_uncertainty);
                 }
             }
         }

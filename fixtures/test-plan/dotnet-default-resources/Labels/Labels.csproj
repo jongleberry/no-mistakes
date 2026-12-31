@@ -7,6 +7,6 @@
     <EmbeddedResource Update="Captions.resx">
       <Generator>ResXFileCodeGenerator</Generator>
     </EmbeddedResource>
-    <EmbeddedResource Remove="Hidden.resx" />
+    <EmbeddedResource Remove="Hidden.resx;Nested/OnlyChild.resx" />
   </ItemGroup>
 </Project>

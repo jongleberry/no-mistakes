@@ -23,3 +23,27 @@ impl CopyPattern {
         }]
     }
 }
+
+#[derive(Default)]
+pub(super) struct Resources {
+    pub(super) sdk: bool,
+    pub(super) copies_only: bool,
+    pub(super) evaluated: Option<Vec<CopyPattern>>,
+    pub(super) targets: Vec<CopyPattern>,
+}
+
+impl super::Items<'_> {
+    pub(super) fn add_resource_defaults(&mut self) {
+        if !self.metadata.resources.sdk {
+            return;
+        }
+        let defaults = self.metadata.resources.evaluated.take().unwrap_or_else(|| {
+            CopyPattern::resource_defaults(|key| {
+                self.properties
+                    .get(&key.to_ascii_lowercase())
+                    .map(String::as_str)
+            })
+        });
+        self.metadata.copy_patterns.extend(defaults);
+    }
+}

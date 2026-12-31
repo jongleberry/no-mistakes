@@ -1,5 +1,7 @@
 use super::QueueVisitor;
+use crate::dedup_case::DedupCase;
 use crate::extract_processor::{note_case, note_condition};
+use crate::single_flight::terminates;
 use oxc_ast::ast::{Expression, IfStatement, Statement, SwitchStatement};
 use oxc_ast_visit::{walk, Visit};
 
@@ -7,29 +9,38 @@ use oxc_ast_visit::{walk, Visit};
 // restriction within this statement list and function, even for closures.
 pub(super) fn statements<'a>(visitor: &mut QueueVisitor<'a>, statements: &[Statement<'a>]) {
     let outer = visitor.workers.literal_depth;
+    let previous = visitor.current_case.clone();
     for statement in statements {
         if let Statement::IfStatement(branch) = statement {
-            if visit_branch(visitor, branch) {
+            let (literal, restriction) = visit_branch(visitor, branch);
+            if let Some(case) = restriction {
+                visitor.current_case = Some(case);
+            }
+            if literal {
                 visitor.workers.literal_depth = Some(visitor.function_stack.len());
             }
         } else {
             visitor.visit_statement(statement);
         }
     }
+    visitor.current_case = previous;
     visitor.workers.literal_depth = outer;
 }
 
-/// Returns whether only the matched name reaches the next statement.
-pub(super) fn visit_branch<'a>(visitor: &mut QueueVisitor<'a>, branch: &IfStatement<'a>) -> bool {
+/// Keep dispatch coverage separate from the path that reaches later siblings.
+pub(super) fn visit_branch<'a>(
+    visitor: &mut QueueVisitor<'a>,
+    branch: &IfStatement<'a>,
+) -> (bool, Option<DedupCase>) {
     let positive = match branch.test.get_inner_expression() {
         Expression::BinaryExpression(test) => note_condition(visitor, test),
         _ => None,
     };
-    let condition = crate::dedup_case::DedupCase::condition(visitor, &branch.test);
+    let condition = DedupCase::condition(visitor, &branch.test);
     if positive.is_none() {
         if condition.is_none() {
             walk::walk_if_statement(visitor, branch);
-            return false;
+            return (false, None);
         }
         visitor.visit_expression(&branch.test);
     }
@@ -49,20 +60,26 @@ pub(super) fn visit_branch<'a>(visitor: &mut QueueVisitor<'a>, branch: &IfStatem
         if positive == Some(false) {
             visitor.workers.literal_depth = literal;
         }
-        if let Some((case, matches)) = condition {
-            let index = usize::from(matches);
+        if let Some((case, matches)) = &condition {
+            let index = usize::from(*matches);
             visitor.current_case = Some(case.arm(index..=index));
         }
         visitor.visit_statement(other);
         visitor.workers.literal_depth = outer;
     }
     visitor.current_case = previous;
-    positive == Some(false)
-        || positive == Some(true)
-            && branch
-                .alternate
-                .as_ref()
-                .is_some_and(crate::single_flight::terminates)
+    let else_exits = branch.alternate.as_ref().is_some_and(terminates);
+    let literal = positive == Some(false) || positive == Some(true) && else_exits;
+    let restriction = condition.and_then(|(case, equality)| {
+        let index = match (terminates(&branch.consequent), else_exits) {
+            (false, false) => return None,
+            (true, false) => usize::from(equality),
+            (false, true) => usize::from(!equality),
+            (true, true) => 2, // Neither the comparison nor its default arm survives.
+        };
+        Some(case.arm(index..=index))
+    });
+    (literal, restriction)
 }
 
 pub(crate) fn visit_switch<'a>(visitor: &mut QueueVisitor<'a>, stmt: &SwitchStatement<'a>) {
@@ -77,7 +94,7 @@ pub(crate) fn visit_switch<'a>(visitor: &mut QueueVisitor<'a>, stmt: &SwitchStat
     let mut open = false;
     let mut reaching = Vec::new();
     let case_numbers = visitor.facts.const_numbers.clone();
-    let switch = tracks.then(|| crate::dedup_case::DedupCase::new(visitor, stmt));
+    let mut switch = tracks.then(|| DedupCase::new(visitor, stmt));
     let mut first = 0;
     for (index, case) in stmt.cases.iter().enumerate() {
         visitor.facts.const_numbers.clone_from(&case_numbers);
@@ -110,8 +127,17 @@ pub(crate) fn visit_switch<'a>(visitor: &mut QueueVisitor<'a>, stmt: &SwitchStat
             visitor.workers.literal_depth = Some(visitor.function_stack.len());
         }
         for statement in &case.consequent {
-            visitor.visit_statement(statement);
-            if tracks && crate::single_flight::terminates(statement) {
+            if let Statement::IfStatement(branch) = statement {
+                if let (_, Some(restriction)) = visit_branch(visitor, branch) {
+                    if let Some(switch) = &mut switch {
+                        switch.restrict_fallthrough(index, restriction.clone());
+                    }
+                    visitor.current_case = Some(restriction);
+                }
+            } else {
+                visitor.visit_statement(statement);
+            }
+            if tracks && terminates(statement) {
                 visitor.sweep_labels.clear();
                 first = index + 1;
                 open = false;

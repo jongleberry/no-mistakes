@@ -19,6 +19,7 @@ pub(super) fn resolve_imported_job_names<R: ImportResolverFacade>(
                     .values()
                     .flat_map(|dispatch| &dispatch.imports),
             )
+            .chain(&file.dedup_job_imports)
             .cloned()
             .chain(
                 file.workers

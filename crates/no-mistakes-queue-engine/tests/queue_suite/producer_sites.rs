@@ -159,11 +159,45 @@ fn unresolved_labels_can_change_which_body_runs() {
 }
 
 fn matrix(name: &str) {
-    assert_cases(
-        name,
-        &[11, 12, 13, 14, 15, 17, 30, 31, 41, 46, 47, 50, 51],
-        &[19, 20, 21, 22, 36],
+    let report = snapshot(name);
+    let dispatch: Vec<_> = report
+        .workers
+        .iter()
+        .filter(|w| w.file == "guards.ts")
+        .map(|w| (w.line, &w.jobs, w.wildcard))
+        .collect();
+    insta::assert_snapshot!(
+        format!("{name}-dispatch"),
+        serde_json::to_string(&dispatch).unwrap()
     );
+    for (file, expected) in [
+        (
+            "worker.ts",
+            &[11, 12, 13, 14, 15, 17, 30, 31, 41, 46, 47, 50, 51][..],
+        ),
+        (
+            "guards.ts",
+            &[
+                10, 18, 28, 36, 43, 48, 55, 61, 70, 80, 88, 97, 98, 104, 107, 108, 117, 126, 135,
+                136,
+            ][..],
+        ),
+    ] {
+        let lines: Vec<_> = report
+            .check
+            .iter()
+            .filter(|f| f.file == file && f.kind == "self-dedup-enqueue")
+            .map(|f| f.line)
+            .collect();
+        assert_eq!(lines, expected, "{file}");
+    }
+    let notes: Vec<_> = report
+        .diagnostics
+        .iter()
+        .filter(|d| d.message.starts_with("self-dedup enqueue was not judged"))
+        .map(|d| (d.file.as_str(), d.line))
+        .collect();
+    assert_eq!(notes, [19, 20, 21, 22, 36].map(|line| ("worker.ts", line)));
 }
 
 #[test]

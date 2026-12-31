@@ -23,6 +23,14 @@ pub struct DedupCase {
     labels: Arc<[Label]>,
     reaching: RangeInclusive<usize>,
     outer: Option<Arc<Self>>,
+    guards: Option<Arc<Fallthrough>>,
+}
+
+#[derive(Debug)]
+struct Fallthrough {
+    through: usize,
+    condition: DedupCase,
+    previous: Option<Arc<Self>>,
 }
 
 impl DedupCase {
@@ -32,7 +40,11 @@ impl DedupCase {
         }
         match crate::extract_processor::dispatch_value(visitor, test, true) {
             (Some(name), _) => Label::Literal(name),
-            (_, Some(local)) => Label::Imported(local),
+            (_, Some(local)) => {
+                // Dispatch coverage excludes inequalities and nested callbacks.
+                visitor.facts.dedup_job_imports.push(local.clone());
+                Label::Imported(local)
+            }
             _ => Label::Unknown,
         }
     }
@@ -62,6 +74,7 @@ impl DedupCase {
             Self {
                 labels: Arc::new([Self::label(visitor, value), Label::Default]),
                 reaching: 0..=0,
+                guards: None,
                 outer: visitor.current_case.clone().map(Arc::new),
             },
             positive,
@@ -81,6 +94,7 @@ impl DedupCase {
             .collect();
         Self {
             labels,
+            guards: None,
             outer: visitor.current_case.clone().map(Arc::new),
             reaching: 0..=0,
         }
@@ -88,22 +102,48 @@ impl DedupCase {
 
     pub(crate) fn arm(&self, reaching: RangeInclusive<usize>) -> Self {
         Self {
-            labels: self.labels.clone(),
-            outer: self.outer.clone(),
             reaching,
+            ..self.clone()
         }
     }
 
+    // Direct entry into a later case bypasses guards in earlier bodies.
+    pub(crate) fn restrict_fallthrough(&mut self, through: usize, mut condition: Self) {
+        condition.outer = None;
+        self.guards = Some(Arc::new(Fallthrough {
+            through,
+            condition,
+            previous: self.guards.take(),
+        }));
+    }
+
+    fn reaches(&self, index: usize, job: &str, file: Option<&FileFacts>) -> Option<bool> {
+        if !self.reaching.contains(&index) {
+            return Some(false);
+        }
+        let guards = std::iter::successors(self.guards.as_deref(), |g| g.previous.as_deref())
+            .take_while(|g| index <= g.through)
+            .map(|g| &g.condition);
+        Self::all_allow(guards, job, file)
+    }
+
     pub(crate) fn matches(&self, job: &str, file: Option<&FileFacts>) -> Option<bool> {
+        let cases = std::iter::successors(Some(self), |case| case.outer.as_deref());
+        Self::all_allow(cases, job, file)
+    }
+
+    fn all_allow<'a>(
+        cases: impl Iterator<Item = &'a Self>,
+        job: &str,
+        file: Option<&FileFacts>,
+    ) -> Option<bool> {
         let mut result = Some(true);
-        let mut current = Some(self);
-        while let Some(case) = current {
+        for case in cases {
             match case.allows(job, file) {
                 Some(false) => return Some(false),
                 None => result = None,
                 Some(true) => {}
             }
-            current = case.outer.as_deref();
         }
         result
     }
@@ -111,10 +151,10 @@ impl DedupCase {
     /// A switch enters at the first matching label, or at default if none match.
     /// Unknown labels matter only if they could change whether this body runs.
     fn allows(&self, job: &str, file: Option<&FileFacts>) -> Option<bool> {
-        let mut fallback = false;
+        let mut fallback = Some(false);
         let mut uncertain = None;
         for (index, label) in self.labels.iter().enumerate() {
-            let reaches = self.reaching.contains(&index);
+            let reaches = || self.reaches(index, job, file);
             let name = match label {
                 Label::Literal(value) => Some(value),
                 Label::Imported(local) => file
@@ -125,22 +165,23 @@ impl DedupCase {
                     .and_then(Option::as_ref),
                 Label::Unknown => None,
                 Label::Default => {
-                    fallback = reaches;
+                    fallback = reaches();
                     continue;
                 }
             };
             match name {
                 Some(value) if value == job => {
-                    fallback = reaches;
+                    fallback = reaches();
                     break;
                 }
                 Some(_) => {}
-                None if uncertain.is_some_and(|prior| prior != reaches) => return None,
-                None => uncertain = Some(reaches),
+                None if uncertain.is_some_and(|prior| prior != reaches()) => return None,
+                None => uncertain = Some(reaches()),
             }
         }
         uncertain
             .is_none_or(|reaches| reaches == fallback)
             .then_some(fallback)
+            .flatten()
     }
 }

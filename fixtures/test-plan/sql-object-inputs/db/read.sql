@@ -1,0 +1,1 @@
+CREATE VIEW read AS SELECT id FROM items;

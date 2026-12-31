@@ -45,7 +45,8 @@ impl Warning {
                 | "vitest-substring-filter"
                 | crate::tests::queue_globs::WARNING_TYPE
                 | crate::tests::unread_markdown::WARNING_TYPE
-        ) || self.is_unknown_changed_file()
+        ) || (self.r#type == "unaccounted-change" && self.file.ends_with(".sql"))
+            || self.is_unknown_changed_file()
     }
 
     #[doc(hidden)]

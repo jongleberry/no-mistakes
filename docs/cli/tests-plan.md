@@ -352,6 +352,13 @@ Generated clients, database state and script environments can affect tests
 without an import edge. The `unaccounted-change` warning names the file and
 the runner's trigger setting. It leaves selection and fallback unchanged.
 
+Outside migrations, a separately applied SQL file can change the database
+before tests start. The same warning covers definitions of views, materialized
+views, functions, triggers, types and tables. A query or seed file alone stays
+quiet. If the parser cannot classify the SQL or a deleted file has no available
+source, the plan warns because it cannot rule out a definition. Paths and
+commands output send these SQL warnings to stderr.
+
 Detailed Go, Python and Java plans warn about unaccounted non-source changes
 when fallback for unaccounted changes is off. Detailed PHP plans give the same
 `unaccounted-change` warning for non-PHP files under a configured app's

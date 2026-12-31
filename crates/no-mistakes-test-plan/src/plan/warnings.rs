@@ -108,6 +108,11 @@ pub(super) fn warn_unaccounted_environment(
             "Prisma schema"
         } else if file.ends_with(".sql") && file.split('/').any(|part| part == "migrations") {
             "SQL migration"
+        } else if file.ends_with(".sql") {
+            let Some(input) = prepared.unaccounted_sql_input(file) else {
+                continue;
+            };
+            input
         } else if file.ends_with("package.json")
             && prepared
                 .package_manifest_analysis

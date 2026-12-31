@@ -1,0 +1,1 @@
+CREATE VIEW owned AS SELECT id FROM items;

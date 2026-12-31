@@ -1,3 +1,5 @@
+#[path = "cli_test_plan_targeted_triggers/sql_objects.rs"]
+mod sql_objects;
 #[path = "cli_test_plan_targeted_triggers/config_invalidation.rs"]
 mod config_invalidation;
 #[path = "cli_test_plan_targeted_triggers/group_order.rs"]

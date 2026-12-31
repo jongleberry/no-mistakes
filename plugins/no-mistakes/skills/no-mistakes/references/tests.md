@@ -339,8 +339,10 @@ fallback. Environment filters and limits run afterward. Legacy `true` and path
 list entries remain broad fallbacks. Trigger paths are ordered: later `!`
 patterns exclude earlier matches and later positive patterns can re-include.
 
-For an `unaccounted-change` warning about a Prisma schema, SQL migration or
-package test script, add the relevant paths to the owning project's trigger.
+For an `unaccounted-change` warning about a Prisma schema, SQL migration,
+SQL object definition or package test script, add the relevant paths to the owning project's trigger.
+If a setup step applies `db/views/*.sql`, include that path in the trigger.
+Check the SQL first if the warning says it could not be parsed or read.
 For example, use `paths: ["db/**/*.prisma", "db/migrations/**/*.sql", "package.json"]`
 only if that project uses all three inputs. Supply `--base HEAD` for a working
 tree edit to compare `scripts.test`. The trigger matches the manifest path,

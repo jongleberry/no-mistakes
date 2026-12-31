@@ -1,0 +1,15 @@
+projects:
+  app:
+    root: .
+tests:
+  bun:
+    projects:
+      unit:
+        include: ["*.test.ts"]
+testPlan:
+  bun:
+    fullSuiteTriggers:
+      projects:
+        app:
+          paths: ["db/owned.sql"]
+          targets: [unit]

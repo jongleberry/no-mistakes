@@ -1,4 +1,5 @@
-use super::*;
+use super::tests::{args, compute, named_fixture};
+use super::{run_json, DeadExportsReport};
 
 fn report(file: &str) -> DeadExportsReport {
     let mut options = args(file, &[]);
@@ -15,6 +16,7 @@ fn registered_router_files() {
         "web/routes/account/route.tsx",
         "web/routes/blog/index.tsx",
         "web/posts/article.ts",
+        "configured/site/routes/visible.ts",
         "dynamic/app/known.ts",
     ] {
         let result = report(file);
@@ -32,6 +34,8 @@ fn registered_router_files() {
 fn router_excludes_unregistered_modules() {
     for file in [
         "web/views/unused.ts",
+        "configured/site/routes/ignored.ts",
+        "plain/app/routes/unused.ts",
         "web/routes/account/helper.ts",
         "web/routes/account/index.tsx",
         "web/routes/folder/nested/route.ts",

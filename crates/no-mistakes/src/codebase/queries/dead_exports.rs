@@ -187,4 +187,6 @@ pub fn run_json_with_config(
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod router_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;

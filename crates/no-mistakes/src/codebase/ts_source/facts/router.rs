@@ -1,5 +1,8 @@
 //! Project only the default export of framework configuration modules.
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    ArrayExpressionElement, AssignmentTarget, Expression, ImportDeclarationSpecifier,
+    ObjectPropertyKind, Program, Statement, VariableDeclarationKind,
+};
 use std::path::Path;
 
 #[derive(Default, Debug, Clone)]
@@ -145,7 +148,7 @@ impl Config {
                         _ => e.as_expression()?,
                     };
                     if self.visit(program, child, depth + 1).is_none() {
-                        self.incomplete = true
+                        self.incomplete = true;
                     }
                 }
                 Some(())

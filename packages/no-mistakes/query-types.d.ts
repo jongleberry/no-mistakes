@@ -90,8 +90,13 @@ export type DeadExportReason =
   | "next-page"
   | "next-config"
   | "next-route"
+  | "sveltekit-route"
+  | "astro-endpoint"
+  | "astro-content"
   | "vite-config"
   | "vitest-config"
+  | "angular-file-replacement"
+  | "angular-server"
   | "go-interface"
   | "go-test"
   | "csharp-extension";

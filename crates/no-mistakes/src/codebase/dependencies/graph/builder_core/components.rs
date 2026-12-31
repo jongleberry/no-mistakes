@@ -57,29 +57,47 @@ pub(super) fn expand_missing_components(
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     session: &AnalysisSession,
     demand: (TsFactPlan, &TsFactContext, &SourceStore),
-    seed_sveltekit_routes: bool,
+    sveltekit: Option<(&std::path::Path, &crate::codebase::ts_source::VisiblePathSnapshot)>,
 ) -> (Option<TsFactMap>, Vec<(PathBuf, String)>) {
     let (fact_plan, fact_context, edge_sources) = demand;
     let Some(lookup) = facts.filter(|_| fact_plan.needs_import_facts() || fact_plan.symbols) else {
         return (None, Vec::new());
     };
-    let kit_seeds = if seed_sveltekit_routes {
-        crate::playwright::sveltekit::component_route_seeds(graph_files.all(), edge_sources)
+    let kit_seeds = if let Some((root, snapshot)) = sveltekit {
+        crate::playwright::sveltekit::component_route_seeds_for_snapshot(
+            root,
+            graph_files.all(),
+            snapshot,
+        )
     } else {
         Vec::new()
     };
     let mut combined;
-    let seed_paths = if kit_seeds.is_empty() { graph_files.indexable() } else {
+    let seed_paths = if kit_seeds.is_empty() {
+        graph_files.indexable()
+    } else {
         combined = graph_files.indexable().to_vec();
         combined.extend(kit_seeds);
         &combined
     };
-    use crate::codebase::ts_source::facts::collect::components::{expand_missing_with_resolver, ExpandMissingRequest};
+    use crate::codebase::ts_source::facts::collect::components::{
+        expand_missing_with_resolver, ExpandMissingRequest,
+    };
     let expansion = expand_missing_with_resolver(ExpandMissingRequest {
-        seed_paths, lookup, resolver, workspace, visible: graph_files, session,
-        plan: fact_plan, context: fact_context, sources: edge_sources,
+        seed_paths,
+        lookup,
+        resolver,
+        workspace,
+        visible: graph_files,
+        session,
+        plan: fact_plan,
+        context: fact_context,
+        sources: edge_sources,
     });
-    ((!expansion.extra.is_empty()).then_some(expansion.extra), expansion.gaps)
+    (
+        (!expansion.extra.is_empty()).then_some(expansion.extra),
+        expansion.gaps,
+    )
 }
 
 pub(super) fn record_missing_angular_resources(
@@ -148,46 +166,4 @@ impl super::DepGraph {
 }
 
 include!("scripts.rs");
-
-// Project once before file edges, symbol edges and diagnostics consume launches.
-// Clone only the files that actually launch through a verified local tag.
-pub(super) fn local_shells(
-    paths: &[PathBuf],
-    facts: &dyn TsFactLookup,
-    resolver: &dyn ImportResolution,
-) -> Option<TsFactMap> {
-    use rayon::prelude::*;
-    let entries: Vec<_> = paths.par_iter().filter_map(|path| {
-        let file = facts.get_ts_facts(path)?;
-        let mut projected = None;
-        for pending in &file.pending_shells {
-            if shell_export(path, pending, facts, resolver) {
-                let output = projected.get_or_insert_with(|| file.clone());
-                output.process_spawns.extend_from_slice(&pending.edges);
-                output.process_spawn_gaps.extend_from_slice(&pending.gaps);
-            }
-        }
-        projected.map(|file| (path.clone(), file))
-    }).collect();
-    (!entries.is_empty()).then(|| TsFactMap::from_iter_with_plan(entries, TsFactPlan::default()))
-}
-
-fn shell_export(
-    path: &std::path::Path,
-    pending: &crate::codebase::ts_process_spawn::PendingShell,
-    facts: &dyn TsFactLookup,
-    resolver: &dyn ImportResolution,
-) -> bool {
-    let mut target = resolver.resolve(&pending.source, path);
-    let mut name = pending.name.as_str();
-    let mut seen = FxHashSet::default();
-    while let Some(file) = target {
-        if !seen.insert((file.clone(), name)) { break; }
-        let Some(module) = facts.get_ts_facts(&file).filter(|f| f.parse_error.is_none()) else { break };
-        let Some((source, imported)) = module.runtime_reexport(name) else { break };
-        name = imported;
-        if !source.starts_with('.') { return source == "bun" && name == "$"; }
-        target = resolver.resolve(source, &file);
-    }
-    false
-}
+include!("shells.rs");

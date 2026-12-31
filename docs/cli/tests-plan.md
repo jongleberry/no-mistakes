@@ -2,6 +2,13 @@
 
 # `no-mistakes tests plan`
 
+TypeScript's `moduleSuffixes` can select `Button.ios.tsx` for `./Button`
+while Vitest or plain Jest loads `Button.tsx`. A change to either file can
+affect a test. Plans follow both the compiler target and the target found
+without the suffix list, including directory indexes. This also applies
+through intermediate imports. Other siblings such as `Button.android.tsx`
+do not become dependencies just because they share the basename.
+
 Long lists of files in planner warnings show the first five sorted paths,
 the remaining count and the total. The full list is available with
 `--full-warning-files` without changing the selection policy.
@@ -54,10 +61,20 @@ SvelteKit route modules (`+page.svelte`, `+page.ts`, `+page.server.ts`,
 `+layout.*`, `+server.*`, `+error.svelte`), route groups, `[param]`,
 `[[optional]]`, `[...rest]`, matchers (`[id=int]`), `[x+2e]` escapes,
 `+page@layout` resets, hooks, and imports from `.svelte` route components
-connect to Playwright specs that visit their URLs. Custom `kit.files.routes`,
+connect to Playwright specs through page visits (`page.goto`, link clicks,
+URL assertions, and configured `navigationHelpers`), including `+server.*`
+endpoints reached via a page visit. `request.get(...)` and other
+`APIRequestContext` calls are not linked. Custom `kit.files.routes`,
 `kit.files.hooks`, and `kit.paths.base` values are read from `svelte.config.*`;
 unreadable values emit `playwright-sveltekit-config-unreadable` and widen the
 plan rather than dropping pages.
+
+A Vitest consumer can run a different workspace entry from the one Node or
+TypeScript selects. Test plans and impacted checks keep the consumer when
+any project that runs it reaches the changed file through package exports
+or private `#` imports. If the mode or condition list is uncertain, more than
+one branch can matter. Ordinary dependency and resolution queries retain
+their own answers.
 
 When a JavaScript workspace has no root runner config or explicit Vitest
 selection, the repository plan combines package runs. Each workspace member's
@@ -160,6 +177,18 @@ the report small even when many dependencies reach the same tests. The planner s
 collects edge and resource warnings for every selected path, including
 paths from later changed files. Markdown and explain output keep the warnings
 and the incomplete dependency coverage notice.
+
+An empty named-framework plan includes an `unconfigured-test-runner` warning
+when the requested runner is not configured, another runner is configured, and
+planner discovery finds neither tests nor runner configuration it could
+plan from. The warning's `file` names the missing `tests.<runner>` setting
+(`tests.rust` for Cargo), and its message names the requested runner and the
+configured runners. A plan stays quiet when the requested runner is configured,
+when no runner is configured, when planner discovery is inconclusive or the
+plan already falls back, or when discovery finds tests or runner configuration
+even though the current change selects none. JSON output carries the warning in
+`warnings`; paths and commands output print it to stderr because
+those formats have no warning field.
 
 A few selected tests can still produce a large report when many changes
 reach each one. After the file threshold, the planner checks the requested
@@ -562,6 +591,14 @@ literal, because a spec that still opens the old route is about to fail. A
 navigation whose URL is not readable, or a page object that does not parse, is
 reported when it can be the reason a spec is missing, so an incomplete plan does
 not look complete. See [route-test edges](../graph-edges.md#examples-and-counterexamples).
+
+When one spec reaches 4,096 distinct functions during navigation analysis,
+the plan keeps that spec and names it in a `playwright-navigation-unresolved`
+warning. This includes module initializers and separate copies of methods
+on different instances. The limit prevents one spec from exhausting the
+analysis while other specs still receive their own budgets. The limit alone
+adds no reason linking the spec to a changed file. An otherwise unaccounted
+change can still trigger full-suite fallback.
 
 For helpers listed in `tests.playwright.navigationHelpers`, the plan reads
 the URL at the call site even if the helper delegates to an npm package.

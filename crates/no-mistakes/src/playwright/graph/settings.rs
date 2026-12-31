@@ -52,11 +52,12 @@ fn prepare_playwright_settings_with(
     }
     if !crate::playwright::config::has_v2_playwright_settings(config) {
         let mut settings = vec![load_settings(root, config, None)?];
-        let kit_apps = crate::playwright::sveltekit::detect_sveltekit_apps(root, visible, None);
-        if kit_apps.len() > 1 && !settings[0].playwright_configs.is_empty() {
+        let kit_workspace =
+            crate::playwright::sveltekit::detect_sveltekit_workspace(root, visible, None);
+        if kit_workspace.apps.len() > 1 && !settings[0].playwright_configs.is_empty() {
             let base = settings[0].clone();
             settings.clear();
-            for kit in kit_apps {
+            for kit in &kit_workspace.apps {
                 let target = if kit.routes_unreadable {
                     &kit.package_root
                 } else {

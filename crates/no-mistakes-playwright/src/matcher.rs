@@ -100,7 +100,9 @@ pub fn matches_segments<S: AsRef<str>>(reference: &[&str], defined_pattern: &[S]
 }
 
 /// Whether a reference with unknown parts can also open a route that
-/// [`matches_segments`] does not link it to.
+/// [`matches_segments`] does not link it to, such as `/settings/billing` for
+/// `/settings/${tab}`. An unknown segment stands for one segment. An unknown part
+/// next to other text (`/en${path}`) can hold a slash, so anything can follow it.
 pub fn can_match_segments<S: AsRef<str>>(reference: &[&str], defined_pattern: &[S]) -> bool {
     if segments::needs_general_match(defined_pattern) {
         return segments::can_match_general(reference, defined_pattern, 0, 0);
@@ -132,6 +134,10 @@ fn segment_matches(reference: &str, defined_pattern: &str) -> bool {
     if reference.is_empty() {
         return false;
     }
+    // An unresolved template interpolation (e.g. `${userId}`) stands in for "any single
+    // value", so it matches a dynamic route segment (`:param`/`*`) but never a concrete
+    // literal. Keeping this explicit guards the behavior if interpolation handling ever
+    // changes shape; do not fold it into the literal-equality branch below.
     if segment_is_interpolation(reference) {
         return defined_pattern.starts_with(':') || defined_pattern == "*";
     }
@@ -141,6 +147,9 @@ fn segment_matches(reference: &str, defined_pattern: &str) -> bool {
     reference == defined_pattern
 }
 
+/// An unresolved navigation segment that still contains a template interpolation
+/// (`${...}`) — for example `${userId}` from `` `/users/${userId}` `` or the synthesized
+/// tail of `'/users/' + userId`.
 fn segment_is_interpolation(segment: &str) -> bool {
     segment.contains("${")
 }

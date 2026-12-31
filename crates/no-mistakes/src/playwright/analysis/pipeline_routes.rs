@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 mod cache;
-pub(crate) use cache::mapped_index;
+pub(crate) use cache::{mapped_index, mapped_index_with_kit};
 
 /// Resolve browser paths without adding coverage requirements for aliases.
 fn prepare_index(
@@ -17,15 +17,9 @@ fn prepare_index(
     facts: Option<&dyn TsFactLookup>,
     routes: &[routes::Route],
     snapshot: &VisiblePathSnapshot,
+    kit_app: Option<&crate::playwright::sveltekit::DetectedSvelteKitApp>,
 ) -> super::context::RouteIndex {
-    let route_root =
-        no_mistakes_invocation::RepoPath::resolve_os_path(root, &settings.frontend_root);
-    if let Some(kit) = crate::playwright::sveltekit::detect_app_for_frontend_root(
-        root,
-        &route_root,
-        snapshot,
-        facts,
-    ) {
+    if let Some(kit) = kit_app {
         let mut index = route_index(root, routes);
         if let Some(cfg_path) = &kit.config_path {
             index.next_config = Some(cfg_path.clone());
@@ -124,14 +118,26 @@ pub(crate) fn shared_playwright_routes(
 ) -> Arc<Vec<routes::Route>> {
     let route_root =
         no_mistakes_invocation::RepoPath::resolve_os_path(root, &settings.frontend_root);
+    let kit_app = crate::playwright::sveltekit::detect_app_for_frontend_root(
+        root,
+        &route_root,
+        snapshot,
+        facts,
+    );
+    shared_playwright_routes_with_kit(root, settings, facts, snapshot, kit_app.as_ref())
+}
+
+pub(crate) fn shared_playwright_routes_with_kit(
+    root: &Path,
+    settings: &Settings,
+    facts: Option<&dyn TsFactLookup>,
+    snapshot: &VisiblePathSnapshot,
+    kit_app: Option<&crate::playwright::sveltekit::DetectedSvelteKitApp>,
+) -> Arc<Vec<routes::Route>> {
+    let route_root =
+        no_mistakes_invocation::RepoPath::resolve_os_path(root, &settings.frontend_root);
     let compute_routes = || {
-        let mut routes = if let Some(kit) =
-            crate::playwright::sveltekit::detect_app_for_frontend_root(
-                root,
-                &route_root,
-                snapshot,
-                facts,
-            ) {
+        let mut routes = if let Some(kit) = kit_app {
             let paths = snapshot.paths_for(&kit.routes_dir);
             let classifier = snapshot.classifier_for(&kit.routes_dir);
             no_mistakes_playwright::sveltekit::collect_routes(

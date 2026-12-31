@@ -2,6 +2,13 @@
 
 ## When to use
 
+When a tsconfig sets `moduleSuffixes`, run the plan for the actual changed
+file. Jest and Vitest plans keep both the compiler choice and the result
+without suffixes. For example, with `[".ios", ".native", ""]`, a change to
+`index.ts` can select the same test as a change to `index.native.ts`.
+Use `resolve-check` to verify the compiler choice. The plan does not infer
+extra platforms from Jest preset names.
+
 For declared Vitest/Playwright deadlines, use
 `no-mistakes check --root . --include-runner-config-deadlines --json`.
 The optional `runnerConfigDeadlines` report uses explicit runner config lists
@@ -155,6 +162,16 @@ Playwright-owned tests. Configured Vitest/Playwright project globs are closed
 and authoritative; generic filename fallback runs only when that runner has no
 recovered projects. Non-code dependencies still count—static Markdown or
 workflow resources referenced by a Vitest test remain valid impact paths.
+
+An empty named-framework plan carries `unconfigured-test-runner` when the
+requested runner is not configured, another runner is, and planner discovery
+finds neither tests nor runner configuration it could plan from. Read the
+warning's message for the requested and configured runners, then configure the
+missing `tests.<runner>` section (`tests.rust` for Cargo) or rerun with a
+configured runner. The warning is not emitted when the requested runner is
+configured, no runner is configured, planner discovery is inconclusive or the
+plan already falls back, or discovery finds tests or runner configuration even
+though the current change selects none.
 
 Key flags:
 

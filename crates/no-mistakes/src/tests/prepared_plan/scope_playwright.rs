@@ -26,19 +26,19 @@ pub(super) fn collect_playwright_scope(
         request.root_visible_paths,
     )
     .is_empty();
-    let kit_apps = crate::playwright::sveltekit::detect_sveltekit_apps(
+    let kit_workspace = crate::playwright::sveltekit::detect_sveltekit_workspace(
         request.root,
         request.visible_paths,
         None,
     );
     let active_routes =
-        playwright.frontend_root.is_some() || has_frontend_apps || !kit_apps.is_empty();
+        playwright.frontend_root.is_some() || has_frontend_apps || !kit_workspace.apps.is_empty();
 
     let normalized_root = normalize_path(request.root);
     let discovery_set: PathSet = request.discovery_files.iter().cloned().collect();
     let mut discovery_std_set: Option<HashSet<PathBuf>> = None;
 
-    for kit in &kit_apps {
+    for kit in &kit_workspace.apps {
         let std_set =
             discovery_std_set.get_or_insert_with(|| discovery_set.iter().cloned().collect());
         let pkg_json = kit.package_root.join("package.json");
@@ -89,6 +89,7 @@ pub(super) fn collect_playwright_scope(
             collect_route_entries_and_boundaries(
                 request,
                 &route_dir,
+                &kit_workspace,
                 &discovery_set,
                 std_set,
                 scoped,
@@ -138,6 +139,7 @@ pub(super) fn collect_playwright_scope(
 fn collect_route_entries_and_boundaries(
     request: &SeedScopeRequest<'_>,
     route_dir: &Path,
+    kit_workspace: &crate::playwright::sveltekit::DetectedSvelteKitWorkspace,
     discovery_set: &PathSet,
     discovery_std_set: &HashSet<PathBuf>,
     scoped: &mut Vec<PathBuf>,
@@ -158,12 +160,7 @@ fn collect_route_entries_and_boundaries(
             ),
         );
     }
-    if let Some(kit) = crate::playwright::sveltekit::detect_app_for_frontend_root(
-        request.root,
-        route_dir,
-        request.visible_paths,
-        None,
-    ) {
+    if let Some(kit) = kit_workspace.app_for_frontend_root(route_dir) {
         for route in no_mistakes_playwright::sveltekit::collect_routes(
             &kit.routes_dir,
             &kit.config,

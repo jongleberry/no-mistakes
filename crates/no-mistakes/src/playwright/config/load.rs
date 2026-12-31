@@ -105,7 +105,8 @@ fn settings_from_defaults(
                 settings.selector_roots = vec![app.route_root.clone()];
             }
         } else if let [kit] =
-            crate::playwright::sveltekit::detect_sveltekit_apps(root, visible_paths, None)
+            crate::playwright::sveltekit::detect_sveltekit_workspace(root, visible_paths, None)
+                .apps
                 .as_slice()
         {
             let target = if kit.routes_unreadable {

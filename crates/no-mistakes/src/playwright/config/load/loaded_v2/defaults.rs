@@ -26,8 +26,9 @@ pub(super) fn default_frontend_root(
     }) {
         return app_root;
     }
-    if let [kit] =
-        crate::playwright::sveltekit::detect_sveltekit_apps(root, snapshot, None).as_slice()
+    if let [kit] = crate::playwright::sveltekit::detect_sveltekit_workspace(root, snapshot, None)
+        .apps
+        .as_slice()
     {
         let target = if kit.routes_unreadable {
             &kit.package_root

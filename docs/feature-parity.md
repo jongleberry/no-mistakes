@@ -17,8 +17,10 @@ Playwright conditional retry counts against the same cap.
 Playwright test plans, `dependents`, and `impacted-checks` recognize SvelteKit
 route modules (`+page.*`, `+layout.*`, `+server.*`, `+error.svelte`), layout
 resets, hooks, param matchers, and `svelte.config.*` routing settings
-(`kit.files.routes`, `kit.files.hooks`, `kit.paths.base`). Unreadable config
-values warn and widen matching rather than dropping pages.
+(`kit.files.routes`, `kit.files.hooks`, `kit.paths.base`). Only page visits
+(`page.goto`, link clicks, URL assertions, and configured `navigationHelpers`)
+are linked; `request.get(...)` / `APIRequestContext` calls are not linked.
+Unreadable config values warn and widen matching rather than dropping pages.
 
 The CLI and Node API use the consuming TypeScript version for workspace
 `types@` conditions in package exports and internal imports.
@@ -49,8 +51,18 @@ the same graph in CLI and Node requests. Bun tests also follow literal
 `Bun.file` reads and local module scripts in HTML pages imported as routes.
 
 CLI and Node `dead-exports` treat configured runtime consumers the same way:
-Next.js route handlers, Vite and Vitest config defaults, and Go test functions
+Next.js route handlers, Vite and Vitest config defaults, Angular
+`fileReplacements` targets, Angular `server` / `:server` / `:webpack-server`
+`main` defaults and `ssr.entry` `reqHandler` exports, and Go test functions
 keep a zero-importer row out of the dead set with a typed reason.
+
+| Framework | Consumers recognized by both CLI `dead-exports` and Node `deadExports()`                 | Reason                            |
+| --------- | ---------------------------------------------------------------------------------------- | --------------------------------- |
+| SvelteKit | Page and layout loads and options, form actions, endpoints, hooks and parameter matchers | `sveltekit-route`                 |
+| Astro     | Endpoint methods and build options, middleware and content collections                   | `astro-endpoint`, `astro-content` |
+
+See [framework export names and file locations](cli/dead-exports.md) for the
+per-module rules and version limits.
 
 The opt-in [`complexity`](rules/complexity.md) rule computes per-function
 McCabe cyclomatic complexity for TS/JS (`oxc`, reusing the single shared parse),

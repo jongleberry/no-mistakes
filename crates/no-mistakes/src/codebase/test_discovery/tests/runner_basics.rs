@@ -294,6 +294,7 @@ fn vitest_project_discovery_without_playwright_projects_keeps_matching_tests() {
         unproven_include: Vec::new(),
         any_folder: Default::default(),
         matcher_warnings: Vec::new(),
+        vitest_conditions: Default::default(),
         runtime_aliases: Default::default(),
         additional_suites: Vec::new(),
         vitest_concurrent: false,

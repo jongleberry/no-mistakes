@@ -102,6 +102,7 @@ pub(super) fn collect_playwright_closure(
     let final_visible = request
         .visible_paths
         .with_request_paths(&request.root, graph_files.all());
+    final_visible.inherit_sveltekit_workspace_from(&request.visible_paths, &request.root);
     let final_playwright = request.planning_playwright_facts(&final_visible)?;
     let final_plan = CheckFactPlan {
         graph: fact_plan,

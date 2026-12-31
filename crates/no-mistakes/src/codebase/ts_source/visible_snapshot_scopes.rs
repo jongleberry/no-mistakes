@@ -1,3 +1,7 @@
+type SvelteKitWorkspaceCache = Mutex<
+    HashMap<PathBuf, Arc<OnceLock<Arc<crate::playwright::sveltekit::DetectedSvelteKitWorkspace>>>>,
+>;
+
 /// Reuse one prepared view for a configured Git boundary, rather than
 /// rediscovering the same index for each sibling project. Never ascend into a
 /// shared outer ancestor: an unrelated enclosing repository is not an opt-in
@@ -99,5 +103,40 @@ impl VisiblePathSnapshot {
             .entry(root.to_path_buf())
             .or_insert_with(|| snapshot_scope_root(&self.request_root, root))
             .clone()
+    }
+
+    pub(crate) fn sveltekit_workspace_for(
+        &self,
+        root: &Path,
+        compute: impl FnOnce() -> crate::playwright::sveltekit::DetectedSvelteKitWorkspace,
+    ) -> Arc<crate::playwright::sveltekit::DetectedSvelteKitWorkspace> {
+        let key = normalize_discovery_path(root);
+        let cell = {
+            let mut cache = self
+                .sveltekit_workspaces
+                .lock()
+                .expect("sveltekit workspace cache mutex poisoned");
+            Arc::clone(cache.entry(key).or_default())
+        };
+        Arc::clone(cell.get_or_init(|| Arc::new(compute())))
+    }
+
+    pub(crate) fn inherit_sveltekit_workspace_from(&self, other: &Self, root: &Path) {
+        let key = normalize_discovery_path(root);
+        let existing = {
+            let cache = other
+                .sveltekit_workspaces
+                .lock()
+                .expect("sveltekit workspace cache mutex poisoned");
+            cache.get(&key).and_then(|cell| cell.get().cloned())
+        };
+        if let Some(workspace) = existing {
+            let mut cache = self
+                .sveltekit_workspaces
+                .lock()
+                .expect("sveltekit workspace cache mutex poisoned");
+            let cell = cache.entry(key).or_default();
+            cell.get_or_init(|| workspace);
+        }
     }
 }

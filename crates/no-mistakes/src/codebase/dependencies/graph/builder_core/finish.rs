@@ -38,9 +38,7 @@
                                         }
                                         Some(ids) => ids
                                             .iter()
-                                            .map(|id| {
-                                                NodeId::callable_in(&interner, path, scope, *id)
-                                            })
+                                            .map(|id| NodeId::callable_in(&interner, path, scope, *id))
                                             .collect(),
                                     }
                                 })
@@ -177,6 +175,7 @@
             resource_diagnostics,
             plan_diagnostics: OnceLock::new(),
             playwright_navigations,
+            plan_links: graph_files.linked_inputs.clone(),
             include_mapped_imports: plan.imports,
             import_targets,
             visible_files: graph_files.all_shared(),

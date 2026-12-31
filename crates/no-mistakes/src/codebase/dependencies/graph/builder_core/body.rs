@@ -102,9 +102,12 @@
         });
         let empty_workspace = crate::codebase::workspace_resolution::IndexedWorkspaceMap::default();
         let workspace = edge_inputs.workspace.or(owned_workspace.as_ref()).unwrap_or(&empty_workspace);
+        let owned_playwright_snapshot = (edge_inputs.visible_paths.is_none() && (plan.playwright_routes || plan.playwright_integration_routes || plan.playwright_selectors))
+            .then(|| crate::codebase::ts_source::VisiblePathSnapshot::from_paths(root, graph_files.all()));
+        let playwright_snapshot = edge_inputs.visible_paths.or(owned_playwright_snapshot.as_ref());
         let (extra_components, component_gaps) = builder_core_components::expand_missing_components(
             graph_files, facts, &resolver, workspace, &session, (fact_plan, &fact_context(), &edge_sources),
-            plan.playwright_routes || plan.playwright_integration_routes,
+            playwright_snapshot.filter(|_| plan.playwright_routes || plan.playwright_integration_routes).map(|s| (root, s)),
         );
         let component_lookup = facts.zip(extra_components.as_ref()).map(|(primary, extra)| {
             FallbackTsFactLookup::new(primary, extra, true, graph_files.all(), graph_files)
@@ -138,9 +141,6 @@
         );
         record_language_symbols(&edge_inputs, &session, &mut fact_diagnostics);
         record_rust_name_gaps(&edge_inputs, &session, &mut fact_diagnostics);
-        let owned_playwright_snapshot = (edge_inputs.visible_paths.is_none() && (plan.playwright_routes || plan.playwright_integration_routes || plan.playwright_selectors))
-            .then(|| crate::codebase::ts_source::VisiblePathSnapshot::from_paths(root, graph_files.all()));
-        let playwright_snapshot = edge_inputs.visible_paths.or(owned_playwright_snapshot.as_ref());
         let (owned_dotnet, owned_swift) = prepare_native_graph_facts(&session, &edge_inputs, &edge_sources);
         let edge_inputs = GraphEdgeBuildInputs {
             route_projection: edge_inputs.route_projection.clone(),

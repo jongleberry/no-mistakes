@@ -49,15 +49,35 @@ fn sveltekit_basics_selects_page_modules_imports_layouts_hooks_and_isolates_sibl
         "src/lib/server-data.ts",
     ] {
         let plan = plan_case("sveltekit-basics", "playwright", changed);
-        assert_eq!(selected_tests(&plan), vec!["tests/weather.spec.ts"], "{changed}: {plan}");
+        assert_eq!(
+            selected_tests(&plan),
+            vec!["tests/weather.spec.ts"],
+            "{changed}: {plan}"
+        );
         assert_eq!(plan["fallback_triggered"], false, "{changed}: {plan}");
     }
 
-    let endpoint = plan_case("sveltekit-basics", "playwright", "src/routes/forecast/+server.ts");
-    assert_eq!(selected_tests(&endpoint), vec!["tests/forecast.spec.ts"], "{endpoint}");
+    let endpoint = plan_case(
+        "sveltekit-basics",
+        "playwright",
+        "src/routes/forecast/+server.ts",
+    );
+    assert_eq!(
+        selected_tests(&endpoint),
+        vec!["tests/forecast.spec.ts"],
+        "{endpoint}"
+    );
 
-    let sibling = plan_case("sveltekit-basics", "playwright", "src/routes/other/+page.svelte");
-    assert_eq!(selected_tests(&sibling), vec!["tests/other.spec.ts"], "{sibling}");
+    let sibling = plan_case(
+        "sveltekit-basics",
+        "playwright",
+        "src/routes/other/+page.svelte",
+    );
+    assert_eq!(
+        selected_tests(&sibling),
+        vec!["tests/other.spec.ts"],
+        "{sibling}"
+    );
 
     for layout in ["src/routes/+layout.svelte", "src/routes/+layout.server.ts"] {
         let plan = plan_case("sveltekit-basics", "playwright", layout);
@@ -85,9 +105,20 @@ fn sveltekit_basics_selects_page_modules_imports_layouts_hooks_and_isolates_sibl
     assert!(selected_tests(&readme).is_empty(), "{readme}");
     assert_eq!(readme["fallback_triggered"], false, "{readme}");
 
-    let vitest = plan_case("sveltekit-basics", "vitest", "src/routes/weather/+page.server.ts");
-    assert_eq!(selected_tests(&vitest), vec!["weather-unit.test.ts"], "{vitest}");
-    assert_eq!(vitest["selected_tests"][0]["reasons"][0]["via"], json!(["dependency"]));
+    let vitest = plan_case(
+        "sveltekit-basics",
+        "vitest",
+        "src/routes/weather/+page.server.ts",
+    );
+    assert_eq!(
+        selected_tests(&vitest),
+        vec!["weather-unit.test.ts"],
+        "{vitest}"
+    );
+    assert_eq!(
+        vitest["selected_tests"][0]["reasons"][0]["via"],
+        json!(["dependency"])
+    );
 
     let ic_page = impacted("sveltekit-basics", "src/routes/weather/+page.svelte");
     assert!(
@@ -145,10 +176,22 @@ fn sveltekit_basics_selects_page_modules_imports_layouts_hooks_and_isolates_sibl
 #[test]
 fn sveltekit_routing_honors_syntax_and_layout_resets() {
     let cases: &[(&str, &[&str])] = &[
-        ("src/routes/(app)/dashboard/leaf/+page.svelte", &["tests/leaf.spec.ts"]),
-        ("src/routes/(app)/dashboard/reset-group/+page@(app).svelte", &["tests/reset-group.spec.ts"]),
-        ("src/routes/(app)/dashboard/reset-root/+page@.svelte", &["tests/reset-root.spec.ts"]),
-        ("src/routes/users/[id]/+page.svelte", &["tests/users.spec.ts"]),
+        (
+            "src/routes/(app)/dashboard/leaf/+page.svelte",
+            &["tests/leaf.spec.ts"],
+        ),
+        (
+            "src/routes/(app)/dashboard/reset-group/+page@(app).svelte",
+            &["tests/reset-group.spec.ts"],
+        ),
+        (
+            "src/routes/(app)/dashboard/reset-root/+page@.svelte",
+            &["tests/reset-root.spec.ts"],
+        ),
+        (
+            "src/routes/users/[id]/+page.svelte",
+            &["tests/users.spec.ts"],
+        ),
         (
             "src/routes/[[lang]]/about/+page.svelte",
             &["tests/about-lang.spec.ts", "tests/about-root.spec.ts"],
@@ -157,15 +200,27 @@ fn sveltekit_routing_honors_syntax_and_layout_resets() {
             "src/routes/docs/[...slug]/+page.svelte",
             &["tests/docs-deep.spec.ts", "tests/docs-root.spec.ts"],
         ),
-        ("src/routes/files/[...path]/edit/+page.svelte", &["tests/files-edit.spec.ts"]),
-        ("src/routes/items/[id=int]/+page.svelte", &["tests/items.spec.ts"]),
+        (
+            "src/routes/files/[...path]/edit/+page.svelte",
+            &["tests/files-edit.spec.ts"],
+        ),
+        (
+            "src/routes/items/[id=int]/+page.svelte",
+            &["tests/items.spec.ts"],
+        ),
         ("src/params/int.ts", &["tests/items.spec.ts"]),
         (
             "src/routes/[x+2e]well-known/security.txt/+server.ts",
             &["tests/well-known.spec.ts"],
         ),
-        ("src/routes/archive-[year]/+page.svelte", &["tests/archive.spec.ts"]),
-        ("src/routes/(app)/dashboard/+layout.svelte", &["tests/leaf.spec.ts"]),
+        (
+            "src/routes/archive-[year]/+page.svelte",
+            &["tests/archive.spec.ts"],
+        ),
+        (
+            "src/routes/(app)/dashboard/+layout.svelte",
+            &["tests/leaf.spec.ts"],
+        ),
         (
             "src/routes/(app)/+layout.svelte",
             &["tests/leaf.spec.ts", "tests/reset-group.spec.ts"],
@@ -194,26 +249,44 @@ fn sveltekit_routing_honors_syntax_and_layout_resets() {
     for hook in ["src/hooks.server.ts", "src/hooks.client.ts", "src/hooks.ts"] {
         let plan = plan_case("sveltekit-routing", "playwright", hook);
         let selected = selected_tests(&plan);
-        assert!(selected.contains(&"tests/reset-root.spec.ts"), "{hook}: {plan}");
+        assert!(
+            selected.contains(&"tests/reset-root.spec.ts"),
+            "{hook}: {plan}"
+        );
         assert!(selected.contains(&"tests/leaf.spec.ts"), "{hook}: {plan}");
         if hook != "src/hooks.client.ts" {
-            assert!(selected.contains(&"tests/well-known.spec.ts"), "{hook}: {plan}");
+            assert!(
+                selected.contains(&"tests/well-known.spec.ts"),
+                "{hook}: {plan}"
+            );
         }
     }
 }
 
 #[test]
 fn sveltekit_custom_config_routes_hooks_and_base() {
-    for changed in ["src/pages/status/+page.svelte", "src/server-hooks.ts", "svelte.config.js"] {
+    for changed in [
+        "src/pages/status/+page.svelte",
+        "src/server-hooks.ts",
+        "svelte.config.js",
+    ] {
         let plan = plan_case("sveltekit-config", "playwright", changed);
-        assert_eq!(selected_tests(&plan), vec!["tests/status.spec.ts"], "{changed}: {plan}");
+        assert_eq!(
+            selected_tests(&plan),
+            vec!["tests/status.spec.ts"],
+            "{changed}: {plan}"
+        );
         assert_eq!(plan["warnings"], json!([]), "{changed}: {plan}");
     }
 }
 
 #[test]
 fn sveltekit_unreadable_base_widens_with_warning_and_keeps_siblings_isolated() {
-    let plan = plan_case("sveltekit-unreadable-base", "playwright", "src/routes/weather/+page.svelte");
+    let plan = plan_case(
+        "sveltekit-unreadable-base",
+        "playwright",
+        "src/routes/weather/+page.svelte",
+    );
     assert_eq!(
         selected_tests(&plan),
         vec!["tests/mounted.spec.ts", "tests/root.spec.ts"],
@@ -233,7 +306,11 @@ fn sveltekit_unreadable_base_widens_with_warning_and_keeps_siblings_isolated() {
 fn sveltekit_unreadable_routes_widens_with_warning_and_ignores_readme() {
     for changed in ["custom/routes/weather/+page.svelte", "src/lib/helper.ts"] {
         let plan = plan_case("sveltekit-unreadable-routes", "playwright", changed);
-        assert_eq!(selected_tests(&plan), vec!["tests/weather.spec.ts"], "{changed}: {plan}");
+        assert_eq!(
+            selected_tests(&plan),
+            vec!["tests/weather.spec.ts"],
+            "{changed}: {plan}"
+        );
         assert!(
             plan["warnings"].as_array().unwrap().iter().any(|w| {
                 w["type"] == "playwright-sveltekit-config-unreadable"
@@ -244,4 +321,14 @@ fn sveltekit_unreadable_routes_widens_with_warning_and_ignores_readme() {
     }
     let readme = plan_case("sveltekit-unreadable-routes", "playwright", "README.md");
     assert!(selected_tests(&readme).is_empty(), "{readme}");
+}
+
+#[test]
+fn sveltekit_root_does_not_claim_next_subpackage() {
+    let plan = plan_case(
+        "sveltekit-next-subpackage",
+        "playwright",
+        "web/about/page.tsx",
+    );
+    assert_eq!(selected_tests(&plan), vec!["web/e2e/a.spec.ts"], "{plan}");
 }

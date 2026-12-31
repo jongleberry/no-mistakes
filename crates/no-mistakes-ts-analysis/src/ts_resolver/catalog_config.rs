@@ -1,5 +1,4 @@
 type ConfigPathMappings = (Vec<(String, Vec<String>)>, PathBuf);
-
 #[derive(Clone)]
 #[doc(hidden)]
 pub struct EffectiveConfig {
@@ -20,6 +19,7 @@ pub struct EffectiveConfig {
     no_emit: Option<bool>,
     emit_declaration_only: Option<bool>,
     jsx_preserve: Option<bool>,
+    module_suffixes: Option<Arc<[String]>>,
     custom_conditions: Option<Vec<String>>,
     custom_conditions_shadowed: bool,
     pub module_resolution: Option<Option<String>>,
@@ -34,14 +34,12 @@ pub struct EffectiveConfig {
     linked_dirs: BTreeSet<PathBuf>,
     identity: BTreeSet<PathBuf>,
 }
-
 #[derive(Clone)]
 #[doc(hidden)]
 pub struct PatternInput {
     base: PathBuf,
     value: String,
 }
-
 impl EffectiveConfig {
     #[doc(hidden)]
     pub fn new(path: PathBuf, dir: PathBuf) -> Self {
@@ -64,6 +62,7 @@ impl EffectiveConfig {
             no_emit: None,
             emit_declaration_only: None,
             jsx_preserve: None,
+            module_suffixes: None,
             custom_conditions: None,
             custom_conditions_shadowed: false,
             module_resolution: None,
@@ -79,7 +78,6 @@ impl EffectiveConfig {
             identity,
         }
     }
-
     fn missing_base(&mut self) {
         self.emit.missing_base();
         self.missing_base = true;
@@ -92,17 +90,14 @@ impl EffectiveConfig {
         self.json_shadowed = self.resolve_json.flatten() != Some(true);
         self.module_resolution = None;
     }
-
     fn module_for_resolution(&self) -> &Option<Option<String>> {
         if self.module_shadowed { &None } else { &self.module }
     }
-
     fn mode_is_known(&self) -> bool {
         no_mistakes_ts_facts::module_resolution::mode_is_known(
             self.missing_base, self.module_for_resolution(), &self.module_resolution,
         )
     }
-
     fn inherit(&mut self, base: Self) {
         if base.missing_base { self.missing_base(); }
         self.emit.overlay(base.emit);
@@ -117,6 +112,9 @@ impl EffectiveConfig {
         if base.no_emit.is_some() { self.no_emit = base.no_emit; }
         if base.emit_declaration_only.is_some() { self.emit_declaration_only = base.emit_declaration_only; }
         if base.jsx_preserve.is_some() { self.jsx_preserve = base.jsx_preserve; }
+        if base.module_suffixes.is_some() {
+            self.module_suffixes = base.module_suffixes;
+        }
         if base.custom_conditions.is_some() {
             self.custom_conditions = base.custom_conditions;
             self.custom_conditions_shadowed = base.custom_conditions_shadowed;
@@ -136,7 +134,6 @@ impl EffectiveConfig {
         self.identity.extend(base.identity);
         // TypeScript does not inherit `references` through `extends`.
     }
-
     #[doc(hidden)]
     pub fn tsconfig(&self) -> TsConfig {
         let (paths, paths_dir) = self.paths.clone().unwrap_or((Vec::new(), self.dir.clone()));

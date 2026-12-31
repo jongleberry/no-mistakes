@@ -7,7 +7,41 @@ use no_mistakes_playwright::sveltekit;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-pub(super) fn opened_pairs(
+#[expect(clippy::too_many_arguments, reason = "Borrowed graph pass inputs")]
+pub(super) fn finish_route_edges(
+    root: &Path,
+    frontend_root: &Path,
+    all_files: &HashSet<PathBuf>,
+    intercepted: &super::playwright_route_layouts::InterceptedByOwner<'_>,
+    kit_app: Option<&DetectedSvelteKitApp>,
+    test_edges: &[PlaywrightEdge],
+    navigations: &PlaywrightNavigations,
+    interner: &PathInterner,
+) -> Vec<Edge> {
+    let opened = opened_pairs(root, test_edges, all_files);
+    let mut edges = super::playwright_route_layouts::route_and_layout_edges(
+        &opened,
+        frontend_root,
+        all_files,
+        intercepted,
+        interner,
+        kit_app,
+    );
+    if let Some(kit) = kit_app {
+        edges.extend(extra_edges(
+            root,
+            kit,
+            all_files,
+            &opened,
+            test_edges,
+            navigations,
+            interner,
+        ));
+    }
+    edges
+}
+
+fn opened_pairs(
     root: &Path,
     test_edges: &[PlaywrightEdge],
     all_files: &HashSet<PathBuf>,

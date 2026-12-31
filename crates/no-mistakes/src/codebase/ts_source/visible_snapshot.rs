@@ -18,6 +18,7 @@ pub struct VisiblePathSnapshot {
     scoped_views: Mutex<HashMap<PathBuf, Arc<OnceLock<Arc<SnapshotPathView>>>>>,
     scope_roots: Mutex<HashMap<PathBuf, PathBuf>>,
     projected_paths: Mutex<HashMap<PathBuf, Arc<OnceLock<ProjectedSnapshotPaths>>>>,
+    sveltekit_workspaces: SvelteKitWorkspaceCache,
     observer: Option<Arc<crate::diagnostics::InvocationObserver>>,
 }
 
@@ -58,6 +59,7 @@ impl VisiblePathSnapshot {
             scoped_views: Mutex::new(HashMap::new()),
             scope_roots: Mutex::new(HashMap::new()),
             projected_paths: Mutex::new(HashMap::new()),
+            sveltekit_workspaces: Mutex::new(HashMap::new()),
             observer,
         }
     }
@@ -186,11 +188,4 @@ fn snapshot_path_view(
         visited_dirs: normalized_index_paths(&paths.visited_dirs),
         git_index_available: paths.git_index_available,
     })
-}
-
-fn contains_path(paths: &[PathBuf], path: &Path) -> bool {
-    // Exact OsStr membership. Canonical remapping does not belong here.
-    paths
-        .binary_search_by(|candidate| cmp_os_str_paths(candidate, path))
-        .is_ok()
 }

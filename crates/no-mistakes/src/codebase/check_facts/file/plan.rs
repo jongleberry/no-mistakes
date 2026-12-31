@@ -97,10 +97,7 @@ pub(in crate::codebase::check_facts) fn requires_facts(
 }
 
 fn playwright_requires_parse(plan: &PlaywrightFactPlan, path: &Path) -> bool {
-    crate::playwright::analysis::mount::is_config(path)
-        || no_mistakes_playwright::sveltekit::is_config_file(path)
-        || plan.file(path).is_some()
-        || plan.contains_source(path)
+    plan_scope::playwright_requires_parse(plan, path)
 }
 
 pub(super) fn requires_parse(
@@ -112,8 +109,14 @@ pub(super) fn requires_parse(
     scoped_rule_requires_parse(plan, path)
         || plan.requires_call_sites(path)
         || plan.production_import_paths.contains(path)
-        || plan.postgres_executor_warning_scans.iter().any(|s| s.includes(root, path))
-        || plan.postgres_raw_sql_literal_scans.iter().any(|s| s.includes(root, path))
+        || plan
+            .postgres_executor_warning_scans
+            .iter()
+            .any(|scan| scan.includes(root, path))
+        || plan
+            .postgres_raw_sql_literal_scans
+            .iter()
+            .any(|scan| scan.includes(root, path))
         || plan.imports
         // A low-effort identifier rule sets `raw_source`, which would otherwise
         // skip every file outside its own scan. Embedded SQL profiles are read
@@ -147,53 +150,6 @@ pub(super) fn requires_parse(
         || (!plan.raw_source && playwright.is_none())
 }
 
-impl CheckFactPlan {
-    pub(in crate::codebase::check_facts) fn accepts_script(&self, path: &Path) -> bool {
-        crate::codebase::dependencies::extract::is_indexable(path) || self.component_script(path)
-    }
-
-    pub(super) fn component_script(&self, path: &Path) -> bool {
-        crate::codebase::ts_source::is_component(path)
-            && ((self.graph.function_calls || self.requires_call_sites(path))
-                && self
-                    .component_calls
-                    .as_ref()
-                    // Excluded owners can load included external scripts.
-                    .is_some_and(|scope| !super::is_mdx_file(path) || scope.applies(path))
-                || self.requires_arguments(path))
-    }
-
-    fn requires_arguments(&self, path: &Path) -> bool {
-        self.graph.call_arguments
-            || self
-                .forbidden_call_arguments
-                .as_ref()
-                .is_some_and(|scope| scope.applies(path))
-    }
-
-    pub(crate) fn requires_tokens(&self, path: &Path) -> bool {
-        self.test_body_paths.contains(path)
-            || (self.baseline_ratchet
-                && (self.embedded_sql || !self.sql_identifier_profiles.is_empty()))
-            || self
-                .complexity_paths
-                .get(path)
-                .is_some_and(|demand| demand.duplication)
-    }
-}
-
-fn scoped_rule_requires_parse(plan: &CheckFactPlan, path: &Path) -> bool {
-    plan.lint_suppression_paths.contains(path)
-        || plan.nested_control_paths.contains(path)
-        || plan.vitest_default_exclude_paths.contains(path)
-        || plan.csp_allowed_origins_paths.contains(path)
-        || plan.dynamodb_access_safety_scans.contains_key(path)
-        || plan.complexity_paths.contains_key(path)
-        || plan.test_body_paths.contains(path)
-        || plan.test_reliability_paths.contains_key(path)
-        || crate::codebase::postgres_analysis::identifier_plan::member_evidence(plan)
-}
-
-pub(super) fn needs_fixture_exports(plan: &CheckFactPlan, has_export: bool) -> bool {
-    has_export && (plan.playwright_fixture_support || plan.playwright_test_flow)
-}
+#[path = "plan_scope.rs"]
+mod plan_scope;
+pub(super) use plan_scope::{needs_fixture_exports, scoped_rule_requires_parse};

@@ -11,7 +11,30 @@ pub(crate) fn mapped_index(
     routes: &[routes::Route],
     snapshot: &VisiblePathSnapshot,
 ) -> Arc<RouteIndex> {
-    let build = || Arc::new(prepare_index(root, settings, facts, routes, snapshot));
+    let route_root =
+        no_mistakes_invocation::RepoPath::resolve_os_path(root, &settings.frontend_root);
+    let kit_app = crate::playwright::sveltekit::detect_app_for_frontend_root(
+        root,
+        &route_root,
+        snapshot,
+        facts,
+    );
+    mapped_index_with_kit(root, settings, facts, routes, snapshot, kit_app.as_ref())
+}
+
+pub(crate) fn mapped_index_with_kit(
+    root: &Path,
+    settings: &Settings,
+    facts: Option<&dyn TsFactLookup>,
+    routes: &[routes::Route],
+    snapshot: &VisiblePathSnapshot,
+    kit_app: Option<&crate::playwright::sveltekit::DetectedSvelteKitApp>,
+) -> Arc<RouteIndex> {
+    let build = || {
+        Arc::new(prepare_index(
+            root, settings, facts, routes, snapshot, kit_app,
+        ))
+    };
     let Some(scan) = facts.and_then(|facts| facts.playwright_route_scan(settings)) else {
         return build();
     };

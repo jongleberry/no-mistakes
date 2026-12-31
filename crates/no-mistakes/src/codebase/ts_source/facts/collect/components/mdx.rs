@@ -3,10 +3,8 @@ use oxc_allocator::Allocator;
 use oxc_span::{GetSpan, SourceType};
 use std::path::Path;
 
-// Preserve byte offsets and line breaks for OXC and all downstream consumers.
-// Parse ESM at the top level and inside JSX. Block quotes and lists exclude
-// ESM syntax but still contribute expressions, including literal import() calls.
-// Fenced code stays excluded.
+// Blank out Markdown without shifting byte offsets or line breaks so OXC
+// spans still point into the original MDX source.
 pub(super) fn script(
     path: &Path,
     source: &str,

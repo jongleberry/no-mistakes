@@ -43,6 +43,7 @@ pub use no_mistakes_ts_facts::erased_imports::EmitOptions;
 pub struct LoadedTsConfig {
     pub config: TsConfig,
     pub emit: EmitOptions,
+    pub module_suffixes: Option<Arc<[String]>>,
     pub custom_conditions: Vec<String>,
     pub root_dirs: Vec<PathBuf>,
 }
@@ -71,6 +72,7 @@ pub fn load_tsconfig_with_options(
         config,
         emit: found.emit,
         root_dirs: found.root_dirs.unwrap_or_default(),
+        module_suffixes: found.module_suffixes,
         custom_conditions,
     })
 }
@@ -93,6 +95,7 @@ struct TsConfigFound {
     emit: EmitOptions,
     missing_base: bool,
     root_dirs: Option<Vec<PathBuf>>,
+    module_suffixes: Option<Arc<[String]>>,
     custom_conditions: Option<Vec<String>>,
     inner: TsConfig,
     /// `true` when `compilerOptions.paths` was present in the JSON of this config

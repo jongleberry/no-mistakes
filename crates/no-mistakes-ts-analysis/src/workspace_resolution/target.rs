@@ -23,44 +23,21 @@ fn conditional_target<'a>(
     internal: bool,
     conditions: &[String],
 ) -> PackageTarget<'a> {
-    use PackageTarget::{Blocked, Invalid, Selected, Unmatched};
-    match value {
-        serde_json::Value::String(path) if valid_target(path, internal) => Selected(path),
-        serde_json::Value::Null => Blocked,
-        serde_json::Value::Array(items) if items.is_empty() => Blocked,
-        serde_json::Value::Array(items) => {
-            let mut last = Unmatched;
-            for item in items {
-                match conditional_target(item, load, internal, conditions) {
-                    Unmatched => {}
-                    result @ Selected(_) => return result,
-                    result => last = result,
-                }
+    select_package_target(value, internal, &|key| {
+        conditions.contains(key)
+            || matches!(
+                key.as_str(),
+                "node" | "node-addons" | "module-sync" | "default"
+            )
+            || match load {
+                WorkspaceLoadKind::Import => key == "import",
+                WorkspaceLoadKind::Require => key == "require",
+                WorkspaceLoadKind::Type => key == "types" || key == "import",
             }
-            last
-        }
-        serde_json::Value::Object(map) => {
-            for (key, item) in map {
-                let applies = conditions.contains(key) || matches!(
-                    key.as_str(),
-                    "node" | "node-addons" | "module-sync" | "default"
-                ) || match load {
-                    WorkspaceLoadKind::Import => key == "import",
-                    WorkspaceLoadKind::Require => key == "require",
-                    WorkspaceLoadKind::Type => key == "types" || key == "import",
-                };
-                if applies {
-                    let result = conditional_target(item, load, internal, conditions);
-                    if result != Unmatched {
-                        return result;
-                    }
-                }
-            }
-            Unmatched
-        }
-        _ => Invalid,
-    }
+    })
 }
+
+include!("selection.rs");
 
 fn valid_target(path: &str, internal: bool) -> bool {
     let Some(relative) = path.strip_prefix("./") else {
@@ -163,7 +140,9 @@ impl IndexedWorkspaceMap {
                 .and_then(|target| external_package_name(&target))
                 .is_some_and(|name| {
                     self.package_by_name(&name).is_none()
-                        && self.self_referencing_package(&name, Some(importer)).is_none()
+                        && self
+                            .self_referencing_package(&name, Some(importer))
+                            .is_none()
                 })
     }
 }

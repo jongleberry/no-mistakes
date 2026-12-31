@@ -16,7 +16,11 @@ pub(super) fn expand_sveltekit_components(
     frontier: &mut Vec<PathBuf>,
 ) {
     let mut svelte_frontier: Vec<PathBuf> =
-        crate::playwright::sveltekit::component_route_seeds(&files.paths, &request.sources);
+        crate::playwright::sveltekit::component_route_seeds_for_snapshot(
+            &request.root,
+            &files.paths,
+            &request.visible_paths,
+        );
     let mut svelte_seen = crate::fx::PathSet::default();
     while !svelte_frontier.is_empty() {
         let batch: Vec<PathBuf> = std::mem::take(&mut svelte_frontier)

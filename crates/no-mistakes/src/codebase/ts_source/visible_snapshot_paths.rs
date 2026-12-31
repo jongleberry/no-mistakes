@@ -130,3 +130,10 @@ fn increment(
         observer.increment(metric, amount);
     }
 }
+
+fn contains_path(paths: &[PathBuf], path: &Path) -> bool {
+    // Exact OsStr membership. Canonical remapping does not belong here.
+    paths
+        .binary_search_by(|candidate| cmp_os_str_paths(candidate, path))
+        .is_ok()
+}

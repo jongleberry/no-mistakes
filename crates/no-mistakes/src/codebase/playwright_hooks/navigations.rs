@@ -13,6 +13,7 @@ pub(crate) struct PlaywrightRouteEdges {
 
 #[derive(Default)]
 pub(crate) struct PlaywrightNavigations {
+    pub(crate) limited: std::collections::BTreeSet<PathBuf>,
     pub(crate) config_warnings: std::collections::BTreeMap<PathBuf, String>,
     pub(crate) uncertain_suites: std::collections::BTreeSet<(PathBuf, u32, String)>,
     pub(crate) unread: Vec<UnreadNavigation>,
@@ -43,6 +44,7 @@ impl PlaywrightNavigations {
     }
 
     pub(crate) fn extend(&mut self, other: Self) {
+        self.limited.extend(other.limited);
         self.config_warnings.extend(other.config_warnings);
         self.uncertain_suites.extend(other.uncertain_suites);
         self.unread.extend(other.unread);
@@ -67,4 +69,23 @@ pub(crate) struct UnreadNavigation {
     pub(crate) line: Option<u32>,
     /// The pages and layouts the navigation can open without a link to them.
     pub(crate) pages: Arc<Vec<PathBuf>>,
+}
+
+impl PlaywrightNavigations {
+    pub(crate) fn limit_diagnostics<'a>(
+        &'a self,
+        forward: Option<HashSet<&'a std::path::Path>>,
+    ) -> impl Iterator<Item = crate::codebase::ts_resolver::TsConfigDiagnostic> + 'a {
+        use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
+        self.limited.iter()
+            .filter(move |spec| forward.as_ref().is_none_or(|files| files.contains(spec.as_path())))
+            .map(|spec| TsConfigDiagnostic {
+            kind: TsConfigDiagnosticKind::PlaywrightNavigationLimit,
+            file: Some(spec.clone()),
+            config: None,
+            line: None,
+            detail: format!("Navigation analysis reached the {}-function limit. Route dependencies may be missing. Run this spec.", no_mistakes_playwright::navigation::FUNCTION_LIMIT),
+            candidates: Vec::new(),
+        })
+    }
 }

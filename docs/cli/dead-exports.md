@@ -1,3 +1,5 @@
+<!-- cspell:ignore prerender -->
+
 # `no-mistakes dead-exports`
 
 An export with no known consumers may be a removal candidate. The result
@@ -20,6 +22,30 @@ possible use. Neither case sets `anyDead` or contributes a name to paths output.
   framework consumer. A root `app` directory takes precedence over `src/app`.
   In that case, unused page defaults and route methods under `src/app` can
   be reported dead. A named helper in the same file gets no exemption.
+- In a package declaring `@sveltejs/kit`, `sveltekit-route` covers framework
+  consumers under `src`. For example, removing a server `load` can leave a page
+  without its data. An unused helper beside it still counts as dead.
+  - Under `routes`, `+page`, `+page.server`, `+layout` and `+layout.server`
+    consume `load`, `prerender`, `ssr`, `csr`, `trailingSlash` and `config`.
+    Both page modules also consume `entries`. Only `+page.server` takes `actions`.
+  - `+server` consumes HTTP handlers, `fallback`, `prerender`, `trailingSlash`,
+    `config` and `entries`.
+  - `hooks.server` and `hooks.client` consume `handleError` and `init`.
+    Only `hooks.server` consumes `handle` and `handleFetch`. Universal `hooks`
+    consumes `reroute` and `transport`.
+  - Kit 2 also reads `handleValidationError` in `hooks.server` and `match` in
+    direct `params` modules with alphanumeric or underscore names. Kit 3
+    removed both and reads the `params` export of `src/params` or
+    `src/params/index` instead. Each export stays protected when the
+    dependency range permits its major or the version is unknown.
+- In a package declaring `astro`, `astro-endpoint` covers HTTP methods, `ALL`
+  and `prerender` in `src/pages` endpoints, plus `getStaticPaths` for dynamic
+  routes. Astro skips underscore-prefixed segments. The same reason protects
+  `onRequest` in the one middleware file Vite resolves: `src/middleware` with
+  `.mjs`, `.js`, `.mts` or `.ts`, in that order, then its directory index. The
+  `collections` export in `src/content.config` has reason `astro-content`.
+  Both frameworks use default source paths and `.js` or `.ts` modules.
+  Declaration files do not supply runtime handlers.
 - The default of the active Vite config of a configured `type: vitejs`
   project has reason `vite-config`. The default of a Vitest config selected
   by the configured test targets, directly or as a static project config, has
@@ -35,6 +61,22 @@ possible use. Neither case sets `anyDead` or contributes a name to paths output.
   optionally with one label before `.config.` (for example,
   `vite.unit.config.ts`). The label accepts ASCII letters, digits, underscores
   and hyphens. An unused default in `Button.tsx` still counts as dead.
+- In Angular CLI (`angular.json`) and Nx (`project.json`) projects, parsed as
+  JSONC (allowing comments and trailing commas), targets that use
+  `@angular/build:*`, `@angular-devkit/build-angular:*`, or the `@nx/angular:*`
+  and `@nrwl/angular:*` executors that accept these options (`application`,
+  `browser-esbuild`, `webpack-browser`, `webpack-server`) count importers of the
+  matching export from a `fileReplacements` `replace` file on its `with` file
+  (`angular-file-replacement`); exports that the `replace` file does not have
+  imported remain dead. The default value export of a file named by `server`
+  (or `main` on a `:server` or `:webpack-server` builder) has reason
+  `angular-server`, while named exports in that file remain dead. The named
+  `reqHandler` value export of a file named by `ssr.entry` has reason
+  `angular-server`, while its default export and other named exports remain
+  dead. A malformed, empty, or unreadable `angular.json`, an unreadable
+  `project.json`, or a malformed or empty Angular `project.json` marks the
+  report partial and leaves otherwise-dead exports uncertain only for files
+  under that manifest's folder.
 - Go package-level test, benchmark, example and fuzz functions in a
   `_test.go` file of a configured module have reason `go-test`. A similarly
   named method, type, variable or constant gets no exemption. Functions

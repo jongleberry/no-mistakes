@@ -14,7 +14,8 @@ use std::path::{Path, PathBuf};
 mod endpoints;
 mod paths;
 mod reconstruction;
-pub(super) use reconstruction::apply_unified_hunks;
+#[doc(hidden)]
+pub use reconstruction::apply_unified_hunks;
 mod semantics;
 #[cfg(test)]
 use endpoints::{diff_side_source, DiffSide};

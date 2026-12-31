@@ -53,7 +53,8 @@ pub use tsconfig_warnings::{is_compiler_config_name, script_graph_warnings};
 mod workspace_vitest;
 mod xcode_filters;
 pub use helpers::test_runner;
-pub(crate) mod revisions;
+#[doc(hidden)]
+pub mod revisions;
 pub(super) fn test_framework(runner: TestRunner) -> TestFramework {
     match runner {
         TestRunner::Dotnet => TestFramework::Dotnet,
@@ -192,10 +193,8 @@ impl PreparedTestPlanRequest {
         &self.prepared_graph_config
     }
 }
-
 #[path = "prepared_plan_discovery.rs"]
 mod prepared_plan_discovery;
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "prepared_plan/tests.rs"]
 mod tests;

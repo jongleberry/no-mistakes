@@ -1,9 +1,9 @@
 use super::coverage_support::reject_unsupported_coverage_group;
 use super::group_selection_types::{GroupSelectionInputs, GroupSelectionResult};
 use super::targeted_triggers::{merge_targeted_candidates, TargetedOverlapRecovery};
+use super::vitest_setup_groups::VitestSetupSelection;
 use no_mistakes_core::config::v2::schema::{TestPlanGroupType, TestPlanLimit};
 use no_mistakes_core::tests::configured_plan::lockfile_seeds::merge_lockfile_seed_candidates;
-use no_mistakes_core::tests::configured_plan::vitest_setup_groups::VitestSetupSelection;
 use no_mistakes_core::tests::configured_plan_candidates::{
     group_candidates, merge_selected, CandidateContext,
 };

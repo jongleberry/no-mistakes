@@ -108,7 +108,8 @@ impl GroupTruncation {
 }
 
 impl TestPlanGroupResult {
-    pub(super) fn extend_candidates(&mut self, picked: impl Iterator<Item = String>, count: usize) {
+    #[doc(hidden)]
+    pub fn extend_candidates(&mut self, picked: impl Iterator<Item = String>, count: usize) {
         let previous = self
             .truncation
             .as_ref()

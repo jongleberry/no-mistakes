@@ -1,9 +1,9 @@
 use super::finalize::{attach_targets, sorted_selected_tests, sorted_warnings};
+use super::vitest_setup_fallback;
 use super::{relative_path, SelectedTest, TestFramework, TestPlan, TestPlanGroupResult};
 use anyhow::Result;
 use no_mistakes_core::codebase::dependencies::graph::NodeId;
 use no_mistakes_core::diagnostics::{with_observer, with_timing_kind, TimingKind};
-use no_mistakes_core::tests::configured_plan::vitest_setup_fallback;
 use no_mistakes_core::tests::configured_plan_candidates::merge_selected;
 use no_mistakes_core::tests::{push_resource_diagnostics, warning_key, Warning, WarningKey};
 use std::collections::{BTreeMap, BTreeSet, HashSet};

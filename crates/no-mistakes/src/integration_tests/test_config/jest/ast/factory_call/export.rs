@@ -19,7 +19,7 @@ pub(super) enum Callee<'a> {
     Function(&'a Function<'a>),
 }
 
-impl<'a> Callee<'a> {
+impl Callee<'_> {
     pub(super) fn span_start(self) -> u32 {
         match self {
             Callee::Arrow(arrow) => arrow.span.start,

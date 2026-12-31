@@ -47,10 +47,11 @@ fn go_record_brace(source: &str, i: usize, imports: &GoKafkaImports<'_>) -> Opti
         ("ReaderConfig".len(), true)
     } else if let Some(len) = aliased_type_len(rest, &imports.kafka_go_aliases, ".Message") {
         (len, false)
-    } else if let Some(len) = aliased_type_len(rest, &imports.kgo_aliases, ".Record") {
-        (len, false)
     } else {
-        return None;
+        (
+            aliased_type_len(rest, &imports.kgo_aliases, ".Record")?,
+            false,
+        )
     };
     let after_name = &rest[name_len..];
     let trimmed = after_name.trim_start();

@@ -3,16 +3,14 @@ use crate::cli::Format;
 use crate::codebase::queries::render::render;
 use std::path::PathBuf;
 
+mod angular;
 mod jsdoc;
-
 fn compute(args: &DeadExportsArgs) -> Result<DeadExportsReport> {
     compute_with_config(args, None)
 }
-
 fn fixture_root() -> PathBuf {
     named_fixture("queries")
 }
-
 fn named_fixture(name: &str) -> PathBuf {
     crate::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))

@@ -46,7 +46,8 @@ pub(super) fn is_language_native_change_with_boundaries(
         let owned = go_module_boundaries.map_or_else(
             || {
                 let visible = sources.inventory().paths();
-                GoModuleBoundaries::new(root, &config.tests.go.modules, &visible).contains(&path)
+                GoModuleBoundaries::from_sources(root, &config.tests.go.modules, &visible, sources)
+                    .contains(&path)
             },
             |boundaries| boundaries.contains(&path),
         );

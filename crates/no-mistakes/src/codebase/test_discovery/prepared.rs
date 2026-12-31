@@ -61,7 +61,9 @@ fn prepare_projects(
         .contains(TestRunner::Cargo)
         .then(|| cargo_targets::CargoTargets::prepare(root, config, visible_paths, &sources));
     let (go_work, go_module_boundaries) = if preparation_plan.contains(TestRunner::Go) {
-        (go_commands::read_go_work(root, visible_paths, &sources), Some(crate::codebase::lang_frontends::GoModuleBoundaries::new(root, &config.tests.go.modules, visible_paths)))
+        let gw = go_commands::read_go_work(root, visible_paths, &sources);
+        let b = crate::codebase::lang_frontends::GoModuleBoundaries::new(root, &config.tests.go.modules, visible_paths, Some(&sources), gw.as_ref());
+        (gw, Some(b))
     } else { (None, None) };
     let sources_ref = std::sync::Arc::clone(&sources);
     let runner_configs = crate::integration_tests::runner_config::prepare_with_catalog_and_sources(

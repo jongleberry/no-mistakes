@@ -49,6 +49,8 @@ impl<'a> ProjectScope<'a> {
                 request.root,
                 &request.config.tests.go.modules,
                 request.visible_paths,
+                None,
+                None,
             )),
         };
         let roots = projects

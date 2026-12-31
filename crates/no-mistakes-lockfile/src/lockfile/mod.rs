@@ -25,6 +25,12 @@ pub use revisions::{
 };
 pub use validate::{packages_for_diff, packages_for_optional_diff};
 
+/// Returns local directory targets from `replace` directives in a `go.mod` file.
+/// Returns `None` when the `go.mod` syntax is invalid.
+pub fn parse_gomod_local_replaces(content: &str) -> Option<Vec<String>> {
+    ecosystem::parse_gomod_local_replaces_checked(content).ok()
+}
+
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

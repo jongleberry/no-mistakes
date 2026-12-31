@@ -62,7 +62,9 @@ pub(crate) fn visit_switch<'a>(visitor: &mut QueueVisitor<'a>, stmt: &SwitchStat
     let mut open = false;
     let mut reaching = Vec::new();
     let case_numbers = visitor.facts.const_numbers.clone();
-    for case in &stmt.cases {
+    let switch = tracks.then(|| crate::dedup_case::DedupCase::new(visitor, stmt));
+    let mut first = 0;
+    for (index, case) in stmt.cases.iter().enumerate() {
         visitor.facts.const_numbers.clone_from(&case_numbers);
         let label = tracks
             .then(|| {
@@ -77,9 +79,9 @@ pub(crate) fn visit_switch<'a>(visitor: &mut QueueVisitor<'a>, stmt: &SwitchStat
                 .as_ref()
                 .is_some_and(|test| note_case(visitor, test));
         let previous = visitor.current_case.clone();
-        if label.is_some() {
-            reaching.extend(label.iter().cloned());
-            visitor.current_case = label;
+        reaching.extend(label);
+        if let Some(switch) = &switch {
+            visitor.current_case = Some(switch.arm(first..=index));
         }
         if let Some(test) = &case.test {
             visitor.visit_expression(test);
@@ -96,6 +98,7 @@ pub(crate) fn visit_switch<'a>(visitor: &mut QueueVisitor<'a>, stmt: &SwitchStat
             visitor.visit_statement(statement);
             if tracks && crate::single_flight::terminates(statement) {
                 visitor.sweep_labels.clear();
+                first = index + 1;
                 open = false;
             }
         }

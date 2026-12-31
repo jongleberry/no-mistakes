@@ -52,8 +52,7 @@ pub struct ProducerSite {
     pub ordering_key: Option<OrderingKey>,
     /// The add reuses the active job's dedup id or job id. Judged after queue resolution.
     pub self_dedup: bool,
-    /// Active switch label to compare after imported job names resolve.
-    pub dedup_case: Option<String>,
+    pub dedup_case: Option<crate::dedup_case::DedupCase>,
     /// Byte offset shared by the alternative templates of one scheduler call.
     pub scheduler_start: Option<u32>,
     pub glide_only: bool,
@@ -159,6 +158,7 @@ pub struct FileData {
     pub(crate) dispatch: HashMap<String, crate::extract_processor::exports::Dispatch>,
     /// Local names of imported constants in those comparisons, resolved after all exports are known.
     pub referenced_job_imports: Vec<String>,
+    pub(crate) resolved_job_imports: HashMap<String, Option<String>>,
     /// A job-name use outside a comparison or switch label with a literal or resolved constant keeps imported processors open.
     pub referenced_jobs_dynamic: bool,
     pub processes_other_names: bool,

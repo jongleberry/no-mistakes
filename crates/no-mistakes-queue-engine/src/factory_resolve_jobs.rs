@@ -57,6 +57,7 @@ pub(super) fn resolve_imported_job_names<R: ImportResolverFacade>(
     for (path, resolved_jobs) in resolved_by_file {
         if let Some(file) = facts.get_mut(&path) {
             resolve_file_jobs(file, &resolved_jobs);
+            file.resolved_job_imports = resolved_jobs;
         }
     }
 }

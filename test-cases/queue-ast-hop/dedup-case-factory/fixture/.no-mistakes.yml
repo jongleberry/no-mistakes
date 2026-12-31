@@ -1,0 +1,11 @@
+version: 2
+projects:
+  orders:
+    root: .
+    queues:
+      enqueues: ["**/*.ts"]
+      workers: ["**/*.ts"]
+queues:
+  factories:
+    enqueue:
+      - { callee: enqueue, queue: 0, job: 1, options: 2 }

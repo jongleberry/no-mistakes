@@ -1,0 +1,18 @@
+import { Queue, Worker } from "glide-mq";
+import { JOB, OTHER, ALIAS, UNKNOWN } from "./names";
+
+const queue = new Queue("orders");
+new Worker("orders", async job => {
+  switch (job.name) {
+    case OTHER:
+      await queue.add(JOB, {}, { jobId: job.id });
+      break;
+    case ALIAS:
+      await queue.add(JOB, {}, { jobId: job.id });
+      break;
+  }
+  switch (job.name) {
+    case UNKNOWN:
+      await queue.add(JOB, {}, { jobId: job.id });
+  }
+});

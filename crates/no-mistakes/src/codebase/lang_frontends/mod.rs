@@ -126,7 +126,7 @@ pub(crate) use go::build::{
     filename_matches as go_filename_matches_build, matches_header as go_header_matches_build,
 };
 pub(crate) use go_testing::test_function as go_test_function;
-pub(crate) use http_clients::{extract_dotnet_facts, normalize_route_pattern};
+pub(crate) use http_clients::{extract_dotnet_facts_from_tree, normalize_route_pattern};
 pub use http_evidence::NativeRouteFact;
 pub(crate) use http_evidence::{
     call_paths_from_facts, join_route_prefix, methods_compatible, normalize_http_method,

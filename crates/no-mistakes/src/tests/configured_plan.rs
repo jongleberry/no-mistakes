@@ -66,6 +66,7 @@ pub(super) use setup_projects::candidates as project_dependents;
 mod storage_state;
 mod targeted_triggers;
 pub mod vitest_setup_fallback;
+pub(super) use vitest_setup_fallback::scope::extensions::is_module as is_jest_module;
 mod vitest_setup_groups;
 pub use crate::tests::plan_config::UNTRACED_DELETED_FILE_WARNING;
 use cargo_plan::{cargo_fallback_selection, cargo_upgrade_fallback_targets, CargoFallbackInputs};

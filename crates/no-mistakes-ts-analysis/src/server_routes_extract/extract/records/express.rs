@@ -21,7 +21,8 @@ impl ServerRouteVisitor<'_> {
             return None;
         }
         Some((
-            object_identifier(&method.object)?,
+            object_identifier(&method.object)
+                .or_else(|| self.express_chain_owner(&method.object))?,
             self.express_paths(call.arguments.first()),
         ))
     }

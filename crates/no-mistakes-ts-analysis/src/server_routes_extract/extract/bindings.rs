@@ -6,8 +6,7 @@ use super::{
     helpers::first_object_prefix,
     ServerRouteVisitor,
 };
-use crate::server_routes_extract::model::Binding;
-use crate::server_routes_extract::model::Framework;
+use crate::server_routes_extract::model::{Binding, Framework};
 use oxc_ast::ast::{Argument, CallExpression, Expression, StaticMemberExpression};
 
 impl ServerRouteVisitor<'_> {
@@ -116,7 +115,7 @@ impl ServerRouteVisitor<'_> {
             Expression::StaticMemberExpression(member)
                 if matches!(member.property.name.as_str(), "basePath" | "route") =>
             {
-                let mut binding = self.object_binding(&member.object)?;
+                let mut binding = self.object_binding(member)?;
                 if let Some(prefix) = call.arguments.first().and_then(|arg| self.literal_arg(arg)) {
                     binding.prefixes.push(prefix);
                 }
@@ -177,17 +176,20 @@ impl ServerRouteVisitor<'_> {
         }
     }
 
-    fn object_binding(&self, object: &Expression<'_>) -> Option<Binding> {
+    fn object_binding(&self, member: &StaticMemberExpression<'_>) -> Option<Binding> {
+        let object = &member.object;
         if let Expression::Identifier(id) = object {
-            if let Some(binding) = self.facts.bindings.get(id.name.as_str()) {
-                return Some(binding.clone());
-            }
+            return self.facts.bindings.get(id.name.as_str()).cloned();
         }
-        self.binding_from_expr(object)
+        self.binding_from_expr(object).or_else(|| {
+            if member.property.name != "route" {
+                return None;
+            }
+            let owner = self.express_chain_owner(object)?;
+            self.facts.bindings.get(&owner).cloned()
+        })
     }
-}
 
-impl ServerRouteVisitor<'_> {
     pub(super) fn framework_for(&self, binding: &str) -> Framework {
         self.facts
             .bindings

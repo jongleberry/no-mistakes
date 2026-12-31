@@ -106,7 +106,7 @@ impl SymbolIndex {
             workspaces.workspace,
             workspaces.created_require,
         );
-        index.add_graphql_file_importers(&glob_inputs, &resolver, session);
+        index.add_graphql_file_importers(&glob_inputs, &resolver, workspaces.workspace, session);
         index
     }
 

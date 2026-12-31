@@ -109,7 +109,10 @@ pub(super) fn note_call(visitor: &mut QueueVisitor<'_>, call: &CallExpression<'_
         return;
     };
     let method = member.property.name.as_str();
-    if !matches!(method, "add" | "addBulk" | "upsertJobScheduler") {
+    if !matches!(
+        method,
+        "add" | "addAndWait" | "addBulk" | "upsertJobScheduler"
+    ) {
         return;
     }
     let Some(receiver @ Receiver::Queue { owner, .. }) = queue_receiver(visitor, &member.object)
@@ -132,7 +135,7 @@ pub(super) fn note_call(visitor: &mut QueueVisitor<'_>, call: &CallExpression<'_
     }
     let mut reader = Reader::new(visitor);
     match method {
-        "add" => {
+        "add" | "addAndWait" => {
             let job = call
                 .arguments
                 .first()

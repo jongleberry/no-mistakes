@@ -72,6 +72,25 @@ pub fn append(
             });
         }
     }
+    // Keep diagnostics for strict mode. A setup list cannot load files outside
+    // Jest's module extensions. Discovery gaps still apply to every change.
+    let setup_only = !gaps.is_empty()
+        && gaps.keys().all(|(_, gap)| match gap {
+            JestGap::Setting(key) => matches!(
+                key.as_str(),
+                "setupFiles" | "setupFilesAfterEnv" | "globalSetup" | "globalTeardown"
+            ),
+            JestGap::CallbackScope => true,
+            _ => false,
+        });
+    let advisory = setup_only
+        && !projects.is_empty()
+        && !plan.changed_files.is_empty()
+        && !projects.iter().any(|project| {
+            plan.changed_files
+                .iter()
+                .any(|file| super::super::configured_plan::is_jest_module(project, Path::new(file)))
+        });
     for reason in [UNRESOLVED, IGNORED, MISSING_ROOT_DIR, UNRUNNABLE] {
         super::runner_warnings::push_runner_warnings(
             root,
@@ -80,7 +99,7 @@ pub fn append(
                 let (found, message) = describe(gap, &config)?;
                 (found == reason).then_some((path.as_path(), *line, message))
             }),
-            reason,
+            (!advisory).then_some(reason),
             plan,
         );
     }

@@ -1,0 +1,1 @@
+fragment Private on Card { id }

@@ -88,6 +88,9 @@ Express handlers keep their paths after `use`, `enable`, `disable`, two-argument
 `set`, `engine`, `param` or a route registration such as `all`. Both
 `app.set('view engine', 'pug').get('/users', handler)` and
 `app.use(express.json()).route('/users').get(handler)` register `GET /users`.
+Literal middleware names such as `app['use'](middleware)` also keep the receiver.
+Saving `const users = app.use(middleware).route('/users')` before
+`users.get(handler)` preserves the same route.
 The chain must start on a known Express app or router. One-argument `get`
 and `set` read settings, and `listen` returns a server. Each ends the chain.
 

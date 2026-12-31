@@ -40,9 +40,13 @@ SELECT * FROM parts WHERE EXISTS (
 SELECT * FROM parts WHERE id IN (SELECT batch.k FROM unnest($1::uuid[]) AS batch(k));
 ```
 
-The `EXISTS` proof requires a direct equality between qualified columns.
-A non-unique category can match many parts per input. Negating the test
-or adding an `OR` that admits unrelated rows also loses the bound.
+The `EXISTS` proof requires a subquery that selects a literal such as
+`SELECT 1`. Its only source must be `unnest` of one caller-supplied array
+with a one-column alias such as `batch(k)`. The entire `WHERE` clause must
+directly equate that qualified input column to the qualified outer key,
+in either order. Other shapes still report unless another bound applies.
+For example, a non-unique category can match many parts per input, and
+an `OR` can admit unrelated rows.
 
 A lookup by a list of lower-case names is as safe as one by a list of ids when each
 name can match one row. The rule accepts `LOWER(handle) = ANY($1)` when a unique

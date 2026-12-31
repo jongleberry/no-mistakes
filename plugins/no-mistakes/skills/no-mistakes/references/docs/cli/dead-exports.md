@@ -44,6 +44,28 @@ possible use. Neither case sets `anyDead` or contributes a name to paths output.
   and `app/routes.ts`. Framework tooling or configuration establishes ownership.
   A custom route factory can leave a possible route's exports uncertain
   (`react-router-unknown`). Known registrations in the same list still count.
+- In a package declaring `@sveltejs/kit`, `sveltekit-route` covers framework
+  consumers under `src`. For example, removing a server `load` can leave a page
+  without its data. An unused helper beside it still counts as dead.
+  - Under `routes`, `+page`, `+page.server`, `+layout` and `+layout.server`
+    consume `load`, `prerender`, `ssr`, `csr`, `trailingSlash` and `config`.
+    Both page modules also consume `entries`. Only `+page.server` takes `actions`.
+  - `+server` consumes HTTP handlers, `fallback`, `prerender`, `trailingSlash`,
+    `config` and `entries`.
+  - `hooks.server` and `hooks.client` consume `handleError` and `init`.
+    Only `hooks.server` consumes `handle` and `handleFetch`. Universal `hooks`
+    consumes `reroute` and `transport`.
+  - Kit 2 also reads `handleValidationError` in `hooks.server` and `match` in
+    direct `params` modules with alphanumeric or underscore names. Kit 3
+    removed both. These exports stay protected when the dependency range
+    permits Kit 2 or the version is unknown.
+- In a package declaring `astro`, `astro-endpoint` covers HTTP methods, `ALL`
+  and `prerender` in `src/pages` endpoints, plus `getStaticPaths` for dynamic
+  routes. Astro skips underscore-prefixed segments. The same reason protects
+  `onRequest` in `src/middleware` or its directory index when the direct file
+  is absent. The `collections` export in `src/content.config` has reason
+  `astro-content`. Both frameworks use default source paths and `.js` or
+  `.ts` modules. Declaration files do not supply runtime handlers.
 - The default of the active Vite config of a configured `type: vitejs`
   project has reason `vite-config`. The default of a Vitest config selected
   by the configured test targets, directly or as a static project config, has

@@ -46,7 +46,7 @@ pub fn config_values_from_visible(
     )
 }
 
-const PLAYWRIGHT_CONFIGS: &[&str] = &[
+pub(super) const PLAYWRIGHT_CONFIGS: &[&str] = &[
     "playwright.config.ts",
     "playwright.config.mts",
     "playwright.config.cts",

@@ -31,6 +31,7 @@ mod launch_warnings;
 mod run;
 mod swift_warnings;
 mod unaccounted;
+mod unconfigured_runner;
 pub mod unread_sources;
 mod vitest_setup;
 mod warnings;

@@ -3,7 +3,8 @@ use super::{
     ImpactReason, Path, PreparedTestPlanRequest, SelectedTest, TestFramework, TestPlan, ValueEnum,
     Warning,
 };
-use crate::tests::configured_plan::finalize::attach_command_warnings;
+use no_mistakes_core::perf_trace::trace;
+use no_mistakes_core::tests::configured_plan::finalize::attach_command_warnings;
 pub fn apply(
     prepared: &PreparedTestPlanRequest,
     input: &ChangesInput,
@@ -19,7 +20,7 @@ pub fn apply(
         selected: BTreeMap::new(),
         full_suite_fallback: false,
     };
-    let check_unplanned = crate::perf_trace::trace("tests_plan.select", || match &input.report {
+    let check_unplanned = trace("tests_plan.select", || match &input.report {
         Ok(report) => {
             selection.apply_categories(report, framework);
             !report.changed_files.is_empty() && !selection.full_suite_fallback
@@ -33,10 +34,10 @@ pub fn apply(
         if let Some(reason) =
             super::unplanned_changed_file_reason(prepared, framework, &discovered, selection.plan)
         {
-            crate::perf_trace::trace("tests_plan.select", || selection.fallback(reason, None));
+            trace("tests_plan.select", || selection.fallback(reason, None));
         }
     }
-    crate::perf_trace::trace("tests_plan.select", || selection.finish());
+    trace("tests_plan.select", || selection.finish());
 }
 struct Selection<'a> {
     prepared: &'a PreparedTestPlanRequest,
@@ -61,10 +62,8 @@ impl Selection<'_> {
                 continue;
             }
             let category = &self.prepared.config.changes.categories[name];
-            let attributes = self
-                .input
-                .fixture_reads()
-                .map(|i| (i.as_ref(), &changes.attribute_paths));
+            let attrs = self.input.fixture_reads();
+            let attributes = attrs.map(|i| (i.as_ref(), &changes.attribute_paths));
             match CategoryMatches::find(self.prepared, self.discovered, name, &ids, attributes) {
                 Ok(matched) => {
                     for (path, ids) in matched.tests {
@@ -148,10 +147,9 @@ impl Selection<'_> {
     fn fallback(&mut self, reason: String, targets: Option<&super::matching::RunnerTargets>) {
         self.full_suite_fallback |= targets.is_none();
         let scope = targets.map_or("the full discovered suite", |_| "configured runner targets");
-        let warning = format!("{reason}. Selected {scope}.");
         self.plan.warnings.push(Warning {
             r#type: "changes-fallback".into(),
-            message: warning,
+            message: format!("{reason}. Selected {scope}."),
             file: self.input.file.clone(),
             line: None,
         });

@@ -2,10 +2,9 @@ use super::{configured_environment, PlanArgs, TestFramework};
 use crate::codebase::rules::path_filter::GlobMatcher;
 use crate::codebase::testing_analysis::discovered_tests::DiscoveryScope;
 use crate::tests::plan::relative_path;
+pub use crate::tests::plan_config::compile_globset;
 use anyhow::Result;
-use globset::{Glob, GlobSet, GlobSetBuilder};
 use no_mistakes::codebase::test_discovery::DiscoveredTests;
-use no_mistakes_rule_kernel::paths::without_dot_slash;
 use std::collections::HashSet;
 use std::path::PathBuf;
 
@@ -51,15 +50,4 @@ fn scope_framework_tests(
         .targets_by_path
         .retain(|path, _| allowed.contains(path));
     Ok(discovered)
-}
-
-pub fn compile_globset(patterns: &[String]) -> Result<Option<GlobSet>> {
-    if patterns.is_empty() {
-        return Ok(None);
-    }
-    let mut builder = GlobSetBuilder::new();
-    for pattern in patterns {
-        builder.add(Glob::new(without_dot_slash(pattern))?);
-    }
-    Ok(Some(builder.build()?))
 }

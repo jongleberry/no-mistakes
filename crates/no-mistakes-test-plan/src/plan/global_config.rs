@@ -3,8 +3,8 @@ use std::path::{Path, PathBuf};
 pub fn global_config_trigger(
     root: &Path,
     changed_files: &[PathBuf],
-    framework: Option<crate::tests::TestFramework>,
-    prepared: &super::super::prepared_plan::PreparedTestPlanRequest,
+    framework: Option<no_mistakes_core::tests::TestFramework>,
+    prepared: &no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
 ) -> Option<(String, PathBuf)> {
     changed_files.iter().find_map(|file| {
         if prepared.is_dependency_only_manifest(file, framework) {
@@ -21,14 +21,14 @@ pub fn global_config_trigger(
 pub fn excluding_v2_config(
     root: &Path,
     changed_files: &[PathBuf],
-    framework: Option<crate::tests::TestFramework>,
-    prepared: &super::super::prepared_plan::PreparedTestPlanRequest,
+    framework: Option<no_mistakes_core::tests::TestFramework>,
+    prepared: &no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
 ) -> Option<(String, PathBuf)> {
     changed_files.iter().find_map(|file| {
         if prepared.is_dependency_only_manifest(file, framework) {
             return None;
         }
-        if crate::tests::config_invalidation::automatic_input(root, file) {
+        if no_mistakes_core::tests::config_invalidation::automatic_input(root, file) {
             return None;
         }
         global_input(root, file, prepared)
@@ -38,7 +38,7 @@ pub fn excluding_v2_config(
 fn global_input(
     root: &Path,
     file: &Path,
-    prepared: &super::super::prepared_plan::PreparedTestPlanRequest,
+    prepared: &no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
 ) -> Option<(String, PathBuf)> {
     if let Some(hit) = global_input_at(root, file, file, prepared) {
         return Some(hit);
@@ -54,7 +54,7 @@ fn global_input_at(
     root: &Path,
     candidate: &Path,
     real_file: &Path,
-    prepared: &super::super::prepared_plan::PreparedTestPlanRequest,
+    prepared: &no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
 ) -> Option<(String, PathBuf)> {
     let real_relative = super::relative_path(root, real_file);
     let candidate_relative = super::relative_path(root, candidate);
@@ -74,18 +74,18 @@ fn global_input_at(
     } else {
         dir
     };
-    if project != root && !super::next_project_root(project) {
+    if project != root && !super::deleted_trace::next_project_root(project) {
         return None;
     }
     let sources = prepared.source_store();
-    let path = crate::codebase::config::NEXT_CONFIG_NAMES
+    let path = no_mistakes_rule_kernel::config::frontend::NEXT_CONFIG_NAMES
         .iter()
         .find_map(|name| sources.validated_regular_path(project, &project.join(name)))?;
     let result = sources
         .read_source_path(&path)
         .map_err(|error| anyhow::anyhow!("{error}"))
         .and_then(|source| {
-            crate::ast::with_program(&path, &source, |program, _| {
+            no_mistakes_core::ast::with_program(&path, &source, |program, _| {
                 no_mistakes_playwright::nextjs_redirect_destinations::mappings::accepts_page_extension(
                     program, extension,
                 )
@@ -107,7 +107,7 @@ fn global_input_at(
 }
 
 fn is_global_config_path(root: &Path, absolute: &Path, relative: &str) -> bool {
-    if crate::tests::config_invalidation::automatic_input(root, absolute) {
+    if no_mistakes_core::tests::config_invalidation::automatic_input(root, absolute) {
         return true;
     }
     if matches!(
@@ -144,13 +144,13 @@ fn is_global_config_path(root: &Path, absolute: &Path, relative: &str) -> bool {
 
     absolute
         .parent()
-        .is_some_and(|parent| parent == root || super::next_project_root(parent))
+        .is_some_and(|parent| parent == root || super::deleted_trace::next_project_root(parent))
 }
 
 pub fn discover_all_tests_from_prepared(
-    prepared: &super::super::prepared_plan::PreparedTestPlanRequest,
+    prepared: &no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
 ) -> Vec<PathBuf> {
-    no_mistakes::codebase::ts_source::discover_files_from_visible(
+    no_mistakes_core::codebase::ts_source::discover_files_from_visible(
         &prepared.root,
         &prepared.config.filesystem.skip_directories,
         prepared.root_visible_paths(),
@@ -166,6 +166,6 @@ pub fn discover_all_tests_from_prepared(
     .collect()
 }
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[cfg(test)]
 #[path = "global_config_tests.rs"]
 mod tests;

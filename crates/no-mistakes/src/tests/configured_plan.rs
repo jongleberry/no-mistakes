@@ -67,6 +67,7 @@ mod storage_state;
 mod targeted_triggers;
 pub mod vitest_setup_fallback;
 mod vitest_setup_groups;
+pub use crate::tests::plan_config::UNTRACED_DELETED_FILE_WARNING;
 use cargo_plan::{cargo_fallback_selection, cargo_upgrade_fallback_targets, CargoFallbackInputs};
 pub use cargo_plan_targets::CargoPlanView;
 pub use dep_triggers::dependency_triggers;
@@ -90,7 +91,6 @@ use hints::build_coverage_hints_from_prepared;
 use lockfile_seeds::{
     apply_lockfile_seeds, lockfile_seed_candidates, LockfileSeedApplication, LockfileSeedSelection,
 };
-pub(in crate::tests) use native_fallback::UNTRACED_DELETED_FILE_WARNING;
 use native_fallback::{
     native_dependency_candidates, native_fallback_selection, NativeFallbackScope,
     NativeFallbackSelectionInputs, UnknownUsers,

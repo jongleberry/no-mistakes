@@ -178,13 +178,13 @@ mod rails;
 mod scope;
 mod targets;
 mod unknown_users;
+pub(super) use crate::tests::plan_config::UNTRACED_DELETED_FILE_WARNING;
 use by_module::ModuleTests;
 #[cfg(test)]
 use scope::is_native_source_or_project_change;
 use scope::scoped_tests;
 pub(super) use scope::untraced_deleted_file_warning;
 use scope::untraced_native_changes;
-pub(in crate::tests) use scope::UNTRACED_DELETED_FILE_WARNING;
 use targets::{dotnet_fallback_tests, swift_manifest_fallback_tests, tests_with_target_configs};
 pub(super) use unknown_users::UnknownUsers;
 

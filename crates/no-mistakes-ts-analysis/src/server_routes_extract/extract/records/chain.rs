@@ -2,19 +2,21 @@ use super::{object_identifier, CallExpression, Expression, Framework, ServerRout
 impl ServerRouteVisitor<'_> {
     // Only follow methods that return the Express receiver. A one-argument
     // app.get or app.set reads a setting, so subsequent calls belong to the returned value.
-    pub(super) fn express_chain_owner(&self, mut object: &Expression<'_>) -> Option<String> {
+    pub(in crate::server_routes_extract::extract) fn express_chain_owner(
+        &self,
+        mut object: &Expression<'_>,
+    ) -> Option<String> {
         while let Expression::CallExpression(call) = object.get_inner_expression() {
-            let Expression::StaticMemberExpression(member) = &call.callee else {
-                return None;
-            };
-            let name = member.property.name.as_str();
+            let member = call.callee.as_member_expression()?;
+            let property = no_mistakes_ts_facts::ast::member_property_name(member)?;
+            let name = property.as_ref();
             let registration = (super::VERBS.contains(&name)
                 || matches!(name, "set" | "engine" | "param"))
                 && call.arguments.len() >= 2;
             if !registration && !matches!(name, "use" | "disable" | "enable") {
                 return None;
             }
-            object = &member.object;
+            object = member.object();
         }
         let binding = object_identifier(object)?;
         (self.framework_for(&binding) == Framework::Express).then_some(binding)

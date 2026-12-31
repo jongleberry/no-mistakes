@@ -160,6 +160,9 @@ On a known Express app, chain a handler after `use`, `enable`, `disable`,
 two-argument `set`, `engine`, `param` or a previous registration such as `all`.
 Both `app.set('view engine', 'pug').get('/users', handler)` and
 `app.use(express.json()).route('/users').get(handler)` register `GET /users`.
+You can also save `const users = app.use(middleware).route('/users')`
+and call `users.get(handler)`. Use a literal like `app['use'](middleware)`
+when accessing middleware methods by key.
 One-argument `set` and `get` read settings. Start a new chain on the app
 after either lookup or after `listen`, which returns a server.
 

@@ -31,6 +31,7 @@ pub(super) struct Mapping {
     pub paths: Vec<String>,
     pub localized: std::collections::BTreeMap<String, Vec<String>>,
     pub methods: Vec<String>,
+    pub defaults: Vec<String>,
     pub line: usize,
     pub gap_line: Option<usize>,
     pub path_argument: bool,

@@ -9,9 +9,10 @@ use std::process::ExitCode;
 
 mod batch;
 mod compact;
-pub use batch::BatchResolveCheckReport;
 use batch::{batch_report, compute_many};
-pub use batch::{batch_report_from_prepared_facts, PreparedResolveCheckResolution};
+pub use batch::{
+    batch_report_from_prepared_facts, BatchResolveCheckReport, PreparedResolveCheckResolution,
+};
 pub use compact::{run_compact_json, run_compact_json_batch};
 
 /// `resolve-check`: do all imports in one or more files resolve?
@@ -181,20 +182,18 @@ pub fn run_json(args: ResolveCheckArgs) -> Result<String> {
     }
 }
 
-/// N-API's `files` option always requests the batch schema, including for a
-/// one-element list. The CLI has no such wrapper distinction: one positional
-/// file retains its original response shape.
+/// N-API `files` always returns the batch schema, even for one file.
 pub fn run_json_batch(args: ResolveCheckArgs) -> Result<String> {
     to_json(&batch_report(compute_many(&args)?))
 }
-
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod batch_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod computed_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod custom_conditions_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod workspace_mixed_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

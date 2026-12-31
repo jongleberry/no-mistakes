@@ -2,6 +2,13 @@
 
 # `no-mistakes tests plan`
 
+TypeScript's `moduleSuffixes` can select `Button.ios.tsx` for `./Button`
+while Vitest or plain Jest loads `Button.tsx`. A change to either file can
+affect a test. Plans follow both the compiler target and the target found
+without the suffix list, including directory indexes. This also applies
+through intermediate imports. Other siblings such as `Button.android.tsx`
+do not become dependencies just because they share the basename.
+
 Long lists of files in planner warnings show the first five sorted paths,
 the remaining count and the total. The full list is available with
 `--full-warning-files` without changing the selection policy.

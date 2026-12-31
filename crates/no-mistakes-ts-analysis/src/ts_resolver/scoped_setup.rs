@@ -103,6 +103,7 @@ impl<'a> ScopedImportResolver<'a> {
             automatic_fixed_roots,
             caches: ScopedDashMap::new(),
             scope_caches: ScopedDashMap::new(),
+            has_module_suffixes: catalog.configs.iter().any(|c| c.module_suffixes.is_some()),
             has_custom_conditions: catalog
                 .configs
                 .iter()
@@ -136,6 +137,7 @@ impl<'a> ScopedImportResolver<'a> {
             None => crate::hooks::current_observer(),
         };
         let mut resolver = ImportResolver::new_observed(config, observer);
+        resolver.module_suffixes = catalog.configs[0].module_suffixes.clone();
         let mode = catalog.configs[0].resolution_mode();
         resolver.bundler = mode.is_some_and(|m| m.eq_ignore_ascii_case("bundler"));
         resolver.set_module_resolution(mode);

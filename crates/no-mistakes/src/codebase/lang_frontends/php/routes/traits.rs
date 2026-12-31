@@ -1,5 +1,5 @@
 use super::super::{imports::Declarations, messenger::effective_methods_missing, LangFactMap};
-use super::{children, mappings, LangFileFacts, Mapping, Node};
+use super::{children, defaults, mappings, LangFileFacts, Mapping, Node};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
@@ -42,6 +42,7 @@ impl Contributions {
                 };
                 let handler = &source[id.byte_range()];
                 if let Some(entry) = ty.methods.get_mut(&handler.to_ascii_lowercase()) {
+                    entry.parameter_defaults = defaults::parameters(method, source);
                     entry.routes = mappings(method, source, file)
                         .into_iter()
                         .map(|r| (handler.to_owned(), r))
@@ -85,10 +86,12 @@ pub(super) fn link(
             ..Default::default()
         };
         let (methods, missing) = effective_methods_missing(ty, facts, declarations, &file.package);
+        let has_routes = methods.values().any(|method| !method.routes.is_empty());
         for (name, method) in methods {
-            if name == "__invoke" && method.routes.is_empty() {
+            let params = &method.parameter_defaults;
+            if name == "__invoke" && !has_routes {
                 for prefix in &controller.prefixes {
-                    prefix.emit(&empty, &controller.name, &mut output);
+                    defaults::emit(prefix, &empty, params, &controller.name, &mut output);
                 }
             }
             for (original, mapping) in &method.routes {
@@ -102,10 +105,10 @@ pub(super) fn link(
                     route.line = controller.line;
                 }
                 if controller.prefixes.is_empty() {
-                    route.emit(&empty, handler, &mut output);
+                    defaults::emit(&route, &empty, params, handler, &mut output);
                 }
                 for prefix in &controller.prefixes {
-                    route.emit(prefix, handler, &mut output);
+                    defaults::emit(&route, prefix, params, handler, &mut output);
                 }
             }
         }

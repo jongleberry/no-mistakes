@@ -37,6 +37,14 @@ destructured from a fixed awaited import.
 
 A direct Express or unrecognized receiver call such as `app.get("theme")`
 or `fields.get("color")` has no handler and contributes no endpoint.
+On an unrecognized receiver, `.get()` and `.delete()` calls whose remaining
+arguments are only literals or options objects with known, non-computed keys
+and no `handler` property or method (looking inside `as`, `satisfies`, and
+similar TypeScript wrappers) — such as
+`configService.get("mail.host", { infer: true })` or
+`cookies.delete("session", { path: "/" })` — likewise contribute no endpoint.
+Fastify-style options objects that contain a `handler` property, method, or
+shorthand, a spread, or a computed key remain extracted.
 Both `app.get("/colors", list)` and `app.route("/colors").get(list)`
 register a GET route.
 

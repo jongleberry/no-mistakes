@@ -1,5 +1,6 @@
 #[derive(PartialEq, Eq)]
 struct ResolutionProjection<'a> {
+    module_suffixes: Option<&'a [String]>,
     paths: &'a [(String, Vec<String>)],
     paths_dir: Option<&'a PathBuf>,
     base_url: Option<&'a PathBuf>,
@@ -65,6 +66,7 @@ impl TsConfigCatalog {
             },
         );
         ResolutionProjection {
+            module_suffixes: selection.and_then(|i| self.configs[i].module_suffixes.as_deref()),
             paths: &config.paths,
             paths_dir: (!config.paths.is_empty()).then_some(&config.paths_dir),
             base_url: config.base_url.as_ref(),

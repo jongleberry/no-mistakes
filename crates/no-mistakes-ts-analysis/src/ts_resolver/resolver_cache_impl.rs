@@ -101,6 +101,7 @@ impl ImportResolver<'_> {
             None => Arc::from(specifier),
         };
         ResolveKey {
+            module_suffixes: self.module_suffixes.clone(),
             importing_file,
             specifier,
         }
@@ -115,6 +116,7 @@ impl ImportResolver<'_> {
         local_types: bool,
     ) -> ClassificationKey {
         let ResolveKey {
+            module_suffixes,
             importing_file,
             specifier,
         } = self.resolve_key(specifier, importing_file);
@@ -128,6 +130,7 @@ impl ImportResolver<'_> {
             },
         };
         ClassificationKey {
+            module_suffixes,
             importing_file,
             specifier,
             policy,

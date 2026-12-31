@@ -16,6 +16,24 @@ expression: "String::from_utf8(output.stdout).unwrap()"
   },
   "unanalyzed": [
     {
+      "file": "escapes.mts",
+      "line": 39,
+      "reason": "executor SQL could not be resolved",
+      "key": "a789aa24613d525b067a383748822259#1"
+    },
+    {
+      "file": "escapes.mts",
+      "line": 40,
+      "reason": "executor SQL could not be resolved",
+      "key": "5b44fb7dc122a719fab3e7d851dea7e4#1"
+    },
+    {
+      "file": "escapes.mts",
+      "line": 41,
+      "reason": "executor SQL could not be resolved",
+      "key": "1d6b9c83ffa32761c64aec4caff77a31#1"
+    },
+    {
       "file": "safety.mts",
       "line": 10,
       "reason": "executor SQL could not be resolved",
@@ -29,10 +47,10 @@ expression: "String::from_utf8(output.stdout).unwrap()"
     }
   ],
   "unanalyzedByReason": {
-    "executor SQL could not be resolved": 2
+    "executor SQL could not be resolved": 5
   },
   "unanalyzedByDirectory": {
-    ".": 2
+    ".": 5
   },
   "baselineFile": ".no-mistakes/postgres-locks.json",
   "baselineUnanalyzed": false,

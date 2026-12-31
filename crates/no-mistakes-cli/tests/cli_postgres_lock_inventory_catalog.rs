@@ -327,7 +327,8 @@ fn composed_reads_keep_conditional_locks_and_unknown_fragments() {
     assert_eq!(sites[0]["category"], "for-update");
     assert_eq!(sites[0]["file"], "safety.mts");
     let gaps = report["unanalyzed"].as_array().unwrap();
-    assert_eq!(gaps.len(), 2);
-    assert!(gaps.iter().all(|gap| gap["file"] == "safety.mts"));
+    assert_eq!(gaps.len(), 5);
+    assert!(gaps[..3].iter().all(|gap| gap["file"] == "escapes.mts"));
+    assert!(gaps[3..].iter().all(|gap| gap["file"] == "safety.mts"));
     insta::assert_snapshot!("composed_reads", String::from_utf8(output.stdout).unwrap());
 }

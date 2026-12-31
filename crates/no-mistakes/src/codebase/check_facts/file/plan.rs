@@ -57,6 +57,8 @@ pub(super) fn ts_extract_plan(
     {
         ts_plan.queue_project = false;
     }
+    ts_plan.kafka_ts =
+        (plan.queue || plan.graph.kafka_ts) && plan.graph_context.matches_kafka_ts(path);
     if plan.symbols
         && !crate::codebase::check_facts::family_scope::applies(&plan.symbols_paths, path)
     {
@@ -139,13 +141,15 @@ pub(super) fn requires_parse(
         || plan.nextjs_caching_low
         || plan.storybook
         || plan.server_route_client_boundary
-        // Only the files `sqlRelations` names need a parse for it.
+        // Only the files `sqlRelations` or `kafka_ts` name need a parse for them.
         || !TsFactPlan {
             sql_relations: false,
+            kafka_ts: false,
             ..plan.graph
         }
         .is_empty()
         || (plan.graph.sql_relations && plan.graph_context.sql_relation_targets.contains_key(path))
+        || (plan.graph.kafka_ts && plan.graph_context.matches_kafka_ts(path))
         || plan.requires_arguments(path)
         || playwright.is_some_and(|plan| playwright_requires_parse(plan, path))
         || plan.source

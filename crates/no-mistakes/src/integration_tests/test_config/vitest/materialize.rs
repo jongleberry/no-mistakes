@@ -31,6 +31,7 @@ fn to_project(
             .iter_mut()
             .chain(options.global_setup.iter_mut())
             .flatten()
+            .chain(options.workers_inputs.iter_mut())
             .chain(&mut modules),
         &project_root,
         root,
@@ -42,6 +43,7 @@ fn to_project(
     if let Some(setups) = options.global_setup.as_mut() {
         merge::dedupe_resolved_setups(setups);
     }
+    merge::dedupe_resolved_setups(&mut options.workers_inputs);
     // An explicit test.exclude replaces the runner defaults, even when empty.
     let exclude = options
         .exclude
@@ -92,6 +94,7 @@ fn to_project(
             .into_iter()
             .flatten()
             .chain(options.global_setup.into_iter().flatten())
+            .chain(options.workers_inputs)
             .chain(modules)
             .collect(),
     }

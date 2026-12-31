@@ -76,6 +76,7 @@ pub(super) fn merge_options(base: &mut Options, next: Options) {
     if next.deadline_extends.is_some() {
         base.deadline_extends = next.deadline_extends;
     }
+    base.workers_inputs.extend(next.workers_inputs);
     base.nested_test_scope |= next.nested_test_scope;
     base.incomplete_projects |= next.incomplete_projects;
     base.proven_only |= next.proven_only;

@@ -62,8 +62,15 @@ pub(super) fn merge_options(root: &Options, mut project: Options, modern: bool) 
         Default::default()
     };
     modules.extend(project.modules);
+    let mut workers_inputs = if may_inherit {
+        root.workers_inputs.clone()
+    } else {
+        Vec::new()
+    };
+    workers_inputs.extend(project.workers_inputs);
     Options {
         modules,
+        workers_inputs,
         conditions: if may_inherit {
             let mut conditions = root.conditions.clone().merged(project.conditions);
             conditions.unknown |= matches!(project.extends, Some(Extends::Unknown { .. }));

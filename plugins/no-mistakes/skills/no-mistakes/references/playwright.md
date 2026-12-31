@@ -292,7 +292,7 @@ Check the full URL when reviewing relative visits in that suite. The planner
 and `playwright related` retain candidate tests even when the visit cannot
 prove coverage.
 
-When `dependents` reports `playwright-navigation-limit`, run the named spec
+When `dependents` or `dependencies` reports `playwright-navigation-limit`, run the named spec
 even if no route edge points to it. The Playwright plan keeps that spec and
 reports `playwright-navigation-unresolved` at the file level. To reduce the
 work, narrow the helpers and page objects the spec passes to opaque code.

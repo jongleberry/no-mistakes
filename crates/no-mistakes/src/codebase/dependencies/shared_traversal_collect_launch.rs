@@ -26,9 +26,6 @@ fn answered_files<'a>(nodes: [&'a [NodeId]; 2], entries: &'a [graph::NodeEntry])
         .collect()
 }
 
-/// Unreadable launches, undecided Rust names and omitted server routes can
-/// change the answer. Each follows its missing edge kind (`process`,
-/// `rust-use`, or `route-ref` and `http-call` for routes).
 fn graph_gap_diagnostics(
     use_symbols: bool,
     shared: &SharedTraversalContext,
@@ -47,11 +44,14 @@ fn graph_gap_diagnostics(
         });
     let mut diagnostics = Vec::new();
     let routes = wants(EdgeKind::RouteRef) || wants(EdgeKind::HttpCall);
-    let navigation = matches!(direction, Direction::Dependents) && wants(EdgeKind::RouteTest);
+    let navigation = wants(EdgeKind::RouteTest);
     if launches || names || python || routes || navigation || wants(EdgeKind::Resource) {
         let graph = report_graph(use_symbols, shared, allowed)?;
-        if navigation {
-            diagnostics.extend(graph.playwright_navigations().limit_diagnostics());
+        let nav = graph.playwright_navigations();
+        if navigation && !nav.limited.is_empty() {
+            let forward = matches!(direction, Direction::Deps)
+                .then(|| roots.iter().chain(before).filter_map(NodeId::as_file).collect());
+            diagnostics.extend(nav.limit_diagnostics(forward));
         }
         if wants(EdgeKind::Resource) {
             let answered = answered_files([roots, before], entries);

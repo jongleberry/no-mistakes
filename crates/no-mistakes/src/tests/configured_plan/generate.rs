@@ -131,7 +131,7 @@ pub fn generate_configured_plan_with_prepared(
             );
             continuations = confirmed;
             targeted_candidates.extend(projects);
-            targeted_candidates.extend(crate::playwright::navigation_warnings::limited_candidates(root, graph, discovered_tests, changed_files));
+            targeted_candidates.extend(crate::playwright::navigation_warnings::limited_candidates(root, graph, discovered_tests));
             let files = changed_files.iter().chain(&removed);
             targeted_candidates.extend(files.clone().flat_map(|file|
                 super::setup_candidates::candidates(root, graph, file, Some(discovered_tests), None)));

@@ -101,9 +101,8 @@ pub(crate) fn limited_candidates(
     root: &Path,
     graph: &DepGraph,
     discovered: &DiscoveredTests,
-    changed: &[PathBuf],
 ) -> Vec<SelectedTest> {
-    use crate::tests::{Confidence, ImpactReason};
+    use crate::tests::Confidence;
     let limited = &graph.playwright_navigations().limited;
     if limited.is_empty() {
         return Vec::new();
@@ -114,25 +113,14 @@ pub(crate) fn limited_candidates(
         .filter(|spec| limited.contains(*spec))
         .map(|spec| {
             let test_file = relative_path(root, spec);
-            let reasons = changed
-                .first()
-                .map(|file| {
-                    let file = relative_path(root, file);
-                    ImpactReason::new(
-                        file.clone(),
-                        vec![file, test_file.clone()],
-                        vec!["playwright-navigation-limit".into()],
-                        Vec::new(),
-                    )
-                })
-                .into_iter()
-                .collect();
             SelectedTest {
                 kind: None,
                 native_scope: Default::default(),
                 test_file,
                 confidence: Confidence::Low,
-                reasons,
+                // Both unaccounted fallback and impacted-checks use every
+                // reason as proof of coverage. The warning explains this pick.
+                reasons: Vec::new(),
                 targets: discovered
                     .targets_by_path
                     .get(spec)

@@ -525,7 +525,9 @@ When one spec reaches 4,096 distinct functions during navigation analysis,
 the plan keeps that spec and names it in a `playwright-navigation-unresolved`
 warning. This includes module initializers and separate copies of methods
 on different instances. The limit prevents one spec from exhausting the
-analysis while other specs still receive their own budgets.
+analysis while other specs still receive their own budgets. The limit alone
+adds no reason linking the spec to a changed file. An otherwise unaccounted
+change can still trigger full-suite fallback.
 
 For helpers listed in `tests.playwright.navigationHelpers`, the plan reads
 the URL at the call site even if the helper delegates to an npm package.

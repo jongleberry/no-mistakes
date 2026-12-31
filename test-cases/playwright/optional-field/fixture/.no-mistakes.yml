@@ -2,3 +2,10 @@ tests:
   playwright:
     configs: [playwright.config.ts]
     frontendRoot: app
+testPlan:
+  playwright:
+    environments:
+      ci:
+        unaccountedChangedFilesFallback: true
+        groups:
+          - type: dependencies

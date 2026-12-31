@@ -72,11 +72,14 @@ pub(crate) struct UnreadNavigation {
 }
 
 impl PlaywrightNavigations {
-    pub(crate) fn limit_diagnostics(
-        &self,
-    ) -> impl Iterator<Item = crate::codebase::ts_resolver::TsConfigDiagnostic> + '_ {
+    pub(crate) fn limit_diagnostics<'a>(
+        &'a self,
+        forward: Option<HashSet<&'a std::path::Path>>,
+    ) -> impl Iterator<Item = crate::codebase::ts_resolver::TsConfigDiagnostic> + 'a {
         use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
-        self.limited.iter().map(|spec| TsConfigDiagnostic {
+        self.limited.iter()
+            .filter(move |spec| forward.as_ref().is_none_or(|files| files.contains(spec.as_path())))
+            .map(|spec| TsConfigDiagnostic {
             kind: TsConfigDiagnosticKind::PlaywrightNavigationLimit,
             file: Some(spec.clone()),
             config: None,

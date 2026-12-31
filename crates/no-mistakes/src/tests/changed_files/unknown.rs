@@ -37,6 +37,7 @@ impl Warning {
                 | "python-import-unresolved"
                 | "ruby-mixin-unresolved"
                 | "unconfigured-language"
+                | "unconfigured-test-runner"
                 | "unreadable-launch-folder"
                 | "unknown-types-version"
                 | "unplaced-rust-name"

@@ -66,6 +66,7 @@ impl<'a> ImportResolver<'a> {
             alias_order,
             bundler: false,
             module_resolution: crate::workspace_resolution::TypeScriptResolutionMode::Bundler,
+            module_suffixes: None,
             custom_conditions: None,
             policy: ImportResolutionPolicy::Standard,
             cache_enabled: true,

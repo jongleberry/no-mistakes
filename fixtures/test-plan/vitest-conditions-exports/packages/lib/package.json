@@ -1,0 +1,10 @@
+{
+  "name": "kit",
+  "type": "module",
+  "exports": {
+    "./tool": {
+      "module": "./dev.js",
+      "import": "./unbuilt.mjs"
+    }
+  }
+}

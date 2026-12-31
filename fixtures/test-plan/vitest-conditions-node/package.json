@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "type": "module",
+  "workspaces": ["packages/*"],
+  "imports": {
+    "#local/*": { "import": { "node": "./node.js", "default": "./*.js" } }
+  }
+}

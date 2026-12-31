@@ -51,6 +51,7 @@ pub struct RustTestFacts {
     added_links: FxHashMap<PathBuf, PathSet>,
     inline: FxHashMap<PathBuf, Vec<InlineTest>>,
     pub(crate) excluded_dirs: Vec<PathBuf>,
+    pub macro_module_users: PathSet,
     pub failed: PathSet,
     pub failed_manifests: PathSet,
     #[doc(hidden)]

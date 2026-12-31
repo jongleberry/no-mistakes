@@ -1,5 +1,11 @@
 # Node/N-API Guide
 
+When Playwright navigation reaches its per-spec function limit, `testsPlan()`
+keeps the spec with a `playwright-navigation-unresolved` warning. The limit
+alone leaves changes unaccounted. Both `dependents()` and `dependencies()`
+report `playwright-navigation-limit` for potentially missing route edges.
+For `dependencies()` the spec must be a root or reached before output filters.
+
 `testsPlan()` follows [component imports](graph-edges.md#component-imports) (including
 MDX ESM imports) and Angular template and style assets. `deadExports()` counts
 script imports even when the binding appears only in markup.
@@ -19,6 +25,13 @@ diagnostics and test plan or impacted check warnings before trusting an empty re
 
 The async `testsPlan()` and `testsTargets()` APIs expose the same optional
 Vitest `cwd` as `tests plan` and `tests targets`. See [test selection](node-api/test-selection.md).
+
+`testsPlan()` returns the same `unconfigured-test-runner` warning as the CLI
+when a named framework plan is empty, the requested runner is not configured,
+another runner is configured, and planner discovery finds no tests that runner
+could plan for any change. The warning is part of `TestPlanWarning`; its `file`
+names the missing `tests.<runner>` setting (`tests.rust` for Cargo) and its
+message names the requested and configured runners.
 
 `stringLiterals()`, `flow()`, `resolveCheck()`, `testsPlan()`, and
 `testsTargets()` (plus their matching reports in `analyzeProject()`) accept

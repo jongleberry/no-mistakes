@@ -27,6 +27,10 @@ impl ImportResolver<'_> {
         kind: ImportKind,
         cache: Option<&ImportResolutionCache>,
     ) -> ImportClassification {
+        if kind == ImportKind::RequireResolve && self.module_suffixes.is_some() {
+            return self.clone().with_module_suffix_list(None)
+                .classify_with_cache(specifier, importing_file, workspace, visible_files, kind, cache);
+        }
         let emitted = if kind == ImportKind::Static
             && matches!(
                 self.module_resolution,
@@ -101,6 +105,7 @@ impl ImportResolver<'_> {
             None => Arc::from(specifier),
         };
         ResolveKey {
+            module_suffixes: self.module_suffixes.clone(),
             importing_file,
             specifier,
         }
@@ -115,6 +120,7 @@ impl ImportResolver<'_> {
         local_types: bool,
     ) -> ClassificationKey {
         let ResolveKey {
+            module_suffixes,
             importing_file,
             specifier,
         } = self.resolve_key(specifier, importing_file);
@@ -128,6 +134,7 @@ impl ImportResolver<'_> {
             },
         };
         ClassificationKey {
+            module_suffixes,
             importing_file,
             specifier,
             policy,

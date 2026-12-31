@@ -1,0 +1,7 @@
+{
+  "setupFiles": ["<rootDir>/setup/old-env.js"],
+  "setupFilesAfterEnv": ["<rootDir>/setup/old-after.js"],
+  "moduleNameMapper": {
+    "^@alias$": "<rootDir>/src/old.js"
+  }
+}

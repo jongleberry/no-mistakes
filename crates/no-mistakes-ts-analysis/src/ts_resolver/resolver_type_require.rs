@@ -34,6 +34,8 @@ impl ImportResolver<'_> {
                         kind: crate::workspace_resolution::WorkspaceLoadKind::Require,
                         mode: self.module_resolution,
                         conditions: combined,
+                        suffixes: self.module_suffixes.as_deref(),
+                        missing: None,
                         runtime: None,
                     },
                 )
@@ -41,7 +43,7 @@ impl ImportResolver<'_> {
         }
         let resolver_target = resolver_target.or_else(|| self.type_declaration(specifier, file));
         ImportClassification {
-            possible_target: None,
+            possible_targets: Vec::new(),
             resolver_target,
             workspace_recognized,
             workspace_target,

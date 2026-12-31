@@ -1,7 +1,7 @@
 //! The options of a Jest config or of one inline project, as they are written.
 
 use crate::integration_tests::types::{
-    DeclaredDeadlines, UnreadJestOption, UnreadJestReason, VitestSetupDependency,
+    DeclaredDeadlines, UnreadJestOption, UnreadJestReason, VitestSetupDependency, VitestSetupField,
 };
 use no_mistakes_testing_engine::vitest_project_merge::ModuleExtensions;
 use std::collections::{BTreeMap, BTreeSet};
@@ -30,8 +30,10 @@ pub(in crate::integration_tests::test_config) struct JestRawOptions {
     pub(in crate::integration_tests::test_config) test_path_ignore_patterns: Option<Vec<String>>,
     pub(in crate::integration_tests::test_config) setup_files: Vec<VitestSetupDependency>,
     pub(in crate::integration_tests::test_config) global_setup: Vec<VitestSetupDependency>,
+    pub(in crate::integration_tests::test_config) explicit_setup_fields: BTreeSet<VitestSetupField>,
     pub(in crate::integration_tests::test_config) imported_configs: BTreeSet<PathBuf>,
     pub(in crate::integration_tests::test_config) mapper_unread: bool,
+    pub(in crate::integration_tests::test_config) explicit_module_name_mapper: bool,
     pub(in crate::integration_tests::test_config) module_name_mapper: Vec<(String, Vec<String>)>,
     pub(in crate::integration_tests::test_config) require_resolve_mappers:
         BTreeMap<String, PathBuf>,
@@ -48,7 +50,7 @@ pub(in crate::integration_tests::test_config) struct JestRawOptions {
 }
 
 impl JestRawOptions {
-    /// Merges the matchers, setup files and unread options of `other`, and takes its `rootDir` if unset. Its other options are not merged.
+    /// Merges the matchers, setup files, imported base configs, and unread options of `other`, and takes its `rootDir` if unset. Its other options are not merged.
     pub(super) fn add(&mut self, other: JestRawOptions) {
         for (all, new) in [
             (&mut self.test_match, other.test_match),

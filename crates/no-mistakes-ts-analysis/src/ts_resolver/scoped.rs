@@ -53,6 +53,7 @@ pub struct ScopedImportResolver<'a> {
     automatic_fixed_roots: Option<(ScopedPathBuf, ScopedPathBuf)>,
     caches: ScopedDashMap<ResolverCacheScopeKey, ScopedArc<ResolverResultCache>>,
     scope_caches: ScopedDashMap<ScopedResolverSelectionKey, ScopedArc<ResolverResultCache>>,
+    has_module_suffixes: bool,
     has_custom_conditions: bool,
     has_possible_custom_conditions: bool,
     importer_selections: ScopedArc<ImporterSelectionCache>,
@@ -126,6 +127,7 @@ impl<'a> ScopedImportResolver<'a> {
             None => crate::hooks::current_observer(),
         };
         let mut resolver = ImportResolver::new_observed(config, observer);
+        resolver.module_suffixes = selection.and_then(|i| self.catalog.configs[i].module_suffixes.clone());
         resolver.bundler = module_resolution.is_some_and(|m| m.eq_ignore_ascii_case("bundler"));
         resolver.set_module_resolution(module_resolution);
         if let Some(visible) = self.visible.as_ref() {

@@ -50,6 +50,7 @@ fn parse_json_object(object: &Map<String, Value>, path: &Path) -> Result<JestRaw
     if let Some(mapper) = object.get("moduleNameMapper") {
         let parsed = recover(parse_json_mapper(mapper), path);
         options.mapper_unread = parsed.is_none();
+        options.explicit_module_name_mapper = true;
         options.module_name_mapper = parsed.unwrap_or_default();
     }
     if let Some(timeout) = object.get("testTimeout") {
@@ -113,6 +114,7 @@ fn parse_json_setups(
         VitestSetupField::SetupFilesAfterEnv,
     ] {
         if let Some(setups) = object.get(field.as_str()) {
+            options.explicit_setup_fields.insert(field);
             for specifier in json_string_array(setups, field.as_str())? {
                 options
                     .setup_files
@@ -124,10 +126,13 @@ fn parse_json_setups(
         VitestSetupField::GlobalSetup,
         VitestSetupField::GlobalTeardown,
     ] {
-        if let Some(specifier) = object.get(field.as_str()).and_then(Value::as_str) {
-            options
-                .global_setup
-                .push(literal_setup(field, specifier.to_string(), path, 1));
+        if let Some(value) = object.get(field.as_str()) {
+            options.explicit_setup_fields.insert(field);
+            if let Some(specifier) = value.as_str() {
+                options
+                    .global_setup
+                    .push(literal_setup(field, specifier.to_string(), path, 1));
+            }
         }
     }
     Ok(())

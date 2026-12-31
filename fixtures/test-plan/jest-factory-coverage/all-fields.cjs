@@ -1,0 +1,1 @@
+module.exports = (opts = { displayName: "cov", roots: ["<rootDir>"], testMatch: ["**/*.test.js"], testRegex: [], testPathIgnorePatterns: ["/node_modules/"], moduleNameMapper: { "^a$": "<rootDir>/a.js" }, testTimeout: 5000 }) => ({ ...opts });

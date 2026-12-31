@@ -1,5 +1,12 @@
 # `no-mistakes resolve-check`
 
+Use `--tsconfig` to inspect a platform's `moduleSuffixes` order. The selected
+target describes that TypeScript configuration. Use a Jest or Vitest plan to
+check whether the plain sibling can also affect tests. For workspace imports,
+compare the importing project's `compilerTarget` with `runtimeTarget`.
+An explicit TypeScript file in the package manifest stays literal under
+TypeScript 6. Use the runtime target for `require.resolve` calls.
+
 Check whether every import in one or more files resolves.
 
 For an erased relative import, the check tries TypeScript's `rootDirs` after

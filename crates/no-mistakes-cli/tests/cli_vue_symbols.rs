@@ -56,3 +56,32 @@ fn vue_symbols_signature_impact_explains_the_unsupported_input() {
         "{stderr}"
     );
 }
+
+#[test]
+fn component_queries_explain_unsupported_markup() {
+    let root = fixture("symbols-output");
+    for (command, file, kind) in [
+        ("symbols", "src/Badge.svelte", "Svelte components (.svelte)"),
+        ("dead-exports", "src/Card.vue", "Vue or Svelte components"),
+        (
+            "dead-exports",
+            "src/Badge.svelte",
+            "Vue or Svelte components",
+        ),
+    ] {
+        let output = run(&[
+            command,
+            file,
+            "--root",
+            root.to_str().unwrap(),
+            "--format",
+            "json",
+        ]);
+        assert_eq!(output.status.code(), Some(2));
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let expected = format!(
+            "error: {file}: {command} does not support {kind}. Use dependents to find importers."
+        );
+        assert!(stderr.contains(&expected), "{stderr}");
+    }
+}

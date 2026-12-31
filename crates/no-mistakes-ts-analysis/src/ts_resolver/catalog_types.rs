@@ -12,7 +12,6 @@ pub struct TsConfigDiagnostic {
     pub detail: String,
     pub candidates: Vec<PathBuf>,
 }
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum TsConfigDiagnosticKind {
@@ -21,6 +20,7 @@ pub enum TsConfigDiagnosticKind {
     InvalidExtends,
     InvalidReference,
     UnresolvedPlaywrightProjects,
+    PlaywrightNavigationLimit,
     SourceParseError,
     UnanalyzableGoSource,
     UnreadableSource,
@@ -43,7 +43,6 @@ pub enum TsConfigDiagnosticKind {
     BuildOutputImportsSkipped,
     IncompleteCheckout,
 }
-
 impl TsConfigDiagnostic {
     #[doc(hidden)]
     pub fn config(kind: TsConfigDiagnosticKind, config: &Path, detail: impl Into<String>) -> Self {
@@ -120,6 +119,7 @@ struct CatalogConfig {
     path: PathBuf,
     config: TsConfig,
     matcher: ConfigMatcher,
+    module_suffixes: Option<Arc<[String]>>,
     custom_conditions: Vec<String>,
     possible_custom_conditions: Vec<String>,
     // Synthetic configs and unresolved defaults have no known mode.
@@ -150,8 +150,9 @@ impl CatalogConfig {
         let configured = effective.as_ref().is_some_and(EffectiveConfig::mode_is_known);
         let emit_layout = effective.as_ref().and_then(EffectiveConfig::emit_layout);
         let emit = effective.as_ref().map(|c| c.emit.clone()).unwrap_or_default();
+        let module_suffixes = effective.as_ref().and_then(|c| c.module_suffixes.clone());
         let module = effective.and_then(|config| config.module.flatten());
-        Self { path, config, matcher, emit, configured, possible_bundler, custom_conditions, possible_custom_conditions, module_resolution, module, resolves_json, verbatim_module_syntax, identity: Vec::new(), references: Vec::new(), linked_dirs: Vec::new(), emit_layout, ancestor_only: false, rooted: true }
+        Self { path, config, matcher, emit, configured, possible_bundler, module_suffixes, custom_conditions, possible_custom_conditions, module_resolution, module, resolves_json, verbatim_module_syntax, identity: Vec::new(), references: Vec::new(), linked_dirs: Vec::new(), emit_layout, ancestor_only: false, rooted: true }
     }
 
     fn automatic(path: PathBuf, effective: EffectiveConfig, ancestor_only: bool, rooted: bool) -> Self {
@@ -170,7 +171,7 @@ impl CatalogConfig {
         let identity = effective.identity.into_iter().collect();
         let linked_dirs = effective.linked_dirs.into_iter().collect();
         let references = effective.references.iter().map(|reference| normalize_path(reference)).collect();
-        Self { path, config, matcher, emit, configured, possible_bundler, custom_conditions, possible_custom_conditions, module_resolution, module, resolves_json, verbatim_module_syntax, identity, references, linked_dirs, emit_layout, ancestor_only, rooted }
+        Self { path, config, matcher, emit, configured, possible_bundler, module_suffixes: effective.module_suffixes, custom_conditions, possible_custom_conditions, module_resolution, module, resolves_json, verbatim_module_syntax, identity, references, linked_dirs, emit_layout, ancestor_only, rooted }
     }
 
     fn owns_source(&self, file: &Path) -> bool {

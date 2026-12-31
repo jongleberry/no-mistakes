@@ -36,6 +36,8 @@ fn probe_target(package: &str, specifier: &str, files: &[&str], expected: Option
             mode: TypeScriptResolutionMode::Bundler,
             conditions: &[],
             runtime: None,
+            suffixes: None,
+            missing: None,
         },
     );
     assert_eq!(result, expected.map(|name| dir.join(name)), "{specifier}");

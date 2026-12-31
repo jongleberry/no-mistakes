@@ -61,6 +61,7 @@ pub(super) fn parse(
             nested.deadline_extends = None;
             options::merge(&mut options, nested);
         }
+        read_conditions(entry, &mut options);
         projects.push(options);
     }
     included_paths.retain(|path| !excluded_paths.contains(path));
@@ -91,3 +92,30 @@ pub(super) fn parse(
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
+
+fn read_conditions(entry: &Value, options: &mut Options) {
+    let conditions = &mut options.conditions;
+    for key in ["/resolve/conditions", "/ssr/resolve/conditions"] {
+        if let Some(list) = entry.pointer(key) {
+            if let Some(names) = list.as_array() {
+                for name in names {
+                    if let Some(name) = name.as_str() {
+                        conditions.names.push(name.to_owned());
+                    } else {
+                        conditions.unknown = true;
+                    }
+                }
+            } else {
+                conditions.unknown = true;
+            }
+        }
+    }
+    let test = entry.get("test").unwrap_or(entry);
+    if let Some(env) = test.get("environment") {
+        conditions.set_environment(env.as_str());
+    }
+    conditions.browser = test
+        .pointer("/browser/enabled")
+        .or_else(|| test.get("browser"))
+        .and_then(Value::as_bool);
+}

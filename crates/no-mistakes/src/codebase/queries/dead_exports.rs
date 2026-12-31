@@ -14,6 +14,7 @@ mod framework;
 mod language;
 mod next;
 mod render;
+mod tanstack;
 mod vite;
 pub use args::DeadExportsArgs;
 pub use language::language_report_with_prepared;
@@ -81,7 +82,9 @@ fn compute_with_config(
     let (mut analysis, vitest) = framework::analyze(&target, &v2_config)?;
     let angular = angular::inspect(&target);
     angular::apply_malformed(&angular, &mut analysis.diagnostics, &target.root);
+    let tanstack = tanstack::TanstackContext::analyze(&target, &source);
     let symbols = analysis.symbols(&target)?;
+    let mut diagnostics = analysis.diagnostics;
     // Each entry pairs the display name with the matching export (when one
     // exists), so default and `export *` rows are looked up correctly even when
     // names are passed explicitly.
@@ -126,10 +129,20 @@ fn compute_with_config(
                     rel_str(&target.abs_file, &target.root)
                 );
             }
-            let reason =
-                angular::row_reason(via_rep, &angular, &target, *export, &v2_config, &vitest);
+            let (reason, tanstack_uncertain) =
+                match angular::row_reason(via_rep, &angular, &target, *export, &v2_config, &vitest)
+                {
+                    Some(reason) => (Some(reason), false),
+                    None => match (*export, &tanstack) {
+                        (Some(export), Some(ctx)) => {
+                            ctx.evaluate(&target, export, &mut diagnostics)
+                        }
+                        _ => (None, false),
+                    },
+                };
             let uncertain = importers.is_empty()
                 && (export.is_none()
+                    || tanstack_uncertain
                     || (vitest == framework::Selection::Unknown
                         && export.is_some_and(next::is_default_value)));
             Ok(DeadResult {
@@ -143,13 +156,12 @@ fn compute_with_config(
         })
         .collect::<Result<_>>()?;
 
-    if analysis.diagnostics.has_versioned_reader() || !angular.malformed_manifests.is_empty() {
+    if diagnostics.has_versioned_reader() || !angular.malformed_manifests.is_empty() {
         for row in &mut results {
             row.uncertain |= row.dead();
         }
     }
     let any_dead = results.iter().any(DeadResult::dead);
-    let mut diagnostics = analysis.diagnostics;
     if symbols.incomplete_cjs_exports {
         diagnostics.record_incomplete_cjs_exports(&target.abs_file, &target.root);
     }

@@ -1,5 +1,9 @@
 # `no-mistakes dependents`
 
+A `playwright-navigation-limit` diagnostic names a spec whose navigation
+analysis reached 4,096 distinct functions. It may depend on additional
+routes. The report includes only the route edges the analysis found.
+
 Ordinary traversal follows the selected TypeScript `moduleSuffixes`.
 If `./Button` resolves to `Button.ios.tsx`, the import does not appear under
 `Button.tsx` merely because a test runner might load that file. Test plans

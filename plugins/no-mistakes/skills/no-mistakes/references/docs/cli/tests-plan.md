@@ -951,6 +951,15 @@ Framework selection filters test endpoints before graph traversal terminates.
 `tests plan vitest` can terminate only at Vitest-owned tests, and
 `tests plan playwright` only at Playwright-owned tests; canonical dependency and
 resource edges between ordinary files remain available to both traversals.
+For conditional workspace exports and package-private `#` imports, check the
+owning Vitest project's `resolve.conditions`, `ssr.resolve.conditions` and
+test environment. Literal lists narrow custom conditions. A computed list
+can retain multiple targets, and the plan keeps both development and
+production when either mode can run. A shared test qualifies through any of
+its projects. Use `tests plan vitest` or `impacted-checks` to see this impact.
+`resolve-check` and `dependents` keep ordinary resolution. The same file
+inventory and build-output exclusions still apply.
+
 `tests plan jest` uses explicit `tests.jest.configs` (or `tests.jest.projects`),
 supporting JS/TS configs, JSON configs, and `package.json` `"jest"` blocks. It
 resolves `projects` (inline objects, config/directory paths, and globs),

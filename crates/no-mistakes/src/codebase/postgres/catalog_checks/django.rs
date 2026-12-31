@@ -8,6 +8,7 @@ mod objects;
 mod operations;
 mod pending;
 mod reader;
+mod scalar;
 use super::{CatalogCheckInputs, Reports, RuleDef};
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::postgres_root_prefix;

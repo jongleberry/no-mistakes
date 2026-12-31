@@ -119,6 +119,7 @@ fn django_schema_replay_check_json_snapshot() {
         ".no-mistakes",
         "plain",
         "implicit",
+        "lines",
         "opaque",
         "mixed",
         "ordered",
@@ -132,6 +133,10 @@ fn django_schema_replay_check_json_snapshot() {
     for name in ["bad-type", "empty", "duplicate"] {
         assert_eq!(reports[name]["exitCode"], 2, "{name}");
     }
+    let findings = &reports["lines"]["report"]["rules"];
+    assert_eq!(findings.as_array().unwrap().len(), 1);
+    assert_eq!(findings[0]["line"], 8);
+    assert_eq!(findings[0]["target"], "shop_node.parent_id");
     for name in ["opaque", "mixed"] {
         let report = &reports[name]["report"];
         assert!(

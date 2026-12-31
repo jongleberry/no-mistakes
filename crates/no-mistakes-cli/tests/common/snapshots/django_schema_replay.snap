@@ -57,6 +57,35 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "lines": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "review/0001_lines.py",
+          "line": 8,
+          "message": "shop_node.parent_id: foreign key has no leading btree/hash index (predicate must be absent or `WHERE parent_id IS NOT NULL`)",
+          "rule": "postgres-fk-index",
+          "sourceLine": "migrations.CreateModel(",
+          "target": "shop_node.parent_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "mixed": {
     "exitCode": 0,
     "report": {

@@ -101,6 +101,10 @@ beside `djangoMigrations` to replay them as a baseline. Without an order the
 combined evidence is incomplete. No other order is supported. Literal
 `RunSQL` runs in place, including on branches that later merge.
 
+For a foreign key exemption, put `# fk-index-allow` on the opening line of
+the declaring `CreateModel` or `AddField` operation. The directive applies
+to all foreign keys reported on that line.
+
 The reader handles `CreateModel`, `DeleteModel`, `RenameModel`, `AddField`,
 `RemoveField`, `AlterField`, `RenameField`, `AddIndex`, `RemoveIndex`,
 `AddConstraint` and `RemoveConstraint` for literal declarations. Use named

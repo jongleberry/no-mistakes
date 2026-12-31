@@ -1,6 +1,7 @@
 use super::super::CatalogCheckInputs;
 use super::ast::{call, list, migration, string};
 use super::model::Models;
+use super::pending::Generated;
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::{postgres_project_pattern, schema::ImplicitPrimaryKey};
 use anyhow::{ensure, Context, Result};
@@ -125,7 +126,7 @@ pub(super) fn translate(
     input: &CatalogCheckInputs<'_>,
     files: &Files,
     selected: &[String],
-) -> Result<Vec<(String, String)>> {
+) -> Result<Vec<(String, Generated)>> {
     let mut nodes = BTreeMap::new();
     let mut children: BTreeMap<Id, Vec<Id>> = BTreeMap::new();
     let mut ready = BTreeSet::new();
@@ -155,28 +156,25 @@ pub(super) fn translate(
     let mut output = Vec::new();
     while let Some(id) = ready.pop_first() {
         let node = nodes.remove(&id).context("missing migration node")?;
-        let mut sql = String::new();
+        let mut sql = Generated::default();
         let mut deferred = super::pending::Pending::default();
-        let mut line = 1;
+
         for op in migration(&node.module)?.1 {
             let start = node.lines.partition_point(|i| *i < usize::from(op.start())) + 1;
-            while line < start {
-                sql.push('\n');
-                line += 1;
-            }
+            deferred.line = start;
             let (kind, c) = call(op, "migrations").with_context(|| node.name.to_owned())?;
             let ddl = models
                 .apply(&id.0, node.file.key, kind, c, &mut deferred)
                 .with_context(|| format!("{}:{start} {kind}", node.name))?;
-            line += ddl.matches('\n').count();
-            sql.push_str(&ddl);
-            sql.push_str("; ");
+            sql.push(start, &ddl);
+            deferred.end_operation();
         }
-        sql.push_str(
-            &deferred
-                .finish(&mut models)
-                .with_context(|| node.name.to_owned())?,
-        );
+        for (line, ddl) in deferred
+            .finish(&mut models)
+            .with_context(|| node.name.to_owned())?
+        {
+            sql.push(line, &ddl);
+        }
         output.push((node.name.to_owned(), sql));
         for child in children.remove(&id).unwrap_or_default() {
             let next = nodes.get_mut(&child).context("missing dependent")?;

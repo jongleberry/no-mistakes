@@ -126,7 +126,8 @@ impl Reader {
                 let files = ddl
                     .into_iter()
                     .map(|(name, sql)| {
-                        let mut facts = extract_migration_facts(&sql);
+                        let mut facts = extract_migration_facts(&sql.sql);
+                        facts.map_migration_lines(&sql.lines);
                         facts.django_migration = true;
                         if let Some(ddl) = &mut facts.ddl_projection {
                             ddl.django_migration = true;

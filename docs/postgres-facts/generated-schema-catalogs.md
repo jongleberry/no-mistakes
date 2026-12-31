@@ -25,6 +25,23 @@ and withholds findings that could mistake missing evidence for a missing object.
 An unknown implicit primary key type affects only the key and its references.
 A supplied catalog can resolve those types without reporting drift.
 
+Replay supports these literal Django model fields on PostgreSQL.
+
+- Keys and relations include `AutoField`, `BigAutoField`, `SmallAutoField`,
+  `ForeignKey`, `OneToOneField` and implicit `ManyToManyField`. A relation can
+  name its own model. Renaming a field preserves an explicit `db_column`.
+- Numbers include `IntegerField`, `SmallIntegerField`, `BigIntegerField`,
+  `PositiveIntegerField`, `PositiveSmallIntegerField`, `PositiveBigIntegerField`,
+  `DecimalField` and `FloatField`.
+- Text and files include `CharField`, `TextField`, `EmailField`, `URLField`,
+  `SlugField` (indexed by default), `FileField`, `FilePathField` and `ImageField`.
+- Time values include `DateField`, `DateTimeField`, `TimeField` and `DurationField`.
+- Other scalar fields include `BinaryField`, `BooleanField`, `NullBooleanField`,
+  `IPAddressField`, `GenericIPAddressField`, `JSONField` and `UUIDField`.
+
+Deferred objects point to the operation that declared them. A statement that
+references `Migration` after the class definition makes replay incomplete.
+
 ### Optional schema supplements
 
 Schema preparation replays the configured migration SQL. A live database passed

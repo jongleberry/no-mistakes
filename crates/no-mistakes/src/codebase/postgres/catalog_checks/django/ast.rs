@@ -62,14 +62,22 @@ pub(super) fn migration(module: &ModModule) -> Result<(&[Expr], &[Expr])> {
         imported("migrations"),
         "expected django.db migrations import"
     );
-    let class = module
-        .body
-        .iter()
+    let mut statements = module.body.iter();
+    let class = statements
         .find_map(|s| match s {
             Stmt::ClassDef(c) if c.name.as_str() == "Migration" => Some(c),
             _ => None,
         })
         .context("missing Migration class")?;
+    use ruff_python_ast::visitor::Visitor;
+    let mut references = MigrationReference(false);
+    for statement in statements {
+        references.visit_stmt(statement);
+    }
+    anyhow::ensure!(
+        !references.0,
+        "module statement references Migration after its definition"
+    );
     let standard_base=class.bases().iter().any(|b| matches!(b,Expr::Attribute(a)
         if a.attr.as_str()=="Migration" && matches!(a.value.as_ref(),Expr::Name(n) if n.id.as_str()=="migrations")));
     anyhow::ensure!(standard_base, "unexpected Migration base");
@@ -104,4 +112,13 @@ pub(super) fn migration(module: &ModModule) -> Result<(&[Expr], &[Expr])> {
         bail!("missing django.db models import")
     }
     Ok((dependencies.context("missing dependencies")?, ops))
+}
+
+struct MigrationReference(bool);
+
+impl<'a> ruff_python_ast::visitor::Visitor<'a> for MigrationReference {
+    fn visit_expr(&mut self, expr: &'a Expr) {
+        self.0 |= matches!(expr,Expr::Name(n) if n.id.as_str()=="Migration");
+        ruff_python_ast::visitor::walk_expr(self, expr);
+    }
 }

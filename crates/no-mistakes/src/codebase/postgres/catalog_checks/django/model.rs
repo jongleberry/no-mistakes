@@ -14,6 +14,7 @@ pub(super) struct Models(pub BTreeMap<String, Table>);
 #[derive(Default)]
 pub(super) struct Table {
     pub name: String,
+    pub id: String,
     pub fields: BTreeMap<String, Field>,
     pub custom: bool,
     pub joins: std::collections::BTreeSet<String>,
@@ -44,6 +45,7 @@ impl Models {
         let name = string(arg(c, "name", 0)?)?.to_lowercase();
         let mut table = Table {
             name: format!("{app}_{name}"),
+            id: id(app, &name),
             ..Table::default()
         };
         let mut options = Vec::new();
@@ -69,12 +71,23 @@ impl Models {
         }
         let mut columns = vec![];
         let mut many = vec![];
-        for entry in list(arg(c, "fields", 1)?)? {
+        let fields = list(arg(c, "fields", 1)?)?;
+        // Self references can precede the primary key in the field list.
+        table.prepare_key(self, app, fields, key, &mut columns)?;
+        for entry in fields {
             let [n, v] = list(entry)? else {
                 anyhow::bail!("invalid field")
             };
             let n = string(n)?;
-            let field = Field::parse(self, app, &table, n, v)?;
+            let field = if let Some(pk) = table.fields.get(n) {
+                ensure!(
+                    pk.pk && flag(call(v, "models")?.1, "primary_key", false)?,
+                    "ambiguous id"
+                );
+                pk.clone()
+            } else {
+                Field::parse(self, app, &table, n, v)?
+            };
             if field.many {
                 many.push((n, v));
                 continue;
@@ -82,12 +95,6 @@ impl Models {
             columns.push(field.definition());
             out.field(id(app, &name), n, &field);
             table.fields.insert(n.to_owned(), field);
-        }
-        if !table.fields.values().any(|f| f.pk) {
-            ensure!(!table.fields.contains_key("id"), "ambiguous id");
-            let pk = Field::implicit(key);
-            columns.insert(0, pk.definition());
-            table.fields.insert("id".into(), pk);
         }
         let mut sql = vec![format!(
             "CREATE TABLE {} ({})",
@@ -116,7 +123,7 @@ impl Models {
     ) -> Result<String> {
         let (_, relation) = call(expression, "models")?;
         let to = string(arg(relation, "to", 0)?)?;
-        let other = if to == "self" {
+        let other = if to == "self" || id(app, to) == table.id {
             table
         } else {
             self.get(app, to)?
@@ -155,6 +162,32 @@ impl Models {
 }
 
 impl Table {
+    fn prepare_key(
+        &mut self,
+        models: &Models,
+        app: &str,
+        fields: &[Expr],
+        key: Option<ImplicitPrimaryKey>,
+        columns: &mut Vec<String>,
+    ) -> Result<()> {
+        for entry in fields {
+            let [n, v] = list(entry)? else {
+                anyhow::bail!("invalid field")
+            };
+            let (_, c) = call(v, "models")?;
+            if flag(c, "primary_key", false)? {
+                let name = string(n)?;
+                let pk = Field::parse(models, app, self, name, v)?;
+                self.fields.insert(name.to_owned(), pk);
+                return Ok(());
+            }
+        }
+        let pk = Field::implicit(key);
+        columns.push(pk.definition());
+        self.fields.insert("id".into(), pk);
+        Ok(())
+    }
+
     pub fn primary(&self) -> Result<&Field> {
         self.fields
             .values()

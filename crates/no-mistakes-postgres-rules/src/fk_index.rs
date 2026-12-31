@@ -60,8 +60,18 @@ pub fn evaluate(
             continue;
         }
         let directive_on = |file: &Path, line| {
-            reread_source(sources, file)
-                .is_some_and(|source| directive_on_line(&source, line, &opts.allow_directive))
+            reread_source(sources, file).is_some_and(|source| {
+                allowlist::has_directive(
+                    &source,
+                    line,
+                    &opts.allow_directive,
+                    if file.extension().is_some_and(|ext| ext == "py") {
+                        "#"
+                    } else {
+                        "--"
+                    },
+                )
+            })
         };
         let allowed = [Some(decision.fk.line), decision.fk.table_line]
             .into_iter()

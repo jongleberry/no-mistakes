@@ -19,6 +19,13 @@ fn root() -> PathBuf {
 }
 
 fn replay(paths: &[String], config: &str) -> Result<SchemaState, String> {
+    replay_with_facts(paths, config).map(|(state, _)| state)
+}
+
+fn replay_with_facts(
+    paths: &[String],
+    config: &str,
+) -> Result<(SchemaState, std::sync::Arc<Vec<super::SqlSchemaFileFacts>>), String> {
     let root = root();
     let files = paths.iter().map(|p| root.join(p)).collect::<Vec<_>>();
     let mut config = load_v2_config(&root, Some(&root.join(config))).unwrap();
@@ -64,7 +71,10 @@ fn replay(paths: &[String], config: &str) -> Result<SchemaState, String> {
     {
         return Err(reports.warnings.into_iter().next().unwrap());
     }
-    Ok(cache.states.remove(&scope.migrations).unwrap())
+    Ok((
+        cache.states.remove(&scope.migrations).unwrap(),
+        reader.generated.remove(&config.rules[0].projects).unwrap(),
+    ))
 }
 
 #[test]
@@ -223,4 +233,126 @@ fn django_sqlmigrate_keeps_deferred_targets_and_created_index_names() {
             name != "0003_alter"
         );
     }
+}
+
+#[test]
+fn django_review_pinned_columns_match_postgres() {
+    let state = replay(&["review/0001_pinned.py".into()], ".no-mistakes.yml").unwrap();
+    let catalog = static_projection(&state, Some("public")).unwrap();
+    let table = catalog.table("shop_category").unwrap();
+    assert_eq!(
+        table
+            .columns
+            .iter()
+            .map(|c| c.name.as_str())
+            .collect::<Vec<_>>(),
+        ["id", "code", "parent_id"]
+    );
+}
+
+#[test]
+fn django_review_module_mutation_skips_history() {
+    let warning = replay(&["review/0001_mutation.py".into()], ".no-mistakes.yml").unwrap_err();
+    assert!(
+        warning.contains("incomplete Django schema evidence")
+            && warning.contains("references Migration"),
+        "{warning}"
+    );
+}
+
+#[test]
+fn django_review_deferred_objects_keep_operation_lines() {
+    use no_mistakes_postgres_sql::schema_state::SqlSchemaEventKind;
+    let (state, files) =
+        replay_with_facts(&["review/0001_lines.py".into()], ".no-mistakes.yml").unwrap();
+    let facts = files[0].ddl_facts();
+    let catalog = static_projection(&state, Some("public")).unwrap();
+    assert_eq!(
+        catalog.table("shop_node_links").unwrap().foreign_keys.len(),
+        2
+    );
+    let mut keys = facts
+        .foreign_keys
+        .iter()
+        .map(|key| key.line)
+        .collect::<Vec<_>>();
+    keys.sort_unstable();
+    assert_eq!(keys, [8, 8, 8, 22]);
+    let mut indexes = facts.indexes.iter().map(|idx| idx.line).collect::<Vec<_>>();
+    indexes.sort_unstable();
+    assert_eq!(indexes, [8, 8, 8, 8, 8, 8, 8, 8, 8, 23]);
+    assert!(facts
+        .indexes
+        .iter()
+        .any(|idx| idx.name.as_ref().is_some_and(|n| n.ends_with("_like"))));
+    let mut constraints = Vec::new();
+    let mut tables = Vec::new();
+    for event in &facts.schema_events {
+        match &event.kind {
+            SqlSchemaEventKind::AddConstraint { .. } => constraints.push(event.line),
+            SqlSchemaEventKind::CreateTable(_) => tables.push(event.line),
+            _ => (),
+        }
+    }
+    constraints.sort_unstable();
+    assert_eq!(constraints, [8, 8, 8, 8, 8, 22, 24]);
+    assert_eq!(tables, [7, 7, 8, 8]);
+    assert!(facts.schema_events.iter().any(|event| event.line == 25));
+}
+
+#[test]
+fn django_review_postgres_field_types() {
+    let state = replay(&["review/0001_types.py".into()], ".no-mistakes.yml").unwrap();
+    let catalog = static_projection(&state, Some("public")).unwrap();
+    let table = catalog.table("shop_item").unwrap();
+    assert!(table.indexes.iter().all(|idx| !idx.name.contains("slug")));
+    let types = table
+        .columns
+        .iter()
+        .map(|c| c.data_type.as_str())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        types,
+        [
+            "integer",
+            "numeric(8,2)",
+            "character varying(254)",
+            "character varying(50)",
+            "character varying(200)",
+            "integer",
+            "bigint",
+            "smallint",
+            "time without time zone",
+            "interval",
+            "bytea",
+            "inet",
+            "inet",
+            "boolean",
+            "character varying(100)",
+            "character varying(120)",
+            "character varying(100)"
+        ]
+    );
+}
+
+#[test]
+fn django_review_self_reference_uses_implicit_or_later_key() {
+    let state = replay(&["review/0001_implicit.py".into()], ".no-mistakes.yml").unwrap();
+    let catalog = static_projection(&state, Some("public")).unwrap();
+    for (name, ty) in [("shop_tree", "bigint"), ("shop_late", "smallint")] {
+        let table = catalog.table(name).unwrap();
+        assert_eq!(table.foreign_keys.len(), 1);
+        let parent = table
+            .columns
+            .iter()
+            .find(|col| col.name == "parent_id")
+            .unwrap();
+        assert_eq!(parent.data_type, ty);
+    }
+}
+
+#[test]
+fn django_review_computed_precision_is_incomplete() {
+    let warning = replay(&["review/0001_computed.py".into()], ".no-mistakes.yml").unwrap_err();
+    assert!(warning.contains("computed max_digits"), "{warning}");
 }

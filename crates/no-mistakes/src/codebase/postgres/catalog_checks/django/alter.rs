@@ -4,6 +4,7 @@ impl Field {
     pub(super) fn alter(&self, next: &Self, name: &str) -> Result<String> {
         ensure!(
             self.pk == next.pk
+                && self.positive == next.positive
                 && self.col == next.col
                 && self.target == next.target
                 && self.auto == next.auto,

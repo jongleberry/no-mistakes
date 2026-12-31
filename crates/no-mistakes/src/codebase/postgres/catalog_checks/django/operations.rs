@@ -135,9 +135,9 @@ impl Models {
                 let new = string(arg(c, "new_name", 2)?)?;
                 ensure!(!old.pk, "renamed primary key may have deferred references");
                 out.change_field(model_id, name, Some(new))?;
-                if old.col == name {
+                if !old.explicit_column && old.col == name {
                     old.col = new.into();
-                } else if old.col == format!("{name}_id") {
+                } else if !old.explicit_column && old.col == format!("{name}_id") {
                     old.col = format!("{new}_id");
                 }
                 let next = q(&old.col);

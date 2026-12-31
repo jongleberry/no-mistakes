@@ -101,7 +101,7 @@ impl SqlUnanalyzableStatement {
     }
 }
 
-/// Schema facts for one SQL file read through `SourceStore`.
+/// Schema facts for one SQL file, or for the SQL generated from one Django migration.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct SqlSchemaFileFacts {
     /// Generated Django files follow the SQL baseline in dependency order.

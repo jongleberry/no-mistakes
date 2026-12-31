@@ -6,23 +6,25 @@ use anyhow::{ensure, Context, Result};
 // their logical owners until then, so earlier renames and drops take effect.
 #[derive(Default)]
 pub(super) struct Pending {
-    fields: Vec<(String, String)>,
+    pub line: usize,
+    fields: Vec<(String, String, usize)>,
+    objects: Vec<(usize, String)>,
     pub other: Vec<String>,
 }
 
 impl Pending {
     pub fn field(&mut self, model: String, name: &str, field: &Field) {
         if field.index || field.target.is_some() || field.pk || field.unique {
-            self.fields.push((model, name.to_owned()));
+            self.fields.push((model, name.to_owned(), self.line));
         }
     }
 
     pub fn change_model(&mut self, old: &str, new: Option<&str>) -> Result<()> {
         ensure!(
-            self.other.is_empty(),
+            self.objects.is_empty(),
             "model change with pending join or explicit object"
         );
-        self.fields.retain_mut(|(model, _)| {
+        self.fields.retain_mut(|(model, _, _)| {
             if model == old {
                 let Some(to) = new else { return false };
                 *model = to.to_owned();
@@ -34,10 +36,10 @@ impl Pending {
 
     pub fn change_field(&mut self, model: &str, old: &str, new: Option<&str>) -> Result<()> {
         ensure!(
-            self.other.is_empty(),
+            self.objects.is_empty(),
             "field change with pending join or explicit object"
         );
-        self.fields.retain_mut(|(owner, name)| {
+        self.fields.retain_mut(|(owner, name, _)| {
             if owner == model && name == old {
                 let Some(to) = new else { return false };
                 *name = to.to_owned();
@@ -47,9 +49,13 @@ impl Pending {
         Ok(())
     }
 
-    pub fn finish(self, models: &mut Models) -> Result<String> {
+    pub fn end_operation(&mut self) {
+        self.objects
+            .extend(self.other.drain(..).map(|sql| (self.line, sql)));
+    }
+    pub fn finish(self, models: &mut Models) -> Result<Vec<(usize, String)>> {
         let mut sql = Vec::new();
-        for (owner, name) in self.fields {
+        for (owner, name, line) in self.fields {
             let table = models
                 .0
                 .get_mut(&owner)
@@ -58,11 +64,13 @@ impl Pending {
                 .fields
                 .get_mut(&name)
                 .context("unresolved deferred column")?;
-            field.extras(&table.name, &mut sql)?;
+            let mut extras = Vec::new();
+            field.extras(&table.name, &mut extras)?;
+            sql.extend(extras.into_iter().map(|ddl| (line, ddl)));
             field.remember_index(&table.name)?;
         }
-        sql.extend(self.other);
-        Ok(sql.join("; "))
+        sql.extend(self.objects);
+        Ok(sql)
     }
 }
 
@@ -122,7 +130,8 @@ impl Models {
             table.name = format!("{app}_{}", new.to_lowercase());
             format!("ALTER TABLE {t} RENAME TO {}", q(&table.name))
         };
-        self.0.insert(id(app, new), table);
+        table.id = id(app, new);
+        self.0.insert(table.id.clone(), table);
         self.retarget(&previous, Some(&self.get(app, new)?.name.clone()));
         Ok(result)
     }
@@ -137,5 +146,21 @@ impl Models {
                 }
             }
         }
+    }
+}
+
+// Each generated SQL line belongs to the operation that declared the object.
+#[derive(Default)]
+pub(super) struct Generated {
+    pub sql: String,
+    pub lines: Vec<usize>,
+}
+
+impl Generated {
+    pub fn push(&mut self, line: usize, ddl: &str) {
+        self.lines
+            .extend(std::iter::repeat_n(line, ddl.matches('\n').count() + 1));
+        self.sql.push_str(ddl);
+        self.sql.push_str(";\n");
     }
 }

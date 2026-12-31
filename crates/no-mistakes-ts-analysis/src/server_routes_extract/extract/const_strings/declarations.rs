@@ -48,6 +48,7 @@ impl ConstStringScopes {
                 LocalValue::SearchParams
             }
             Some(Expression::Identifier(parent)) => match self.lookup(parent.name.as_str()) {
+                Some(LocalValue::MockHttp) => LocalValue::MockHttp,
                 Some(LocalValue::Receiver(name)) => LocalValue::Receiver(name.clone()),
                 _ => LocalValue::Unknown,
             },

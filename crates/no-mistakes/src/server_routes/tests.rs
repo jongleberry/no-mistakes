@@ -495,4 +495,5 @@ fn msw_handlers_leave_shadowed_router_visible() {
     let report = analyze_project(&fixture("msw-handlers"), None, &[]).unwrap();
     assert_eq!(report.routes.len(), 1);
     assert_eq!(report.routes[0].route, "/live");
+    assert_eq!(report.routes[0].method, "get");
 }

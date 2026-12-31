@@ -174,7 +174,10 @@ impl ConstStringScopes {
         }
     }
 
-    pub(super) fn bind_mock_http(&mut self, name: &str) {
+    pub(super) fn bind_mock_http(&mut self, source: &str, imported: &str, name: &str) {
+        if source != "msw" || !matches!(imported, "http" | "rest") {
+            return;
+        }
         if let Some(scope) = self.scopes.last_mut() {
             scope.insert(name.to_owned(), LocalValue::MockHttp);
         }

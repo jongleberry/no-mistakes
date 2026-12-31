@@ -51,7 +51,8 @@ pub(super) fn compile_primary_filter(project: &ConfigProject) -> anyhow::Result<
 
 /// The tests that a config can own because its `root` can be any folder. They count
 /// only for a test that no project matches.
-pub(crate) fn compile_any_folder_filter(
+#[doc(hidden)]
+pub fn compile_any_folder_filter(
     project: &ConfigProject,
 ) -> anyhow::Result<Option<ProjectTestFilter>> {
     let patterns = &project.any_folder;

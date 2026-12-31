@@ -366,6 +366,13 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
     [...select(["crates/no-mistakes-test-plan/src/configured_plan.rs"]).selectedCrates].sort(),
     ["no-mistakes", "no-mistakes-napi", "no-mistakes-test-plan"],
   );
+  assert.deepEqual(
+    [
+      ...select(["crates/no-mistakes-test-plan/src/configured_plan/native_fallback.rs"])
+        .selectedCrates,
+    ].sort(),
+    ["no-mistakes", "no-mistakes-napi", "no-mistakes-test-plan"],
+  );
   assert.deepEqual(select(["crates/no-mistakes-test-plan/src/lib.rs"]).jobs, withNapi());
   assert.deepEqual(
     [...select(["crates/no-mistakes-register-quality/src/lib.rs"]).selectedCrates].sort(),

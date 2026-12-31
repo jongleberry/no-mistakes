@@ -75,6 +75,11 @@ mod comment_parser_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
 
+#[doc(hidden)]
+pub fn is_oxc_source_path(path: &Path) -> bool {
+    oxc_span::SourceType::from_path(path).is_ok()
+}
+
 /// Django writes this textual marker before the first Python statement.
 pub(crate) fn django_generated(source: &str) -> bool {
     source

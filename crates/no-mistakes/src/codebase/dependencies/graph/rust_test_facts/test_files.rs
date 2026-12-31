@@ -12,7 +12,8 @@ pub struct InlineTest {
 impl RustTestFacts {
     /// Missing files have no compiled targets. Use the manifest's explicit
     /// test paths and the same discovery rules as for files still on disk.
-    pub(crate) fn integration_entry(&self, path: &Path, owner: &Path) -> bool {
+    #[doc(hidden)]
+    pub fn integration_entry(&self, path: &Path, owner: &Path) -> bool {
         self.explicit_test(path)
             || self
                 .crates

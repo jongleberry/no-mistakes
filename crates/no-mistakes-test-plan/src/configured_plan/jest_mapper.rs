@@ -35,7 +35,7 @@ pub(super) fn candidates(
             .filter(|path| {
                 path.file_name().is_some_and(|name| name != "package.json")
                     && path.extension().is_some_and(|ext| ext != "md")
-                    && no_mistakes_core::tests::configured_plan::vitest_setup_fallback::scope::extensions::is_module(project, path)
+                    && crate::configured_plan::vitest_setup_fallback::scope::extensions::is_module(project, path)
             })
             .collect::<Vec<_>>();
         if modules.is_empty() {

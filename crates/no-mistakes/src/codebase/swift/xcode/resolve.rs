@@ -26,7 +26,8 @@ pub(super) fn binding_from_meta(meta: &XcodeContainerMeta) -> super::types::Swif
 pub use super::resolve_schemes::resolve_scheme;
 pub(super) use super::resolve_schemes::warn_unconfigured_scheme_test_plans;
 
-pub(crate) fn is_xcode_manifest_path(path: &Path) -> bool {
+#[doc(hidden)]
+pub fn is_xcode_manifest_path(path: &Path) -> bool {
     let name = path
         .file_name()
         .and_then(|n| n.to_str())

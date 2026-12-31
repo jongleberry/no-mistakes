@@ -1,23 +1,36 @@
+#[doc(hidden)]
+pub mod cargo_plan;
+#[doc(hidden)]
+pub mod cargo_plan_classify;
+#[doc(hidden)]
+pub mod cargo_plan_entries;
+#[doc(hidden)]
+pub mod cargo_plan_targets;
+#[doc(hidden)]
+pub mod dotnet_owners;
+#[doc(hidden)]
+pub mod native_fallback;
+#[doc(hidden)]
+pub mod native_fallback_lang;
+pub mod vitest_setup_fallback;
+#[doc(hidden)]
+pub mod vitest_setup_groups;
+
+pub use cargo_plan::{cargo_fallback_selection, cargo_upgrade_fallback_targets, CargoFallbackInputs};
+pub use cargo_plan_targets::CargoPlanView;
 pub use no_mistakes_core::tests::configured_plan::{
     lockfile_seeds, possible_consumers, project_consumers, project_dependents, project_traversal,
-    setup_consumers, setup_projects, storage_consumers, vitest_setup_fallback, CargoPlanView,
-    ProjectConsumers,
-};
-use no_mistakes_core::tests::configured_plan::{
-    cargo_plan, cargo_plan_targets, dotnet_owners, native_fallback_lang,
-};
-use no_mistakes_core::tests::configured_plan::cargo_plan::{
-    cargo_fallback_selection, cargo_upgrade_fallback_targets, CargoFallbackInputs,
+    setup_consumers, setup_projects, storage_consumers, ProjectConsumers,
 };
 use no_mistakes_core::tests::configured_plan::fallback::{fallback_plan, FallbackRequest};
 use no_mistakes_core::tests::configured_plan::lockfile_seeds::{
     apply_lockfile_seeds, lockfile_seed_candidates, LockfileSeedApplication, LockfileSeedSelection,
 };
-use no_mistakes_core::tests::configured_plan::native_fallback::{
+use native_fallback::{
     native_dependency_candidates, native_fallback_selection, NativeFallbackScope,
     NativeFallbackSelectionInputs, UnknownUsers,
 };
-use no_mistakes_core::tests::configured_plan::vitest_setup_groups::{
+use vitest_setup_groups::{
     VitestSetupFallback, VitestSetupFallbackInputs, VitestSetupSelection,
 };
 mod jest_mapper;

@@ -38,7 +38,8 @@ pub use dotnet_ownership::could_own_with_facts;
 pub use dotnet_ownership::dotnet_failure_could_own;
 #[doc(hidden)]
 pub use filters::compile_project_filter;
-pub(crate) use filters::compile_any_folder_filter;
+#[doc(hidden)]
+pub use filters::compile_any_folder_filter;
 pub use filters::fallback_runner_match;
 pub use filters::{fallback_test_path, ProjectTestFilter};
 pub use named_projects::RunnerProjects;

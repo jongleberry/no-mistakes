@@ -3,22 +3,8 @@ use no_mistakes::codebase::test_discovery::DiscoveredTests;
 use std::path::Path;
 
 #[doc(hidden)]
-pub mod cargo_plan;
-#[doc(hidden)]
-pub mod cargo_plan_classify;
-#[doc(hidden)]
-pub mod cargo_plan_entries;
-#[doc(hidden)]
-pub mod cargo_plan_targets;
-#[doc(hidden)]
-pub mod dotnet_owners;
-#[doc(hidden)]
 pub mod fallback;
 pub mod lockfile_seeds;
-#[doc(hidden)]
-pub mod native_fallback;
-#[doc(hidden)]
-pub mod native_fallback_lang;
 #[doc(hidden)]
 pub mod possible_consumers;
 #[doc(hidden)]
@@ -29,15 +15,10 @@ pub mod project_consumers;
 pub mod project_traversal;
 #[doc(hidden)]
 pub mod setup_projects;
-pub mod vitest_setup_fallback;
-#[doc(hidden)]
-pub mod vitest_setup_groups;
 
 pub use crate::tests::plan_config::{
     compile_globset, configured_environment, framework_name, UNTRACED_DELETED_FILE_WARNING,
 };
-pub use cargo_plan::{cargo_fallback_selection, cargo_upgrade_fallback_targets, CargoFallbackInputs};
-pub use cargo_plan_targets::CargoPlanView;
 pub use possible_consumers::{setup_consumers, storage_consumers};
 pub use project_consumers::ProjectConsumers;
 pub use setup_projects::candidates as project_dependents;

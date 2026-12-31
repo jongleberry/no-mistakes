@@ -47,7 +47,7 @@ fn generate_plan_with_prepared_inner(
     args: &PlanArgs,
     prepared: &no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
     include_glob: &GlobMatcher,
-    cargo_view: &mut Option<no_mistakes_core::tests::configured_plan::CargoPlanView>,
+    cargo_view: &mut Option<crate::configured_plan::CargoPlanView>,
     timing: Option<&mut crate::timing::TimingTracker>,
 ) -> Result<TestPlan> {
     let root = &prepared.root;

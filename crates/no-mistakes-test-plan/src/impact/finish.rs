@@ -4,7 +4,7 @@ use super::{
 
 pub(super) fn finish(
     (root, config): (&Path, &super::NoMistakesConfig),
-    impact_graph: &no_mistakes_core::tests::impact_graph::ImpactGraph,
+    impact_graph: &crate::impact_graph::ImpactGraph,
     inputs: &Inputs,
     mut selected_map: HashMap<PathBuf, SelectedTest>,
     mut warnings: Vec<Warning>,
@@ -37,7 +37,7 @@ pub(super) fn finish(
     }));
     let mut fallback_reasons = Vec::new();
     fallback_reasons.extend(
-        no_mistakes_core::tests::configured_plan::CargoPlanView::add_impact(
+        crate::configured_plan::CargoPlanView::add_impact(
             root,
             config,
             impact_graph,
@@ -59,7 +59,7 @@ pub(super) fn finish(
         ),
     ] {
         for warning in
-            no_mistakes_core::tests::configured_plan::vitest_setup_fallback::warnings_for_framework(
+            crate::configured_plan::vitest_setup_fallback::warnings_for_framework(
                 framework,
                 root,
                 Some(projects),
@@ -74,7 +74,7 @@ pub(super) fn finish(
             .map(|test| test.test_file.clone())
             .collect::<HashSet<_>>();
         if let Some(mut fallback) =
-            no_mistakes_core::tests::configured_plan::vitest_setup_fallback::selection_for_framework(
+            crate::configured_plan::vitest_setup_fallback::selection_for_framework(
                 framework,
                 root,
                 (changed_files, deleted_files),
@@ -160,7 +160,7 @@ impl Inputs {
         &mut self,
         root: &Path,
         config: &super::NoMistakesConfig,
-        impact: &no_mistakes_core::tests::impact_graph::ImpactGraph,
+        impact: &crate::impact_graph::ImpactGraph,
         file: &Path,
         whole: bool,
     ) -> bool {

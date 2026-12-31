@@ -10,10 +10,27 @@ use no_mistakes_core::codebase::ts_resolver::{TsConfig, TsConfigCatalog};
 use no_mistakes_core::codebase::ts_source::{SourceStore, VisiblePathSnapshot};
 use no_mistakes_core::config::v2::NoMistakesConfig;
 use no_mistakes_core::integration_tests::configured_runner_config_dirs_from_visible;
-pub use no_mistakes_core::tests::impact_graph::ImpactGraph;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+
+pub struct ImpactGraph {
+    pub config_warnings: Vec<no_mistakes_core::tests::Warning>,
+    pub unread_markdown: Vec<no_mistakes_core::tests::unread_markdown::UnreadPage>,
+    pub graph: DepGraph,
+    pub test_filter: TestFileFilter,
+    pub vitest_projects: Vec<no_mistakes_core::integration_tests::types::ConfigProject>,
+    pub jest_projects: Vec<no_mistakes_core::integration_tests::types::ConfigProject>,
+    pub jest_gaps: std::collections::BTreeMap<
+        (PathBuf, no_mistakes_core::integration_tests::types::JestGap),
+        u32,
+    >,
+    pub vitest_plan_gaps: no_mistakes_core::integration_tests::runner_config::VitestPlanGaps,
+    pub cargo_discovered: Option<no_mistakes_core::codebase::test_discovery::DiscoveredTests>,
+    pub vitest_discovered: no_mistakes_core::codebase::test_discovery::DiscoveredTests,
+    pub jest_discovered: no_mistakes_core::codebase::test_discovery::DiscoveredTests,
+    pub visible_files: no_mistakes_core::fx::PathSet,
+}
 
 mod build;
 mod catalog;

@@ -1,5 +1,5 @@
 use super::finalize::{attach_targets, sorted_selected_tests, sorted_warnings};
-use no_mistakes_core::tests::configured_plan::vitest_setup_fallback;
+use crate::configured_plan::vitest_setup_fallback;
 use super::{relative_path, SelectedTest, TestFramework, TestPlan, TestPlanGroupResult};
 use no_mistakes_core::tests::configured_plan_candidates::merge_selected;
 use no_mistakes_core::tests::{push_resource_diagnostics, warning_key, Warning, WarningKey};

@@ -2,7 +2,8 @@ use super::super::integration::VitestSetupField;
 use super::{ProjectTestFilter, Result, VitestGlobSet};
 
 impl ProjectTestFilter {
-    pub(crate) fn uses_setup(&self, path: &str, field: VitestSetupField) -> bool {
+    #[doc(hidden)]
+    pub fn uses_setup(&self, path: &str, field: VitestSetupField) -> bool {
         // A miss against a guessed root cannot prove that a test runs only under typecheck.
         field != VitestSetupField::SetupFiles
             || self.unread_root

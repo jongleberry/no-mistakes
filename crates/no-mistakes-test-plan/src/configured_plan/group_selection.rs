@@ -6,7 +6,7 @@ use super::coverage_support::reject_unsupported_coverage_group;
 use super::group_selection_types::{GroupSelectionInputs, GroupSelectionResult};
 use no_mistakes_core::tests::configured_plan::lockfile_seeds::merge_lockfile_seed_candidates;
 use super::targeted_triggers::{merge_targeted_candidates, TargetedOverlapRecovery};
-use no_mistakes_core::tests::configured_plan::vitest_setup_groups::VitestSetupSelection;
+use crate::configured_plan::vitest_setup_groups::VitestSetupSelection;
 use no_mistakes_core::config::v2::schema::{TestPlanGroupType, TestPlanLimit};
 pub fn effective_limit(
     configured: Option<&TestPlanLimit>,

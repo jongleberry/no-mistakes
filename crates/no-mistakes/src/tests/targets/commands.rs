@@ -36,7 +36,8 @@ pub(super) fn shell_join_iter<'a>(tokens: impl Iterator<Item = &'a String>) -> S
         .join(" ")
 }
 
-pub(in crate::tests) fn fits_cargo_command(
+#[doc(hidden)]
+pub fn fits_cargo_command(
     base_command: &[String],
     runner_args: &[String],
 ) -> bool {

@@ -16,7 +16,7 @@ pub(super) fn apply(
     args: &PlanArgs,
     prepared: &PreparedTestPlanRequest,
     plan: &mut TestPlan,
-    cargo: Option<no_mistakes_core::tests::configured_plan::CargoPlanView>,
+    cargo: Option<crate::configured_plan::CargoPlanView>,
 ) -> Result<()> {
     let enabled = match args.framework {
         Some(framework) if !args.direct_test_owner => {

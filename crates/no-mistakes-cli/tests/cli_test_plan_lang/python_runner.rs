@@ -97,6 +97,7 @@ fn python_runner_recognizes_pytest_setup_but_not_comments() {
         "plugin_arg",
         "comments",
         "disabled",
+        "disabled_module",
         "dependency_only",
     ] {
         let file = format!("{package}/test_setup.py");
@@ -108,7 +109,7 @@ fn python_runner_recognizes_pytest_setup_but_not_comments() {
             warnings.len(),
             usize::from(matches!(
                 package,
-                "comments" | "disabled" | "dependency_only"
+                "comments" | "disabled" | "disabled_module" | "dependency_only"
             )),
             "{package}: {report}"
         );
@@ -177,5 +178,45 @@ fn python_runner_groups_two_tests_from_the_package_directory() {
             let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
             assert_eq!(plan["execution_targets"], json!([group]), "{config}");
         }
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn python_runner_unreadable_conftest_is_local_and_advisory() {
+    use std::os::unix::fs::PermissionsExt;
+    let project = crate::saved_fixture::materialize_path(&fixture("python-runner"));
+    let root = project.path();
+    let blocked = root.join("configure/conftest.py");
+    std::fs::set_permissions(&blocked, std::fs::Permissions::from_mode(0)).unwrap();
+    if std::fs::File::open(blocked).is_ok() {
+        // Privileged test processes can still read mode 000 files.
+        return;
+    }
+    for package in ["bootstrap", "configure"] {
+        let file = format!("{package}/test_setup.py");
+        let output = run(&[
+            "tests",
+            "targets",
+            "python",
+            &file,
+            "--root",
+            root.to_str().unwrap(),
+            "--format",
+            "commands",
+        ]);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert_eq!(output.status.code(), Some(0), "{stderr}");
+        assert_eq!(stdout(&output), format!("pytest {file}\n"));
+        assert_eq!(
+            stderr.contains("configure/conftest.py"),
+            package == "configure",
+            "{stderr}"
+        );
+        assert_eq!(
+            stderr.contains("Cannot check Django pytest setup"),
+            package == "configure",
+            "{stderr}"
+        );
     }
 }

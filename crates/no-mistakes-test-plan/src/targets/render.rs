@@ -36,6 +36,7 @@ impl TargetWarning {
                 | "go-work-unreadable"
                 | "kotlin-task-unresolved"
                 | "python-django-runner"
+                | "python-django-setup"
                 | "playwright-suffix-filter"
                 | "vitest-substring-filter"
         )

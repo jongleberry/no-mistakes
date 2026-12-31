@@ -1270,8 +1270,10 @@ configuration and `conftest.py` files for `DJANGO_SETTINGS_MODULE`,
 `pytest-django` or `pytest_django`. It also recognizes `--ds=config.settings.test`
 in pytest `addopts`, including `[tool.pytest.ini_options]` in `pyproject.toml`,
 and calls to `django.setup()` or `settings.configure()` with settings imported
-from `django.conf`. Comments, a dependency declaration alone and
-`-p no:pytest_django` do not suppress the warning.
+from `django.conf`. Comments and dependency declarations alone do not suppress
+the warning. In pytest options, `-p no:django` disables pytest-django even with
+`--ds` or `DJANGO_SETTINGS_MODULE`. An unreadable ancestor `conftest.py` can
+produce a `python-django-setup` notice. The CLI still prints the command and exits successfully.
 
 ### Python import roots
 

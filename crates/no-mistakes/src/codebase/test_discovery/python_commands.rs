@@ -5,7 +5,7 @@ use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::schema::PythonConfig;
 use ruff_python_ast::statement_visitor::{walk_stmt, StatementVisitor};
 use ruff_python_ast::Stmt;
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 use std::path::Path;
 
 /// Apply the runner after discovery has removed support modules. Keep the
@@ -18,7 +18,7 @@ pub fn configure_python_tests(
 ) {
     let layout = super::python_layout::PythonLayout::new(root, sources);
     super::python_support::split_with_layout(&layout, sources, discovered);
-    let setup = std::cell::OnceCell::new();
+    let mut setup = BTreeMap::new();
     for (path, targets) in &mut discovered.targets_by_path {
         let file = relative_slash_path(root, path);
         if let Some(runner) = config.runner.as_deref() {
@@ -37,17 +37,32 @@ pub fn configure_python_tests(
                     .first()
                     .is_some_and(|cmd| cmd == "pytest")
             });
-            if pytest
-                && (layout.has_django_setup(path)
-                    || path.ancestors().any(|parent| {
-                        setup
-                            .get_or_init(|| {
-                                django_setup_dirs(root, sources, &mut discovered.warnings)
-                            })
-                            .contains(parent)
-                    }))
-            {
-                continue;
+            if pytest {
+                if layout.has_django_setup(path) {
+                    continue;
+                }
+                // Keep read failures with the test so unrelated selections stay quiet.
+                let configured = path
+                    .ancestors()
+                    .skip(1)
+                    .take_while(|dir| dir.starts_with(root))
+                    .any(|dir| {
+                        match setup
+                            .entry(dir)
+                            .or_insert_with(|| django_setup(root, dir, sources))
+                        {
+                            Ok(found) => *found,
+                            Err(warning) => {
+                                discovered
+                                    .command_warnings
+                                    .insert(path.clone(), warning.clone());
+                                true
+                            }
+                        }
+                    });
+                if configured {
+                    continue;
+                }
             }
             let reason = if pytest {
                 "no Django pytest setup was found"
@@ -63,39 +78,25 @@ pub fn configure_python_tests(
     }
 }
 
-fn django_setup_dirs<'a>(
+fn django_setup(
     root: &Path,
-    sources: &'a SourceStore,
-    warnings: &mut Vec<DiscoveryProjectWarning>,
-) -> BTreeSet<&'a Path> {
-    sources
-        .inventory()
-        .as_paths()
-        .iter()
-        .filter_map(|path| {
-            match path.file_name()?.to_str()? {
-                "conftest.py" => {
-                    let source = match sources.read_source_path(path) {
-                        Ok(source) => source,
-                        Err(error) => {
-                            warnings.push(DiscoveryProjectWarning {
-                                r#type: "python-django-setup".into(),
-                                file: relative_slash_path(root, path),
-                                message: format!("Cannot check Django pytest setup: {error}"),
-                            });
-                            // Setup is unknown, so don't recommend changing the runner.
-                            return path.parent();
-                        }
-                    };
-                    let module = sources.python_module(path, &source).ok()?;
-                    conftest::configures_django(&module)
-                        .then(|| path.parent())
-                        .flatten()
-                }
-                _ => None,
-            }
-        })
-        .collect()
+    dir: &Path,
+    sources: &SourceStore,
+) -> Result<bool, DiscoveryProjectWarning> {
+    let path = dir.join("conftest.py");
+    if sources.inventory().id_for_normalized_path(&path).is_none() {
+        return Ok(false);
+    }
+    let source = sources
+        .read_source_path(&path)
+        .map_err(|error| DiscoveryProjectWarning {
+            r#type: "python-django-setup".into(),
+            file: relative_slash_path(root, &path),
+            message: format!("Cannot check Django pytest setup: {error}"),
+        })?;
+    Ok(sources
+        .python_module(&path, &source)
+        .is_ok_and(|module| conftest::configures_django(&module)))
 }
 
 fn uses_django_test(path: &Path, sources: &SourceStore) -> bool {

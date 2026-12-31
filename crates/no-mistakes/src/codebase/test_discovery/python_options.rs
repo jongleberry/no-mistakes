@@ -24,14 +24,15 @@ pub(super) fn parse(path: &Path, text: &str) -> Option<Options> {
         let settings = words("DJANGO_SETTINGS_MODULE")
             .is_some_and(|values| values.iter().any(|v| !v.is_empty()))
             || args.as_deref().is_some_and(has_settings_option);
-        let plugins = args.and_then(plugins);
+        let mut disabled = false;
+        let plugins = args.and_then(|args| plugins(args, &mut disabled));
         let django = settings
             || plugins.iter().flatten().any(|name| {
                 matches!(name.as_str(), "pytest_django" | "pytest-django")
                     || name.starts_with("pytest_django.")
             });
         Options {
-            django,
+            django: django && !disabled,
             plugins,
             testpaths: words("testpaths").unwrap_or_default(),
         }
@@ -52,7 +53,7 @@ pub(super) fn parse(path: &Path, text: &str) -> Option<Options> {
     }
 }
 
-fn plugins(args: Vec<String>) -> Option<Vec<String>> {
+fn plugins(args: Vec<String>, django_disabled: &mut bool) -> Option<Vec<String>> {
     let mut words = args.into_iter();
     let mut names = Vec::new();
     while let Some(word) = words.next() {
@@ -67,7 +68,9 @@ fn plugins(args: Vec<String>) -> Option<Vec<String>> {
         } else {
             suffix.to_owned()
         };
-        if !plugin.is_empty() && !plugin.starts_with("no:") {
+        if plugin == "no:django" {
+            *django_disabled = true;
+        } else if !plugin.is_empty() && !plugin.starts_with("no:") {
             names.push(plugin);
         }
     }

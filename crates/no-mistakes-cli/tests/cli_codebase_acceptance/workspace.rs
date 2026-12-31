@@ -207,3 +207,25 @@ fn cross_boundary_workspace_and_symbol_contracts() {
     );
     assert!(file_paths(&base_url).contains(&"packages/core/src/internal.mts".to_string()));
 }
+
+#[test]
+fn unbuilt_main_keeps_runtime_importers_without_inventing_a_compiler_target() {
+    let root = fixture("workspace-dist-runtime");
+    let source = "packages/utils/src/index.ts";
+    let main = "apps/web/main.ts";
+    let reverse = run_json(&root, &["importers", source]);
+    let dynamic = "apps/web/dynamic.ts";
+    let require = "apps/web/require.ts";
+    assert_eq!(
+        reverse["directImporters"],
+        serde_json::json!(["apps/web/barrel.ts", dynamic, main, require])
+    );
+    let forward = run_json(&root, &["dependencies", main]);
+    assert_eq!(forward["files"][0]["path"], source);
+    assert_eq!(forward["files"][0]["roles"], serde_json::json!(["runtime"]));
+    let args = ["dependents", "--symbols", &format!("{source}#value")];
+    assert_eq!(
+        file_paths(&run_json(&root, &args)),
+        [dynamic, main, "apps/web/reader.ts", require]
+    );
+}

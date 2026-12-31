@@ -38,12 +38,13 @@ fn collect_symbol_edges_for_core(
         edge_inputs.config_options,
         interner,
     );
+    let read_resolver = symbol_projections::module_read_resolver(resolver);
     let resolve = |specifier: &str, kind, path: &Path| {
         import_target_with_graph_files(
             specifier,
             kind,
             path,
-            resolver,
+            &read_resolver,
             workspace,
             graph_files,
             interner,

@@ -198,7 +198,19 @@ gaps remain visible so callers can tell why selection expanded. Playwright
 matcher validation covers projects added by this fallback.
 
 `tests plan dotnet` without `--direct-test-owner` and `impacted-checks`
-emit the `unaccounted-change` warning for files copied to output by a project.
+emit the `unaccounted-change` warning for copied files and embedded resources. For `EmbeddedResource Include`, the assembly contains the input
+even without `CopyToOutputDirectory`.
+
+For SDK projects, pass default `.resx` inputs directly,
+including deletions, satellite files and files with only `Update` metadata.
+Check the project and inherited `Directory.Build.props` for disabled
+`EnableDefaultItems` or `EnableDefaultEmbeddedResourceItems`, and check
+`DefaultItemExcludes` and `EmbeddedResource Remove`. Check the import order.
+A removal in `Directory.Build.targets` applies after the default glob,
+whereas `Directory.Build.props` typically runs before it. Each project applies
+its own glob, excluding its own `bin`, `obj` and hidden folders. A parent
+project can embed a nested project's resource too.
+
 A literal or wildcard `Include` or `Update` on `None`, `Content`, or
 `EmbeddedResource` with `CopyToOutputDirectory` as an attribute or child
 element selects the project’s tests through dependencies. A linked item uses

@@ -55,22 +55,15 @@ fn record(
     }
 }
 
-impl super::Metadata {
-    pub(super) fn read_items(
-        &mut self,
-        project: &roxmltree::Document<'_>,
-        directory: &Path,
-        inventory: &[PathBuf],
-        sources: Option<&SourceStore>,
-    ) {
-        (self.copied_files, self.copy_patterns) =
-            super::copied_files::collect(project, directory, inventory);
+impl super::Items<'_> {
+    pub(super) fn read_items(&mut self, project: &roxmltree::Document<'_>) {
+        self.finish_copies();
         record(
             project,
-            directory,
-            sources,
-            &self.copy_patterns,
-            &mut self.item_links,
+            self.directory,
+            self.sources,
+            &self.metadata.copy_patterns,
+            &mut self.metadata.item_links,
         );
     }
 }
@@ -80,18 +73,28 @@ impl crate::codebase::dotnet::DotnetProjectFacts {
         &mut self,
         source: &str,
         inventory: &[PathBuf],
+        inventory_set: &crate::fx::FxHashSet<&Path>,
         sources: Option<&super::SourceStore>,
     ) {
-        if let Ok(project) = roxmltree::Document::parse(source) {
-            (self.copied_files, self.copy_patterns) =
-                super::copied_files::collect(&project, &self.project_dir, inventory);
-            record(
-                &project,
-                &self.project_dir,
-                sources,
-                &self.copy_patterns,
-                &mut self.item_links,
-            );
-        }
+        // MSBuild supplies the effective properties, but its live item list
+        // cannot tell us whether a deleted resource would have been removed.
+        let mut metadata = super::Metadata::default();
+        metadata.resources.copies_only = true;
+        metadata.resources.evaluated = Some(std::mem::take(&mut self.copy_patterns));
+        super::apply(
+            source,
+            &self.project_path,
+            &self.project_dir,
+            super::Inventory {
+                files: inventory,
+                set: inventory_set,
+            },
+            sources,
+            &mut BTreeSet::new(),
+            &mut metadata,
+        );
+        self.copy_patterns = metadata.copy_patterns;
+        self.copied_files = metadata.copied_files;
+        self.item_links = metadata.item_links;
     }
 }

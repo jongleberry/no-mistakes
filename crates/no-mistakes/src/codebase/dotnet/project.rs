@@ -71,7 +71,9 @@ pub(in crate::codebase::dotnet) fn parse_project(
         .map(|mut facts| {
             // The SDK query omits output items. Read copy declarations
             // from the project even when MSBuild succeeds.
-            facts.read_copied_files(&source, all_files, sources);
+            if !facts.without_framework {
+                facts.read_copied_files(&source, all_files, inventory_set, sources);
+            }
             facts
         })
         .unwrap_or_else(|_| read_project_file());
@@ -158,6 +160,8 @@ pub(in crate::codebase::dotnet) fn parse_msbuild_json(
         root_namespace: property(properties, "RootNamespace").unwrap_or_default(),
         ..Default::default()
     };
+    facts.copy_patterns =
+        super::types::CopyPattern::resource_defaults(|key| properties?.get(key)?.as_str());
     facts.defines = symbols::evaluated(properties);
     facts.compile_files = item_paths(items, "Compile", project_dir);
     facts.project_references = item_paths(items, "ProjectReference", project_dir);

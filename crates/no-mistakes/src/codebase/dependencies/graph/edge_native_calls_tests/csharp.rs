@@ -173,10 +173,12 @@ fn csharp_conditional_access_local_chains_overloads_and_namespace_usings() {
 
 #[test]
 fn linked_internal_call_resolves_in_the_test_compilation() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/test-plan/dotnet-collisions")
-        .canonicalize()
-        .unwrap();
+    let root = rel(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/test-plan/dotnet-collisions",
+    )
+    .canonicalize()
+    .unwrap();
     let graph = build_native_graph(
         &root,
         GraphBuildPlan {

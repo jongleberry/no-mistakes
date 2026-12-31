@@ -55,9 +55,10 @@ fn installed_apps_are_scoped_to_the_configured_package() {
     for package in ["known", "dynamic", "conflict"] {
         let command = format!("{package}/shop/management/commands/tally.py");
         let callers = paths(&root, DEFAULT, "dependents", &command);
-        if package == "known" {
-            assert_eq!(callers, ["known/test_shop.py"]);
-            assert_traced(&root, DEFAULT, &command, &["known/test_shop.py"]);
+        if package != "dynamic" {
+            let test = format!("{package}/test_shop.py");
+            assert_eq!(callers, [test.as_str()]);
+            assert_traced(&root, DEFAULT, &command, &[&test]);
         } else {
             assert!(callers.is_empty(), "{callers:?}");
         }
@@ -228,4 +229,54 @@ fn django_gap_unread_apps_without_a_local_command_caller_stay_quiet() {
     assert_eq!(result["warnings"], serde_json::json!([]), "{result}");
     assert_eq!(result["fallback_triggered"], false, "{result}");
     assert_eq!(selected(&result), ["plain/test_base.py"]);
+}
+
+#[test]
+fn django_review_agree() {
+    let root = fixture("django-review-agree");
+    assert_traced(
+        &root,
+        DEFAULT,
+        "shop/management/commands/tally.py",
+        &["test_direct.py"],
+    );
+}
+
+#[test]
+fn django_review_different() {
+    let root = fixture("django-review-different");
+    assert_traced(
+        &root,
+        DEFAULT,
+        "shop/management/commands/tally.py",
+        &["test_direct.py"],
+    );
+    assert_traced(
+        &root,
+        DEFAULT,
+        "billing/management/commands/tally.py",
+        &["test_direct.py"],
+    );
+}
+
+#[test]
+fn django_review_star() {
+    let root = fixture("django-review-star");
+    assert_traced(
+        &root,
+        DEFAULT,
+        "shop/management/commands/tally.py",
+        &["test_direct.py", "test_relay.py"],
+    );
+}
+
+#[test]
+fn django_review_module() {
+    let root = fixture("django-review-module");
+    assert_traced(
+        &root,
+        DEFAULT,
+        "shop/management/commands/tally.py",
+        &["test_direct.py", "test_relay.py"],
+    );
 }

@@ -208,8 +208,12 @@ checking unaccounted changes.
 A Django test can depend on a management command without importing its
 implementation. Python plans and `dependents` follow an imported
 `call_command("tally")` to `management/commands/tally.py` when a literal
-`INSTALLED_APPS` list or tuple identifies one owner. Aliases, local re-exports and calls
-through the management module count, as does `call_command(command_name="tally")`.
+`INSTALLED_APPS` list or tuple identifies one owner. With separate development
+and production settings, each readable list contributes its own unique
+owner. Both commands reach the caller if the owners differ. An unrelated
+extra app leaves the selection unchanged.
+Local re-exports through star imports and aliases of the management
+module count, as does `call_command(command_name="tally")`.
 The planner follows literal additions through `+=`, `append`, `extend` and
 `insert`. An unreadable addition keeps the list uncertain even if later
 additions are literal, so computed callers remain in scope.

@@ -7,50 +7,58 @@ pub(super) fn command_calls(
 ) -> BTreeMap<PathBuf, super::django::Calls> {
     let mut calls = BTreeMap::<PathBuf, super::django::Calls>::new();
     let has_facades = names.values().any(|scope| {
-        scope
-            .aliases
-            .values()
-            .any(|alias| alias == super::django::CALL_COMMAND)
+        scope.aliases.values().any(|alias| {
+            matches!(
+                alias.as_str(),
+                super::django::CALL_COMMAND | "django.core.management"
+            )
+        })
     });
     for (path, scope) in names {
         for (api, name) in &scope.django.candidates {
-            if api == super::django::CALL_COMMAND {
+            if api == super::django::CALL_COMMAND
+                || (has_facades && command_alias(facts, names, modules, path, api).is_some())
+            {
                 calls
                     .entry(path.clone())
                     .or_default()
                     .record_command(name.clone());
-                continue;
-            }
-            if !has_facades {
-                continue;
-            }
-            let mut from = path;
-            let mut target = api.as_str();
-            let mut seen = BTreeSet::new();
-            while let Some((module, member)) = target.rsplit_once('.') {
-                let Some(provider) = imported_file(facts, modules, names, from, module) else {
-                    break;
-                };
-                let Some(alias) = names
-                    .get(provider)
-                    .and_then(|scope| scope.aliases.get(member))
-                else {
-                    break;
-                };
-                if alias == super::django::CALL_COMMAND {
-                    calls
-                        .entry(path.clone())
-                        .or_default()
-                        .record_command(name.clone());
-                    break;
-                }
-                if !seen.insert((provider, member)) {
-                    break;
-                }
-                from = provider;
-                target = alias;
             }
         }
     }
     calls
+}
+
+fn command_alias<'a>(
+    facts: &'a LangFactMap,
+    names: &'a BTreeMap<PathBuf, Names>,
+    modules: &'a Modules,
+    mut from: &'a Path,
+    mut target: &'a str,
+) -> Option<()> {
+    let mut seen = BTreeSet::new();
+    let mut expected = super::django::CALL_COMMAND;
+    loop {
+        let (module, member) = target.rsplit_once('.')?;
+        let (provider, member) =
+            if let Some(file) = imported_file(facts, modules, names, from, module) {
+                (file, member)
+            } else if expected == super::django::CALL_COMMAND && member == "call_command" {
+                // The module itself can be a re-export of Django's management API.
+                expected = "django.core.management";
+                let (parent, child) = module.rsplit_once('.')?;
+                (imported_file(facts, modules, names, from, parent)?, child)
+            } else {
+                return None;
+            };
+        let (owner, scope) = visible_provider(modules, names, provider, member)?;
+        if !seen.insert((owner, member)) {
+            return None;
+        }
+        from = owner;
+        target = scope.aliases.get(member)?;
+        if target == expected {
+            return Some(());
+        }
+    }
 }

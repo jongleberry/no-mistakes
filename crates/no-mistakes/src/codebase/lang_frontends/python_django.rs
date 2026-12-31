@@ -41,8 +41,6 @@ impl Django {
 
 type Owners = BTreeMap<String, Option<PathBuf>>;
 
-// Resolve only commands belonging to a single installed app. A dynamic app
-// list or conflicting settings in the same package leaves ownership unknown.
 pub(super) fn link(
     facts: &mut LangFactMap,
     names: &BTreeMap<PathBuf, Names>,
@@ -104,8 +102,13 @@ pub(super) fn link(
             scope
                 .commands
                 .iter()
-                .filter_map(|name| commands.get(name)?.clone())
-                .filter(|target| target != path),
+                .flat_map(|name| {
+                    commands
+                        .iter()
+                        .filter_map(move |list| list.get(name)?.as_ref())
+                })
+                .filter(|target| *target != path)
+                .cloned(),
         );
         file.resolved_imports.sort();
         file.resolved_imports.dedup();
@@ -118,60 +121,67 @@ fn command_owners(
     unknown_packages: &BTreeSet<&String>,
     literals: &BTreeMap<&String, BTreeSet<&str>>,
     fallback: &mut BTreeSet<PathBuf>,
-) -> BTreeMap<String, Owners> {
+) -> BTreeMap<String, Vec<Owners>> {
+    // A duplicate within one settings list is ambiguous. Distinct settings
+    // can each identify a unique owner, so retain each list's result.
     let mut settings = BTreeMap::new();
+    let mut unread = BTreeSet::new();
     for (path, scope) in names {
-        if let Some(apps) = &scope.django.apps {
-            let Some(package) = &facts.files[path].package else {
-                continue;
-            };
-            let entry = settings.entry(package).or_insert(Some(apps));
-            if *entry != Some(apps) {
-                *entry = None;
+        let (Some(entries), Some(package)) = (&scope.django.apps, &facts.files[path].package)
+        else {
+            continue;
+        };
+        match entries {
+            AppList::Known(entries) => {
+                let installed = apps::resolve(facts, names, package, entries);
+                settings
+                    .entry(package)
+                    .or_insert_with(Vec::new)
+                    .push((installed, Owners::new()));
+            }
+            AppList::Unknown => {
+                unread.insert(package);
             }
         }
     }
-    let installed: BTreeMap<_, _> = settings
-        .iter()
-        .filter_map(|(package, entries)| {
-            let package = *package;
-            let AppList::Known(entries) = (*entries)? else {
-                return None;
-            };
-            let apps = apps::resolve(facts, names, package, entries);
-            Some((package.clone(), apps))
-        })
-        .collect();
-    let mut owners = BTreeMap::<String, Owners>::new();
     for (path, file) in &facts.files {
-        let Some((app, command)) = command_path(path) else {
+        let (Some((app, command)), Some(package)) = (command_path(path), &file.package) else {
             continue;
         };
-        let Some(package) = &file.package else {
+        let computed = unknown_packages.contains(package);
+        if unread.contains(package) || !settings.contains_key(package) {
+            if computed
+                || (unread.contains(package)
+                    && literals
+                        .get(package)
+                        .is_some_and(|calls| calls.contains(command)))
+            {
+                fallback.insert(path.clone());
+            }
             continue;
-        };
-        let unknown = unknown_packages.contains(package);
-        let apps = installed.get(package);
-        let known = apps.is_some_and(|apps| apps.dirs.contains(app));
-        if (unknown && (known || apps.is_none_or(|apps| apps.unknown)))
-            || (settings.contains_key(package)
-                && apps.is_none()
-                && literals
-                    .get(package)
-                    .is_some_and(|calls| calls.contains(command)))
-        {
-            fallback.insert(path.clone());
         }
-        if known {
-            owners
-                .entry(package.clone())
-                .or_default()
-                .entry(command.to_owned())
-                .and_modify(|owner| *owner = None)
-                .or_insert_with(|| Some(path.clone()));
+        for (apps, owners) in settings.get_mut(package).into_iter().flatten() {
+            let known = apps.dirs.contains(app);
+            if computed && (known || apps.unknown) {
+                fallback.insert(path.clone());
+            }
+            if known {
+                owners
+                    .entry(command.to_owned())
+                    .and_modify(|owner| *owner = None)
+                    .or_insert_with(|| Some(path.clone()));
+            }
         }
     }
-    owners
+    settings
+        .into_iter()
+        .map(|(package, lists)| {
+            (
+                package.clone(),
+                lists.into_iter().map(|(_, owners)| owners).collect(),
+            )
+        })
+        .collect()
 }
 
 fn command_path(path: &std::path::Path) -> Option<(&std::path::Path, &str)> {

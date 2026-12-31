@@ -294,6 +294,8 @@ match. The default is empty. Check `incomplete` and `warnings` in JSON and
 remove the entry to restore full caller evidence. Prefer narrowing discovery
 when the entire generated directory is unnecessary.
 
+For [Django migration evidence](references/docs/cli/postgres-catalog.md#django-migrations), configure app labels and migration globs in the project PostgreSQL settings.
+
 For tagged PostgreSQL drivers, see [executor syntax](references/rules/postgres-no-offset.md#tagged-executors)
 and [pool shapes](references/rules/postgres-held-client-imported-calls.md#additional-pool-shapes).
 For ESLint `postgres-no-manual-transaction`, use `importSpecifier` with

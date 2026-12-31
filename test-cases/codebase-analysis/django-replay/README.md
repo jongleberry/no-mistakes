@@ -1,9 +1,8 @@
 # Django migration reference
 
 Django 5.2 produced the saved SQL with the PostgreSQL backend. From this
-directory, use a virtual environment with Django 5.2 and psycopg, and a local
-PostgreSQL database named `voucha_tmp_django9899`. The settings select that
-database. The three settings modules represent independent migration histories.
+directory, use a virtual environment with Django 5.2 and psycopg, and set
+`PGDATABASE` to the name of a disposable local PostgreSQL database. The three settings modules represent independent migration histories.
 
 ```sh
 for name in 0001_initial 0002_fields 0002_table 0003_merge; do

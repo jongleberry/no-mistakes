@@ -34,6 +34,141 @@ pub(crate) fn dotnet_file_scope(
     allowed
 }
 
+struct DotnetEdgeVisibility<'a> {
+    file_scopes: FxHashMap<&'a Path, usize>,
+    visible_by_scope: Vec<Vec<&'a Path>>,
+}
+
+impl<'a> DotnetEdgeVisibility<'a> {
+    fn new(facts: &'a crate::codebase::dotnet::DotnetFactMap) -> Self {
+        let project_scopes: FxHashMap<&Path, std::collections::BTreeSet<PathBuf>> = facts
+            .projects
+            .keys()
+            .map(|project| {
+                (
+                    project.as_path(),
+                    dotnet_project_scope(facts, project.as_path()),
+                )
+            })
+            .collect();
+        let visible_by_project: FxHashMap<&Path, Vec<&Path>> = facts
+            .projects
+            .iter()
+            .map(|(path, project)| {
+                let mut visible: Vec<&Path> = project
+                    .uncertain_removed_files
+                    .iter()
+                    .map(PathBuf::as_path)
+                    .chain(
+                        project
+                            .compile_files
+                            .iter()
+                            .filter(|target| {
+                                !project.speculative_files.contains(*target)
+                                    || project.without_framework
+                                    || facts
+                                        .files
+                                        .get(*target)
+                                        .and_then(|file| file.project.as_ref())
+                                        == Some(path)
+                            })
+                            .map(PathBuf::as_path),
+                    )
+                    .collect();
+                visible.sort_unstable();
+                visible.dedup();
+                (path.as_path(), visible)
+            })
+            .collect();
+        let mut scope_ids: FxHashMap<std::collections::BTreeSet<PathBuf>, usize> = fx_map();
+        let mut visible_by_scope = Vec::new();
+        let mut file_scopes = FxHashMap::default();
+        for file in facts.files.values() {
+            let mut allowed = std::collections::BTreeSet::new();
+            if let Some(project) = &file.project {
+                allowed.extend(
+                    project_scopes
+                        .get(project.as_path())
+                        .cloned()
+                        .unwrap_or_else(|| dotnet_project_scope(facts, project)),
+                );
+            }
+            for project in &file.uncertain_resolution_projects {
+                if Some(project) != file.project.as_ref() {
+                    allowed.extend(
+                        project_scopes
+                            .get(project.as_path())
+                            .cloned()
+                            .unwrap_or_else(|| dotnet_project_scope(facts, project)),
+                    );
+                }
+            }
+            let scope = if let Some(scope) = scope_ids.get(&allowed) {
+                *scope
+            } else {
+                let mut visible: Vec<&Path> = allowed
+                    .iter()
+                    .flat_map(|project| {
+                        visible_by_project
+                            .get(project.as_path())
+                            .into_iter()
+                            .flatten()
+                    })
+                    .copied()
+                    .collect();
+                visible.sort_unstable();
+                visible.dedup();
+                let scope = visible_by_scope.len();
+                visible_by_scope.push(visible);
+                scope_ids.insert(allowed.clone(), scope);
+                scope
+            };
+            file_scopes.insert(file.path.as_path(), scope);
+        }
+        Self {
+            file_scopes,
+            visible_by_scope,
+        }
+    }
+
+    fn scope(&self, file: &crate::codebase::dotnet::DotnetFileFacts) -> usize {
+        self.file_scopes[file.path.as_path()]
+    }
+
+    fn scoped_targets<'t>(
+        &self,
+        scope: usize,
+        targets: &'t std::collections::BTreeSet<PathBuf>,
+    ) -> Vec<&'t PathBuf> {
+        #[cfg(test)]
+        DOTNET_TARGET_SELECTIONS.with(|count| count.set(count.get() + 1));
+        let visible = &self.visible_by_scope[scope];
+        targets
+            .iter()
+            .filter(|target| {
+                visible
+                    .binary_search_by(|probe| (*probe).cmp(target.as_path()))
+                    .is_ok()
+            })
+            .collect()
+    }
+}
+
+#[cfg(test)]
+thread_local! {
+    static DOTNET_TARGET_SELECTIONS: std::cell::Cell<usize> = std::cell::Cell::new(0);
+}
+
+#[cfg(test)]
+fn reset_dotnet_target_selections() {
+    DOTNET_TARGET_SELECTIONS.with(|count| count.set(0));
+}
+
+#[cfg(test)]
+fn dotnet_target_selections() -> usize {
+    DOTNET_TARGET_SELECTIONS.with(|count| count.get())
+}
+
 fn scoped_dotnet_target_files(
     facts: &crate::codebase::dotnet::DotnetFactMap,
     targets: &std::collections::BTreeSet<PathBuf>,

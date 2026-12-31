@@ -51,6 +51,19 @@ fn python_paths(source: &str) -> Vec<String> {
 }
 
 #[test]
+fn dotnet_client_lexical_gate_covers_supported_call_forms() {
+    assert!(super::dotnet::may_have_dotnet_facts(
+        r#"client.GetAsync("/users")"#
+    ));
+    assert!(super::dotnet::may_have_dotnet_facts(
+        r#"new HttpRequestMessage(HttpMethod.Post, "/users")"#
+    ));
+    assert!(!super::dotnet::may_have_dotnet_facts(
+        "class Users { public void List() {} }"
+    ));
+}
+
+#[test]
 fn static_literals_keep_a_path_and_computed_urls_do_not() {
     assert_eq!(python_paths(r#"requests.get("/users")"#), vec!["/users"]);
     assert!(python_paths(r#"requests.get("https://api.example.invalid/users?x=1")"#).is_empty());

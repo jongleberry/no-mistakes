@@ -1,5 +1,7 @@
 use super::super::SwiftFileFacts;
 use crate::codebase::lang_frontends::normalize_http_method;
+use regex::Regex;
+use std::sync::OnceLock;
 use tree_sitter::Node;
 
 mod clients;
@@ -22,6 +24,18 @@ pub(super) fn collect(tree: &tree_sitter::Tree, source: &str, file: &mut SwiftFi
     let (client_facts, endpoints) = clients::extract(tree, source);
     file.http_call_facts = client_facts;
     file.endpoint_paths = endpoints;
+}
+
+pub(super) fn may_have_facts(masked_source: &str) -> bool {
+    static SWIFT_HTTP_EVIDENCE: OnceLock<Regex> = OnceLock::new();
+    SWIFT_HTTP_EVIDENCE
+        .get_or_init(|| {
+            Regex::new(
+                r"URL\s*\(\s*string\s*:|\bpath\s*:|\.\s*(?:post|delete|head|on|get|group|options|put|patch)\s*\(",
+            )
+            .expect("valid Swift HTTP evidence regex")
+        })
+        .is_match(masked_source)
 }
 
 pub fn labeled_args<'a>(node: Node<'a>, source: &str) -> Vec<(Option<String>, Node<'a>)> {

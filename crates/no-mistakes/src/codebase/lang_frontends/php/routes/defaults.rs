@@ -1,15 +1,25 @@
 use super::{children, strings, LangFileFacts, Mapping, Node};
 
-pub(super) fn keys(array: Node<'_>, source: &str) -> Vec<String> {
-    children(array)
-        .filter(|item| item.kind() == "array_element_initializer")
-        .filter_map(|item| {
-            let mut parts = children(item);
-            let key = parts.next()?;
+pub(super) fn keys(array: Node<'_>, source: &str, route: &mut Mapping, file: &mut LangFileFacts) {
+    let mut unresolved = array.kind() != "array_creation_expression";
+    for item in children(array).filter(|item| item.kind() == "array_element_initializer") {
+        let mut parts = children(item).filter(|part| part.kind() != "comment");
+        let key = parts.next().and_then(|key| {
             parts.next()?;
             strings::decode(key, source)
-        })
-        .collect()
+        });
+        if let Some(key) = key {
+            route.defaults.push(key);
+        } else {
+            unresolved = true;
+        }
+    }
+    if unresolved {
+        file.route_diagnostics.push((
+            route.line,
+            "Symfony route defaults are unresolved. Shorter paths may be missing.".into(),
+        ));
+    }
 }
 
 pub(super) fn parameters(method: Node<'_>, source: &str) -> Vec<String> {
@@ -47,8 +57,9 @@ pub(super) fn emit(
         let path = std::mem::take(&mut fact.path);
         fact.path = path.replace("?}", "}");
         let mut current = path.as_str();
-        while let Some((base, segment)) = current.rsplit_once('/') {
-            let Some(name) = segment.strip_prefix('{').and_then(|s| s.strip_suffix('}')) else {
+        while let Some((head, name)) = current.strip_suffix('}').and_then(|s| s.rsplit_once('{')) {
+            // RouteCompiler::SEPARATORS belongs to the optional variable.
+            let Some(base) = head.strip_suffix(|c: char| "/,;.:-_~+*=@|".contains(c)) else {
                 break;
             };
             if name.contains(['{', '}'])

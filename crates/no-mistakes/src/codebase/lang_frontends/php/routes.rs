@@ -115,7 +115,7 @@ fn parse(
                     path_literal(val, source).map(|p| vec![(None, p)])
                 };
             }
-            (Some("defaults"), _) | (None, 4) => route.defaults = defaults::keys(val, source),
+            (Some("defaults"), _) | (None, 4) => defaults::keys(val, source, route, file),
             (Some("methods"), _) | (None, 6) => {
                 route.methods = methods(val, source).unwrap_or_else(|| {
                     file.route_diagnostics.push((

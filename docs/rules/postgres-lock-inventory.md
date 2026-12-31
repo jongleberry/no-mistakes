@@ -259,8 +259,9 @@ unresolved, but its gap says "executor SQL alternatives exceed the analysis limi
 instead of "executor SQL could not be resolved", so a bounded explosion can
 be told apart from genuinely dynamic SQL.
 
-The bound is 16 forms per helper. When two or more helper results each have
-multiple alternatives, the final statement can have up to 64 forms. This
+The bound is 16 forms per helper and per expanded caller template. When two or
+more helper results vary, the union across caller branches can contain
+up to 64 forms. This
 lets a query combine a lookup predicate, a cursor and an access filter
 without losing a lock in one combination. Unknown fragments still leave
 the executor unanalyzed. A frozen object record has a separate limit of 64

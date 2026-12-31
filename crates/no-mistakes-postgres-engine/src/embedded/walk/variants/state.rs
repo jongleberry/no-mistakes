@@ -165,8 +165,12 @@ impl ScopeVisitor<'_> {
         if self.append_crosses_function(name) || !prefix.iter().all(|value| value.fragment) {
             return None;
         }
-        let mut suffix =
-            self.recover_append_variants(super::super::super::first_call_argument(call)?)?;
+        let argument = super::super::super::first_call_argument(call)?;
+        // A singleton already has the statement walk's exact source map.
+        // Keep the imported marker here only to preserve alternative prefixes.
+        let mut suffix = self.recover_append_variants(argument).or_else(|| {
+            (prefix.len() > 1).then(|| super::template::append::imported_text(self, argument))?
+        })?;
         self.mark_append_call(&mut suffix, call);
         combine(prefix, suffix)
     }

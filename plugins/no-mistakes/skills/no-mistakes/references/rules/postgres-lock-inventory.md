@@ -276,8 +276,9 @@ forms pass the bound and no form can be read at all, the gap is "executor SQL
 alternatives exceed the analysis limit" rather than "executor SQL could not
 be resolved" — reduce the number of independent conditional options that
 multiply one statement's forms, or write the statement at the call. The bound
-is 16 forms per helper. When two or more helper results each have
-multiple alternatives, the final statement can have up to 64 forms. This
+is 16 forms per helper and per expanded caller template. When two or
+more helper results vary, the union across caller branches can contain
+up to 64 forms. This
 lets a query combine a lookup predicate, a cursor and an access filter
 without losing a lock in one combination. Unknown fragments still leave
 the executor unanalyzed. A frozen object record has a separate limit of 64

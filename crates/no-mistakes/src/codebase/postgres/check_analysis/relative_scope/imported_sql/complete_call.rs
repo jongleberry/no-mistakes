@@ -76,22 +76,12 @@ fn fill_holes(
         }
         holes.insert(*index, filled.texts);
     }
-    // Combining independently bounded helpers can exceed the per-helper
-    // limit even when each helper returns only two or three alternatives.
-    let composed = holes
-        .values()
-        .filter(|texts| texts.len() > 1)
-        .take(2)
-        .count()
-        == 2;
     let budget = if pending
         .sites
         .iter()
         .all(|(_, site)| site.member.is_some() && site.constant.is_none())
     {
         MAX_FROZEN_OBJECT_SQL_VARIANTS
-    } else if composed {
-        4 * MAX_EMBEDDED_SQL_VARIANTS
     } else {
         MAX_EMBEDDED_SQL_VARIANTS
     };

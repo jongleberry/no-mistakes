@@ -99,6 +99,7 @@ fn graphql_imports_keep_valid_edges_and_report_gaps() {
     );
     let diagnostics = forward["diagnostics"].as_array().unwrap();
     for detail in [
+        "Unresolved GraphQL import: @fixture/gql/private.graphql",
         "Unresolved GraphQL import: ./missing.graphql",
         "Computed GraphQL import",
         "dynamicDocument",
@@ -458,3 +459,6 @@ fn graphql_deleted_fragment_keeps_its_tests() {
         assert_eq!(plan["fallback_triggered"], false, "{plan}");
     }
 }
+
+#[path = "cli_graphql_package_imports.rs"]
+mod package_imports;

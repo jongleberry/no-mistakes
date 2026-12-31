@@ -7,7 +7,7 @@ pub(super) fn tracked_for_table(
     opts: &CompiledOptions,
     tracked: &mut Vec<Tracked>,
 ) {
-    let columns = &table.columns;
+    let columns = table.columns.as_ref();
     let keys: Vec<_> = columns
         .iter()
         .filter(|(_, column)| column.is_primary_key)

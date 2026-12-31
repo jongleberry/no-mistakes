@@ -5,6 +5,7 @@ use super::{
     PlanArgs, PreparedDependencies, PreparedTestPlanInputs, PreparedTestPlanRequest, Result,
     VisiblePathSnapshot,
 };
+use crate::integration_tests::test_config::vitest::setup_resolution::SetupPathDemand;
 use crate::tests::changed_files::{collect_changed_files, existing_changed_files};
 use crate::tests::dotnet_dependency_changes::analyze_dotnet_dependency_changes;
 use crate::tests::lockfile_changes::analyze_lockfile_changes;
@@ -84,8 +85,7 @@ impl PreparedTestPlanInputs {
             } = &self;
             let tsconfig =
                 super::plan_inputs_guard::resolve_plan_tsconfig(args, root, root_visible_paths)?;
-            // This plan owns its source store. Cargo needs module and test links,
-            // but only reference queries consume the per-item Rust use index.
+            // Only reference queries need the per-item Rust use index.
             sources.declare_no_rust_item_queries();
             let revisions = RevisionSources::prepare(root, args, Arc::clone(&sources));
             let json_assets = JsonAssetChanges::prepare(
@@ -130,6 +130,7 @@ impl PreparedTestPlanInputs {
                 lockfile_changed_packages,
             })
         })?;
+        let _setup_paths = SetupPathDemand::enter(!self.collected.deleted.is_empty());
         let GraphInputs {
             tsconfig_catalog,
             discovery_files,

@@ -75,7 +75,7 @@ pub fn generate_configured_plan_with_prepared(
         let mut warnings: Vec<Warning> = prepared.tsconfig_warnings(Some(framework));
         warnings.extend(manual_warnings::collect(framework, graph, root, changed_files, &all_test_set));
         if let Some(view) = cargo_view.as_ref() {
-            use no_mistakes_core::tests::configured_plan::cargo_plan_targets::gates;
+            use cargo_plan_targets::gates;
             warnings.extend(view.disabled_changes.iter().map(|file| gates::warning(view, file)));
         }
         warnings.extend(json_assets.into_iter().flat_map(|assets| assets.warnings.iter().cloned()));

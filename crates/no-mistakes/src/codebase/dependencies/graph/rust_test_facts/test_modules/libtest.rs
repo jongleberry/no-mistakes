@@ -2,7 +2,7 @@ use super::super::syntax::Parsed;
 use super::{RustTestModuleTarget, TargetWalkOut};
 
 use crate::fx::FxHashSet;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Bound::{Excluded, Unbounded};
 use std::path::Path;
 
@@ -23,7 +23,7 @@ pub(super) struct Filters<'a> {
     uncertain: FxHashSet<String>,
     /// Paths of the files that may hold a test themselves.
     with_tests: BTreeSet<String>,
-    gates: Vec<(String, String)>,
+    gates: BTreeMap<String, Vec<Vec<String>>>,
     pending: Vec<Candidate<'a>>,
 }
 
@@ -42,7 +42,20 @@ impl<'a> Filters<'a> {
                     .map(String::as_str)
                     .collect::<Vec<_>>()
                     .join("::");
-                self.gates.push((prefix, feature.clone()));
+                self.gates.entry(prefix).or_default().push(feature.clone());
+            }
+            for module in &parsed.modules {
+                let prefix = path
+                    .iter()
+                    .chain(&module.scope)
+                    .chain([&module.name])
+                    .map(String::as_str)
+                    .collect::<Vec<_>>()
+                    .join("::");
+                self.gates
+                    .entry(prefix)
+                    .or_default()
+                    .push(module.features.clone());
             }
             for relative in &parsed.uncertain_modules {
                 self.uncertain.insert(
@@ -90,7 +103,9 @@ impl<'a> Filters<'a> {
         });
     }
 
-    pub(super) fn finish(self, out: &mut TargetWalkOut<'_>, meta: &super::RustPackageMeta) {
+    pub(super) fn finish(mut self, out: &mut TargetWalkOut<'_>, meta: &super::RustPackageMeta) {
+        self.gates
+            .retain(|_, declarations| declarations.iter().any(|gates| !gates.is_empty()));
         for mut candidate in self.pending {
             if !candidate.apply_gates(&self.gates, meta, out) {
                 continue;

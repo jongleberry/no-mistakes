@@ -88,3 +88,71 @@ fn disabled_features_explain_the_omission() {
             .contains(&format!("`{feature}`")));
     }
 }
+
+#[test]
+fn workspace_gate_self_target() {
+    assert_command("kit/tests/own.rs", "--features own --test own");
+}
+
+#[test]
+fn workspace_gate_self_module() {
+    assert_command(
+        "kit/src/self_check.rs",
+        "--features own --lib -- self_check::",
+    );
+}
+
+#[test]
+fn workspace_gate_inline_twins() {
+    assert_command("kit/tests/twins.rs", "--test twins");
+}
+
+#[test]
+fn workspace_gate_external_twin() {
+    let file = "kit/src/mixed.rs";
+    let plan = plan_cargo_in(&fixture("cargo-unified"), &["--changed-file", file]);
+    let selected = plan["selected_tests"].as_array().unwrap();
+    assert!(
+        selected.iter().any(|test| {
+            test["test_file"] == file
+                && test["reasons"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|reason| reason["via"] == serde_json::json!(["self"]))
+        }),
+        "{plan:#}"
+    );
+}
+
+#[test]
+fn workspace_gate_whole_target() {
+    assert_command("kit/tests/whole.rs", "--features dev --test whole");
+}
+
+fn assert_command(file: &str, expected: &str) {
+    let plan = plan_cargo_in(&fixture("cargo-unified"), &["--changed-file", file]);
+    let targets = plan["execution_targets"].as_array().unwrap();
+    assert_eq!(targets.len(), 1, "{plan:#}");
+    let args = targets[0]["runner_args"].as_array().unwrap();
+    assert_eq!(
+        args.iter()
+            .map(|v| v.as_str().unwrap())
+            .collect::<Vec<_>>()
+            .join(" "),
+        format!("--manifest-path kit/Cargo.toml -p core-kit {expected}")
+    );
+}
+
+#[test]
+fn workspace_gate_proc_macro() {
+    let plan = plan_cargo_in(
+        &fixture("cargo-unified"),
+        &["--changed-file", "kit/tests/host.rs"],
+    );
+    assert_eq!(plan["selected_tests"], serde_json::json!([]), "{plan:#}");
+    assert!(plan["warnings"][0]["message"]
+        .as_str()
+        .unwrap()
+        .contains("`macro-only`"));
+}

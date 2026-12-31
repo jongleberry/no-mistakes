@@ -124,15 +124,20 @@ impl WorkspaceDepGraph {
                 // Keep every reverse edge and widen edits to any candidate.
                 let ambiguous = candidates.len() > 1;
                 for target_dir in candidates {
-                    if target_dir == *dir || !graph.packages.contains_key(&target_dir) {
+                    let Some(target) = graph.packages.get(&target_dir) else {
                         continue;
-                    }
+                    };
                     requests.add(
                         dir,
                         raw_manifests.get_key_value(&target_dir).unwrap().0,
                         workspace,
                         &dependency,
+                        graph.packages[dir].proc_macro || target.proc_macro,
                     );
+                    // Self dev-dependencies enable features without adding a graph edge.
+                    if target_dir == *dir {
+                        continue;
+                    }
                     if ambiguous {
                         graph.ambiguous_dependencies.insert(target_dir.clone());
                     } else {

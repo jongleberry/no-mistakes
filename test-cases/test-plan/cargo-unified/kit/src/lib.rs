@@ -12,3 +12,15 @@ mod choice;
 
 mod inline;
 mod dormant;
+
+#[cfg(all(test, feature = "own"))]
+mod self_check;
+
+#[cfg(all(test, feature = "unused"))]
+mod mixed {
+    #[test]
+    fn enabled() {}
+}
+
+#[cfg(all(test, not(feature = "unused")))]
+mod mixed;

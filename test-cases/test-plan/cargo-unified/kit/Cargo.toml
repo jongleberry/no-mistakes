@@ -5,6 +5,8 @@ edition = "2021"
 
 [features]
 base = []
+macro-only = []
+own = []
 forwarded = []
 dev = []
 extra = ["serde"]
@@ -31,3 +33,14 @@ required-features = ["dev"]
 [[test]]
 name = "forwarded"
 required-features = ["forwarded"]
+
+[dev-dependencies]
+core-kit = { path = ".", features = ["own"] }
+
+[[test]]
+name = "own"
+required-features = ["own"]
+
+[[test]]
+name = "host"
+required-features = ["macro-only"]

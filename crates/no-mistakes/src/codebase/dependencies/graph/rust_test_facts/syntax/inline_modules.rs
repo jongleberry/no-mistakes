@@ -63,9 +63,7 @@ impl Parsed {
         let mut gates = Vec::new();
         for attr in module.attrs.iter().filter(|a| a.path().is_ident("cfg")) {
             if let Ok(meta) = attr.parse_args::<syn::Meta>() {
-                let mut path = self.scope.clone();
-                path.push(name.clone());
-                feature_gates(&meta, &path, &mut gates);
+                feature_gates(&meta, &mut gates);
             }
         }
         // Graph lookup strips raw prefixes. A conditional path can also
@@ -96,12 +94,14 @@ impl Parsed {
                 directory: self.directory.clone(),
                 source_relative: self.source_relative,
                 path,
-                features: gates.into_iter().map(|(_, feature)| feature).collect(),
+                features: gates,
                 conditional_paths,
                 test_only: self.test_module_depth > 0 || module.attrs.iter().any(cfg_test),
             });
         } else {
-            self.feature_modules.extend(gates);
+            let mut scope = self.scope.clone();
+            scope.push(name.clone());
+            self.feature_modules.push((scope, gates));
             self.inline_modules.push((self.scope.clone(), name.clone()));
             let previous_source_relative = self.source_relative;
             if self.scope.is_empty() {
@@ -138,7 +138,7 @@ impl Parsed {
 }
 
 // Only positive conjuncts prove that a module needs a particular feature.
-fn feature_gates(meta: &syn::Meta, path: &[String], out: &mut Vec<(Vec<String>, String)>) {
+fn feature_gates(meta: &syn::Meta, out: &mut Vec<String>) {
     if let syn::Meta::NameValue(pair) = meta {
         if pair.path.is_ident("feature") {
             if let syn::Expr::Lit(syn::ExprLit {
@@ -146,7 +146,7 @@ fn feature_gates(meta: &syn::Meta, path: &[String], out: &mut Vec<(Vec<String>, 
                 ..
             }) = &pair.value
             {
-                out.push((path.to_vec(), name.value()));
+                out.push(name.value());
             }
         }
     } else if let syn::Meta::List(list) = meta {
@@ -155,7 +155,7 @@ fn feature_gates(meta: &syn::Meta, path: &[String], out: &mut Vec<(Vec<String>, 
                 syn::punctuated::Punctuated::<syn::Meta, syn::Token![,]>::parse_terminated,
             ) {
                 for item in items {
-                    feature_gates(&item, path, out);
+                    feature_gates(&item, out);
                 }
             }
         }

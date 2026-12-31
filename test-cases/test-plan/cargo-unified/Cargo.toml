@@ -1,5 +1,5 @@
 [workspace]
-members = ["kit", "app"]
+members = ["kit", "app", "derive"]
 exclude = ["bridge"]
 resolver = "2"
 

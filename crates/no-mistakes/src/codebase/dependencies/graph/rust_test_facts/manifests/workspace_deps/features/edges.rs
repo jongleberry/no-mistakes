@@ -84,6 +84,7 @@ impl<'a> Requests<'a> {
         to: &'a Path,
         root: Option<&'a Value>,
         dep: &Dependency<'a>,
+        proc_macro: bool,
     ) {
         let (alias, spec) = (dep.alias, dep.spec);
         let workspace = root.and_then(|r| r.get("workspace"));
@@ -130,7 +131,7 @@ impl<'a> Requests<'a> {
         self.edges.entry(dir).or_default().push(Edge {
             to,
             alias,
-            host: modern && dep.key == "build-dependencies",
+            host: modern && (dep.key == "build-dependencies" || proc_macro),
             dev: dep.key == "dev-dependencies",
             optional: spec.get("optional").and_then(Value::as_bool) == Some(true),
             features,

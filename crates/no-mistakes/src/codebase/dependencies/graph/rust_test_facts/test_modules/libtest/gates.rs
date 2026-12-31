@@ -3,7 +3,7 @@ use super::{Candidate, TargetWalkOut};
 impl Candidate<'_> {
     pub(super) fn apply_gates(
         &mut self,
-        gates: &[(String, String)],
+        gates: &super::BTreeMap<String, Vec<Vec<String>>>,
         meta: &RustPackageMeta,
         out: &mut TargetWalkOut<'_>,
     ) -> bool {
@@ -20,7 +20,7 @@ impl Candidate<'_> {
                 self.target.features.push(feature.clone());
             }
         }
-        for (prefix, feature) in gates {
+        for (prefix, declarations) in gates {
             let under = |path: &str| {
                 path == prefix
                     || path
@@ -37,7 +37,8 @@ impl Candidate<'_> {
                 })
             };
             let all = !self.names.is_empty() && self.names.iter().all(matches);
-            if !inside
+            if self.target.module_path.is_some()
+                && !inside
                 && !self.names.iter().any(matches)
                 && !self.inline.iter().any(|(parent, name)| {
                     matches(
@@ -52,12 +53,28 @@ impl Candidate<'_> {
             {
                 continue;
             }
-            if !active(feature) && (inside || all) {
-                out.disabled.insert(self.file.to_owned(), feature.clone());
-                return false;
+            // An unknown predicate has no proven missing requirement. Any
+            // viable declaration keeps the shared module path selectable.
+            let mut viable = false;
+            let mut missing = None;
+            for features in declarations {
+                if let Some(feature) = features.iter().find(|f| !active(f)) {
+                    missing = Some(feature);
+                    continue;
+                }
+                viable = true;
+                self.target.features.extend(
+                    features
+                        .iter()
+                        .filter(|f| !meta.features.defaults.contains(*f))
+                        .cloned(),
+                );
             }
-            if active(feature) && !meta.features.defaults.contains(feature) {
-                self.target.features.push(feature.clone());
+            if !viable && (inside || all) {
+                if let Some(feature) = missing {
+                    out.disabled.insert(self.file.to_owned(), feature.clone());
+                    return false;
+                }
             }
         }
         true

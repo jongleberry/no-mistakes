@@ -1,0 +1,7 @@
+{
+  "name": "playwright-request-express-fixture",
+  "private": true,
+  "dependencies": {
+    "express": "^4.18.0"
+  }
+}

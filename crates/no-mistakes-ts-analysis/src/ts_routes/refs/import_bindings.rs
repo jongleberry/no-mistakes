@@ -5,13 +5,39 @@ fn collect_import_bindings<'a>(stmts: &[Statement<'a>]) -> RouterBindings<'a> {
             continue;
         };
         if import.import_kind == oxc_ast::ast::ImportOrExportKind::Value {
-            if no_mistakes_ts_facts::ast::js_literal(&import.source).as_ref() == "@playwright/test"
-            {
-                bindings.playwright = true;
-            }
-            for specifier in import.specifiers.iter().flatten() {
-                if let ImportDeclarationSpecifier::ImportDefaultSpecifier(default) = specifier {
-                    if no_mistakes_ts_facts::ast::js_literal(&import.source).as_ref() == "axios" {
+            let source = no_mistakes_ts_facts::ast::js_literal(&import.source);
+            if source.as_ref() == "@playwright/test" {
+                bindings.playwright_test = true;
+                for specifier in import.specifiers.iter().flatten() {
+                    match specifier {
+                        ImportDeclarationSpecifier::ImportSpecifier(spec)
+                            if no_mistakes_ts_facts::ast::module_export_name(&spec.imported)
+                                .as_ref()
+                                == "request" =>
+                        {
+                            insert_shared(
+                                &mut bindings.playwright_request_factory,
+                                spec.local.name.as_str(),
+                            );
+                        }
+                        ImportDeclarationSpecifier::ImportNamespaceSpecifier(spec) => {
+                            insert_shared(
+                                &mut bindings.playwright_namespaces,
+                                spec.local.name.as_str(),
+                            );
+                        }
+                        ImportDeclarationSpecifier::ImportDefaultSpecifier(spec) => {
+                            insert_shared(
+                                &mut bindings.playwright_namespaces,
+                                spec.local.name.as_str(),
+                            );
+                        }
+                        _ => {}
+                    }
+                }
+            } else if source.as_ref() == "axios" {
+                for specifier in import.specifiers.iter().flatten() {
+                    if let ImportDeclarationSpecifier::ImportDefaultSpecifier(default) = specifier {
                         insert_shared(&mut bindings.axios, default.local.name.as_str());
                     }
                 }

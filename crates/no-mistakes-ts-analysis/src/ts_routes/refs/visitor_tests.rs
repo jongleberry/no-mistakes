@@ -99,15 +99,32 @@ fn a_binding_of_any_scope_shadows_a_route_helper_only_inside_it() {
 }
 
 #[test]
-fn extracts_playwright_request_calls_only_when_playwright_is_imported() {
+fn extracts_playwright_request_calls_only_for_playwright_bindings() {
     let with_pw = r#"
-import { test } from "@playwright/test";
-test("api", async ({ request, page }) => {
+import { test, request as pwRequest } from "@playwright/test";
+import * as pw from "@playwright/test";
+test("api", async ({ request, page, context }) => {
   await request.get("/api/items/1");
   await page.request.post("/api/items");
+  await context.request.delete("/api/items/1");
+  const api = await pwRequest.newContext();
+  await api.put("/api/items/1");
+  const nsApi = await pw.request.newContext();
+  await nsApi.patch("/api/items/1");
+  await pwRequest.get("/api/factory-not-context");
   await request.get("https://example.com/api/skip");
   await other.get("/api/skip");
 });
+test("aliased", async ({ request: client }) => {
+  await client.head("/api/health");
+});
+test("shadowed", async ({ request }) => {
+  const request = { get: (_u: string) => null };
+  await request.get("/api/shadowed");
+});
+function plainParam(request: any) {
+  return request.get("/api/plain-param");
+}
 "#;
     let refs: Vec<_> = extract_route_refs(with_pw, "e2e/api.spec.ts")
         .into_iter()
@@ -118,8 +135,21 @@ test("api", async ({ request, page }) => {
         vec![
             (Some("GET".to_string()), "/api/items/1".to_string()),
             (Some("POST".to_string()), "/api/items".to_string()),
+            (Some("DELETE".to_string()), "/api/items/1".to_string()),
+            (Some("PUT".to_string()), "/api/items/1".to_string()),
+            (Some("PATCH".to_string()), "/api/items/1".to_string()),
+            (Some("HEAD".to_string()), "/api/health".to_string()),
         ]
     );
+
+    let foreign_import = r#"
+import { test } from "@playwright/test";
+import { request } from "./client";
+test("foreign", async () => {
+  await request.get("/api/items/1");
+});
+"#;
+    assert!(extract_route_refs(foreign_import, "e2e/foreign.spec.ts").is_empty());
 
     let without_pw = r#"
 async function run(request: any) {

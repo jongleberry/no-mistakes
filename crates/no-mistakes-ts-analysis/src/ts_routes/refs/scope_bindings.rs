@@ -96,14 +96,44 @@ fn collect_router_bindings_from_var_decl<'a>(
 ) {
     for decl in &var_decl.declarations {
         remove_shadowed_binding(&decl.id, bindings);
-        if decl
-            .init
-            .as_ref()
-            .map(|init| is_use_router_call(init))
-            .unwrap_or(false)
-        {
-            add_router_binding_pattern(&decl.id, bindings);
+        if let Some(init) = decl.init.as_ref() {
+            if is_use_router_call(init) {
+                add_router_binding_pattern(&decl.id, bindings);
+            } else if is_playwright_new_context_call(init, bindings) {
+                if let BindingPattern::BindingIdentifier(id) = &decl.id {
+                    insert_shared(&mut bindings.playwright_request, id.name.as_str());
+                }
+            }
         }
+    }
+}
+
+fn is_playwright_new_context_call(expr: &Expression<'_>, bindings: &RouterBindings<'_>) -> bool {
+    let mut inner = no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(expr);
+    if let Expression::AwaitExpression(await_expr) = inner {
+        inner = no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(&await_expr.argument);
+    }
+    let Expression::CallExpression(call) = inner else {
+        return false;
+    };
+    let Some(member) = call.callee.as_member_expression() else {
+        return false;
+    };
+    if no_mistakes_ts_facts::ast::member_property_name(member).as_deref() != Some("newContext") {
+        return false;
+    }
+    match no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(member.object()) {
+        Expression::Identifier(id) => bindings
+            .playwright_request_factory
+            .contains(id.name.as_str()),
+        obj => obj.as_member_expression().is_some_and(|req| {
+            no_mistakes_ts_facts::ast::member_property_name(req).as_deref() == Some("request")
+                && matches!(
+                    no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(req.object()),
+                    Expression::Identifier(id)
+                        if bindings.playwright_namespaces.contains(id.name.as_str())
+                )
+        }),
     }
 }
 

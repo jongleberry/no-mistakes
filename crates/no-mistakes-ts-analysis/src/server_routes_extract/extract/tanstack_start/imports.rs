@@ -1,9 +1,49 @@
-use super::super::ServerRouteVisitor;
-use super::path::TANSTACK_SOURCES;
+use super::super::{helpers::method_name, ServerRouteVisitor};
+use super::path::{tanstack_method, NormalizedTanstackPath, TANSTACK_SOURCES};
+use crate::server_routes_extract::model::{Framework, RouteSite};
+use crate::text::line_number;
 use no_mistakes_ts_facts::ast::member_property_name;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{CallExpression, Declaration, Expression, Program, Statement};
-use std::collections::HashSet;
+use oxc_ast::ast::{CallExpression, Declaration, Expression, Program, PropertyKey, Statement};
+use std::collections::{HashMap, HashSet};
+
+pub(super) const TANSTACK_BINDING: &str = "TanStackStart";
+
+pub(super) fn put_tanstack_handler(
+    path: &std::path::Path,
+    source: &str,
+    key: &PropertyKey<'_>,
+    offset: u32,
+    normalized: &NormalizedTanstackPath,
+    query_params: Vec<String>,
+    consts: &HashMap<&str, &Expression<'_>>,
+    sites: &mut Vec<RouteSite>,
+) -> Option<u32> {
+    let Some(name) = super::support::static_key_name(key, consts) else {
+        return Some(offset);
+    };
+    let Some(verb) = tanstack_method(&name) else {
+        return None;
+    };
+    let method = method_name(verb);
+    let site = RouteSite {
+        file: path.to_path_buf(),
+        line: line_number(source, offset),
+        binding: TANSTACK_BINDING.to_string(),
+        method: method.clone(),
+        raw_path: normalized.reported.clone(),
+        path: normalized.matching.clone(),
+        query_params,
+        framework: Framework::TanstackStart,
+        implicit_head: false,
+    };
+    if let Some(existing) = sites.iter_mut().find(|prev| prev.method == method) {
+        *existing = site;
+    } else {
+        sites.push(site);
+    }
+    None
+}
 
 pub(super) fn top_level_exprs<'a>(program: &'a Program<'a>) -> Vec<&'a Expression<'a>> {
     let mut exprs = Vec::new();

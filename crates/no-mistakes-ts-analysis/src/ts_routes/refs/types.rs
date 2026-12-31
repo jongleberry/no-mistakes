@@ -101,5 +101,9 @@ struct RouterBindings<'a> {
     axios: Rc<HashSet<&'a str>>,
     url_shadowed: bool,
     fetch_shadowed: bool,
-    playwright: bool,
+    playwright_test: bool,
+    playwright_request: Rc<HashSet<&'a str>>,
+    playwright_request_factory: Rc<HashSet<&'a str>>,
+    playwright_namespaces: Rc<HashSet<&'a str>>,
+    playwright_pages: Rc<HashSet<&'a str>>,
 }

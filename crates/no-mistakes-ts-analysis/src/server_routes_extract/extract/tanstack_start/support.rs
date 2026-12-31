@@ -64,34 +64,21 @@ pub(super) fn static_key_name(
     const_string(resolve_const(key.as_expression()?, consts))
 }
 
-pub(super) fn find_object_prop<'a>(
+pub(super) fn is_nullish(expr: &Expression<'_>) -> bool {
+    match unwrap_ts_wrappers(expr) {
+        Expression::NullLiteral(_) => true,
+        Expression::Identifier(id) => id.name == "undefined",
+        Expression::UnaryExpression(u) => matches!(u.operator, oxc_ast::ast::UnaryOperator::Void),
+        _ => false,
+    }
+}
+
+pub(super) fn inspect_route_options<'a>(
     obj: &'a ObjectExpression<'a>,
-    name: &str,
     consts: &HashMap<&'a str, &'a Expression<'a>>,
     depth: usize,
-) -> Option<&'a Expression<'a>> {
-    if depth >= MAX_CONST_DEPTH {
-        return None;
-    }
-    for prop in &obj.properties {
-        match prop {
-            ObjectPropertyKind::ObjectProperty(entry)
-                if static_key_name(&entry.key, consts).as_deref() == Some(name) =>
-            {
-                return Some(&entry.value);
-            }
-            ObjectPropertyKind::SpreadProperty(spread) => {
-                if let Expression::ObjectExpression(inner) = resolve_const(&spread.argument, consts)
-                {
-                    if let Some(found) = find_object_prop(inner, name, consts, depth + 1) {
-                        return Some(found);
-                    }
-                }
-            }
-            _ => {}
-        }
-    }
-    None
+) -> (Option<&'a Expression<'a>>, Vec<u32>) {
+    inspect_named_object(obj, "server", consts, depth)
 }
 
 pub(super) fn inspect_server_object<'a>(
@@ -99,17 +86,27 @@ pub(super) fn inspect_server_object<'a>(
     consts: &HashMap<&'a str, &'a Expression<'a>>,
     depth: usize,
 ) -> (Option<&'a Expression<'a>>, Vec<u32>) {
-    let mut handlers = None;
-    let mut warnings = Vec::new();
-    collect_server_object(obj, consts, depth, &mut handlers, &mut warnings);
-    (handlers, warnings)
+    inspect_named_object(obj, "handlers", consts, depth)
 }
 
-fn collect_server_object<'a>(
+fn inspect_named_object<'a>(
     obj: &'a ObjectExpression<'a>,
+    target: &str,
     consts: &HashMap<&'a str, &'a Expression<'a>>,
     depth: usize,
-    handlers: &mut Option<&'a Expression<'a>>,
+) -> (Option<&'a Expression<'a>>, Vec<u32>) {
+    let mut found = None;
+    let mut warnings = Vec::new();
+    collect_named_object(obj, target, consts, depth, &mut found, &mut warnings);
+    (found, warnings)
+}
+
+fn collect_named_object<'a>(
+    obj: &'a ObjectExpression<'a>,
+    target: &str,
+    consts: &HashMap<&'a str, &'a Expression<'a>>,
+    depth: usize,
+    found: &mut Option<&'a Expression<'a>>,
     warnings: &mut Vec<u32>,
 ) {
     if depth >= MAX_CONST_DEPTH {
@@ -119,7 +116,7 @@ fn collect_server_object<'a>(
         match prop {
             ObjectPropertyKind::ObjectProperty(entry) => {
                 match static_key_name(&entry.key, consts).as_deref() {
-                    Some("handlers") => *handlers = Some(&entry.value),
+                    Some(name) if name == target => *found = Some(&entry.value),
                     Some(_) => {}
                     None => warnings.push(entry.span.start),
                 }
@@ -132,7 +129,7 @@ fn collect_server_object<'a>(
             ObjectPropertyKind::SpreadProperty(spread) => {
                 match resolve_const(&spread.argument, consts) {
                     Expression::ObjectExpression(inner) => {
-                        collect_server_object(inner, consts, depth + 1, handlers, warnings);
+                        collect_named_object(inner, target, consts, depth + 1, found, warnings);
                     }
                     _ => warnings.push(spread.span.start),
                 }

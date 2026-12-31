@@ -126,8 +126,10 @@ pathless leading `_` segments, and trailing `_` non-nested markers are stripped;
 `[...]` escapes stay literal (including `[$]`, `[_]`, and `[.]`); `$id` becomes
 `:id`, `$` splats become `**`, `{-$name}` matches optional segments, and affixed
 `{$name}` / `{$}` segments use `<str:name>` / `<path:splat>`. `ANY`/`ALL` map
-to `all`. UI-only `createFileRoute` calls without `server` emit neither routes
-nor warnings. Unanalyzable route paths, route options, `server` objects or
+to `all`. Later `server`, `handlers`, or method entries override earlier ones.
+UI-only `createFileRoute` calls without `server` (and static options without
+unresolvable spreads or computed keys) emit neither routes nor warnings.
+Unanalyzable route paths, route options or spreads, `server` objects or
 spreads, handler objects or spreads, or computed handler keys produce a warning
 at the registration.
 

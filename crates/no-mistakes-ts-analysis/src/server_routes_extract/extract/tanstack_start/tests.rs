@@ -164,15 +164,43 @@ fn follows_same_file_consts_and_warns_on_unanalyzable_forms() {
         ("get", "/$/literal", "/$/literal"),
         ("get", "/api/const-opts", "/api/const-opts"),
         ("delete", "/api/const-opts", "/api/const-opts"),
+        ("post", "/api/override-server", "/api/override-server"),
+        ("put", "/api/override-handlers", "/api/override-handlers"),
+        ("get", "/api/override-method", "/api/override-method"),
     ] {
         assert!(
             pairs.contains(&expected),
             "missing {expected:?} in {pairs:?}"
         );
     }
+    assert!(
+        !pairs.iter().any(|(_, p, _)| *p == "/api/cleared-server"),
+        "cleared server should emit no route: {pairs:?}"
+    );
+    assert!(
+        !pairs
+            .iter()
+            .any(|(m, p, _)| *p == "/api/override-handlers" && *m == "get"),
+        "overridden handlers should drop early GET: {pairs:?}"
+    );
+    assert_eq!(
+        facts
+            .routes
+            .iter()
+            .filter(|r| r.raw_path == "/api/override-method" && r.method == "get")
+            .map(|r| r.line)
+            .collect::<Vec<_>>(),
+        vec![69]
+    );
     let messages: Vec<_> = facts.diagnostics.iter().map(|(_, m)| m.as_str()).collect();
-    assert_eq!(messages.len(), 5, "unexpected diagnostics: {messages:?}");
-    assert!(messages.iter().any(|m| m.contains("route options.")));
+    assert_eq!(messages.len(), 6, "unexpected diagnostics: {messages:?}");
+    assert_eq!(
+        messages
+            .iter()
+            .filter(|m| m.contains("route options.") && !m.contains("server route options."))
+            .count(),
+        2
+    );
     assert_eq!(
         messages
             .iter()

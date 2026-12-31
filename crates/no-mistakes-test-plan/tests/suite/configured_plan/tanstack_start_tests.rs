@@ -64,3 +64,17 @@ fn tanstack_start_route_change_selects_vitest_fetch_and_playwright_request_tests
         selected_files(&unrelated_pw)
     );
 }
+
+#[test]
+fn playwright_request_calls_select_specs_for_express_routes_without_local_shadow_false_positives() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/playwright-request-express")
+        .canonicalize()
+        .unwrap();
+    let mut args = vitest_setup_args(root, vec!["src/server/orders.ts".into()]);
+    args.framework = Some(TestFramework::Playwright);
+    let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
+    assert!(!plan.fallback_triggered, "{plan:?}");
+    let files = selected_files(&plan);
+    assert_eq!(files, vec!["e2e/orders.spec.ts"], "{plan:?}");
+}

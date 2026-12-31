@@ -16,7 +16,7 @@ const constHandlers = {
 const constServer = { handlers: constHandlers };
 const constRouteOpts = { server: constServer };
 const uiOnlyOpts = { component: () => null };
-const uiWithSpread = { component: () => null, ...importedOpts };
+const earlyServer = { handlers: { GET: async () => new Response("early") } };
 
 export const GroupLogin = createFileRoute("/(auth)/api/login")({
   server: { handlers: { POST: async () => new Response("login") } },
@@ -44,14 +44,48 @@ export const EscapedDollar = createFileRoute("/[$]/literal")({
 
 export const ConstOptsRoute = createFileRoute("/api/const-opts")(constRouteOpts);
 
+// Last-one-wins overrides:
+export const OverrideServerRoute = createFileRoute("/api/override-server")({
+  server: importedServer,
+  server: { handlers: { POST: async () => new Response("winner") } },
+});
+
+export const ClearServerRoute = createFileRoute("/api/cleared-server")({
+  server: constServer,
+  server: undefined,
+});
+
+export const OverrideHandlersRoute = createFileRoute("/api/override-handlers")({
+  server: {
+    ...earlyServer,
+    handlers: { PUT: async () => new Response("put-winner") },
+  },
+});
+
+export const OverrideMethodRoute = createFileRoute("/api/override-method")({
+  server: {
+    handlers: {
+      ...sharedHandlers,
+      GET: async () => new Response("get-winner"),
+    },
+  },
+});
+
 // Quiet UI-only and middleware-only routes:
 export const UiOnlyRoute = createFileRoute("/ui-only")(uiOnlyOpts);
-export const UiSpreadRoute = createFileRoute("/ui-spread")(uiWithSpread);
+export const UiConstSpreadRoute = createFileRoute("/ui-const-spread")({
+  component: () => null,
+  ...uiOnlyOpts,
+});
 export const MiddlewareOnlyRoute = createFileRoute("/api/middleware-only")({
   server: { middleware: [] },
 });
 
-// Warnings for unanalyzable options, server, spread, and computed key:
+// Warnings for unanalyzable options, spreads, server, and computed key:
+export const UiImportedSpreadRoute = createFileRoute("/ui-imported-spread")({
+  component: () => null,
+  ...importedOpts,
+});
 export const DynamicOptsRoute = createFileRoute("/api/dyn-opts")(importedOpts);
 export const DynamicServerRoute = createFileRoute("/api/dyn-server")({
   server: importedServer,

@@ -99,6 +99,24 @@ fn is_plain_slash_path(path: &[u8]) -> bool {
             .all(|name| !matches!(name, b"" | b"." | b".."))
 }
 
+/// Bytes of a path whose components are ordinary names between single slashes.
+///
+/// Unix callers can scan these components without `Path::components`; other
+/// hosts and paths needing normalization return `None`.
+pub fn plain_os_path_bytes(path: &Path) -> Option<&[u8]> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::ffi::OsStrExt;
+        let bytes = path.as_os_str().as_bytes();
+        return is_plain_slash_path(bytes).then_some(bytes);
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = path;
+        None
+    }
+}
+
 /// Component-aware `Path::strip_prefix`, with a byte fast path for normalized slash paths.
 pub fn strip_os_path_prefix<'a>(path: &'a Path, prefix: &Path) -> Option<&'a Path> {
     #[cfg(unix)]
@@ -138,6 +156,9 @@ pub fn normalize_visible_os_path(path: &Path, normalize: impl FnOnce(&Path) -> P
 /// Normalize a visible path when OS separators or `.`/`..` components require it.
 #[cfg(not(windows))]
 pub fn normalize_visible_os_path(path: &Path, normalize: impl FnOnce(&Path) -> PathBuf) -> PathBuf {
+    if plain_os_path_bytes(path).is_some() {
+        return path.to_path_buf();
+    }
     if path.components().any(|component| {
         matches!(
             component,

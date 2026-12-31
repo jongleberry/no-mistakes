@@ -39,14 +39,12 @@ impl SkipDirMatcher {
     }
 
     pub(crate) fn matches(&self, root: &Path, path: &Path, include_builtin: bool) -> bool {
-        let Ok(rel) = path.strip_prefix(root) else {
+        let Some(rel) = no_mistakes_invocation::platform::path::strip_os_path_prefix(path, root)
+        else {
             return false;
         };
-        if rel.components().any(|component| {
-            component.as_os_str().to_str().is_some_and(|name| {
-                (include_builtin && SKIP_DIRS.contains(&name))
-                    || self.single_segments.contains(name)
-            })
+        if has_skipped_component(rel, include_builtin, |name| {
+            self.single_segments.contains(name)
         }) {
             return true;
         }
@@ -96,6 +94,29 @@ impl SkipDirMatcher {
     }
 }
 
+fn has_skipped_component(
+    rel: &Path,
+    include_builtin: bool,
+    extra: impl Fn(&str) -> bool,
+) -> bool {
+    if let Some(bytes) = no_mistakes_invocation::platform::path::plain_os_path_bytes(rel) {
+        return bytes.split(|byte| *byte == b'/').any(|name| {
+            (include_builtin && is_builtin_skip_bytes(name))
+                || std::str::from_utf8(name).is_ok_and(&extra)
+        });
+    }
+    rel.components().any(|component| {
+        component.as_os_str().to_str().is_some_and(|name| {
+            (include_builtin && is_builtin_skip_bytes(name.as_bytes())) || extra(name)
+        })
+    })
+}
+
+fn is_builtin_skip_bytes(name: &[u8]) -> bool {
+    matches!(name.len(), 4 | 5 | 6 | 8 | 12)
+        && SKIP_DIRS.iter().any(|dir| dir.as_bytes() == name)
+}
+
 /// Skip evaluation anchored at a preserved root inside the repository.
 /// Repo-relative multi-segment entries keep their repository anchor: entries
 /// blocking the preserved root itself are rescinded, entries beneath it are
@@ -123,15 +144,11 @@ pub(crate) fn is_under_skipped_dir_within_preserved(
 
 #[doc(hidden)]
 pub fn is_under_skipped_dir(root: &Path, path: &Path, extra_skip: &HashSet<&str>) -> bool {
-    let Ok(rel) = path.strip_prefix(root) else {
+    let Some(rel) = no_mistakes_invocation::platform::path::strip_os_path_prefix(path, root)
+    else {
         return false;
     };
-    if rel.components().any(|component| {
-        component
-            .as_os_str()
-            .to_str()
-            .is_some_and(|name| SKIP_DIRS.contains(&name) || extra_skip.contains(name))
-    }) {
+    if has_skipped_component(rel, true, |name| extra_skip.contains(name)) {
         return true;
     }
     let Ok(repo_rel) = no_mistakes_invocation::RepoPath::from_relative_os_path(rel) else {

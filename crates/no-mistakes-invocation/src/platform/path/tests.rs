@@ -200,6 +200,17 @@ fn strip_os_path_prefix_matches_std_path_semantics() {
         strip_os_path_prefix(Path::new("/repo/src/main.ts"), Path::new("/repo")),
         Some(Path::new("src/main.ts"))
     );
+
+    #[cfg(unix)]
+    {
+        assert_eq!(
+            plain_os_path_bytes(Path::new("/repo/src/main.ts")),
+            Some(&b"/repo/src/main.ts"[..])
+        );
+        assert_eq!(plain_os_path_bytes(Path::new("/repo/./src")), None);
+    }
+    #[cfg(windows)]
+    assert_eq!(plain_os_path_bytes(Path::new("src/main.ts")), None);
 }
 
 #[cfg(windows)]

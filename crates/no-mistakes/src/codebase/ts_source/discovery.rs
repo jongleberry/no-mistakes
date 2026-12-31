@@ -114,7 +114,7 @@ pub fn discover_files_from_visible(
         .iter()
         .take_while(|_| crate::invocation::check_timeout().is_ok())
         .map(|path| normalized_visible_path(path))
-        .filter(|path| path.starts_with(&root))
+        .filter(|path| no_mistakes_invocation::platform::path::os_path_starts_with(path, &root))
         .filter(|path| !matcher.matches(&root, path, true))
         .collect()
 }

@@ -50,7 +50,7 @@ pub(crate) use importers::{direct_importer_paths, export_importer_paths};
 
 pub(crate) struct ReverseAnalysis {
     pub(crate) index: SymbolIndex,
-    facts: crate::codebase::ts_source::facts::TsFactMap,
+    pub(super) facts: crate::codebase::ts_source::facts::TsFactMap,
     pub(crate) diagnostics: super::diagnostics::QueryDiagnostics,
 }
 

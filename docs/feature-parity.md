@@ -45,6 +45,8 @@ the same graph in CLI and Node requests. Bun tests also follow literal
 CLI and Node `dead-exports` treat configured runtime consumers the same way:
 Next.js route handlers, Vite and Vitest config defaults, and Go test functions
 keep a zero-importer row out of the dead set with a typed reason.
+React Router 7 framework mode and Remix 2 also retain registered route,
+root and server entry exports. Both interfaces flag uncertain registrations.
 
 The opt-in [`complexity`](rules/complexity.md) rule computes per-function
 McCabe cyclomatic complexity for TS/JS (`oxc`, reusing the single shared parse),

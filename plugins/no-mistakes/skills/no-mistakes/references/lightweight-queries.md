@@ -105,6 +105,15 @@ Check `anyDead` before acting on zero importers. A [retention reason](docs/cli/d
 identifies a framework or dispatch contract. With `uncertain: true` the use is
 plausible and still excluded from the dead set.
 
+For React Router framework mode, check the package dependencies and
+`appDirectory` in `react-router.config.ts` (default `app`). Follow the default
+export of `routes.ts` through `route`, `index`, `layout`, `prefix` and
+`flatRoutes`. Check `rootDirectory` and app-relative `ignoredRouteFiles` globs
+for flat routes. Remix uses file routes by default. A flat route folder
+selects `route` before `index` and skips colocated helpers. For
+`react-router-unknown`, inspect custom factories before deleting exports.
+Only the root consumes `Layout`. The client entry runs for side effects.
+
 Yes/no on whether anything still imports the given exports (all exports if no
 names). Exit 1 means at least one checked export is dead, exit 0 means none are
 dead (including `uncertain: true` rows), and exit 2 means an explicit name is

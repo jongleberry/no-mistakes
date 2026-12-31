@@ -33,6 +33,14 @@ possible use. Neither case sets `anyDead` or contributes a name to paths output.
   framework consumer. A root `app` directory takes precedence over `src/app`.
   In that case, unused page defaults and route methods under `src/app` can
   be reported dead. A named helper in the same file gets no exemption.
+- React Router framework mode and Remix consume registered route exports
+  (`react-router-route`), root exports including `Layout` (`react-router-root`)
+  and the server entry default and hooks (`react-router-server-entry`).
+  For example, a registered login route can export `loader`, `action`, `meta`
+  and a default component with zero importers. Its unused helpers, a client
+  entry default and an unregistered module's `loader` can still be dead.
+  A custom route factory can leave a possible route's exports uncertain
+  (`react-router-unknown`). Known registrations in the same list still count.
 - The default of the active Vite config of a configured `type: vitejs`
   project has reason `vite-config`. The default of a Vitest config selected
   by the configured test targets, directly or as a static project config, has

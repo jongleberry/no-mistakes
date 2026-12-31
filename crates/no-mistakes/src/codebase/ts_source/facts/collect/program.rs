@@ -79,6 +79,9 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
     };
     let builtin_calls = builtin_receivers::collect_for_plan(plan, program);
     let mut facts = TsFileFacts {
+        router: (parsed && plan.symbols)
+            .then(|| super::super::router::collect(path, program))
+            .flatten(),
         sql_relations: super::super::sql_relations::for_plan(
             plan,
             context,

@@ -13,6 +13,7 @@ mod framework;
 mod language;
 mod next;
 mod render;
+mod router;
 mod vite;
 pub use args::DeadExportsArgs;
 pub use language::language_report_with_prepared;
@@ -77,6 +78,7 @@ fn compute_with_config(
         &v2_config.generated_sources,
     );
     let (analysis, vitest) = framework::analyze(&target, &v2_config)?;
+    let router = router::select(&target, &analysis);
     let symbols = analysis.symbols(&target)?;
     // Each entry pairs the display name with the matching export (when one
     // exists), so default and `export *` rows are looked up correctly even when
@@ -114,22 +116,26 @@ fn compute_with_config(
                     rel_str(&target.abs_file, &target.root)
                 );
             }
+            let route = (*export).and_then(|e| router.as_ref()?.reason(e));
             Ok(DeadResult {
                 reason: (*export).and_then(|export| {
-                    next::contract(&target, export).or_else(|| {
-                        framework::contract(
-                            &target,
-                            export,
-                            &v2_config,
-                            vitest == framework::Selection::Active,
-                        )
-                    })
+                    route
+                        .or_else(|| next::contract(&target, export))
+                        .or_else(|| {
+                            framework::contract(
+                                &target,
+                                export,
+                                &v2_config,
+                                vitest == framework::Selection::Active,
+                            )
+                        })
                 }),
                 name: name.clone(),
                 referenced: !importers.is_empty(),
                 importer_count: importers.len(),
                 uncertain: importers.is_empty()
-                    && (export.is_none()
+                    && (route == Some("react-router-unknown")
+                        || export.is_none()
                         || (vitest == framework::Selection::Unknown
                             && export.is_some_and(next::is_default_value))),
                 generated,

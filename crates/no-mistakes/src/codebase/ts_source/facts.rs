@@ -12,6 +12,7 @@ use crate::fx::{FxHashMap, FxHashSet};
 #[doc(hidden)]
 pub use no_mistakes_ts_analysis::ancestry;
 use std::sync::{atomic::AtomicU64, Arc};
+pub(crate) mod router;
 mod cache_types;
 mod call_demand;
 mod call_demand_injected;
@@ -150,6 +151,7 @@ pub struct TsFileFacts {
     pub is_pure_reexport_module: bool,
     pub(crate) inert_module_body: bool,
     pub(crate) has_goto_member: bool,
+    pub(crate) router: Option<Box<router::Config>>,
     pub symbols: Option<Arc<FileSymbols>>,
     pub cross_module: Option<Arc<cross_module::FileFacts>>,
     pub route_refs: Vec<RouteRef>,
@@ -177,12 +179,6 @@ pub struct TsFileFacts {
         Option<Box<no_mistakes_playwright::nextjs_redirect_destinations::mappings::Mappings>>,
 }
 include!("facts/slots.rs");
-impl TsFileFacts {
-    pub fn cached_dynamic_import_reachers(&self) -> Option<&std::collections::HashSet<CallableId>> {
-        let reachability = self.call_demand.import_reachability.as_ref()?;
-        Some(&reachability.dynamic_import_reachers)
-    }
-}
 #[derive(Clone)]
 pub struct TsFactMap {
     pub integration_route_links: crate::codebase::playwright_facts::integration::PreparedLinks,

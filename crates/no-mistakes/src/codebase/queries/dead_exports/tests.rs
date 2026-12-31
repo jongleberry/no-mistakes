@@ -4,6 +4,7 @@ use crate::codebase::queries::render::render;
 use std::path::PathBuf;
 
 mod jsdoc;
+mod router;
 mod tanstack_generated;
 
 fn compute(args: &DeadExportsArgs) -> Result<DeadExportsReport> {

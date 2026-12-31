@@ -10,7 +10,7 @@ it("skips whole-file visitors and token access on unrelated source", () => {
   const sourceCode = {
     text: readFileSync(new URL("./fixtures/lint-rule-cost.ts.txt", import.meta.url), "utf8"),
     get ast() {
-      assert.fail("no directive marker needs token or comment access");
+      throw new Error("Unexpected token access without a directive marker");
     },
   };
   const context = { sourceCode, options: [] };

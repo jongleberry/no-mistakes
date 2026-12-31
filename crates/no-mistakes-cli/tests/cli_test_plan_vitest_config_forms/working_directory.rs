@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: child include slice of the parent CLI subprocess test
 #[test]
 fn vitest_working_directory_commands() {
     let root = crate::common::fixture("vitest-working-directory");
@@ -268,5 +269,5 @@ fn vitest_string_cwd_root_check_matches_implicit_root() {
     assert_eq!(checks[0]["kind"], "test");
 }
 
-#[path = "vitest_root_precedence.rs"]
+#[path = "../vitest_root_precedence.rs"]
 mod vitest_root_precedence;

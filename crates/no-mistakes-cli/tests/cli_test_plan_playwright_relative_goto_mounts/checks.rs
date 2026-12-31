@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: child include slice of the parent CLI subprocess test
 #[test]
 fn escaping_to_the_origin_root_cannot_prove_coverage_under_an_unknown_mount() {
     let case = "playwright-escaped-root";

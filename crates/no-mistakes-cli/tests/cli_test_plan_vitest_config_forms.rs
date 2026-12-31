@@ -305,4 +305,4 @@ fn an_unread_vitest_config_fails_a_strict_plan() {
     );
 }
 
-include!("cli_test_plan_vitest_config_forms_working_directory.rs");
+include!("cli_test_plan_vitest_config_forms/working_directory.rs");

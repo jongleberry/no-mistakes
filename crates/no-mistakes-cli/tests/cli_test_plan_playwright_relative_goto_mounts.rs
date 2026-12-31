@@ -366,4 +366,4 @@ fn ambiguous_guide_visits_warn_without_proving_an_edge() {
     }
 }
 
-include!("cli_test_plan_playwright_relative_goto_mounts_checks.rs");
+include!("cli_test_plan_playwright_relative_goto_mounts/checks.rs");

@@ -163,3 +163,58 @@ fn deleted_linked_compile_selects_only_the_including_test_project() {
         serde_json::json!(["Checks/ReaderTests.cs"])
     );
 }
+
+fn linked_files(plan: &serde_json::Value) -> std::collections::BTreeSet<&str> {
+    plan["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|test| test["test_file"].as_str().unwrap())
+        .collect()
+}
+
+#[test]
+fn conditional_project_keeps_trigger_and_graph_selection() {
+    for name in ["Image.Tests", "Direct.Tests"] {
+        let workspace = super::saved_fixture::materialize_path(&fixture("dotnet-linked-input"));
+        let root = workspace.path();
+        super::git_init(root);
+        let changed = format!("{name}/{name}.csproj");
+        std::fs::copy(root.join(format!("{name}.xml")), root.join(&changed)).unwrap();
+        let plan = super::semantic_plan(root, &changed, false);
+        assert!(
+            plan["warnings"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|warning| warning["type"] == "dotnet-dependency-unsupported-dynamic"),
+            "{plan}"
+        );
+        let files = linked_files(&plan);
+        assert_eq!(plan["fallback_triggered"], name == "Image.Tests", "{plan}");
+        assert!(files.contains("Direct.Tests/DirectTests.cs"));
+        assert!(files.contains("Dependent.Tests/DependentTests.cs"));
+        assert_eq!(
+            files.contains("Image.Tests/ImageTests.cs"),
+            name == "Image.Tests"
+        );
+    }
+}
+
+#[test]
+fn linked_input_respects_project_references_and_source_edits() {
+    let root = fixture("dotnet-linked-input");
+    let input = plan_input(&root, "App/View.xaml");
+    assert_eq!(
+        linked_files(&input),
+        std::collections::BTreeSet::from([
+            "Direct.Tests/DirectTests.cs",
+            "Indirect.Tests/IndirectTests.cs",
+            "Dependent.Tests/DependentTests.cs",
+        ])
+    );
+    let source = plan_input(&root, "App/Image.cs");
+    let files = linked_files(&source);
+    assert!(files.is_superset(&linked_files(&input)));
+    assert!(files.contains("Image.Tests/ImageTests.cs"));
+}

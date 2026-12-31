@@ -24,6 +24,7 @@ pub(super) fn select_configured_groups(
     inputs: GroupSelectionInputs<'_, '_>,
 ) -> anyhow::Result<GroupSelectionResult> {
     let GroupSelectionInputs {
+        dotnet,
         reason_limit,
         framework,
         root,
@@ -77,6 +78,7 @@ pub(super) fn select_configured_groups(
                 group.type_,
                 framework,
                 CandidateContext {
+                    dotnet,
                     reason_limit: if guaranteed { remaining } else { usize::MAX },
                     root,
                     changed_files,

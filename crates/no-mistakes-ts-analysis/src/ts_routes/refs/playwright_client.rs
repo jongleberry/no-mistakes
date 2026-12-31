@@ -22,7 +22,7 @@ impl From<PlaywrightTestOrigin> for RequestClient {
 
 impl RequestClient {
     fn resolve(&self, target: PlaywrightRequestTarget) -> PlaywrightRequestTarget {
-        use PlaywrightRequestTarget::*;
+        use PlaywrightRequestTarget::{AbsoluteUrl, Relative, RootRelative, Unreadable};
         let raw = match &target {
             Relative(raw) | RootRelative(raw) => raw,
             AbsoluteUrl(raw) if raw.starts_with("//") => raw,

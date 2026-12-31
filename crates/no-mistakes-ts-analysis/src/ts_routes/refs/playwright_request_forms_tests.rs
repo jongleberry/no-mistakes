@@ -163,7 +163,7 @@ fn classifies_every_playwright_request_form_without_silent_drops() {
 
 #[test]
 fn resolves_context_options_in_property_order_and_keeps_explicit_urls() {
-    use PlaywrightRequestTarget::*;
+    use PlaywrightRequestTarget::{AbsoluteUrl, BaseUrlPrefixed, Relative, Unreadable};
     let file = "playwright-context-options.ts";
     let source = super::tests::route_fixture_source(file);
     let facts = extract_route_ref_facts(&source, file);

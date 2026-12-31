@@ -4,19 +4,58 @@ use std::path::{Path, PathBuf};
 
 pub(super) type Declarations = BTreeMap<String, Vec<(Option<String>, PathBuf)>>;
 
-pub(super) fn parse_and_mask(
+pub(crate) struct PhpTreeFacts {
+    pub(super) routes: super::routes::Details,
+    pub(super) diagnostics: Vec<(usize, String)>,
+    pub(crate) names: Box<SubjectSymbols>,
+    pub(crate) declarations: DeclarationLines,
+}
+
+pub(crate) fn extract_tree_facts(
+    path: &Path,
+    root: tree_sitter::Node<'_>,
+    source: &str,
+) -> PhpTreeFacts {
+    let names = Box::new(super::super::correspondence_symbols::php_symbols(
+        root, source,
+    ));
+    let masked = super::super::syntax_mask::php_from_root(root, source);
+    let declarations = php_classes(&masked);
+    let mut file = super::LangFileFacts {
+        path: path.to_owned(),
+        php_names: Some(names),
+        ..Default::default()
+    };
+    let routes = super::routes::from_tree(root, source, &mut file);
+    PhpTreeFacts {
+        routes,
+        diagnostics: file.route_diagnostics,
+        names: file.php_names.expect("PHP symbols"),
+        declarations,
+    }
+}
+
+pub(super) fn take_or_parse(
     path: &Path,
     source: &str,
     sources: &crate::codebase::ts_source::SourceStore,
-) -> Option<(Box<SubjectSymbols>, String)> {
+) -> Option<PhpTreeFacts> {
     if !path.extension().is_some_and(|ext| ext == "php") {
         return None;
     }
-    let tree = sources.queue_tree(path, source)?;
-    let root = tree.root_node();
-    let names = super::super::correspondence_symbols::php_symbols(root, source);
-    let masked = super::super::syntax_mask::php_from_root(root, source);
-    Some((Box::new(names), masked))
+    if let Some(facts) = sources.take_php_tree_facts(path) {
+        return Some(facts);
+    }
+    let tree = sources.existing_queue_tree(path).or_else(|| {
+        #[cfg(any(test, feature = "test-support"))]
+        crate::ast::record_parse_path(path);
+        let mut parser = tree_sitter::Parser::new();
+        parser
+            .set_language(&tree_sitter_php::LANGUAGE_PHP.into())
+            .expect("bundled PHP grammar matches the tree-sitter ABI");
+        parser.parse(source, None)
+    })?;
+    Some(extract_tree_facts(path, tree.root_node(), source))
 }
 
 /// A class import is absolute even inside a namespace. The general symbol

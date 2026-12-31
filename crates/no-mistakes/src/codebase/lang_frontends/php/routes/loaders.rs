@@ -1,4 +1,3 @@
-use super::super::SourceStore;
 use super::{attributes, children, literal, LangFileFacts, Node};
 use crate::codebase::ts_resolver::normalize_path;
 use serde_yaml::Value;
@@ -9,6 +8,7 @@ pub(in crate::codebase::lang_frontends::php) struct Load {
     line: usize,
     directory: PathBuf,
     prefix: Option<String>,
+    excluded: bool,
     emit_diagnostic: bool,
 }
 
@@ -19,76 +19,83 @@ impl Load {
             line,
             directory: root.to_path_buf(),
             prefix: None,
+            excluded: false,
             emit_diagnostic: false,
         }
     }
 }
 
-pub(in crate::codebase::lang_frontends::php) fn collect(
-    file: &mut LangFileFacts,
+pub(in crate::codebase::lang_frontends::php) fn from_tree(
+    node: Node<'_>,
     source: &str,
-    roots: &[PathBuf],
-    sources: &SourceStore,
-) -> (Vec<Load>, super::traits::Contributions) {
-    let path = file.path.clone();
-    let Some(root) = roots
+    file: &mut LangFileFacts,
+) -> super::Details {
+    let mut loads = vec![];
+    let mut traits = Default::default();
+    attributes(node, source, file, &mut traits);
+    if let Some(root) = file
+        .path
+        .ancestors()
+        .skip(1)
+        .find(|root| config(&file.path, root))
+    {
+        if node.has_error() {
+            file.route_diagnostics
+                .push((1, "Cannot parse Symfony routes PHP file".into()));
+            loads.push(Load::fallback(&file.path, root, 1));
+        }
+        php(
+            node,
+            source,
+            root,
+            file.path.parent().unwrap_or(root),
+            &mut loads,
+        );
+        finish(&mut loads, &file.path);
+    }
+    (loads, traits)
+}
+
+fn config(path: &Path, root: &Path) -> bool {
+    let rel = path.strip_prefix(root).expect("app root");
+    rel.starts_with("config/routes") || rel.with_extension("") == Path::new("config/routes")
+}
+
+pub(in crate::codebase::lang_frontends::php) fn config_root<'a>(
+    path: &Path,
+    roots: &'a [PathBuf],
+) -> Option<&'a PathBuf> {
+    roots
         .iter()
         .filter(|r| path.starts_with(r))
         .max_by_key(|r| r.components().count())
-    else {
-        return Default::default();
-    };
-    let rel = path.strip_prefix(root).expect("app root");
-    let config =
-        rel.starts_with("config/routes") || rel.with_extension("") == Path::new("config/routes");
+        .filter(|r| config(path, r))
+}
+
+pub(in crate::codebase::lang_frontends::php) fn yaml_file(
+    file: &mut LangFileFacts,
+    source: &str,
+    roots: &[PathBuf],
+) -> super::Details {
+    let path = file.path.clone();
     let mut loads = vec![];
-    let mut traits = Default::default();
-    let dir = path.parent().unwrap_or(root);
-    if path.extension().is_some_and(|e| e == "php") {
-        if let Some(tree) = sources.existing_queue_tree(&path) {
-            attributes(tree.root_node(), source, file, &mut traits);
-            if config {
-                if tree.root_node().has_error() {
-                    file.route_diagnostics
-                        .push((1, "Cannot parse Symfony routes PHP file".into()));
-                    loads.push(Load::fallback(&path, root, 1));
-                }
-                php(tree.root_node(), source, root, dir, &mut loads);
-            }
-        }
-    } else if config {
-        match sources.parse_loaded_positional_yaml(&path, source) {
-            Ok(document) => yaml_imports::yaml(&document, root, dir, &mut loads),
-            Err(positional_error) => match serde_yaml::from_str::<Value>(source) {
-                Ok(data) => yaml(&data, root, dir, &mut loads),
-                Err(err) => {
-                    let positional_line = match positional_error {
-                        crate::codebase::yaml_document::SingleDocumentError::MultipleDocuments(
-                            line,
-                        ) => line,
-                        error => error.syntax_line(),
-                    };
-                    let line = err
-                        .location()
-                        .map_or(positional_line, |location| location.line());
-                    file.route_diagnostics.push((
-                        line,
-                        format!("Cannot parse Symfony routes YAML file: {err}"),
-                    ));
-                    loads.push(Load::fallback(&path, root, line));
-                }
-            },
-        }
+    if let Some(root) = config_root(&path, roots) {
+        let dir = path.parent().unwrap_or(root);
+        yaml_imports::yaml_source(source, root, dir, file, &mut loads);
+        finish(&mut loads, &path);
     }
-    for load in &mut loads {
+    (loads, Default::default())
+}
+
+fn finish(loads: &mut [Load], path: &Path) {
+    for load in loads {
         if load.file.as_os_str().is_empty() {
-            load.file = path.clone();
+            load.file = path.to_path_buf();
         }
         if load.line == 0 {
             load.line = 1;
         }
     }
-    (loads, traits)
 }
 
 fn yaml(data: &Value, root: &Path, dir: &Path, loads: &mut Vec<Load>) {
@@ -130,7 +137,7 @@ fn add(
     line: usize,
     loads: &mut Vec<Load>,
 ) {
-    let excluded = excluded || raw.is_some_and(|r| r.ends_with(".php"));
+    let single_file = raw.is_some_and(|r| r.ends_with(".php"));
     let directory = match raw {
         Some("routing.controllers") => Some(root.to_path_buf()),
         Some(path) if !path.is_empty() && !path.contains(['%', '$', '*', '?', '{', '@', '[']) => {
@@ -139,13 +146,14 @@ fn add(
         _ => None,
     };
     let prefix = prefix
-        .filter(|p| directory.is_some() && !excluded && !p.contains(['%', '$']))
+        .filter(|p| directory.is_some() && !single_file && !p.contains(['%', '$']))
         .map(str::to_owned);
     loads.push(Load {
         file: PathBuf::new(),
         line,
         directory: directory.unwrap_or_else(|| root.to_path_buf()),
         prefix,
+        excluded,
         emit_diagnostic: true,
     });
 }

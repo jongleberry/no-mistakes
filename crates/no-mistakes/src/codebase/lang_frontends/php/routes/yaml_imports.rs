@@ -1,8 +1,38 @@
-use super::{add, controller_resource, Load};
-use crate::codebase::yaml_document::Document;
-#[cfg(test)]
-use crate::codebase::yaml_document::SingleDocumentError;
+use super::{add, controller_resource, yaml as serde_yaml_fallback, Load};
+use crate::codebase::lang_frontends::LangFileFacts;
+use crate::codebase::yaml_document::{Document, SingleDocumentError};
+use serde_yaml::Value;
 use std::path::Path;
+
+pub(super) fn yaml_source(
+    source: &str,
+    root: &Path,
+    dir: &Path,
+    file: &mut LangFileFacts,
+    loads: &mut Vec<Load>,
+) {
+    let source = source.trim_start_matches('\u{feff}');
+    match Document::parse_single_with_scalars(source) {
+        Ok(document) => yaml(&document, root, dir, loads),
+        Err(positional_error) => match serde_yaml::from_str::<Value>(source) {
+            Ok(data) => serde_yaml_fallback(&data, root, dir, loads),
+            Err(err) => {
+                let positional_line = match positional_error {
+                    SingleDocumentError::MultipleDocuments(line) => line,
+                    error => error.syntax_line(),
+                };
+                let line = err
+                    .location()
+                    .map_or(positional_line, |location| location.line());
+                file.route_diagnostics.push((
+                    line,
+                    format!("Cannot parse Symfony routes YAML file: {err}"),
+                ));
+                loads.push(Load::fallback(&file.path, root, line));
+            }
+        },
+    }
+}
 
 #[cfg(test)]
 pub(super) fn parse(source: &str) -> Result<Document, SingleDocumentError> {

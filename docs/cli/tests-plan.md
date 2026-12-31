@@ -11,9 +11,10 @@ A `source-parse-error` warning names the file even when the selection is empty.
 Recovered imports still select tests. The warning alone never selects a full suite.
 
 An `incomplete-checkout` warning counts missing tracked JavaScript and
-TypeScript sources in the plan's ordinary discovery scope. The plan counts
-them as skipped. An empty selection can mean that Git left out a test or an
-intermediate import.
+TypeScript sources in the plan's ordinary discovery scope. Python and Cargo
+plans count missing tracked `.py` and `.rs` sources in their configured
+packages respectively. The plan counts these files as skipped. An empty
+selection can mean that Git left out a test or an intermediate import.
 
 In project mode the warning covers project seeds and matching runner tests.
 It can miss a shared module outside all project roots that only enters the

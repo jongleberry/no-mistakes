@@ -30,6 +30,16 @@ pub(in crate::codebase::lang_frontends::php) fn link(
                             .map(|route| (file.path.clone(), route.clone())),
                     );
             }
+            if load.excluded {
+                prefixes.insert("");
+                if load.prefix.is_some() {
+                    file.route_diagnostics.push((
+                        file.routes[0].line,
+                        "Symfony route loader prefix may be missing because of exclusions. Keeping both local and prefixed paths."
+                            .into(),
+                    ));
+                }
+            }
             prefixes.insert(load.prefix.as_deref().unwrap_or(""));
         }
         if !prefixes.is_empty() {

@@ -162,25 +162,19 @@ admin:
 fn empty_symfony_yaml_is_not_a_parse_error_and_multiple_documents_use_their_line() {
     let root = Path::new("app").to_path_buf();
     let path = root.join("config/routes.yaml");
-    let sources = crate::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
-        crate::codebase::ts_source::FileInventory::from_paths(&[path.clone()]),
-    ));
     let mut file = LangFileFacts {
         path: path.clone(),
         ..Default::default()
     };
-    let (loads, _) = collect(&mut file, "# comment only\n", &[root.clone()], &sources);
+    let (loads, _) = yaml_file(&mut file, "# comment only\n", &[root.clone()]);
     assert!(loads.is_empty());
     assert!(file.route_diagnostics.is_empty());
 
-    let sources = crate::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
-        crate::codebase::ts_source::FileInventory::from_paths(&[path.clone()]),
-    ));
     let mut file = LangFileFacts {
         path,
         ..Default::default()
     };
-    let (loads, _) = collect(&mut file, "first: {}\n---\nsecond: {}\n", &[root], &sources);
+    let (loads, _) = yaml_file(&mut file, "first: {}\n---\nsecond: {}\n", &[root]);
     assert_eq!(loads.len(), 1);
     assert_eq!(file.route_diagnostics.len(), 1);
     assert_eq!(file.route_diagnostics[0].0, 3);

@@ -1,7 +1,8 @@
-use crate::analysis::tests_report_types::{TestEntry, TestsReport};
+use crate::analysis::test_report_types::{TestEntry, TestsReport};
 use crate::analysis::types::Edge;
 use crate::facts::paths::relative_string;
 use crate::selectors;
+use no_mistakes_invocation::RepoPath;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -150,8 +151,5 @@ pub fn print_tests_text(report: &TestsReport) {
 }
 
 fn input_file(root: &Path, file: &Path) -> String {
-    if file.is_absolute() {
-        return relative_string(root, file);
-    }
-    relative_string(root, &root.join(file))
+    relative_string(root, &RepoPath::resolve_native_path(root, file))
 }

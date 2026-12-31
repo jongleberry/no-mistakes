@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{atomic::AtomicUsize, Arc, OnceLock};
 mod config_locations;
 mod disable_comments;
+mod discovery_facts;
 #[doc(hidden)]
 pub use disable_comments::SourceDisableComments;
 mod dockerfile;
@@ -15,6 +16,7 @@ mod go;
 mod msbuild;
 pub(crate) use msbuild::MsbuildError;
 mod optional;
+pub(crate) use optional::is_csharp_path;
 mod playwright_navigation;
 mod ports;
 mod positional_yaml;
@@ -68,6 +70,8 @@ pub struct SourceStore {
     go: OnceLock<go::Slots>,
     python: OnceLock<python::Slots>,
     queue: OnceLock<go::Slots>,
+    php_discovery_facts: OnceLock<discovery_facts::PhpSlots>,
+    jvm_discovery_symbols: OnceLock<discovery_facts::JvmSlots>,
     native_dynamo: OnceLock<go::NativeDynamoSlots>,
     rust_complexity: OnceLock<rust_complexity::Slots>,
     task_configs: OnceLock<json::TaskConfigSlots>,
@@ -79,6 +83,7 @@ pub struct SourceStore {
     config_locations: config_locations::LocationCache,
     supplemental_reads: DashMap<PathBuf, Arc<OnceLock<SourceReadOutcome>>>,
     source_projections: DashMap<PathBuf, Arc<OnceLock<SourceReadOutcome>>>,
+    any_encoding_projections: OnceLock<optional::AnyEncodingSlots>,
     disable_comments: OnceLock<disable_comments::DisableCommentSlots>,
     validated_regular_paths: ValidatedPathCache,
     workflow_paths: validation::WorkflowPathCache,
@@ -125,6 +130,8 @@ impl SourceStore {
             go: OnceLock::new(),
             python: OnceLock::new(),
             queue: OnceLock::new(),
+            php_discovery_facts: OnceLock::new(),
+            jvm_discovery_symbols: OnceLock::new(),
             native_dynamo: OnceLock::new(),
             rust_complexity: OnceLock::new(),
             task_configs: OnceLock::new(),
@@ -136,6 +143,7 @@ impl SourceStore {
             config_locations: OnceLock::new(),
             supplemental_reads: DashMap::new(),
             source_projections: DashMap::new(),
+            any_encoding_projections: OnceLock::new(),
             disable_comments: OnceLock::new(),
             validated_regular_paths: DashMap::new(),
             workflow_paths: validation::WorkflowPathCache::default(),

@@ -24,6 +24,14 @@ impl FlowIndex {
         if self.key_call(value).is_some() {
             return self.bare_key(value).into_iter().collect();
         }
+        if let Some(call) = self.carried_loop_return_key(value) {
+            return vec![ReturnCursor {
+                call,
+                whole: true,
+                possibly_stripped: false,
+                helper_loop_return: true,
+            }];
+        }
         match unwrap_ast(value) {
             Expression::TSTypeAssertion(assertion) => self.carried(&assertion.expression),
             Expression::AwaitExpression(wait) => self.carried(&wait.argument),
@@ -119,7 +127,9 @@ impl FlowIndex {
         if expr.operator != LogicalOperator::And {
             return self.carried(&expr.left);
         }
-        let tested = self.presence_test(&expr.left);
+        let tested = self
+            .presence_test(&expr.left)
+            .or_else(|| self.carried_presence_test(&expr.left));
         let mut keys = self.carried(&expr.right);
         keys.retain(|key| tested == Some((key.call, true)));
         keys
@@ -130,7 +140,9 @@ impl FlowIndex {
     fn carried_conditional(&self, expr: &ConditionalExpression<'_>) -> Vec<ReturnCursor> {
         let then = self.carried(&expr.consequent);
         let other = self.carried(&expr.alternate);
-        let tested = self.presence_test(&expr.test);
+        let tested = self
+            .presence_test(&expr.test)
+            .or_else(|| self.carried_presence_test(&expr.test));
         let mut keys = Vec::new();
         for key in &then {
             if let Some(twin) = other.iter().find(|twin| twin.call == key.call) {
@@ -138,6 +150,7 @@ impl FlowIndex {
                     call: key.call,
                     whole: key.whole && twin.whole,
                     possibly_stripped: key.possibly_stripped || twin.possibly_stripped,
+                    helper_loop_return: key.helper_loop_return && twin.helper_loop_return,
                 });
             } else if tested == Some((key.call, true)) {
                 keys.push(*key);

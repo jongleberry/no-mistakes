@@ -285,3 +285,63 @@ fn sparse_hidden_runner_config_can_select_a_custom_test_name() {
     sparse_readers(root, "lib/index.mts", &vitest, 1);
     sparse_readers(root, "lib/index.mts", &["--test", "playwright"], 0);
 }
+
+#[test]
+fn sparse_package_readers_warn_in_queries_and_plans() {
+    let dir = crate::saved_fixture::materialize_path(&fixture_dir("sparse-languages"));
+    let root = dir.path();
+    setup_git_repo(root);
+    let query = |args: &[&str]| {
+        plan_json(
+            &Command::new(bin())
+                .args(args)
+                .arg("--root")
+                .arg(root)
+                .arg("--json")
+                .output()
+                .unwrap(),
+        )
+    };
+    for sparse in [false, true] {
+        if sparse {
+            assert!(git(&["sparse-checkout", "set", "src"], root)
+                .status
+                .success());
+        }
+        for (runner, file, reader) in [
+            ("python", "basket.py", "tests/test_basket.py"),
+            ("cargo", "src/lib.rs", "tests/count.rs"),
+        ] {
+            let readers = query(&["dependents", file]);
+            let plan = query(&[
+                "tests",
+                "plan",
+                runner,
+                "--changed-file",
+                file,
+                "--full-suite-threshold",
+                "off",
+            ]);
+            let impact = query(&["impacted-checks", file]);
+            assert_eq!(
+                selected_test_names(&plan).iter().any(|name| name == reader),
+                !sparse,
+                "{plan}"
+            );
+            assert_eq!(plan["inventory"]["skipped_files"], usize::from(sparse));
+            for (report, field, key) in [
+                (&readers, "diagnostics", "kind"),
+                (&plan, "warnings", "type"),
+                (&impact, "warnings", "type"),
+            ] {
+                let count = report[field]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .filter(|item| item[key] == "incomplete-checkout")
+                    .count();
+                assert_eq!(count, usize::from(sparse), "{report}");
+            }
+        }
+    }
+}

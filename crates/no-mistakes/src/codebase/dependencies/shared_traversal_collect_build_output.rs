@@ -88,23 +88,36 @@ fn checkout_diagnostic(
     use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
     let plan = graph::GraphBuildPlan::from_allowed(allowed);
     let source_imports = plan.imports || plan.workspace || plan.route_imports;
-    if !matches!(direction, Direction::Dependents)
-        || args.depth == Some(0)
-        || !roots.iter().any(|root| {
-            if let Some(path) = root.as_file() {
-                return (source_imports && extract::is_indexable(path))
-                    || ((plan.assets || plan.imports)
-                        && crate::codebase::ts_resolver::has_explicit_non_source_extension(path));
-            }
-            source_imports && matches!(root, NodeId::Module(_))
-        })
-    {
+    if !matches!(direction, Direction::Dependents) || args.depth == Some(0) {
         return None;
     }
-    let sources = shared.dataset.sources_for(&shared.root);
-    let missing = sources
-        .inventory()
-        .omitted_sources(&shared.root, &shared.config.filesystem.skip_directories);
+    let inventory = shared.dataset.sources_for(&shared.root);
+    let inventory = inventory.inventory();
+    let queries = |ext: &str| {
+        plan.language_frontends
+            && roots
+                .iter()
+                .filter_map(NodeId::as_file)
+                .any(|path| path.extension().is_some_and(|value| value == ext))
+    };
+    let mut missing = inventory.omitted_package_sources(
+        &shared.root,
+        &shared.config,
+        queries("py"),
+        queries("rs"),
+    );
+    if roots.iter().any(|root| {
+        if let Some(path) = root.as_file() {
+            return (source_imports && extract::is_indexable(path))
+                || ((plan.assets || plan.imports)
+                    && crate::codebase::ts_resolver::has_explicit_non_source_extension(path));
+        }
+        source_imports && matches!(root, NodeId::Module(_))
+    }) {
+        missing.extend(
+            inventory.omitted_sources(&shared.root, &shared.config.filesystem.skip_directories),
+        );
+    }
     if missing.is_empty() {
         return None;
     }

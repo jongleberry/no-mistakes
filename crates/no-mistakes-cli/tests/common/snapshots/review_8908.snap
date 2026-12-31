@@ -15,7 +15,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     }
   },
   "136": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [
         {
@@ -44,14 +44,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "use.ts",
-          "line": 4,
-          "message": "Job options could not be judged because the receiver may be a queue from a module namespace. Import the queue by name.",
-          "rule": "queues-check",
-          "sourceLine": "export const nested = () => shop.warehouse.parcels.add(\"ship\", {});",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "use.ts",
           "line": 5,
           "message": "Job options could not be judged because the receiver may be a queue from a module namespace. Import the queue by name.",
           "rule": "queues-check",
@@ -69,7 +61,18 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       ],
       "codebase": [],
       "integration": [],
-      "queues": [],
+      "queues": [
+        {
+          "file": "use.ts",
+          "job": "ship",
+          "kind": "missing-job-option",
+          "line": 4,
+          "message": "job options missing attempts",
+          "queueFile": "warehouse.ts",
+          "queueName": "parcels",
+          "sourceLine": "export const nested = () => shop.warehouse.parcels.add(\"ship\", {});"
+        }
+      ],
       "react": [],
       "rules": [],
       "warnings": []

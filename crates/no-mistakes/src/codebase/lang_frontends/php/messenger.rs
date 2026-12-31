@@ -13,8 +13,7 @@ pub(super) fn link(facts: &mut LangFactMap, declarations: &Declarations) {
         let mut messages = BTreeSet::new();
         let mut unknown = BTreeSet::new();
         for ty in names.messenger.values().filter(|ty| !ty.is_trait) {
-            let (methods, incomplete) =
-                effective_methods_incomplete(ty, facts, declarations, &file.package);
+            let (methods, incomplete) = effective_methods(ty, facts, declarations, &file.package);
             let mut registered = false;
             for target in ty
                 .registrations
@@ -62,7 +61,7 @@ pub(super) fn link(facts: &mut LangFactMap, declarations: &Declarations) {
     }
 }
 
-fn effective_methods_incomplete<'a>(
+pub(super) fn effective_methods<'a>(
     ty: &'a MessengerType,
     facts: &'a LangFactMap,
     declarations: &Declarations,
@@ -92,8 +91,8 @@ pub(super) fn effective_methods_missing<'a>(
             .get(name)
     };
     let mut missing = BTreeSet::new();
-    let methods = methods(ty, &lookup, &mut BTreeSet::new(), &mut missing);
-    (methods, missing)
+    let resolved = methods(ty, &lookup, &mut BTreeSet::new(), &mut missing);
+    (resolved, missing)
 }
 
 // PHP gives a class's own methods precedence over traits, then the parent.

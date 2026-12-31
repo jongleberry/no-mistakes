@@ -398,3 +398,53 @@ fn controller_fixture(name: &str) -> PathBuf {
             .join("fixture"),
     )
 }
+
+#[test]
+fn symfony_joins_locales_and_retains_uncertain_imports() {
+    let root = controller_fixture("controller-locales");
+    let output = run(&[
+        "server",
+        "routes",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    let warnings = String::from_utf8(output.stderr).unwrap();
+    assert!(output.status.success(), "{warnings}");
+    let routes: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout).unwrap();
+    let mut paths = routes
+        .iter()
+        .map(|row| row["route"].as_str().unwrap())
+        .collect::<Vec<_>>();
+    paths.sort_unstable();
+    assert_eq!(
+        paths,
+        [
+            "/Php",
+            "/Yaml",
+            "/all/east",
+            "/all/west",
+            "/api/Yaml",
+            "/en/bye",
+            "/en/common",
+            "/en/hello",
+            "/fr/bonjour",
+            "/fr/common",
+            "/fr/salut",
+            "/web/Php",
+        ]
+    );
+    assert_eq!(
+        warnings.matches("Symfony route locales differ").count(),
+        2,
+        "{warnings}"
+    );
+    assert_eq!(
+        warnings
+            .matches("Symfony route loader prefix may be missing")
+            .count(),
+        2,
+        "{warnings}"
+    );
+}

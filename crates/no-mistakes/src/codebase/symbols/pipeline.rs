@@ -28,6 +28,7 @@ pub fn collect_entries_with_prepared_facts(
     let entries = abs_files
         .iter()
         .map(|path| {
+            ensure_supported_symbol_input(root, path)?;
             let file = facts
                 .ts
                 .get(path)
@@ -111,9 +112,12 @@ fn collect_entries_with_timings(
         .par_iter()
         .map(|path| {
             let normalized = crate::codebase::ts_resolver::normalize_path(path);
-            let result = session
-                .read_named_source(&root, &normalized)
-                .with_context(|| format!("reading {}", normalized.display()))
+            let result = ensure_supported_symbol_input(&root, &normalized)
+                .and_then(|()| {
+                    session
+                        .read_named_source(&root, &normalized)
+                        .with_context(|| format!("reading {}", normalized.display()))
+                })
                 .and_then(|source| {
                     session
                         .with_legacy_symbols_program(&normalized, &source, |program, source, _| {
@@ -172,4 +176,19 @@ fn collect_entries_with_timings(
     }
 
     SymbolBatch::finish(args, entries)
+}
+
+// The dependency graph can follow component imports, but the symbol parser
+// expects a standalone module and would diagnose Vue markup as broken TS.
+fn ensure_supported_symbol_input(root: &Path, path: &Path) -> Result<()> {
+    if path
+        .extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("vue"))
+    {
+        anyhow::bail!(
+            "{}: symbols does not support Vue single-file components (.vue). Use dependents to find importers.",
+            crate::codebase::ts_source::relative_slash_path(root, path)
+        );
+    }
+    Ok(())
 }

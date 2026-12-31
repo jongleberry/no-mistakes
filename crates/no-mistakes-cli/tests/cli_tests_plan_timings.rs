@@ -375,11 +375,10 @@ fn generic_plan_skips_fixture_writes_without_playwright_projects() {
     let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(report["selected_tests"][0]["test_file"], "unit.spec.ts");
     let stderr = String::from_utf8(output.stderr).unwrap();
-    // Default graph discovery still needs the spec itself.
+    // Neither the support modules nor the Vitest spec need Playwright semantics.
+    assert!(stderr.contains("[work] graph.builds: 1"), "{stderr}");
     assert!(
-        stderr
-            .lines()
-            .any(|line| line == "[work] ts_facts.prepared_semantic_builds: 1"),
+        !stderr.contains("[work] ts_facts.prepared_semantic_builds:"),
         "{stderr}"
     );
 }
@@ -428,4 +427,25 @@ fn configless_playwright_spec_links_suite_base_without_use_warnings() {
     assert_eq!(selected["test_file"], "specs/settings.spec.ts", "{report}");
     assert_eq!(selected["reasons"][0]["via"][0], "route");
     assert_eq!(report["warnings"], serde_json::json!([]));
+}
+
+#[test]
+fn generic_plan_keeps_vitest_selector_edges_without_playwright_projects() {
+    let fixture = super::saved_fixture::materialize("performance", "vitest-selector");
+    let output = run_tests_plan(
+        fixture.path(),
+        &[
+            "--changed-file",
+            "ui/Save.tsx",
+            "--full-suite-threshold=off",
+            "--json",
+        ],
+        "1",
+        None,
+    );
+    assert!(output.status.success(), "{output:?}");
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let selected = &report["selected_tests"][0];
+    assert_eq!(selected["test_file"], "unit.spec.ts", "{report}");
+    assert_eq!(selected["reasons"][0]["via"][0], "selector");
 }

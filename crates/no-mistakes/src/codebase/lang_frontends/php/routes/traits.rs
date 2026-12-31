@@ -119,10 +119,11 @@ pub(super) fn link(
                 "Symfony controller parent or trait is unresolved. Inherited routes may be missing."
                     .into(),
             ));
-            file.route_diagnostics.sort();
-            file.route_diagnostics.dedup();
         }
         file.routes.extend(output.routes);
+        file.route_diagnostics.extend(output.route_diagnostics);
+        file.route_diagnostics.sort();
+        file.route_diagnostics.dedup();
         for (line, handlers) in output.mount_handlers {
             file.mount_handlers
                 .entry(line)

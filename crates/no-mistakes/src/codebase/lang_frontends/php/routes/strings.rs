@@ -29,7 +29,7 @@ pub(super) fn decode(node: Node<'_>, source: &str) -> Option<String> {
                 r"\f" => bytes.push(12),
                 r"\\" | r#"\""# | r"\$" => bytes.push(text.as_bytes()[1]),
                 _ if text.starts_with(r"\x") => {
-                    bytes.push(u8::from_str_radix(&text[2..], 16).ok()?)
+                    bytes.push(u8::from_str_radix(&text[2..], 16).ok()?);
                 }
                 _ if text.starts_with(r"\u{") => {
                     let code = u32::from_str_radix(text[3..].strip_suffix('}')?, 16).ok()?;
@@ -38,7 +38,7 @@ pub(super) fn decode(node: Node<'_>, source: &str) -> Option<String> {
                     );
                 }
                 _ if text.as_bytes()[1].is_ascii_digit() => {
-                    bytes.push(u16::from_str_radix(&text[1..], 8).ok()? as u8)
+                    bytes.push(u16::from_str_radix(&text[1..], 8).ok()? as u8);
                 }
                 _ => bytes.extend_from_slice(text.as_bytes()),
             },

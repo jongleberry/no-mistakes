@@ -94,7 +94,7 @@ impl FlowIndex {
                     copy => self.record_member_write(&id, matches!(copy, Some(Copy::Attribute))),
                 }
             }
-            self.clear_carried_member(object);
+            self.record_carried_member_assign(expr);
             return;
         };
         // A possible token advance can paginate. A batch
@@ -107,7 +107,7 @@ impl FlowIndex {
                 .find(|v| expr.operator.is_logical() && matches!(v, Binding::Token(_)));
             self.record_assignment(id, token, None);
             self.bind_value(id.to_owned(), token);
-            self.record_carried_assign(expr);
+            self.record_carried_assign(expr, None);
             return;
         }
         let alias = name(&expr.right);
@@ -126,7 +126,7 @@ impl FlowIndex {
         }
         self.widen_nested_response_assignment(target.name.as_str(), value);
         self.bind_outer_switch_assignment(target.name.as_str(), value);
-        self.record_carried_assign(expr);
+        self.record_carried_assign(expr, value);
         // Overlay writes in conditional scopes so they cannot replace the binding on other paths.
         self.bind_value(target.name.to_string(), value);
     }

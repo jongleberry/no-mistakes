@@ -30,7 +30,7 @@ pub use react_traits::ReactTraitsConfig;
 mod rule_targets;
 #[doc(hidden)]
 pub use rule_targets::{rule_reads_runner, supported_test_targets};
-mod tests_config;
+mod test_config;
 pub use effects::{EffectKindConfig, EffectReturnedMemberConfig, EffectTargetConfig};
 pub use infra_config::{InfraConfig, TerraformConfig, TerraformTestConvention};
 mod kernel_reexports;
@@ -42,7 +42,7 @@ pub use no_mistakes_rule_kernel::config::rules::{
 pub use project_postgres::{
     ProjectPostgresConfig, ProjectPostgresExecutors, ProjectPostgresTrustedSqlTag,
 };
-pub use tests_config::{
+pub use test_config::{
     CargoTestRunner, DartConfig, DotnetConfig, DotnetProjectConfig, ElixirConfig, GoBuild,
     GoConfig, HttpClientHelper, ImpactConfig, JavaConfig, JestConfig, KotlinConfig, NodeConfig,
     PhpConfig, PlaywrightAppBinding, PlaywrightCoverageConfig, PlaywrightSelectorWrapper,

@@ -2,7 +2,7 @@ use crate::migration_history::{HistoryCache, HistoryGap};
 use no_mistakes_postgres_sql::{SqlCreateIndexMetadata, SqlForeignKeyMetadata, SqlSchemaFileFacts};
 use no_mistakes_rule_kernel::config_entries::ConfigEntries;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use no_mistakes_rule_kernel::source_access::{read_failure, reread_source, RuleSources};
+use no_mistakes_rule_kernel::source_access::{read_failure, RuleSources};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -59,26 +59,7 @@ pub fn evaluate(
         if unreadable.contains(&decision.facts.path) {
             continue;
         }
-        let directive_on = |file: &Path, line| {
-            reread_source(sources, file).is_some_and(|source| {
-                allowlist::has_directive(
-                    &source,
-                    line,
-                    &opts.allow_directive,
-                    if file.extension().is_some_and(|ext| ext == "py") {
-                        "#"
-                    } else {
-                        "--"
-                    },
-                )
-            })
-        };
-        let allowed = [Some(decision.fk.line), decision.fk.table_line]
-            .into_iter()
-            .flatten()
-            .any(|line| directive_on(&decision.facts.path, line))
-            || matches!(&decision.verdict, IndexVerdict::Missing(Some(at))
-                if directive_on(&root.join(&at.file), at.line));
+        let allowed = allowlist::allowed_by_comment(root, sources, opts, &decision);
         findings.extend(scan_fk(
             &decision.file,
             decision.fk,

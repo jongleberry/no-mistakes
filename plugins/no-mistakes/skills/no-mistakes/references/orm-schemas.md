@@ -4,7 +4,9 @@
 
 Start with the migration files. If they contain plain forward SQL (usual for
 Prisma and Drizzle), point `postgresCatalog.sqlInclude` or the project's
-PostgreSQL `sqlInclude` at those files in migration order. Replay needs no
+PostgreSQL `sqlInclude` at those files. Replay orders them by directory and
+filename, not by glob order; if your migrator applies them in another order,
+use a migrated database instead. Replay needs no
 database for facts it can prove. Exclude rollback scripts. For migrations
 written in code, let the project's own migrator build a scratch database.
 no-mistakes does not parse ORM models or migration code for schema facts.

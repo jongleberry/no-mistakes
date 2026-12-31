@@ -137,9 +137,11 @@ The router declaration can be exported. Chaining also works, as in
 When checking a GET registration, look for the handler. A direct one-argument
 Express or unknown receiver lookup such as `fields.get("shade")` contributes
 no route, and on an unknown receiver a `.get()` or `.delete()` call whose
-remaining arguments are only options objects or literals (such as
-`configService.get("mail.host", { infer: true })`) contributes no route
-either. A chained `router.route("/cloth").get(list)` has a handler.
+remaining arguments are only literals or options objects with known,
+non-computed keys and no `handler` property or method (including inside `as`
+or `satisfies`, such as `configService.get("mail.host", { infer: true })`)
+contributes no route either. Fastify-style options objects with a `handler`,
+a spread, or a computed key remain extracted. A chained `router.route("/cloth").get(list)` has a handler.
 On a known Express app, chain a handler after `use`, `enable`, `disable`,
 two-argument `set`, `engine`, `param` or a previous registration such as `all`.
 Both `app.set('view engine', 'pug').get('/users', handler)` and

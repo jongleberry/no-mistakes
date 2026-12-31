@@ -41,5 +41,19 @@ fn heuristic_get_and_delete_skip_options_and_literal_only_args() {
         .iter()
         .map(|route| (route.method.as_str(), route.raw_path.as_str()))
         .collect();
-    assert_eq!(routes, vec![("get", "/real"), ("get", "/with-opts")]);
+    assert_eq!(
+        routes,
+        vec![
+            ("get", "/real"),
+            ("get", "/with-opts"),
+            ("get", "/a"),
+            ("get", "/b"),
+            ("delete", "/c"),
+            ("get", "/d"),
+            ("get", "/f"),
+            ("get", "/g"),
+            ("get", "/h"),
+            ("get", "/e"),
+        ]
+    );
 }

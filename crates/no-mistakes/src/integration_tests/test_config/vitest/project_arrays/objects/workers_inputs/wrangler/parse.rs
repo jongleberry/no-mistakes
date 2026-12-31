@@ -1,10 +1,9 @@
-use oxc_ast::ast::Expression;
 use std::collections::BTreeSet;
 
-pub(in super::super) enum WranglerEnv<'a> {
+pub(in super::super) enum WranglerEnv {
     Default,
     Static(String),
-    Dynamic(&'a Expression<'a>),
+    Dynamic,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -13,7 +12,7 @@ pub(in super::super) enum ParsedMains {
     Invalid,
 }
 
-pub(in super::super) fn parse_mains(source: &str, ext: &str, env: &WranglerEnv<'_>) -> ParsedMains {
+pub(in super::super) fn parse_mains(source: &str, ext: &str, env: &WranglerEnv) -> ParsedMains {
     match ext {
         "json" | "jsonc" => {
             let parsed = jsonc_parser::parse_to_serde_value::<Option<serde_json::Value>>(
@@ -33,7 +32,7 @@ pub(in super::super) fn parse_mains(source: &str, ext: &str, env: &WranglerEnv<'
     }
 }
 
-fn extract_json_mains(value: &serde_json::Value, env: &WranglerEnv<'_>) -> ParsedMains {
+fn extract_json_mains(value: &serde_json::Value, env: &WranglerEnv) -> ParsedMains {
     let Some(root) = value.as_object() else {
         return ParsedMains::Invalid;
     };
@@ -46,7 +45,7 @@ fn extract_json_mains(value: &serde_json::Value, env: &WranglerEnv<'_>) -> Parse
                 .and_then(|e| e.get("main"));
             opt_str_json(env_main.or_else(|| root.get("main")))
         }
-        WranglerEnv::Dynamic(_) => {
+        WranglerEnv::Dynamic => {
             let mut mains = BTreeSet::new();
             if let Some(m) = root.get("main").and_then(|v| v.as_str()) {
                 mains.insert(m.to_owned());
@@ -63,7 +62,7 @@ fn extract_json_mains(value: &serde_json::Value, env: &WranglerEnv<'_>) -> Parse
     }
 }
 
-fn extract_toml_mains(value: &toml::Value, env: &WranglerEnv<'_>) -> ParsedMains {
+fn extract_toml_mains(value: &toml::Value, env: &WranglerEnv) -> ParsedMains {
     let Some(root) = value.as_table() else {
         return ParsedMains::Invalid;
     };
@@ -76,7 +75,7 @@ fn extract_toml_mains(value: &toml::Value, env: &WranglerEnv<'_>) -> ParsedMains
                 .and_then(|e| e.get("main"));
             opt_str_toml(env_main.or_else(|| root.get("main")))
         }
-        WranglerEnv::Dynamic(_) => {
+        WranglerEnv::Dynamic => {
             let mut mains = BTreeSet::new();
             if let Some(m) = root.get("main").and_then(|v| v.as_str()) {
                 mains.insert(m.to_owned());

@@ -36,9 +36,25 @@ impl ImportResolution for NoopResolver {
     }
 }
 
-pub(super) fn eval_deps(
+pub(super) trait IntoTestDeps {
+    fn into_test_deps(self) -> Vec<VitestSetupDependency>;
+}
+
+impl IntoTestDeps for super::model::WorkersPoolInputs {
+    fn into_test_deps(self) -> Vec<VitestSetupDependency> {
+        self.into_dependencies(false)
+    }
+}
+
+impl IntoTestDeps for super::model::WorkersPluginInputs {
+    fn into_test_deps(self) -> Vec<VitestSetupDependency> {
+        self.into_dependencies(false)
+    }
+}
+
+pub(super) fn eval_deps<R: IntoTestDeps>(
     source: &str,
-    run: impl for<'a> FnOnce(&'a Expression<'a>, &Ctx<'a, '_>) -> Vec<VitestSetupDependency>,
+    run: impl for<'a> FnOnce(&'a Expression<'a>, &Ctx<'a, '_>) -> R,
 ) -> Vec<VitestSetupDependency> {
     let path = Path::new("/repo/vitest.config.ts");
     let resolver = NoopResolver;
@@ -76,24 +92,7 @@ pub(super) fn eval_deps(
             object_seen: &mut object_seen,
             reassigned: shared::reassigned_program_names(program),
         };
-        run(expr, &ctx)
-    })
-    .expect("program should parse")
-}
-
-fn with_expr<T>(source: &str, run: impl FnOnce(&Expression<'_>) -> T) -> T {
-    crate::ast::with_program(Path::new("/repo/vitest.config.ts"), source, |program, _| {
-        let expr = program
-            .body
-            .iter()
-            .find_map(|stmt| match stmt {
-                Statement::VariableDeclaration(decl) => {
-                    decl.declarations.first().and_then(|d| d.init.as_ref())
-                }
-                _ => None,
-            })
-            .expect("expression");
-        run(expr)
+        run(expr, &ctx).into_test_deps()
     })
     .expect("program should parse")
 }
@@ -120,16 +119,14 @@ fn parses_json_jsonc_and_toml_mains_for_all_env_modes() {
         parse_mains(jsonc, "jsonc", &WranglerEnv::Static("prod".into())),
         ParsedMains::Ok(vec!["./src/index.ts".into()])
     );
-    with_expr("const e = process.env.CF_ENV;", |expr| {
-        assert_eq!(
-            parse_mains(jsonc, "jsonc", &WranglerEnv::Dynamic(expr)),
-            ParsedMains::Ok(vec![
-                "./src/index.ts".into(),
-                "./src/preview.ts".into(),
-                "./src/staging.ts".into(),
-            ])
-        );
-    });
+    assert_eq!(
+        parse_mains(jsonc, "jsonc", &WranglerEnv::Dynamic),
+        ParsedMains::Ok(vec![
+            "./src/index.ts".into(),
+            "./src/preview.ts".into(),
+            "./src/staging.ts".into(),
+        ])
+    );
 
     let json = r#"{"main":"src/worker.js"}"#;
     assert_eq!(
@@ -178,16 +175,14 @@ main = "src/staging.ts"
         parse_mains(toml, "toml", &WranglerEnv::Static("other".into())),
         ParsedMains::Ok(vec!["src/index.ts".into()])
     );
-    with_expr("const e = process.env.CF_ENV;", |expr| {
-        assert_eq!(
-            parse_mains(toml, "toml", &WranglerEnv::Dynamic(expr)),
-            ParsedMains::Ok(vec![
-                "src/index.ts".into(),
-                "src/preview.ts".into(),
-                "src/staging.ts".into(),
-            ])
-        );
-    });
+    assert_eq!(
+        parse_mains(toml, "toml", &WranglerEnv::Dynamic),
+        ParsedMains::Ok(vec![
+            "src/index.ts".into(),
+            "src/preview.ts".into(),
+            "src/staging.ts".into(),
+        ])
+    );
     assert_eq!(
         parse_mains("main = 123", "toml", &WranglerEnv::Default),
         ParsedMains::Invalid

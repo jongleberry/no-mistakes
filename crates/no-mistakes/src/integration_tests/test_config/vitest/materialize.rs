@@ -38,13 +38,20 @@ fn to_project(
         any_folder.displaced_defaults =
             patterns::prefix_globs(root, &project_root, &default_include());
     }
+    let is_workers_pool = options.workers_pool == Some(true);
+    let mut workers_pool = options
+        .workers_pool_inputs
+        .map(|inputs| inputs.into_dependencies(is_workers_pool));
+    let mut workers_plugins = options
+        .workers_plugin_inputs
+        .map(|inputs| inputs.into_dependencies(is_workers_pool));
     resolve_setup_dependencies(
         options
             .setup_files
             .iter_mut()
             .chain(options.global_setup.iter_mut())
-            .chain(options.workers_pool_inputs.iter_mut())
-            .chain(options.workers_plugin_inputs.iter_mut())
+            .chain(workers_pool.iter_mut())
+            .chain(workers_plugins.iter_mut())
             .flatten()
             .chain(&mut modules),
         &project_root,
@@ -57,10 +64,10 @@ fn to_project(
     if let Some(setups) = options.global_setup.as_mut() {
         merge::dedupe_resolved_setups(setups);
     }
-    if let Some(setups) = options.workers_pool_inputs.as_mut() {
+    if let Some(setups) = workers_pool.as_mut() {
         merge::dedupe_resolved_setups(setups);
     }
-    if let Some(setups) = options.workers_plugin_inputs.as_mut() {
+    if let Some(setups) = workers_plugins.as_mut() {
         merge::dedupe_resolved_setups(setups);
     }
     // An explicit test.exclude replaces the runner defaults, even when empty.
@@ -112,8 +119,8 @@ fn to_project(
             .into_iter()
             .flatten()
             .chain(options.global_setup.into_iter().flatten())
-            .chain(options.workers_pool_inputs.into_iter().flatten())
-            .chain(options.workers_plugin_inputs.into_iter().flatten())
+            .chain(workers_pool.into_iter().flatten())
+            .chain(workers_plugins.into_iter().flatten())
             .chain(modules)
             .collect(),
     }

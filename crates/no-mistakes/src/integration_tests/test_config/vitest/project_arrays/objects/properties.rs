@@ -149,6 +149,9 @@ fn merge_test_property(
         Some("sequence") => options.concurrent = super::concurrent::sequence(value, ctx),
         Some("testTimeout") => options.deadlines.case = Some(declaration(value, ctx.path)),
         Some("hookTimeout") => options.deadlines.hook = Some(declaration(value, ctx.path)),
+        Some("pool") => {
+            options.workers_pool = super::workers_inputs::is_workers_pool_expr(value, ctx);
+        }
         Some("poolOptions") => {
             options.workers_pool_inputs =
                 Some(super::workers_inputs::from_pool_options(value, ctx));

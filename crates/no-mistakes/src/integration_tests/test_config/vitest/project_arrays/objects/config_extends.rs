@@ -75,6 +75,7 @@ pub(super) fn resolve_config_extends(options: &mut Options, ctx: &mut Ctx<'_, '_
 }
 
 fn merge_inherited_options(options: &mut Options, mut inherited: Options, path: &Path) {
+    helpers::merge_inherited_workers(options, &mut inherited);
     deadline_inheritance::inherit_named_deadlines(options, &mut inherited, path);
     options.incomplete_projects |= inherited.incomplete_projects;
     options.hidden_fields |= inherited.hidden_fields;

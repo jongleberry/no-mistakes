@@ -1,0 +1,5 @@
+{
+  "name": "fixture-local-reexported-plugin",
+  "main": "./src/index.ts",
+  "compatibility_date": "2025-10-08"
+}

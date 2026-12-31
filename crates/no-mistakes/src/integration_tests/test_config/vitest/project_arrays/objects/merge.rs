@@ -79,6 +79,7 @@ fn merge_setup_fields(base: &mut Options, next: &mut Options) {
         base.modules = std::mem::take(&mut next.modules);
         base.setup_files = next.setup_files.take();
         base.global_setup = next.global_setup.take();
+        base.workers_pool = next.workers_pool;
         base.workers_pool_inputs = next.workers_pool_inputs.take();
         base.setup_files_cleared = next.setup_files_cleared;
         base.global_setup_cleared = next.global_setup_cleared;
@@ -91,6 +92,9 @@ fn merge_setup_fields(base: &mut Options, next: &mut Options) {
         if next.global_setup.is_some() {
             base.global_setup = next.global_setup.take();
             base.global_setup_cleared = next.global_setup_cleared;
+        }
+        if next.workers_pool.is_some() {
+            base.workers_pool = next.workers_pool;
         }
         if next.workers_pool_inputs.is_some() {
             base.workers_pool_inputs = next.workers_pool_inputs.take();
@@ -149,6 +153,7 @@ impl Options {
         self.modules = Default::default();
         self.setup_files = None;
         self.global_setup = None;
+        self.workers_pool = None;
         self.workers_pool_inputs = None;
         self.setup_files_cleared = false;
         self.global_setup_cleared = false;

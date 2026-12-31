@@ -1,0 +1,5 @@
+{
+  "name": "fixture-extends-wrangler-over-main",
+  "main": "./src/wrangler.ts",
+  "compatibility_date": "2025-10-08"
+}

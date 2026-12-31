@@ -35,6 +35,9 @@ mod function_returns;
 pub(in crate::integration_tests::test_config::vitest) mod imports;
 use crate::integration_tests::test_config::shared_project_arrays::members;
 mod objects;
+pub(in crate::integration_tests::test_config) use objects::{
+    WorkersPluginInputs, WorkersPoolInputs,
+};
 mod project_entries;
 mod root_config;
 mod root_spreads;

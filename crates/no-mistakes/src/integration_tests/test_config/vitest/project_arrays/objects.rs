@@ -1,5 +1,9 @@
 use super::{shared, Ctx, ExprMap, Options};
 use crate::integration_tests::test_config::deadlines;
+use crate::integration_tests::test_config::shared_project_arrays::object_calls::{
+    self as calls, ObjectCallOps,
+};
+use crate::integration_tests::test_config::shared_project_arrays::static_initializer::source::spread_has_getter;
 use crate::integration_tests::test_config::vitest::{modules, Extends};
 use crate::integration_tests::types::DeadlineUnknownReason;
 use crate::integration_tests::types::VitestSetupField;
@@ -8,11 +12,6 @@ use no_mistakes_testing_engine::vitest_project_merge::RuntimeAliases;
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
 use oxc_span::GetSpan;
 use std::collections::BTreeSet;
-
-use crate::integration_tests::test_config::shared_project_arrays::object_calls::{
-    self as calls, ObjectCallOps,
-};
-use crate::integration_tests::test_config::shared_project_arrays::static_initializer::source::spread_has_getter;
 mod concurrent;
 mod config_extends;
 pub(super) mod config_root;
@@ -33,7 +32,6 @@ mod setup_paths;
 pub(super) mod spread_keys;
 mod static_members;
 mod workers_inputs;
-
 use config_extends::resolve_config_extends;
 use merge::merge_options;
 pub(super) use object_expressions::{expression_object_options, unprove_deadlines};
@@ -41,6 +39,9 @@ use object_expressions::{imported_options, spread_options};
 use pattern_arrays::sources;
 pub(super) use pattern_arrays::sources::changes_export;
 use setup_dependencies::setup_dependencies;
+pub(in crate::integration_tests::test_config) use workers_inputs::{
+    WorkersPluginInputs, WorkersPoolInputs,
+};
 
 fn object_call_ops() -> ObjectCallOps<Options> {
     ObjectCallOps {

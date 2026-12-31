@@ -1,3 +1,4 @@
+use super::model::{WorkersWranglerConfig, WorkersWranglerEnv};
 use super::{abs_from_ctx, Ctx};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::integration_tests::types::{VitestSetupDependency, VitestSetupField};
@@ -9,42 +10,53 @@ use std::path::{Path, PathBuf};
 mod parse;
 pub(super) use parse::{parse_mains, ParsedMains, WranglerEnv};
 
-pub(super) fn deps(
+pub(super) fn static_config(
     raw_path: &str,
-    env: WranglerEnv<'_>,
-    has_explicit_main: bool,
     expr: &Expression<'_>,
     field: VitestSetupField,
     ctx: &Ctx<'_, '_>,
-) -> Vec<VitestSetupDependency> {
-    let wrangler_abs = abs_from_ctx(raw_path, ctx);
-    let mut out = vec![abs_dep(wrangler_abs.clone(), expr, field, ctx)];
-    let mut emitted_dynamic = false;
-    if let WranglerEnv::Dynamic(env_expr) = &env {
-        out.push(dynamic_dep_with_trigger(
-            env_expr,
-            &wrangler_abs,
-            field,
-            ctx,
-        ));
-        emitted_dynamic = true;
+) -> WorkersWranglerConfig {
+    let abs_path = abs_from_ctx(raw_path, ctx);
+    WorkersWranglerConfig::Static {
+        dep: abs_dep(abs_path.clone(), expr, field, ctx),
+        fallback_dep: dynamic_dep_with_trigger(expr, &abs_path, field, ctx),
+        abs_path,
     }
+}
+
+pub(super) fn materialize(
+    wrangler_abs: &Path,
+    dep: VitestSetupDependency,
+    fallback_dep: VitestSetupDependency,
+    env: Option<WorkersWranglerEnv>,
+    has_explicit_main: bool,
+) -> Vec<VitestSetupDependency> {
+    let mut out = vec![dep.clone()];
+    let mut emitted_dynamic = false;
+    let env_mode = match env {
+        None => WranglerEnv::Default,
+        Some(WorkersWranglerEnv::Static(name)) => WranglerEnv::Static(name),
+        Some(WorkersWranglerEnv::Dynamic(mut env_dep)) => {
+            env_dep.trigger_paths.insert(wrangler_abs.to_path_buf());
+            out.push(env_dep);
+            emitted_dynamic = true;
+            WranglerEnv::Dynamic
+        }
+    };
     if !has_explicit_main {
-        match read_mains(&wrangler_abs, &env) {
+        match read_mains(wrangler_abs, &env_mode) {
             Some(mains) => {
                 let base = wrangler_abs.parent().unwrap_or(Path::new("."));
                 for main_rel in mains {
-                    out.push(abs_dep(
-                        normalize_path(&base.join(main_rel)),
-                        expr,
-                        field,
-                        ctx,
-                    ));
+                    let main_abs = normalize_path(&base.join(main_rel));
+                    let mut main_dep = dep.clone();
+                    main_dep.specifier = Some(
+                        crate::integration_tests::test_config::jest::mapper::slash_path(&main_abs),
+                    );
+                    out.push(main_dep);
                 }
             }
-            None if !emitted_dynamic => {
-                out.push(dynamic_dep_with_trigger(expr, &wrangler_abs, field, ctx));
-            }
+            None if !emitted_dynamic => out.push(fallback_dep),
             None => {}
         }
     }
@@ -58,7 +70,7 @@ pub(super) fn is_config_path(raw: &str) -> bool {
         .is_some_and(|e| matches!(e.to_ascii_lowercase().as_str(), "json" | "jsonc" | "toml"))
 }
 
-fn read_mains(path: &Path, env: &WranglerEnv<'_>) -> Option<Vec<String>> {
+fn read_mains(path: &Path, env: &WranglerEnv) -> Option<Vec<String>> {
     let source = crate::integration_tests::runner_config::read_request_source(path).ok()?;
     let ext = path
         .extension()

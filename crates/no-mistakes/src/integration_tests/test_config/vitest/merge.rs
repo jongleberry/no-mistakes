@@ -62,16 +62,23 @@ pub(super) fn merge_options(root: &Options, mut project: Options, modern: bool) 
         Default::default()
     };
     modules.extend(project.modules);
-    let root_pool = may_inherit
+    use super::project_arrays::{WorkersPluginInputs, WorkersPoolInputs};
+    let inherit_pool = may_inherit
         .then(|| root.workers_pool_inputs.clone())
         .flatten();
-    let workers_pool_inputs = project.workers_pool_inputs.or(root_pool);
-    let root_plugins = may_inherit
+    let inherit_plugins = may_inherit
         .then(|| root.workers_plugin_inputs.clone())
         .flatten();
-    let workers_plugin_inputs = combine_lists(root_plugins, project.workers_plugin_inputs);
+    let workers_pool_inputs =
+        WorkersPoolInputs::merge_over(inherit_pool, project.workers_pool_inputs);
+    let workers_plugin_inputs =
+        WorkersPluginInputs::combine(inherit_plugins, project.workers_plugin_inputs);
+    let workers_pool = project
+        .workers_pool
+        .or_else(|| may_inherit.then_some(root.workers_pool).flatten());
     Options {
         modules,
+        workers_pool,
         workers_pool_inputs,
         workers_plugin_inputs,
         conditions: if may_inherit {

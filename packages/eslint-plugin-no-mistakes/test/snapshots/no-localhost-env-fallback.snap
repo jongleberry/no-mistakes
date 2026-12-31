@@ -1,0 +1,46 @@
+[
+  {
+    "line": 1,
+    "message": "A missing PUBLIC_URL can send users to their own machine. Remove the loopback default and validate PUBLIC_URL at startup."
+  },
+  {
+    "line": 2,
+    "message": "A missing IMAGE_ORIGIN can send users to their own machine. Remove the loopback default and validate IMAGE_ORIGIN at startup."
+  },
+  {
+    "line": 3,
+    "message": "A missing SITE_ORIGIN can send users to their own machine. Remove the loopback default and validate SITE_ORIGIN at startup."
+  },
+  {
+    "line": 7,
+    "message": "A missing ASSET_ORIGIN can send users to their own machine. Remove the loopback default and validate ASSET_ORIGIN at startup."
+  },
+  {
+    "line": 8,
+    "message": "A missing PUBLIC_URL can send users to their own machine. Remove the loopback default and validate PUBLIC_URL at startup."
+  },
+  {
+    "line": 9,
+    "message": "A missing PUBLIC_URL can send users to their own machine. Remove the loopback default and validate PUBLIC_URL at startup."
+  },
+  {
+    "line": 10,
+    "message": "A missing PUBLIC_URL can send users to their own machine. Remove the loopback default and validate PUBLIC_URL at startup."
+  },
+  {
+    "line": 11,
+    "message": "A missing PUBLIC_URL can send users to their own machine. Remove the loopback default and validate PUBLIC_URL at startup."
+  },
+  {
+    "line": 12,
+    "message": "A missing SITE_ORIGIN can send users to their own machine. Remove the loopback default and validate SITE_ORIGIN at startup."
+  },
+  {
+    "line": 29,
+    "message": "A missing PUBLIC_URL can send users to their own machine. Remove the loopback default and validate PUBLIC_URL at startup."
+  },
+  {
+    "line": 32,
+    "message": "A missing PUBLIC_URL can send users to their own machine. Remove the loopback default and validate PUBLIC_URL at startup."
+  }
+]

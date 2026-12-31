@@ -1,6 +1,7 @@
 "use strict";
 
 const rules = {
+  "no-localhost-env-fallback": require("./rules/no-localhost-env-fallback"),
   "restricted-member-reads": require("./rules/restricted-member-reads"),
   "restricted-factory-usage": require("./rules/restricted-factory-usage"),
   "restricted-jsx": require("./rules/restricted-jsx"),

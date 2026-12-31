@@ -1,0 +1,12 @@
+{
+  "jsPlugins": [
+    {
+      "name": "no-mistakes",
+      "specifier": "../../../../packages/eslint-plugin-no-mistakes/src/index.js"
+    }
+  ],
+  "categories": { "correctness": "off" },
+  "rules": {
+    "no-mistakes/no-localhost-env-fallback": ["error", { "names": ["PUBLIC_URL", "*_ORIGIN"] }]
+  }
+}

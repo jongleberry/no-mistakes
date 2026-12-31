@@ -1,7 +1,7 @@
 //! Project only the default export of framework configuration modules.
 use oxc_ast::ast::{
-    ArrayExpressionElement, AssignmentTarget, Expression, ImportDeclarationSpecifier,
-    ObjectPropertyKind, Program, Statement, VariableDeclarationKind,
+    ArrayExpressionElement, AssignmentTarget, CallExpression, Expression,
+    ImportDeclarationSpecifier, ObjectPropertyKind, Program, Statement, VariableDeclarationKind,
 };
 use std::path::Path;
 mod vite;
@@ -159,34 +159,41 @@ impl Config {
                 }
                 Some(())
             }
-            Expression::CallExpression(call) => {
-                let Expression::Identifier(id) = call.callee.get_inner_expression() else {
-                    return None;
-                };
-                let kind = helper(program, &id.name)?;
-                let arg = |i: usize| call.arguments.get(i)?.as_expression();
-                if kind == "flatRoutes" {
-                    let mut flat = Flat::default();
-                    if !call.arguments.is_empty() {
-                        options(arg(0)?.get_inner_expression(), &mut flat, &mut None)?;
-                    }
-                    self.flat.push(flat);
-                    return Some(());
-                }
-                if kind == "prefix" {
-                    return self.visit(program, arg(1)?, depth + 1);
-                }
-                let i = usize::from(kind == "route");
-                self.files.push(string(arg(i)?)?);
-                if kind != "index" && call.arguments.len() > i + 1 {
-                    let last = arg(call.arguments.len() - 1)?;
-                    if !matches!(last.get_inner_expression(), Expression::ObjectExpression(_)) {
-                        self.visit(program, last, depth + 1)?;
-                    }
-                }
-                Some(())
-            }
+            Expression::CallExpression(call) => self.registration(program, call, depth + 1),
             _ => None,
         }
+    }
+
+    fn registration(
+        &mut self,
+        program: &Program<'_>,
+        call: &CallExpression<'_>,
+        depth: usize,
+    ) -> Option<()> {
+        let Expression::Identifier(id) = call.callee.get_inner_expression() else {
+            return None;
+        };
+        let kind = helper(program, &id.name)?;
+        let arg = |i: usize| call.arguments.get(i)?.as_expression();
+        if kind == "flatRoutes" {
+            let mut flat = Flat::default();
+            if !call.arguments.is_empty() {
+                options(arg(0)?.get_inner_expression(), &mut flat, &mut None)?;
+            }
+            self.flat.push(flat);
+            return Some(());
+        }
+        if kind == "prefix" {
+            return self.visit(program, arg(1)?, depth);
+        }
+        let i = usize::from(kind == "route");
+        self.files.push(string(arg(i)?)?);
+        if kind != "index" && call.arguments.len() > i + 1 {
+            let last = arg(call.arguments.len() - 1)?;
+            if !matches!(last.get_inner_expression(), Expression::ObjectExpression(_)) {
+                self.visit(program, last, depth)?;
+            }
+        }
+        Some(())
     }
 }

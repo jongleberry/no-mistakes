@@ -56,6 +56,22 @@ possible use. Neither case sets `anyDead` or contributes a name to paths output.
   optionally with one label before `.config.` (for example,
   `vite.unit.config.ts`). The label accepts ASCII letters, digits, underscores
   and hyphens. An unused default in `Button.tsx` still counts as dead.
+- In Angular CLI (`angular.json`) and Nx (`project.json`) projects, parsed as
+  JSONC (allowing comments and trailing commas), targets that use
+  `@angular/build:*`, `@angular-devkit/build-angular:*`, or the `@nx/angular:*`
+  and `@nrwl/angular:*` executors that accept these options (`application`,
+  `browser-esbuild`, `webpack-browser`, `webpack-server`) count importers of the
+  matching export from a `fileReplacements` `replace` file on its `with` file
+  (`angular-file-replacement`); exports that the `replace` file does not have
+  imported remain dead. The default value export of a file named by `server`
+  (or `main` on a `:server` or `:webpack-server` builder) has reason
+  `angular-server`, while named exports in that file remain dead. The named
+  `reqHandler` value export of a file named by `ssr.entry` has reason
+  `angular-server`, while its default export and other named exports remain
+  dead. A malformed, empty, or unreadable `angular.json`, an unreadable
+  `project.json`, or a malformed or empty Angular `project.json` marks the
+  report partial and leaves otherwise-dead exports uncertain only for files
+  under that manifest's folder.
 - Go package-level test, benchmark, example and fuzz functions in a
   `_test.go` file of a configured module have reason `go-test`. A similarly
   named method, type, variable or constant gets no exemption. Functions

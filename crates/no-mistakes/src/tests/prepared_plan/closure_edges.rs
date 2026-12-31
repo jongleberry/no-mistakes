@@ -179,10 +179,10 @@ fn push_classification_targets(
         classification.resolver_path(),
         classification.preferred_path(),
         classification.workspace_path(),
-        classification.possible_path(),
     ]
     .into_iter()
     .flatten()
+    .chain(classification.possible_paths())
     {
         if let Some(visible) =
             crate::codebase::dependencies::graph::visible_or_escaped_path(lookup, None, candidate)

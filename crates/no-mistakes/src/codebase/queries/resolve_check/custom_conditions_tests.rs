@@ -1,6 +1,6 @@
 use super::{
-    batch_report_from_prepared_facts, compute, compute_many, PreparedResolveCheckResolution,
-    ResolveCheckArgs, Status,
+    batch_report_from_prepared_facts, compute, PreparedResolveCheckResolution, ResolveCheckArgs,
+    Status,
 };
 use crate::codebase::dependencies::{Direction, TraverseArgs};
 use crate::codebase::queries::exports_of::{self, ExportsOfArgs};
@@ -15,7 +15,7 @@ mod malformed_cases;
 type ExpectedRow<'a> = (&'a str, &'a str, &'a str, Option<&'a str>);
 type RowCase<'a> = (&'a str, Option<&'a str>, bool, &'a [ExpectedRow<'a>]);
 
-fn fixture_root() -> PathBuf {
+pub(super) fn fixture_root() -> PathBuf {
     normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/codebase-analysis/resolve-custom-conditions/fixture"),
@@ -48,8 +48,11 @@ fn row_summary(report: &super::ResolveCheckReport) -> Vec<ExpectedRow<'_>> {
 }
 
 fn assert_rows(case: RowCase<'_>) {
+    assert_rows_in(fixture_root(), case);
+}
+
+pub(super) fn assert_rows_in(root: PathBuf, case: RowCase<'_>) {
     let (file, tsconfig, expected_all_resolve, expected) = case;
-    let root = fixture_root();
     let args = ResolveCheckArgs {
         files: vec![PathBuf::from(file)],
         root: Some(root.clone()),
@@ -107,42 +110,6 @@ fn assert_rows(case: RowCase<'_>) {
         })
         .collect();
     assert_eq!(prepared_summary.as_slice(), expected, "prepared {file}");
-}
-
-#[test]
-fn resolve_check_batch_keeps_distinct_custom_conditions_isolated() {
-    let root = fixture_root();
-    let reports = compute_many(&ResolveCheckArgs {
-        files: vec![
-            PathBuf::from("inherited/entry.ts"),
-            PathBuf::from("replaced/entry.ts"),
-            PathBuf::from("cleared-null/entry.ts"),
-            PathBuf::from("mode-node10/entry.ts"),
-        ],
-        root: Some(root),
-        tsconfig: None,
-        format: None,
-        json: false,
-    })
-    .unwrap();
-    let by_file = |name: &str| reports.iter().find(|report| report.file == name).unwrap();
-    assert!(by_file("inherited/entry.ts").all_resolve);
-    assert_eq!(
-        by_file("replaced/entry.ts").imports[0].resolved.as_deref(),
-        Some("beta.ts")
-    );
-    assert_eq!(
-        by_file("cleared-null/entry.ts").imports[0]
-            .resolved
-            .as_deref(),
-        Some("fallback.ts")
-    );
-    assert_eq!(
-        by_file("mode-node10/entry.ts").imports[0]
-            .resolved
-            .as_deref(),
-        None
-    );
 }
 
 #[test]

@@ -96,6 +96,8 @@ export type DeadExportReason =
   | "react-router-unknown"
   | "vite-config"
   | "vitest-config"
+  | "angular-file-replacement"
+  | "angular-server"
   | "go-interface"
   | "go-test"
   | "csharp-extension";

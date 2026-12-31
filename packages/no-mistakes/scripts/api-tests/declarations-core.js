@@ -197,6 +197,8 @@ test("dead export reasons are named and optional", () => {
     "react-router-unknown",
     "vite-config",
     "vitest-config",
+    "angular-file-replacement",
+    "angular-server",
     "go-interface",
     "go-test",
     "csharp-extension",

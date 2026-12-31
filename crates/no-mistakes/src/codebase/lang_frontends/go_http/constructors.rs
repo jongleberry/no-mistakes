@@ -59,19 +59,31 @@ pub(super) fn imports_chi(expr: Node<'_>, source: &str) -> bool {
     })
 }
 
+fn framework_default_alias(path: &str) -> Option<&'static str> {
+    match path {
+        "github.com/go-chi/chi" | "github.com/go-chi/chi/v5" => Some("chi"),
+        "github.com/gorilla/mux" => Some("mux"),
+        "github.com/gin-gonic/gin" => Some("gin"),
+        "github.com/labstack/echo" | "github.com/labstack/echo/v4" => Some("echo"),
+        "github.com/gofiber/fiber/v2" | "github.com/gofiber/fiber/v3" => Some("fiber"),
+        _ => None,
+    }
+}
+
 pub(super) fn imports_router_framework(expr: Node<'_>, source: &str) -> bool {
     matches_import(root(expr), source, |_, path| {
-        matches!(
-            path,
-            "github.com/go-chi/chi"
-                | "github.com/go-chi/chi/v5"
-                | "github.com/gorilla/mux"
-                | "github.com/gin-gonic/gin"
-                | "github.com/labstack/echo"
-                | "github.com/labstack/echo/v4"
-                | "github.com/gofiber/fiber/v2"
-                | "github.com/gofiber/fiber/v3"
-        )
+        framework_default_alias(path).is_some()
+    })
+}
+
+pub(super) fn is_router_framework_alias(expr: Node<'_>, source: &str, pkg: &str) -> bool {
+    matches_import(root(expr), source, |node, path| {
+        let Some(default) = framework_default_alias(path) else {
+            return false;
+        };
+        node.child_by_field_name("name")
+            .map_or(default, |n| &source[n.byte_range()])
+            == pkg
     })
 }
 

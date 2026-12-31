@@ -2,6 +2,7 @@ package app
 
 import (
 	"net/http"
+	routing "example.invalid/routing"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/gorilla/mux"
@@ -103,6 +104,15 @@ func CondRoutes(flag bool) http.Handler {
 	c := condRouter(flag)
 	c.Get("/cond", dyn)
 	return c
+}
+
+func UnknownPkgRoutes() {
+	fake := routing.NewRouter()
+	fake.Get("/unrelated", health)
+	fake.Route("/unrelated-group", func(r chi.Router) { r.Get("/nested", health) })
+	fake.Mount("/unrelated-mount", Options{})
+	custom := chi.CustomRouter()
+	custom.Get("/chi-custom", health)
 }
 
 func mw(next http.Handler) http.Handler        { return next }

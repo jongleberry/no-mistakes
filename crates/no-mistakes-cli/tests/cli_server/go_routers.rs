@@ -230,6 +230,7 @@ fn returned_router_single_file_resolves_local_factories_and_ignores_non_routers(
     let mut expected = vec![
         ("GET", "/admin/audit"),
         ("GET", "/api/bins"),
+        ("GET", "/chi-custom"),
         ("GET", "/cond"),
         ("GET", "/dyn"),
         ("GET", "/err-ok"),
@@ -249,22 +250,25 @@ fn returned_router_single_file_resolves_local_factories_and_ignores_non_routers(
             .map(|(m, p)| (m.to_owned(), p.to_owned()))
             .collect::<Vec<_>>()
     );
-    for site in ["routes.go:79", "routes.go:104"] {
+    for site in ["routes.go:80", "routes.go:105", "routes.go:115"] {
         assert!(warnings.contains(site), "missing {site}: {warnings}");
     }
     for unexpected in [
-        "routes.go:28",
-        "routes.go:30",
-        "routes.go:33",
-        "routes.go:36",
+        "routes.go:29",
+        "routes.go:31",
+        "routes.go:34",
         "routes.go:37",
-        "routes.go:39",
+        "routes.go:38",
         "routes.go:40",
         "routes.go:41",
-        "routes.go:57",
-        "routes.go:67",
+        "routes.go:42",
+        "routes.go:58",
         "routes.go:68",
-        "routes.go:90",
+        "routes.go:69",
+        "routes.go:91",
+        "routes.go:111",
+        "routes.go:112",
+        "routes.go:113",
     ] {
         assert!(
             !warnings.contains(unexpected),

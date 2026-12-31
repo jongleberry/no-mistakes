@@ -1,4 +1,4 @@
-use super::constructors::{imports_net_http, imports_router_framework};
+use super::constructors::{imports_net_http, imports_router_framework, is_router_framework_alias};
 use super::env::{
     eval_receiver, first_expression, is_router_type, seed_params, ReturnedKind, RouterCallRef,
     RouterState,
@@ -78,19 +78,25 @@ pub(super) fn resolve_returned(
     source: &str,
     local_returns: &LocalReturnMap,
 ) -> RouterState {
-    if call_ref.pkg.is_none() {
-        let key = (call_ref.receiver_type.clone(), call_ref.name.clone());
-        if let Some(ret) = local_returns.get(&key) {
-            return match ret {
-                LocalReturn::NotRouter => RouterState::NotRouter,
-                LocalReturn::RouterKnown(p) => {
-                    RouterState::Returned(call_ref, ReturnedKind::Known(p.clone()))
-                }
-                LocalReturn::RouterUnknown => {
-                    RouterState::Returned(call_ref, ReturnedKind::UnknownFramework)
-                }
-            };
-        }
+    if let Some(pkg) = call_ref.pkg.as_deref() {
+        let kind = if is_router_framework_alias(expr, source, pkg) {
+            ReturnedKind::UnknownFramework
+        } else {
+            ReturnedKind::External
+        };
+        return RouterState::Returned(call_ref, kind);
+    }
+    let key = (call_ref.receiver_type.clone(), call_ref.name.clone());
+    if let Some(ret) = local_returns.get(&key) {
+        return match ret {
+            LocalReturn::NotRouter => RouterState::NotRouter,
+            LocalReturn::RouterKnown(p) => {
+                RouterState::Returned(call_ref, ReturnedKind::Known(p.clone()))
+            }
+            LocalReturn::RouterUnknown => {
+                RouterState::Returned(call_ref, ReturnedKind::UnknownFramework)
+            }
+        };
     }
     let kind = if imports_router_framework(expr, source) {
         ReturnedKind::UnknownFramework

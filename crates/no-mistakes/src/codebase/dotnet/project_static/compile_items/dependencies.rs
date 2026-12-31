@@ -7,6 +7,9 @@ impl Items<'_> {
         if name.eq_ignore_ascii_case("Compile") {
             self.item_operations += 1;
             self.compile(item, item_uncertainty);
+        } else if super::build_inputs::is_build_input(name) {
+            self.item_operations += 1;
+            self.build_input(item, item_uncertainty);
         } else if name.eq_ignore_ascii_case("PackageReference") {
             self.item_operations += 1;
             self.package_reference(item, item_uncertainty);

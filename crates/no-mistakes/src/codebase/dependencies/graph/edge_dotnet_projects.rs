@@ -1,4 +1,4 @@
-fn push_dotnet_copy_edges(
+fn push_dotnet_project_input_edges(
     project: &crate::codebase::dotnet::DotnetProjectFacts,
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
@@ -14,6 +14,13 @@ fn push_dotnet_copy_edges(
         edges,
         &project.project_path,
         &project.copied_files,
+        EdgeKind::DotnetProjectDependency,
+        interner,
+    );
+    push_dotnet_file_edges(
+        edges,
+        &project.project_path,
+        &project.build_inputs,
         EdgeKind::DotnetProjectDependency,
         interner,
     );
@@ -39,7 +46,7 @@ fn collect_dotnet_project_edges(
     interner: &PathInterner,
 ) {
     for project in facts.projects.values() {
-        push_dotnet_copy_edges(project, edges, interner);
+        push_dotnet_project_input_edges(project, edges, interner);
         // ProjectReference is a project-level relationship, not an inferred
         // source-symbol relationship. Keep it even when the project has no
         // parseable source files so reverse impact traversal reaches dependents.

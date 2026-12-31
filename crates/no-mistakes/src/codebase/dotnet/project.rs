@@ -5,7 +5,7 @@ mod usings;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use super::project_items::item_values;
+use super::project_items::{self, item_values};
 use super::{
     normalize_path, project_static::parse_with_sources, resolve_msbuild_path, DotnetConfigProject,
     DotnetProjectFacts,
@@ -140,6 +140,7 @@ pub(in crate::codebase::dotnet) fn finalize_project_facts(
     facts
         .compile_files
         .retain(|path| path.starts_with(root) && visible_files.contains(&normalize_path(path)));
+    facts.build_inputs.retain(|path| path.starts_with(root));
 }
 
 pub(in crate::codebase::dotnet) fn parse_msbuild_json(
@@ -156,14 +157,19 @@ pub(in crate::codebase::dotnet) fn parse_msbuild_json(
     let mut facts = DotnetProjectFacts {
         project_path: project_path.to_path_buf(),
         project_dir: project_dir.to_path_buf(),
-        assembly_name: property(properties, "AssemblyName").unwrap_or_default(),
-        root_namespace: property(properties, "RootNamespace").unwrap_or_default(),
+        assembly_name: project_items::property(properties, "AssemblyName").unwrap_or_default(),
+        root_namespace: project_items::property(properties, "RootNamespace").unwrap_or_default(),
         ..Default::default()
     };
     facts.copy_patterns =
         super::types::CopyPattern::resource_defaults(|key| properties?.get(key)?.as_str());
     facts.defines = symbols::evaluated(properties);
     facts.compile_files = item_paths(items, "Compile", project_dir);
+    facts.build_inputs = project_items::BUILD_INPUT_KINDS
+        .iter()
+        .copied()
+        .flat_map(|kind| item_paths(items, kind, project_dir))
+        .collect();
     facts.project_references = item_paths(items, "ProjectReference", project_dir);
     facts.package_references = usings::evaluated_package_references(properties, items);
     test_project::apply_evaluation(properties, &mut facts);
@@ -171,13 +177,6 @@ pub(in crate::codebase::dotnet) fn parse_msbuild_json(
     facts.internals_visible_to = usings::evaluated_friends(items);
     usings::apply_import_flags(properties, project_dir, &mut facts);
     Some(facts)
-}
-
-fn property(properties: Option<&serde_json::Value>, name: &str) -> Option<String> {
-    properties?
-        .get(name)
-        .and_then(|value| value.as_str())
-        .map(str::to_string)
 }
 
 fn item_paths(

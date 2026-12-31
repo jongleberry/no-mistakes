@@ -70,6 +70,8 @@ pub struct DotnetProjectFacts {
     pub skipped_imports: BTreeSet<String>,
     pub(crate) item_links: BTreeSet<PathBuf>,
     pub copied_files: BTreeSet<PathBuf>,
+    /// Non-source files MSBuild passes into compilation or generation for this project.
+    pub build_inputs: BTreeSet<PathBuf>,
     pub(crate) copy_patterns: Vec<CopyPattern>,
     pub compile_files: BTreeSet<PathBuf>,
     pub project_references: BTreeSet<PathBuf>,

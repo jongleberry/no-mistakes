@@ -1,7 +1,9 @@
-use super::{Items, Phase, Visit, IMPORT_VISIT_CAP, POSITIONAL};
+use super::{Items, Phase, Visit, POSITIONAL};
 use crate::codebase::ts_source::SourceStore;
 use roxmltree::{Document, Node};
 use std::path::{Path, PathBuf};
+
+const IMPORT_VISIT_CAP: usize = 64;
 
 impl Items<'_> {
     pub(super) fn note_skipped_import(&mut self, path: &Path, reason: &str, phase: Phase) {

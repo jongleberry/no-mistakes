@@ -70,6 +70,7 @@ pub(super) fn parse_with_sources(
         is_test: usings::is_test_project(source, &metadata.package_references),
         item_links: metadata.item_links,
         copied_files: metadata.copied_files,
+        build_inputs: metadata.build_inputs,
         copy_patterns: metadata.copy_patterns,
         compile_files,
         speculative_files: metadata.speculative,

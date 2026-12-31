@@ -10,6 +10,7 @@ use std::path::PathBuf;
 pub(super) fn add(facts: &mut DotnetProjectFacts, stated: DotnetProjectFacts) {
     facts.copy_patterns = stated.copy_patterns;
     facts.copied_files = stated.copied_files;
+    facts.build_inputs.extend(stated.build_inputs);
     facts.item_links.extend(stated.item_links);
     let listed = std::mem::replace(&mut facts.compile_files, stated.compile_files);
     let unlisted = |mut files: BTreeSet<PathBuf>| {

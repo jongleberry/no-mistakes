@@ -1,0 +1,97 @@
+use super::{fixture, run, stdout};
+
+fn plan_input(root: &std::path::Path, changed: &str) -> serde_json::Value {
+    let output = run(&[
+        "test",
+        "plan",
+        "dotnet",
+        "--full-suite-threshold=off",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        changed,
+        "--json",
+    ]);
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    serde_json::from_str(&stdout(&output)).unwrap()
+}
+
+fn assert_selects_generated_text_tests(plan: &serde_json::Value) {
+    assert_eq!(plan["fallback_triggered"], false, "{plan:?}");
+    let selected: Vec<&str> = plan["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|test| test["test_file"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        selected,
+        vec![
+            "input-app/tests/Shell.Tests/GeneratedTextTests.cs",
+            "input-app/tests/Shell.Tests/UnrelatedTests.cs",
+        ],
+        "{plan:?}"
+    );
+}
+
+#[test]
+fn additional_files_and_xaml_select_dependent_dotnet_tests() {
+    let root = fixture("dotnet-build-inputs");
+    for changed in [
+        "input-app/src/Shell/messages.txt",
+        "input-app/src/Shell/Views/GreetingView.xaml",
+    ] {
+        assert_selects_generated_text_tests(&plan_input(&root, changed));
+    }
+}
+
+#[test]
+fn additional_file_edges_reach_dependents_and_impacted_checks() {
+    let root = fixture("dotnet-build-inputs");
+    let changed = "input-app/src/Shell/messages.txt";
+    let dependents = run(&[
+        "dependents",
+        changed,
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(
+        dependents.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&dependents.stderr)
+    );
+    let dependents: serde_json::Value = serde_json::from_str(&stdout(&dependents)).unwrap();
+    assert!(dependents["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|file| { file["path"] == "input-app/tests/Shell.Tests/GeneratedTextTests.cs" }));
+
+    let checks = run(&[
+        "impacted-checks",
+        changed,
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(
+        checks.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&checks.stderr)
+    );
+    let checks: serde_json::Value = serde_json::from_str(&stdout(&checks)).unwrap();
+    assert!(checks["checks"].as_array().unwrap().iter().any(|check| {
+        check["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|file| file.as_str() == Some("input-app/tests/Shell.Tests/GeneratedTextTests.cs"))
+    }));
+}

@@ -119,6 +119,9 @@ fn sass_assets_keep_valid_edges_and_scope_failures() {
     }
     let reverse = report(root, &["dependents", "theme/_good.scss"]);
     assert!(paths(&reverse).contains(&"card.ts"), "{reverse}");
+    assert_ne!(reverse["diagnostics"], json!([]), "{reverse}");
+    let script = report(root, &["dependents", "card.ts"]);
+    assert_eq!(script["diagnostics"], json!([]), "{script}");
 }
 
 #[test]

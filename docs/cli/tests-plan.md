@@ -80,7 +80,9 @@ fail the plan even for an unrelated change. This applies to inferred and
 explicitly listed package configs.
 
 A Vitest project that calls Storybook’s `storybookTest` plugin runs the
-stories listed by its Storybook main file. A component edit can select both
+stories listed by its Storybook main file within the configured `test.dir`.
+Literal exclusions still apply when another entry is computed, and the plan
+warns about the unread entry. A component edit can select both
 its jsdom test and a browser story, each in its own project. Changing main or
 preview selects the stories for that configuration. When story patterns or
 test tags are uncertain, the plan warns and retains known candidates.
@@ -244,6 +246,11 @@ recognizes a proxy with a compound suffix such as `proxy.page.js` when
 the project's `pageExtensions` includes `page.js` and the file sits at
 the project root or directly in its `src` directory. If the planner cannot
 determine the extensions, it triggers fallback and names the config to check.
+
+Vitest resolves a relative `test.dir` from the runner working directory. A
+project that searches `unit` can keep Playwright specs beside it without
+sending them to Vitest. Setup files and aliases still resolve from the
+project root. An unresolved discovery directory triggers a fallback.
 
 A Vitest plan keeps tests that reach a source module through a literal
 `vi.importActual`, `jest.requireActual` or Node `createRequire` load. A

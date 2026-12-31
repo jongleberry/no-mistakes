@@ -9,19 +9,11 @@ pub(super) fn prefix_globs(root: &Path, base: &Path, patterns: &[String]) -> Vec
     // Only the authored suffix may contain groups. A leading ! in the
     // directory would also turn a CI include into an exclusion.
     let directory = crate::codebase::ts_source::relative_slash_path(root, base);
-    let mut prefix = String::new();
-    if !directory.is_empty() && directory != "." {
-        for ch in directory.chars() {
-            if matches!(
-                ch,
-                '*' | '?' | '[' | ']' | '{' | '}' | '\\' | '(' | ')' | '!'
-            ) {
-                prefix.push('\\');
-            }
-            prefix.push(ch);
-        }
-        prefix.push('/');
-    }
+    let prefix = if directory.is_empty() || directory == "." {
+        String::new()
+    } else {
+        format!("{}/", escape_literal(&directory))
+    };
     expand(patterns)
         .into_iter()
         .map(|pattern| {
@@ -31,6 +23,20 @@ pub(super) fn prefix_globs(root: &Path, base: &Path, patterns: &[String]) -> Vec
             )
         })
         .collect()
+}
+
+pub(super) fn escape_literal(directory: &str) -> String {
+    let mut prefix = String::new();
+    for ch in directory.chars() {
+        if matches!(
+            ch,
+            '*' | '?' | '[' | ']' | '{' | '}' | '\\' | '(' | ')' | '!'
+        ) {
+            prefix.push('\\');
+        }
+        prefix.push(ch);
+    }
+    prefix
 }
 
 pub(super) fn expand<'a>(patterns: impl IntoIterator<Item = &'a String>) -> Vec<String> {

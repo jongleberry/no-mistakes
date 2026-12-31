@@ -3,6 +3,13 @@ use crate::codebase::queries::render::Report;
 use std::io::{self, Write};
 use std::process::ExitCode;
 
+impl super::DeadResult {
+    /// An uncertain export is reported, but it is not a finding.
+    pub(super) fn dead(&self) -> bool {
+        !self.referenced && !self.uncertain && self.reason.is_none()
+    }
+}
+
 impl DeadExportsReport {
     pub(super) fn exit_code(&self) -> ExitCode {
         if self.any_dead {
@@ -20,13 +27,17 @@ impl Report for DeadExportsReport {
         for result in &self.results {
             let suffix = if result.generated { " [generated]" } else { "" };
             let line = if let Some(reason) = result.reason {
+                let reasons = std::iter::once(reason)
+                    .chain(result.additional_reasons.iter().copied())
+                    .collect::<Vec<_>>()
+                    .join(", ");
                 let state = if result.uncertain {
                     "uncertain"
                 } else {
                     "retained"
                 };
                 format!(
-                    "  {}: {state} ({reason}, {} importers){suffix}",
+                    "  {}: {state} ({reasons}, {} importers){suffix}",
                     result.name, result.importer_count
                 )
             } else if result.referenced {

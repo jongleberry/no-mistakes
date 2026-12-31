@@ -5,30 +5,42 @@ use oxc_ast_visit::{walk, Visit};
 
 // The file plan cannot represent per-export filtering. Keep possible tests and
 // disclose skip tags instead of removing a whole file for one skipped export.
-pub(super) fn uncertain(
+pub(super) fn discover(
     root: &Path,
-    patterns: &[String],
+    patterns: Vec<String>,
+    discovery: Option<&Path>,
     preview: Option<&Path>,
     resolver: &dyn ImportResolution,
-) -> bool {
-    if preview.is_some_and(has_filter) {
-        return true;
-    }
-    let (Ok(filter), Some(files)) = (build_globset(patterns), resolver.visible_files()) else {
-        return true;
+) -> (Vec<String>, bool) {
+    let (Ok(filter), Some(files)) = (build_globset(&patterns), resolver.visible_files()) else {
+        return (patterns, true);
     };
-    let mut found = false;
+    let mut found = preview.is_some_and(has_filter);
+    let mut stories = Vec::new();
     files.visit_visible(&mut |path| {
-        if !found
-            && path.extension().is_some_and(|ext| ext != "mdx")
-            && path
+        if (found && discovery.is_none())
+            || discovery.is_some_and(|dir| !path.starts_with(dir))
+            || path.extension().is_none_or(|ext| ext == "mdx")
+            || !path
                 .strip_prefix(root)
                 .is_ok_and(|rel| filter.is_match(rel))
         {
-            found = has_filter(path);
+            return;
         }
+        // Storybook's globs start at main.ts. Intersect them with test.dir
+        // before Vitest prefixes the relative matches with that directory.
+        if let Some(dir) = discovery {
+            let rel = super::super::relative_slash_path(dir, path);
+            stories.push(super::super::patterns::escape_literal(&rel));
+        }
+        found = found || has_filter(path);
     });
-    found
+    if discovery.is_some() {
+        stories.sort();
+        (stories, found)
+    } else {
+        (patterns, found)
+    }
 }
 
 fn has_filter(path: &Path) -> bool {

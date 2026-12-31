@@ -10,6 +10,7 @@ use std::process::ExitCode;
 
 mod angular;
 mod args;
+mod extensions;
 mod framework;
 mod language;
 mod next;
@@ -29,15 +30,10 @@ struct DeadResult {
     uncertain: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     reason: Option<&'static str>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    additional_reasons: Vec<&'static str>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     generated: bool,
-}
-
-impl DeadResult {
-    /// An uncertain export is reported, but it is not a finding.
-    fn dead(&self) -> bool {
-        !self.referenced && !self.uncertain && self.reason.is_none()
-    }
 }
 
 #[derive(Serialize)]
@@ -99,6 +95,7 @@ fn compute_with_config(
             .map(|name| (name.clone(), find_export(&symbols, name)))
             .collect()
     };
+    let extension = extensions::classify(&target, &analysis.catalog, &entries);
     let mut results: Vec<DeadResult> = entries
         .iter()
         .map(|(name, export)| {
@@ -145,14 +142,17 @@ fn compute_with_config(
                     || tanstack_uncertain
                     || (vitest == framework::Selection::Unknown
                         && export.is_some_and(next::is_default_value)));
-            Ok(DeadResult {
+            let mut row = DeadResult {
                 reason,
+                additional_reasons: Vec::new(),
                 name: name.clone(),
                 referenced: !importers.is_empty(),
                 importer_count: importers.len(),
                 uncertain,
                 generated,
-            })
+            };
+            extension.apply(*export, &mut row);
+            Ok(row)
         })
         .collect::<Result<_>>()?;
 

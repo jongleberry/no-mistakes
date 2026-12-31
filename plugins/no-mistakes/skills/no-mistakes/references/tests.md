@@ -55,7 +55,9 @@ Import `storybookTest` from `@storybook/addon-vitest/vitest-plugin` and call it
 in the project’s `plugins` array. The planner reads `.storybook/main.*` or the
 directory passed as `configDir`. Story strings and object entries with
 `directory` and optional `files` resolve from that directory. `titlePrefix`
-changes display names only. No no-mistakes setting is needed.
+changes display names only. Resolve a relative `test.dir` from the runner
+working directory and `test.exclude` patterns from that discovery directory.
+If one exclusion is computed, check the warning. Literal exclusions still apply.
 
 When the plan warns about Storybook patterns or tags, run the browser project
 without file filters. Keep patterns literal to make the list readable. A
@@ -1162,7 +1164,12 @@ tests:
 Run `no-mistakes tests plan bun --root . --changed-file src/value.js --format commands`
 or substitute `node`. The Bun config's `[test]` table supplies `root`, `preload`,
 `include` and `exclude`. Without an include, the configured Bun scope uses test
-and spec suffixes. Node requires project includes. Use the same framework
+and spec suffixes. Use `[test]` setting `pathIgnorePatterns = ["**/browser/**"]`
+to keep browser specs out of Bun plans and impacted checks. Patterns match from
+the command working directory even when `root` narrows discovery. Use literal
+path segments or whole `**` segments without a leading `./`. Other globs
+stay eligible so a broad match cannot drop runnable tests.
+Node requires project includes. Use the same framework
 names with `testsPlan({ root, framework, changedFiles })`.
 
 Set `compilerOptions.customConditions` in the importing project's tsconfig

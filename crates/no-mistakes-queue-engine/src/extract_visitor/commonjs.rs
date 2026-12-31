@@ -12,6 +12,8 @@ impl<'a> QueueVisitor<'a> {
             || !self.namespace_imports.is_empty()
             || !self.facts.queue_declarations.is_empty()
             || !self.fields.known.is_empty()
+            // The index sees CommonJS constructors even below the calling function.
+            || self.queue_require
     }
 
     pub(super) fn required_constructor(&self, expr: &Expression<'_>, class: &str) -> bool {

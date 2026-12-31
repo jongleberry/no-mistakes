@@ -56,6 +56,7 @@ pub(super) fn extend_topics(
             );
         }
         KafkaFile::Shared
+        | KafkaFile::TypeScript
         | KafkaFile::Rust
         | KafkaFile::Dart
         | KafkaFile::CSharp

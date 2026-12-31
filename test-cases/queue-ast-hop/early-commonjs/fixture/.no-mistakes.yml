@@ -1,0 +1,6 @@
+projects:
+  api:
+    type: server
+    root: src
+queues:
+  requiredJobOptions: [attempts]

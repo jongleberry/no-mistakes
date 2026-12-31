@@ -22,6 +22,7 @@ impl Plugin {
         options: &mut Options,
         base: &Path,
         root: &Path,
+        discovery: Option<&Path>,
         resolver: &dyn ImportResolution,
     ) -> Vec<String> {
         let gap = || record_vitest_pattern_gap(&self.config, "Storybook stories");
@@ -60,7 +61,9 @@ impl Plugin {
         if incomplete {
             gap();
         }
-        if self.uncertain_tags || tags::uncertain(root, &patterns, preview.as_deref(), resolver) {
+        let (patterns, uncertain) =
+            tags::discover(root, patterns, discovery, preview.as_deref(), resolver);
+        if self.uncertain_tags || uncertain {
             record_vitest_pattern_gap(&self.config, "Storybook test tags");
         }
         let setups = options.setup_files.get_or_insert_default();

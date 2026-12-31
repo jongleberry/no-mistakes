@@ -120,3 +120,31 @@ fn missing_config_warns_and_keeps_unit_owner() {
     assert_eq!(targets.len(), 1, "{result}");
     assert_eq!(targets[0]["project"], "unit");
 }
+
+#[test]
+fn storybook_dir_and_partial_exclude_keep_only_the_visible_story() {
+    for checks in [false, true] {
+        let result = report("vitest-storybook-dir", ".storybook/main.ts", checks);
+        assert!(
+            result["warnings"].to_string().contains("exclude"),
+            "{result}"
+        );
+        let files = if checks {
+            result["checks"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .flat_map(|check| check["files"].as_array().unwrap())
+                .collect::<Vec<_>>()
+        } else {
+            result["selected_tests"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|test| &test["test_file"])
+                .collect()
+        };
+        assert_eq!(files.len(), 1, "{result}");
+        assert_eq!(files[0], "stories/Keep.stories.ts", "{result}");
+    }
+}

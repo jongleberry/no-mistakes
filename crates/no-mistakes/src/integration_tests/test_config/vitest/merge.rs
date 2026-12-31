@@ -62,6 +62,20 @@ pub(super) fn merge_options(root: &Options, mut project: Options, modern: bool) 
         Default::default()
     };
     modules.extend(project.modules);
+    use super::project_arrays::{WorkersPluginInputs, WorkersPoolInputs};
+    let inherit_pool = may_inherit
+        .then(|| root.workers_pool_inputs.clone())
+        .flatten();
+    let inherit_plugins = may_inherit
+        .then(|| root.workers_plugin_inputs.clone())
+        .flatten();
+    let workers_pool_inputs =
+        WorkersPoolInputs::merge_over(inherit_pool, project.workers_pool_inputs);
+    let workers_plugin_inputs =
+        WorkersPluginInputs::combine(inherit_plugins, project.workers_plugin_inputs);
+    let workers_pool = project
+        .workers_pool
+        .or_else(|| may_inherit.then_some(root.workers_pool).flatten());
     Options {
         plugins_declared: project.plugins_declared || (may_inherit && root.plugins_declared),
         unread_storybook: project
@@ -75,6 +89,9 @@ pub(super) fn merge_options(root: &Options, mut project: Options, modern: bool) 
             }
         }),
         modules,
+        workers_pool,
+        workers_pool_inputs,
+        workers_plugin_inputs,
         conditions: if may_inherit {
             let mut conditions = root.conditions.clone().merged(project.conditions);
             conditions.unknown |= matches!(project.extends, Some(Extends::Unknown { .. }));
@@ -188,13 +205,7 @@ pub(super) fn combine_excludes(
     left: Option<Vec<String>>,
     right: Option<Vec<String>>,
 ) -> Option<Vec<String>> {
-    match (left, right) {
-        (Some(mut left), Some(right)) => {
-            left.extend(right);
-            Some(left)
-        }
-        (left, right) => left.or(right),
-    }
+    combine_lists(left, right)
 }
 
 include!("merge/patterns.rs");

@@ -37,8 +37,10 @@ pub(super) fn extract_with_summary(
                 let mut routes = Vec::new();
                 let mut env = seed_params(child, source);
                 super::fields::seed(child, source, &fields, &mut env);
+                // Methods can share a function name but cannot be called as package helpers.
                 let name = child
                     .child_by_field_name("name")
+                    .filter(|_| child.kind() == "function_declaration")
                     .map(|n| &source[n.byte_range()]);
                 let prev_owners = std::mem::take(&mut sink.owners);
                 sink.caller = name.filter(|n| helpers.contains_key(*n)).map(str::to_owned);

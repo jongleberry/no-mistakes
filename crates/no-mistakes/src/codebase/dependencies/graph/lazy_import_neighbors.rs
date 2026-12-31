@@ -62,7 +62,7 @@ fn import_neighbors_from_facts(
     allowed: Option<&HashSet<EdgeKind>>,
     interner: &PathInterner,
 ) -> Vec<(NodeId, EdgeKind, ImportRoles)> {
-    let emit = visibility.graph_files.role_emit(path, visibility.report_roles);
+    let emit = visibility.graph_files.role_emit_with(path, visibility.report_roles, Some(resolver));
     let reachable = reachable_function_scopes(file_facts);
     let mut neighbors = Vec::new();
     let wants_type = allowed.is_none_or(|k| {
@@ -88,7 +88,7 @@ fn import_neighbors_from_facts(
             let resolver_target = classification
                 .resolver_path()
                 .and_then(|target| visibility.visible_path(target));
-            let entries = workspace_edge_targets(&classification, resolver, imp, path, false, |_| {
+            let entries = workspace_edge_targets(&classification, resolver, workspace, imp, path, false, |_| {
                 resolver_target.is_some()
             }).map(|p| p.and_then(|target| visibility.visible_path(target)));
             let workspace_target = &entries[0];

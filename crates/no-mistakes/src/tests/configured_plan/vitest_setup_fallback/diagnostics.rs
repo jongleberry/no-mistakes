@@ -127,6 +127,10 @@ pub(super) fn fallback_warning(
                 | crate::integration_tests::types::VitestSetupField::SnapshotEnvironment => {
                     "Use a literal, resolvable module path."
                 }
+                crate::integration_tests::types::VitestSetupField::PoolOptionsWorkers
+                | crate::integration_tests::types::VitestSetupField::CloudflareTest => {
+                    "Use static Wrangler config and Worker entrypoint options."
+                }
                 _ => "Use a literal array of resolvable setup module paths.",
             },
         )

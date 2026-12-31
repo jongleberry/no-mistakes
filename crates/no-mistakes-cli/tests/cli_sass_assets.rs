@@ -108,6 +108,7 @@ fn sass_assets_keep_valid_edges_and_scope_failures() {
         ("tilde.scss", "~colors/theme"),
         ("package.scss", "@scope/colors"),
         ("deleted.scss", "deleted-partial"),
+        ("_invalid-value.scss", "syntax error"),
     ] {
         assert!(
             diagnostics.iter().any(|gap| gap["file"] == path
@@ -117,6 +118,8 @@ fn sass_assets_keep_valid_edges_and_scope_failures() {
             "{forward}"
         );
     }
+    let recovered = report(root, &["dependencies", "_invalid-value.scss"]);
+    assert!(paths(&recovered).contains(&"theme/_good.scss"), "{recovered}");
     let reverse = report(root, &["dependents", "theme/_good.scss"]);
     assert!(paths(&reverse).contains(&"card.ts"), "{reverse}");
     assert_ne!(reverse["diagnostics"], json!([]), "{reverse}");

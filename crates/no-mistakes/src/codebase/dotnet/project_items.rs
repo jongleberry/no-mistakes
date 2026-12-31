@@ -2,6 +2,20 @@ use std::collections::BTreeSet;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
+pub(super) const BUILD_INPUT_KINDS: &[&str] = &[
+    "AdditionalFiles",
+    "Page",
+    "ApplicationDefinition",
+    "MauiXaml",
+];
+
+pub(super) fn property(properties: Option<&serde_json::Value>, name: &str) -> Option<String> {
+    properties?
+        .get(name)
+        .and_then(|value| value.as_str())
+        .map(str::to_string)
+}
+
 pub(super) fn item_values<'a>(
     items: Option<&'a serde_json::Value>,
     item_name: &str,

@@ -20,7 +20,9 @@ pub(super) fn merge(
     let Some(options) = inputs.config_options else {
         return;
     };
-    if options.go_modules.is_empty() && options.python_packages.is_empty() {
+    // Cargo projects its own wider fixture edges, including uncertain readers.
+    let rust = !inputs.plan.rust_test_plan && !options.rust_packages.is_empty();
+    if options.go_modules.is_empty() && options.python_packages.is_empty() && !rust {
         return;
     }
     // Share the full request's facts. A resource-only query has no reason to
@@ -29,6 +31,7 @@ pub(super) fn merge(
         lang_config_from_options(options)
     } else {
         LangFrontendConfig {
+            rust_packages: options.rust_packages.clone(),
             go_modules: options.go_modules.clone(),
             go_build: options.go_build.clone(),
             python_packages: options.python_packages.clone(),
@@ -39,7 +42,9 @@ pub(super) fn merge(
     let facts = session.lang_frontend_facts(inputs.root, &files, &config, sources);
     let resources = inputs.graph_files.resource_candidates();
     let mut edges = Vec::new();
-    let consumers = facts.go.files.values().chain(facts.python.files.values());
+    let consumers = facts.go.files.values()
+        .chain(facts.python.files.values())
+        .chain(facts.rust.files.values().filter(|_| rust));
     runtime_edges(consumers, resources, sources, &inputs.interner, &mut edges);
     go_embed::resolve(&facts.go, resources, sources, &inputs.interner, &mut edges);
     merge_seeded_edges(forward, edges);

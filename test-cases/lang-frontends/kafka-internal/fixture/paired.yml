@@ -1,0 +1,9 @@
+version: 2
+projects:
+  app:
+    queues:
+      workers:
+        - "consumer.go"
+        - "listen.ts"
+      enqueues:
+        - "send.ts"

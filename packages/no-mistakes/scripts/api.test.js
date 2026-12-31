@@ -1666,7 +1666,7 @@ test("setup edge details preserve Vitest and Jest declaration names", () => {
     declarations
       .replace(/\s+/g, " ")
       .includes(
-        'export type VitestSetupField = | "setupFiles" | "setupFilesAfterEnv" | "globalSetup" | "globalTeardown" | "runner" | "environment" | "snapshotEnvironment";',
+        'export type VitestSetupField = | "setupFiles" | "setupFilesAfterEnv" | "globalSetup" | "globalTeardown" | "runner" | "environment" | "snapshotEnvironment" | "poolOptions.workers" | "cloudflareTest";',
       ),
   );
 });

@@ -24,23 +24,6 @@ pub(super) fn yaml_route_facts(
     }
 }
 
-pub(super) fn extract_php_routes(
-    source: &str,
-    laravel: bool,
-    symfony: bool,
-) -> Vec<(String, String)> {
-    let mut routes = Vec::new();
-    if laravel {
-        routes.extend(extract_laravel_routes(source));
-    }
-    if symfony {
-        routes.extend(extract_attribute_routes(source));
-    }
-    routes.sort();
-    routes.dedup();
-    routes
-}
-
 pub(super) fn extract_yaml_routes(source: &str) -> Vec<(String, String)> {
     let mut routes = extract_yaml_pairs(source, yaml_path_then_controller_re(), false);
     routes.extend(extract_yaml_pairs(
@@ -53,7 +36,7 @@ pub(super) fn extract_yaml_routes(source: &str) -> Vec<(String, String)> {
     routes
 }
 
-fn extract_laravel_routes(source: &str) -> Vec<(String, String)> {
+pub(super) fn extract_laravel_routes(source: &str) -> Vec<(String, String)> {
     let mut routes = laravel_route_re()
         .captures_iter(source)
         .filter_map(|cap| {
@@ -112,21 +95,6 @@ fn laravel_resource_paths(raw_path: &str, handler: String) -> Vec<(String, Strin
     vec![(collection, handler.clone()), (member, handler)]
 }
 
-fn extract_attribute_routes(source: &str) -> Vec<(String, String)> {
-    attribute_route_re()
-        .captures_iter(source)
-        .filter_map(|cap| {
-            Some((
-                cap.get(1)?.as_str().to_string(),
-                cap.get(2)
-                    .or_else(|| cap.get(3))?
-                    .as_str()
-                    .replace('\\', "."),
-            ))
-        })
-        .collect()
-}
-
 fn extract_yaml_pairs(source: &str, re: &Regex, controller_first: bool) -> Vec<(String, String)> {
     re.captures_iter(source)
         .filter_map(|cap| {
@@ -162,16 +130,6 @@ fn laravel_resource_re() -> &'static Regex {
             r#"Route::(?:apiR|r)esource\(\s*['"]([^'"]+)['"]\s*,\s*(?:\[([^\]]+)\]|(\\?[A-Za-z_][A-Za-z0-9_\\]*)::class)\s*,?\s*\)"#,
         )
         .expect("laravel resource")
-    })
-}
-
-fn attribute_route_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(
-            r#"#\[Route\(\s*(?:path:\s*)?['"]([^'"]+)['"][^)]*\)\s*\]\s*(?:(?:public|protected|private)\s+)?(?:function\s+(\w+)|(?:final\s+|abstract\s+|readonly\s+)*class\s+(\w+))"#,
-        )
-        .expect("symfony route")
     })
 }
 

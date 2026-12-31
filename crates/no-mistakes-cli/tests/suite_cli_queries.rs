@@ -129,6 +129,8 @@ mod cli_rule_scope_test_files;
 mod cli_rust_name_resolution;
 #[path = "cli_rust_symbol_recall.rs"]
 mod cli_rust_symbol_recall;
+#[path = "cli_vue_symbols.rs"]
+mod cli_vue_symbols;
 
 #[path = "cli_rust_workspace_aliases.rs"]
 mod cli_rust_workspace_aliases;

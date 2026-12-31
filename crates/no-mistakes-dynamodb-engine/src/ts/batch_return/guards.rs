@@ -35,6 +35,16 @@ impl FlowIndex {
             Expression::BooleanLiteral(value) => LeftoversGuard::literal(value.value),
             _ if self.absence_literal(test) => LeftoversGuard::literal(false),
             _ => {
+                if let Some((calls, present)) = self.carried_presence_tests(test) {
+                    let mut guard = LeftoversGuard::unknown(false);
+                    let outcome = if !present {
+                        &mut guard.when_true
+                    } else {
+                        &mut guard.when_false
+                    };
+                    *outcome = Some(calls.into_iter().map(LeftoversSource::Cursor).collect());
+                    return guard;
+                }
                 let Some((source, on_true)) = self.leftovers_test(test) else {
                     return LeftoversGuard::unknown(!self.read_only_count_filter(test));
                 };
@@ -88,9 +98,6 @@ impl FlowIndex {
     fn leftovers_test(&self, test: &Expression<'_>) -> Option<(LeftoversSource, bool)> {
         use oxc_syntax::operator::BinaryOperator::{StrictEquality, StrictInequality};
         let test = unwrap_ast(test);
-        if let Some((call, present)) = self.carried_presence_test(test) {
-            return Some((LeftoversSource::Cursor(call), !present));
-        }
         let (value, on_true) = match test {
             Expression::Identifier(_)
             | Expression::StaticMemberExpression(_)

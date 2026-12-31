@@ -13,6 +13,7 @@ mod php;
 mod suite;
 #[cfg(test)]
 mod tests;
+use parse::needs_support_tree;
 use suite::{abstract_role, Role};
 
 pub(super) fn split(request: DiscoveryRequest<'_>, discovered: &mut DiscoveredTests) {
@@ -27,11 +28,12 @@ pub(super) fn split(request: DiscoveryRequest<'_>, discovered: &mut DiscoveredTe
         return;
     }
     let custom = php::custom_roots(request, sources, &mut discovered.warnings);
+    let retain = parse::should_retain_lang_facts(request);
     let (support, both): (BTreeSet<_>, BTreeSet<_>) = discovered
         .tests
         .par_iter()
         .with_max_len(1)
-        .filter_map(|path| match role(path, sources, runner, &custom) {
+        .filter_map(|path| match role(path, sources, runner, &custom, retain) {
             Role::Test => None,
             Role::Support => Some(rayon::iter::Either::Left(path.clone())),
             Role::Both => Some(rayon::iter::Either::Right(path.clone())),
@@ -45,7 +47,13 @@ pub(super) fn split(request: DiscoveryRequest<'_>, discovered: &mut DiscoveredTe
     discovered.support.extend(support);
 }
 
-fn role(path: &Path, sources: &SourceStore, runner: TestRunner, custom: &[PathBuf]) -> Role {
+fn role(
+    path: &Path,
+    sources: &SourceStore,
+    runner: TestRunner,
+    custom: &[PathBuf],
+    retain_lang_facts: bool,
+) -> Role {
     let Ok(source) = read_frontend_source(path, sources) else {
         return Role::Test;
     };
@@ -53,7 +61,9 @@ fn role(path: &Path, sources: &SourceStore, runner: TestRunner, custom: &[PathBu
     if !needs_support_tree(&source, custom_php) {
         return Role::Test;
     }
-    let Some(tree) = parse::parse_and_cache_facts(path, &source, sources, runner) else {
+    let Some(tree) =
+        parse::parse_and_cache_facts(path, &source, sources, runner, retain_lang_facts)
+    else {
         return Role::Test;
     };
     let root = tree.root_node();
@@ -68,14 +78,6 @@ fn role(path: &Path, sources: &SourceStore, runner: TestRunner, custom: &[PathBu
         };
     }
     jvm_role(root, &source, runner == TestRunner::Kotlin)
-}
-
-// Only abstract classes can be support files in custom PHPUnit suites.
-// PHP keywords ignore ASCII case. Leave positive matches to the parser.
-fn needs_support_tree(source: &str, custom_php: bool) -> bool {
-    let keyword = b"abstract";
-    let mut candidates = source.as_bytes().windows(keyword.len());
-    !custom_php || candidates.any(|word| word.eq_ignore_ascii_case(keyword))
 }
 
 fn children(node: Node<'_>) -> impl Iterator<Item = Node<'_>> {

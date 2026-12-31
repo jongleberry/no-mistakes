@@ -97,7 +97,7 @@ Route::resource("$prefix/users", UserController::class);
 Route::resource($name, UserController::class);
 Route::resource(__DIR__ . '/files', UserController::class);
 "#;
-    assert!(extract_php_routes(source, true, false).is_empty());
+    assert!(extract_laravel_routes(source).is_empty());
 }
 
 #[test]
@@ -169,7 +169,7 @@ fn malformed_static_resource_forms_stay_non_edges() {
 }
 
 fn route_pairs(source: &str) -> Vec<(String, String)> {
-    let mut pairs = extract_php_routes(source, true, false);
+    let mut pairs = extract_laravel_routes(source);
     pairs.sort();
     pairs
 }

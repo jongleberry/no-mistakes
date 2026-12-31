@@ -5,7 +5,7 @@ use crate::flow_index::cursor_loop::KeySlot;
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
 use oxc_ast_visit::Visit;
 
-type Entries = Vec<(Option<String>, Vec<usize>, bool)>;
+pub(super) type Entries = Vec<(Option<String>, Vec<usize>, bool)>;
 
 impl BackEdgeReplay<'_> {
     pub(super) fn eval_arg_keys(&mut self, expr: &Expression<'_>) -> Vec<usize> {
@@ -47,7 +47,11 @@ impl BackEdgeReplay<'_> {
                 let mut right = self.eval_arg_keys(&logical.right);
                 self.state.join_with(skip, &self.tracked);
                 if is_and {
-                    right.retain(|&call| tested == Some((call, true)));
+                    right.retain(|&call| {
+                        tested
+                            .as_ref()
+                            .is_some_and(|(calls, p)| *p && calls.contains(&call))
+                    });
                     right
                 } else {
                     left
@@ -65,13 +69,19 @@ impl BackEdgeReplay<'_> {
                 let mut out: Vec<_> = then
                     .iter()
                     .copied()
-                    .filter(|call| other.contains(call) || tested == Some((*call, true)))
+                    .filter(|call| {
+                        other.contains(call)
+                            || tested
+                                .as_ref()
+                                .is_some_and(|(calls, p)| *p && calls.contains(call))
+                    })
                     .collect();
-                out.extend(
-                    other
-                        .into_iter()
-                        .filter(|call| tested == Some((*call, false)) && !then.contains(call)),
-                );
+                out.extend(other.into_iter().filter(|call| {
+                    tested
+                        .as_ref()
+                        .is_some_and(|(calls, p)| !*p && calls.contains(call))
+                        && !then.contains(call)
+                }));
                 out
             }
             _ => {
@@ -81,41 +91,11 @@ impl BackEdgeReplay<'_> {
         }
     }
 
-    pub(super) fn eval_object_key(
+    pub(super) fn eval_object_entries(
         &mut self,
         obj: &ObjectExpression<'_>,
-    ) -> (Option<KeyBinding>, Vec<(String, usize)>) {
-        let mut entries = Entries::new();
-        self.eval_object_entries(obj, &mut entries);
-        let mut prop_keys = Vec::new();
-        for (name, calls, exact) in &entries {
-            match (name, calls.as_slice(), *exact) {
-                (Some(prop), [call], true) => prop_keys.push((prop.clone(), *call)),
-                (None, _, _) => prop_keys.clear(),
-                _ => {}
-            }
-        }
-        let Some(first) = entries.iter().flat_map(|(_, v, _)| v).next().copied() else {
-            return (None, prop_keys);
-        };
-        if !entries.iter().flat_map(|(_, v, _)| v).all(|&c| c == first) {
-            return (None, prop_keys);
-        }
-        let mut props = Vec::new();
-        for (name, v, _) in entries {
-            if v.contains(&first) && !props.contains(&name) {
-                props.push(name);
-            }
-        }
-        let kb = KeyBinding {
-            call: first,
-            exact: false,
-            props: Some(props),
-        };
-        (Some(kb), prop_keys)
-    }
-
-    fn eval_object_entries(&mut self, obj: &ObjectExpression<'_>, entries: &mut Entries) {
+        entries: &mut Entries,
+    ) {
         for entry in &obj.properties {
             let (key, value, exact) = match entry {
                 ObjectPropertyKind::SpreadProperty(spread) => {

@@ -10,7 +10,9 @@ mod regexes;
 mod rust;
 #[path = "http_rust_match.rs"]
 mod rust_match;
+#[cfg(test)]
 pub(crate) use dotnet::extract_dotnet_facts;
+pub(crate) use dotnet::extract_dotnet_facts_from_tree;
 pub(crate) use go::extract_go_facts_from_tree;
 pub(crate) use rust::extract_rust_facts_from_file;
 #[path = "http_route_pattern.rs"]

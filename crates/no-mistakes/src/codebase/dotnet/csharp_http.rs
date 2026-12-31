@@ -7,6 +7,7 @@ mod minimal;
 mod minimal_env;
 mod minimal_eval;
 
+#[cfg(test)]
 pub(crate) fn extract_http_route_facts(source: &str) -> Vec<NativeRouteFact> {
     let Some(tree) = parse_csharp(source) else {
         return Vec::new();

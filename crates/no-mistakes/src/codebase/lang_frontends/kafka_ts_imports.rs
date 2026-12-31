@@ -1,8 +1,11 @@
+use super::kafka_ts_packages::{
+    classify_source, has_relevant_require, is_non_kafka_package, require_source,
+};
 use no_mistakes_ts_facts::ast::{js_literal, module_export_name};
 use no_mistakes_ts_facts::fx::FxHashMap;
 use no_mistakes_ts_facts::syntax_helpers::{static_property_key_name, unwrap_ts_wrappers};
 use oxc_ast::ast::{
-    BindingPattern, Declaration, Expression, ImportDeclarationSpecifier, Program, Statement,
+    BindingPattern, Declaration, ImportDeclarationSpecifier, Program, Statement,
     VariableDeclaration,
 };
 use oxc_semantic::SymbolId;
@@ -13,16 +16,33 @@ pub(super) enum ImportedKind {
     NestMicroservicesNs,
     ClientProxyFactory,
     Transport,
+    ClientProxy,
     KafkaPackageNs,
+    NonKafka,
+    UnknownImport,
 }
 
-const KAFKA_PACKAGES: &[&str] = &[
-    "kafkajs",
-    "kafka-node",
-    "node-rdkafka",
-    "@confluentinc/kafka-javascript",
-    "@platformatic/kafka",
-];
+pub(super) fn program_may_have_kafka_or_unknown_import(program: &Program<'_>) -> bool {
+    for statement in &program.body {
+        match statement {
+            Statement::ImportDeclaration(import) => {
+                if !is_non_kafka_package(js_literal(&import.source).as_ref()) {
+                    return true;
+                }
+            }
+            Statement::VariableDeclaration(decl) if has_relevant_require(decl) => return true,
+            Statement::ExportDeclaration(export) => {
+                if let Declaration::VariableDeclaration(decl) = &export.declaration {
+                    if has_relevant_require(decl) {
+                        return true;
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    false
+}
 
 pub(super) fn collect_imports(program: &Program<'_>) -> FxHashMap<SymbolId, ImportedKind> {
     let mut kinds = FxHashMap::default();
@@ -53,37 +73,32 @@ fn record_es_import(
     specifiers: Option<&[ImportDeclarationSpecifier<'_>]>,
     kinds: &mut FxHashMap<SymbolId, ImportedKind>,
 ) {
-    let (nest, kafka) = (is_nest_microservices(source), is_kafka_package(source));
-    if !nest && !kafka {
-        return;
-    }
+    let (nest, kafka, non_kafka) = classify_source(source);
     for specifier in specifiers.into_iter().flatten() {
         match specifier {
             ImportDeclarationSpecifier::ImportSpecifier(spec) => {
                 let imported = module_export_name(&spec.imported);
-                if let (Some(sym), Some(kind)) = (
-                    spec.local.symbol_id.get(),
-                    named_kind(imported.as_ref(), nest, kafka),
-                ) {
-                    kinds.insert(sym, kind);
+                if let Some(sym) = spec.local.symbol_id.get() {
+                    kinds.insert(sym, named_kind(imported.as_ref(), nest, kafka, non_kafka));
                 }
             }
             ImportDeclarationSpecifier::ImportNamespaceSpecifier(spec) => {
                 if let Some(sym) = spec.local.symbol_id.get() {
-                    let kind = if nest {
-                        ImportedKind::NestMicroservicesNs
-                    } else {
+                    kinds.insert(sym, namespace_kind(nest, kafka, non_kafka));
+                }
+            }
+            ImportDeclarationSpecifier::ImportDefaultSpecifier(spec) => {
+                if let Some(sym) = spec.local.symbol_id.get() {
+                    let kind = if kafka {
                         ImportedKind::KafkaPackageNs
+                    } else if non_kafka {
+                        ImportedKind::NonKafka
+                    } else {
+                        ImportedKind::UnknownImport
                     };
                     kinds.insert(sym, kind);
                 }
             }
-            ImportDeclarationSpecifier::ImportDefaultSpecifier(spec) if kafka => {
-                if let Some(sym) = spec.local.symbol_id.get() {
-                    kinds.insert(sym, ImportedKind::KafkaPackageNs);
-                }
-            }
-            ImportDeclarationSpecifier::ImportDefaultSpecifier(_) => {}
         }
     }
 }
@@ -101,22 +116,11 @@ fn record_cjs_requires(
         else {
             continue;
         };
-        let (nest, kafka) = (
-            is_nest_microservices(source.as_ref()),
-            is_kafka_package(source.as_ref()),
-        );
-        if !nest && !kafka {
-            continue;
-        }
+        let (nest, kafka, non_kafka) = classify_source(source.as_ref());
         match &declarator.id {
             BindingPattern::BindingIdentifier(id) => {
                 if let Some(sym) = id.symbol_id.get() {
-                    let kind = if nest {
-                        ImportedKind::NestMicroservicesNs
-                    } else {
-                        ImportedKind::KafkaPackageNs
-                    };
-                    kinds.insert(sym, kind);
+                    kinds.insert(sym, namespace_kind(nest, kafka, non_kafka));
                 }
             }
             BindingPattern::ObjectPattern(obj) => {
@@ -124,13 +128,12 @@ fn record_cjs_requires(
                     let Some(imported) = static_property_key_name(&prop.key) else {
                         continue;
                     };
-                    if let (Some(sym), Some(kind)) = (
-                        prop.value
-                            .get_binding_identifier()
-                            .and_then(|id| id.symbol_id.get()),
-                        named_kind(imported.as_ref(), nest, kafka),
-                    ) {
-                        kinds.insert(sym, kind);
+                    if let Some(sym) = prop
+                        .value
+                        .get_binding_identifier()
+                        .and_then(|id| id.symbol_id.get())
+                    {
+                        kinds.insert(sym, named_kind(imported.as_ref(), nest, kafka, non_kafka));
                     }
                 }
             }
@@ -139,46 +142,35 @@ fn record_cjs_requires(
     }
 }
 
-fn require_source<'a>(expr: &'a Expression<'a>) -> Option<std::borrow::Cow<'a, str>> {
-    let Expression::CallExpression(call) = expr else {
-        return None;
-    };
-    let Expression::Identifier(callee) = unwrap_ts_wrappers(&call.callee) else {
-        return None;
-    };
-    if callee.name != "require" {
-        return None;
+fn namespace_kind(nest: bool, kafka: bool, non_kafka: bool) -> ImportedKind {
+    if nest {
+        ImportedKind::NestMicroservicesNs
+    } else if kafka {
+        ImportedKind::KafkaPackageNs
+    } else if non_kafka {
+        ImportedKind::NonKafka
+    } else {
+        ImportedKind::UnknownImport
     }
-    let first = call.arguments.first()?.as_expression()?;
-    let Expression::StringLiteral(literal) = unwrap_ts_wrappers(first) else {
-        return None;
-    };
-    Some(js_literal(literal))
 }
 
-fn named_kind(name: &str, nest: bool, kafka: bool) -> Option<ImportedKind> {
+fn named_kind(name: &str, nest: bool, kafka: bool, non_kafka: bool) -> ImportedKind {
     if nest {
         return match name {
-            "ClientKafka" | "ClientKafkaProxy" => Some(ImportedKind::KafkaClient),
-            "ClientProxyFactory" => Some(ImportedKind::ClientProxyFactory),
-            "Transport" => Some(ImportedKind::Transport),
-            _ => None,
+            "ClientKafka" | "ClientKafkaProxy" => ImportedKind::KafkaClient,
+            "ClientProxyFactory" => ImportedKind::ClientProxyFactory,
+            "Transport" => ImportedKind::Transport,
+            "ClientProxy" => ImportedKind::ClientProxy,
+            _ => ImportedKind::NonKafka,
         };
     }
-    kafka.then_some(ImportedKind::KafkaClient)
-}
-
-fn is_nest_microservices(source: &str) -> bool {
-    source == "@nestjs/microservices" || source.starts_with("@nestjs/microservices/")
-}
-
-fn is_kafka_package(source: &str) -> bool {
-    KAFKA_PACKAGES.iter().any(|pkg| {
-        source == *pkg
-            || source
-                .strip_prefix(pkg)
-                .is_some_and(|rest| rest.starts_with('/'))
-    })
+    if kafka {
+        ImportedKind::KafkaClient
+    } else if non_kafka {
+        ImportedKind::NonKafka
+    } else {
+        ImportedKind::UnknownImport
+    }
 }
 
 pub(super) fn is_nest_kafka_client_name(name: &str) -> bool {

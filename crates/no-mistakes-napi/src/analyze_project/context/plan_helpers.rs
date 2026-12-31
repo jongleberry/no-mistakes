@@ -172,17 +172,16 @@ fn check_fact_plan(
             }
         }
     }
+    if queue && graph.1.kafka_ts_glob.is_none() {
+        graph.1.kafka_ts_glob = no_mistakes::codebase::lang_frontends::kafka_ts_glob_from_v2(traversal.config());
+    }
     Ok(no_mistakes::codebase::check_facts::CheckFactPlan {
         queue,
         queue_factory_names: traversal.config().queues.factories.queue_names(),
         queue_factory_roles: traversal.config().queue_factory_roles(),
-        react,
-        react_usages,
-        symbols: symbols || react_usages,
+        react, react_usages, symbols: symbols || react_usages,
         legacy_symbol_paths: legacy_symbol_target_files(options, traversal.root())?,
-        source: signature,
-        graph: graph.0,
-        graph_context: graph.1,
+        source: signature, graph: graph.0, graph_context: graph.1,
         ..Default::default()
     })
 }

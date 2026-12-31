@@ -16,6 +16,7 @@ fn empty_config_returns_no_language_queue_sites() {
         &session,
         &NoMistakesConfig::default(),
         None,
+        None,
     )
     .unwrap();
     assert!(sites.producers.is_empty());
@@ -40,21 +41,10 @@ projects:
     )
     .unwrap();
     let globs = queue_globs_from_v2(&config);
-    let mut producers = Vec::new();
-    let mut workers = Vec::new();
-    let session = AnalysisSession::disabled();
-    kafka::extend_kafka(
-        &root,
-        &[missing],
-        &sources,
-        &session,
-        &globs,
-        None,
-        &mut producers,
-        &mut workers,
-    );
-    assert!(producers.is_empty());
-    assert!(workers.is_empty());
+    let mut sites = LanguageSites::default();
+    kafka::extend_kafka(&root, &[missing], &sources, None, &globs, None, &mut sites);
+    assert!(sites.producers.is_empty());
+    assert!(sites.workers.is_empty());
 }
 
 #[test]
@@ -105,7 +95,7 @@ projects:
 "#,
     )
     .unwrap();
-    let sites = language_queue_sites(Path::new("/repo"), &session, &config, None).unwrap();
+    let sites = language_queue_sites(Path::new("/repo"), &session, &config, None, None).unwrap();
     assert!(sites.producers.is_empty());
     assert!(sites.workers.is_empty());
 }
@@ -165,19 +155,16 @@ fn extend_kafka_skips_unmatched_and_filtered_paths() {
     let mut builder = GlobSetBuilder::new();
     builder.add(Glob::new("other.ts").unwrap());
     let filter = builder.build().unwrap();
-    let mut producers = Vec::new();
-    let mut workers = Vec::new();
-    let session = AnalysisSession::disabled();
+    let mut sites = LanguageSites::default();
     kafka::extend_kafka(
         &root,
         &[root.join("consumer.ts"), root.join("producer.ts")],
         &sources,
-        &session,
+        None,
         &globs,
         Some(&filter),
-        &mut producers,
-        &mut workers,
+        &mut sites,
     );
-    assert!(producers.is_empty());
-    assert!(workers.is_empty());
+    assert!(sites.producers.is_empty());
+    assert!(sites.workers.is_empty());
 }

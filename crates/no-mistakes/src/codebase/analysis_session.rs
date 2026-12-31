@@ -1,4 +1,3 @@
-use crate::codebase::analysis_dataset::AnalysisDataset;
 use crate::codebase::ts_resolver::{
     normalize_path, ResolverCacheScopeKey, ResolverResultCache, TsConfig,
 };
@@ -16,7 +15,6 @@ mod fact_discovery;
 mod intern;
 mod io;
 mod javascript_directives;
-mod kafka_ts;
 mod lang_facts;
 pub(crate) mod package_mode;
 pub(crate) mod parsing;
@@ -54,9 +52,10 @@ pub struct AnalysisResources {
         DashMap<PathBuf, Arc<OnceLock<Arc<crate::codebase::ts_source::facts::TsFileFacts>>>>,
     changed_lines: changed_lines::ChangedLinesCache,
     javascript_directives: javascript_directives::Cache,
-    kafka_ts_topics: kafka_ts::Cache,
     recovered_prop_types: parsing::unread::RecoveredPropTypes,
 }
+
+type AnalysisDataset = crate::codebase::analysis_dataset::AnalysisDataset;
 type DatasetCell = OnceLock<Arc<AnalysisDataset>>;
 type TestFilterCell = OnceLock<Arc<crate::codebase::testing_analysis::test_filter::TestFileFilter>>;
 
@@ -91,15 +90,17 @@ impl AnalysisSession {
                 declaration_resolutions: DashMap::new(),
                 changed_lines: DashMap::new(),
                 javascript_directives: DashMap::new(),
-                kafka_ts_topics: DashMap::new(),
                 recovered_prop_types: DashMap::new(),
             }),
         })
     }
-    /// Construct a disabled session for stable public wrappers without diagnostics.
+
+    /// Construct a disabled session for stable public wrappers that do not
+    /// expose diagnostics. No clocks or work ledgers are created.
     pub fn disabled() -> Arc<Self> {
         Self::new(None)
     }
+
     pub fn observer(&self) -> Option<&Arc<InvocationObserver>> {
         self.observer.as_ref()
     }
@@ -117,7 +118,8 @@ impl AnalysisSession {
         dataset.visible_paths_arc()
     }
 
-    /// Seed a snapshot prepared by an enclosing pipeline.
+    /// Seed a snapshot prepared by an enclosing pipeline. This is used by
+    /// compatibility adapters while callers migrate to session discovery.
     pub fn insert_visible_paths(&self, root: &Path, snapshot: Arc<VisiblePathSnapshot>) {
         let (root, cell, _) = self.dataset_cell(root);
         cell.get_or_init(|| {
@@ -128,6 +130,7 @@ impl AnalysisSession {
             ))
         });
     }
+
     #[doc(hidden)]
     pub fn dataset(&self, root: &Path) -> Arc<AnalysisDataset> {
         self.dataset_with(root, |root| {
@@ -135,6 +138,7 @@ impl AnalysisSession {
         })
         .0
     }
+
     pub(crate) fn dataset_with(
         &self,
         root: &Path,

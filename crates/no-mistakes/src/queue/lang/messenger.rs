@@ -11,9 +11,18 @@ use std::path::Path;
 pub(in crate::queue) struct Gaps {
     notes: Vec<Diagnostic>,
     blocked: BTreeSet<(String, String, String)>,
+    blocked_jobs: BTreeSet<(String, String)>,
 }
 
 impl Gaps {
+    pub(super) fn push_note(&mut self, note: Diagnostic) {
+        self.notes.push(note);
+    }
+
+    pub(super) fn block_job(&mut self, kind: &str, job: String) {
+        self.blocked_jobs.insert((kind.into(), job));
+    }
+
     pub(in crate::queue) fn apply(&self, report: &mut ProjectReport) {
         if self.notes.is_empty() {
             return;
@@ -23,6 +32,9 @@ impl Gaps {
                 !self
                     .blocked
                     .contains(&(finding.kind.clone(), finding.file.clone(), job.clone()))
+                    && !self
+                        .blocked_jobs
+                        .contains(&(finding.kind.clone(), job.clone()))
             })
         });
         report.diagnostics.extend(self.notes.iter().cloned());

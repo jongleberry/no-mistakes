@@ -1,6 +1,25 @@
 use no_mistakes_ts_facts::ast::{js_literal, template_quasi_text};
 use no_mistakes_ts_facts::syntax_helpers::{static_property_key_name, unwrap_ts_wrappers};
 use oxc_ast::ast::{ArrayExpression, Expression, ObjectExpression, ObjectPropertyKind};
+use std::path::Path;
+
+pub(crate) fn kafka_ts_scan_fallback(
+    path: &Path,
+    sources: &crate::codebase::ts_source::SourceStore,
+) -> Option<super::kafka_ts::KafkaTsFacts> {
+    if !matches!(
+        super::kafka::KafkaFile::from_path(path),
+        super::kafka::KafkaFile::TypeScript
+    ) {
+        return None;
+    }
+    let source = crate::codebase::ts_source::SourceStore::read_any_encoding(Some(sources), path)
+        .map_err(|error| {
+            sources.record_unread_source(path, super::source_text::SourceLanguage::Queue, &error);
+        })
+        .ok()?;
+    Some(super::kafka_ts::extract_from_source(&source, path))
+}
 
 pub(super) fn object_topic(obj: &ObjectExpression<'_>) -> Option<String> {
     let mut topic = None;

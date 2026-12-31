@@ -29,9 +29,11 @@ impl FrameTracker {
     fn current(&self) -> Option<Frame> {
         self.frames.last().copied().flatten()
     }
-    fn enter_class(&mut self) {
-        self.class_stack.push(self.next_class);
+    fn enter_class(&mut self) -> usize {
+        let idx = self.next_class;
+        self.class_stack.push(idx);
         self.next_class += 1;
+        idx
     }
     fn leave_class(&mut self) {
         self.class_stack.pop();
@@ -68,10 +70,11 @@ impl FrameTracker {
 }
 
 pub(super) trait FrameHandler<'a> {
+    fn on_class(&mut self, _class_idx: usize, _class: &Class<'a>) {}
     fn on_property(&mut self, _frame: Frame, _prop: &PropertyDefinition<'a>) {}
     fn on_parameter(&mut self, _frame: Option<Frame>, _param: &FormalParameter<'a>) {}
     fn on_declarator(&mut self, _frame: Option<Frame>, _decl: &VariableDeclarator<'a>) {}
-    fn on_assignment(&mut self, _frame: Frame, _assign: &AssignmentExpression<'a>) {}
+    fn on_assignment(&mut self, _frame: Option<Frame>, _assign: &AssignmentExpression<'a>) {}
     fn on_call(&mut self, _frame: Option<Frame>, _call: &CallExpression<'a>) {}
 }
 
@@ -90,7 +93,8 @@ struct FrameWalk<'h, H> {
 
 impl<'a, H: FrameHandler<'a>> Visit<'a> for FrameWalk<'_, H> {
     fn visit_class(&mut self, class: &Class<'a>) {
-        self.tracker.enter_class();
+        let idx = self.tracker.enter_class();
+        self.handler.on_class(idx, class);
         walk::walk_class(self, class);
         self.tracker.leave_class();
     }
@@ -139,9 +143,7 @@ impl<'a, H: FrameHandler<'a>> Visit<'a> for FrameWalk<'_, H> {
     }
     fn visit_assignment_expression(&mut self, assign: &AssignmentExpression<'a>) {
         if assign.operator == AssignmentOperator::Assign {
-            if let Some(frame) = self.tracker.current().filter(|f| f.in_constructor) {
-                self.handler.on_assignment(frame, assign);
-            }
+            self.handler.on_assignment(self.tracker.current(), assign);
         }
         walk::walk_assignment_expression(self, assign);
     }

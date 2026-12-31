@@ -29,7 +29,6 @@ impl AnalysisSession {
                 |program, text| {
                     if parse_started.get() {
                         self.retain_javascript_directives(&path, source, Some(program));
-                        self.retain_kafka_ts_topics(&path, source, Some(program));
                     }
                     analyze(program, text)
                 },
@@ -76,7 +75,6 @@ impl AnalysisSession {
                     if parse_started.get() {
                         let program = (!panicked).then_some(program);
                         self.retain_javascript_directives(&path, source, program);
-                        self.retain_kafka_ts_topics(&path, source, program);
                     }
                     analyze(program, text, parse_error, panicked)
                 },
@@ -135,7 +133,6 @@ impl AnalysisSession {
                 self.record_parse_error_if(parse_started.get(), parse_error.is_some());
                 if parse_started.get() {
                     self.retain_javascript_directives(&path, source, Some(program));
-                    self.retain_kafka_ts_topics(&path, source, Some(program));
                 }
                 analyze(program, text, parse_error)
             },

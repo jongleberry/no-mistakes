@@ -90,6 +90,12 @@ impl TsFactContext {
             .is_some_and(|glob| self.matches_glob(path, glob))
     }
 
+    pub fn matches_kafka_ts(&self, path: &Path) -> bool {
+        self.kafka_ts_glob
+            .as_ref()
+            .is_some_and(|glob| self.matches_glob(path, glob))
+    }
+
     pub fn matches_glob(&self, path: &Path, glob: &GlobSet) -> bool {
         path.strip_prefix(&self.root)
             .map(|rel| glob.is_match(rel))

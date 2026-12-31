@@ -79,6 +79,9 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
     };
     let builtin_calls = builtin_receivers::collect_for_plan(plan, program);
     let mut facts = TsFileFacts {
+        kafka_ts: crate::codebase::lang_frontends::kafka_ts::for_plan(
+            plan, context, path, source, program, semantic,
+        ),
         sql_relations: super::super::sql_relations::for_plan(
             plan,
             context,

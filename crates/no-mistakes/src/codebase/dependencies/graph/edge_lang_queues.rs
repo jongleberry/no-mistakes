@@ -88,7 +88,7 @@ fn emit_kafka_edges(
     all_files: &[PathBuf],
     options: &GraphConfigOptions,
     sources: &crate::codebase::ts_source::SourceStore,
-    session: &crate::codebase::analysis_session::AnalysisSession,
+    ts_facts: Option<&dyn TsFactLookup>,
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
 ) {
@@ -102,8 +102,15 @@ fn emit_kafka_edges(
         if enqueue.is_none() && worker.is_none() {
             continue;
         }
-        let Some((prod, cons)) = scan_kafka_file_in_session(path, sources, Some(session)) else {
-            continue;
+        let prepared = ts_facts
+            .and_then(|lookup| lookup.get_ts_facts(path))
+            .and_then(|file| file.kafka_ts.as_ref());
+        let (prod, cons) = match prepared {
+            Some(kafka) => (kafka.produces.clone(), kafka.consumes.clone()),
+            None => match scan_kafka_file(path, sources) {
+                Some(pair) => pair,
+                None => continue,
+            },
         };
         if let Some(cluster) = enqueue {
             produces.push((path.clone(), prod, cluster));

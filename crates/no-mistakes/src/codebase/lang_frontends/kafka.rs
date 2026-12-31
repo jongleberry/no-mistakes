@@ -63,7 +63,8 @@ pub(crate) fn extract_kafka_topics_for(
         KafkaFile::CSharp => return super::kafka_csharp::extract(source),
         KafkaFile::Swift => return super::kafka_swift::extract(source),
         KafkaFile::TypeScript => {
-            return super::kafka_ts::extract_from_source(source, Path::new("kafka.tsx"));
+            let facts = super::kafka_ts::extract_from_source(source, Path::new("kafka.tsx"));
+            return (facts.produces, facts.consumes);
         }
         _ => {}
     }
@@ -127,17 +128,16 @@ pub fn topic_identity(cluster: Option<&str>, topic: &str) -> String {
     }
 }
 
-pub(crate) fn scan_file_in_session(
-    path: &Path,
-    sources: &SourceStore,
-    session: Option<&crate::codebase::analysis_session::AnalysisSession>,
-) -> Option<(Vec<String>, Vec<String>)> {
+pub(crate) fn scan_file(path: &Path, sources: &SourceStore) -> Option<(Vec<String>, Vec<String>)> {
     let source = SourceStore::read_any_encoding(Some(sources), path)
         .map_err(|error| sources.record_unread_source(path, SourceLanguage::Queue, &error))
         .ok()?;
     let file = KafkaFile::from_path(path);
     Some(match file {
-        KafkaFile::TypeScript => super::kafka_ts::extract_in_session(path, &source, session),
+        KafkaFile::TypeScript => {
+            let facts = super::kafka_ts::extract_from_source(&source, path);
+            (facts.produces, facts.consumes)
+        }
         _ => extract_kafka_topics_for(&source, file),
     })
 }

@@ -98,6 +98,8 @@ fn effective_ts_fact_plan(
     fact_plan.queue_usage &= queue_configured;
     fact_plan.queue_factory &= queue_configured;
     fact_plan.queue_project &= queue_configured;
+    fact_plan.kafka_ts =
+        plan.queues && options.is_some_and(|o| !o.queue_enqueues.is_empty() || !o.queue_workers.is_empty());
     let trpc_configured = options.is_some_and(trpc_facts_configured);
     fact_plan.trpc_router &= trpc_configured;
     fact_plan.trpc_calls &= trpc_configured;

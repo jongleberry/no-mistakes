@@ -1212,14 +1212,24 @@ by the configured producer and consumer globs. It emits the existing
 `kafkaTemplate.send("mail.welcome", payload)` under an enqueue glob has a
 queue edge.
 In TypeScript and JavaScript, `.send({ topic: "..." })` (the `kafkajs` object
-form) is extracted unconditionally, and positional `.send("...", ...)` is
-extracted when the parsed receiver is bound to a Kafka client (such as
-`ClientKafka` or `ClientKafkaProxy` imported from `@nestjs/microservices`,
-including constructor parameter properties, `@Inject` and class fields,
-parameters, and local bindings). Positional `.send("...")` on HTTP replies
-(`reply.status(401).send("Authentication required")`, `res.send("ok")`),
-sockets (`socket.send("pong")`), non-Kafka classes, shadowed bindings, and
-untraced receivers produces no queue findings.
+form), `subscribe({ topics: [...] })`, and static template-literal topics
+(such as `` send({ topic: `orders` }) ``) are extracted unconditionally, and
+positional `.send("...", ...)` is extracted when the parsed receiver is bound
+to a Kafka client (such as `ClientKafka` or `ClientKafkaProxy` imported from
+`@nestjs/microservices`, including constructor parameter properties, `@Inject`
+and class fields, inherited fields from same-file base classes, `this.x =`
+assignments in constructors and instance methods such as `onModuleInit`,
+parameters, local bindings, and widening `as`/`<T>`/`satisfies` assertions that
+preserve an inner Kafka receiver). When a positional `.send("...")` receiver's
+origin cannot be determined in the file (a base class in another file, a local
+re-export, an imported instance or factory, or `ClientProxy` without a local
+`Transport.KAFKA` assignment), the scanner records an abstention diagnostic
+that withholds `unmatched-worker` for that topic and follows
+`queues.unanalyzable` in aggregate `check`. Positional `.send("...")` on proven
+non-Kafka receivers (HTTP replies like `reply.status(401).send(...)` and
+`res.send("ok")`, sockets like `socket.send("pong")`, local non-Kafka classes,
+shadowed non-Kafka bindings, `ClientTCP`, and `Transport.TCP` factories)
+produces no queue edges or diagnostics.
 Rust record constructors and Ruby and Dart named producers decode supported
 string escapes. Static subscription literals in those languages use the same
 decoding when matching topics. Raw Rust and Dart literals preserve their

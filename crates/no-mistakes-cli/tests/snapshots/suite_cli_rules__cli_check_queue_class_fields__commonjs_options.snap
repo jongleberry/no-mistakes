@@ -6,6 +6,15 @@ expression: "queues_check(\"commonjs-receivers\")"
   "findings": [
     {
       "kind": "missing-job-option",
+      "file": "src/schedule.js",
+      "line": 2,
+      "queueFile": "src/jobs.js",
+      "queueName": "mail",
+      "job": "daily",
+      "message": "job options missing attempts"
+    },
+    {
+      "kind": "missing-job-option",
       "file": "src/send.js",
       "line": 2,
       "queueFile": "src/jobs.js",

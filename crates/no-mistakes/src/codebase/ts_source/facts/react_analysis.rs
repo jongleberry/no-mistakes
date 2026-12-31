@@ -58,8 +58,15 @@ type ServerRouteProjector = fn(
 ) -> crate::server_routes::ProjectReport;
 type NestedControlsExtractor =
     fn(&str, &Program<'_>, Option<&oxc_semantic::Semantic<'_>>) -> Box<dyn Any + Send + Sync>;
+#[derive(Clone, Copy)]
+pub struct BoundaryScope<'a> {
+    pub scope: &'a oxc_semantic::Scoping,
+    pub loaders: &'a [u32],
+    pub non_loaders: &'a [u32],
+}
+
 type ServerRouteClientBoundaryExtractor =
-    fn(&Path, &str, &Program<'_>, Option<&oxc_semantic::Scoping>) -> ServerRouteClientBoundaryFacts;
+    fn(&Path, &str, &Program<'_>, Option<BoundaryScope<'_>>) -> ServerRouteClientBoundaryFacts;
 
 pub(crate) struct Hooks {
     pub(crate) extract_components: ComponentExtractor,
@@ -91,6 +98,11 @@ pub(crate) fn boundary_facts(
     ts: &super::TsFileFacts,
     scope: Option<&oxc_semantic::Scoping>,
 ) -> ServerRouteClientBoundaryFacts {
+    let scope = scope.map(|scope| BoundaryScope {
+        scope,
+        loaders: &ts.namespaces.proven_loader_require_offsets,
+        non_loaders: &ts.namespaces.non_loader_require_offsets,
+    });
     if scoped {
         return (hooks().extract_server_route_client_boundary)(path, source, program, scope);
     }

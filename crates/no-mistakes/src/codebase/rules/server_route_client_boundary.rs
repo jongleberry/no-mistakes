@@ -44,7 +44,7 @@ pub(crate) fn extract_program(
     path: &Path,
     source: &str,
     program: &oxc_ast::ast::Program<'_>,
-    scope: Option<&oxc_semantic::Scoping>,
+    scope: Option<crate::codebase::ts_source::facts::react_analysis::BoundaryScope<'_>>,
 ) -> FileFacts {
     (super::rule_set::graph_policy()
         .boundary

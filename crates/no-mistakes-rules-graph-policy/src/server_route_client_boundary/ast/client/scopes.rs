@@ -7,8 +7,10 @@ pub(super) struct ClientScopes {
     stack: Vec<ClientScope>,
 }
 
-#[derive(Default)]
-struct ClientScope {
+#[derive(Default, Clone)]
+pub(super) struct ClientScope {
+    uncertain: HashSet<String>,
+    require_parameter: bool,
     results: branches::Results,
     client_names: HashSet<String>,
     client_callee_names: HashSet<String>,
@@ -96,34 +98,33 @@ impl ClientScopes {
         scope.shadowed_names.insert(name);
     }
 
+    fn overwrite(&mut self, name: &str) -> &mut ClientScope {
+        let scope = self.resolved_scope_mut(name);
+        scope.results.remove(name);
+        scope.uncertain.remove(name);
+        scope.shadowed_names.remove(name);
+        scope.client_names.remove(name);
+        scope.client_callee_names.remove(name);
+        scope.client_factory_callee_names.remove(name);
+        scope
+    }
+
     pub(super) fn assign_client_name(&mut self, name: String) {
-        let scope = self.resolved_scope_mut(&name);
-        scope.results.remove(&name);
-        scope.shadowed_names.remove(&name);
-        scope.client_names.insert(name);
+        self.overwrite(&name).client_names.insert(name);
     }
 
     pub(super) fn assign_client_callee_name(&mut self, name: String) {
-        let scope = self.resolved_scope_mut(&name);
-        scope.results.remove(&name);
-        scope.shadowed_names.remove(&name);
-        scope.client_callee_names.insert(name);
+        self.overwrite(&name).client_callee_names.insert(name);
     }
 
     pub(super) fn assign_client_factory_callee_name(&mut self, name: String) {
-        let scope = self.resolved_scope_mut(&name);
-        scope.results.remove(&name);
-        scope.shadowed_names.remove(&name);
-        scope.client_factory_callee_names.insert(name);
+        self.overwrite(&name)
+            .client_factory_callee_names
+            .insert(name);
     }
 
     pub(super) fn assign_shadow_name(&mut self, name: String) {
-        let scope = self.resolved_scope_mut(&name);
-        scope.results.remove(&name);
-        scope.client_names.remove(&name);
-        scope.client_callee_names.remove(&name);
-        scope.client_factory_callee_names.remove(&name);
-        scope.shadowed_names.insert(name);
+        self.overwrite(&name).shadowed_names.insert(name);
     }
 
     fn name_present(scope: &ClientScope, name: &str) -> bool {
@@ -180,12 +181,11 @@ impl ClientScopes {
     }
 
     fn resolved_scope_mut(&mut self, name: &str) -> &mut ClientScope {
-        if let Some(index) = self.stack.iter().rposition(|scope| {
-            scope.client_names.contains(name)
-                || scope.client_callee_names.contains(name)
-                || scope.client_factory_callee_names.contains(name)
-                || scope.shadowed_names.contains(name)
-        }) {
+        if let Some(index) = self
+            .stack
+            .iter()
+            .rposition(|scope| Self::name_present(scope, name))
+        {
             return &mut self.stack[index];
         }
         self.stack.last_mut().expect("scope stack is never empty")

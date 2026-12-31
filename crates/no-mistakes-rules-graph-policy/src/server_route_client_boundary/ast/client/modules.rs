@@ -12,10 +12,11 @@ impl super::ClientHttpVisitor<'_> {
                         && matches!(call.arguments.as_slice(), [Argument::StringLiteral(source)]
                         if is_client_http_module(&no_mistakes_core::ast::js_literal(source)))
                 }
-                Expression::Identifier(id) if id.name == "require" => self
-                    .requires
-                    .resolve(expr)
-                    .is_some_and(|(source, _)| is_client_http_module(&source)),
+                Expression::Identifier(id) if id.name == "require" => {
+                    (self.requires.resolve(expr).is_some() || self.declared_loader(id).is_some())
+                        && matches!(call.arguments.as_slice(), [Argument::StringLiteral(source)]
+                        if is_client_http_module(&no_mistakes_core::ast::js_literal(source)))
+                }
                 Expression::Identifier(id) if is_commonjs_interop_wrapper(id.name.as_str()) => call
                     .arguments
                     .first()
@@ -43,7 +44,7 @@ pub(super) fn is_client_factory_member(name: &str) -> bool {
     matches!(name, "create" | "extend")
 }
 
-fn is_commonjs_interop_wrapper(name: &str) -> bool {
+pub(super) fn is_commonjs_interop_wrapper(name: &str) -> bool {
     matches!(
         name,
         "__importDefault" | "__importStar" | "_interopRequireDefault" | "_interopRequireWildcard"

@@ -41,7 +41,7 @@ pub fn extract_scoped_program(
     path: &Path,
     source: &str,
     program: &oxc_ast::ast::Program<'_>,
-    scope: Option<&oxc_semantic::Scoping>,
+    scope: Option<no_mistakes_core::codebase::ts_source::facts::react_analysis::BoundaryScope<'_>>,
 ) -> FileFacts {
     FileFacts {
         has_server_route_shape: ast::has_server_like_route_call_from_program(path, source, program),

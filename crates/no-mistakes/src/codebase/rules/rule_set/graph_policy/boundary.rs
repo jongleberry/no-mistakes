@@ -22,7 +22,7 @@ pub type ServerRouteExtractProgram = fn(
     &Path,
     &str,
     &oxc_ast::ast::Program<'_>,
-    Option<&oxc_semantic::Scoping>,
+    Option<crate::codebase::ts_source::facts::react_analysis::BoundaryScope<'_>>,
 ) -> ServerRouteClientBoundaryFacts;
 
 pub type ServerRouteConfiguredNativePaths =

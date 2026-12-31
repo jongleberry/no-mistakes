@@ -8,6 +8,7 @@ mod declarations;
 mod modules;
 mod patterns;
 mod scopes;
+mod uncertainty;
 mod visit;
 
 use modules::{is_client_factory_member, is_client_http_module};
@@ -27,9 +28,11 @@ fn is_client_method_name(name: &str) -> bool {
 pub(in crate::server_route_client_boundary) fn client_call_lines_from_program(
     source: &str,
     program: &Program<'_>,
-    scope: Option<&oxc_semantic::Scoping>,
+    scope: Option<no_mistakes_core::codebase::ts_source::facts::react_analysis::BoundaryScope<'_>>,
 ) -> super::super::FileFacts {
     let mut visitor = ClientHttpVisitor::new(source);
+    visitor.boundary = scope;
+    let scope = scope.map(|s| s.scope);
     visitor.requires = no_mistakes_ts_facts::commonjs::Requires::new(scope);
     visitor.visit_program(program);
     visitor.finish_exports();
@@ -39,6 +42,7 @@ pub(in crate::server_route_client_boundary) fn client_call_lines_from_program(
         commonjs_clients: visitor.commonjs_exports(program, scope),
         required_clients: visitor.required,
         client_call_lines: visitor.lines,
+        unresolved_receivers: visitor.unresolved,
         pending_clients: visitor.pending,
         client_exports: visitor.exports,
         client_results: visitor.results,
@@ -49,6 +53,9 @@ pub(in crate::server_route_client_boundary) fn client_call_lines_from_program(
 struct ClientHttpVisitor<'a> {
     source: &'a str,
     scopes: ClientScopes,
+    boundary:
+        Option<no_mistakes_core::codebase::ts_source::facts::react_analysis::BoundaryScope<'a>>,
+    unresolved: Vec<(usize, String)>,
     requires: no_mistakes_ts_facts::commonjs::Requires<'a>,
     required: Vec<(usize, String, String, ClientKind)>,
     in_var_declaration: bool,
@@ -66,6 +73,8 @@ impl<'a> ClientHttpVisitor<'a> {
         Self {
             source,
             scopes: ClientScopes::new(),
+            boundary: None,
+            unresolved: Vec::new(),
             requires: Default::default(),
             required: Vec::new(),
             in_var_declaration: false,
@@ -176,6 +185,9 @@ impl<'a> ClientHttpVisitor<'a> {
 
     fn mark_parameters_shadowed(&mut self, params: &oxc_ast::ast::FormalParameters<'_>) {
         for param in &params.items {
+            if binding_names(&param.pattern).iter().any(|n| n == "require") {
+                self.scopes.require_parameter();
+            }
             self.mark_binding_pattern_shadowed(&param.pattern);
         }
         if let Some(rest) = &params.rest {

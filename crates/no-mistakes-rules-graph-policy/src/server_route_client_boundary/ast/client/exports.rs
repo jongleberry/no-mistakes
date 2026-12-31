@@ -27,7 +27,7 @@ impl ClientHttpVisitor<'_> {
             let right = self.client_expr(&choice.alternate);
             return (left || right).then_some(left && right);
         }
-        self.client_expr(expr).then_some(true)
+        self.client_expr(expr).then(|| !self.uncertain_expr(expr))
     }
 
     pub(super) fn exported_value(&mut self, name: &str, init: &Expression<'_>) {

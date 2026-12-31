@@ -13,9 +13,7 @@ pub(crate) fn note_call<'a>(visitor: &mut QueueVisitor<'a>, call: &CallExpressio
     // Looking a receiver up indexes every binding, so skip other calls first.
     let method = member.property.name.as_str();
     match method {
-        "add" | "addBulk" => {}
-        "upsertJobScheduler"
-            if !visitor.facts.imports.is_empty() || !visitor.namespace_imports.is_empty() => {}
+        "add" | "addBulk" | "upsertJobScheduler" => {}
         _ => return,
     }
     let at = call.span.start;

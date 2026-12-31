@@ -1,4 +1,4 @@
-use super::{binding_names, is_client_http_module, ClientHttpVisitor};
+use super::{is_client_http_module, ClientHttpVisitor};
 use oxc_ast::ast::{
     AssignmentExpression, CallExpression, Class, ClassType, ExportDefaultDeclaration,
     ForInStatement, ForOfStatement, ForStatement, FunctionType, ImportOrExportKind, Program,
@@ -56,30 +56,13 @@ impl<'a> Visit<'a> for ClientHttpVisitor<'a> {
         self.visit_assignment_target_reference_exprs(&assignment.left);
         self.visit_expression(&assignment.right);
         self.visit_assignment_target(&assignment.left);
-        self.update_client_assignment(assignment);
+        self.update_assignment(assignment);
     }
 
     fn visit_variable_declarator(&mut self, decl: &oxc_ast::ast::VariableDeclarator<'a>) {
         self.register_export_initializer(decl);
         walk::walk_variable_declarator(self, decl);
-        if let Some(init) = decl.init.as_ref() {
-            self.record_binding(decl, init);
-            if self.client_factory_method_expr(init) {
-                for name in binding_names(&decl.id) {
-                    self.add_client_factory_callee_name(name);
-                }
-            } else if self.client_object_method_expr(init) {
-                for name in binding_names(&decl.id) {
-                    self.add_client_callee_name(name);
-                }
-            } else if self.client_expr(init) {
-                self.add_client_bindings_from_pattern(&decl.id);
-            } else {
-                self.mark_binding_pattern_shadowed(&decl.id);
-            }
-        } else {
-            self.mark_binding_pattern_shadowed(&decl.id);
-        }
+        self.record_declaration(decl);
     }
 
     fn visit_function(&mut self, function: &oxc_ast::ast::Function<'a>, flags: ScopeFlags) {

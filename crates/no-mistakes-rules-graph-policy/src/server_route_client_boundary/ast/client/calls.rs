@@ -30,7 +30,12 @@ impl ClientHttpVisitor<'_> {
         let line =
             || no_mistakes_core::codebase::ts_source::line_number(self.source, call.span.start);
         if self.client_call_expr(&call.callee) {
-            self.lines.push(line());
+            if self.uncertain_expr(&call.callee) {
+                self.unresolved
+                    .push((line(), "receiver may be an HTTP client".into()));
+            } else {
+                self.lines.push(line());
+            }
         } else if let Some((source, name, kind)) = self.required_client(&call.callee) {
             self.required.push((line(), source, name, kind));
         } else if let Some(origins) = self.pending_client(&call.callee) {

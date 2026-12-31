@@ -22,7 +22,7 @@ impl<'a> Receivers<'_, 'a> {
         let ts = usable_ts(self.scope.facts, &site.file)?;
         let shared = self.params.shared;
         let call = shared.call_at(&site.file, ts, site.offset, &site.source_callee)?;
-        let file = site.file.as_path();
+        let file = site.file.as_ref();
         let mut origin = Origin { file, ts, depth: 0 };
         let mut out = Choices::default();
         let argument = if passed.rest {

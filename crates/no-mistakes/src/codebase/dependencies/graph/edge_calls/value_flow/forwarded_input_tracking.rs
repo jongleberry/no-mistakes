@@ -44,14 +44,14 @@ pub(super) fn track_inputs<'a>(
                 Traced::None => {
                     let failures = std::mem::take(&mut flow.callback_failures);
                     if !failures.is_empty() {
-                        recorded.push((site.file.clone(), (site.offset, site.invocation), slot, AssertionInput::Failed(failures)));
+                        recorded.push((site.file.to_path_buf(), (site.offset, site.invocation), slot, AssertionInput::Failed(failures)));
                     }
                 }
                 Traced::Parameter(parameter) => {
                     let failures = std::mem::take(&mut flow.callback_failures);
                     let input = if failures.is_empty() {
                         if let Some(caller) = site.caller_id {
-                            let next = (site.file.clone(), caller, parameter);
+                            let next = (site.file.to_path_buf(), caller, parameter);
                             param_edges.push((demand.clone(), next.clone()));
                             pending.push_back(next);
                         }
@@ -59,7 +59,7 @@ pub(super) fn track_inputs<'a>(
                     } else {
                         AssertionInput::Failed(failures)
                     };
-                    recorded.push((site.file.clone(), (site.offset, site.invocation), slot, input));
+                    recorded.push((site.file.to_path_buf(), (site.offset, site.invocation), slot, input));
                 }
                 Traced::Callable(supplied) => {
                     let failures = std::mem::take(&mut flow.callback_failures);
@@ -68,7 +68,7 @@ pub(super) fn track_inputs<'a>(
                     } else {
                         AssertionInput::Failed(failures)
                     };
-                    recorded.push((site.file.clone(), (site.offset, site.invocation), slot, input));
+                    recorded.push((site.file.to_path_buf(), (site.offset, site.invocation), slot, input));
                 }
                 Traced::Table => {
                     std::mem::take(&mut flow.callback_failures);
@@ -84,7 +84,7 @@ pub(super) fn track_inputs<'a>(
         if let Some(input) =
             tables::trace_table_input(flow, parameter_calls, site, slot, dispatch_leaves)
         {
-            recorded.push((site.file.clone(), (site.offset, site.invocation), slot, input));
+            recorded.push((site.file.to_path_buf(), (site.offset, site.invocation), slot, input));
         }
     }
     drop(incoming);
@@ -103,11 +103,11 @@ fn incoming_sites<'a>(
     let replaced: FxHashSet<_> = assertion_sites
         .sites
         .iter()
-        .map(|site| (site.file.as_path(), key(site)))
+        .map(|site| (site.file.as_ref(), key(site)))
         .collect();
     let ordinary = ordinary_sites
         .iter()
-        .filter(|site| !replaced.contains(&(site.file.as_path(), key(site))));
+        .filter(|site| !replaced.contains(&(site.file.as_ref(), key(site))));
     for site in ordinary.chain(&assertion_sites.sites) {
         if !matches!(
             site.invocation,

@@ -40,7 +40,7 @@ fn merge_receiver_alternatives(
                     file: file.clone(),
                     scope: scope.clone(),
                 },
-                node: site.target_node.take(),
+                node: site.target_node.take().map(|n| *n),
             });
         }
         ResolvedCallTarget::Alternatives(existing) => {

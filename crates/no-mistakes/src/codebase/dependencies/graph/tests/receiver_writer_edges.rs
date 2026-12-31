@@ -30,7 +30,7 @@ fn repeated_receiver_writer_calls_invalidate_the_owners_later_provider() {
         for callee in ["value.get", "changed.get"] {
             let site = sites
                 .iter()
-                .find(|site| site.source_callee == callee)
+                .find(|site| site.source_callee == std::sync::Arc::from(callee))
                 .unwrap();
             assert!(
                 site.has_unknown_target() && site.targets().next().is_none(),
@@ -43,10 +43,10 @@ fn repeated_receiver_writer_calls_invalidate_the_owners_later_provider() {
         ] {
             let site = sites
                 .iter()
-                .find(|site| site.source_callee == callee)
+                .find(|site| site.source_callee == std::sync::Arc::from(callee))
                 .unwrap();
             assert!(
-                matches!(&site.target, ResolvedCallTarget::ModuleExport { export_path, .. } if export_path == expected),
+                matches!(&site.target, ResolvedCallTarget::ModuleExport { export_path, .. } if export_path.as_ref() == expected),
                 "{name}: {site:?}"
             );
         }
@@ -67,7 +67,7 @@ fn member_rebindings_supply_future_writer_receivers_in_both_declaration_orders()
         for callee in ["value.get", "changed.get"] {
             let site = sites
                 .iter()
-                .find(|site| site.source_callee == callee)
+                .find(|site| site.source_callee == std::sync::Arc::from(callee))
                 .unwrap();
             assert!(
                 site.has_unknown_target() && site.targets().next().is_none(),
@@ -80,10 +80,10 @@ fn member_rebindings_supply_future_writer_receivers_in_both_declaration_orders()
         ] {
             let site = sites
                 .iter()
-                .find(|site| site.source_callee == callee)
+                .find(|site| site.source_callee == std::sync::Arc::from(callee))
                 .unwrap();
             assert!(
-                matches!(&site.target, ResolvedCallTarget::ModuleExport { export_path, .. } if export_path == expected),
+                matches!(&site.target, ResolvedCallTarget::ModuleExport { export_path, .. } if export_path.as_ref() == expected),
                 "{name}: {site:?}"
             );
         }
@@ -96,7 +96,7 @@ fn captured_sibling_calls_remain_present_and_never_follow_the_rebound_root() {
     let sites = graph.call_sites_in_file(&root.join("src/controls.mts"));
     let site = sites
         .iter()
-        .find(|site| site.source_callee == "captured.client.info")
+        .find(|site| site.source_callee == std::sync::Arc::from("captured.client.info"))
         .expect("the statically named captured sibling call must not be dropped");
     assert_eq!(site.line, 17);
     // This nested captured read is conservative at the reviewed baseline too.
@@ -114,7 +114,7 @@ fn uncalled_writers_keep_the_documented_conservative_foreign_provider_summary() 
     let sites = graph.call_sites_in_file(&root.join("src/uncalled.mts"));
     let site = sites
         .iter()
-        .find(|site| site.source_callee == "changed.get")
+        .find(|site| site.source_callee == std::sync::Arc::from("changed.get"))
         .unwrap();
     assert!(
         site.has_unknown_target() && site.targets().next().is_none(),
@@ -129,7 +129,7 @@ fn opaque_and_primitive_member_stores_do_not_invent_known_targets() {
     for callee in ["unknownBox.client.get", "primitiveBox.client.get"] {
         let site = sites
             .iter()
-            .find(|site| site.source_callee == callee)
+            .find(|site| site.source_callee == std::sync::Arc::from(callee))
             .unwrap();
         assert!(
             site.has_unknown_target() && site.targets().next().is_none(),
@@ -144,16 +144,16 @@ fn sibling_and_deeper_member_providers_do_not_replace_the_receiver() {
     let sites = graph.call_sites_in_file(&root.join("src/unrelated-member-providers.mts"));
     let primary = sites
         .iter()
-        .find(|site| site.source_callee == "value.get")
+        .find(|site| site.source_callee == std::sync::Arc::from("value.get"))
         .unwrap();
     assert!(primary.has_unknown_target() && primary.targets().next().is_none());
     let replica = sites
         .iter()
-        .find(|site| site.source_callee == "changed.get")
+        .find(|site| site.source_callee == std::sync::Arc::from("changed.get"))
         .unwrap();
     assert!(
         matches!(&replica.target,
-        ResolvedCallTarget::ModuleExport { export_path, .. } if export_path == "replica.get"),
+        ResolvedCallTarget::ModuleExport { export_path, .. } if export_path.as_ref() == "replica.get"),
         "{replica:?}"
     );
 }
@@ -164,7 +164,7 @@ fn member_rebindings_mutate_a_nested_closures_saved_container() {
     let sites = graph.call_sites_in_file(&root.join("src/nested-member-provider.mts"));
     let changed = sites
         .iter()
-        .find(|site| site.source_callee == "changed.get")
+        .find(|site| site.source_callee == std::sync::Arc::from("changed.get"))
         .unwrap();
     assert!(
         changed.has_unknown_target() && changed.targets().next().is_none(),
@@ -172,11 +172,11 @@ fn member_rebindings_mutate_a_nested_closures_saved_container() {
     );
     let sibling = sites
         .iter()
-        .find(|site| site.source_callee == "changed.info")
+        .find(|site| site.source_callee == std::sync::Arc::from("changed.info"))
         .unwrap();
     assert!(
         matches!(&sibling.target,
-        ResolvedCallTarget::ModuleExport { export_path, .. } if export_path == "replica.info"),
+        ResolvedCallTarget::ModuleExport { export_path, .. } if export_path.as_ref() == "replica.info"),
         "{sibling:?}"
     );
 }

@@ -1,7 +1,7 @@
 impl DepGraph {
     // Relative specifiers can name different modules in different importers.
     pub fn call_module_in(&self, importer: &Path, module: &str) -> Option<&Path> {
-        self.call_execution.get(importer)?.modules.get(module).map(PathBuf::as_path)
+        self.call_execution.get(importer)?.modules.get(module).map(Arc::as_ref)
     }
 }
 

@@ -4,10 +4,7 @@ fn collect_call_edges_for_core(
     edge_inputs: &GraphEdgeBuildInputs<'_>,
     facts: &dyn TsFactLookup,
     resolver: &dyn ImportResolution,
-    callable_export_resolutions: &mut FxHashMap<
-        (std::path::PathBuf, String),
-        ExportedCallableResolution,
-    >,
+    callable_export_resolutions: &mut CallableExportResolutions,
     module_files: &mut FxHashMap<String, FxHashSet<std::path::PathBuf>>,
     imports: &mut ImportTargetMap,
 ) -> CallPass {
@@ -38,6 +35,7 @@ fn collect_call_edges_for_core(
                 resolver,
                 indexes: &indexes,
                 path,
+                interned_file: edge_inputs.interner.intern_path(path),
                 index: &index,
                 namespaces_in_repo,
                 escapes: Default::default(),
@@ -48,26 +46,26 @@ fn collect_call_edges_for_core(
             if plan.calls && module_lookup {
                 output.modules = project_call_module_files(edge_inputs, resolver, path, file);
                 if plan.call_module_lookup && !output.modules.is_empty() {
-                    output.call_execution.entry(path.clone()).or_default().modules =
-                        output.modules.iter().cloned().collect();
+                    output.call_execution.entry(edge_inputs.interner.intern_path(path)).or_default().modules = output
+                        .modules
+                        .iter()
+                        .map(|(spec, target)| (edge_inputs.interner.intern_str(spec), edge_inputs.interner.intern_path(target)))
+                        .collect();
                 }
             }
             if plan.calls {
-                if let Some(replacements) = file
-                    .value_flow
-                    .replacements
-                    .as_ref()
-                    .filter(|facts| facts.requires_receiver_proof())
-                {
-                    output
-                        .replacement_files
-                        .push((path.clone(), std::sync::Arc::clone(replacements)));
+                if let Some(replacements) = file.value_flow.replacements.as_ref().filter(|f| f.requires_receiver_proof()) {
+                    output.replacement_files.push((path.clone(), std::sync::Arc::clone(replacements)));
                 }
                 value_flow::collect_constructors(&resolution, file, &mut output);
                 if !file.abstract_classes.is_empty() && !file.per_item_calls.is_empty() {
                     let replaced = index.replaced_callers(file);
                     if !replaced.is_empty() {
-                        output.call_execution.entry(path.clone()).or_default().replaced_callers = replaced;
+                        output
+                            .call_execution
+                            .entry(edge_inputs.interner.intern_path(path))
+                            .or_default()
+                            .replaced_callers = replaced;
                     }
                 }
                 let has_receivers = index.has_receiver_targets();
@@ -96,7 +94,7 @@ fn collect_call_edges_for_core(
                 }
                 if plan.assertion_owners {
                     output.assertion_sites.sites.extend(file.value_flow.inline_accessor_calls.iter()
-                        .map(|call| ResolvedCallSite::unresolved_inline_accessor(path, call)));
+                        .map(|call| ResolvedCallSite::unresolved_inline_accessor(&edge_inputs.interner, path, call)));
                 }
             } else if plan.extends && namespaces_in_repo {
                 // No call edge is wanted, but a construction that cannot be

@@ -30,7 +30,7 @@ fn cyclic_member_initializers_terminate_without_losing_acyclic_targets() {
     assert_eq!(acyclic.len(), 4);
     assert!(
         acyclic.iter().all(|site| matches!(&site.target,
-        ResolvedCallTarget::RepositoryFunction { scope, .. } if scope == "target")),
+        ResolvedCallTarget::RepositoryFunction { scope, .. } if scope.as_ref() == "target")),
         "completed field reads must not poison repeated aliases or finite chains: {acyclic:#?}"
     );
     let recovery = graph.call_sites_in_file(&root.join("src/recovery.mts"));
@@ -38,7 +38,7 @@ fn cyclic_member_initializers_terminate_without_losing_acyclic_targets() {
     assert!(matches!(recovery[0].target, ResolvedCallTarget::Unknown));
     assert!(
         matches!(&recovery[1].target,
-        ResolvedCallTarget::RepositoryFunction { scope, .. } if scope == "survived"),
+        ResolvedCallTarget::RepositoryFunction { scope, .. } if scope.as_ref() == "survived"),
         "a cycle must not poison a later independent projection: {recovery:#?}"
     );
 }

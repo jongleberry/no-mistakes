@@ -104,16 +104,14 @@ pub(super) fn candidates<'a>(
     }
     for (starts, confidence) in [(proven, Confidence::High), (possible, Confidence::Low)] {
         if !starts.is_empty() {
-            selected.extend(
-                no_mistakes_core::tests::configured_plan::project_traversal::continuation(
-                    root,
-                    graph,
-                    discovered,
-                    starts,
-                    "playwright-storage-state",
-                    confidence,
-                ),
-            );
+            selected.extend(crate::configured_plan::project_traversal::continuation(
+                root,
+                graph,
+                discovered,
+                starts,
+                "playwright-storage-state",
+                confidence,
+            ));
         }
     }
     selected

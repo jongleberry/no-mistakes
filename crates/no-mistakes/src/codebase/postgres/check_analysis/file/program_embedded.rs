@@ -80,12 +80,15 @@ pub(super) fn prepared_with_scopes(
             scope.share_declared_types(scopes.values());
             scopes.insert(options.clone(), scope);
         }
+        // Only the exported-literal retry of this walk can reuse its helpers.
+        let functions = std::cell::OnceCell::new();
         let facts = extract_with_scope_demand(
             path,
             program,
             source,
             options,
             SqlProjectionDemand {
+                functions: Some(&functions),
                 file_queries: file_queries.map(|queries| &queries.reads),
                 head_calls_only,
                 exact_sql_origins: plan.postgres_grouping,

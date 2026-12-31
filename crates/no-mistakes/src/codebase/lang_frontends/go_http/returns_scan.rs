@@ -10,6 +10,7 @@ fn infer_return_prefix(
     }
     let &(_, body, func) = decls.get(key)?;
     let mut env = seed_params(func, source);
+    let named_result = first_named_result(func, source);
     let mut locals = HashSet::new();
     let mut returns = Vec::new();
     scan_returns(
@@ -18,6 +19,7 @@ fn infer_return_prefix(
         source,
         &mut env,
         &mut locals,
+        named_result.as_deref(),
         depth,
         active,
         &mut returns,
@@ -68,6 +70,7 @@ fn scan_returns(
     source: &str,
     env: &mut HashMap<String, RouterState>,
     locals: &mut HashSet<String>,
+    named_result: Option<&str>,
     depth: usize,
     active: &mut HashSet<(Option<String>, String)>,
     returns: &mut Vec<Option<String>>,
@@ -126,17 +129,20 @@ fn scan_returns(
         }
         "return_statement" => {
             let mut cursor = node.walk();
-            for list in node.named_children(&mut cursor) {
-                if list.kind() == "expression_list" {
-                    let prefix = first_expression(list).and_then(|expr| {
-                        match eval_return_expr(expr, decls, source, env, depth, active) {
-                            RouterState::Prefix(p) => Some(p),
-                            _ => None,
-                        }
-                    });
-                    returns.push(prefix);
-                }
-            }
+            let list = node
+                .named_children(&mut cursor)
+                .find(|n| n.kind() == "expression_list");
+            let prefix = match list.and_then(first_expression) {
+                Some(expr) => match eval_return_expr(expr, decls, source, env, depth, active) {
+                    RouterState::Prefix(p) => Some(p),
+                    _ => None,
+                },
+                None => named_result.and_then(|name| match env.get(name) {
+                    Some(RouterState::Prefix(p)) => Some(p.clone()),
+                    _ => None,
+                }),
+            };
+            returns.push(prefix);
         }
         "block"
         | "if_statement"
@@ -154,6 +160,7 @@ fn scan_returns(
                     source,
                     &mut branch_env,
                     &mut branch_locals,
+                    named_result,
                     depth,
                     active,
                     returns,
@@ -173,7 +180,17 @@ fn scan_returns(
         _ => {
             let mut cursor = node.walk();
             for child in node.named_children(&mut cursor) {
-                scan_returns(child, decls, source, env, locals, depth, active, returns);
+                scan_returns(
+                    child,
+                    decls,
+                    source,
+                    env,
+                    locals,
+                    named_result,
+                    depth,
+                    active,
+                    returns,
+                );
             }
         }
     }

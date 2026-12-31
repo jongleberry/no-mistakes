@@ -69,7 +69,7 @@ fn imported_forwarder_identity_is_independent_of_extra_fact_demands() {
                 let call = ordinary
                     .iter()
                     .find(|call| {
-                        call.source_callee == "fs.readdir"
+                        call.source_callee == std::sync::Arc::from("fs.readdir")
                             && call.caller.as_deref() == Some("withFixture")
                     })
                     .unwrap();

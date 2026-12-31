@@ -71,7 +71,7 @@ fn scalar_refinement_keeps_construction_and_missing_fact_boundaries() {
             if construct {
                 site.invocation = InvocationKind::Construct;
             } else {
-                site.file = inputs.root.join("missing-facts.mts");
+                site.file = inputs.root.join("missing-facts.mts").into();
             }
             let (actual, used) = refine_site(
                 inputs,
@@ -108,7 +108,11 @@ fn worklist_replaces_stale_callable_incoming_without_losing_physical_calls() {
                 file: site.file.clone(),
                 scope: "stale".into(),
             };
-            site.target_node = Some(NodeId::callable(&site.file, "stale", CallableId(u32::MAX)));
+            site.target_node = Some(Box::new(NodeId::callable(
+                &site.file,
+                "stale",
+                CallableId(u32::MAX),
+            )));
         }
         refine_value_calls(inputs, facts, resolver, &indexes, &mut pass);
         assert_eq!(pass.sites, expected);

@@ -29,7 +29,8 @@ pub use paths::{automatic_input, changed_config_path};
 #[cfg(test)]
 use reconstruction::reconstruct_diff_sources;
 
-pub(crate) struct ConfigInvalidation {
+#[doc(hidden)]
+pub struct ConfigInvalidation {
     comparisons: Vec<ConfigComparison>,
     trigger_file: PathBuf,
 }
@@ -40,13 +41,15 @@ struct ConfigComparison {
 }
 
 impl ConfigInvalidation {
-    pub(crate) fn framework_changed(&self, framework: TestFramework) -> bool {
+    #[doc(hidden)]
+    pub fn framework_changed(&self, framework: TestFramework) -> bool {
         self.comparisons.iter().any(|comparison| {
             semantics::framework_semantics_changed(&comparison.before, &comparison.after, framework)
         })
     }
 
-    pub(crate) fn trigger(&self) -> (String, PathBuf) {
+    #[doc(hidden)]
+    pub fn trigger(&self) -> (String, PathBuf) {
         let relative = self
             .trigger_file
             .file_name()
@@ -62,7 +65,8 @@ impl ConfigInvalidation {
 /// Returns `None` when no effective v2 configuration was changed. Returns an
 /// error for a changed config whose pair cannot be reconstructed: callers must
 /// conservatively retain the global fallback in that case.
-pub(crate) fn compare_changed_config(
+#[doc(hidden)]
+pub fn compare_changed_config(
     args: &PlanArgs,
     root: &Path,
     collected: &ChangedFiles,

@@ -24,10 +24,10 @@ fn higher_order_chain_only_revisits_dependent_sites() {
             graph
                 .call_sites_in_file(&file)
                 .iter()
-                .any(|site| site.file == file
+                .any(|site| site.file.as_ref() == file.as_path()
                     && site.caller.as_deref() == Some(format!("step{index}").as_str())
                     && matches!(&site.target, ResolvedCallTarget::RepositoryFunction { scope, .. }
-                if scope == &format!("step{}", index + 1))),
+                if scope.as_ref() == format!("step{}", index + 1))),
             "missing step {index}: {:#?}",
             graph.call_sites_in_file(&file)
         );
@@ -61,9 +61,9 @@ fn projected_receiver_sites_share_one_parameter_agreement() {
     assert_eq!(
         sites
             .iter()
-            .filter(|site| site.source_callee == "client.get"
+            .filter(|site| site.source_callee == std::sync::Arc::from("client.get")
                 && matches!(&site.target,
-        ResolvedCallTarget::ModuleExport { export_path, .. } if export_path == "primary.get"))
+        ResolvedCallTarget::ModuleExport { export_path, .. } if export_path.as_ref() == "primary.get"))
             .count(),
         128
     );
@@ -93,9 +93,9 @@ fn repeated_receiver_sites_share_one_parameter_agreement() {
     assert_eq!(
         sites
             .iter()
-            .filter(|site| site.source_callee == "client.get"
+            .filter(|site| site.source_callee == std::sync::Arc::from("client.get")
                 && matches!(&site.target,
-        ResolvedCallTarget::ModuleExport { export_path, .. } if export_path == "primary.get"))
+        ResolvedCallTarget::ModuleExport { export_path, .. } if export_path.as_ref() == "primary.get"))
             .count(),
         128
     );
@@ -151,7 +151,7 @@ fn fan_in_origins_remain_shared_across_receiver_fan_out() {
         let calls = graph.call_sites_in_file(&root.join("src/entry.mts"));
         let sinks = calls
             .iter()
-            .filter(|call| call.source_callee == "client.get")
+            .filter(|call| call.source_callee.as_ref() == "client.get")
             .collect::<Vec<_>>();
         assert_eq!(sinks.len(), receivers);
         assert!(sinks
@@ -201,9 +201,9 @@ fn repeated_module_snapshot_reads_share_the_closed_writer_proof() {
     assert_eq!(
         sites
             .iter()
-            .filter(|site| site.source_callee == "saved"
+            .filter(|site| site.source_callee == std::sync::Arc::from("saved")
                 && matches!(&site.target, ResolvedCallTarget::ModuleExport { export_path, .. }
-            if export_path == "client.get"))
+            if export_path.as_ref() == "client.get"))
             .count(),
         128
     );

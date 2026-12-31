@@ -150,7 +150,8 @@ pub fn is_under_configured_skip_directories(
     SkipDirMatcher::from_slice(extra_skip).matches(&root, &path, false)
 }
 
-pub(crate) fn filter_paths_by_configured_skip_directories(
+#[doc(hidden)]
+pub fn filter_paths_by_configured_skip_directories(
     root: &Path,
     extra_skip: &[String],
     paths: &[PathBuf],

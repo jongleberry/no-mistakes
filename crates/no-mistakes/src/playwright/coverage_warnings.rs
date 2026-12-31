@@ -65,7 +65,7 @@ pub fn for_plan(
                     warnings.extend(
                         calls
                             .iter()
-                            .map(|call| skipped_helper_warning(&file, call.line, call.reason)),
+                            .map(|call| skipped_helper_warning(&file, call.line, &call.reason)),
                     );
                 }
             }
@@ -93,11 +93,13 @@ pub fn for_plan(
     Ok(warnings)
 }
 
-fn skipped_helper_warning(file: &str, line: usize, reason: SkippedHttpHelperReason) -> Warning {
+fn skipped_helper_warning(file: &str, line: usize, reason: &SkippedHttpHelperReason) -> Warning {
     let reason = match reason {
-        SkippedHttpHelperReason::PlaywrightRequest => return Warning {
+        SkippedHttpHelperReason::PlaywrightRequest(detail) => return Warning {
             r#type: "playwright-backend-unreachable".into(),
-            message: "Cannot link this Playwright request to a backend route. Pass a static root-relative path.".into(),
+            message: detail.as_deref().unwrap_or(
+                "Cannot link this Playwright request to a backend route. Pass a static root-relative path.",
+            ).into(),
             file: file.to_owned(),
             line: Some(line as u32),
         },

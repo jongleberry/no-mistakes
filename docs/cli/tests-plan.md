@@ -79,6 +79,18 @@ If the planner cannot resolve a package's typecheck settings, it reports
 fail the plan even for an unrelated change. This applies to inferred and
 explicitly listed package configs.
 
+A Vitest project that calls Storybook’s `storybookTest` plugin runs the
+stories listed by its Storybook main file within the configured `test.dir`.
+Literal exclusions still apply when another entry is computed, and the plan
+warns about the unread entry. A component edit can select both
+its jsdom test and a browser story, each in its own project. Changing main or
+preview selects the stories for that configuration. When story patterns or
+test tags are uncertain, the plan warns and retains known candidates.
+A repository with `testPlan.unresolvedConfig: error` can now fail on an
+unreadable Storybook pattern or tag filter. Only tags on the default meta,
+an exported story object or the default preview object affect discovery.
+A component's `args.tags` or `argTypes.tags` does not trigger fallback.
+
 A Vitest project with `test.typecheck.enabled: true` runs type tests during
 a plain run. Changing an exported type can therefore select a file such as
 `count.test-d.ts` even when the runtime test patterns exclude it. Each suite
@@ -582,10 +594,11 @@ named by a literal `.copy`, `.process` or `.embedInCode` path, including a
 file inside a declared directory, selects tests through the owning target.
 A target's `exclude` entries remove files and subdirectories from a
 `.process` directory. SwiftPM copies a `.copy` directory whole, so exclusions
-inside it do not remove individual files. These rules also apply to tracked
-deletions named individually or in a changed-file list. If one target alternative
-excludes a directory and another excludes a file inside it, both leave that file
-out of the bundle.
+inside it do not remove individual files. An Xcode target likewise bundles
+the files in its Resources build phase, including the contents of an asset
+catalog. These rules also apply to tracked deletions named individually or in
+a changed-file list. If one target alternative excludes a directory and another
+excludes a file inside it, both leave that file out of the bundle.
 
 A `Package.swift` is a program, and many packages build their targets with a
 small helper function. The plan reads such calls, so these modules select their
@@ -664,7 +677,15 @@ the URL at the call site even if the helper delegates to an npm package.
 For example, `navigateTo(page, path)` selects the spec when `path` is a
 constant, a loop value or a template that points to a changed page. If the
 URL cannot be read and the spec could be missing from the plan, the plan
-reports `playwright-navigation-unresolved` at the call.
+reports `playwright-navigation-unresolved` at the call. Repeated gaps for
+the same configured helper share one warning. Its file and line identify
+the first call and its message lists every affected location.
+
+An explicit destination index lets the planner distinguish a URL from
+an opaque page or label. For example, with `visit[1]`, the call
+`visit(makePage(), "/settings")` links the spec to settings without a
+warning. With `visit[0]`, a runtime first argument still warrants a warning
+even when a later argument looks like a URL.
 
 Playwright planning exits with code 2 when a project depends on a `testDir`
 accessor or a dynamic value that discovery cannot resolve. Even a run-all
@@ -678,6 +699,22 @@ trees, and static fixture paths to select only affected test targets and test
 modules, merging module filters per target command and failing closed to
 unfiltered crate or workspace runs whenever static soundness breaks (macros,
 build scripts, manifests, unparseable files, or unmatched fixtures).
+
+A library change can break examples in its documentation or in a dependent
+library. Cargo plans select a doctest target for each affected library with
+Rust examples, including examples from Markdown loaded by a literal
+`#[doc = include_str!(...)]`. Each target names the library root and runs with
+`cargo test --doc`, even when Nextest runs the other tests. It is an additional
+target on the root's file-keyed `selected_tests` entry, while
+`execution_targets` still has a separate doctest command. Libraries with
+`doctest = false` have no such target. A computed doc path produces a warning
+because the planner cannot tell which edits affect that documentation. When
+workspace feature unification activates non-default features for the package,
+the doctest command passes them so examples behind those gates still run.
+Doctest selection is added after file limits and grouping, so `--limit-files`
+does not bound the number of affected libraries whose documentation is
+selected, and a doctest addition is not reported separately in `groups` or
+truncation.
 
 A source file's own inline tests say nothing about the tests of its users, and
 in a package with integration tests neither do its other unit tests. Integration

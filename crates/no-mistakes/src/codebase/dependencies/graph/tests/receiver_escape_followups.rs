@@ -210,7 +210,7 @@ fn assert_possible_export(
     let site = built
         .call_sites_in_file(&root.join(format!("src/{file}.mts")))
         .iter()
-        .find(|site| site.source_callee == callee)
+        .find(|site| site.source_callee == std::sync::Arc::from(callee))
         .unwrap();
     assert!(
         matches!(&site.target, super::ResolvedCallTarget::Alternatives(_)),
@@ -301,7 +301,7 @@ fn guarded_escape_preserves_a_repository_method_candidate() {
     let site = built
         .call_sites_in_file(&root.join("src/array-guarded-local-method.mts"))
         .iter()
-        .find(|site| site.source_callee == "api.get")
+        .find(|site| site.source_callee == std::sync::Arc::from("api.get"))
         .unwrap();
     assert!(site.has_unknown_target(), "{site:?}");
     assert!(
@@ -323,7 +323,7 @@ fn guarded_factory_keeps_returned_executor_and_factory_provenance() {
     let site = built
         .call_sites_in_file(&root.join("src/array-guarded-factory-return.mts"))
         .iter()
-        .find(|site| site.source_callee == "made")
+        .find(|site| site.source_callee == std::sync::Arc::from("made"))
         .unwrap();
     assert!(site.has_unknown_target(), "{site:?}");
     assert!(
@@ -337,9 +337,12 @@ fn guarded_factory_keeps_returned_executor_and_factory_provenance() {
         "{site:?}"
     );
     assert!(
-        site.returned_from.iter().any(|(module, export)| module
-            == "./uncertain-factory-provider.mts"
-            && export == "make"),
+        site.returned_from()
+            .iter()
+            .any(
+                |(module, export)| module.as_ref() == "./uncertain-factory-provider.mts"
+                    && export.as_ref() == "make"
+            ),
         "{site:?}"
     );
     assert_export(
@@ -356,7 +359,7 @@ fn guarded_escape_keeps_existing_authored_choice_metadata() {
     let site = built
         .call_sites_in_file(&root.join("src/array-guarded-existing-choice.mts"))
         .iter()
-        .find(|site| site.source_callee == "api.get")
+        .find(|site| site.source_callee == std::sync::Arc::from("api.get"))
         .unwrap();
     assert!(site.has_unknown_target(), "{site:?}");
     assert!(
@@ -370,7 +373,7 @@ fn guarded_escape_keeps_existing_authored_choice_metadata() {
         "{site:?}"
     );
     assert_eq!(
-        site.alternatives.len(),
+        site.alternatives().len(),
         2,
         "only the authored nullish alternatives survive"
     );
@@ -393,7 +396,7 @@ fn guarded_method_copy_keeps_the_original_replacement_payload_candidate() {
     let site = built
         .call_sites_in_file(&root.join("src/array-guarded-replacement-copy.mts"))
         .iter()
-        .find(|site| site.source_callee == "destination.get")
+        .find(|site| site.source_callee == std::sync::Arc::from("destination.get"))
         .unwrap();
     assert!(site.has_unknown_target(), "{site:?}");
     assert!(
@@ -427,9 +430,9 @@ fn guarded_inline_factory_keeps_the_returned_executor_candidate() {
     let site = sites
         .iter()
         .find(|site| {
-            site.returned_from
+            site.returned_from()
                 .iter()
-                .any(|(_, export)| export == "make")
+                .any(|(_, export)| export.as_ref() == "make")
         })
         .unwrap();
     assert!(site.has_unknown_target(), "{site:?}");
@@ -445,7 +448,7 @@ fn guarded_inline_factory_keeps_the_returned_executor_candidate() {
     );
     let invocation = sites
         .iter()
-        .find(|site| site.source_callee == "value")
+        .find(|site| site.source_callee == std::sync::Arc::from("value"))
         .unwrap();
     assert!(
         invocation.targets().any(|candidate| matches!(

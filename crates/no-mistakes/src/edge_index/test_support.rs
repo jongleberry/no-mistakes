@@ -5,6 +5,16 @@ use std::cmp::Ordering;
 use std::collections::HashSet;
 use std::hash::Hash;
 
+impl super::node_table::NodeIdTable {
+    pub(crate) fn len(&self) -> usize {
+        self.len
+    }
+
+    pub(crate) fn slots_len(&self) -> usize {
+        self.slots.len()
+    }
+}
+
 impl<Node, Kind> EdgeIndex<Node, Kind>
 where
     Node: Clone + Eq + Hash + Ord,
@@ -84,13 +94,13 @@ where
     }
 
     pub(crate) fn forward_ordinals_of(&self, node: &Node) -> Option<&[u32]> {
-        let &id = self.node_ids.get(node)?;
+        let id = self.node_ids.get(&self.nodes, node)?;
         self.has_forward[id as usize]
             .then(|| csr_slice(&self.forward_offsets, &self.forward_ordinals, id))
     }
 
     pub(crate) fn reverse_ordinals_of(&self, node: &Node) -> Option<&[u32]> {
-        let &id = self.node_ids.get(node)?;
+        let id = self.node_ids.get(&self.nodes, node)?;
         self.has_reverse[id as usize]
             .then(|| csr_slice(&self.reverse_offsets, &self.reverse_ordinals, id))
     }

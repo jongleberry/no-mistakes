@@ -7,12 +7,12 @@
             resource_diagnostics,
             playwright_navigations,
             module_files,
-            callable_export_resolutions,
+            mut callable_export_resolutions,
             mut resolved_call_sites,
             assertion_call_sites,
             opaque_external_members,
             call_prerequisites,
-            call_execution,
+            mut call_execution,
             class_declarations,
         } = edge_state;
         crate::invocation::check_timeout()?;
@@ -68,20 +68,19 @@
             );
         }
         callable_nodes.extend(entry_point_nodes(&resolved_call_sites, &call_interner));
+        callable_nodes.retain(|node| matches!(node, NodeId::Symbol { .. }));
         callable_nodes.sort();
         callable_nodes.dedup();
-        let mut callable_nodes_by_file: FxHashMap<PathBuf, Vec<NodeId>> = fx_map();
-        for node in &callable_nodes {
-            if let NodeId::Symbol { file, .. } = node {
-                callable_nodes_by_file
-                    .entry(file.as_ref().to_path_buf())
-                    .or_default()
-                    .push(node.clone());
-            }
-        }
-        // Offset-based occurrence lookups require callbacks and direct calls in source order.
-        sort_resolved_call_sites(&mut resolved_call_sites);
-        let call_sites_by_file = index_sorted_call_sites_by_file(&resolved_call_sites);
+        let (callable_nodes, callable_nodes_by_file, import_targets) =
+            builder_core_compact::finalize_graph_storage(
+                callable_nodes,
+                &mut resolved_call_sites,
+                &mut callable_export_resolutions,
+                &mut call_execution,
+                import_targets,
+            );
+        let mut call_sites_by_file = index_sorted_call_sites_by_file(&resolved_call_sites);
+        call_sites_by_file.shrink_to_fit();
         let rust_names = rust_test_facts::rust_names(&edge_inputs, &session);
         let rust_test_facts = if plan.rust_test_facts {
             crate::perf_trace::trace("graph.rust_test_facts", || {
@@ -129,6 +128,7 @@
             dotnet_project_diagnostics,
             edges: edge_index_from_forward_map(forward),
             edge_roles,
+            callable_nodes,
             callable_nodes_by_file,
             callable_export_resolutions,
             module_files,

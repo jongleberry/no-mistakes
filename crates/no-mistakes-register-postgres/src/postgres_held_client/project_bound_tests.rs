@@ -97,13 +97,13 @@ fn effective_arguments_handles_cycles_non_bound_calls_spreads_and_imported_call_
         &mut graph.import_targets,
         &caller,
         "./b",
-        ImportTarget::File(target),
+        ImportTarget::File(Arc::from(target.as_path())),
     );
     merge_import_target(
         &mut graph.import_targets,
         &caller,
         "./missing",
-        ImportTarget::File(PathBuf::from("/repo/src/missing.ts")),
+        ImportTarget::File(Arc::from(std::path::Path::new("/repo/src/missing.ts"))),
     );
 
     let mut bindings: FxHashMap<(usize, &str), &ValueExpression> = FxHashMap::default();

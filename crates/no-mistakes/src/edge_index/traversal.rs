@@ -46,7 +46,7 @@ where
         for _ in 0..max_depth {
             let mut arcs = BTreeSet::new();
             for node in &frontier {
-                let Some(&id) = self.node_ids.get(node) else {
+                let Some(id) = self.node_ids.get(&self.nodes, node) else {
                     continue;
                 };
                 if matches!(direction, EdgeDirection::Dependencies | EdgeDirection::Both)

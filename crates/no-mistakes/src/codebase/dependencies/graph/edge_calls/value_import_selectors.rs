@@ -63,9 +63,17 @@ fn project_export_reads(
     for (path, file_edges, used) in files {
         edges.extend(file_edges);
         if !used.files.is_empty() || !used.ambiguous.is_empty() {
-            let targets = imports.entry(path.clone()).or_default();
-            targets.used_exports = used.files;
-            targets.ambiguous_exports = used.ambiguous.into_boxed_slice();
+            let targets = imports
+                .entry(inputs.interner.intern_path(path))
+                .or_default();
+            targets.used_exports = used
+                .files
+                .into_iter()
+                .map(|file| file.map(|file| inputs.interner.intern_path(file)))
+                .collect();
+            if !used.ambiguous.is_empty() {
+                targets.extras_mut().ambiguous_exports = used.ambiguous.into_boxed_slice();
+            }
         }
     }
     edges

@@ -427,3 +427,29 @@ fn workers_plugin_spread_argument_falls_back_and_warns() {
         assert_selected_with_fallback(&json, changed, true, "cloudflareTest");
     }
 }
+
+#[test]
+fn workers_and_storybook_plugins_in_one_config_both_select_the_story() {
+    let root = fixture("vitest-storybook-workers");
+    for (changed, field) in [
+        ("src/index.ts", "cloudflareTest"),
+        ("wrangler.toml", "cloudflareTest"),
+    ] {
+        let (_, json) = run_plan(&root, changed);
+        let story = &json["selected_tests"][0];
+        assert_eq!(story["test_file"], "card.stories.ts", "{changed}: {json}");
+        let has_field = story["reasons"][0]["via_details"]
+            .as_array()
+            .is_some_and(|details| {
+                details
+                    .iter()
+                    .any(|d| d["type"] == "vitest-setup" && d["field"] == field)
+            });
+        assert!(has_field, "{changed}: expected {field} in {json}");
+    }
+    let (_, json) = run_plan(&root, ".storybook/main.ts");
+    assert_eq!(
+        json["selected_tests"][0]["test_file"], "card.stories.ts",
+        "{json}"
+    );
+}

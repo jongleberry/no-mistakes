@@ -17,7 +17,9 @@ fn site(worker_index: Option<usize>) -> ProducerSite {
         worker_index,
         ordering_key: None,
         possible: false,
+        job_possible: false,
         self_dedup: false,
+        glide_only: false,
         priority: EnqueuePriority::Unprioritized,
     }
 }
@@ -89,7 +91,9 @@ fn cycle_walk_visits_a_queue_that_does_not_enqueue() {
             worker_index: Some(0),
             ordering_key: None,
             possible: false,
+            job_possible: false,
             self_dedup: false,
+            glide_only: false,
             priority: EnqueuePriority::Unprioritized,
         },
         queue: Some(QueueKey {

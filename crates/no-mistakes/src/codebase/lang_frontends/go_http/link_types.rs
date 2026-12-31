@@ -19,6 +19,7 @@ pub(super) struct GoHelperCall {
     pub(super) line: usize,
     pub(super) arguments: Vec<RouterState>,
     pub(super) mount_prefix: Option<RouterState>,
+    pub(super) is_callback: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -98,7 +99,8 @@ pub(super) fn record_mount_call(
     call_ref: &RouterCallRef,
     mount_prefix: RouterState,
     sink: &mut super::walk::WalkSink,
-) {
+) -> usize {
+    let idx = sink.calls.len();
     sink.calls.push(GoHelperCall {
         caller_helper: sink.caller.clone(),
         callee_pkg: call_ref.pkg.clone(),
@@ -107,5 +109,7 @@ pub(super) fn record_mount_call(
         line: call_ref.line,
         arguments: Vec::new(),
         mount_prefix: Some(mount_prefix),
+        is_callback: false,
     });
+    idx
 }

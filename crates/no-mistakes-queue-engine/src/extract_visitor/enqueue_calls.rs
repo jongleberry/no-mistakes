@@ -63,7 +63,6 @@ impl<'a> QueueVisitor<'a> {
                 }
             }
         } else {
-            let candidate = self.facts.glide_candidates.len();
             record_enqueue(
                 &binding,
                 method,
@@ -73,13 +72,6 @@ impl<'a> QueueVisitor<'a> {
                 &mut self.facts,
                 call,
             );
-            if method == "addAndWait" {
-                for site in &mut self.facts.glide_candidates[candidate..] {
-                    site.possible = possible;
-                }
-                self.workers.own_glide(candidate);
-                return;
-            }
             for site in &mut self.facts.producers[recorded..] {
                 site.possible = possible;
             }

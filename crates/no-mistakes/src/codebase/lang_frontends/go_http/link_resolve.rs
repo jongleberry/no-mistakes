@@ -21,70 +21,65 @@ fn collect_prefixes(
     let mut keep_raw = false;
     let mut out = BTreeSet::new();
     for &(caller, call) in incoming.get(node).into_iter().flatten() {
-        let arg = if slot == super::env::RETURN_SLOT {
-            call.mount_prefix
-                .clone()
-                .unwrap_or(RouterState::UnknownParameter)
-        } else {
-            super::env::argument(&call.arguments, slot)
-        };
-        let Some(seg) = arg
-            .prefix()
-            .filter(|_| !matches!(arg, RouterState::UnknownParameter))
-        else {
-            if let Some(suffix) = arg.tainted_suffix().filter(|s| !s.is_empty()) {
-                out.insert(suffix.to_owned());
-            } else {
-                keep_raw = true;
-            }
-            let message = if slot == super::env::RETURN_SLOT {
-                format!(
-                    "Cannot resolve Go mount prefix passed to {} on line {}. Mounted route prefixes may be missing.",
-                    call.callee_name, call.line
-                )
-            } else {
-                format!(
-                    "Cannot resolve Go router group prefix passed to {} at argument {} on line {}. Mounted route prefixes may be missing.",
-                    call.callee_name, slot + 1, call.line
-                )
+        for arg in resolve_call_args(call, slot) {
+            let Some(seg) = arg
+                .prefix()
+                .filter(|_| !matches!(arg, RouterState::UnknownParameter))
+            else {
+                if let Some(suffix) = arg.tainted_suffix().filter(|s| !s.is_empty()) {
+                    out.insert(suffix.to_owned());
+                } else {
+                    keep_raw = true;
+                }
+                let message = if slot == super::env::RETURN_SLOT {
+                    format!(
+                        "Cannot resolve Go mount prefix passed to {} on line {}. Mounted route prefixes may be missing.",
+                        call.callee_name, call.line
+                    )
+                } else {
+                    format!(
+                        "Cannot resolve Go router group prefix passed to {} at argument {} on line {}. Mounted route prefixes may be missing.",
+                        call.callee_name, slot + 1, call.line
+                    )
+                };
+                gaps.push((caller.to_owned(), call.line, message));
+                continue;
             };
-            gaps.push((caller.to_owned(), call.line, message));
-            continue;
-        };
-        let upstream = call
-            .caller_helper
-            .as_ref()
-            .zip(arg.slot())
-            .map(|((r, name), index)| ((caller.to_owned(), r.clone(), name.clone()), index));
-        // Direct local mounts are already expanded by the walker. Preserve these
-        // edges for downstream calls, where the caller's slot may change.
-        if caller == node.0
-            && call.receiver_type.is_none()
-            && seen.len() == 1
-            && !upstream.as_ref().is_some_and(|key| seen.contains(key))
-        {
-            continue;
-        }
-        let Some(key) = upstream else {
-            out.insert(seg.to_owned());
-            continue;
-        };
-        if seen.len() > 8 || !seen.insert(key.clone()) {
-            let (_, _, name) = &key.0;
-            let message = format!(
-                "Cannot resolve cyclic or deep Go router helper chain through {name}. Keeping the unmounted route."
-            );
-            gaps.push((caller.to_owned(), call.line, message));
-            keep_raw = true;
-            continue;
-        }
-        let (outer, unreadable) = collect_prefixes(&key.0, key.1, incoming, seen, gaps);
-        seen.remove(&key);
-        keep_raw |= unreadable;
-        if outer.is_empty() && !unreadable {
-            out.insert(seg.to_owned());
-        } else {
-            out.extend(outer.iter().map(|p| join_route_prefix(p, seg)));
+            let upstream = call
+                .caller_helper
+                .as_ref()
+                .zip(arg.slot())
+                .map(|((r, name), index)| ((caller.to_owned(), r.clone(), name.clone()), index));
+            // Direct local mounts are already expanded by the walker. Preserve these
+            // edges for downstream calls, where the caller's slot may change.
+            if caller == node.0
+                && call.receiver_type.is_none()
+                && seen.len() == 1
+                && !upstream.as_ref().is_some_and(|key| seen.contains(key))
+            {
+                continue;
+            }
+            let Some(key) = upstream else {
+                out.insert(seg.to_owned());
+                continue;
+            };
+            if seen.len() > 8 || !seen.insert(key.clone()) {
+                let (_, _, name) = &key.0;
+                let message = format!(
+                    "Cannot resolve cyclic or deep Go router helper chain through {name}. Keeping the unmounted route."
+                );
+                gaps.push((caller.to_owned(), call.line, message));
+                keep_raw = true;
+                continue;
+            }
+            let (outer, unreadable) = collect_prefixes(&key.0, key.1, incoming, seen, gaps);
+            seen.remove(&key);
+            keep_raw |= unreadable;
+            if outer.is_empty() && !unreadable {
+                out.insert(seg.to_owned());
+            } else {
+                out.extend(outer.iter().map(|p| join_route_prefix(p, seg)));
+            }
         }
     }
     (out, keep_raw)

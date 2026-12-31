@@ -24,11 +24,11 @@ fn target_bound_arguments_handle_wrappers_binds_and_target_kinds() {
                 FlowValue::Target(ResolvedCallTarget::ModuleExport {
                     specifier: "./m.mjs".into(),
                     export_path: "fallback".into(),
-                    repository_target: Some((file.clone(), "fallback".into())),
+                    repository_target: Some(Box::new((std::sync::Arc::from(file.as_path()), "fallback".into()))),
                     callable_id: None,
                 }),
                 FlowValue::Target(ResolvedCallTarget::RepositoryFunction {
-                    file: file.clone(),
+                    file: std::sync::Arc::from(file.as_path()),
                     scope: "fallback".into(),
                 }),
                 FlowValue::Uncallable,
@@ -57,7 +57,7 @@ fn target_bound_arguments_handle_wrappers_binds_and_target_kinds() {
 fn choice_nullishness_preserves_non_nullish_branches() {
     let target = FlowValue::Bound {
         target: Box::new(FlowValue::Target(ResolvedCallTarget::RepositoryFunction {
-            file: PathBuf::from("entry.mts"),
+            file: std::sync::Arc::from(std::path::Path::new("entry.mts")),
             scope: "fallback".into(),
         })),
         arguments: vec![],

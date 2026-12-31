@@ -7,7 +7,7 @@ use std::path::Path;
 
 pub fn generate_plan_with_prepared(
     args: &PlanArgs,
-    prepared: &no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
+    prepared: &crate::prepared_plan::PreparedTestPlanRequest,
     timing: Option<&mut crate::timing::TimingTracker>,
 ) -> Result<TestPlan> {
     let include_glob = if args.framework.is_none() || args.direct_test_owner {
@@ -57,13 +57,16 @@ pub fn generate_plan_with_prepared(
         }
         prepared.attribute_links(&mut plan);
         let total = super::threshold::total(&prepared.output, prepared, &plan, cargo_view.as_ref());
-        if !prepared.output.exceeded(plan.selected_tests.len(), total) {
-            super::unaccounted::apply(args, prepared, &mut plan, cargo_view)?;
+        if !prepared
+            .output
+            .exceeded(super::threshold::selected_file_count(&plan), total)
+        {
+            super::unaccounted::apply(args, prepared, &mut plan, cargo_view.as_ref())?;
         }
         // A package pick explains a run but does not prove dependency coverage.
         // Keep it out of the accounting that decides whether to widen the plan.
         plan.attribute_cargo_fallback();
-        no_mistakes_core::tests::unresolved_config::apply(args, prepared, &mut plan)?;
+        crate::unresolved_config::apply(args, prepared, &mut plan)?;
         if let Some(framework) = args.framework {
             warn_about_truncation(&mut plan, framework);
         }
@@ -100,11 +103,23 @@ pub fn generate_plan_with_prepared(
         super::unconfigured_runner::apply(args, prepared, &mut plan);
         resolve_kotlin_tasks(prepared, &mut plan);
         super::threshold::compact(&prepared.output, &mut plan, total);
-        directory::apply_plan(prepared, &mut plan);
+        apply_directory_plan(prepared, &mut plan);
         super::size_comment::finish_prepared(&prepared.output, prepared, &mut plan, args)?;
         Ok(())
     })?;
     Ok(plan)
+}
+
+fn apply_directory_plan(
+    prepared: &crate::prepared_plan::PreparedTestPlanRequest,
+    plan: &mut TestPlan,
+) {
+    let directories = &prepared.config.tests.vitest.working_directories;
+    if !directories.is_empty() {
+        for test in &mut plan.selected_tests {
+            directory::apply_directory(&prepared.root, &mut test.targets, directories);
+        }
+    }
 }
 
 fn append_unique_warnings(target: &mut Vec<Warning>, extra: &[Warning]) {
@@ -138,7 +153,7 @@ fn warn_about_truncation(plan: &mut TestPlan, framework: TestFramework) {
 }
 
 fn resolve_kotlin_tasks(
-    prepared: &no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
+    prepared: &crate::prepared_plan::PreparedTestPlanRequest,
     plan: &mut TestPlan,
 ) {
     let sources = prepared.source_store();

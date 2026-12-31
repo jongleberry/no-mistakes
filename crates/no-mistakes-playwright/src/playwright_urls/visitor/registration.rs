@@ -62,6 +62,9 @@ impl UrlVisitor<'_, '_> {
             return false;
         }
         let pattern = fixture_pattern(call, index);
+        if let Some(pattern) = pattern.filter(|_| !self.navigation_helpers.is_empty()) {
+            self.native_pages.register(pattern);
+        }
         let page = pattern.and_then(|pattern| bound_page(pattern, &self.fixture_writes));
         let Receiver::Pending(id) = receiver else {
             self.callbacks.push(Callback {

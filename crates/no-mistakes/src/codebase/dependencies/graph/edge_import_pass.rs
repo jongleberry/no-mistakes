@@ -84,6 +84,7 @@ fn import_file_pass(
                 &imp.specifier,
                 workspace,
                 graph_files,
+                interner,
             );
             targets.push((
                 imp.specifier.clone(),
@@ -171,6 +172,7 @@ fn import_file_pass(
             call.specifier,
             workspace,
             graph_files,
+            interner,
         );
         targets.push((
             call.specifier.to_owned(),

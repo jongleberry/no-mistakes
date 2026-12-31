@@ -3,7 +3,8 @@ pub mod app_text;
 pub mod cli_run;
 pub mod discover;
 pub mod fetch;
-pub(crate) mod mount;
+#[doc(hidden)]
+pub mod mount;
 pub mod pipeline;
 pub mod pipeline_entrypoints;
 pub mod pipeline_facts;

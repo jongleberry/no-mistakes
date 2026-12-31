@@ -90,7 +90,7 @@ fn project_file(
         let ImportTarget::File(target) = file_targets?.get(specifier)? else {
             return None;
         };
-        path_to_id.get(target).copied()
+        path_to_id.get(target.as_ref()).copied()
     };
 
     let bindings = tf

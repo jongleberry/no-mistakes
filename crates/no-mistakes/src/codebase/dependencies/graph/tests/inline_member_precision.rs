@@ -137,14 +137,14 @@ fn inline_receivers_validate_the_member_read_without_losing_escape_guards() {
         let sites = graph.call_sites_in_file(&root.join(format!("src/{file}.mts")));
         let reads = sites
             .iter()
-            .filter(|site| site.source_callee == callee)
+            .filter(|site| site.source_callee == std::sync::Arc::from(callee))
             .collect::<Vec<_>>();
         assert!(!reads.is_empty(), "{file} {callee}: {sites:?}");
         for site in reads {
             assert_eq!(
                 match &site.target {
                     ResolvedCallTarget::ModuleExport { export_path, .. } =>
-                        Some(export_path.as_str()),
+                        Some(export_path.as_ref()),
                     _ => None,
                 },
                 expected,
@@ -168,14 +168,14 @@ fn mixed_member_reads_share_the_same_two_bootstrap_agreements() {
             let callee = format!("{receiver}.{member}");
             let reads = sites
                 .iter()
-                .filter(|site| site.source_callee == callee)
+                .filter(|site| site.source_callee.as_ref() == callee)
                 .collect::<Vec<_>>();
             assert_eq!(reads.len(), count);
             for site in reads {
                 assert_eq!(
                     match &site.target {
                         ResolvedCallTarget::ModuleExport { export_path, .. } =>
-                            Some(export_path.as_str()),
+                            Some(export_path.as_ref()),
                         _ => None,
                     },
                     expected,
@@ -222,13 +222,13 @@ fn loop_setup_preserves_once_without_promoting_repeated_positions() {
         let sites = graph.call_sites_in_file(&root.join(format!("src/{name}")));
         let reads = sites
             .iter()
-            .filter(|site| site.source_callee == "get")
+            .filter(|site| site.source_callee == std::sync::Arc::from("get"))
             .collect::<Vec<_>>();
         // Synthetic ownership projections may expose the same physical call twice.
         assert!(!reads.is_empty(), "{name}: {sites:?}");
         for site in reads {
             let resolved = matches!(&site.target,
-                ResolvedCallTarget::ModuleExport { export_path, .. } if export_path == "primary.get");
+                ResolvedCallTarget::ModuleExport { export_path, .. } if export_path.as_ref() == "primary.get");
             assert_eq!(usize::from(resolved), expected, "{name}: {site:?}");
         }
     }

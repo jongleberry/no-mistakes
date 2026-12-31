@@ -7,7 +7,8 @@ use crate::fx::FxHashSet;
 /// names it writes on a path into a dependency. Flat sorted vectors avoid nested
 /// per-file hash tables across thousands of Rust files.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct RustMembers {
+#[doc(hidden)]
+pub struct RustMembers {
     /// True when ordinary module resolution mounted this file in a target tree.
     pub mounted: bool,
     pub items: items::Items,

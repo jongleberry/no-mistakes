@@ -9,9 +9,10 @@ pub struct DepGraph {
     supplemental_references: FxHashSet<Edge>, // Only evidenced by parsed correspondence references.
     edges: EdgeIndex<NodeId, EdgeKind>, // Vitest setup edges stay compact until requested.
     edge_roles: EdgeRoles,
-    /// Per-file callable roots avoid rescanning the full catalog per root.
-    callable_nodes_by_file: FxHashMap<PathBuf, Vec<NodeId>>,
-    callable_export_resolutions: FxHashMap<(PathBuf, String), ExportedCallableResolution>,
+    /// Per-file callable roots stored contiguously to avoid per-file Vec allocations.
+    callable_nodes: Box<[NodeId]>,
+    callable_nodes_by_file: FxHashMap<Arc<Path>, std::ops::Range<usize>>,
+    callable_export_resolutions: CallableExportResolutions,
     module_files: FxHashMap<String, FxHashSet<PathBuf>>,
     resolved_call_sites: Vec<ResolvedCallSite>,
     assertion_call_sites: AssertionCallSites,
@@ -23,7 +24,7 @@ pub struct DepGraph {
     class_declarations: Vec<ClassDeclaration>,
     class_ancestry: Arc<crate::codebase::analysis_session::class_ancestry::ClassAncestry>,
     /// Per-file ranges avoid scanning all sorted `resolved_call_sites`.
-    call_sites_by_file: FxHashMap<PathBuf, std::ops::Range<usize>>,
+    call_sites_by_file: FxHashMap<Arc<Path>, std::ops::Range<usize>>,
     vitest_setup_projects: Vec<VitestSetupProject>,
     playwright_owners: OnceLock<playwright_ownership::NestedOwners>,
     effective_edges: OnceLock<SetupTraversal>,
@@ -67,7 +68,8 @@ pub struct DepGraph {
 }
 include!("builder_request_type.rs");
 impl DepGraph {
-    pub(crate) fn build_with_plan_files_prepared_config_and_all_facts(
+    #[doc(hidden)]
+    pub fn build_with_plan_files_prepared_config_and_all_facts(
         input: PreparedGraphBuild<'_>,
         session: std::sync::Arc<crate::codebase::analysis_session::AnalysisSession>,
         defer_fixtures: bool,

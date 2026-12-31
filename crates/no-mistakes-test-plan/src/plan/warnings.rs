@@ -1,5 +1,5 @@
 use super::{warning_key, TestPlan, Warning, WarningKey};
-use no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest;
+use crate::prepared_plan::PreparedTestPlanRequest;
 use no_mistakes_core::tests::TestFramework;
 use std::collections::HashSet;
 
@@ -87,7 +87,7 @@ pub(super) fn warn_unaccounted_environment(
             }
         }
     }
-    if !no_mistakes_core::tests::prepared_plan::javascript_dependency_framework(Some(framework)) {
+    if !crate::prepared_plan::javascript_dependency_framework(Some(framework)) {
         return Ok(());
     }
     for file in &plan.unaccounted_changed_files {

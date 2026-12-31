@@ -19,7 +19,7 @@ pub(super) fn capture(
     let mut physical: FxHashMap<_, FxHashMap<_, Vec<_>>> = fx_map();
     for site in sites {
         physical
-            .entry(site.file.as_path())
+            .entry(site.file.as_ref())
             .or_default()
             .entry(site.offset)
             .or_default()
@@ -54,14 +54,14 @@ pub(super) fn capture(
                 .into_iter()
                 .flatten()
                 .filter(|site| {
-                    site.source_callee == argument.callee
+                    site.source_callee.as_ref() == argument.callee
                         && (site.invocation == InvocationKind::Callback) == argument.callback
                         && (site.invocation == InvocationKind::Callback
                             && index.as_ref().is_some_and(|index| {
                                 index
                                     .values
                                     .synthetic_callbacks
-                                    .contains(&site.source_callee)
+                                    .contains(site.source_callee.as_ref())
                             }))
                             == argument.synthetic_callback
                 })

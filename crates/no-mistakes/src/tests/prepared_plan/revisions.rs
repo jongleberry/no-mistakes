@@ -21,7 +21,7 @@ pub enum RevisionRead {
 }
 
 impl RevisionRead {
-    pub(super) fn into_source(self) -> Option<Arc<str>> {
+    pub fn into_source(self) -> Option<Arc<str>> {
         match self {
             Self::Present(source) => Some(source),
             Self::Absent | Self::MissingRef | Self::Failed => None,
@@ -52,7 +52,7 @@ pub struct RevisionSources {
 }
 
 impl RevisionSources {
-    pub(crate) fn prepare(root: &Path, args: &PlanArgs, sources: Arc<SourceStore>) -> Self {
+    pub fn prepare(root: &Path, args: &PlanArgs, sources: Arc<SourceStore>) -> Self {
         Self {
             root: root.to_path_buf(),
             git_root: OnceLock::new(),
@@ -75,7 +75,7 @@ impl RevisionSources {
         self.base.as_deref()
     }
 
-    pub(crate) fn read_base(&self, path: &Path) -> Option<Arc<str>> {
+    pub fn read_base(&self, path: &Path) -> Option<Arc<str>> {
         self.read_base_state(path).into_source()
     }
 
@@ -88,23 +88,23 @@ impl RevisionSources {
             })
     }
 
-    pub(in crate::tests) fn read_git_diff_head(&self, path: &Path) -> Option<Arc<str>> {
+    pub fn read_git_diff_head(&self, path: &Path) -> Option<Arc<str>> {
         self.read_revision_state(self.head.as_deref().unwrap_or("HEAD"), path)
             .into_source()
     }
 
-    pub(crate) fn read_after(&self, path: &Path) -> Option<Arc<str>> {
+    pub fn read_after(&self, path: &Path) -> Option<Arc<str>> {
         self.read_after_state(path).into_source()
     }
 
-    pub(crate) fn read_after_state(&self, path: &Path) -> RevisionRead {
+    pub fn read_after_state(&self, path: &Path) -> RevisionRead {
         if self.diff_only {
             return RevisionRead::MissingRef;
         }
         self.read_head_or_checkout(path)
     }
 
-    pub(super) fn read_head_or_checkout(&self, path: &Path) -> RevisionRead {
+    pub fn read_head_or_checkout(&self, path: &Path) -> RevisionRead {
         self.head.as_deref().map_or_else(
             || match self.sources.read_path(path) {
                 Ok(source) => RevisionRead::Present(source),
@@ -122,25 +122,25 @@ impl RevisionSources {
         )
     }
 
-    pub(crate) fn read_after_or_empty(&self, path: &Path) -> Arc<str> {
+    pub fn read_after_or_empty(&self, path: &Path) -> Arc<str> {
         self.read_after(path).unwrap_or_else(|| Arc::from(""))
     }
 
-    pub(crate) fn base_ref_exists(&self) -> bool {
+    pub fn base_ref_exists(&self) -> bool {
         self.base_name()
             .is_some_and(|revision| self.ref_exists(revision))
     }
 
-    pub(crate) fn head_name(&self) -> Option<&str> {
+    pub fn head_name(&self) -> Option<&str> {
         self.head.as_deref()
     }
 
-    pub(crate) fn head_ref_exists(&self) -> bool {
+    pub fn head_ref_exists(&self) -> bool {
         self.head_name()
             .is_some_and(|revision| self.ref_exists(revision))
     }
 
-    pub(crate) fn is_diff_only(&self) -> bool {
+    pub fn is_diff_only(&self) -> bool {
         self.diff_only
     }
 

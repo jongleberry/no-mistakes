@@ -39,7 +39,7 @@ impl Owners<'_> {
         }) {
             return Step::Block(super::cause::Cause::new(
                 super::cause::CauseKind::ModulePattern,
-                caller.file.clone(),
+                caller.file.to_path_buf(),
                 caller.line,
                 dir,
             ));

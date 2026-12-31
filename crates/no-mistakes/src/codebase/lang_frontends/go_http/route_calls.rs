@@ -1,7 +1,8 @@
 use super::calls::first_param_name;
 use super::env::{eval_receiver, seed_params, string_literal, GoHelper, RouterState};
 use super::link::GoLocalGap;
-use super::mount_call::resolve_owner;
+use super::mount_call::unwrap_parens;
+use super::mounted::{combine_rel, record_mounted_local_calls, resolve_owner, OwnerAlias};
 use super::walk::{visit_node, WalkSink};
 use crate::codebase::lang_frontends::http_evidence::NativeRouteFact;
 use std::collections::HashMap;
@@ -27,19 +28,31 @@ pub(super) fn handle_route(
     if !parent.is_router() {
         return;
     }
-    let Some(cb) = args.get(1) else {
+    let Some(cb) = args.get(1).and_then(|n| unwrap_parens(*n)) else {
         return;
     };
-    let prefix = args.first().and_then(|a| string_literal(*a, source));
-    let child = prefix.filter(|s| s.starts_with('/')).map_or_else(
-        || RouterState::Tainted(String::new()),
-        |seg| parent.nested(&seg),
-    );
+    let seg = args
+        .first()
+        .and_then(|a| string_literal(*a, source))
+        .filter(|s| s.starts_with('/'));
+    let child = seg
+        .as_deref()
+        .map_or_else(|| RouterState::Tainted(String::new()), |s| parent.nested(s));
     let start = out.len();
     let gap_start = sink.local_gaps.len();
     let tainted_closure = child.tainted_suffix().is_some() && cb.kind() == "func_literal";
     dispatch_callback(
-        cb, child, owner, source, helpers, env, depth, sink, out, line,
+        &cb,
+        child,
+        owner,
+        seg.as_deref(),
+        source,
+        helpers,
+        env,
+        depth,
+        sink,
+        out,
+        line,
     );
     if tainted_closure {
         sink.local_gaps.truncate(gap_start);
@@ -76,14 +89,24 @@ pub(super) fn handle_group_callback(
     if !parent.is_router() {
         return false;
     }
-    let cb = args[0];
+    let cb = unwrap_parens(args[0]).unwrap_or(args[0]);
     if cb.kind() != "func_literal"
         && (!super::constructors::imports_chi(recv, source) || string_literal(cb, source).is_some())
     {
         return false;
     }
     dispatch_callback(
-        &cb, parent, owner, source, helpers, env, depth, sink, out, line,
+        &cb,
+        parent,
+        owner,
+        Some(""),
+        source,
+        helpers,
+        env,
+        depth,
+        sink,
+        out,
+        line,
     );
     true
 }
@@ -96,6 +119,7 @@ fn dispatch_callback(
     cb: &Node<'_>,
     child: RouterState,
     owner: Option<String>,
+    rel_seg: Option<&str>,
     source: &str,
     helpers: &HashMap<String, GoHelper<'_>>,
     env: &mut HashMap<String, RouterState>,
@@ -104,33 +128,68 @@ fn dispatch_callback(
     out: &mut Vec<NativeRouteFact>,
     line: usize,
 ) {
+    let cb = unwrap_parens(*cb).unwrap_or(*cb);
+    let target =
+        resolve_owner(owner.as_deref(), sink).map(|(root, rel)| (root, combine_rel(rel, rel_seg)));
     if cb.kind() == "func_literal" {
         if depth >= 4 {
             return;
         }
         let mut sub_env = env.clone();
-        sub_env.extend(seed_params(*cb, source));
-        let alias = first_param_name(*cb, source);
-        if let Some(first_param) = alias.clone() {
+        let closure_params = seed_params(cb, source);
+        sub_env.extend(closure_params.clone());
+        let alias = first_param_name(cb, source);
+        let alias_start = sink.owner_aliases.len();
+        let shadowed = super::mounted_scope::shadow_closure_params(
+            &closure_params,
+            alias.as_deref(),
+            target.as_ref().map(|(root, _)| root.as_str()),
+            sink,
+        );
+        if let Some(first_param) = alias {
             sub_env.insert(first_param.clone(), child);
-            let target_owner = resolve_owner(owner, &sink.owner_aliases);
-            sink.owner_aliases.push((first_param, target_owner));
+            sink.owner_aliases.push(OwnerAlias {
+                alias: first_param,
+                owner: target.as_ref().map(|(root, _)| root.clone()),
+                rel_prefix: target.as_ref().and_then(|(_, rel)| rel.clone()),
+            });
         }
         if let Some(body) = cb.child_by_field_name("body") {
             visit_node(body, source, helpers, &mut sub_env, depth + 1, sink, out);
         }
-        if alias.is_some() {
-            sink.owner_aliases.pop();
+        sink.owner_aliases.truncate(alias_start);
+        shadowed.restore(sink);
+        for (k, v) in sub_env {
+            if !closure_params.contains_key(&k) && env.get(&k) != Some(&v) {
+                env.insert(k, v);
+            }
         }
         return;
     }
+    if cb.kind() == "nil" {
+        return;
+    }
+    if super::link::callee_target(cb, source, env).is_none() {
+        sink.local_gaps.push(GoLocalGap {
+            line,
+            message: format!(
+                "Cannot resolve Go route callback on line {line}. Mounted route prefixes may be missing."
+            ),
+            routes: Vec::new(),
+        });
+        return;
+    }
+    let (args, arg_owners) = (std::slice::from_ref(&child), [target]);
     if !sink.inlining {
-        super::link::record_call(*cb, std::slice::from_ref(&child), source, env, line, sink);
+        if let Some(idx) = super::link::record_call(cb, args, true, source, env, line, sink) {
+            record_mounted_local_calls(idx, &arg_owners, sink);
+        }
     }
     super::calls::inline_helper(
-        *cb,
-        std::slice::from_ref(&child),
+        cb,
+        args,
         owner,
+        &arg_owners,
         source,
         helpers,
         depth,

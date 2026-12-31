@@ -85,7 +85,7 @@ pub(super) fn reachable(
                         .flatten()
                         .map(move |(site, transaction)| {
                             let mut labels = path.iter().map(node_label).collect::<Vec<_>>();
-                            labels.push(site.source_callee.clone());
+                            labels.push(site.source_callee.to_string());
                             Reach {
                                 path: labels,
                                 cross_file_hops: cross_file_hops(&path),

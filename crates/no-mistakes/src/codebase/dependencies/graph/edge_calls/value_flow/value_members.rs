@@ -119,9 +119,9 @@ impl ValueFlowResolution<'_, '_> {
                     _ => (None, None),
                 };
                 FlowValue::Target(ResolvedCallTarget::ModuleExport {
-                    specifier,
-                    export_path,
-                    repository_target,
+                    specifier: self.inputs.interner.intern_str(specifier),
+                    export_path: self.inputs.interner.intern_str(export_path),
+                    repository_target: repository_target.map(|(f, s)| Box::new((self.inputs.interner.intern_path(f), self.inputs.interner.intern_str(s)))),
                     callable_id,
                 })
             }
@@ -131,7 +131,7 @@ impl ValueFlowResolution<'_, '_> {
                 ..
             }) if !specifier.is_empty() => FlowValue::Target(ResolvedCallTarget::ModuleExport {
                 specifier,
-                export_path: member_path(&export_path, member),
+                export_path: self.inputs.interner.intern_str(member_path(&export_path, member)),
                 repository_target: None,
                 callable_id: None,
             }),
@@ -162,9 +162,9 @@ fn member_path(export_path: &str, member: &str) -> String {
 fn callback_member(value: FlowValue, specifier: String, export_path: String) -> FlowValue {
     match value {
         FlowValue::Callable { file, scope, id } => FlowValue::Target(ResolvedCallTarget::ModuleExport {
-            specifier,
-            export_path,
-            repository_target: Some((file, scope)),
+            specifier: std::sync::Arc::from(specifier),
+            export_path: std::sync::Arc::from(export_path),
+            repository_target: Some(Box::new((std::sync::Arc::from(file), std::sync::Arc::from(scope)))),
             callable_id: Some(id),
         }),
         FlowValue::Object { .. } | FlowValue::Array { .. } => FlowValue::CallbackObject {
@@ -182,8 +182,8 @@ fn callback_export(value: FlowValue, specifier: String, export_path: String) -> 
     value.map_executor(|value| match value {
         FlowValue::Unknown | FlowValue::Choice(_) => FlowValue::Bound {
             target: Box::new(FlowValue::Target(ResolvedCallTarget::ModuleExport {
-                specifier,
-                export_path,
+                specifier: std::sync::Arc::from(specifier),
+                export_path: std::sync::Arc::from(export_path),
                 repository_target: None,
                 callable_id: None,
             })),

@@ -5,8 +5,7 @@ pub fn generate_configured_plan_with_prepared(
     let ConfiguredPlanInputs {
         args, framework, root, config, changed_files, deleted_files, diff_files,
         lockfile_changed_packages, workspace_map, forced_fallback, discovered_tests,
-        prepared,
-        mut timing,
+        prepared, mut timing,
     } = inputs;
     *cargo_view = (framework == TestFramework::Cargo).then(|| {
         let (graph, _) = graph::prepared_graph(prepared, timing.as_deref_mut())?;
@@ -20,7 +19,7 @@ pub fn generate_configured_plan_with_prepared(
         let fallback_tests = cargo_view.as_ref().map_or(discovered_tests, |view| &view.unfiltered_discovered);
         let all_tests = &fallback_tests.tests;
         // Cargo projects inline tests and removes helper modules after path discovery.
-        prepared.output.discover(all_tests.len());
+        prepared.output.discover(cargo_view.as_ref().map_or(all_tests.len(), CargoPlanView::scoped_test_file_count));
         let vitest_setup_warnings = vitest_setup_fallback::framework_warnings(
             framework, root, prepared.setup_projects(framework),
         );
@@ -51,9 +50,11 @@ pub fn generate_configured_plan_with_prepared(
     })?;
     let (env, effective_limit, vitest_setup_warnings, all_test_set, has_global_limit,
         dependency_triggers, global_config_fallback, all_plan) = early_outcome;
-    // Only native deletions need tracing when configuration already chose the suite.
     if deleted_files.is_empty() || !native_fallback_lang::is_native_framework(framework) {
-        if let Some(plan) = all_plan { return Ok(plan); }
+        if let Some(mut plan) = all_plan {
+            cargo_docs::append(prepared, cargo_view.as_ref(), changed_files, &mut plan, true)?;
+            return Ok(plan);
+        }
     }
     let (graph, json_assets) = graph::prepared_graph(prepared, timing)?;
     let discovered_tests = cargo_view
@@ -70,7 +71,7 @@ pub fn generate_configured_plan_with_prepared(
     ) = no_mistakes_core::perf_trace::trace("tests_plan.select", || -> Result<_> {
         let test_filter = prepared.test_filter().clone();
         let coverage_hints = build_coverage_hints_from_prepared(prepared, config, framework, diff_files, &all_tests, graph);
-        let json_assets = no_mistakes_core::tests::prepared_plan::javascript_dependency_framework(Some(framework))
+        let json_assets = crate::prepared_plan::javascript_dependency_framework(Some(framework))
             .then_some(json_assets);
         let mut warnings: Vec<Warning> = prepared.tsconfig_warnings(Some(framework));
         warnings.extend(manual_warnings::collect(framework, graph, root, changed_files, &all_test_set));
@@ -118,13 +119,13 @@ pub fn generate_configured_plan_with_prepared(
         let mut targeted_candidates = targeted_dependency_candidates(root, &all_tests, discovered_tests, &dependency_triggers.targeted);
         targeted_candidates.extend(runner_config::with_graph(framework, root, changed_files, discovered_tests, Some((graph, prepared))));
         targeted_candidates.extend(jest_mapper::candidates(framework, prepared, graph, discovered_tests, &all_test_set, changed_files));
-        let (deleted, possible) = no_mistakes_core::tests::plan::configured_deleted_imports(
+        let (deleted, possible) = crate::plan::configured_deleted_imports(
             prepared, framework, &all_test_set, discovered_tests, &mut targeted_candidates,
         )?;
         let mut continuations = Default::default();
         if framework == TestFramework::Playwright {
-            let removed = no_mistakes_core::tests::plan::import_deletions(prepared);
-            let (projects, confirmed) = no_mistakes_core::tests::configured_plan::setup_projects::candidates(
+            let removed = crate::plan::import_deletions(prepared);
+            let (projects, confirmed) = crate::configured_plan::setup_projects::candidates(
                 root, graph, discovered_tests,
                 changed_files.iter().map(|file| (file, false)).chain(removed.iter().map(|file| (file, true))),
                 &all_test_set, deleted.iter().chain(&possible),
@@ -134,7 +135,7 @@ pub fn generate_configured_plan_with_prepared(
             targeted_candidates.extend(no_mistakes_core::playwright::navigation_warnings::limited_candidates(root, graph, discovered_tests));
             let files = changed_files.iter().chain(&removed);
             targeted_candidates.extend(files.clone().flat_map(|file|
-                no_mistakes_core::tests::setup_candidates::candidates(root, graph, file, Some(discovered_tests), None)));
+                crate::setup_candidates::candidates(root, graph, file, Some(discovered_tests), None)));
             targeted_candidates.extend(storage_state::candidates(root, graph, discovered_tests, files));
         }
         let has_semantic_dependency_candidates = !targeted_candidates.is_empty()
@@ -157,12 +158,12 @@ pub fn generate_configured_plan_with_prepared(
             native_semantic_candidates: &native_semantic_seeds.candidates,
             has_global_limit, remaining_global: if framework == TestFramework::Playwright {
                 let seeds = lockfile_seed_result.iter().flat_map(|result| &result.candidates);
-                no_mistakes_core::tests::setup_candidates::budget(root, discovered_tests, targeted_candidates.iter().chain(seeds), global_limit, has_global_limit)
+                crate::setup_candidates::budget(root, discovered_tests, targeted_candidates.iter().chain(seeds), global_limit, has_global_limit)
             } else { global_limit }, warnings, warnings_seen,
             vitest_setup_fallback: &mut vitest_setup_fallback,
         })?;
         if framework == TestFramework::Playwright {
-            no_mistakes_core::tests::configured_plan::project_traversal::restore_targets(root, discovered_tests, &targeted_candidates, continuations, &mut selection.selected_map);
+            crate::configured_plan::project_traversal::restore_targets(root, discovered_tests, &targeted_candidates, continuations, &mut selection.selected_map);
         }
         Ok((
             native_dependency_candidates, native_semantic_seeds, lockfile_seed_result,
@@ -174,18 +175,18 @@ pub fn generate_configured_plan_with_prepared(
         owners.direct.extend(changed_files.iter().map(|path| relative_path(root, path)));
     }
     let mut plan = finish_configured_plan(FinalizeInputs {
-        owners: &mut owners, warning_files: args.warning_files(),
-        framework, root, config, changed_files, deleted_files, discovered_tests, graph,
+        owners: &mut owners, warning_files: args.warning_files(), framework, root, config, changed_files, deleted_files, discovered_tests, graph,
         prepared, cargo_view: cargo_view.as_ref(),
-        native_dependency_candidates, native_semantic_seeds,
-        dotnet_facts: prepared.dotnet_facts(),
+        native_dependency_candidates, native_semantic_seeds, dotnet_facts: prepared.dotnet_facts(),
         global_config_fallback, global_limit, has_global_limit,
         lockfile_seed_result, vitest_setup_fallback, selection,
     })?;
     if let Some(mut all) = all_plan {
         all.warnings.extend(plan.warnings.into_iter().filter(|w| w.r#type == no_mistakes_core::tests::plan_config::UNTRACED_DELETED_FILE_WARNING));
+        cargo_docs::append(prepared, cargo_view.as_ref(), changed_files, &mut all, true)?;
         return Ok(all);
     }
+    cargo_docs::append(prepared, cargo_view.as_ref(), changed_files, &mut plan, false)?;
     if framework == TestFramework::Playwright {
         plan.warnings.extend(no_mistakes_core::playwright::navigation_warnings::for_selection(root, graph, changed_files, discovered_tests, &plan.selected_tests));
         plan.warnings = sorted_warnings(plan.warnings);

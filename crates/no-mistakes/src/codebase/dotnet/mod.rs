@@ -55,7 +55,8 @@ pub fn resolve_msbuild_path(base: &Path, raw: &str) -> PathBuf {
 }
 #[doc(hidden)]
 pub use project_index::{configured_source_files, ProjectOwner};
-pub(crate) use route_scan::dotnet_may_affect_swift_plan;
+#[doc(hidden)]
+pub use route_scan::dotnet_may_affect_swift_plan;
 pub(crate) use types::DotnetConfiguredProjects;
 pub use types::SCENARIO_BLOCKER;
 pub use types::{
@@ -79,7 +80,7 @@ pub(crate) fn collect_dotnet_facts_with_options<'a>(
     sources: Option<&crate::codebase::ts_source::SourceStore>,
     include_invocations: impl Into<InvocationDemand<'a>>,
 ) -> DotnetFactMap {
-    #[cfg(any(test, feature = "test-instrumentation"))]
+    #[cfg(any(test, feature = "test-support", feature = "test-instrumentation"))]
     test_support::record_fact_collection(root);
     let demand = include_invocations.into();
     if projects.is_empty() {
@@ -128,7 +129,7 @@ pub(super) fn normalize_path(path: &Path) -> PathBuf {
 
 #[cfg(any(test, feature = "test-instrumentation"))]
 pub mod inventory_counter;
-#[cfg(any(test, feature = "test-instrumentation"))]
+#[cfg(any(test, feature = "test-support", feature = "test-instrumentation"))]
 pub mod test_support;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;

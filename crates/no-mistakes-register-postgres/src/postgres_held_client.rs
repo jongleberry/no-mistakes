@@ -150,9 +150,10 @@ fn register_failed_helper_inputs(
             failed.push(file);
             continue;
         }
-        if let (Some(tf), Some(targets)) =
-            (facts.get_ts_facts(&file), graph.import_targets.get(&file))
-        {
+        if let (Some(tf), Some(targets)) = (
+            facts.get_ts_facts(&file),
+            graph.import_targets.get(file.as_path()),
+        ) {
             let runtime_specs = tf
                 .imported_bindings
                 .iter()

@@ -22,11 +22,11 @@ fn swift_review() {
     .into_iter()
     .flat_map(|caller| sites_in_caller(&graph, &file, caller))
     .map(|site| match &site.target {
-        ResolvedCallTarget::RepositoryFunction { scope, .. }
-        | ResolvedCallTarget::ModuleExport {
-            repository_target: Some((_, scope)),
+        ResolvedCallTarget::RepositoryFunction { scope, .. } => scope.as_ref(),
+        ResolvedCallTarget::ModuleExport {
+            repository_target: Some(repo_target),
             ..
-        } => scope.as_str(),
+        } => repo_target.1.as_ref(),
         _ => "Unknown",
     })
     .collect();
@@ -74,7 +74,7 @@ fn swift_shared_file() {
     let calls: Vec<_> = output
         .call_sites
         .iter()
-        .filter(|s| s.file == file && s.caller.as_deref() == Some("sharedSource"))
+        .filter(|s| s.file.as_ref() == file.as_path() && s.caller.as_deref() == Some("sharedSource"))
         .map(|s| s.target_node.is_some())
         .collect();
     println!("Shared source edges = {calls:?}");

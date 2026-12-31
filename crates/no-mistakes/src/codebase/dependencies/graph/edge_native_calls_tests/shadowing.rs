@@ -127,9 +127,9 @@ fn rust_shadowing_table_let_else_trait_defaults_and_macros() {
                 && matches!(
                     &s.target,
                     ResolvedCallTarget::ModuleExport {
-                        repository_target: Some((f, sc)),
+                        repository_target: Some(repo_target),
                         ..
-                    } if f == &risky && sc == "run"
+                    } if repo_target.0.as_ref() == risky.as_path() && repo_target.1.as_ref() == "run"
                 )
         }),
         "matches! guard call must resolve to risky_api::run on line 76: {macro_sites:?}"
@@ -137,7 +137,7 @@ fn rust_shadowing_table_let_else_trait_defaults_and_macros() {
     assert!(
         macro_sites
             .iter()
-            .any(|s| s.source_callee == "custom_macro!" && s.target == ResolvedCallTarget::Unknown),
+            .any(|s| s.source_callee == std::sync::Arc::from("custom_macro!") && s.target == ResolvedCallTarget::Unknown),
         "custom macro invocation must record an Unknown site"
     );
 
@@ -147,7 +147,7 @@ fn rust_shadowing_table_let_else_trait_defaults_and_macros() {
     let scopes: Vec<&str> = sibling_sites
         .iter()
         .map(|s| match &s.target {
-            ResolvedCallTarget::RepositoryFunction { scope, .. } => scope.as_str(),
+            ResolvedCallTarget::RepositoryFunction { scope, .. } => scope.as_ref(),
             other => panic!("expected local fn target, got {other:?}"),
         })
         .collect();

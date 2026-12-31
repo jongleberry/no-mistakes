@@ -6,7 +6,7 @@ struct EdgeMaps<'a> {
     selector_import_sites: &'a mut SelectorImportSites,
     resource_diagnostics: &'a mut Vec<ResourceGraphDiagnostic>,
     playwright_navigations: &'a mut crate::codebase::playwright_hooks::PlaywrightNavigations,
-    callable_export_resolutions: &'a mut FxHashMap<(PathBuf, String), ExportedCallableResolution>,
+    callable_export_resolutions: &'a mut CallableExportResolutions,
     module_files: &'a mut FxHashMap<String, FxHashSet<PathBuf>>,
     resolved_call_sites: &'a mut Vec<ResolvedCallSite>,
     assertion_call_sites: &'a mut AssertionCallSites,

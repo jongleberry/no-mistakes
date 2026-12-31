@@ -46,9 +46,9 @@ impl Sites {
         extra: &[Enumerator],
         scan: Option<Scan>,
     ) {
-        let file = match self.0.get_mut(&site.file) {
+        let file = match self.0.get_mut(site.file.as_ref()) {
             Some(file) => file,
-            None => self.0.entry(site.file.clone()).or_default(),
+            None => self.0.entry(site.file.to_path_buf()).or_default(),
         };
         if matches!(scan, Some(Scan::Unresolved)) {
             file.unresolved_direct_offsets.insert(site.offset);

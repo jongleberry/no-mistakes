@@ -43,7 +43,7 @@ fn real_replacement_alternatives_keep_reached_nontransaction_evidence() {
     let sites = graph.call_sites_in_file(&root.join("src/entry.mts"));
     let physical = sites
         .iter()
-        .filter(|site| site.source_callee == "receiver.transaction")
+        .filter(|site| site.source_callee.as_ref() == "receiver.transaction")
         .collect::<Vec<_>>();
     assert_eq!(physical.len(), 1);
     let site = physical[0];
@@ -138,7 +138,7 @@ fn a_plain_import_replacement_adds_nontransaction_evidence_to_the_physical_call(
     let sites = graph.call_sites_in_file(&root.join("src/entry.mts"));
     let physical = sites
         .iter()
-        .filter(|site| site.source_callee == "receiver.transaction")
+        .filter(|site| site.source_callee.as_ref() == "receiver.transaction")
         .collect::<Vec<_>>();
     assert_eq!(physical.len(), 1);
     let site = physical[0];
@@ -211,8 +211,10 @@ fn a_plain_import_replacement_adds_nontransaction_evidence_to_the_physical_call(
         category: None,
     };
     contract
+        .extras
+        .get_or_insert_with(Box::default)
         .typed_from
-        .push((origin.module.clone(), origin.export.clone()));
+        .push((origin.module.clone().into(), origin.export.clone().into()));
     effect.typed_executors.push(origin);
     // One known leaf plus unknown possibilities keeps trusted singleton provenance.
     assert_eq!(

@@ -26,7 +26,7 @@ fn check_links(links: &[Link]) {
         let sites = sites_in_caller(&graph, &file, caller);
         let site = sites
             .iter()
-            .find(|site| site.source_callee == *callee)
+            .find(|site| site.source_callee.as_ref() == *callee)
             .unwrap_or_else(|| panic!("no call of {callee} in {caller}"));
         assert_eq!(
             functions(site),
@@ -163,7 +163,7 @@ fn an_external_inner_glob_keeps_the_outer_function_as_a_candidate() {
     let sites = sites_in_caller(&graph, &paint, caller);
     let site = sites
         .iter()
-        .find(|site| site.source_callee == "compare")
+        .find(|site| site.source_callee == std::sync::Arc::from("compare"))
         .expect("compare call site");
 
     // `use std::cmp::Ordering::*` can bring in any name, so no edge is proven.

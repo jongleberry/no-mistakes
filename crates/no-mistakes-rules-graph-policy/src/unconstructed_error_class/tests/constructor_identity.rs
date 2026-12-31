@@ -37,7 +37,7 @@ fn layered_typed_aliases_retain_concrete_package_classes_and_exact_error_identit
             .resolved_call_sites()
             .iter()
             .find(|site| {
-                site.file.ends_with("src/typed-alias-use.ts") && site.source_callee == callee
+                site.file.ends_with("src/typed-alias-use.ts") && site.source_callee.as_ref() == callee
             })
             .unwrap();
         let target = graph
@@ -70,7 +70,7 @@ fn layered_typed_aliases_retain_concrete_package_classes_and_exact_error_identit
         let site = graph
             .resolved_call_sites()
             .iter()
-            .find(|site| site.file.ends_with("src/error-use.ts") && site.source_callee == callee)
+            .find(|site| site.file.ends_with("src/error-use.ts") && site.source_callee.as_ref() == callee)
             .unwrap();
         let target = graph.constructor_class(&site.file, site.offset).unwrap();
         assert_eq!(target, &class(used));

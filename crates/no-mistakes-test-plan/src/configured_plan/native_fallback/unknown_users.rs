@@ -1,6 +1,6 @@
+use crate::configured_plan_candidates::dependency_selection_edge_admissible;
 use no_mistakes_core::codebase::dependencies::graph::{DepGraph, NodeId};
 use no_mistakes_core::codebase::ts_source::SourceStore;
-use no_mistakes_core::tests::configured_plan_candidates::dependency_selection_edge_admissible;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 

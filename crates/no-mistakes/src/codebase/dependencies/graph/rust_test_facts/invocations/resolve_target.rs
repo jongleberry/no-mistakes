@@ -21,8 +21,8 @@ impl RustCallIndex<'_> {
         if origin == target_file {
             (
                 ResolvedCallTarget::RepositoryFunction {
-                    file: target_file.to_path_buf(),
-                    scope: scope.to_string(),
+                    file: Arc::from(target_file),
+                    scope: Arc::from(scope),
                 },
                 Some(pair),
             )
@@ -33,9 +33,9 @@ impl RustCallIndex<'_> {
             };
             (
                 ResolvedCallTarget::ModuleExport {
-                    specifier,
-                    export_path: scope.to_string(),
-                    repository_target: Some(pair.clone()),
+                    specifier: Arc::from(specifier),
+                    export_path: Arc::from(scope),
+                    repository_target: Some(Box::new((Arc::from(target_file), Arc::from(scope)))),
                     callable_id: None,
                 },
                 Some(pair),
@@ -95,10 +95,14 @@ impl RustCallIndex<'_> {
 /// The repository function of a candidate.
 fn repository_function(target: &KnownCallTarget) -> Option<RepoTarget> {
     match target {
-        KnownCallTarget::RepositoryFunction { file, scope } => Some((file.clone(), scope.clone())),
+        KnownCallTarget::RepositoryFunction { file, scope } => {
+            Some((file.to_path_buf(), scope.to_string()))
+        }
         KnownCallTarget::ModuleExport {
             repository_target, ..
-        } => repository_target.clone(),
+        } => repository_target
+            .as_deref()
+            .map(|(file, scope)| (file.to_path_buf(), scope.to_string())),
         KnownCallTarget::Global { .. } => None,
     }
 }

@@ -33,7 +33,10 @@ pub fn validate_options(rule: &RuleDef) -> Result<()> {
 }
 
 fn interrupts(site: &ResolvedCallSite, options: &Options) -> bool {
-    options.interrupt_helpers.contains(&site.source_callee)
+    options
+        .interrupt_helpers
+        .iter()
+        .any(|h| h == site.source_callee.as_ref())
         || site.targets().any(|candidate| {
             matches!(
                 candidate.target,

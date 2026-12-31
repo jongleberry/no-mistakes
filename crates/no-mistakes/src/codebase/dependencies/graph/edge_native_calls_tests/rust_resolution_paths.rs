@@ -26,12 +26,12 @@ fn rust_self_paths_self_imports_and_self_as_aliases_resolve() {
     ));
     let self_site = sites_in_caller(&graph, &file, "SelfClient::make")
         .into_iter()
-        .find(|s| s.source_callee == "Self::new")
+        .find(|s| s.source_callee == std::sync::Arc::from("Self::new"))
         .expect("Self::new call site");
     assert!(matches!(
         &self_site.target,
         ResolvedCallTarget::RepositoryFunction { file: f, scope }
-            if f == &file && scope == "SelfClient::new"
+            if f.as_ref() == file.as_path() && scope.as_ref() == "SelfClient::new"
     ));
     assert!(has_call_edge(
         &graph,
@@ -87,7 +87,7 @@ fn rust_self_paths_self_imports_and_self_as_aliases_resolve() {
         .call_sites_in_file(&file)
         .iter()
         .find(|s| {
-            s.source_callee == "Self::new"
+            s.source_callee == std::sync::Arc::from("Self::new")
                 && s.caller
                     .as_deref()
                     .is_some_and(|caller| caller.starts_with("SelfClient::nested_self_scope::nested#b"))
@@ -98,22 +98,22 @@ fn rust_self_paths_self_imports_and_self_as_aliases_resolve() {
     let qualified_impl_site = graph
         .call_sites_in_file(&glob_api)
         .iter()
-        .find(|s| s.source_callee == "Self::new")
+        .find(|s| s.source_callee == std::sync::Arc::from("Self::new"))
         .expect("qualified impl Self::new call site");
     assert!(matches!(
         &qualified_impl_site.target,
         ResolvedCallTarget::RepositoryFunction { file: f, scope }
-            if f == &glob_api && scope == "GlobClient::new"
+            if f.as_ref() == glob_api.as_path() && scope.as_ref() == "GlobClient::new"
     ));
 
     let trait_self_site = sites_in_caller(&graph, &file, "TraitSelfMake::trait_make")
         .into_iter()
-        .find(|s| s.source_callee == "Self::trait_new")
+        .find(|s| s.source_callee == std::sync::Arc::from("Self::trait_new"))
         .expect("trait Self::trait_new call site");
     assert_eq!(trait_self_site.target, ResolvedCallTarget::Unknown);
     let trait_boot_site = sites_in_caller(&graph, &file, "TraitSelfMake::trait_make")
         .into_iter()
-        .find(|s| s.source_callee == "Self::trait_boot")
+        .find(|s| s.source_callee == std::sync::Arc::from("Self::trait_boot"))
         .expect("trait Self::trait_boot call site");
     assert_eq!(trait_boot_site.target, ResolvedCallTarget::Unknown);
 
@@ -134,47 +134,47 @@ fn rust_self_paths_self_imports_and_self_as_aliases_resolve() {
 
     let gizmo_site = sites_in_caller(&graph, &file, "calls_external_self_import")
         .into_iter()
-        .find(|s| s.source_callee == "gizmo::get")
+        .find(|s| s.source_callee == std::sync::Arc::from("gizmo::get"))
         .expect("gizmo::get call site");
     // The dependency could export a module named gizmo or just a value.
     assert_eq!(gizmo_site.target, ResolvedCallTarget::Unknown);
     let root_site = sites_in_caller(&graph, &file, "calls_external_self_import")
         .into_iter()
-        .find(|s| s.source_callee == "::gizmo::get")
+        .find(|s| s.source_callee == std::sync::Arc::from("::gizmo::get"))
         .expect("absolute gizmo::get call site");
     assert!(matches!(
         &root_site.target,
         ResolvedCallTarget::ModuleExport { specifier, export_path, repository_target: None, .. }
-            if specifier == "gizmo" && export_path == "get"
+            if specifier.as_ref() == "gizmo" && export_path.as_ref() == "get"
     ));
     let gizmo_value_site = sites_in_caller(&graph, &file, "calls_external_self_import_value")
         .into_iter()
-        .find(|s| s.source_callee == "gizmo")
+        .find(|s| s.source_callee == std::sync::Arc::from("gizmo"))
         .expect("gizmo value call site");
     assert!(matches!(
         &gizmo_value_site.target,
         ResolvedCallTarget::ModuleExport { specifier, export_path, repository_target: None, .. }
-            if specifier == "gizmo" && export_path == "gizmo"
+            if specifier.as_ref() == "gizmo" && export_path.as_ref() == "gizmo"
     ));
 
     let serde_site = sites_in_caller(&graph, &file, "parses_with_self_import")
         .into_iter()
-        .find(|s| s.source_callee == "serde_json::from_str")
+        .find(|s| s.source_callee == std::sync::Arc::from("serde_json::from_str"))
         .expect("serde_json::from_str call site");
     assert!(matches!(
         &serde_site.target,
         ResolvedCallTarget::ModuleExport { specifier, export_path, repository_target: None, .. }
-            if specifier == "serde_json" && export_path == "from_str"
+            if specifier.as_ref() == "serde_json" && export_path.as_ref() == "from_str"
     ));
 
     let alias_site = sites_in_caller(&graph, &file, "calls_self_as_alias")
         .into_iter()
-        .find(|s| s.source_callee == "api_alias::run")
+        .find(|s| s.source_callee == std::sync::Arc::from("api_alias::run"))
         .expect("api_alias::run call site");
     assert!(matches!(
         &alias_site.target,
-        ResolvedCallTarget::ModuleExport { repository_target: Some((f, s)), .. }
-            if f == &safe && s == "run"
+        ResolvedCallTarget::ModuleExport { repository_target: Some(repo_target), .. }
+            if repo_target.0.as_ref() == safe.as_path() && repo_target.1.as_ref() == "run"
     ));
     assert!(has_call_edge(
         &graph,
@@ -203,11 +203,11 @@ fn rust_workspace_self_import_prefers_module_over_crate_root_item() {
     ));
     let site = sites_in_caller(&graph, &file, "runs_workspace_module")
         .into_iter()
-        .find(|s| s.source_callee == "parser::parse")
+        .find(|s| s.source_callee == std::sync::Arc::from("parser::parse"))
         .expect("parser::parse call site");
     assert!(matches!(
         &site.target,
-        ResolvedCallTarget::ModuleExport { repository_target: Some((f, s)), .. }
-            if f == &parser_lib && s == "parser::parse"
+        ResolvedCallTarget::ModuleExport { repository_target: Some(repo_target), .. }
+            if repo_target.0.as_ref() == parser_lib.as_path() && repo_target.1.as_ref() == "parser::parse"
     ));
 }

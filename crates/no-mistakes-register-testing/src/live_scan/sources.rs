@@ -96,7 +96,7 @@ impl Active<'_> {
                 for (i, site) in sites.iter().enumerate() {
                     if let Some(id) = site.caller_id {
                         callers
-                            .entry(site.file.clone())
+                            .entry(site.file.to_path_buf())
                             .or_default()
                             .entry(id)
                             .or_insert_with(|| self.node(i).clone());

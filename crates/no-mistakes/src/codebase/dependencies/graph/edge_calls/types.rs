@@ -22,8 +22,8 @@ type OpaqueExternalMembers = FxHashMap<u32, FxHashSet<String>>;
 /// adjacency; policy consumers use these records when each source line matters.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ResolvedCallSite {
-    pub file: std::path::PathBuf,
-    pub caller: Option<String>,
+    pub file: Arc<Path>,
+    pub caller: Option<Arc<str>>,
     /// Opaque identity paired with `caller` for graph traversal only.
     pub caller_id: Option<crate::codebase::dependencies::extract::CallableId>,
     pub line: u32,
@@ -32,19 +32,15 @@ pub struct ResolvedCallSite {
     pub offset: u32,
     pub invocation: crate::codebase::dependencies::extract::InvocationKind,
     /// Exact source spelling, kept apart from canonical target selectors.
-    pub source_callee: String,
+    pub source_callee: Arc<str>,
     pub target: ResolvedCallTarget,
-    /// Alternatives retained for exact effect selection across a nullish choice.
-    pub alternatives: Vec<ResolvedCallSite>,
-    /// Imported factories which produced or wrapped this executor, separate from its callable target.
-    pub returned_from: Vec<(String, String)>,
-    /// Explicit imported annotation provenance, without changing the runtime target.
-    pub typed_from: Vec<(String, String)>,
-    /// Factory identity and exact member projected from its returned receiver.
-    pub returned_member_from: Vec<(String, String, String)>,
+    /// Rare alternatives and provenance lists kept out-of-line.
+    pub extras: Option<Box<CallSiteExtras>>,
     /// Exact target of this occurrence in the canonical call graph.
-    pub target_node: Option<NodeId>,
+    pub target_node: Option<Box<NodeId>>,
 }
+
+include!("extras.rs");
 
 pub fn call_is_reachable(
     facts: &TsFileFacts,
@@ -75,17 +71,17 @@ impl ResolvedCallSite {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum ResolvedCallTarget {
     Global {
-        name: String,
+        name: Arc<str>,
     },
     ModuleExport {
-        specifier: String,
-        export_path: String,
-        repository_target: Option<(std::path::PathBuf, String)>,
+        specifier: Arc<str>,
+        export_path: Arc<str>,
+        repository_target: Option<Box<(Arc<Path>, Arc<str>)>>,
         callable_id: Option<crate::codebase::dependencies::extract::CallableId>,
     },
     RepositoryFunction {
-        file: std::path::PathBuf,
-        scope: String,
+        file: Arc<Path>,
+        scope: Arc<str>,
     },
     /// Known possible callees of this one occurrence, without inventing calls.
     Alternatives(std::sync::Arc<ResolvedCallAlternatives>),
@@ -95,6 +91,7 @@ pub enum ResolvedCallTarget {
 include!("target_alternatives.rs");
 
 fn module_export_target(
+    interner: &PathInterner,
     file: &CallableFileIndex,
     callee: &str,
     repository_target: Option<(std::path::PathBuf, String)>,
@@ -104,6 +101,7 @@ fn module_export_target(
         .split_once('.')
         .map_or((callee, None), |(local, member)| (local, Some(member)));
     bound_export_target(
+        interner,
         file.imported.get(local)?,
         member,
         repository_target,
@@ -112,6 +110,7 @@ fn module_export_target(
 }
 
 fn bound_export_target(
+    interner: &PathInterner,
     binding: &ImportedBinding,
     member: Option<&str>,
     repository_target: Option<(std::path::PathBuf, String)>,
@@ -119,19 +118,20 @@ fn bound_export_target(
 ) -> Option<ResolvedCallTarget> {
     let export_path = match binding.kind {
         crate::codebase::dependencies::extract::ImportedBindingKind::Namespace => {
-            member?.to_string()
+            interner.intern_str(member?)
         }
         crate::codebase::dependencies::extract::ImportedBindingKind::Named => member
-            .map(|member| format!("{}.{member}", binding.imported))
-            .unwrap_or_else(|| binding.imported.clone()),
+            .map(|member| interner.intern_str(format!("{}.{member}", binding.imported)))
+            .unwrap_or_else(|| interner.intern_str(&binding.imported)),
         crate::codebase::dependencies::extract::ImportedBindingKind::Default => member
-            .map(|member| format!("default.{member}"))
-            .unwrap_or_else(|| "default".to_string()),
+            .map(|member| interner.intern_str(format!("default.{member}")))
+            .unwrap_or_else(|| interner.intern_str("default")),
     };
     Some(ResolvedCallTarget::ModuleExport {
-        specifier: binding.specifier.clone(),
+        specifier: interner.intern_str(&binding.specifier),
         export_path,
-        repository_target,
+        repository_target: repository_target
+            .map(|(file, scope)| Box::new((interner.intern_path(file), interner.intern_str(scope)))),
         callable_id,
     })
 }
@@ -153,15 +153,15 @@ fn graph_call_target_node(
             local_callable_id,
         )),
         ResolvedCallTarget::ModuleExport {
-            repository_target: Some((file, scope)),
+            repository_target: Some(target),
             callable_id,
             ..
         } => Some(callable_node_for_call(
             interner,
             facts,
             indexes,
-            file,
-            scope,
+            &target.0,
+            &target.1,
             *callable_id,
         )),
         _ => None,

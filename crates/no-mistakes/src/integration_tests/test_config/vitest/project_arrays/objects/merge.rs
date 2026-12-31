@@ -3,6 +3,11 @@ use no_mistakes_testing_engine::vitest_project_merge::RuntimeAliases;
 
 pub(super) fn merge_options(base: &mut Options, mut next: Options) {
     merge_setup_fields(base, &mut next);
+    if next.plugins_declared {
+        base.plugins_declared = true;
+        base.unread_storybook = next.unread_storybook;
+        base.storybook = next.storybook;
+    }
     base.conditions = std::mem::take(&mut base.conditions).merged(next.conditions);
     if next.nested_test_scope || !matches!(next.test_aliases, RuntimeAliases::Absent) {
         base.test_aliases = next.test_aliases;

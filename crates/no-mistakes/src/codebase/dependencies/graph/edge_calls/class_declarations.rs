@@ -50,7 +50,7 @@ impl DepGraph {
     pub fn constructor_proves_site(&self, site: &ResolvedCallSite) -> bool {
         self.class_ancestry
             .constructor_provenance
-            .get(&site.file)
+            .get(site.file.as_ref())
             .and_then(|sites| sites.get(&site.offset))
             .is_some_and(|prepared| prepared == site)
     }

@@ -15,6 +15,13 @@ pub struct Features {
 }
 
 impl Features {
+    pub fn active_non_default(&self, include_host: bool) -> impl Iterator<Item = &String> {
+        self.active
+            .iter()
+            .chain(self.host.iter().filter(move |_| include_host))
+            .filter(|feature| !self.defaults.contains(*feature))
+    }
+
     pub(crate) fn record(&mut self, flag: &'static str, name: &str, item: &Value) {
         if let Some(list) = item.get("required-features").and_then(Value::as_array) {
             let names = list

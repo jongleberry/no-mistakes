@@ -2,12 +2,13 @@ use crate::codebase::dependencies::graph::ScopedNames;
 use super::*;
 
 fn site() -> ResolvedCallSite {
-    let file = std::path::PathBuf::from("/saved/entry.mts");
+    let file: std::sync::Arc<std::path::Path> =
+        std::sync::Arc::from(std::path::Path::new("/saved/entry.mts"));
     ResolvedCallSite {
-        alternatives: Vec::new(),
-        target_node: Some(NodeId::callable(&file, "direct", CallableId(10))),
+        extras: None,
+        target_node: Some(Box::new(NodeId::callable(&file, "direct", CallableId(10)))),
         target: ResolvedCallTarget::RepositoryFunction {
-            file: file.clone(),
+            file: std::sync::Arc::clone(&file),
             scope: "direct".into(),
         },
         file,
@@ -17,9 +18,6 @@ fn site() -> ResolvedCallSite {
         offset: 0,
         invocation: InvocationKind::Call,
         source_callee: "direct".into(),
-        returned_from: vec![],
-        typed_from: vec![],
-        returned_member_from: vec![],
     }
 }
 fn prepared() -> (CallableFileIndex, ValueCall) {
@@ -59,20 +57,20 @@ fn exact_node_requires_same_file_symbol_and_callable_identity() {
     changed.target_node = None;
     assert_eq!(exact_identity(&changed), None);
     changed = base.clone();
-    changed.target_node = Some(NodeId::file(&base.file));
+    changed.target_node = Some(Box::new(NodeId::file(&base.file)));
     assert_eq!(exact_identity(&changed), None);
     changed = base.clone();
-    changed.target_node = Some(NodeId::symbol(&base.file, "direct"));
+    changed.target_node = Some(Box::new(NodeId::symbol(&base.file, "direct")));
     assert_eq!(exact_identity(&changed), None);
     changed = base.clone();
-    changed.target_node = Some(NodeId::callable("/other.mts", "direct", CallableId(10)));
+    changed.target_node = Some(Box::new(NodeId::callable("/other.mts", "direct", CallableId(10))));
     assert_eq!(exact_identity(&changed), None);
     changed = base.clone();
-    changed.target_node = Some(NodeId::callable(&base.file, "other", CallableId(10)));
+    changed.target_node = Some(Box::new(NodeId::callable(&base.file, "other", CallableId(10))));
     assert_eq!(exact_identity(&changed), None);
     changed = base.clone();
     changed.target = ResolvedCallTarget::RepositoryFunction {
-        file: "/other.mts".into(),
+        file: std::sync::Arc::from(std::path::Path::new("/other.mts")),
         scope: "direct".into(),
     };
     assert_eq!(exact_identity(&changed), None);

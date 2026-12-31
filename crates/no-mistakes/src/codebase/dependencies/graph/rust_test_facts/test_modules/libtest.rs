@@ -2,7 +2,7 @@ use super::super::syntax::Parsed;
 use super::{RustTestModuleTarget, TargetWalkOut};
 
 use crate::fx::FxHashSet;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Bound::{Excluded, Unbounded};
 use std::path::Path;
 
@@ -10,6 +10,8 @@ struct Candidate<'a> {
     file: &'a Path,
     target: RustTestModuleTarget,
     names: &'a [String],
+    inline: &'a [(Vec<String>, String)],
+    inherited: Vec<String>,
     prefix: String,
 }
 
@@ -21,6 +23,7 @@ pub(super) struct Filters<'a> {
     uncertain: FxHashSet<String>,
     /// Paths of the files that may hold a test themselves.
     with_tests: BTreeSet<String>,
+    gates: BTreeMap<String, Vec<Vec<String>>>,
     pending: Vec<Candidate<'a>>,
 }
 
@@ -32,6 +35,28 @@ impl<'a> Filters<'a> {
             self.with_tests.insert(own);
         }
         if let Some(parsed) = parsed {
+            for (scope, feature) in &parsed.feature_modules {
+                let prefix = path
+                    .iter()
+                    .chain(scope)
+                    .map(String::as_str)
+                    .collect::<Vec<_>>()
+                    .join("::");
+                self.gates.entry(prefix).or_default().push(feature.clone());
+            }
+            for module in &parsed.modules {
+                let prefix = path
+                    .iter()
+                    .chain(&module.scope)
+                    .chain([&module.name])
+                    .map(String::as_str)
+                    .collect::<Vec<_>>()
+                    .join("::");
+                self.gates
+                    .entry(prefix)
+                    .or_default()
+                    .push(module.features.clone());
+            }
             for relative in &parsed.uncertain_modules {
                 self.uncertain.insert(
                     path.iter()
@@ -63,6 +88,7 @@ impl<'a> Filters<'a> {
         target: RustTestModuleTarget,
         parsed: Option<&'a Parsed>,
         path: &[String],
+        inherited: Vec<String>,
     ) {
         let names = parsed
             .and_then(|p| p.test_names.as_deref())
@@ -71,12 +97,21 @@ impl<'a> Filters<'a> {
             file,
             target,
             names,
+            inline: parsed.map_or(&[], |p| &p.inline_modules),
+            inherited,
             prefix: path.join("::"),
         });
     }
 
-    pub(super) fn finish(self, out: &mut TargetWalkOut<'_>) {
+    pub(super) fn finish(mut self, out: &mut TargetWalkOut<'_>, meta: &super::RustPackageMeta) {
+        self.gates
+            .retain(|_, declarations| declarations.iter().any(|gates| !gates.is_empty()));
         for mut candidate in self.pending {
+            if !candidate.apply_gates(&self.gates, meta, out) {
+                continue;
+            }
+            candidate.target.features.sort();
+            candidate.target.features.dedup();
             candidate.select_filter(&self.reversed_paths, &self.uncertain);
             candidate.target.holds_tests = holds_tests(&candidate.prefix, &self.with_tests);
             out.test_module_targets
@@ -149,3 +184,5 @@ fn collides(path: &str, reversed_paths: &BTreeSet<String>) -> bool {
         .next()
         .is_some_and(|other| other.starts_with(&reversed))
 }
+
+mod gates;

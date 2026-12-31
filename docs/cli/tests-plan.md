@@ -115,7 +115,12 @@ changes to a listed file both reach the tests they affect. Changing just one
 child leaves tests owned only by its siblings out of the selection. A Jest
 configuration built with `Object.assign(...)` merges its arguments left to
 right, follows CommonJS `require(...)` base configs, and selects owning tests
-when those base configs or merged setup files change.
+when those base configs or merged setup files change. Imported local factory
+functions called with literal arguments are followed through `require`,
+`import`, named or default exports, and one re-export, including in
+`projects: [...]`. When the returned expression cannot be read, the owning tests
+stay selected for changes to the factory or files named in the call and the plan
+warns that the config is only partly read.
 
 Jest and Vitest warn and keep both readable settings and default matches
 when a statement before the return could change or expose a returned

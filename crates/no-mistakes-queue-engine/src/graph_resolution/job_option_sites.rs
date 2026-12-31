@@ -53,11 +53,7 @@ pub(crate) fn resolve_job_option_sites<R: ImportResolverFacade>(
             let Some(exports) = facts.get(&module) else {
                 continue;
             };
-            let namespaces = &exports.forwarding.queue_namespaces;
-            if imported.as_ref().map_or_else(
-                || !exports.queue_exports.is_empty() || !namespaces.is_empty(),
-                |name| namespaces.contains(name),
-            ) {
+            if imported.may_reach_queue(exports) {
                 gaps.push((path.clone(), *line));
             }
         }

@@ -8,6 +8,11 @@ same-file processor can prove that directly. When the processor or its dispatch
 cannot be read, the CLI warns and adds no queue-wide worker edges; literal
 dispatch branches still keep their own edges without duplication.
 
+CommonJS callers and workers can reach the same queue through static
+`require` bindings. A barrel can expose the queue directly or forward a
+member with `module.exports = { mail: jobs.mail }`. A shadowed or reassigned
+`require` cannot establish that relationship.
+
 For imported processors, the analyzer follows the selected export through
 re-exports and tracks its first parameter regardless of its name. A filter in
 a sibling export cannot restrict that processor. A function expression on the

@@ -15,6 +15,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 mod bindings;
 mod branches;
+mod commonjs;
 mod enqueue_calls;
 pub(super) mod forwarding;
 mod helpers;
@@ -65,6 +66,7 @@ pub(super) struct QueueVisitor<'a> {
     pub entry_guard: Option<u32>,
     pub sweep_labels: Vec<String>,
     pub single_flight: super::single_flight::State,
+    pub requires: no_mistakes_ts_facts::commonjs::Requires<'a>,
     pub namespace_imports: HashMap<String, String>,
     pub processor_spans: Vec<(u32, u32, u32)>, // (start, end, worker declaration start)
     pub claimed_processors: Vec<usize>,
@@ -82,12 +84,10 @@ impl<'a> Visit<'a> for QueueVisitor<'a> {
         self.register_import(import);
         walk::walk_import_declaration(self, import);
     }
-
     fn visit_import_expression(&mut self, import: &ImportExpression<'a>) {
         self.note_namespace_source(&import.source);
         walk::walk_import_expression(self, import);
     }
-
     fn visit_variable_declarator(&mut self, decl: &VariableDeclarator<'a>) {
         self.note_wait_variable(decl);
         crate::extract_processor::work::declaration(self, decl);

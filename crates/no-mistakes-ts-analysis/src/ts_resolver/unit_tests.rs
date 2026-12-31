@@ -1,6 +1,4 @@
 use super::*;
-#[path = "cache_key_tests.rs"]
-mod cache_key_tests;
 use tempfile::TempDir;
 
 pub(super) fn saved_resolver_fixture(name: &str) -> TempDir {

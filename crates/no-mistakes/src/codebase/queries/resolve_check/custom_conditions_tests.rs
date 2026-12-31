@@ -1,6 +1,6 @@
 use super::{
-    batch_report_from_prepared_facts, compute, compute_many, PreparedResolveCheckResolution,
-    ResolveCheckArgs, Status,
+    batch_report_from_prepared_facts, compute, PreparedResolveCheckResolution, ResolveCheckArgs,
+    Status,
 };
 use crate::codebase::dependencies::{Direction, TraverseArgs};
 use crate::codebase::queries::exports_of::{self, ExportsOfArgs};
@@ -9,14 +9,13 @@ use crate::codebase::ts_resolver::normalize_path;
 use clap::Parser;
 use std::path::PathBuf;
 
-mod batch_tests;
 mod cases;
 mod malformed_cases;
 
 type ExpectedRow<'a> = (&'a str, &'a str, &'a str, Option<&'a str>);
 type RowCase<'a> = (&'a str, Option<&'a str>, bool, &'a [ExpectedRow<'a>]);
 
-fn fixture_root() -> PathBuf {
+pub(super) fn fixture_root() -> PathBuf {
     normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/codebase-analysis/resolve-custom-conditions/fixture"),
@@ -52,7 +51,7 @@ fn assert_rows(case: RowCase<'_>) {
     assert_rows_in(fixture_root(), case);
 }
 
-fn assert_rows_in(root: PathBuf, case: RowCase<'_>) {
+pub(super) fn assert_rows_in(root: PathBuf, case: RowCase<'_>) {
     let (file, tsconfig, expected_all_resolve, expected) = case;
     let args = ResolveCheckArgs {
         files: vec![PathBuf::from(file)],

@@ -70,6 +70,9 @@ mod apply_own_errors_tests;
 pub mod import_classification_test_support;
 
 #[cfg(test)]
+#[path = "ts_resolver/cache_key_tests.rs"]
+mod cache_key_tests;
+#[cfg(test)]
 #[path = "ts_resolver/unit_tests.rs"]
 mod unit_tests;
 

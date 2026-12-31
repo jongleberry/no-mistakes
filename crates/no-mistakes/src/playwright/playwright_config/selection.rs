@@ -22,6 +22,10 @@ pub(crate) fn load(
     super::load_with_resolver(root, paths, selected, source_access, resolver, unresolved)
 }
 pub(crate) struct GraphProjects<'a> {
+    // Request diagnostics can still use the config's test scope when its
+    // project list is unresolved. Never use this scope as a resolved origin.
+    pub(crate) request_scopes:
+        Option<std::sync::Mutex<std::collections::BTreeMap<PathBuf, super::TestProject>>>,
     pub(crate) catalog: Option<&'a TsConfigCatalog>,
     pub(crate) unresolved: Option<&'a crate::codebase::playwright_hooks::UnresolvedProjects>,
     tsconfig: &'a TsConfig,
@@ -33,6 +37,7 @@ impl<'a> GraphProjects<'a> {
         Self {
             tsconfig,
             sources,
+            request_scopes: None,
             catalog: None,
             unresolved: None,
         }
@@ -145,6 +150,13 @@ impl GraphProjectResolver for GraphProjects<'_> {
                 super::ast_nav::projects_line(object, source),
                 crate::codebase::playwright_hooks::UnresolvedPlaywrightCause::Directory,
             ));
+        }
+        if let Some(scopes) = &self.request_scopes {
+            if unresolved.is_some() && !root.directory_unknown {
+                if let Ok(scope) = super::merge::merge_project(config_dir, root, None) {
+                    scopes.lock().unwrap().insert(path.to_owned(), scope);
+                }
+            }
         }
         Ok(RecoveredProjects {
             projects,

@@ -27,7 +27,7 @@ fn client_call_relationships(
             &inputs.analysis.session,
         )
     } else {
-        Vec::new()
+        Default::default()
     };
     let mut relationships = Vec::new();
     for ClientSource { path, playwright_only } in inputs.source_paths {
@@ -62,12 +62,14 @@ fn client_call_relationships(
                     &pw_projects,
                 );
             references.extend(resolved);
-            diagnostics.extend(warnings.into_iter().map(|line| Diagnostic {
+            diagnostics.extend(warnings.into_iter().map(|(line, failure)| Diagnostic {
                 severity: Severity::Warning,
                 file: relative_string(&inputs.analysis.root, path),
                 affected_files: Default::default(),
                 line: line as usize,
-                message: "Cannot resolve Playwright request. Use a static method, URL and baseURL.".into(),
+                message: failure.as_deref().unwrap_or(
+                    "Cannot resolve Playwright request. Use a static method, URL and baseURL.",
+                ).into(),
             }));
         }
         for reference in references {

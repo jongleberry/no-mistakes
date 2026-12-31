@@ -23,4 +23,5 @@ fn unbuilt_entry(
         ..Default::default()
     };
     resolve_entry_with_visibility(dir, &unbuilt, Some(visible))
+        .filter(|entry| !crate::codebase::ts_resolver::is_declaration_path(entry))
 }

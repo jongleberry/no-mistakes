@@ -33,6 +33,34 @@ impl SnapshotClassifier {
 }
 
 impl VisiblePathSnapshot {
+    /// Restrict candidates to the tracked (or non-Git fallback) inventories
+    /// for request scopes that have already been discovered.
+    #[doc(hidden)]
+    pub fn tracked_paths_from(&self, candidates: &[PathBuf]) -> Vec<PathBuf> {
+        let scoped_views = self
+            .scoped_views
+            .lock()
+            .expect("visible-path snapshot mutex poisoned");
+        let mut tracked = Vec::new();
+        for candidate in candidates {
+            let path = normalize_discovery_path(candidate);
+            if contains_path(&self.request_view.tracked_paths, &path) {
+                tracked.push(path);
+                continue;
+            }
+            for view in scoped_views.values() {
+                let Some(view) = view.get() else {
+                    continue;
+                };
+                if contains_path(&view.tracked_paths, &path) {
+                    tracked.push(path);
+                    break;
+                }
+            }
+        }
+        tracked
+    }
+
     pub(crate) fn classifier_for(&self, root: &Path) -> SnapshotClassifier {
         SnapshotClassifier {
             view: self.path_view_for(root),
@@ -129,11 +157,4 @@ fn increment(
     if let Some(observer) = observer {
         observer.increment(metric, amount);
     }
-}
-
-fn contains_path(paths: &[PathBuf], path: &Path) -> bool {
-    // Exact OsStr membership. Canonical remapping does not belong here.
-    paths
-        .binary_search_by(|candidate| cmp_os_str_paths(candidate, path))
-        .is_ok()
 }

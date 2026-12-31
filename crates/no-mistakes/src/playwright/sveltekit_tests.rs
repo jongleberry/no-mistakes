@@ -6,8 +6,8 @@ use std::sync::Arc;
 
 #[test]
 fn detect_sveltekit_workspace_caches_and_inherits_arc() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/playwright/sveltekit-next-subpackage");
+    let root =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/playwright/sveltekit-basics");
     let snapshot = VisiblePathSnapshot::new(&root);
     let first = detect_sveltekit_workspace(&root, &snapshot, None);
     let second = detect_sveltekit_workspace(&root, &snapshot, None);
@@ -19,15 +19,21 @@ fn detect_sveltekit_workspace_caches_and_inherits_arc() {
     assert!(Arc::ptr_eq(&first, &inherited));
 
     assert_eq!(first.apps.len(), 1);
+
+    let subpkg_root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/playwright/sveltekit-next-subpackage");
+    let subpkg_snapshot = VisiblePathSnapshot::new(&subpkg_root);
+    let subpkg = detect_sveltekit_workspace(&subpkg_root, &subpkg_snapshot, None);
+    assert!(subpkg.apps.is_empty());
     assert_eq!(
-        first
-            .app_for_frontend_root(&root.join("web"))
+        subpkg
+            .app_for_frontend_root(&subpkg_root.join("web"))
             .map(|a| a.package_root),
         None
     );
     assert_eq!(
-        first
-            .app_for_frontend_root(&root.join("web/app"))
+        subpkg
+            .app_for_frontend_root(&subpkg_root.join("web/app"))
             .map(|a| a.package_root),
         None
     );

@@ -12,6 +12,7 @@ pub(crate) fn detect_from_paths_and_sources(
     sources: &SourceStore,
     facts: Option<&dyn TsFactLookup>,
 ) -> DetectedSvelteKitWorkspace {
+    let mut package_json_paths: Vec<&Path> = Vec::new();
     let mut package_dirs: BTreeSet<PathBuf> = BTreeSet::new();
     let mut kit_packages: BTreeSet<PathBuf> = BTreeSet::new();
     let mut configs: BTreeMap<PathBuf, PathBuf> = BTreeMap::new();
@@ -24,14 +25,8 @@ pub(crate) fn detect_from_paths_and_sources(
             let Some(parent) = path.parent() else {
                 continue;
             };
-            let normalized = normalize_path(parent);
-            package_dirs.insert(normalized.clone());
-            let is_kit = dependency_entries_from_source_store(path, ALL_DEPENDENCY_FIELDS, sources)
-                .iter()
-                .any(|dep| dep.name == "@sveltejs/kit");
-            if is_kit {
-                kit_packages.insert(normalized);
-            }
+            package_dirs.insert(normalize_path(parent));
+            package_json_paths.push(path);
         } else if is_config_file(path) {
             if let Some(parent) = path.parent() {
                 configs
@@ -47,6 +42,25 @@ pub(crate) fn detect_from_paths_and_sources(
             if let Some(parent) = path.parent() {
                 has_plus_files.insert(normalize_path(parent));
             }
+        }
+    }
+    // Avoid reading package.json manifests when the repo has neither a
+    // SvelteKit config nor any `+` route file.
+    if configs.is_empty() && has_plus_files.is_empty() {
+        return DetectedSvelteKitWorkspace {
+            apps: Vec::new(),
+            package_dirs: package_dirs.into_iter().collect(),
+        };
+    }
+    for path in package_json_paths {
+        let Some(parent) = path.parent() else {
+            continue;
+        };
+        let is_kit = dependency_entries_from_source_store(path, ALL_DEPENDENCY_FIELDS, sources)
+            .iter()
+            .any(|dep| dep.name == "@sveltejs/kit");
+        if is_kit {
+            kit_packages.insert(normalize_path(parent));
         }
     }
     if kit_packages.is_empty() && configs.is_empty() {

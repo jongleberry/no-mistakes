@@ -9,6 +9,7 @@ use std::io;
 use std::process::ExitCode;
 
 mod args;
+mod extensions;
 mod framework;
 mod language;
 mod next;
@@ -92,6 +93,7 @@ fn compute_with_config(
             .map(|name| (name.clone(), find_export(&symbols, name)))
             .collect()
     };
+    let extension = extensions::classify(&target, &analysis.catalog, &entries);
     let mut results: Vec<DeadResult> = entries
         .iter()
         .map(|(name, export)| {
@@ -114,22 +116,26 @@ fn compute_with_config(
                     rel_str(&target.abs_file, &target.root)
                 );
             }
+            let host = export.and_then(|item| extension.reason(item));
             Ok(DeadResult {
-                reason: (*export).and_then(|export| {
-                    next::contract(&target, export).or_else(|| {
-                        framework::contract(
-                            &target,
-                            export,
-                            &v2_config,
-                            vitest == framework::Selection::Active,
-                        )
+                reason: host.or_else(|| {
+                    (*export).and_then(|export| {
+                        next::contract(&target, export).or_else(|| {
+                            framework::contract(
+                                &target,
+                                export,
+                                &v2_config,
+                                vitest == framework::Selection::Active,
+                            )
+                        })
                     })
                 }),
                 name: name.clone(),
                 referenced: !importers.is_empty(),
                 importer_count: importers.len(),
                 uncertain: importers.is_empty()
-                    && (export.is_none()
+                    && (host == Some("wxt-background")
+                        || export.is_none()
                         || (vitest == framework::Selection::Unknown
                             && export.is_some_and(next::is_default_value))),
                 generated,

@@ -87,6 +87,8 @@ export interface DeadExportsOptions extends QueryFileOptions {
 }
 
 export type DeadExportReason =
+  | "vscode-extension"
+  | "wxt-background"
   | "next-page"
   | "next-config"
   | "next-route"

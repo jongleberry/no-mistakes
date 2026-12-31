@@ -14,6 +14,16 @@ nonzero count. A `reason` explains why an export stays out of the dead set
 even when the count is zero. With `uncertain: true`, that reason identifies a
 possible use. Neither case sets `anyDead` or contributes a name to paths output.
 
+- VS Code loads the value exports `activate` and `deactivate` from the
+  extension entry module (`vscode-extension`). An enclosing package must
+  declare `engines.vscode` and point `main` or `browser` at the file or its
+  TypeScript output. An extensionless entry can name the emitted `.js`.
+  For example, `client/src/start.ts` can supply `client/out/start.js` through
+  `rootDir` and `outDir`. Bundler renames cannot be inferred from those fields.
+- A package declaring WXT may load the default export of
+  `entrypoints/background.ts` or `.js` (`wxt-background`). With no importer,
+  the result is uncertain because WXT can override its entrypoint directory.
+  Named helpers still need references.
 - In a package that declares Next.js, an App Router page default
   (`next-page`), a package-level Next config default (`next-config`), or an
   HTTP method export of an App Router route file (`next-route`) has a

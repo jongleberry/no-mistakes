@@ -1,4 +1,13 @@
 [
+  ["editor", "client/src/start.ts", "activate", "vscode-extension", 0, false],
+  ["editor", "client/src/start.ts", "deactivate", "vscode-extension", 0, false],
+  ["editor", "client/src/start.ts", "spare", null, 0, false],
+  ["editor", "client/src/web.ts", "activate", "vscode-extension", 0, false],
+  ["editor", "client/src/web.ts", "deactivate", null, 0, false],
+  ["editor", "client/src/other.ts", "activate", null, 0, false],
+  ["addon", "entrypoints/background.ts", "default", "wxt-background", 0, true],
+  ["addon", "entrypoints/background.ts", "spare", null, 0, false],
+  ["addon", "background.ts", "default", null, 0, false],
   ["order", "sink.go", "Decode", "go-interface", 0, true],
   ["order", "sink.go", "Close", "go-interface", 0, true],
   ["order", "sink.go", "Write", "go-interface", 0, true],

@@ -188,6 +188,8 @@ test("dead export reasons are named and optional", () => {
   const source = packageFile("query-types.d.ts");
   assert.match(source, /export type DeadExportReason =/);
   for (const reason of [
+    "vscode-extension",
+    "wxt-background",
     "next-page",
     "next-config",
     "next-route",

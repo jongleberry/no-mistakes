@@ -173,12 +173,12 @@ fn follows_same_file_consts_and_warns_on_unanalyzable_forms() {
     let messages: Vec<_> = facts.diagnostics.iter().map(|(_, m)| m.as_str()).collect();
     assert_eq!(messages.len(), 5, "unexpected diagnostics: {messages:?}");
     assert!(messages.iter().any(|m| m.contains("route options.")));
-    assert!(
+    assert_eq!(
         messages
             .iter()
             .filter(|m| m.contains("server route options."))
-            .count()
-            == 2
+            .count(),
+        2
     );
     assert!(messages.iter().any(|m| m.contains("handlers spread.")));
     assert!(messages.iter().any(|m| m.contains("handler key.")));

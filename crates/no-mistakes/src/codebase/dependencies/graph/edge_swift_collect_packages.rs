@@ -48,16 +48,11 @@ fn collect_swift_package_edges(
             for (owner, member) in swift_target_dependencies(facts, package, target) {
                 dependencies.extend(swift_target_members(facts, owner, member));
             }
+            let nodes: Vec<_> = dependencies.into_iter()
+                .map(|path| (path.as_path(), NodeId::file_in(interner, path)))
+                .collect();
             for source in source_files {
-                for dependency in &dependencies {
-                    if source != *dependency {
-                        edges.push((
-                            NodeId::file_in(interner, source),
-                            NodeId::file_in(interner, dependency),
-                            EdgeKind::SwiftPackageDependency,
-                        ));
-                    }
-                }
+                push_swift_file_edges(edges, source, &nodes, EdgeKind::SwiftPackageDependency, interner);
             }
         }
     }

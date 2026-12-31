@@ -7,9 +7,12 @@ use oxc_ast::ast::{ArrayExpressionElement, Expression, StaticMemberExpression};
 use oxc_span::GetSpan;
 use std::collections::BTreeSet;
 
+mod element;
 mod imports;
 pub(super) mod sources;
 mod static_objects;
+use element::resolve_element_expr;
+pub(super) use element::resolve_element_string;
 use imports::resolve_imported_pattern;
 use static_objects::{default_patterns, static_local_member};
 
@@ -22,9 +25,7 @@ pub(super) struct Patterns {
     pub(super) changed: bool,
 }
 
-/// Resolve Vitest `include` / `exclude` patterns, expanding static local and imported
-/// array spreads. The caller decides what an unread spread means: `exclude` can skip
-/// it, because fewer exclusions only keep more tests.
+/// Expand static spreads. Keep the project fallback for a wholly computed entry.
 pub(super) fn resolve_pattern_array(
     value: &Expression<'_>,
     ctx: &mut Ctx<'_, '_>,
@@ -69,7 +70,12 @@ fn resolve_pattern_expr(
                         if let Some(elem) = other.as_expression() {
                             if let Some(value) = resolve_element_string(elem, ctx) {
                                 patterns.values.push(value);
-                            } else if name == "includeSource" {
+                            } else if name == "includeSource"
+                                || (name == "include"
+                                    && array.elements.len() > 1
+                                    && !resolve_element_expr(elem, ctx)
+                                        .is_some_and(Expression::is_literal))
+                            {
                                 // A computed entry does not hide its literal siblings.
                                 patterns.unread_spread = true;
                             } else if in_spread {
@@ -91,23 +97,6 @@ fn resolve_pattern_expr(
         }
         _ => Ok(None),
     }
-}
-
-pub(super) fn resolve_element_string(
-    expression: &Expression<'_>,
-    ctx: &Ctx<'_, '_>,
-) -> Option<String> {
-    let mut cursor = unwrap_ts_wrappers(expression);
-    let mut seen = BTreeSet::new();
-    while let Expression::Identifier(identifier) = cursor {
-        let ident = identifier.name.as_str();
-        if ctx.reassigned.contains(ident) || !seen.insert(ident.to_string()) {
-            return None;
-        }
-        let bound = ctx.bindings.get(ident).copied()?;
-        cursor = unwrap_ts_wrappers(bound);
-    }
-    shared::optional_string(cursor, ctx.source)
 }
 
 fn resolve_identifier_pattern(

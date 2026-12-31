@@ -4,7 +4,6 @@ use super::{
     SourceStore, TsConfig, WorkspaceMap,
 };
 use no_mistakes::codebase::test_discovery::FrameworkPreparationPlan;
-
 impl PreparedTestPlanInputs {
     pub(super) fn prepare_graph(
         &mut self,
@@ -136,7 +135,7 @@ impl PreparedTestPlanInputs {
                     graph: (
                         &prelim.runner_graph_indexable,
                         prelim.runner_graph_plan,
-                        prelim.runner_graph_context,
+                        prelim.runner_graph_context.clone(),
                     ),
                     sources: Arc::clone(sources),
                     collect_graph_facts: true,
@@ -162,6 +161,7 @@ impl PreparedTestPlanInputs {
                         preliminary_tsconfig_roots: &prelim.preliminary_tsconfig_roots,
                         preliminary_tsconfig_catalog: prelim.preliminary_tsconfig_catalog,
                         tsconfig_candidate_roots: prelim.tsconfig_candidate_roots,
+                        runner_context: prelim.runner_graph_context,
                         prepared_test_projects: projects,
                         graph_plan: prelim.graph_plan,
                         codebase_config: &prelim.codebase_config,

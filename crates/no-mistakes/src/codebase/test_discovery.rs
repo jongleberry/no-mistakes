@@ -18,13 +18,13 @@ pub use projects::runner_projects_from_visible_with_catalog;
 pub(crate) mod python_layout;
 mod python_support;
 mod reserved;
+mod runtime_include;
 mod swift_projects;
 mod targets;
-pub(crate) mod traversal;
-mod types;
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
+pub(crate) mod traversal;
+mod types;
 use crate::config::v2::schema::NoMistakesConfig;
 use anyhow::Result;
 use std::path::{Path, PathBuf};

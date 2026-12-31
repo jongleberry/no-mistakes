@@ -1,5 +1,7 @@
-use crate::integration_tests::test_config::shared_project_arrays::add_es_import_bindings;
 pub(super) use crate::integration_tests::test_config::shared_project_arrays::ImportBinding;
+use crate::integration_tests::test_config::shared_project_arrays::{
+    add_es_import_bindings, commonjs_bindings,
+};
 use no_mistakes_ts_facts::extract::ImportKind;
 use oxc_ast::ast::{BindingPattern, Program, Statement};
 use std::collections::{BTreeMap, BTreeSet};
@@ -38,49 +40,6 @@ pub(super) fn import_bindings(program: &Program<'_>) -> BTreeMap<String, ImportB
         }
     }
     bindings
-}
-
-fn commonjs_bindings(
-    pattern: &BindingPattern<'_>,
-    source: String,
-    imported: String,
-    bindings: &mut BTreeMap<String, ImportBinding>,
-) {
-    match pattern {
-        BindingPattern::BindingIdentifier(identifier) => {
-            bindings.insert(
-                identifier.name.to_string(),
-                ImportBinding { source, imported },
-            );
-        }
-        // A destructured direct require is equivalent to a static named import.
-        // Aliases stay exact; computed/rest patterns remain intentionally dynamic.
-        BindingPattern::ObjectPattern(object) if imported == "default" => {
-            for property in &object.properties {
-                if property.key.is_computed() {
-                    continue;
-                }
-                let Some(imported) =
-                    crate::integration_tests::test_config::shared_literals::property_key_name(
-                        &property.key,
-                    )
-                else {
-                    continue;
-                };
-                let BindingPattern::BindingIdentifier(local) = &property.value else {
-                    continue;
-                };
-                bindings.insert(
-                    local.name.to_string(),
-                    ImportBinding {
-                        source: source.clone(),
-                        imported,
-                    },
-                );
-            }
-        }
-        _ => {}
-    }
 }
 
 fn is_commonjs_vitest_namespace_source(source: &str) -> bool {

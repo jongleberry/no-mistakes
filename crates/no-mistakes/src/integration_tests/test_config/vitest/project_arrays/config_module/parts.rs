@@ -125,10 +125,12 @@ pub(super) fn read_object(
         parsed => parsed?,
     };
     let mut projects = projects.unwrap_or_default();
-    scope.unstable.apply(object, ctx, &mut options);
+    let unstable = scope
+        .unstable
+        .apply(object, ctx, &mut options, projects.explicit);
     let was_incomplete = options.incomplete_projects;
     let parts = std::iter::once(&mut options).chain(&mut projects.options);
-    settle(parts, scope.unstable, ctx);
+    settle(parts, &unstable, ctx);
     if projects.explicit && options.incomplete_projects && !was_incomplete {
         // The change of a spread object can add a project.
         projects.options.push(function_returns::unresolved_entry());
@@ -138,8 +140,8 @@ pub(super) fn read_object(
         return unread();
     }
     let mut config = Config::from_object(options, projects, offset);
-    if scope.unstable.changes(object, ctx) {
-        super::callback::setups::module_writes(&mut config, object, scope.unstable, ctx);
+    if unstable.changes(object, ctx) {
+        super::callback::setups::module_writes(&mut config, object, &unstable, ctx);
         config.mark_incomplete(offset);
     }
     Ok(config)

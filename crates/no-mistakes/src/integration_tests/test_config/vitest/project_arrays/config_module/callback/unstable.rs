@@ -2,13 +2,14 @@ use super::{effects, selecting, Ctx};
 use crate::integration_tests::test_config::shared_project_arrays::ExprMap;
 use crate::integration_tests::test_config::vitest::ListSource;
 use oxc_ast::ast::{ObjectExpression, Program};
+use std::borrow::Cow;
 use std::collections::BTreeSet;
 
 /// Names whose value the caller or the callback body decides at runtime.
 #[derive(Clone, Default)]
 pub(in super::super) struct Unstable {
     pub(super) names: BTreeSet<String>,
-    pub(super) writes: Vec<effects::imported::Write>,
+    pub(super) writes: Vec<(effects::imported::Write, BTreeSet<String>)>,
     /// The ones that a statement changes, so a value that was read is out of date.
     pub(super) changed: BTreeSet<String>,
     /// The ones that can hold a field that selects tests, although their first value
@@ -17,18 +18,42 @@ pub(in super::super) struct Unstable {
 }
 
 impl Unstable {
+    // A merge can read the same list in several objects. Only discharge a write
+    // for the object that consumed it. Projects have independent lists even
+    // when the root also reads the exact same literal.
     pub(in super::super) fn apply(
         &self,
         object: &ObjectExpression<'_>,
         ctx: &Ctx<'_, '_>,
         options: &mut crate::integration_tests::test_config::vitest::Options,
-    ) {
-        for write in &self.writes {
-            write.apply(object, ctx, options);
+        projects: bool,
+    ) -> Cow<'_, Self> {
+        let mut local = Cow::Borrowed(self);
+        for (write, names) in &self.writes {
+            if !write.apply(object, ctx, options) || projects {
+                local.to_mut().mark_changed(names);
+            }
         }
+        local
     }
-    pub(in super::super) fn of_module(program: &Program<'_>, ctx: &Ctx<'_, '_>) -> Self {
+
+    fn mark_changed(&mut self, names: &BTreeSet<String>) {
+        self.names.extend(names.iter().cloned());
+        self.changed.extend(names.iter().cloned());
+        self.spreads.extend(names.iter().cloned());
+    }
+
+    pub(in super::super) fn for_config(program: &Program<'_>, ctx: &Ctx<'_, '_>) -> Self {
         effects::changed_by_module(program, ctx)
+    }
+
+    /// Standalone list and workspace readers have no config object to replay writes on.
+    pub(in super::super) fn of_module(program: &Program<'_>, ctx: &Ctx<'_, '_>) -> Self {
+        let mut unstable = Self::for_config(program, ctx);
+        for (_, names) in std::mem::take(&mut unstable.writes) {
+            unstable.mark_changed(&names);
+        }
+        unstable
     }
 
     /// The first value of a changed name proves nothing about the later one. The name

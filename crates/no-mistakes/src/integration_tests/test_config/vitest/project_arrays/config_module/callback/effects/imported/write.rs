@@ -22,20 +22,21 @@ impl Write {
         object: &ObjectExpression<'_>,
         ctx: &Ctx<'_, '_>,
         options: &mut Options,
-    ) {
+    ) -> bool {
         let test = shared::property_expression_deep(object, "test", &ctx.bindings)
             .and_then(|value| objects::expression_object(value, &ctx.bindings))
             .unwrap_or(object);
         if let Change::Replace(values) = &self.change {
             if test.span.start == self.target {
                 options.include = Some(values.clone());
+                return true;
             }
-            return;
+            return false;
         }
         let list = shared::property_expression_deep(test, "include", &ctx.bindings)
             .and_then(|value| array(value, ctx));
         if list != Some(self.target) {
-            return;
+            return false;
         }
         let include = options.include.get_or_insert_default();
         match &self.change {
@@ -46,6 +47,7 @@ impl Write {
             },
             Change::Replace(_) => {}
         }
+        true
     }
 }
 

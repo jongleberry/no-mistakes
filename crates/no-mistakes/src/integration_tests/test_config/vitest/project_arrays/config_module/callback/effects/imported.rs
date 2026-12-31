@@ -54,26 +54,30 @@ pub(super) fn inspect(call: &CallExpression<'_>, ctx: &Ctx<'_, '_>) -> Option<Ef
     if !import.source.starts_with('.') || call.arguments.is_empty() {
         return None;
     }
-    let mut candidates = call
-        .arguments
-        .iter()
-        .enumerate()
-        .filter_map(|(index, arg)| {
-            let value = argument(arg.as_expression()?, ctx)?;
-            (array(value, ctx).is_some()
-                || objects::expression_object(value, &ctx.bindings).is_some())
-            .then_some((index, value))
-        });
-    let (index, value) = candidates.next()?;
-    // A spread shifts parameter positions. Multiple mutable arguments can alias.
-    if candidates.next().is_some()
-        || call
-            .arguments
-            .iter()
-            .any(|arg| arg.as_expression().is_none())
-    {
-        return Some(Effect::Unknown);
+    let mut candidate = None;
+    for (index, arg) in call.arguments.iter().enumerate() {
+        let Some(expr) = arg.as_expression() else {
+            // Spreads shift parameter positions.
+            return Some(Effect::Unknown);
+        };
+        let bound = argument(expr, ctx);
+        // A conditional argument can expose either list, even in an initializer.
+        if matches!(
+            unwrap_ts_wrappers(bound.unwrap_or(expr)),
+            Expression::ConditionalExpression(_)
+        ) {
+            return Some(Effect::Unknown);
+        }
+        let Some(value) = bound else { continue };
+        if array(value, ctx).is_some() || objects::expression_object(value, &ctx.bindings).is_some()
+        {
+            if candidate.is_some() {
+                return Some(Effect::Unknown);
+            }
+            candidate = Some((index, value));
+        }
     }
+    let (index, value) = candidate?;
     let read = || {
         let path = ctx.resolver.resolve(&import.source, ctx.path)?;
         let source = read_request_source(&path).ok()?;

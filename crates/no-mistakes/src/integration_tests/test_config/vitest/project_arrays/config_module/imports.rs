@@ -95,7 +95,7 @@ pub(super) fn exported(
     scope: Scope<'_, '_>,
     ctx: &mut Ctx<'_, '_>,
 ) -> Result<Option<Config>> {
-    let unstable = &Unstable::of_module(program, ctx);
+    let unstable = &Unstable::for_config(program, ctx);
     ctx.reassigned.extend(unstable.changed_imports(ctx));
     if scope.lenient {
         unstable.forget(ctx);

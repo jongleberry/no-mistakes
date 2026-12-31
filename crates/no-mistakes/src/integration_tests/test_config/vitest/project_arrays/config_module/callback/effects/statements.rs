@@ -37,7 +37,17 @@ pub(in super::super) fn changed_by_module<'a>(
         match imported::inspect(call, ctx) {
             None => return false,
             Some(imported::Effect::Read) => {}
-            Some(imported::Effect::Write(write)) => writes.push(write),
+            Some(imported::Effect::Write(write)) => {
+                let mut mentions = Mentions {
+                    names: BTreeSet::new(),
+                    ctx,
+                };
+                mentions.visit_arguments(&call.arguments);
+                mentions
+                    .names
+                    .retain(|name| !constants::is_constant(name, ctx));
+                writes.push((write, mentions.names));
+            }
             Some(imported::Effect::Unknown) => {
                 for effects in visitors {
                     effects.mentions.visit_arguments(&call.arguments);

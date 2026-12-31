@@ -61,3 +61,7 @@ export function computedIndex(files: string[]) {
 export function conditional(first: string[], second: string[]) {
   (process.env.CI ? first : second).push("added.test.ts");
 }
+
+export function replaceList(test: { include: string[] }) {
+  test.include = ["added.test.ts"];
+}

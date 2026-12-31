@@ -157,7 +157,7 @@ for (const [project, cases] of retainedCases) {
           reports: [{ type: "deadExports", ...options }],
         });
         assert.deepEqual(batch.reports[0].result.results, direct.results);
-        assert.equal(direct.anyDead, !reason);
+        assert.equal(direct.anyDead, !reason && !uncertain);
         assert.deepEqual(direct.results, [
           {
             name,

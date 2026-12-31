@@ -9,6 +9,8 @@ use std::path::Path;
 pub(super) struct Extension {
     vscode: bool,
     wxt: bool,
+    unknown_host: bool,
+    unknown_background: bool,
 }
 
 fn lifecycle(export: &Export) -> bool {
@@ -19,7 +21,11 @@ fn lifecycle(export: &Export) -> bool {
 
 impl Extension {
     pub(super) fn apply(&self, export: Option<&Export>, row: &mut super::DeadResult) {
-        let Some(reason) = export.and_then(|item| self.reason(item)) else {
+        let Some(export) = export else { return };
+        row.uncertain |= !row.referenced
+            && ((self.unknown_host && lifecycle(export))
+                || (self.unknown_background && is_default_value(export)));
+        let Some(reason) = self.reason(export) else {
             return;
         };
         row.uncertain |= !row.referenced && reason == "wxt-background";
@@ -62,25 +68,33 @@ pub(super) fn classify(
         }
         // WXT belongs to the nearest package, even when an enclosing
         // VS Code extension also declares WXT.
-        let source_root = background.take();
+        let is_background = background
+            .take()
+            .is_some_and(|root| root == dir || root == dir.join("src"));
         let Ok(package) = target.sources.parse_json_path(&manifest) else {
+            result.unknown_host = true;
+            result.unknown_background |= is_background;
             continue;
         };
         // WXT permits overrides of both source and entrypoint directories.
         // A conventional location is a possible consumer, never an importer.
-        if source_root.is_some_and(|root| root == dir || root == dir.join("src")) {
+        if is_background {
             result.wxt = ALL_DEPENDENCY_FIELDS
                 .iter()
                 .any(|field| package[*field]["wxt"].is_string());
         }
         if package["engines"]["vscode"].is_string() {
             let outputs = catalog.emitted_outputs(std::slice::from_ref(file));
+            let implicit = catalog.implicit_entry_output(file, target.visible_files().iter());
             result.vscode = ["main", "browser"]
                 .iter()
                 .filter_map(|key| package[*key].as_str())
                 .any(|path| {
                     let entry = normalize_path(&dir.join(path));
                     matches_entry(&entry, file)
+                        || implicit
+                            .as_ref()
+                            .is_some_and(|output| matches_entry(&entry, output))
                         || outputs
                             .iter()
                             .any(|(_, output)| matches_entry(&entry, output))
@@ -94,7 +108,9 @@ pub(super) fn classify(
 }
 
 fn matches_entry(entry: &Path, output: &Path) -> bool {
-    entry == output || (entry.extension().is_none() && entry.with_extension("js") == output)
+    let mut with_js = entry.as_os_str().to_owned();
+    with_js.push(".js");
+    entry == output || Path::new(&with_js) == output
 }
 
 // WXT matches background.[jt]s and background/index.[jt]s relative to entrypointsDir.

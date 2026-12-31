@@ -23,15 +23,20 @@ or contributes a name to paths output.
 - VS Code loads the value exports `activate` and `deactivate` from the
   extension entry module (`vscode-extension`). An enclosing package must
   declare `engines.vscode` and point `main` or `browser` at the file or its
-  TypeScript output. The entry can omit the emitted `.js` suffix.
+  TypeScript output. The entry can omit the emitted `.js` suffix even for
+  dotted names like `extension.web`. Output can sit beside the source or in
+  `outDir`. Without `rootDir`, the common directory of the project's visible
+  input sources supplies the root (the config directory for composite builds).
   For example, `client/src/start.ts` can supply `client/out/start.js` through
   `rootDir` and `outDir`. Bundler renames cannot be inferred from those fields.
+  An unreadable enclosing manifest leaves unreferenced hooks uncertain.
 - In a package declaring WXT, the default export of `background.ts` or
   `background/index.ts` under `entrypoints/` or `src/entrypoints/` can supply
   the background worker (`wxt-background`). The same applies to `.js`.
   WXT can override these directories, so a default with no visible importer
   is uncertain and its importer count stays zero. Named helpers still need
   references. Without a WXT dependency, these paths receive no special handling.
+  If the nearest manifest cannot be read, the default stays uncertain.
 - In a package that declares Next.js, an App Router page default
   (`next-page`), a package-level Next config default (`next-config`), or an
   HTTP method export of an App Router route file (`next-route`) has a

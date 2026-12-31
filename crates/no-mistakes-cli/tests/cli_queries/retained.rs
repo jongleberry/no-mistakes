@@ -16,7 +16,7 @@ fn retained_exports_count_only_other_files() {
             root.to_str().unwrap(),
             "--json",
         ]);
-        let dead = reason.is_none();
+        let dead = reason.is_none() && !uncertain;
         let status = output.status.code();
         assert_eq!(status, Some(i32::from(dead)), "{file} {name}: {output:?}");
         let report = json(&output);

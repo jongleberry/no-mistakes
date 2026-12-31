@@ -45,8 +45,10 @@ the same graph in CLI and Node requests. Bun tests also follow literal
 CLI and Node `dead-exports` treat configured runtime consumers the same way:
 Next.js route handlers, Vite and Vitest config defaults, Angular
 `fileReplacements` targets, Angular `server` / `:server` / `:webpack-server`
-`main` defaults and `ssr.entry` `reqHandler` exports, and Go test functions
-keep a zero-importer row out of the dead set with a typed reason.
+`main` defaults and `ssr.entry` `reqHandler` exports, VS Code extension
+`activate` and `deactivate` hooks, and Go test functions keep a zero-importer
+row out of the dead set with a typed reason. A possible WXT background default
+also stays out of the dead set, marked uncertain.
 
 | Framework | Consumers recognized by both CLI `dead-exports` and Node `deadExports()`                 | Reason                            |
 | --------- | ---------------------------------------------------------------------------------------- | --------------------------------- |

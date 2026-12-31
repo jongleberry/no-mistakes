@@ -2,6 +2,7 @@ use no_mistakes_postgres_engine::generated_replay::{self as replay, Identity, Re
 use no_mistakes_postgres_engine::SqlSchemaFileFacts;
 use no_mistakes_postgres_engine::{SqlColumnMetadata, SqlTableSchemaEvent};
 use std::collections::BTreeMap;
+use std::sync::Arc;
 mod create;
 mod permanent;
 mod snapshot;
@@ -18,7 +19,7 @@ mod tests;
 #[derive(Clone)]
 pub(in super::super) struct LiveEntry {
     display: String,
-    columns: BTreeMap<String, SqlColumnMetadata>,
+    columns: super::Columns,
     identity: Identity,
 }
 
@@ -68,11 +69,11 @@ fn apply_event(
             let key = replay::alter_key(tables, &target, *table_if_exists)?;
             let entry = tables.entry(key.clone()).or_insert_with(|| LiveEntry {
                 display: table.clone(),
-                columns: BTreeMap::new(),
+                columns: Default::default(),
                 identity: Identity::inferred(&key),
             });
             if !*if_not_exists || !entry.columns.contains_key(&column.name) {
-                entry.columns.insert(column.name.clone(), column.clone());
+                Arc::make_mut(&mut entry.columns).insert(column.name.clone(), column.clone());
             }
             Some(key)
         }
@@ -104,7 +105,7 @@ fn drop_columns(
     guarded: bool,
 ) -> Option<String> {
     let key = replay::alter_key(tables, relation_key, guarded)?;
-    let live_table = &mut tables.get_mut(&key)?.columns;
+    let live_table = Arc::make_mut(&mut tables.get_mut(&key)?.columns);
     let removed = replay::removed_columns(
         columns,
         cascade,
@@ -128,9 +129,10 @@ fn drop_columns(
     Some(key)
 }
 
-fn column_map(columns: &[SqlColumnMetadata]) -> BTreeMap<String, SqlColumnMetadata> {
+fn column_map(columns: &[SqlColumnMetadata]) -> super::Columns {
     columns
         .iter()
         .map(|column| (column.name.clone(), column.clone()))
-        .collect()
+        .collect::<BTreeMap<_, _>>()
+        .into()
 }

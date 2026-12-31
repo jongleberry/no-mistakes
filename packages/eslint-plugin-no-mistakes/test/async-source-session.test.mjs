@@ -15,6 +15,7 @@ import {
   targets,
   tsParser,
   withArgv,
+  withBunLint,
 } from "./async-source-session-shared.mjs";
 
 const { currentSources } = require("../src/rules/async-source-files");
@@ -118,6 +119,7 @@ it("keeps repeated ordinary ESLint verifications fresh", () => {
 it.each([
   [cli, ["--lsp"]],
   [cli, ["--fix"]],
+  ["lint", []],
   [fixtureFile("unknown-host/bin/host.cjs"), []],
 ])("keeps successive file proofs fresh for host %s %j", (entry, args) => {
   const probe = instrumentSources();
@@ -193,6 +195,60 @@ it("reuses owned imported records across per-file facades in the CLI owner", () 
       }
       assert.ok(records[0] === records[1]);
       assert.notEqual(facades[0], facades[1]);
+    });
+    assert.equal(probe.stats.parses, 1);
+    assert.deepEqual([...probe.stats.reads.values()], [1, 1]);
+  } finally {
+    probe.restore();
+  }
+});
+
+it("keeps successive file proofs fresh for a Bun lint fix pass", () => {
+  const probe = instrumentSources();
+  try {
+    withBunLint(["--fix"], () => {
+      const context = { filename: fixtureFile("callers/caller0.ts") };
+      const parsed = [];
+      const hooks = withSourceOwner({
+        create() {
+          assert.equal(sourceOwner(context), null);
+          const sources = createImportedSources(context);
+          const job = sources.resolve("@session/jobs", context.filename);
+          parsed.push(sources.load(job));
+          return { Program() {} };
+        },
+      }).createOnce(context);
+      for (let file = 0; file < 2; file++) {
+        hooks.before();
+        hooks.after();
+      }
+      assert.notEqual(parsed[0].ast, parsed[1].ast);
+    });
+    assert.equal(probe.stats.parses, 2);
+    assert.deepEqual([...probe.stats.reads.values()], [2, 2]);
+  } finally {
+    probe.restore();
+  }
+});
+
+it("reuses owned imported records in Bun's one-shot lint command", () => {
+  const probe = instrumentSources();
+  try {
+    withBunLint([], () => {
+      const context = { filename: fixtureFile("callers/caller0.ts") };
+      const records = [];
+      const hooks = withSourceOwner({
+        create() {
+          const sources = createImportedSources(context);
+          records.push(sources.load(sources.resolve("@session/jobs", context.filename)));
+          return { Program() {} };
+        },
+      }).createOnce(context);
+      for (let file = 0; file < 2; file++) {
+        hooks.before();
+        hooks.after();
+      }
+      assert.ok(records[0] === records[1]);
     });
     assert.equal(probe.stats.parses, 1);
     assert.deepEqual([...probe.stats.reads.values()], [1, 1]);

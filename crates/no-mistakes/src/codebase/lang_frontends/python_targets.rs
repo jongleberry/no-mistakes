@@ -31,6 +31,7 @@ impl Reader<'_> {
         let Some(api) = self.patch_qualified(&call.func) else {
             return;
         };
+        self.django_call(&api, call);
         let module = api == "importlib.import_module";
         let direct_dict = matches!(api.as_str(), "mock.patch.dict" | "unittest.mock.patch.dict");
         let (monkey, origin) = Self::patch_origin(&api, module || direct_dict);

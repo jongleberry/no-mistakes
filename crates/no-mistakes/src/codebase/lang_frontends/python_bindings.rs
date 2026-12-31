@@ -53,6 +53,7 @@ struct Reader<'a> {
 }
 
 include!("python_reader.rs");
+include!("python_django_reader.rs");
 include!("python_patch_bindings.rs");
 include!("python_from.rs");
 include!("python_targets.rs");
@@ -94,6 +95,7 @@ impl<'a> Visitor<'a> for Reader<'a> {
     }
 
     fn visit_stmt(&mut self, stmt: &'a Stmt) {
+        self.django_assignment(stmt);
         if self.writes_exports() {
             self.file.exports.statement(stmt);
         }

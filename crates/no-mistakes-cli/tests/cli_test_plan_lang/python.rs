@@ -22,6 +22,8 @@ mod initializers;
 mod language_scope;
 #[path = "django.rs"]
 mod django;
+#[path = "django_impact.rs"]
+mod django_impact;
 #[path = "django_star.rs"]
 mod django_star;
 

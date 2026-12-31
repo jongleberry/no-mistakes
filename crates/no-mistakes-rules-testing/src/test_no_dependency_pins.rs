@@ -78,8 +78,26 @@ pub fn scan_with_sources<S: RuleSources + Sync>(
     Ok(findings)
 }
 
+/// File queries validate user input too, but only a scan needs the built-in regexes.
+pub fn validate_options(opts: &Options) -> Result<()> {
+    compile_include(opts)?;
+    compile_custom_patterns(opts)?;
+    Ok(())
+}
+
+fn compile_include(opts: &Options) -> Result<GlobMatcher> {
+    GlobMatcher::new(&opts.include, &format!("{RULE_ID} include"))
+}
+
+fn compile_custom_patterns(opts: &Options) -> Result<Vec<CompiledPattern>> {
+    opts.patterns
+        .iter()
+        .map(|pattern| compile_pattern(&pattern.reason, &pattern.regex, false))
+        .collect()
+}
+
 pub fn compile_options(opts: &Options) -> Result<CompiledOptions> {
-    let include = GlobMatcher::new(&opts.include, &format!("{RULE_ID} include"))?;
+    let include = compile_include(opts)?;
     let patterns = if opts.patterns.is_empty() {
         let dependency = DEFAULT_PATTERNS
             .iter()
@@ -89,10 +107,7 @@ pub fn compile_options(opts: &Options) -> Result<CompiledOptions> {
             .map(|(reason, regex, context)| compile_builtin(reason, regex, false, *context));
         dependency.chain(runtime).collect::<Result<Vec<_>>>()?
     } else {
-        opts.patterns
-            .iter()
-            .map(|pattern| compile_pattern(&pattern.reason, &pattern.regex, false))
-            .collect::<Result<Vec<_>>>()?
+        compile_custom_patterns(opts)?
     };
     Ok(CompiledOptions {
         include,

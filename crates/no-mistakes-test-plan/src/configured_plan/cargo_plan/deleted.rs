@@ -1,9 +1,9 @@
 use super::super::cargo_plan_classify::{record_pkg_trigger, CargoTriggerContext};
+use crate::changed_files::ChangedFiles;
 use no_mistakes_core::codebase::dependencies::graph::rust_test_facts::{
     RustTestFacts, WorkspaceDepGraph,
 };
 use no_mistakes_core::codebase::dependencies::graph::{EdgeKind, NodeId};
-use no_mistakes_core::tests::changed_files::ChangedFiles;
 use no_mistakes_core::tests::plan::relative_path;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};

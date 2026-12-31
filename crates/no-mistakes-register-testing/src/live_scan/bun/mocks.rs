@@ -108,7 +108,7 @@ impl Cuts {
             else {
                 continue;
             };
-            let paths = targets(std::slice::from_ref(specifier));
+            let paths = targets(&[specifier.to_string()]);
             let preload = self
                 .blocked
                 .iter()

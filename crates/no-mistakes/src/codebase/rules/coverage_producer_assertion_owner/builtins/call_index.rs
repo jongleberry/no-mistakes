@@ -48,14 +48,14 @@ impl<'a> CallIndex<'a> {
 
     pub(in super::super) fn at(&self, site: &ResolvedCallSite) -> &[&'a ValueCall] {
         self.files
-            .get(&site.file)
+            .get(site.file.as_ref())
             .and_then(|calls| calls.owners.get(&(site.offset, site.caller_id)))
             .map_or(&[], Vec::as_slice)
     }
 
     pub(in super::super) fn at_lexical_call(&self, site: &ResolvedCallSite) -> &[&'a ValueCall] {
         self.files
-            .get(&site.file)
+            .get(site.file.as_ref())
             .and_then(|calls| calls.lexical.get(&site.offset))
             .map_or(&[], Vec::as_slice)
     }

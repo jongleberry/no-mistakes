@@ -84,7 +84,7 @@ pub(in super::super) fn selected(
         .iter()
         .take_while(|site| site.offset == offset)
         .filter(|site| site.caller_id == context && site.invocation == invocation)
-        .filter(|site| site.source_callee == source_callee)
+        .filter(|site| site.source_callee.as_ref() == source_callee)
         .any(|site| graph.matches_module_export(module, name, site))
 }
 

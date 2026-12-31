@@ -46,15 +46,15 @@ impl ParameterInput {
                     index.values.forwarded_callbacks.contains(&site.offset)
                 }),
             top_level: site.caller_id.is_none(),
-            file: site.file.clone(),
+            file: site.file.to_path_buf(),
             offset: site.offset,
-            callee: site.source_callee.clone(),
+            callee: site.source_callee.to_string(),
             synthetic_callback: site.invocation == InvocationKind::Callback
                 && indexes.file(facts, &site.file).is_some_and(|index| {
                     !index.values.native_callbacks.contains(&site.offset) && index
                         .values
                         .synthetic_callbacks
-                        .contains(site.source_callee.as_str())
+                        .contains(site.source_callee.as_ref())
                 }),
         }
     }

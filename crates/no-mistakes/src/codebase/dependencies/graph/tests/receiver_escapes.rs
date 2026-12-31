@@ -33,7 +33,7 @@ fn site<'a>(
     graph
         .call_sites_in_file(&root.join(format!("src/{file}.mts")))
         .iter()
-        .find(|site| site.source_callee == callee)
+        .find(|site| site.source_callee == std::sync::Arc::from(callee))
         .unwrap_or_else(|| panic!("{file} lacks {callee}"))
 }
 
@@ -48,7 +48,7 @@ pub(super) fn assert_unknown(graph: &DepGraph, root: &std::path::Path, file: &st
 pub(super) fn assert_export(graph: &DepGraph, root: &std::path::Path, file: &str, callee: &str) {
     let site = site(graph, root, file, callee);
     assert!(
-        matches!(&site.target, ResolvedCallTarget::ModuleExport { export_path, .. } if export_path == callee),
+        matches!(&site.target, ResolvedCallTarget::ModuleExport { export_path, .. } if export_path.as_ref() == callee),
         "{file} {callee}: {site:?}"
     );
 }

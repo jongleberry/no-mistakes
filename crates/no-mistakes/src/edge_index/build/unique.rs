@@ -46,6 +46,7 @@ where
         index.reverse_offsets = ro;
         index.reverse_ordinals = rv;
         index.sort_adjacency_by(|left, right| left.cmp(right));
+        super::shrink_storage(&mut index);
         index
     }
 }

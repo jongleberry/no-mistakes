@@ -100,7 +100,7 @@ pub(super) fn mapped<'a>(
     let mut sites = scope.graph.call_sites_in_file(origin.file).iter();
     if sites.any(|site| {
         site.offset == start
-            && site.source_callee == call.source_callee
+            && site.source_callee.as_ref() == call.source_callee
             && site.target_nodes().next().is_some()
     }) {
         return None;

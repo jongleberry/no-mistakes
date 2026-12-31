@@ -30,7 +30,7 @@ pub(super) fn repeated_owners(
     }
     // Other repository execution and unresolved callees would require proving
     // recursion, reentrancy and effects. They are outside this bounded proof.
-    for site in sites.iter().filter(|site| site.file == path) {
+    for site in sites.iter().filter(|site| site.file.as_ref() == path) {
         if let Some(owner) = site.caller_id {
             if site.invocation != InvocationKind::Call
                 || site.has_unknown_target()
@@ -45,7 +45,7 @@ pub(super) fn repeated_owners(
     }
     let mut events: Vec<_> = sites
         .iter()
-        .filter(|site| site.file == path && site.caller_id.is_none())
+        .filter(|site| site.file.as_ref() == path && site.caller_id.is_none())
         .collect();
     events.sort_unstable_by_key(|site| site.offset);
     let mut evidence: FxHashMap<CallableId, (usize, usize, Option<usize>, bool)> = fx_map();

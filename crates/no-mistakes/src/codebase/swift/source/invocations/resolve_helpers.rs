@@ -16,19 +16,22 @@ pub(super) fn repo_target(
     if target_file == origin_file {
         (
             ResolvedCallTarget::RepositoryFunction {
-                file: target_file.to_path_buf(),
-                scope: scope.to_string(),
+                file: std::sync::Arc::from(target_file),
+                scope: std::sync::Arc::from(scope),
             },
             Some(pair),
             kind,
         )
     } else {
-        let specifier = target_name.unwrap_or("Swift").to_string();
+        let specifier = target_name.unwrap_or("Swift");
         (
             ResolvedCallTarget::ModuleExport {
-                specifier,
-                export_path: scope.to_string(),
-                repository_target: Some(pair.clone()),
+                specifier: std::sync::Arc::from(specifier),
+                export_path: std::sync::Arc::from(scope),
+                repository_target: Some(Box::new((
+                    std::sync::Arc::from(target_file),
+                    std::sync::Arc::from(scope),
+                ))),
                 callable_id: None,
             },
             Some(pair),

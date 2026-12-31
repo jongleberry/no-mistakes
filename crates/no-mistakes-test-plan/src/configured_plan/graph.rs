@@ -1,7 +1,7 @@
+use crate::json_assets::JsonAssetSelection;
 use crate::prepared_plan::PreparedTestPlanRequest;
 use anyhow::Result;
 use no_mistakes_core::codebase::dependencies::graph::DepGraph;
-use no_mistakes_core::tests::json_assets::JsonAssetSelection;
 
 pub(super) fn prepared_graph<'a>(
     prepared: &'a PreparedTestPlanRequest,

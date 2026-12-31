@@ -23,6 +23,7 @@ pub(in crate::embedded::walk) enum Local {
     Imported(u32, Box<super::deferred::List>),
     /// `(item) => `..${item}..``.
     Paster(Paster),
+    Mapped(u32, Box<crate::embedded::walk::variants::Mapping>),
 }
 
 impl ScopeVisitor<'_> {
@@ -57,13 +58,18 @@ impl ScopeVisitor<'_> {
                     .map(Local::Array)
             }
             Expression::ArrowFunctionExpression(arrow) => self.paster(arrow).map(Local::Paster),
-            Expression::CallExpression(call)
-                if self.domains().stable_locals.contains(&id.span.start) =>
-            {
-                self.imported_subset(call).or_else(|| {
-                    self.subsets(call)
-                        .map(|subsets| Local::Subsets(d.span.start, subsets))
-                })
+            Expression::CallExpression(call) => {
+                if let Some(&until) = self.domains().mapped_until.get(&id.span.start) {
+                    self.mapping(init)
+                        .map(|mapping| Local::Mapped(until, Box::new(mapping)))
+                } else if self.domains().stable_locals.contains(&id.span.start) {
+                    self.imported_subset(call).or_else(|| {
+                        self.subsets(call)
+                            .map(|subsets| Local::Subsets(d.span.start, subsets))
+                    })
+                } else {
+                    None
+                }
             }
             _ => None,
         };

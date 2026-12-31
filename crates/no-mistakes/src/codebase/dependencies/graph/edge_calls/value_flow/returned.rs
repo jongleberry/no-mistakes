@@ -68,15 +68,15 @@ impl ValueFlowResolution<'_, '_> {
                     ..
                 }) = &target
                 {
-                    factory = Some((specifier.clone(), export_path.clone()));
+                    factory = Some((specifier.to_string(), export_path.to_string()));
                 }
                 let target = match target {
                     FlowValue::Callable { file, id, .. } => Some((file, id)),
                     FlowValue::Target(ResolvedCallTarget::ModuleExport {
-                        repository_target: Some((file, _)),
+                        repository_target: Some(target),
                         callable_id: Some(id),
                         ..
-                    }) => Some((file, id)),
+                    }) => Some((target.0.to_path_buf(), id)),
                     FlowValue::Target(ResolvedCallTarget::ModuleExport {
                         specifier,
                         export_path,

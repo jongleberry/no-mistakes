@@ -151,10 +151,10 @@ impl super::PreparedTestPlanRequest {
             .iter()
             .find(|diff| diff.path == path)
         {
-            if diff.status == no_mistakes_core::tests::diff_parser::DiffFileStatus::Deleted {
+            if diff.status == crate::diff_parser::DiffFileStatus::Deleted {
                 return has_key(&diff.removed_lines.join("\n"));
             }
-            if let Ok((before, _)) = no_mistakes_core::tests::json_assets::diff::endpoints(
+            if let Ok((before, _)) = crate::json_assets::diff::endpoints(
                 &self.args,
                 &self.collected,
                 &self.sources,

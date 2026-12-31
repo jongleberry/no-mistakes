@@ -95,8 +95,8 @@ impl PreparedTestPlanRequest {
         graph_files: &GraphFiles,
         facts: &dyn TsFactLookup,
     ) {
+        use crate::config_invalidation::apply_unified_hunks;
         use no_mistakes_core::codebase::dependencies::extract::is_indexable;
-        use no_mistakes_core::tests::config_invalidation::apply_unified_hunks;
 
         // A path-only request has the current checkout as its sole input. With
         // a patch, only narrow when the previous body can also be proven inert

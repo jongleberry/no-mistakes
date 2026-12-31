@@ -54,10 +54,10 @@ impl Outcome {
 
     pub(super) fn dispatch(&mut self, site: &ResolvedCallSite, detail: impl Into<String>) {
         self.causes.insert(Cause::Dispatch {
-            file: site.file.clone(),
+            file: site.file.to_path_buf(),
             line: site.line,
             offset: site.offset,
-            callee: site.source_callee.clone(),
+            callee: site.source_callee.to_string(),
             detail: detail.into(),
         });
     }

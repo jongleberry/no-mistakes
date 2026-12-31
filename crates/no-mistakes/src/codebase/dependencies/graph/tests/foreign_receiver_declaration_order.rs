@@ -47,22 +47,22 @@ fn foreign_receiver_origins_do_not_follow_callable_declaration_order() {
         {
             let site = sites
                 .iter()
-                .find(|site| site.source_callee == callee)
+                .find(|site| site.source_callee.as_ref() == callee)
                 .unwrap();
             assert!(
                 matches!(site.target, ResolvedCallTarget::Unknown),
                 "{name}: {site:?}"
             );
-            assert!(site.alternatives.is_empty(), "{name}: {site:?}");
+            assert!(site.alternatives().is_empty(), "{name}: {site:?}");
             assert!(site.has_unknown_target() && site.targets().next().is_none());
         }
         let incoming = sites
             .iter()
-            .find(|site| site.source_callee == "consume")
+            .find(|site| site.source_callee.as_ref() == "consume")
             .unwrap();
         let target = incoming
             .target_node
-            .as_ref()
+            .as_deref()
             .expect("canonical consume node");
         assert!(graph
             .dependents_of_node(target)
@@ -76,7 +76,7 @@ fn foreign_receiver_origins_do_not_follow_callable_declaration_order() {
     for callee in ["before", "after"] {
         let site = sites
             .iter()
-            .find(|site| site.source_callee == callee)
+            .find(|site| site.source_callee == std::sync::Arc::from(callee))
             .unwrap();
         assert!(site.has_unknown_target() && site.targets().next().is_none());
     }
@@ -101,10 +101,10 @@ fn foreign_receiver_origins_do_not_follow_callable_declaration_order() {
         let sites = graph.call_sites_in_file(&root.join(format!("src/{file}.mts")));
         let site = sites
             .iter()
-            .find(|site| site.source_callee == callee)
+            .find(|site| site.source_callee == std::sync::Arc::from(callee))
             .unwrap();
         assert!(
-            matches!(&site.target, ResolvedCallTarget::ModuleExport { export_path, .. } if export_path == export),
+            matches!(&site.target, ResolvedCallTarget::ModuleExport { export_path, .. } if export_path.as_ref() == export),
             "{file}: {site:?}"
         );
     }

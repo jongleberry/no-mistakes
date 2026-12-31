@@ -3,7 +3,7 @@
 fn index_runtime_members(
     imports: &mut ImportTargetMap,
     pass: &CallPass,
-    exports: &FxHashMap<(PathBuf, String), ExportedCallableResolution>,
+    exports: &CallableExportResolutions,
     indexes: &CallableResolutionIndexes,
     facts: &dyn TsFactLookup,
     inputs: &GraphEdgeBuildInputs<'_>,
@@ -36,7 +36,7 @@ fn index_runtime_members(
 
 struct RuntimeCatalog<'a> {
     imports: &'a mut ImportTargetMap,
-    exports: &'a FxHashMap<(PathBuf, String), ExportedCallableResolution>,
+    exports: &'a CallableExportResolutions,
     indexes: &'a CallableResolutionIndexes,
     facts: &'a dyn TsFactLookup,
 }
@@ -59,14 +59,17 @@ impl RuntimeCatalog<'_> {
                 continue;
             };
             let Some(entry) = file.records.get(specifier).and_then(|spec| {
-                spec.by_kind
-                    .values()
+                spec.values_by_kind()
                     .find(|record| record.graph_edges & import_edge_bit(EdgeKind::Import) != 0)
                     .and_then(|record| record.workspace_entry.as_ref())
             }) else {
                 continue;
             };
-            let lookup = |name: &str| self.exports.get(&(entry.to_path_buf(), name.to_owned()));
+            let lookup = |name: &str| {
+                self.exports
+                    .get(entry.as_ref())
+                    .and_then(|exports| exports.get(name))
+            };
             let target = if let Some(ExportedCallableResolution::Callable(path, scope, Some(id))) =
                 lookup(export_path)
             {
@@ -87,7 +90,8 @@ impl RuntimeCatalog<'_> {
                     continue;
                 };
                 let node = NodeId::callable(path, scope, method);
-                file.runtime_members
+                file.extras_mut()
+                    .runtime_members
                     .entry(specifier.to_owned())
                     .or_default()
                     .insert(export_path.to_owned(), node.clone());

@@ -19,7 +19,7 @@ impl CallerFindings {
         use no_mistakes_rules_testing::test_no_live_repository_scan::cause::CauseKind;
         let indirect = cause.kind != CauseKind::NonDirectReference;
         let finding = parameter(root, application, site, cause);
-        let key = (site.file.clone(), site.offset);
+        let key = (site.file.to_path_buf(), site.offset);
         self.insert(key, (indirect, finding));
     }
 

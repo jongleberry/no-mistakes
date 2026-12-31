@@ -17,11 +17,9 @@ pub(super) fn finish(
         uncertain_files,
     } = inputs;
     let (unread_page_tests, unread_pages) =
-        no_mistakes_core::tests::unread_markdown::unread_page_tests(
-            root,
-            &impact_graph.unread_markdown,
-            |page| super::bfs_path_find(&impact_graph.graph, page, &impact_graph.test_filter, root),
-        );
+        crate::unread_markdown::unread_page_tests(root, &impact_graph.unread_markdown, |page| {
+            super::bfs_path_find(&impact_graph.graph, page, &impact_graph.test_filter, root)
+        });
     for test in &unread_page_tests {
         crate::plan::merge_selected_by_test_file(root, &mut selected_map, test);
     }

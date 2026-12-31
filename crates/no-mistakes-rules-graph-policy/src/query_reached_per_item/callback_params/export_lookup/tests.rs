@@ -83,7 +83,7 @@ fn export_lookup_handles_star_cycles_diamonds_and_conflicts() {
                 graph.insert_import_target(
                     &p,
                     *spec,
-                    ImportTarget::File(PathBuf::from(target_path)),
+                    ImportTarget::File(std::sync::Arc::from(std::path::Path::new(target_path))),
                 );
             }
         }

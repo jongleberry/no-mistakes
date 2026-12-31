@@ -1,6 +1,6 @@
 use super::SelectorSettings;
+use crate::diff_parser::DiffFile;
 use no_mistakes_core::playwright::playwright_tests::{TestOccurrenceScope, TestPolicy};
-use no_mistakes_core::tests::diff_parser::DiffFile;
 use rayon::prelude::*;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::PathBuf;

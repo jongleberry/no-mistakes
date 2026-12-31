@@ -26,18 +26,18 @@ fn rust_native_invocations_preserve_identities_shadowing_and_syntax_gaps() {
     assert_eq!(aliased.len(), 3);
     assert!(matches!(
         &aliased[0].target,
-        ResolvedCallTarget::ModuleExport { repository_target: Some((f, s)), .. }
-            if f == &safe && s == "run"
+        ResolvedCallTarget::ModuleExport { repository_target: Some(repo_target), .. }
+            if repo_target.0.as_ref() == safe.as_path() && repo_target.1.as_ref() == "run"
     ));
     assert!(matches!(
         &aliased[1].target,
-        ResolvedCallTarget::ModuleExport { repository_target: Some((f, s)), .. }
-            if f == &risky && s == "run"
+        ResolvedCallTarget::ModuleExport { repository_target: Some(repo_target), .. }
+            if repo_target.0.as_ref() == risky.as_path() && repo_target.1.as_ref() == "run"
     ));
     assert!(matches!(
         &aliased[2].target,
         ResolvedCallTarget::ModuleExport { specifier, export_path, repository_target: None, .. }
-            if specifier == "std" && export_path == "process::Command::new"
+            if specifier.as_ref() == "std" && export_path.as_ref() == "process::Command::new"
     ));
     assert!(has_call_edge(&graph, &lib, "same_name_and_aliases", &safe, "run"));
     assert!(has_call_edge(&graph, &lib, "same_name_and_aliases", &risky, "run"));
@@ -50,16 +50,16 @@ fn rust_native_invocations_preserve_identities_shadowing_and_syntax_gaps() {
     let recv_safe = sites_in_caller(&graph, &lib, "receiver_safe");
     assert!(recv_safe.iter().any(|s| matches!(
         &s.target,
-        ResolvedCallTarget::ModuleExport { repository_target: Some((f, sc)), .. }
-            if f == &safe && sc == "Client::send"
+        ResolvedCallTarget::ModuleExport { repository_target: Some(repo_target), .. }
+            if repo_target.0.as_ref() == safe.as_path() && repo_target.1.as_ref() == "Client::send"
     )));
     assert!(!has_call_edge(&graph, &lib, "receiver_safe", &risky, "Client::send"));
 
     let recv_risky = sites_in_caller(&graph, &lib, "receiver_risky");
     assert!(recv_risky.iter().any(|s| matches!(
         &s.target,
-        ResolvedCallTarget::ModuleExport { repository_target: Some((f, sc)), .. }
-            if f == &risky && sc == "Client::send"
+        ResolvedCallTarget::ModuleExport { repository_target: Some(repo_target), .. }
+            if repo_target.0.as_ref() == risky.as_path() && repo_target.1.as_ref() == "Client::send"
     )));
     assert!(!has_call_edge(&graph, &lib, "receiver_risky", &safe, "Client::send"));
 
@@ -71,7 +71,7 @@ fn rust_native_invocations_preserve_identities_shadowing_and_syntax_gaps() {
     assert!(matches!(
         &shadowed[1].target,
         ResolvedCallTarget::RepositoryFunction { file, scope }
-            if file == &lib && scope.starts_with("shadowed_call::local_helper#b")
+            if file.as_ref() == lib && scope.starts_with("shadowed_call::local_helper#b")
     ));
 
     assert!(sites_in_caller(&graph, &lib, "non_call_references").is_empty());
@@ -80,8 +80,8 @@ fn rust_native_invocations_preserve_identities_shadowing_and_syntax_gaps() {
     assert_eq!(let_init.len(), 2);
     assert!(matches!(
         &let_init[0].target,
-        ResolvedCallTarget::ModuleExport { repository_target: Some((f, s)), .. }
-            if f == &risky && s == "run"
+        ResolvedCallTarget::ModuleExport { repository_target: Some(repo_target), .. }
+            if repo_target.0.as_ref() == risky.as_path() && repo_target.1.as_ref() == "run"
     ));
     assert!(has_call_edge(&graph, &lib, "let_init_same_name", &risky, "run"));
     assert_eq!(let_init[1].target, ResolvedCallTarget::Unknown);
@@ -90,8 +90,8 @@ fn rust_native_invocations_preserve_identities_shadowing_and_syntax_gaps() {
     let builders = sites_in_caller(&graph, &lib, "builder_and_result_receivers");
     assert!(builders.iter().any(|s| matches!(
         &s.target,
-        ResolvedCallTarget::ModuleExport { repository_target: Some((f, sc)), .. }
-            if f == &safe && sc == "ClientBuilder::send"
+        ResolvedCallTarget::ModuleExport { repository_target: Some(repo_target), .. }
+            if repo_target.0.as_ref() == safe.as_path() && repo_target.1.as_ref() == "ClientBuilder::send"
     )));
     assert!(has_call_edge(
         &graph,
@@ -117,7 +117,7 @@ fn rust_native_invocations_preserve_identities_shadowing_and_syntax_gaps() {
     for callee in ["unknown_builder.send", "wrapped.send", "unwrapped.send"] {
         let site = builders
             .iter()
-            .find(|s| s.source_callee == callee)
+            .find(|s| s.source_callee == std::sync::Arc::from(callee))
             .expect("receiver call site");
         assert_eq!(site.target, ResolvedCallTarget::Unknown);
     }
@@ -127,8 +127,8 @@ fn rust_native_invocations_preserve_identities_shadowing_and_syntax_gaps() {
     assert_eq!(healthy.len(), 1);
     assert!(matches!(
         &healthy[0].target,
-        ResolvedCallTarget::ModuleExport { repository_target: Some((f, s)), .. }
-            if f == &risky && s == "run"
+        ResolvedCallTarget::ModuleExport { repository_target: Some(repo_target), .. }
+            if repo_target.0.as_ref() == risky.as_path() && repo_target.1.as_ref() == "run"
     ));
     assert!(graph
         .relevant_native_syntax_gaps(&gaps, Some("healthy_after_broken"), healthy[0].offset as usize)
@@ -162,7 +162,7 @@ fn rust_native_invocations_preserve_identities_shadowing_and_syntax_gaps() {
     );
     assert!(!has_call_edge(&file_only, &lib, "same_name_and_aliases", &risky, "run"));
     let local_helper_scope = match &shadowed[1].target {
-        ResolvedCallTarget::RepositoryFunction { scope, .. } => scope.as_str(),
+        ResolvedCallTarget::RepositoryFunction { scope, .. } => scope.as_ref(),
         other => panic!("expected local_helper target, got {other:?}"),
     };
     assert!(has_call_edge(

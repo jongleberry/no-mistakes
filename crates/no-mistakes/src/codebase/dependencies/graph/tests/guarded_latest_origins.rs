@@ -5,7 +5,7 @@ pub(super) fn possible(built: &DepGraph, root: &Path, file: &str, callee: &str) 
     let sites = built.call_sites_in_file(&root.join(format!("src/{file}.mts")));
     let site = sites
         .iter()
-        .find(|site| site.source_callee == callee)
+        .find(|site| site.source_callee == std::sync::Arc::from(callee))
         .unwrap();
     assert!(site.has_unknown_target(), "{file}: {site:?}");
     let candidates = site.targets().collect::<Vec<_>>();
@@ -293,7 +293,7 @@ fn deferred_pushes_keep_shifted_suffixes_and_receiver_candidates() {
     let sites = built.call_sites_in_file(&root.join(format!("src/{file}.mts")));
     assert!(sites
         .iter()
-        .find(|site| site.source_callee == "untouched.get")
+        .find(|site| site.source_callee == std::sync::Arc::from("untouched.get"))
         .unwrap()
         .has_unknown_target());
     for file in [

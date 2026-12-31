@@ -146,6 +146,12 @@ function mayContainName(context, name) {
   return typeof text !== "string" || text.includes(name) || text.includes("\\");
 }
 
+function mayContainAnyName(context, names) {
+  const text = context.sourceCode?.text;
+  if (typeof text !== "string") return true;
+  return text.includes("\\") || names.some((name) => text.includes(name));
+}
+
 function rule(meta, create) {
   return { meta, create };
 }
@@ -165,6 +171,7 @@ module.exports = {
   isStringLiteralNode,
   isStaticString,
   literalString,
+  mayContainAnyName,
   mayContainName,
   options,
   rule,

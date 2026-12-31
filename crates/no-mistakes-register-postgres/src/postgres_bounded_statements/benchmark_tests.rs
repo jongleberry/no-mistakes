@@ -1,5 +1,5 @@
 use super::benchmark_offenders;
-use no_mistakes_core::codebase::postgres::{extract_sql_statement_facts, SchemaCatalog};
+use crate::postgres::{extract_sql_statement_facts, SchemaCatalog};
 use no_mistakes_core::codebase::ts_source::{FileInventory, SourceStore};
 use std::{path::PathBuf, sync::Arc};
 

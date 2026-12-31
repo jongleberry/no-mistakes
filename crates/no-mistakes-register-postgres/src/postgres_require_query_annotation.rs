@@ -1,5 +1,5 @@
+use crate::postgres::EmbeddedSqlOptions;
 use anyhow::Result;
-use no_mistakes_core::codebase::postgres::EmbeddedSqlOptions;
 use no_mistakes_core::config::v2::NoMistakesConfig;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
@@ -24,7 +24,7 @@ pub(crate) struct Options {
     #[serde(default)]
     pub(crate) executor_syntax: no_mistakes_postgres_engine::options::ExecutorSyntax,
     pub(crate) executor_type_names: Vec<String>,
-    pub(crate) trusted_sql_tags: Vec<no_mistakes_core::codebase::postgres::TrustedSqlTag>,
+    pub(crate) trusted_sql_tags: Vec<crate::postgres::TrustedSqlTag>,
     pub(crate) sql_literal_helpers: Vec<String>,
     pub(crate) unanalyzable_sql: UnanalyzableSql,
 }

@@ -91,7 +91,7 @@ fn advice_and_ignore_retain_definite_mutations_and_record_residuals() {
         let mut config = config(false);
         config.rules[0].name = Some("test-database".into());
         config.rules[0].options["unanalyzableSql"] = mode.into();
-        let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+        let facts = crate::postgres::prepare_rule_sql_facts(
             &root,
             &files,
             Arc::clone(&sources),
@@ -104,8 +104,9 @@ fn advice_and_ignore_retain_definite_mutations_and_record_residuals() {
             check_with_files_sources_and_facts(&root, &config, &files, &sources, &facts).unwrap();
         let verdicts = facts.sql_verdicts();
         assert!(!verdicts.is_empty());
-        assert!(verdicts.iter().any(|verdict| verdict.status
-            == no_mistakes_core::codebase::postgres::SqlVerdictStatus::Abstain));
+        assert!(verdicts
+            .iter()
+            .any(|verdict| verdict.status == crate::postgres::SqlVerdictStatus::Abstain));
         assert_eq!(
             verdicts.iter().any(|verdict| verdict.advisory),
             mode == "advise"

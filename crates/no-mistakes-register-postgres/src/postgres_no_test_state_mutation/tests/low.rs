@@ -1,4 +1,6 @@
 use super::*;
+use crate::CheckFactMapPostgresExt as _;
+use crate::CheckFileFactsPostgresExt as _;
 
 #[test]
 fn imported_member_calls_keep_every_argument_shape_and_receiver_alias_visible() {
@@ -17,7 +19,7 @@ fn imported_member_calls_keep_every_argument_shape_and_receiver_alias_visible() 
         &sources,
     )
     .unwrap();
-    let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+    let facts = crate::postgres::prepare_rule_sql_facts(
         &root,
         &files,
         Arc::clone(&sources),
@@ -101,7 +103,7 @@ fn low_uses_prepared_syntax_and_keeps_unproved_calls_visible() {
             &sources,
         )
         .unwrap();
-        let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+        let facts = crate::postgres::prepare_rule_sql_facts(
             &root,
             &files,
             Arc::clone(&sources),
@@ -189,7 +191,7 @@ fn low_uses_prepared_syntax_and_keeps_unproved_calls_visible() {
                 ) as usize
                     == line
                     && row.advisory
-                    && row.status == no_mistakes_core::codebase::postgres::SqlVerdictStatus::Abstain
+                    && row.status == crate::postgres::SqlVerdictStatus::Abstain
             }),
             "{marker}: {:?}",
             facts.sql_verdicts()
@@ -242,7 +244,7 @@ fn mixed_low_sql_shares_bounded_helper_recovery_with_test_state() {
         &sources,
     )
     .unwrap();
-    let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+    let facts = crate::postgres::prepare_rule_sql_facts(
         &root,
         &files,
         sources,
@@ -272,7 +274,7 @@ fn mixed_low_sql_shares_bounded_helper_recovery_with_test_state() {
             .unwrap();
         assert!(matches!(
             member.input,
-            no_mistakes_core::codebase::postgres::sql_identifier_syntax::Input::Unknown
+            crate::postgres::sql_identifier_syntax::Input::Unknown
         ));
         assert!(!syntax.has_recovery_sink(&key.profile, member.span));
         let call = syntax
@@ -284,7 +286,7 @@ fn mixed_low_sql_shares_bounded_helper_recovery_with_test_state() {
         if key.rule == RULE_ID || key.rule == "postgres-no-offset" {
             assert!(matches!(
                 call.input,
-                no_mistakes_core::codebase::postgres::sql_identifier_syntax::Input::Recovered(_)
+                crate::postgres::sql_identifier_syntax::Input::Recovered(_)
             ));
         }
     }
@@ -308,7 +310,7 @@ fn standalone_low_entrypoint_matches_prepared_rule_application() {
         &sources,
     )
     .unwrap();
-    let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+    let facts = crate::postgres::prepare_rule_sql_facts(
         &root,
         &files,
         Arc::clone(&sources),

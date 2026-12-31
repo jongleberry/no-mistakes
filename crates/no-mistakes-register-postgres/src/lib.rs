@@ -1,5 +1,12 @@
 //! PostgreSQL rule registration above `no-mistakes-core`.
 
+pub mod analysis_hooks;
+#[cfg(feature = "test-instrumentation")]
+pub mod annotation_modules;
+pub mod postgres;
+pub use analysis_hooks::ANALYSIS_HOOKS;
+pub use postgres::check_analysis::ext::{CheckFactMapPostgresExt, CheckFileFactsPostgresExt};
+
 use no_mistakes_core::codebase::rules::rule_set::{
     PostgresHeldClientHooks, PostgresLockInventoryHooks, PostgresRules, PostgresSqlShapePolicyHooks,
 };
@@ -130,6 +137,18 @@ pub static RULES: PostgresRules = PostgresRules {
     },
 };
 
+#[cfg(test)]
+ctor::declarative::ctor! {
+    // SAFETY: Test binary registers immutable static hook tables once at startup.
+    #[ctor(unsafe)]
+    fn register_postgres_for_unit_tests() {
+        no_mistakes_core::codebase::postgres_analysis::register(&ANALYSIS_HOOKS);
+        no_mistakes_core::codebase::rules::rule_set::install_postgres_for_test(&RULES);
+    }
+}
+
+#[cfg(test)]
+mod core_integration_tests;
 #[cfg(test)]
 mod graph_rules_tests;
 #[cfg(test)]

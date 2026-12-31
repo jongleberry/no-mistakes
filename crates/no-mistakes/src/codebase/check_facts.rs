@@ -4,13 +4,15 @@ mod companion_imports;
 pub(crate) use companion_imports::merge_companion_import_plans;
 #[doc(hidden)]
 pub use companion_imports::{CompanionImportSourceCheck, PreparedCompanionImportPlan};
-mod batch;
+#[doc(hidden)]
+pub mod batch;
 mod collect;
 mod collect_helpers;
 mod family_scope;
 mod request;
 pub(crate) use request::FactRequest;
-mod file;
+#[doc(hidden)]
+pub mod file;
 mod file_parse_error;
 pub(crate) use file_parse_error::panic_facts as panicked_file_facts;
 mod map;
@@ -21,14 +23,16 @@ mod playwright_facts;
 mod playwright_plan;
 mod playwright_provenance;
 mod runner;
-mod sql_scope;
+#[doc(hidden)]
+pub mod sql_scope;
 mod staged_playwright;
 pub mod workspace_setup;
 #[doc(hidden)]
 pub use staged_playwright::{collect_precollected_route_facts, PrecollectedRouteFacts};
 pub mod sql_source_prerequisites;
 mod stats;
-pub(crate) use sql_source_prerequisites::SqlSourcePrerequisites;
+#[doc(hidden)]
+pub use sql_source_prerequisites::SqlSourcePrerequisites;
 
 use rustc_hash::FxHashSet;
 use std::path::{Path, PathBuf};
@@ -106,7 +110,7 @@ pub fn into_ordered_path_exclusion(
         .collect()
 }
 
-pub use super::postgres::check_analysis::{SqlApplicationFacts, SqlFactContext};
+mod sql_verdicts;
 pub use batch::{collect_check_fact_batch_with_session, BatchCheckFactRequest};
 pub(crate) use collect::graph_only_files;
 pub use collect::{
@@ -141,22 +145,23 @@ pub(crate) use playwright_plan::{
 #[doc(hidden)]
 pub use runner::RunnerConfigFacts;
 pub(crate) use runner::{collect_prepared_runner_facts, runner_config_facts};
+pub use sql_verdicts::{SqlApplicationFacts, SqlFactContext};
 #[doc(hidden)]
 pub use stats::unproven_member_query_warning;
 pub use stats::CheckFactStats;
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod parse_cache_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod path_membership_tests;
 #[cfg(test)]
 pub(crate) mod tests;
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod head_calls_only_tests;
-
 pub use family_scope::applies as discovery_applies;
-pub(crate) use file::collect_file_facts_from_program_with_discovery as file_program_with_discovery;
-pub(crate) use file::collect_with_postgres;
+#[doc(hidden)]
+pub use file::collect_file_facts_from_program_with_discovery as file_program_with_discovery;
+#[doc(hidden)]
+pub use file::collect_file_facts_with_request;
+#[doc(hidden)]
+pub use file::collect_with_postgres;
 
-pub(crate) use file::CheckFactVariant;
+#[doc(hidden)]
+pub use file::CheckFactVariant;

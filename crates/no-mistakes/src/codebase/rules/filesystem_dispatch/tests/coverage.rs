@@ -100,17 +100,6 @@ fn standalone_entrypoint_without_enabled_filesystem_rules_is_empty() {
 }
 
 #[test]
-fn supplied_tracked_entrypoint_rejects_invalid_prepared_catalog_options() {
-    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/check-runner/empty");
-    let config: crate::config::v2::NoMistakesConfig = serde_yaml::from_str(
-        "rules:\n  - rule: postgres-table-shape\n    scope: repository\n    options:\n      schemaCatalogPath: 42\n"
-    ).unwrap();
-    let error = run_filesystem_rules_with_config(&root, &config, &[]).unwrap_err();
-    assert!(error.to_string().contains("schemaCatalogPath"), "{error:#}");
-}
-
-#[test]
 fn dispatch_with_files_returns_configuration_errors() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/rules/filesystem-dispatch/invalid-config");

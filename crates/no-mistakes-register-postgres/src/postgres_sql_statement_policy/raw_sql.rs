@@ -1,8 +1,7 @@
 use super::sql_rel;
+use crate::postgres::{statements::SqlFactSite, EmbeddedSqlFileFacts, SqlStatementFileFacts};
+use crate::CheckFileFactsPostgresExt as _;
 use no_mistakes_core::codebase::check_facts::CheckFactMap;
-use no_mistakes_core::codebase::postgres::{
-    statements::SqlFactSite, EmbeddedSqlFileFacts, SqlStatementFileFacts,
-};
 use no_mistakes_core::codebase::rules::PostgresFindings;
 use no_mistakes_core::fx::FxHashMap;
 use no_mistakes_postgres_rules::sql_statement_policy::{self as evaluator, CompiledOptions};

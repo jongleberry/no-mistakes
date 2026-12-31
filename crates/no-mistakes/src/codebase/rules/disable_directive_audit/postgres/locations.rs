@@ -5,10 +5,14 @@ use super::{
 };
 use crate::codebase::postgres::EmbeddedSqlSourcePosition;
 
-pub(super) struct SqlText<'a> {
-    pub(super) sql: &'a str,
-    pub(super) positions: &'a [EmbeddedSqlSourcePosition],
-    pub(super) base: u32,
+#[doc(hidden)]
+pub struct SqlText<'a> {
+    #[doc(hidden)]
+    pub sql: &'a str,
+    #[doc(hidden)]
+    pub positions: &'a [EmbeddedSqlSourcePosition],
+    #[doc(hidden)]
+    pub base: u32,
 }
 
 struct Candidate {
@@ -18,7 +22,8 @@ struct Candidate {
     trailing: Option<String>,
 }
 
-pub(super) fn collect(
+#[doc(hidden)]
+pub fn collect(
     comments: &mut Vec<PreparedComment>,
     scope: &AuditScope<'_>,
     path: &Path,

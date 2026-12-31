@@ -27,7 +27,8 @@ impl<T> Default for FileIdMap<T> {
 }
 
 impl<T> FileIdMap<T> {
-    pub(crate) fn with_inventory(inventory: Arc<FileInventory>) -> Self {
+    #[doc(hidden)]
+    pub fn with_inventory(inventory: Arc<FileInventory>) -> Self {
         let slots = (0..inventory.len()).map(|_| None).collect();
         Self {
             inventory,
@@ -48,7 +49,8 @@ impl<T> FileIdMap<T> {
         map
     }
 
-    pub(crate) fn from_entries(entries: impl IntoIterator<Item = (PathBuf, T)>) -> Self {
+    #[doc(hidden)]
+    pub fn from_entries(entries: impl IntoIterator<Item = (PathBuf, T)>) -> Self {
         let entries: Vec<_> = entries.into_iter().collect();
         let inventory = Arc::new(FileInventory::from_lookup_paths(
             entries.iter().map(|(path, _)| path.clone()),
@@ -89,7 +91,8 @@ impl<T> FileIdMap<T> {
     }
 
     #[cfg(not(any(test, feature = "test-support")))]
-    pub(crate) fn insert(&mut self, path: PathBuf, value: T) -> Option<T> {
+    #[doc(hidden)]
+    pub fn insert(&mut self, path: PathBuf, value: T) -> Option<T> {
         self.insert_inner(path, value)
     }
 

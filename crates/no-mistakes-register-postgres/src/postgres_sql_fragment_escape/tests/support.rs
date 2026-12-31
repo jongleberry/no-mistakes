@@ -1,5 +1,6 @@
 use super::super::fragments::{Catalog, Fragment};
 use super::super::resolve::FileCtx;
+use crate::postgres::embedded::TrustedSqlTag;
 use no_mistakes_core::codebase::check_facts::{CheckFactMap, CheckFileFacts};
 use no_mistakes_core::codebase::dependencies::extract::{
     CallableId, ExportedBinding, ImportKind, ImportedBinding, ImportedBindingKind, ValueBinding,
@@ -7,7 +8,6 @@ use no_mistakes_core::codebase::dependencies::extract::{
 };
 use no_mistakes_core::codebase::dependencies::graph::test_support::from_raw_maps;
 use no_mistakes_core::codebase::dependencies::graph::TsFactLookup;
-use no_mistakes_core::codebase::postgres::embedded::TrustedSqlTag;
 use no_mistakes_core::codebase::ts_source::facts::TsFileFacts;
 use no_mistakes_core::fx::{fx_map, fx_set};
 use std::collections::HashMap;

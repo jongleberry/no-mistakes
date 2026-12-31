@@ -2,13 +2,13 @@ mod input;
 pub(crate) use input::LockScanInput;
 
 use super::{baseline, DEFAULT_BASELINE_FILE, RULE_ID};
-use anyhow::{ensure, Result};
-use globset::GlobSet;
-use no_mistakes_core::codebase::dependencies::extract::is_indexable;
-use no_mistakes_core::codebase::postgres::{
+use crate::postgres::{
     compile_sql_include, effective_sql_include, embedded::ExecutorOption, matches_sql_include,
     EmbeddedSqlOptions, PostgresSchemaOptions, TrustedSqlTag,
 };
+use anyhow::{ensure, Result};
+use globset::GlobSet;
+use no_mistakes_core::codebase::dependencies::extract::is_indexable;
 use no_mistakes_core::codebase::rules::selected_files::RuleGlobFilter;
 use no_mistakes_postgres_engine::lock_inventory::{reasons, LockHelperNames};
 use no_mistakes_postgres_engine::options::LibraryFunction;

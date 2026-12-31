@@ -1,4 +1,5 @@
 use super::*;
+use crate::CheckFactMapPostgresExt as _;
 
 const FILES: &[&str] = &[
     "positive.test.ts",
@@ -37,7 +38,7 @@ fn run(
         &sources,
     )
     .unwrap();
-    let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+    let facts = crate::postgres::prepare_rule_sql_facts(
         &root,
         &files,
         Arc::clone(&sources),
@@ -80,7 +81,7 @@ fn finite_vitest_rows_prove_only_unmodified_local_sql_maps() {
     assert!(
         max_facts.sql_verdicts().iter().any(|row| {
             row.file == "tests/positive.test.ts"
-                && row.status == no_mistakes_core::codebase::postgres::SqlVerdictStatus::Abstain
+                && row.status == crate::postgres::SqlVerdictStatus::Abstain
                 && row.advisory
         }),
         "max must retain its uncertainty: {:?}",
@@ -89,7 +90,7 @@ fn finite_vitest_rows_prove_only_unmodified_local_sql_maps() {
     let ledger = facts.sql_verdicts();
     let positive_verdict = ledger.iter().find(|row| {
         row.file == "tests/positive.test.ts"
-            && row.status == no_mistakes_core::codebase::postgres::SqlVerdictStatus::Violation
+            && row.status == crate::postgres::SqlVerdictStatus::Violation
     });
     assert!(
         positive_verdict.is_some_and(|row| row.residual_reasons.is_empty()),

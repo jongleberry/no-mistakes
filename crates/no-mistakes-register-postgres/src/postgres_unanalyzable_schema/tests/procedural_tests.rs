@@ -172,7 +172,7 @@ fn procedural_bodies_filter_commands_but_retain_unknown_sql_markers() {
         }
 
         let files = vec![path];
-        let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+        let facts = crate::postgres::prepare_rule_sql_facts(
             &root,
             &files,
             source_store_for_files(&files),

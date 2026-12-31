@@ -3,7 +3,8 @@ use super::{plan::ts_extract_plan, program_walk, should_store_source, CheckFactV
 use crate::codebase::ts_source::facts::react_analysis::{self, component::FileAnalysis};
 use crate::codebase::{playwright_hooks, postgres_analysis};
 use std::{path::Path, sync::Arc};
-pub(crate) fn collect_file_facts_from_program_with_discovery(
+#[doc(hidden)]
+pub fn collect_file_facts_from_program_with_discovery(
     sources: Option<&crate::codebase::ts_source::SourceStore>,
     variant: &CheckFactVariant<'_>,
     path: &Path,
@@ -21,7 +22,8 @@ pub(crate) fn collect_file_facts_from_program_with_discovery(
     (postgres_analysis::hooks().collect_program)(sources, variant, sql, owned_source)
 }
 
-pub(crate) fn collect_with_postgres(
+#[doc(hidden)]
+pub fn collect_with_postgres(
     variant: &CheckFactVariant<'_>,
     input: postgres_analysis::FileInput<'_, '_>,
     owned_source: Option<Arc<str>>,

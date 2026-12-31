@@ -17,7 +17,8 @@ mod mapper;
 mod module_initialization;
 mod modules;
 pub(crate) use jsdoc::JsdocFacts;
-pub(crate) fn collect_file_facts_from_program_with_semantic(
+#[doc(hidden)]
+pub fn collect_file_facts_from_program_with_semantic(
     path: &Path,
     plan: TsFactPlan,
     context: &TsFactContext,

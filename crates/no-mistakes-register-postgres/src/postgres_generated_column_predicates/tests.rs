@@ -67,7 +67,7 @@ fn unresolved_search_path_reports_or_advises_on_tracked_column_predicates() {
             "sqlInclude: ['sql/**/*.sql']\nunanalyzableSql: {mode}\n"
         ));
         let sources = super::super::source_store_for_files(&files);
-        let mut facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+        let mut facts = crate::postgres::prepare_rule_sql_facts(
             &root,
             &files,
             std::sync::Arc::clone(&sources),

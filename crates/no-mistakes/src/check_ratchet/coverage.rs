@@ -23,7 +23,6 @@ pub enum BaselineCoverage {
         scopes: Box<SqlScopes>,
     },
 }
-
 pub struct SqlScopes {
     root: PathBuf,
     max: BTreeMap<String, (EmbeddedSqlOptions, Vec<EmbeddedSqlRuleScan>)>,
@@ -52,7 +51,8 @@ mod sql_scopes;
 pub use legacy_helpers::{
     build_legacy_ownerless_graph, prepare_legacy_ownerless_plan, LegacyOwnerlessGraphInputs,
 };
-pub(crate) use profile::{annotation_head_profile_id, profile_id};
+#[doc(hidden)]
+pub use profile::{annotation_head_profile_id, profile_id};
 impl BaselineCoverage {
     pub fn planned(root: &Path, config: &NoMistakesConfig, plan: &CheckFactPlan) -> Result<Self> {
         let mut rules: BTreeMap<String, Vec<RulePathFilter>> = BTreeMap::new();
@@ -88,7 +88,6 @@ impl BaselineCoverage {
             }),
         })
     }
-
     pub fn set_runner_directory_covered(&mut self, covered: bool) {
         if let Self::Complete { scopes, .. } = self {
             scopes.runner_policy.set_directory_covered(covered);
@@ -113,8 +112,8 @@ impl BaselineCoverage {
             scopes.observed_advisories.incomplete_unused_directives = paths;
         }
     }
-
-    pub(super) fn checked(&self, entry: &BaselineEntry) -> bool {
+    #[doc(hidden)]
+    pub fn checked(&self, entry: &BaselineEntry) -> bool {
         let Self::Complete { native_sql, scopes } = self else {
             return false;
         };
@@ -160,12 +159,10 @@ impl BaselineCoverage {
         }
     }
 }
-
 impl Coverage for BaselineCoverage {
     fn is_complete(&self) -> bool {
         matches!(self, Self::Complete { .. })
     }
-
     fn retain_unchecked_profiles(&self, site: &BaselineSite, profiles: &mut BTreeSet<String>) {
         if let Self::Complete { scopes, .. } = self {
             let path = scopes.root.join(&site.file);
@@ -173,7 +170,6 @@ impl Coverage for BaselineCoverage {
                 .retain(|profile| !scopes.profile_covers(&site.kind, profile, &path, &site.file));
         }
     }
-
     fn retain_unchecked_entry(&self, entry: &mut BaselineEntry) -> bool {
         if entry.kind == "unproven-query"
             && matches!(self, Self::Complete { scopes, .. } if scopes.uncertain_members.contains(&entry.file))
@@ -191,7 +187,6 @@ impl Coverage for BaselineCoverage {
         }
         true
     }
-
     fn can_transfer_owner_profile(
         &self,
         site: &BaselineSite,

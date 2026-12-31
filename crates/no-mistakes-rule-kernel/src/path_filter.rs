@@ -1,6 +1,6 @@
 use crate::paths::relative_slash_path_cow;
 use anyhow::Result;
-use no_mistakes_invocation::platform::path::normalize_os_path_cow;
+use no_mistakes_invocation::platform::path::{normalize_os_path_cow, os_path_starts_with};
 use no_mistakes_ts_facts::path_norm::normalize_path;
 use std::path::{Path, PathBuf};
 
@@ -96,24 +96,24 @@ impl RulePathFilter {
         };
         let path = normalize_os_path_cow(input);
         let path = path.as_ref();
-        if !path.starts_with(&self.root)
+        if !os_path_starts_with(path, &self.root)
             && (!self.allow_external_projects
                 || !self
                     .projects
                     .iter()
-                    .any(|project| path.starts_with(&project.root)))
+                    .any(|project| os_path_starts_with(path, &project.root)))
         {
             return false;
         }
         let repo_rel = relative_slash_path_cow(&self.root, path);
         if self.repository
-            && path.starts_with(&self.root)
+            && os_path_starts_with(path, &self.root)
             && self.matches_rule(repo_rel.as_ref(), None)
         {
             return true;
         }
         self.projects.iter().any(|project| {
-            if !path.starts_with(&project.root) {
+            if !os_path_starts_with(path, &project.root) {
                 return false;
             }
             let project_rel = relative_slash_path_cow(&project.root, path);
@@ -179,10 +179,10 @@ impl ProjectPathFilter {
 }
 
 fn overlapping_directory<'a>(left: &'a Path, right: &'a Path) -> Option<&'a Path> {
-    if left.starts_with(right) {
+    if os_path_starts_with(left, right) {
         Some(left)
     } else {
-        right.starts_with(left).then_some(right)
+        os_path_starts_with(right, left).then_some(right)
     }
 }
 

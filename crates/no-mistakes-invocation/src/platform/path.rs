@@ -92,10 +92,41 @@ pub fn normalize_os_path_cow(path: &Path) -> Cow<'_, Path> {
 
 /// Whether every component is an ordinary name between single slashes.
 fn is_plain_slash_path(path: &[u8]) -> bool {
-    path.strip_prefix(b"/")
-        .unwrap_or(path)
-        .split(|byte| *byte == b'/')
-        .all(|name| !matches!(name, b"" | b"." | b".."))
+    let path = path.strip_prefix(b"/").unwrap_or(path);
+    !path.is_empty()
+        && path
+            .split(|byte| *byte == b'/')
+            .all(|name| !matches!(name, b"" | b"." | b".."))
+}
+
+/// Component-aware `Path::strip_prefix`, with a byte fast path for normalized slash paths.
+pub fn strip_os_path_prefix<'a>(path: &'a Path, prefix: &Path) -> Option<&'a Path> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::ffi::OsStrExt;
+        let path_bytes = path.as_os_str().as_bytes();
+        let prefix_bytes = prefix.as_os_str().as_bytes();
+        if is_plain_slash_path(path_bytes) && is_plain_slash_path(prefix_bytes) {
+            if path_bytes == prefix_bytes {
+                return Some(Path::new(""));
+            }
+            if path_bytes.len() > prefix_bytes.len()
+                && path_bytes.starts_with(prefix_bytes)
+                && path_bytes[prefix_bytes.len()] == b'/'
+            {
+                return Some(Path::new(std::ffi::OsStr::from_bytes(
+                    &path_bytes[prefix_bytes.len() + 1..],
+                )));
+            }
+            return None;
+        }
+    }
+    path.strip_prefix(prefix).ok()
+}
+
+/// Component-aware `Path::starts_with`, with a byte fast path for normalized slash paths.
+pub fn os_path_starts_with(path: &Path, prefix: &Path) -> bool {
+    strip_os_path_prefix(path, prefix).is_some()
 }
 
 /// Normalize a visible path when OS separators or `.`/`..` components require it.

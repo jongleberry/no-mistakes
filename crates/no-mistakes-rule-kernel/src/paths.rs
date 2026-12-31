@@ -1,4 +1,4 @@
-use no_mistakes_invocation::platform::path::os_path_to_slash_cow;
+use no_mistakes_invocation::platform::path::{os_path_to_slash_cow, strip_os_path_prefix};
 pub use no_mistakes_ts_facts::path_norm::normalize_path;
 use std::borrow::Cow;
 use std::path::{Path, PathBuf};
@@ -25,7 +25,7 @@ pub fn relative_slash_path(root: &Path, path: &Path) -> String {
 
 /// Borrow a UTF-8 repository-relative path when its separators already match the host.
 pub fn relative_slash_path_cow<'a>(root: &Path, path: &'a Path) -> Cow<'a, str> {
-    if let Ok(relative) = path.strip_prefix(root) {
+    if let Some(relative) = strip_os_path_prefix(path, root) {
         return os_path_to_slash_cow(relative);
     }
     Cow::Owned(relative_slash_path_fallback(root, path))

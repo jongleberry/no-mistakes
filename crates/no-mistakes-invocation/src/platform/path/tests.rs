@@ -171,6 +171,37 @@ fn cow_path_helpers_borrow_already_normal_utf8_paths() {
     assert_eq!(dirty.as_ref(), Path::new("/repo/src/main.ts"));
 }
 
+#[test]
+fn strip_os_path_prefix_matches_std_path_semantics() {
+    for (path, prefix) in [
+        ("/repo/src/main.ts", "/repo"),
+        ("/repo", "/repo"),
+        ("/repo-other/src", "/repo"),
+        ("/repo/src/main.ts", "/repo/src/main.ts"),
+        ("repo/src/main.ts", "repo"),
+        ("/repo//src/main.ts", "/repo"),
+        ("/repo/src/main.ts", "/repo/"),
+        ("/repo/./src/main.ts", "/repo"),
+    ] {
+        let path = Path::new(path);
+        let prefix = Path::new(prefix);
+        assert_eq!(
+            strip_os_path_prefix(path, prefix),
+            path.strip_prefix(prefix).ok(),
+            "{path:?} strip {prefix:?}"
+        );
+        assert_eq!(
+            os_path_starts_with(path, prefix),
+            path.starts_with(prefix),
+            "{path:?} starts {prefix:?}"
+        );
+    }
+    assert_eq!(
+        strip_os_path_prefix(Path::new("/repo/src/main.ts"), Path::new("/repo")),
+        Some(Path::new("src/main.ts"))
+    );
+}
+
 #[cfg(windows)]
 #[test]
 fn normalize_os_path_keeps_interior_windows_drive_prefixes_contained() {

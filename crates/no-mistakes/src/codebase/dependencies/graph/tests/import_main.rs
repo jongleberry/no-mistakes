@@ -104,23 +104,35 @@ fn role_options_are_scoped_to_one_importer_and_preparation() {
     let first = root.join("app/use.ts");
     let other = root.join("lib/use.ts");
     let configs = files.role_configs.as_ref().unwrap();
-    assert!(files.role_emit(&first, false).is_none());
+    assert!(files.role_emit_with(&first, false, None).is_none());
     assert!(configs.by_importer.is_empty());
     for _ in 0..2 {
-        assert!(files.role_emit(&first, true).unwrap().resolves_json());
-        assert!(!files.role_emit(&other, true).unwrap().resolves_json());
+        assert!(files
+            .role_emit_with(&first, true, None)
+            .unwrap()
+            .resolves_json());
+        assert!(!files
+            .role_emit_with(&other, true, None)
+            .unwrap()
+            .resolves_json());
     }
     assert_eq!(configs.by_importer.len(), 2);
     // A fresh selection for app/use.ts would still resolve JSON.
-    let replacement = files.role_emit(&other, true).unwrap();
+    let replacement = files.role_emit_with(&other, true, None).unwrap();
     configs.by_importer.insert(first.clone(), replacement);
-    assert!(!files.role_emit(&first, true).unwrap().resolves_json());
+    assert!(!files
+        .role_emit_with(&first, true, None)
+        .unwrap()
+        .resolves_json());
 
     let forced = root.join("lib/tsconfig.json");
     files
         .prepare_role_configs(dataset, Some(&forced), &paths, catalog)
         .unwrap();
-    assert!(!files.role_emit(&first, true).unwrap().resolves_json());
+    assert!(!files
+        .role_emit_with(&first, true, None)
+        .unwrap()
+        .resolves_json());
     assert!(files.role_configs.as_ref().unwrap().by_importer.is_empty());
 }
 

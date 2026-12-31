@@ -39,8 +39,6 @@ impl GraphFiles {
     }
 
     // Shared files may have options prepared for a different report.
-    #[cfg(test)] fn role_emit(&self, path: &Path, report: bool) -> Option<EmitOptions> { self.role_emit_with(path, report, None) }
-
     fn role_emit_with(&self, path: &Path, report: bool, resolver: Option<&dyn ImportResolution>) -> Option<EmitOptions> {
         if !report { return None; }
         let emit = self.role_configs.as_ref().map(|configs| {

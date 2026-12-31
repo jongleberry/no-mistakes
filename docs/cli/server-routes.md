@@ -146,20 +146,30 @@ Server contracts read query keys from method bodies and from the function in
 Angle brackets in Python path converters keep their existing route counts and
 project HTTP matching behavior.
 
-Playwright `request.<verb>("/...")`, `page.request.<verb>("/...")`,
-`context.request.<verb>("/...")`, and `request.newContext()` client calls (from
+Playwright `request.<verb>(...)`, `request.fetch(...)`, `page.request.*(...)`,
+`context.request.*(...)`, and `request.newContext()` client calls (from
 `request`, `playwright.request`, or a `@playwright/test` namespace import,
 including `let api; test.beforeAll(async ({ playwright }) => { api = await playwright.request.newContext(); })`)
 link only when derived from a callback passed to `test`, one of its hooks, or
 `test.extend`, or from a parameter with an explicit `@playwright/test` type
 annotation (`APIRequestContext`, `Page`, `BrowserContext`, or `Playwright`).
-Unrelated destructured `{ request }` helpers and shadowed locals are ignored.
+Relative `test` imports are followed through the import graph and accepted only
+when their `test` comes from `@playwright/test`, directly or through
+`test.extend`. Unrelated destructured `{ request }` helpers, unverified `test`
+imports, and shadowed locals are ignored.
+Root-relative paths and templates prefixed with Playwright's `baseURL` fixture
+link directly. Relative literals (such as `"api/items"`) resolve through a
+readable Playwright `baseURL` or warn when none is readable. Literal absolute
+and protocol-relative URLs link when their origin equals a readable `baseURL`
+and stay silent for other sites. Templates starting with an unknown
+interpolation (such as `` `${process.env.API_URL}/api/items` ``), dynamic or
+missing URLs, and computed methods (`request[method](...)`) emit a
+`playwright-backend-unreachable` warning (at most once per call site) naming the
+calling file without adding tests to the plan.
 Playwright plans follow relative fixture imports, including helpers imported
 by another helper. A changed server route selects specs whose own requests or
 imported helpers call that route. Importing a shared fixture alone does not
-select a spec. A computed request path that cannot be resolved produces a
-`playwright-backend-unreachable` warning naming the calling file. It adds no
-tests to the plan.
+select a spec.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/server-routes.md)
 

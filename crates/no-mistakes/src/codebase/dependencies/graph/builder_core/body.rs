@@ -112,10 +112,10 @@
             .as_ref()
             .map(|lookup| lookup as &dyn TsFactLookup)
             .or(facts);
-        let shells = facts.filter(|_| plan.process).and_then(|lookup| {
-            builder_core_components::local_shells(graph_files.indexable(), lookup, &resolver)
+        let projected = facts.and_then(|lookup| {
+            builder_core_components::project_local_facts(&edge_inputs, fact_plan, lookup, &resolver, &edge_sources)
         });
-        let shell_lookup = facts.zip(shells.as_ref()).map(|(primary, extra)| {
+        let shell_lookup = facts.zip(projected.as_ref()).map(|(primary, extra)| {
             FallbackTsFactLookup::new(primary, extra, true, graph_files.all(), graph_files)
         });
         let facts = shell_lookup.as_ref().map(|lookup| lookup as &dyn TsFactLookup).or(facts);

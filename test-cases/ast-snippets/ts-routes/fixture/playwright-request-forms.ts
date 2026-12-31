@@ -1,0 +1,35 @@
+import { test } from "@playwright/test";
+
+test("all request forms", async ({ request, page, context, baseURL }) => {
+  await request.get("/api/items/1");
+  await request.post("/api/items/1");
+  await request.put("/api/items/1");
+  await request.patch("/api/items/1");
+  await request.delete("/api/items/1");
+  await request.head("/api/items/1");
+  await page.request.fetch("/api/items/1", { method: "POST" });
+  await context.request.fetch(process.env.API_PATH!);
+  await request.fetch("/api/items/1");
+  await request.get(`${process.env.API_URL}/api/items/1`);
+  await request.get(`${baseURL}/api/items/1`);
+  await request.get(`${baseURL}`);
+  await request.get(baseURL + "/api/items/1");
+  await request.get("api/items/1");
+  await request.get(`api/items/${process.env.ITEM_ID}`);
+  await request.get("http://localhost:3000/api/items/1");
+  await request.get("https://other.example.com/api/items/1");
+  await request.get("//localhost:3000/api/items/1");
+  await request.get("//other.example.com/api/items/1");
+  await request.get(`http://localhost:${process.env.PORT}/api/items/1`);
+  const method = process.env.METHOD!;
+  await request[method]("/api/items/1");
+  await request[method](process.env.API_PATH!);
+  await request.get();
+  await request.get(process.env.API_URL!);
+  await request.get(process.env.API_URL! + "/api/items/1");
+  await request.dispose();
+  await request.storageState();
+  await request[Symbol.asyncDispose]();
+  const shadowed = (baseURL: string) => request.get(`${baseURL}/api/items/1`);
+  void shadowed;
+});

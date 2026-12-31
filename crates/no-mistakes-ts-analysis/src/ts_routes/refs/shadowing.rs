@@ -8,11 +8,13 @@ fn router_method_binding_name<'a>(pattern: &BindingPattern<'a>) -> Option<&'a st
 
 fn remove_shadowed_name(name: &str, bindings: &mut RouterBindings<'_>) {
     remove_shared(&mut bindings.axios, name);
-    remove_shared(&mut bindings.playwright_tests, name);
-    remove_shared(&mut bindings.playwright_request, name);
+    remove_shared_map(&mut bindings.playwright_tests, name);
+    remove_shared_map(&mut bindings.playwright_request, name);
     remove_shared(&mut bindings.playwright_request_factory, name);
-    remove_shared(&mut bindings.playwright_namespaces, name);
-    remove_shared(&mut bindings.playwright_pages, name);
+    remove_shared_map(&mut bindings.playwright_namespaces, name);
+    remove_shared_map(&mut bindings.playwright_pages, name);
+    remove_shared(&mut bindings.playwright_base_urls, name);
+    remove_shared(&mut bindings.playwright_merge_tests, name);
     bindings.url_shadowed |= matches!(name, "URL" | "location" | "window");
     remove_shared(&mut bindings.objects, name);
     remove_shared(&mut bindings.methods, name);

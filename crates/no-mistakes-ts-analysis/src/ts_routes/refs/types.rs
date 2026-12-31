@@ -29,9 +29,46 @@ pub struct RouteHelperRef {
     pub line: u32,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum PlaywrightTestOrigin {
+    Playwright,
+    Imported { source: String, imported: String },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlaywrightTestExport {
+    pub exported: String,
+    pub origin: PlaywrightTestOrigin,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PlaywrightRequestTarget {
+    RootRelative(String),
+    BaseUrlPrefixed(String),
+    Relative(String),
+    AbsoluteUrl(String),
+    Unreadable,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlaywrightRequestCall {
+    pub file: String,
+    pub line: u32,
+    pub method: Option<String>,
+    pub target: PlaywrightRequestTarget,
+    pub origin: PlaywrightTestOrigin,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PlaywrightRouteFacts {
+    pub requests: Vec<PlaywrightRequestCall>,
+    pub test_exports: Vec<PlaywrightTestExport>,
+    pub star_reexports: Vec<String>,
+}
+
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct RouteRefFacts {
-    pub unreadable_requests: Vec<u32>,
+    pub playwright: PlaywrightRouteFacts,
     pub route_refs: Vec<RouteRef>,
     pub route_helpers: Vec<RouteHelper>,
     pub route_helper_imports: Vec<RouteHelperImport>,
@@ -77,7 +114,7 @@ pub fn extract_route_ref_facts_from_program_with_env<'a>(
 ) -> RouteRefFacts {
     let route_helper_imports = collect_route_helper_imports(program);
     let route_helpers = collect_route_helpers(program, &route_helper_imports);
-    let (route_refs, route_helper_refs, unreadable_requests) = collect_program_refs(
+    let (route_refs, route_helper_refs, requests) = collect_program_refs(
         program,
         source,
         file,
@@ -85,9 +122,14 @@ pub fn extract_route_ref_facts_from_program_with_env<'a>(
         &route_helper_imports,
         fetch_env,
     );
+    let (test_exports, star_reexports) = collect_playwright_test_exports(program);
 
     RouteRefFacts {
-        unreadable_requests,
+        playwright: PlaywrightRouteFacts {
+            requests,
+            test_exports,
+            star_reexports,
+        },
         route_refs,
         route_helpers,
         route_helper_imports,
@@ -103,11 +145,13 @@ struct RouterBindings<'a> {
     axios: Rc<HashSet<&'a str>>,
     url_shadowed: bool,
     fetch_shadowed: bool,
-    playwright_tests: Rc<HashSet<&'a str>>,
-    playwright_request: Rc<HashSet<&'a str>>,
+    playwright_tests: Rc<HashMap<&'a str, PlaywrightTestOrigin>>,
+    playwright_request: Rc<HashMap<&'a str, PlaywrightTestOrigin>>,
     playwright_request_factory: Rc<HashSet<&'a str>>,
-    playwright_namespaces: Rc<HashSet<&'a str>>,
-    playwright_pages: Rc<HashSet<&'a str>>,
+    playwright_namespaces: Rc<HashMap<&'a str, PlaywrightTestOrigin>>,
+    playwright_pages: Rc<HashMap<&'a str, PlaywrightTestOrigin>>,
+    playwright_base_urls: Rc<HashSet<&'a str>>,
+    playwright_merge_tests: Rc<HashSet<&'a str>>,
     playwright_request_types: Rc<HashSet<&'a str>>,
     playwright_page_types: Rc<HashSet<&'a str>>,
     playwright_ns_types: Rc<HashSet<&'a str>>,

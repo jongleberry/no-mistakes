@@ -12,10 +12,10 @@ struct RouteRefVisitor<'a, 's> {
     summarized: bool,
     /// Set below a program statement, where a declaration hides a helper.
     nested: bool,
-    unreadable_requests: Vec<u32>,
+    playwright_requests: Vec<PlaywrightRequestCall>,
     route_refs: Vec<RouteRef>,
     helper_refs: Vec<RouteHelperRef>,
-    playwright_fixture_callbacks: HashSet<u32>,
+    playwright_fixture_callbacks: HashMap<u32, PlaywrightTestOrigin>,
 }
 
 fn collect_program_refs<'a, 's>(
@@ -25,7 +25,7 @@ fn collect_program_refs<'a, 's>(
     helpers: &[RouteHelper],
     imports: &[RouteHelperImport],
     fetch_env: &'s crate::fetch_method::FetchMethodEnv<'s, 'a>,
-) -> (Vec<RouteRef>, Vec<RouteHelperRef>, Vec<u32>) {
+) -> (Vec<RouteRef>, Vec<RouteHelperRef>, Vec<PlaywrightRequestCall>) {
     let mut router = collect_import_bindings(&program.body);
     collect_router_bindings_for_scope(&program.body, &mut router);
     let local_helpers = helpers
@@ -41,10 +41,10 @@ fn collect_program_refs<'a, 's>(
         helpers: collect_route_helper_bindings(helpers, imports),
         summarized: false,
         nested: false,
-        unreadable_requests: Vec::new(),
+        playwright_requests: Vec::new(),
         route_refs: Vec::new(),
         helper_refs: Vec::new(),
-        playwright_fixture_callbacks: HashSet::new(),
+        playwright_fixture_callbacks: HashMap::new(),
     };
     visitor.visit_program(program);
     let mut helper_refs = visitor.helper_refs;
@@ -57,7 +57,7 @@ fn collect_program_refs<'a, 's>(
         ))
     });
     helper_refs.dedup();
-    (visitor.route_refs, helper_refs, visitor.unreadable_requests)
+    (visitor.route_refs, helper_refs, visitor.playwright_requests)
 }
 
 impl<'a> RouteRefVisitor<'a, '_> {
@@ -107,8 +107,8 @@ impl<'a> RouteRefVisitor<'a, '_> {
 
     fn bind_fn_params(&mut self, params: &oxc_ast::ast::FormalParameters<'a>, span_start: u32) {
         remove_shadowed_parameters(params, &mut self.router);
-        let is_pw = self.playwright_fixture_callbacks.contains(&span_start);
-        bind_playwright_parameters(params, is_pw, &mut self.router);
+        let origin = self.playwright_fixture_callbacks.get(&span_start).cloned();
+        bind_playwright_parameters(params, origin.as_ref(), &mut self.router);
         remove_shadowed_helper_parameters(params, &mut self.helpers);
     }
 
@@ -128,25 +128,42 @@ impl<'a> RouteRefVisitor<'a, '_> {
 }
 
 impl RouteRefVisitor<'_, '_> {
-    fn record_playwright_request(&mut self, call: &CallExpression<'_>) {
-        if let Some(method) = playwright_request_method(call, &self.router) {
-            let line = byte_offset_to_line(self.source, call.span.start as usize);
-            match first_arg_pattern(&call.arguments) {
-                Some(pattern)
-                    if pattern.starts_with('/')
-                        && !pattern.starts_with("//")
-                        && !should_skip(&pattern) =>
-                {
+    fn record_playwright_request(&mut self, call: &CallExpression<'_>) -> bool {
+        let Some((kind, origin)) = classify_playwright_request_call(call, &self.router) else {
+            return false;
+        };
+        let line = byte_offset_to_line(self.source, call.span.start as usize);
+        let (method, target) = match kind {
+            PlaywrightCallKind::Verb(method) => (
+                Some(method),
+                classify_playwright_url_arg(&call.arguments, &self.router),
+            ),
+            PlaywrightCallKind::Fetch => (
+                crate::fetch_method::extract_fetch_method(&call.arguments, self.fetch_env),
+                classify_playwright_url_arg(&call.arguments, &self.router),
+            ),
+            PlaywrightCallKind::ComputedMethod => (None, PlaywrightRequestTarget::Unreadable),
+        };
+        if origin == PlaywrightTestOrigin::Playwright {
+            if let PlaywrightRequestTarget::RootRelative(pattern) = &target {
+                if !should_skip(pattern) {
                     self.route_refs.push(RouteRef {
-                        pattern,
-                        method: Some(method),
+                        pattern: pattern.clone(),
+                        method,
                         file: self.file.to_string(),
                         line,
                     });
+                    return true;
                 }
-                None => self.unreadable_requests.push(line),
-                Some(_) => {}
             }
         }
+        self.playwright_requests.push(PlaywrightRequestCall {
+            file: self.file.to_string(),
+            line,
+            method,
+            target,
+            origin,
+        });
+        true
     }
 }

@@ -4,8 +4,8 @@ use crate::codebase::ts_http_calls::HttpCall;
 use crate::codebase::ts_process_spawn::{LaunchGap, PendingShell, SpawnEdge};
 use crate::codebase::ts_routes::defs_backend::extract_backend_routes_with_semantic;
 use crate::codebase::ts_routes::refs::{
-    extract_route_ref_facts_from_program_with_env, RouteHelper, RouteHelperImport, RouteHelperRef,
-    RouteRef,
+    extract_route_ref_facts_from_program_with_env, PlaywrightRouteFacts, RouteHelper,
+    RouteHelperImport, RouteHelperRef, RouteRef,
 };
 use crate::queue_analysis_hooks::{self, QueueFileFacts};
 use no_mistakes_ts_analysis::fetch_method::FetchMethodEnv;
@@ -33,6 +33,7 @@ pub(crate) use project_http_calls::ProjectHttpCall;
 #[derive(Default)]
 pub(crate) struct DomainFacts {
     pub route_refs: Vec<RouteRef>,
+    pub playwright_routes: PlaywrightRouteFacts,
     pub route_helpers: Vec<RouteHelper>,
     pub route_helper_imports: Vec<RouteHelperImport>,
     pub route_helper_refs: Vec<RouteHelperRef>,
@@ -130,6 +131,7 @@ pub(crate) fn collect_domain_facts(
     };
     DomainFacts {
         route_refs: route_ref_facts.route_refs,
+        playwright_routes: route_ref_facts.playwright,
         route_helpers: route_ref_facts.route_helpers,
         route_helper_imports: route_ref_facts.route_helper_imports,
         route_helper_refs: route_ref_facts.route_helper_refs,
@@ -143,7 +145,6 @@ pub(crate) fn collect_domain_facts(
             context,
             scoping,
             plan.project_http_calls,
-            route_ref_facts.unreadable_requests,
         ),
         process_spawns: spawns.edges,
         pending_shells: spawns.pending,

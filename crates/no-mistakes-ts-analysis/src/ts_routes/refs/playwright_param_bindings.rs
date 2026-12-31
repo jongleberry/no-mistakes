@@ -46,21 +46,47 @@ fn playwright_ts_type_kind(
 fn insert_playwright_kind<'a>(
     kind: PlaywrightKind,
     local: &'a str,
+    origin: PlaywrightTestOrigin,
     bindings: &mut RouterBindings<'a>,
 ) {
     match kind {
-        PlaywrightKind::Request => insert_shared(&mut bindings.playwright_request, local),
-        PlaywrightKind::Page => insert_shared(&mut bindings.playwright_pages, local),
-        PlaywrightKind::Namespace => insert_shared(&mut bindings.playwright_namespaces, local),
+        PlaywrightKind::Request => insert_shared_map(&mut bindings.playwright_request, local, origin),
+        PlaywrightKind::Page => insert_shared_map(&mut bindings.playwright_pages, local, origin),
+        PlaywrightKind::Namespace => {
+            insert_shared_map(&mut bindings.playwright_namespaces, local, origin);
+        }
     }
 }
 
 fn bind_playwright_parameters<'a>(
     params: &oxc_ast::ast::FormalParameters<'a>,
-    is_pw_callback: bool,
+    callback_origin: Option<&PlaywrightTestOrigin>,
     bindings: &mut RouterBindings<'a>,
 ) {
     use oxc_ast::ast::{TSSignature, TSType};
+    if let Some(origin) = callback_origin {
+        if let Some(BindingPattern::ObjectPattern(obj)) = params.items.first().map(|p| &p.pattern) {
+            for prop in &obj.properties {
+                let Some(key) = no_mistakes_ts_facts::ast::property_key_name(&prop.key) else {
+                    continue;
+                };
+                let Some(local) = router_method_binding_name(&prop.value) else {
+                    continue;
+                };
+                let kind = match key.as_ref() {
+                    "request" => PlaywrightKind::Request,
+                    "page" | "context" => PlaywrightKind::Page,
+                    "playwright" => PlaywrightKind::Namespace,
+                    "baseURL" => {
+                        insert_shared(&mut bindings.playwright_base_urls, local);
+                        continue;
+                    }
+                    _ => continue,
+                };
+                insert_playwright_kind(kind, local, origin.clone(), bindings);
+            }
+        }
+    }
     for param in &params.items {
         let Some(ann) = param.type_annotation.as_ref() else {
             continue;
@@ -68,7 +94,12 @@ fn bind_playwright_parameters<'a>(
         match (&param.pattern, &ann.type_annotation) {
             (BindingPattern::BindingIdentifier(id), ty) => {
                 if let Some(kind) = playwright_ts_type_kind(ty, bindings) {
-                    insert_playwright_kind(kind, id.name.as_str(), bindings);
+                    insert_playwright_kind(
+                        kind,
+                        id.name.as_str(),
+                        PlaywrightTestOrigin::Playwright,
+                        bindings,
+                    );
                 }
             }
             (BindingPattern::ObjectPattern(obj), TSType::TSTypeLiteral(lit)) => {
@@ -89,30 +120,16 @@ fn bind_playwright_parameters<'a>(
                     });
                     if let Some(kind) = sig_ty.and_then(|ty| playwright_ts_type_kind(ty, bindings))
                     {
-                        insert_playwright_kind(kind, local, bindings);
+                        insert_playwright_kind(
+                            kind,
+                            local,
+                            PlaywrightTestOrigin::Playwright,
+                            bindings,
+                        );
                     }
                 }
             }
             _ => {}
-        }
-    }
-    if is_pw_callback {
-        if let Some(BindingPattern::ObjectPattern(obj)) = params.items.first().map(|p| &p.pattern) {
-            for prop in &obj.properties {
-                let Some(key) = no_mistakes_ts_facts::ast::property_key_name(&prop.key) else {
-                    continue;
-                };
-                let Some(local) = router_method_binding_name(&prop.value) else {
-                    continue;
-                };
-                let kind = match key.as_ref() {
-                    "request" => PlaywrightKind::Request,
-                    "page" | "context" => PlaywrightKind::Page,
-                    "playwright" => PlaywrightKind::Namespace,
-                    _ => continue,
-                };
-                insert_playwright_kind(kind, local, bindings);
-            }
         }
     }
 }

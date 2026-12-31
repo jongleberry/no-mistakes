@@ -99,44 +99,48 @@ fn collect_router_bindings_from_var_decl<'a>(
         if let Some(init) = decl.init.as_ref() {
             if is_use_router_call(init) {
                 add_router_binding_pattern(&decl.id, bindings);
-            } else if is_playwright_new_context_call(init, bindings) {
+            } else if let Some(origin) = playwright_new_context_origin(init, bindings) {
                 if let BindingPattern::BindingIdentifier(id) = &decl.id {
-                    insert_shared(&mut bindings.playwright_request, id.name.as_str());
+                    insert_shared_map(&mut bindings.playwright_request, id.name.as_str(), origin);
                 }
-            } else if is_playwright_extend_call(init, bindings) {
+            } else if let Some(origin) = playwright_test_origin(init, bindings) {
                 if let BindingPattern::BindingIdentifier(id) = &decl.id {
-                    insert_shared(&mut bindings.playwright_tests, id.name.as_str());
+                    insert_shared_map(&mut bindings.playwright_tests, id.name.as_str(), origin);
                 }
             }
         }
     }
 }
 
-fn is_playwright_new_context_call(expr: &Expression<'_>, bindings: &RouterBindings<'_>) -> bool {
+fn playwright_new_context_origin(
+    expr: &Expression<'_>,
+    bindings: &RouterBindings<'_>,
+) -> Option<PlaywrightTestOrigin> {
     let mut inner = no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(expr);
     if let Expression::AwaitExpression(await_expr) = inner {
         inner = no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(&await_expr.argument);
     }
     let Expression::CallExpression(call) = inner else {
-        return false;
+        return None;
     };
-    let Some(member) = call.callee.as_member_expression() else {
-        return false;
-    };
+    let member = call.callee.as_member_expression()?;
     if no_mistakes_ts_facts::ast::member_property_name(member).as_deref() != Some("newContext") {
-        return false;
+        return None;
     }
     match no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(member.object()) {
         Expression::Identifier(id) => bindings
             .playwright_request_factory
-            .contains(id.name.as_str()),
-        obj => obj.as_member_expression().is_some_and(|req| {
-            no_mistakes_ts_facts::ast::member_property_name(req).as_deref() == Some("request")
-                && matches!(
-                    no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(req.object()),
-                    Expression::Identifier(id)
-                        if bindings.playwright_namespaces.contains(id.name.as_str())
-                )
+            .contains(id.name.as_str())
+            .then_some(PlaywrightTestOrigin::Playwright),
+        obj => obj.as_member_expression().and_then(|req| {
+            (no_mistakes_ts_facts::ast::member_property_name(req).as_deref() == Some("request"))
+                .then(|| match no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(req.object()) {
+                    Expression::Identifier(id) => {
+                        bindings.playwright_namespaces.get(id.name.as_str()).cloned()
+                    }
+                    _ => None,
+                })
+                .flatten()
         }),
     }
 }

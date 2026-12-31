@@ -12,11 +12,14 @@ TanStack Start server routes registered with
 `createServerFileRoute("/api/...").methods({ ... })` are reported under
 framework `tanstack-start` (`$id` → `:id`, `$` → `**`, `[.]` unescaped, `_`
 segments stripped, `ANY` → `all`). Dynamic paths or handler expressions emit a
-warning; UI-only routes without `server.handlers` emit nothing. Playwright
-`request.<verb>` / `page.request.<verb>` / `context.request.<verb>` /
-`request.newContext()` calls (including `beforeAll` assignments from
-`playwright.request.newContext()`) link only when bound from `test`, a hook,
-`test.extend`, or an explicit `@playwright/test` type annotation.
+warning; UI-only routes without `server.handlers` emit nothing. Playwright `request.<verb>(...)`, `request.fetch(...)`, `page.request.*(...)`,
+`context.request.*(...)`, and `request.newContext()` calls (including
+`beforeAll` assignments from `playwright.request.newContext()`) link only when
+bound from `test`, a hook, `test.extend`, or an explicit `@playwright/test`
+type annotation. Relative `test` imports are followed through the import graph
+and accepted only when their `test` comes from `@playwright/test`, directly or
+through `test.extend`. Unverified `test` imports and unrelated `{ request }`
+helpers are ignored.
 
 For TanStack Start contracts, query reads in method shorthand and in
 `GET: { middleware, handler }` count toward the handler's contract. An unreadable
@@ -24,9 +27,15 @@ registration names the affected route file so plans can keep possible callers.
 Playwright plans follow relative fixture imports, including helpers imported
 by another helper. A changed server route selects specs whose own requests or
 imported helpers call that route. Importing a shared fixture alone does not
-select a spec. A computed request path that cannot be resolved produces a
-`playwright-backend-unreachable` warning naming the calling file. It adds no
-tests to the plan.
+select a spec. Root-relative paths and templates prefixed with Playwright's
+`baseURL` fixture link directly. Relative literals resolve through a readable
+Playwright `baseURL` or warn. Literal absolute and protocol-relative URLs link
+when their origin equals a readable `baseURL` and stay silent for other sites.
+Unknown leading template interpolations (such as
+`` `${process.env.API_URL}/api/items` ``), dynamic or missing URLs, and
+computed methods (`request[method](...)`) produce a
+`playwright-backend-unreachable` warning (at most once per call site) naming the
+calling file without adding tests to the plan.
 
 Use literal Spring `value` or `path` strings or arrays and explicit
 `RequestMethod` values. Conditions such as `produces` do not filter callers.

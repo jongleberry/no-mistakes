@@ -112,3 +112,90 @@ fn tanstack_start_follows_fixture_imports_and_warns_on_computed_requests() {
         .any(|w| w.file == "src/routes/api/unknown.ts"));
     assert!(selected_files(&plan).contains(&"e2e/items.spec.ts"));
 }
+
+fn run_fixture_plan(fixture: &str, changed: &str) -> no_mistakes_core::tests::TestPlan {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan")
+        .join(fixture)
+        .canonicalize()
+        .unwrap();
+    let mut args = vitest_setup_args(root, vec![changed.into()]);
+    args.framework = Some(TestFramework::Playwright);
+    no_mistakes_test_plan::plan::detailed_plan(&args).unwrap()
+}
+
+fn unreachable_warnings(plan: &no_mistakes_core::tests::TestPlan) -> Vec<(&str, Option<u32>)> {
+    let mut warnings: Vec<_> = plan
+        .warnings
+        .iter()
+        .filter(|w| w.r#type == "playwright-backend-unreachable" && w.line.is_some())
+        .map(|w| (w.file.as_str(), w.line))
+        .collect();
+    warnings.sort();
+    warnings
+}
+
+#[test]
+fn playwright_request_forms_warn_or_link_and_verify_imported_tests() {
+    let plan = run_fixture_plan("playwright-request-forms", "src/routes/api/items.$id.ts");
+    assert!(!plan.fallback_triggered, "{plan:?}");
+    assert_eq!(
+        selected_files(&plan),
+        vec![
+            "e2e/base-url-fixture.spec.ts",
+            "e2e/fetch-static.spec.ts",
+            "e2e/verified-import.spec.ts",
+        ],
+        "{plan:?}"
+    );
+    assert_eq!(
+        unreachable_warnings(&plan),
+        vec![
+            ("e2e/computed-method.spec.ts", Some(5)),
+            ("e2e/computed-method.spec.ts", Some(6)),
+            ("e2e/fetch-dynamic.spec.ts", Some(4)),
+            ("e2e/leading-interpolation.spec.ts", Some(4)),
+            ("e2e/relative-no-base.spec.ts", Some(4)),
+        ],
+        "{:?}",
+        plan.warnings
+    );
+}
+
+#[test]
+fn playwright_request_uses_readable_base_url_for_relative_and_same_origin_urls() {
+    let plan = run_fixture_plan("playwright-request-base-url", "src/routes/api/items.$id.ts");
+    assert!(!plan.fallback_triggered, "{plan:?}");
+    assert_eq!(
+        selected_files(&plan),
+        vec![
+            "e2e/fetch-relative.spec.ts",
+            "e2e/relative-with-base.spec.ts",
+            "e2e/same-origin-absolute.spec.ts",
+            "e2e/same-origin-protocol-relative.spec.ts",
+        ],
+        "{plan:?}"
+    );
+    assert_eq!(
+        unreachable_warnings(&plan),
+        vec![("e2e/leading-interpolation.spec.ts", Some(4))],
+        "{:?}",
+        plan.warnings
+    );
+}
+
+#[test]
+fn playwright_request_warns_on_relative_url_when_base_url_is_unreadable() {
+    let plan = run_fixture_plan(
+        "playwright-request-unreadable-base-url",
+        "src/routes/api/items.$id.ts",
+    );
+    assert!(!plan.fallback_triggered, "{plan:?}");
+    assert!(selected_files(&plan).is_empty(), "{plan:?}");
+    assert_eq!(
+        unreachable_warnings(&plan),
+        vec![("e2e/relative-unreadable-base.spec.ts", Some(4))],
+        "{:?}",
+        plan.warnings
+    );
+}

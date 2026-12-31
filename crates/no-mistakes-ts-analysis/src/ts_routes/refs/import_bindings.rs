@@ -5,20 +5,53 @@ fn collect_import_bindings<'a>(stmts: &[Statement<'a>]) -> RouterBindings<'a> {
             continue;
         };
         let source = no_mistakes_ts_facts::ast::js_literal(&import.source);
-        if source.as_ref() == "@playwright/test" {
+        if matches!(source.as_ref(), "@playwright/test" | "playwright/test") {
             collect_playwright_import_bindings(import, &mut bindings);
-        } else if source.starts_with('.')
-            && import.import_kind == oxc_ast::ast::ImportOrExportKind::Value
+        } else if import.import_kind == oxc_ast::ast::ImportOrExportKind::Value
+            && !matches!(
+                source.as_ref(),
+                "vitest" | "node:test" | "bun:test" | "jest" | "@jest/globals"
+            )
         {
             for spec in import.specifiers.iter().flatten() {
-                let ImportDeclarationSpecifier::ImportSpecifier(spec) = spec else {
-                    continue;
-                };
-                if spec.import_kind == oxc_ast::ast::ImportOrExportKind::Value
-                    && no_mistakes_ts_facts::ast::module_export_name(&spec.imported).as_ref()
-                        == "test"
-                {
-                    insert_shared(&mut bindings.playwright_tests, spec.local.name.as_str());
+                match spec {
+                    ImportDeclarationSpecifier::ImportSpecifier(spec)
+                        if spec.import_kind == oxc_ast::ast::ImportOrExportKind::Value =>
+                    {
+                        let imported =
+                            no_mistakes_ts_facts::ast::module_export_name(&spec.imported);
+                        let local = spec.local.name.as_str();
+                        if imported.as_ref() == "test" || local == "test" {
+                            insert_shared_map(
+                                &mut bindings.playwright_tests,
+                                local,
+                                PlaywrightTestOrigin::Imported {
+                                    source: source.to_string(),
+                                    imported: imported.to_string(),
+                                },
+                            );
+                        }
+                    }
+                    ImportDeclarationSpecifier::ImportDefaultSpecifier(spec)
+                        if spec.local.name.as_str() == "test" =>
+                    {
+                        insert_shared_map(
+                            &mut bindings.playwright_tests,
+                            spec.local.name.as_str(),
+                            PlaywrightTestOrigin::Imported {
+                                source: source.to_string(),
+                                imported: "default".to_string(),
+                            },
+                        );
+                    }
+                    _ => {}
+                }
+            }
+            if source.as_ref() == "axios" {
+                for specifier in import.specifiers.iter().flatten() {
+                    if let ImportDeclarationSpecifier::ImportDefaultSpecifier(default) = specifier {
+                        insert_shared(&mut bindings.axios, default.local.name.as_str());
+                    }
                 }
             }
         } else if import.import_kind == oxc_ast::ast::ImportOrExportKind::Value

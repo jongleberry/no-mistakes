@@ -14,15 +14,16 @@ impl<'a> Visit<'a> for RouteRefVisitor<'a, '_> {
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        self.record_playwright_request(call);
-        check_call_for_route_ref(
-            call,
-            self.source,
-            self.file,
-            &self.router,
-            self.fetch_env,
-            &mut self.route_refs,
-        );
+        if !self.record_playwright_request(call) {
+            check_call_for_route_ref(
+                call,
+                self.source,
+                self.file,
+                &self.router,
+                self.fetch_env,
+                &mut self.route_refs,
+            );
+        }
         if !self.summarized {
             collect_route_context_helper_ref(
                 call,
@@ -34,11 +35,7 @@ impl<'a> Visit<'a> for RouteRefVisitor<'a, '_> {
                 &mut self.helper_refs,
             );
         }
-        mark_playwright_fixture_callbacks(
-            call,
-            &self.router,
-            &mut self.playwright_fixture_callbacks,
-        );
+        mark_playwright_fixture_callbacks(call, &self.router, &mut self.playwright_fixture_callbacks);
         walk::walk_call_expression(self, call);
     }
 

@@ -10,9 +10,9 @@ fn register_playwright_hook_assignments_stmt<'a>(
     else {
         return;
     };
-    if !is_playwright_hook_callee(&call.callee, bindings) {
+    let Some(origin) = playwright_hook_origin(&call.callee, bindings) else {
         return;
-    }
+    };
     let mut found = Vec::new();
     for arg in &call.arguments {
         let Some(expr) = arg
@@ -25,14 +25,14 @@ fn register_playwright_hook_assignments_stmt<'a>(
         match expr {
             Expression::ArrowFunctionExpression(arrow) => {
                 remove_shadowed_parameters(&arrow.params, &mut hook_bindings);
-                bind_playwright_parameters(&arrow.params, true, &mut hook_bindings);
+                bind_playwright_parameters(&arrow.params, Some(&origin), &mut hook_bindings);
                 if let oxc_ast::ast::ArrowFunctionBody::FunctionBody(body) = &arrow.body {
                     scan_hook_stmts(&body.statements, &mut hook_bindings, &mut found);
                 }
             }
             Expression::FunctionExpression(func) => {
                 remove_shadowed_parameters(&func.params, &mut hook_bindings);
-                bind_playwright_parameters(&func.params, true, &mut hook_bindings);
+                bind_playwright_parameters(&func.params, Some(&origin), &mut hook_bindings);
                 if let Some(body) = &func.body {
                     scan_hook_stmts(&body.statements, &mut hook_bindings, &mut found);
                 }
@@ -40,15 +40,15 @@ fn register_playwright_hook_assignments_stmt<'a>(
             _ => {}
         }
     }
-    for name in found {
-        insert_shared(&mut bindings.playwright_request, name);
+    for (name, req_origin) in found {
+        insert_shared_map(&mut bindings.playwright_request, name, req_origin);
     }
 }
 
 fn scan_hook_stmts<'a>(
     stmts: &[Statement<'a>],
     bindings: &mut RouterBindings<'a>,
-    found: &mut Vec<&'a str>,
+    found: &mut Vec<(&'a str, PlaywrightTestOrigin)>,
 ) {
     for stmt in stmts {
         match stmt {
@@ -70,12 +70,12 @@ fn scan_hook_stmts<'a>(
 fn record_hook_assign<'a>(
     assign: &AssignmentExpression<'a>,
     bindings: &RouterBindings<'a>,
-    found: &mut Vec<&'a str>,
+    found: &mut Vec<(&'a str, PlaywrightTestOrigin)>,
 ) {
     if assign.operator == oxc_syntax::operator::AssignmentOperator::Assign {
         if let oxc_ast::ast::AssignmentTarget::AssignmentTargetIdentifier(id) = &assign.left {
-            if is_playwright_new_context_call(&assign.right, bindings) {
-                found.push(id.name.as_str());
+            if let Some(origin) = playwright_new_context_origin(&assign.right, bindings) {
+                found.push((id.name.as_str(), origin));
             }
         }
     }

@@ -22,6 +22,14 @@ fn client_call_relationships(
                 .map(|reference| reference.pattern.clone())
                 .collect();
             references.extend(
+                crate::codebase::dependencies::graph::resolved_playwright_route_refs(
+                    path,
+                    file_facts,
+                    inputs.facts,
+                    &inputs.prepared.resolver,
+                ),
+            );
+            references.extend(
                 crate::codebase::dependencies::graph::route_helper_ref_patterns_with_lines(
                     path,
                     file_facts,

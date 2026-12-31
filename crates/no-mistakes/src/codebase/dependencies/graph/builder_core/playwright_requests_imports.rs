@@ -1,0 +1,113 @@
+use super::urls;
+use crate::codebase::dependencies::graph::{ImportResolution, TsFactLookup};
+use crate::codebase::ts_routes::refs::PlaywrightTestOrigin;
+use crate::codebase::ts_source::facts::TsFileFacts;
+use crate::fx::{FxHashMap, FxHashSet};
+use dashmap::DashMap;
+use std::collections::VecDeque;
+use std::path::{Path, PathBuf};
+
+pub(super) fn is_playwright_test_import(
+    importer: &Path,
+    source: &str,
+    imported: &str,
+    facts: &dyn TsFactLookup,
+    resolver: &dyn ImportResolution,
+) -> bool {
+    let mut visited: FxHashSet<(PathBuf, String)> = FxHashSet::default();
+    let mut queue =
+        VecDeque::from([(importer.to_path_buf(), source.to_string(), imported.to_string())]);
+    let mut steps = 0usize;
+    while let Some((from, spec, name)) = queue.pop_front() {
+        if steps >= 32 {
+            break;
+        }
+        steps += 1;
+        if matches!(spec.as_str(), "@playwright/test" | "playwright/test") {
+            if matches!(name.as_str(), "test" | "default") {
+                return true;
+            }
+            continue;
+        }
+        let Some(target) = resolver.resolve(&spec, &from) else {
+            continue;
+        };
+        if !visited.insert((target.clone(), name.clone())) {
+            continue;
+        }
+        let Some(module) = facts
+            .get_ts_facts(&target)
+            .filter(|f| f.parse_error.is_none())
+        else {
+            continue;
+        };
+        let mut matched = false;
+        for export in module
+            .playwright_routes
+            .test_exports
+            .iter()
+            .filter(|e| e.exported == name)
+        {
+            matched = true;
+            match &export.origin {
+                PlaywrightTestOrigin::Playwright => return true,
+                PlaywrightTestOrigin::Imported { source, imported } => {
+                    queue.push_back((target.clone(), source.clone(), imported.clone()));
+                }
+            }
+        }
+        if !matched {
+            if let Some((source, imported)) = module.runtime_reexport(&name) {
+                queue.push_back((target.clone(), source.to_string(), imported.to_string()));
+                continue;
+            }
+            for star in &module.playwright_routes.star_reexports {
+                queue.push_back((target.clone(), star.clone(), name.clone()));
+            }
+        }
+    }
+    false
+}
+
+pub(super) fn is_playwright_test_import_cached(
+    importer: &Path,
+    source: &str,
+    imported: &str,
+    facts: &dyn TsFactLookup,
+    resolver: &dyn ImportResolution,
+    cache: &DashMap<(PathBuf, String, String), bool>,
+) -> bool {
+    let key = (importer.to_path_buf(), source.to_string(), imported.to_string());
+    if let Some(hit) = cache.get(&key) {
+        return *hit;
+    }
+    let result = is_playwright_test_import(importer, source, imported, facts, resolver);
+    cache.insert(key, result);
+    result
+}
+
+pub(crate) fn resolved_playwright_route_refs(
+    path: &Path,
+    file_facts: &TsFileFacts,
+    facts: &dyn TsFactLookup,
+    resolver: &dyn ImportResolution,
+) -> Vec<String> {
+    let mut cache: FxHashMap<(String, String), bool> = FxHashMap::default();
+    let mut out = Vec::new();
+    for call in &file_facts.playwright_routes.requests {
+        let verified = match &call.origin {
+            PlaywrightTestOrigin::Playwright => true,
+            PlaywrightTestOrigin::Imported { source, imported } => *cache
+                .entry((source.clone(), imported.clone()))
+                .or_insert_with(|| is_playwright_test_import(path, source, imported, facts, resolver)),
+        };
+        if !verified {
+            continue;
+        }
+        if let urls::TargetResolution::Refs(patterns) = urls::resolve_target(&call.target, &[], true)
+        {
+            out.extend(patterns);
+        }
+    }
+    out
+}

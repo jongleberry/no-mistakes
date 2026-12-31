@@ -6,7 +6,9 @@ use crate::codebase::dependencies::extract::{
 use crate::codebase::ts_http_calls::HttpCall;
 use crate::codebase::ts_process_spawn::{LaunchGap, PendingShell, SpawnEdge};
 use crate::codebase::ts_resources::{ResourceCall, ResourceDiagnostic};
-use crate::codebase::ts_routes::refs::{RouteHelper, RouteHelperImport, RouteHelperRef, RouteRef};
+use crate::codebase::ts_routes::refs::{
+    PlaywrightRouteFacts, RouteHelper, RouteHelperImport, RouteHelperRef, RouteRef,
+};
 use crate::codebase::ts_symbols::FileSymbols;
 use crate::fx::{FxHashMap, FxHashSet};
 #[doc(hidden)]
@@ -153,6 +155,7 @@ pub struct TsFileFacts {
     pub symbols: Option<Arc<FileSymbols>>,
     pub cross_module: Option<Arc<cross_module::FileFacts>>,
     pub route_refs: Vec<RouteRef>,
+    pub playwright_routes: PlaywrightRouteFacts,
     pub route_helpers: Vec<RouteHelper>,
     pub route_helper_imports: Vec<RouteHelperImport>,
     pub route_helper_refs: Vec<RouteHelperRef>,

@@ -25,20 +25,12 @@ pub(super) fn collect(
     context: &TsFactContext,
     scoping: Option<&Scoping>,
     configured: bool,
-    unreadable_requests: Vec<u32>,
 ) -> Vec<ProjectHttpCall> {
-    let mut calls = if configured {
+    if configured {
         configured_calls(program, source, file, context, scoping)
     } else {
         Vec::new()
-    };
-    calls.extend(unreadable_requests.into_iter().map(|line| {
-        ProjectHttpCall::Skipped(SkippedHttpHelperCall {
-            line: line as usize,
-            reason: SkippedHttpHelperReason::PlaywrightRequest,
-        })
-    }));
-    calls
+    }
 }
 
 fn configured_calls(

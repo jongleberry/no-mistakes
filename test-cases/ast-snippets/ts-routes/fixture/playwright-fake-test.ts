@@ -1,0 +1,3 @@
+export function test(_name: string, fn: (args: { request: { get: (u: string) => Promise<void> } }) => Promise<void>) {
+  return fn({ request: { get: async () => {} } });
+}

@@ -20,6 +20,8 @@ include!("import_bindings.rs");
 include!("playwright_bindings.rs");
 include!("playwright_param_bindings.rs");
 include!("playwright_hook_bindings.rs");
+include!("playwright_requests.rs");
+include!("playwright_exports.rs");
 include!("scope_bindings.rs");
 include!("shadowing.rs");
 include!("patterns.rs");

@@ -173,6 +173,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
             .then(|| Arc::new(extract_planned_symbols(program, source, plan.member_reads))),
         cross_module,
         route_refs: domain.route_refs,
+        playwright_routes: domain.playwright_routes,
         route_helpers: domain.route_helpers,
         route_helper_imports: domain.route_helper_imports,
         route_helper_refs: domain.route_helper_refs,

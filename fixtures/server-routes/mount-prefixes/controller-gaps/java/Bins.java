@@ -2,6 +2,9 @@
 class Bins {
   @GetMapping("/bins")
   void list() {}
+
+  @GetMapping
+  void root() {}
 }
 
 @RequestMapping("/known")

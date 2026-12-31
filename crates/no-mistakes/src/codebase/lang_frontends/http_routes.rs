@@ -33,18 +33,24 @@ pub(super) struct Mapping {
     pub methods: Vec<String>,
     pub line: usize,
     pub gap_line: Option<usize>,
+    pub path_argument: bool,
 }
 
 impl Mapping {
-    pub fn emit(&self, prefix: &Self, handler: &str, file: &mut LangFileFacts) {
-        let gap_line = prefix.gap_line.or(self.gap_line);
-        let owner = file.path.clone();
+    pub(super) fn merged_methods(&self, prefix: &Self) -> Vec<String> {
         let mut methods = prefix.methods.clone();
         methods.extend(self.methods.iter().cloned());
         if methods.is_empty() || methods.iter().any(|m| m == "*") {
             methods.clear();
             methods.push("*".into());
         }
+        methods
+    }
+
+    pub fn emit(&self, prefix: &Self, handler: &str, file: &mut LangFileFacts) {
+        let gap_line = prefix.gap_line.or(self.gap_line);
+        let owner = file.path.clone();
+        let methods = self.merged_methods(prefix);
         let mut emit = |bases: &[String], suffixes: &[String]| {
             for base in bases {
                 for suffix in suffixes {
@@ -96,6 +102,27 @@ impl Mapping {
                     .into(),
             )),
         }
+    }
+}
+
+pub(crate) fn append_unmatched_handler_note<'a>(
+    message: &mut String,
+    routes: impl Iterator<Item = &'a NativeRouteFact>,
+) {
+    let handlers = routes
+        .filter(|route| route.path.is_empty())
+        .map(|route| route.handler.as_str())
+        .collect::<std::collections::BTreeSet<_>>();
+    if handlers.is_empty() {
+        return;
+    }
+    if !message.ends_with('.') {
+        message.push('.');
+    }
+    for handler in handlers {
+        message.push_str(&format!(
+            " Handler `{handler}` has no readable route suffix; its clients cannot be matched."
+        ));
     }
 }
 

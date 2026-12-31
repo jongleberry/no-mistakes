@@ -15,6 +15,7 @@ mod go_testing;
 mod http_clients;
 pub(crate) mod http_evidence;
 pub(super) mod http_routes;
+pub(crate) use http_routes::append_unmatched_handler_note;
 mod java;
 mod jvm;
 #[doc(hidden)]

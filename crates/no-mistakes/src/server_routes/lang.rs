@@ -10,8 +10,11 @@ use crate::server_routes::types::Framework;
 use globset::GlobSet;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+#[path = "lang_file_routes.rs"]
+mod file_routes;
 #[path = "lang_native.rs"]
 mod native;
+pub(super) use file_routes::merge as merge_file_routes;
 pub(crate) fn merge_language_route_facts_with_calls(
     prepared: &PreparedServerAnalysis,
     facts: &mut HashMap<PathBuf, FileFacts>,
@@ -80,7 +83,7 @@ fn merge_configured_lang_routes(
             let projected = django::project(root, file, &map.files, |path| {
                 !test_filter.is_match(root, path)
             });
-            merge_file_routes(
+            file_routes::merge(
                 root,
                 projected.as_ref().unwrap_or(file),
                 facts,
@@ -137,61 +140,6 @@ fn merge_http_clients(
         entry.extend(call_facts.iter().map(|c| c.path.clone()));
     } else {
         entry.extend(calls.iter().cloned());
-    }
-}
-
-fn merge_file_routes(
-    root: &Path,
-    file: &LangFileFacts,
-    facts: &mut HashMap<PathBuf, FileFacts>,
-    cli_filter: Option<&GlobSet>,
-    config_route_filter: Option<&GlobSet>,
-    test_filter: Option<&TestFileFilter>,
-) {
-    if file.route_handlers.is_empty() && file.routes.is_empty() && file.route_diagnostics.is_empty()
-    {
-        return;
-    }
-    let rel = file.path.strip_prefix(root).unwrap_or(&file.path);
-    if config_route_filter.is_some_and(|filter| !filter.is_match(rel))
-        || cli_filter.is_some_and(|filter| !filter.is_match(rel))
-        || test_filter.is_some_and(|filter| filter.is_match(root, &file.path))
-    {
-        return;
-    }
-    let merged = facts.entry(file.path.clone()).or_default();
-    merged
-        .diagnostics
-        .extend(file.route_diagnostics.iter().cloned());
-    let entry = &mut merged.routes;
-    if !file.routes.is_empty() {
-        entry.extend(file.routes.iter().map(|r| RouteSite {
-            file: file.path.clone(),
-            line: r.line,
-            binding: r.handler.clone(),
-            method: r.method.clone(),
-            raw_path: r.path.clone(),
-            path: r.matching_path(&file.route_handlers).into_owned(),
-            query_params: Vec::new(),
-            framework: Framework::Heuristic,
-            implicit_head: r.implicit_head,
-        }));
-    } else {
-        entry.extend(
-            file.route_handlers
-                .iter()
-                .map(|(raw_path, _handler)| RouteSite {
-                    file: file.path.clone(),
-                    line: 0,
-                    binding: String::new(),
-                    method: "*".to_string(),
-                    raw_path: raw_path.clone(),
-                    path: raw_path.clone(),
-                    query_params: Vec::new(),
-                    framework: Framework::Heuristic,
-                    implicit_head: false,
-                }),
-        );
     }
 }
 

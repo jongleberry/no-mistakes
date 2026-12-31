@@ -1,0 +1,4 @@
+attributes:
+  resource: ../src/Attribute
+  type: attribute
+  prefix: '%attribute.prefix%'

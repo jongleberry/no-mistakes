@@ -12,7 +12,9 @@ still count toward test selection.
 
 Symfony applies directory import prefixes even when YAML or PHP omits the
 loader type. It warns about unreadable route files, uncertain prefixes,
-unreadable import resources, and unresolved application parents or traits.
+unreadable import resources, unreadable class-level route paths, and
+unresolved application parents or traits. Composer PSR-4 autoload roots
+decide whether an unresolved parent or trait belongs to the application.
 A class prefix alone no longer appears as a separate wildcard route
 unless the class handles the request through `__invoke`. Bare attributes
 contribute an empty path. Each repeated attribute and each

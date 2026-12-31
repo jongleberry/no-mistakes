@@ -81,6 +81,8 @@ fn unreadable_symfony_php_resources_warn_and_keep_local_routes() {
     let expected = [
         ("php/config/routes/computed.php", 2),
         ("php/config/routes/map.php", 2),
+        ("php/config/routes/config-map.php", 2),
+        ("php/config/routes/untyped.yaml", 1),
     ];
     let (paths, warnings) = routes(fixture);
     assert_eq!(paths, ["/local/ping"]);
@@ -90,7 +92,7 @@ fn unreadable_symfony_php_resources_warn_and_keep_local_routes() {
     for queried in [handler, client] {
         let (deps, _) = query(fixture, &["dependents", queried]);
         let diagnostics = deps["diagnostics"].as_array().unwrap();
-        assert_eq!(diagnostics.len(), 2, "{deps}");
+        assert_eq!(diagnostics.len(), expected.len(), "{deps}");
         for (file, line) in expected {
             assert!(
                 diagnostics.iter().any(|diagnostic| {
@@ -105,7 +107,7 @@ fn unreadable_symfony_php_resources_warn_and_keep_local_routes() {
     for changed in [handler, client] {
         let report = plan(fixture, "php", changed);
         let warnings = omitted_warnings(&report);
-        assert_eq!(warnings.len(), 2, "{changed}: {report}");
+        assert_eq!(warnings.len(), expected.len(), "{changed}: {report}");
         for (file, line) in expected {
             assert!(
                 warnings
@@ -131,6 +133,7 @@ fn unresolved_symfony_application_inheritance_warns_without_vendor_bases() {
     for (handler, line) in [
         ("php/src/MissingParent.php", 4),
         ("php/src/MissingTraitUser.php", 4),
+        ("php/src/SharedParent.php", 5),
     ] {
         assert_query_gap(fixture, "dependents", handler, handler, line);
         assert_query_gap(fixture, "related", handler, handler, line);
@@ -151,8 +154,63 @@ fn unresolved_symfony_application_inheritance_warns_without_vendor_bases() {
     for expected in [
         "php/src/MissingParent.php:4",
         "php/src/MissingTraitUser.php:4",
+        "php/src/SharedParent.php:5",
     ] {
         assert!(warnings.contains(expected), "{warnings}");
     }
     assert!(!warnings.contains("php/src/Vendor.php"), "{warnings}");
+}
+
+#[test]
+fn symfony_loader_gaps_survive_controller_route_filters() {
+    let fixture = "symfony-filtered-gap";
+    let handler = "php/src/Attribute/Store.php";
+    let client = "php/tests/AttributeClientTest.php";
+    let source = "php/config/routes.yaml";
+    let (paths, warnings) = routes(fixture);
+    assert_eq!(paths, ["/store/bins"]);
+    assert!(warnings.contains("php/config/routes.yaml:1"), "{warnings}");
+    for queried in [handler, client] {
+        assert_query_gap(fixture, "dependents", queried, source, 1);
+    }
+    assert_mount_warning(&plan(fixture, "php", client), source, 1);
+
+    let root = format!(
+        "{}/../../fixtures/server-routes/mount-prefixes/controller-gaps",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let output = super::run(&[
+        "server",
+        "--root",
+        &root,
+        "--filter",
+        "php/src/**",
+        "--json",
+        "routes",
+    ]);
+    let warnings = String::from_utf8(output.stderr).unwrap();
+    assert!(output.status.success(), "{warnings}");
+    assert!(warnings.contains("php/config/routes.yaml:1"), "{warnings}");
+}
+
+#[test]
+fn unresolved_symfony_class_level_routes_warn_for_handlers_and_suffix_clients() {
+    let fixture = "php-class-gaps";
+    let handler = "php/src/Controller/Status.php";
+    let client = "php/tests/StatusClientTest.php";
+    for queried in [handler, client] {
+        assert_query_gap(fixture, "dependents", queried, handler, 4);
+        assert_query_gap(fixture, "related", queried, handler, 4);
+    }
+    for changed in [handler, client] {
+        assert_mount_warning(&plan(fixture, "php", changed), handler, 4);
+    }
+    let (deps, _) = query(fixture, &["dependents", handler]);
+    let candidates = deps["diagnostics"][0]["candidates"].as_array().unwrap();
+    for expected in [handler, client] {
+        assert!(
+            candidates.iter().any(|candidate| candidate == expected),
+            "{deps}"
+        );
+    }
 }

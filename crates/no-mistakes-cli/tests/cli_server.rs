@@ -2,6 +2,8 @@
 mod autoload;
 #[path = "cli_server/mount_gaps.rs"]
 mod mount_gaps;
+#[path = "cli_server/mount_gaps_spring.rs"]
+mod mount_gaps_spring;
 #[path = "cli_server/mount_gaps_symfony.rs"]
 mod mount_gaps_symfony;
 #[path = "cli_server_runtime.rs"]

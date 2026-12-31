@@ -100,7 +100,7 @@ fn kotlin_collects_package_imports_and_spring_routes() {
         .all(|file| { file.queue_enqueues.is_empty() && file.queue_workers.is_empty() }));
 }
 
-fn extract_http_routes(source: &str) -> Vec<(String, String)> {
+fn extract_http_file(source: &str) -> super::super::facts::LangFileFacts {
     let mut parser = tree_sitter::Parser::new();
     parser
         .set_language(&tree_sitter_kotlin_ng::LANGUAGE.into())
@@ -108,7 +108,11 @@ fn extract_http_routes(source: &str) -> Vec<(String, String)> {
     let tree = parser.parse(source, None).unwrap();
     let mut file = super::super::facts::LangFileFacts::default();
     super::super::http_routes::spring(tree.root_node(), source, &mut file);
-    file.route_handlers
+    file
+}
+
+fn extract_http_routes(source: &str) -> Vec<(String, String)> {
+    extract_http_file(source).route_handlers
 }
 
 #[test]
@@ -167,7 +171,7 @@ fn spring_kotlin_method_arrays_keep_literal_paths() {
 class Vets {
     @RequestMapping(method = [RequestMethod.GET, RequestMethod.HEAD], path = ["a","b"])
     fun list() = Unit
-    @GetMapping("/$dynamic")
+    @Deprecated("/$dynamic")
     fun dynamic() = Unit
 }
 "#,
@@ -179,4 +183,128 @@ class Vets {
             ("/clinic/b".into(), "list".into())
         ]
     );
+}
+
+#[test]
+fn spring_kotlin_feign_interfaces_do_not_create_prefix_gaps() {
+    let file = extract_http_file(
+        r#"
+@FeignClient(name = "visits")
+@RequestMapping(Paths.CLIENT)
+interface VisitsClient {
+  @GetMapping("/client-visits")
+  fun listClient(): Any
+}
+"#,
+    );
+    assert!(
+        file.route_diagnostics
+            .iter()
+            .all(|(_, message)| message != "Spring mapping path is not a literal"),
+        "{:?}",
+        file.route_diagnostics
+    );
+    assert!(file.mount_handlers.is_empty(), "{:?}", file.mount_handlers);
+}
+
+#[test]
+fn spring_kotlin_detached_feign_interfaces_do_not_create_prefix_gaps() {
+    let file = extract_http_file(
+        r#"
+val CLIENT_NAME = "visits"
+@FeignClient("visits")
+@RequestMapping(Paths.CLIENT)
+interface DetachedVisitsClient {
+  @RequestMapping(method = [RequestMethod.GET], path = ["/detached-visits"])
+  fun listDetached(): Any
+  @Deprecated("/$dynamic")
+  fun dynamic(): Any
+}
+"#,
+    );
+    assert!(
+        file.route_diagnostics
+            .iter()
+            .all(|(_, message)| message != "Spring mapping path is not a literal"),
+        "{:?}",
+        file.route_diagnostics
+    );
+    assert!(file.mount_handlers.is_empty(), "{:?}", file.mount_handlers);
+}
+
+#[test]
+fn spring_kotlin_bare_methods_keep_mount_only_handlers() {
+    let file = extract_http_file(
+        r#"
+@RequestMapping(Paths.API)
+class Visits {
+  @GetMapping
+  fun root() = Unit
+}
+"#,
+    );
+    assert!(file.route_handlers.is_empty(), "{:?}", file.route_handlers);
+    let handlers = file
+        .mount_handlers
+        .values()
+        .flatten()
+        .map(|(_, route)| {
+            (
+                route.handler.as_str(),
+                route.path.as_str(),
+                route.method.as_str(),
+            )
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(handlers, [("root", "", "GET")]);
+}
+
+#[test]
+fn spring_kotlin_detached_bare_methods_keep_mount_only_handlers() {
+    let file = extract_http_file(
+        r#"
+val API = "api"
+@Deprecated("example")
+@RequestMapping(Paths.API)
+class Visits {
+  @GetMapping
+  fun root() = Unit
+}
+"#,
+    );
+    assert!(
+        file.route_diagnostics
+            .iter()
+            .any(|(_, message)| message == "Spring mapping path is not a literal"),
+        "{:?}",
+        file.route_diagnostics
+    );
+    assert!(file.route_handlers.is_empty(), "{:?}", file.route_handlers);
+    let handlers = file
+        .mount_handlers
+        .values()
+        .flatten()
+        .map(|(_, route)| (route.handler.as_str(), route.path.as_str()))
+        .collect::<Vec<_>>();
+    assert_eq!(handlers, [("root", "")]);
+}
+
+#[test]
+fn spring_kotlin_prefix_arrays_keep_an_unprefixed_unknown_alternative() {
+    let file = extract_http_file(
+        r#"
+@RequestMapping(["/known", Paths.API])
+class Alternative {
+  @GetMapping("/items")
+  fun items() = Unit
+}
+"#,
+    );
+    let mut routes = file
+        .routes
+        .iter()
+        .map(|route| route.path.as_str())
+        .collect::<Vec<_>>();
+    routes.sort();
+    assert_eq!(routes, ["/items", "/known/items"]);
 }

@@ -371,55 +371,6 @@ pub(super) fn assert_query_gap(fixture: &str, command: &str, handler: &str, file
 }
 
 #[test]
-fn spring_class_prefix_gaps_reach_only_affected_queries() {
-    for (runner, handler, client, wrong, other, known, plain) in [
-        (
-            "java",
-            "java/Bins.java",
-            "java/src/test/java/BinsClientTest.java",
-            "java/src/test/java/WrongMethodTest.java",
-            "java/Other.java",
-            "java/src/test/java/KnownClientTest.java",
-            "java/src/test/java/PlainClientTest.java",
-        ),
-        (
-            "kotlin",
-            "kotlin/Visits.kt",
-            "kotlin/src/test/kotlin/VisitsClientTest.kt",
-            "kotlin/src/test/kotlin/WrongMethodTest.kt",
-            "kotlin/Other.kt",
-            "kotlin/src/test/kotlin/KnownClientTest.kt",
-            "kotlin/src/test/kotlin/PlainClientTest.kt",
-        ),
-    ] {
-        let line = 1;
-        for queried in [handler, client] {
-            assert_query_gap("controller-gaps", "dependents", queried, handler, line);
-            assert_query_gap("controller-gaps", "related", queried, handler, line);
-        }
-        for changed in [handler, client] {
-            assert_mount_warning(&plan("controller-gaps", runner, changed), handler, line);
-        }
-        for quiet in [wrong, other, known, plain] {
-            let report = plan("controller-gaps", runner, quiet);
-            assert!(omitted_warnings(&report).is_empty(), "{quiet}: {report}");
-        }
-    }
-    let (_, warnings) = routes("controller-gaps");
-    assert!(warnings.contains("java/Bins.java:1"), "{warnings}");
-    assert!(warnings.contains("kotlin/Visits.kt:1"), "{warnings}");
-    for quiet in [
-        "java/Bins.java:7",
-        "java/Bins.java:13",
-        "java/Bins.java:19",
-        "kotlin/Visits.kt:7",
-        "kotlin/Visits.kt:13",
-    ] {
-        assert!(!warnings.contains(quiet), "{warnings}");
-    }
-}
-
-#[test]
 fn controller_plans_without_routes_stay_quiet() {
     for (runner, changed) in [
         ("java", "java/Plain.java"),

@@ -2,6 +2,9 @@
 class Visits {
   @GetMapping("/visits")
   fun list() = Unit
+
+  @GetMapping
+  fun root() = Unit
 }
 
 @RequestMapping("/known")

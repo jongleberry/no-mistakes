@@ -1,0 +1,4 @@
+local:
+  resource:
+    dynamic: true
+  prefix: /api

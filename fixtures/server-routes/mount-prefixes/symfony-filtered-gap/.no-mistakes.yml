@@ -1,0 +1,4 @@
+tests:
+  php: { apps: [php], framework: symfony }
+projects:
+  php: { type: server, root: php, routes: ["src/**"] }

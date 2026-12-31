@@ -10,9 +10,10 @@ pub(super) fn link(
     facts: &mut super::LangFactMap,
     declarations: &super::imports::Declarations,
     details: Vec<Details>,
+    autoloads: &traits::Autoloads,
 ) {
     let (loads, uses) = details.into_iter().unzip();
-    traits::link(facts, declarations, uses);
+    traits::link(facts, declarations, uses, autoloads);
     loaders::link(facts, loads);
 }
 

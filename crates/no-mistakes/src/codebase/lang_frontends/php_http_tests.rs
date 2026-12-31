@@ -101,6 +101,7 @@ class ItemController {
         &mut facts,
         &Default::default(),
         vec![(vec![], contributions)],
+        &Default::default(),
     );
     let file = facts.files.values().next().unwrap();
     assert_eq!(
@@ -144,6 +145,7 @@ class Vendor extends AbstractController {}
         &mut facts,
         &Default::default(),
         vec![(vec![], contributions)],
+        &Default::default(),
     );
     let file = facts.files.values().next().unwrap();
     let diagnostics = file

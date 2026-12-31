@@ -1,4 +1,4 @@
-use super::{children, route_pairs_from_facts, LangFileFacts, Mapping, Node};
+use super::{children, route_pairs_from_facts, LangFileFacts, Mapping, NativeRouteFact, Node};
 #[path = "spring/mapping.rs"]
 mod mapping;
 use mapping::mapping;
@@ -11,6 +11,24 @@ pub(in crate::codebase::lang_frontends) fn spring(
     file.route_handlers = route_pairs_from_facts(&file.routes);
 }
 
+fn mount_only(route: &Mapping, prefix: &Mapping, handler: &str, file: &mut LangFileFacts) {
+    let Some(gap_line) = prefix.gap_line.or(route.gap_line) else {
+        return;
+    };
+    for method in route.merged_methods(prefix) {
+        file.mount_handlers.entry(gap_line).or_default().insert((
+            file.path.clone(),
+            NativeRouteFact {
+                method: method.clone(),
+                path: String::new(),
+                handler: handler.into(),
+                line: route.line,
+                implicit_head: method == "GET",
+            },
+        ));
+    }
+}
+
 fn visit(node: Node<'_>, source: &str, file: &mut LangFileFacts) {
     let mut prefix = Mapping {
         paths: vec![String::new()],
@@ -18,8 +36,10 @@ fn visit(node: Node<'_>, source: &str, file: &mut LangFileFacts) {
     };
     if let Some(mapping) = mapping(node, source, file) {
         prefix = mapping;
-        if prefix.paths.is_empty() {
-            prefix.paths.push(String::new());
+        if prefix.paths.is_empty() || prefix.gap_line.is_some() {
+            if !prefix.paths.iter().any(|path| path.is_empty()) {
+                prefix.paths.push(String::new());
+            }
         }
     }
     for child in children(node) {
@@ -32,14 +52,32 @@ fn visit(node: Node<'_>, source: &str, file: &mut LangFileFacts) {
                                 continue;
                             };
                             if let Some(name) = member.child_by_field_name("name") {
-                                // Bare mappings only contribute when the class supplies a path.
-                                if route
-                                    .paths
-                                    .iter()
-                                    .chain(&prefix.paths)
-                                    .any(|p| !p.is_empty())
+                                let bare = !route.path_argument;
+                                let effective;
+                                let prefix = if bare && prefix.gap_line.is_some() {
+                                    effective = Mapping {
+                                        paths: prefix
+                                            .paths
+                                            .iter()
+                                            .filter(|path| !path.is_empty())
+                                            .cloned()
+                                            .collect(),
+                                        ..prefix.clone()
+                                    };
+                                    &effective
+                                } else {
+                                    &prefix
+                                };
+                                if !route.paths.is_empty()
+                                    && route
+                                        .paths
+                                        .iter()
+                                        .chain(&prefix.paths)
+                                        .any(|p| !p.is_empty())
                                 {
-                                    route.emit(&prefix, &source[name.byte_range()], file);
+                                    route.emit(prefix, &source[name.byte_range()], file);
+                                } else {
+                                    mount_only(&route, prefix, &source[name.byte_range()], file);
                                 }
                             }
                         }

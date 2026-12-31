@@ -14,8 +14,11 @@ its `config/routes` files under the same app. Use literal directory imports and
 prefixes in YAML or PHP. Directory imports can omit the type and trailing
 slash. Repeated imports retain every known path. A warning
 about a missing prefix means the local route may need an additional mount.
-Use Symfony method strings or `Request::METHOD_*` constants. Use literal paths
-or arrays keyed by locale. A bare `#[Route]` supplies an empty path. Nested
+A warning can also name an unreadable import resource or class-level route.
+Composer PSR-4 autoload roots decide whether an unresolved parent or trait
+belongs to the application. Use Symfony method strings or `Request::METHOD_*`
+constants. Use literal paths or arrays keyed by locale. A bare `#[Route]`
+supplies an empty path. Nested
 trait and inherited routes use the consuming class prefix. Check both URL lengths for trailing
 parameters with defaults. For both frameworks an unresolved verb warns and
 matches all methods (`*`), and an unresolved class prefix warns and retains

@@ -167,6 +167,7 @@ mod yaml_imports;
 // establish directory membership without another filesystem lookup.
 fn controller_resource(raw: Option<&str>, kind: Option<&str>) -> bool {
     matches!(kind, Some("attribute" | "annotation"))
+        || (raw.is_none() && kind.is_none())
         || raw.is_some_and(|r| {
             r == "routing.controllers"
                 || r.ends_with('/')

@@ -1,6 +1,9 @@
 use super::super::{imports::Declarations, messenger::effective_methods_missing, LangFactMap};
 use super::{children, mappings, LangFileFacts, Mapping, Node};
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
+
+pub(super) type Autoloads = BTreeMap<Option<String>, BTreeSet<String>>;
 
 struct Controller {
     path: PathBuf,
@@ -64,6 +67,7 @@ pub(super) fn link(
     facts: &mut LangFactMap,
     declarations: &Declarations,
     details: Vec<Contributions>,
+    autoloads: &Autoloads,
 ) {
     let empty = Mapping {
         paths: vec![String::new()],
@@ -107,7 +111,13 @@ pub(super) fn link(
         }
         let application_missing = missing.iter().any(|name| {
             let controller_root = controller.qualified.split('.').next().unwrap_or_default();
-            !name.contains('.') || name.split('.').next() == Some(controller_root)
+            !name.contains('.')
+                || name.split('.').next() == Some(controller_root)
+                || autoloads.get(&file.package).is_some_and(|roots| {
+                    roots
+                        .iter()
+                        .any(|root| root.is_empty() || name.starts_with(root))
+                })
         });
         let file = facts
             .files

@@ -125,6 +125,39 @@ fn unreadable_php_import_resources_and_config_maps_fall_back_to_local_routes() {
         assert_eq!(loads[0].line, 1, "{source}");
     }
     assert!(parse("<?php $routes->import($controllerDir, 'xml');").is_empty());
+
+    let loads = parse(
+        "<?php return Routes::config(['when@test' => ['local' => ['resource' => $controllerDir, 'prefix' => '/api']]]);",
+    );
+    assert_eq!(loads.len(), 1);
+    assert_eq!(loads[0].directory, root);
+    assert_eq!(loads[0].prefix, None);
+    assert!(loads[0].emit_diagnostic);
+}
+
+#[test]
+fn untyped_nonscalar_yaml_resources_fall_back_to_local_routes() {
+    let document = yaml_parse(
+        r#"
+local:
+  resource:
+    dynamic: true
+  prefix: /api
+"#,
+    )
+    .unwrap();
+    let mut loads = vec![];
+    yaml_imports::yaml(
+        &document,
+        Path::new("app"),
+        Path::new("app/config"),
+        &mut loads,
+    );
+    assert_eq!(loads.len(), 1);
+    assert_eq!(loads[0].directory, Path::new("app"));
+    assert_eq!(loads[0].prefix, None);
+    assert!(loads[0].emit_diagnostic);
+    assert_eq!(loads[0].line, 2);
 }
 
 #[test]

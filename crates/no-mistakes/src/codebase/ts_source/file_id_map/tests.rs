@@ -148,3 +148,23 @@ fn map_values_rewrites_occupied_slots_and_overflow() {
     assert_eq!(mapped.get(&overflow), Some(&20));
     assert_eq!(mapped.len(), 2);
 }
+
+#[test]
+fn map_values_releases_wide_slots_when_sharing_facts() {
+    let empty = path("empty.ts");
+    let occupied = path("occupied.ts");
+    let overflow = path("overflow.ts");
+    let inventory = Arc::new(FileInventory::from_lookup_paths([
+        empty.clone(),
+        occupied.clone(),
+    ]));
+    let mut map = FileIdMap::with_inventory(inventory);
+    map.insert(occupied.clone(), [1usize; 64]);
+    map.insert(overflow.clone(), [2usize; 64]);
+
+    let shared = map.map_values(Arc::new);
+    assert_eq!(shared.slots.capacity(), shared.slots.len());
+    assert_eq!(shared.get(&occupied).unwrap()[0], 1);
+    assert_eq!(shared.get(&overflow).unwrap()[0], 2);
+    assert!(shared.get(&empty).is_none());
+}

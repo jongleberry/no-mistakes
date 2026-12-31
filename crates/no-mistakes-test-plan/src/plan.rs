@@ -90,7 +90,6 @@ fn generate_plan_with_prepared_inner(
             let mut warnings = prepared.tsconfig_warnings(None);
             warnings.extend_from_slice(&json_assets.warnings);
             let mut warnings_seen: HashSet<WarningKey> = warnings.iter().map(warning_key).collect();
-
             trace_changed::trace_changed_files(
                 trace_changed::TraceChangedContext {
                     limit: prepared.output.trace_limit(args),
@@ -106,7 +105,6 @@ fn generate_plan_with_prepared_inner(
                     warnings_seen: &mut warnings_seen,
                 },
             );
-
             for candidate in &native_semantic_seeds.candidates {
                 merge_selected_by_test_file(root, &mut selected_map, candidate);
             }
@@ -135,7 +133,6 @@ fn generate_plan_with_prepared_inner(
 
     no_mistakes_core::perf_trace::trace("tests_plan.select", || -> Result<()> {
         warnings::extend_analysis_warnings(prepared, &mut warnings, &mut warnings_seen);
-
         trace_deleted_files(
             prepared,
             graph,

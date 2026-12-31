@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 mod evaluation;
 
 #[derive(Debug, Clone, Default)]
-pub(in crate::codebase::dotnet) struct BuildInputs {
+pub(crate) struct BuildInputs {
     operations: Vec<Operation>,
     switches: BTreeSet<&'static str>,
 }

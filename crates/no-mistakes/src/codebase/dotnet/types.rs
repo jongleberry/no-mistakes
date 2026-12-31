@@ -73,7 +73,7 @@ pub struct DotnetProjectFacts {
     /// Files MSBuild may pass into compilation or generation. An unresolved include
     /// widens this to every project file outside `bin` and `obj`.
     pub build_inputs: BTreeSet<PathBuf>,
-    pub(super) build_patterns: super::project_static::BuildInputs,
+    pub(crate) build_patterns: super::project_static::BuildInputs,
     pub(crate) copy_patterns: Vec<CopyPattern>,
     pub compile_files: BTreeSet<PathBuf>,
     pub project_references: BTreeSet<PathBuf>,

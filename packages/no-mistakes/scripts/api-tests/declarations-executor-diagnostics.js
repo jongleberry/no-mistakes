@@ -1,6 +1,6 @@
 const { assert, test, readFileSync, join, packageRoot } = require("./context");
 
-test("executor diagnostics preserve array defaults and export a named opt-in report", () => {
+test("executed SQL output conditions identify a boolean parameter declaration", () => {
   const declarations = readFileSync(join(packageRoot, "executed-postgres-sql-types.d.ts"), "utf8");
   assert.match(
     declarations,
@@ -10,6 +10,10 @@ test("executor diagnostics preserve array defaults and export a named opt-in rep
     declarations,
     /export interface PostgresSqlOutputCondition \{\s*parameter: string;[^}]*declarationStart: number;\s*value: boolean;/,
   );
+});
+
+test("executor diagnostics preserve array defaults and export a named opt-in report", () => {
+  const declarations = readFileSync(join(packageRoot, "executed-postgres-sql-types.d.ts"), "utf8");
   assert.match(declarations, /includeDiagnostics\?: Diagnostics;/);
   assert.match(
     declarations,

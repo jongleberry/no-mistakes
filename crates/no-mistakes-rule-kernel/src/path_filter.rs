@@ -1,10 +1,14 @@
-use crate::paths::relative_slash_path_cow;
+use crate::paths::relative_normalized_slash_path_cow;
+use matching::{may_match_below, overlapping_directory};
 use anyhow::Result;
-use no_mistakes_invocation::platform::path::{normalize_os_path_cow, os_path_starts_with};
+use no_mistakes_invocation::platform::path::{
+    normalize_os_path_cow, normalized_os_path_starts_with,
+};
 use no_mistakes_ts_facts::path_norm::normalize_path;
 use std::path::{Path, PathBuf};
 
 mod glob_matcher;
+mod matching;
 pub use glob_matcher::GlobMatcher;
 
 pub struct RuleScope<'a> {
@@ -96,29 +100,31 @@ impl RulePathFilter {
         };
         let path = normalize_os_path_cow(input);
         let path = path.as_ref();
-        if !os_path_starts_with(path, &self.root)
+        if !normalized_os_path_starts_with(path, &self.root)
             && (!self.allow_external_projects
                 || !self
                     .projects
                     .iter()
-                    .any(|project| os_path_starts_with(path, &project.root)))
+                    .any(|project| normalized_os_path_starts_with(path, &project.root)))
         {
             return false;
         }
-        let repo_rel = relative_slash_path_cow(&self.root, path);
+        let repo_rel = relative_normalized_slash_path_cow(&self.root, path);
+        let repo_candidate = globset::Candidate::new(Path::new(repo_rel.as_ref()));
         if self.repository
-            && os_path_starts_with(path, &self.root)
-            && self.matches_rule(repo_rel.as_ref(), None)
+            && normalized_os_path_starts_with(path, &self.root)
+            && self.matches_rule(&repo_candidate, None)
         {
             return true;
         }
         self.projects.iter().any(|project| {
-            if !os_path_starts_with(path, &project.root) {
+            if !normalized_os_path_starts_with(path, &project.root) {
                 return false;
             }
-            let project_rel = relative_slash_path_cow(&project.root, path);
-            project.matches_project(repo_rel.as_ref(), project_rel.as_ref())
-                && self.matches_rule(repo_rel.as_ref(), Some(project_rel.as_ref()))
+            let project_rel = relative_normalized_slash_path_cow(&project.root, path);
+            let project_candidate = globset::Candidate::new(Path::new(project_rel.as_ref()));
+            project.matches_project(&repo_candidate, &project_candidate)
+                && self.matches_rule(&repo_candidate, Some(&project_candidate))
         })
     }
 
@@ -127,7 +133,7 @@ impl RulePathFilter {
         let directory = directory.as_ref();
         if self.repository {
             if let Some(dir) = overlapping_directory(&directory, &self.root) {
-                let relative = relative_slash_path_cow(&self.root, dir);
+                let relative = relative_normalized_slash_path_cow(&self.root, dir);
                 if may_match_below(&self.include, &self.exclude, relative.as_ref(), None) {
                     return true;
                 }
@@ -143,8 +149,8 @@ impl RulePathFilter {
                 };
                 dir = repo_dir;
             }
-            let repo_rel = relative_slash_path_cow(&self.root, dir);
-            let project_rel = relative_slash_path_cow(&project.root, dir);
+            let repo_rel = relative_normalized_slash_path_cow(&self.root, dir);
+            let project_rel = relative_normalized_slash_path_cow(&project.root, dir);
             may_match_below(
                 &project.include,
                 &project.exclude,
@@ -158,42 +164,4 @@ impl RulePathFilter {
             )
         })
     }
-
-    fn matches_rule(&self, repo_rel: &str, project_rel: Option<&str>) -> bool {
-        let include_project_rel = project_rel.is_some_and(|rel| self.include.is_match(rel));
-        let exclude_project_rel = project_rel.is_some_and(|rel| self.exclude.is_match(rel));
-        (self.include.is_empty() || self.include.is_match(repo_rel) || include_project_rel)
-            && !self.exclude.is_match(repo_rel)
-            && !exclude_project_rel
-    }
-}
-
-impl ProjectPathFilter {
-    fn matches_project(&self, repo_rel: &str, project_rel: &str) -> bool {
-        (self.include.is_empty()
-            || self.include.is_match(repo_rel)
-            || self.include.is_match(project_rel))
-            && !self.exclude.is_match(repo_rel)
-            && !self.exclude.is_match(project_rel)
-    }
-}
-
-fn overlapping_directory<'a>(left: &'a Path, right: &'a Path) -> Option<&'a Path> {
-    if os_path_starts_with(left, right) {
-        Some(left)
-    } else {
-        os_path_starts_with(right, left).then_some(right)
-    }
-}
-
-fn may_match_below(
-    include: &GlobMatcher,
-    exclude: &GlobMatcher,
-    repo_rel: &str,
-    project_rel: Option<&str>,
-) -> bool {
-    (include.may_match_below(repo_rel)
-        || project_rel.is_some_and(|rel| include.may_match_below(rel)))
-        && !exclude.excludes_subtree(repo_rel)
-        && !project_rel.is_some_and(|rel| exclude.excludes_subtree(rel))
 }

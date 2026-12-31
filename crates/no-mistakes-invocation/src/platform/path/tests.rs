@@ -213,6 +213,33 @@ fn strip_os_path_prefix_matches_std_path_semantics() {
     assert_eq!(plain_os_path_bytes(Path::new("src/main.ts")), None);
 }
 
+#[test]
+fn normalized_strip_prefix_matches_std_path_semantics() {
+    for (path, prefix) in [
+        ("/repo/src/main.ts", "/repo"),
+        ("/repo", "/repo"),
+        ("/repo-other/src", "/repo"),
+        ("repo/src/main.ts", "repo"),
+        ("/repo/src/main.ts", "/"),
+        ("/", "/"),
+        ("../repo/src", "../repo"),
+        ("../repo/src", ".."),
+    ] {
+        let path = normalize_os_path(Path::new(path));
+        let prefix = normalize_os_path(Path::new(prefix));
+        assert_eq!(
+            strip_normalized_os_path_prefix(&path, &prefix),
+            path.strip_prefix(&prefix).ok(),
+            "{path:?} strip {prefix:?}"
+        );
+        assert_eq!(
+            normalized_os_path_starts_with(&path, &prefix),
+            path.starts_with(&prefix),
+            "{path:?} starts {prefix:?}"
+        );
+    }
+}
+
 #[cfg(windows)]
 #[test]
 fn normalize_os_path_keeps_interior_windows_drive_prefixes_contained() {

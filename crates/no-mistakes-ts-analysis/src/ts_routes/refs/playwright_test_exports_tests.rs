@@ -23,6 +23,17 @@ fn records_playwright_test_export_provenance_and_ignores_fake_helpers() {
                 origin: PlaywrightTestOrigin::Playwright,
             },
             PlaywrightTestExport {
+                exported: "pwNsTest".into(),
+                origin: PlaywrightTestOrigin::Playwright,
+            },
+            PlaywrightTestExport {
+                exported: "localNsTest".into(),
+                origin: PlaywrightTestOrigin::Imported {
+                    source: "./pw-ns".into(),
+                    imported: "test".into(),
+                },
+            },
+            PlaywrightTestExport {
                 exported: "reexportedTest".into(),
                 origin: PlaywrightTestOrigin::Playwright,
             },
@@ -32,6 +43,10 @@ fn records_playwright_test_export_provenance_and_ignores_fake_helpers() {
                     source: "./pw-reexport".into(),
                     imported: "test".into(),
                 },
+            },
+            PlaywrightTestExport {
+                exported: "test".into(),
+                origin: PlaywrightTestOrigin::Playwright,
             },
         ]
     );

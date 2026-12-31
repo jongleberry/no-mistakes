@@ -1,4 +1,4 @@
-use crate::codebase::lang_frontends::LangFileFacts;
+use crate::codebase::lang_frontends::{LangFileFacts, NativeHttpCallFact};
 use crate::server_routes::{analyze_project, prepare_analysis};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -86,6 +86,33 @@ fn merge_file_routes_skips_files_without_handlers() {
     let mut facts = HashMap::new();
     super::merge_file_routes(root, &file, &mut facts, None, None, None);
     assert!(facts.is_empty());
+}
+
+#[test]
+fn merge_http_clients_preserves_typed_calls_for_native_routes() {
+    let root = Path::new("/repo");
+    let path = root.join("client.go");
+    let calls = vec![NativeHttpCallFact {
+        method: "GET".into(),
+        path: "/health".into(),
+        line: 3,
+    }];
+    let mut facts = HashMap::new();
+    let mut native = HashMap::new();
+    super::merge_http_clients(
+        root,
+        &path,
+        &[],
+        &calls,
+        &mut facts,
+        Some(&mut native),
+        None,
+        None,
+    );
+    assert!(facts.is_empty());
+    let preserved = native.get(&path).expect("typed client call");
+    assert_eq!(preserved.len(), 1);
+    assert_eq!(preserved[0].path, "/health");
 }
 
 #[test]

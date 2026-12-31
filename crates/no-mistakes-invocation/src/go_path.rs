@@ -30,7 +30,7 @@ pub fn decode_go_path(raw: &str) -> Option<String> {
 
 fn decode_go_quoted(raw: &str) -> Option<String> {
     let inner = raw.strip_prefix('"')?.strip_suffix('"')?;
-    let mut chars = inner.chars().peekable();
+    let mut chars = inner.chars();
     let mut out = Vec::with_capacity(inner.len());
     while let Some(ch) = chars.next() {
         if ch == '"' || ch == '\n' {
@@ -40,40 +40,38 @@ fn decode_go_quoted(raw: &str) -> Option<String> {
             push_char_utf8(&mut out, ch);
             continue;
         }
-        let esc = chars.next()?;
-        match esc {
-            'a' => out.push(0x07),
-            'b' => out.push(0x08),
-            'f' => out.push(0x0c),
-            'n' => out.push(b'\n'),
-            'r' => out.push(b'\r'),
-            't' => out.push(b'\t'),
-            'v' => out.push(0x0b),
-            '\\' => out.push(b'\\'),
-            '"' => out.push(b'"'),
-            'x' => out.push(parse_radix(&mut chars, 2, 16)? as u8),
-            'u' => push_char_utf8(&mut out, char::from_u32(parse_radix(&mut chars, 4, 16)?)?),
-            'U' => push_char_utf8(&mut out, char::from_u32(parse_radix(&mut chars, 8, 16)?)?),
-            '0'..='7' => {
-                let val = esc.to_digit(8)? * 64
-                    + chars.next()?.to_digit(8)? * 8
-                    + chars.next()?.to_digit(8)?;
-                if val > 0xff {
-                    return None;
-                }
-                out.push(val as u8);
-            }
-            _ => return None,
-        }
+        decode_escape(&mut chars, &mut out)?;
     }
     String::from_utf8(out).ok()
 }
 
-fn parse_radix(
-    chars: &mut std::iter::Peekable<std::str::Chars<'_>>,
-    count: usize,
-    radix: u32,
-) -> Option<u32> {
+fn decode_escape(chars: &mut std::str::Chars<'_>, out: &mut Vec<u8>) -> Option<()> {
+    let esc = chars.next()?;
+    match esc {
+        'a' => out.push(0x07),
+        'b' => out.push(0x08),
+        'f' => out.push(0x0c),
+        'n' => out.push(b'\n'),
+        'r' => out.push(b'\r'),
+        't' => out.push(b'\t'),
+        'v' => out.push(0x0b),
+        '\\' => out.push(b'\\'),
+        '"' => out.push(b'"'),
+        'x' => out.push(parse_radix(chars, 2, 16)? as u8),
+        'u' => push_char_utf8(out, char::from_u32(parse_radix(chars, 4, 16)?)?),
+        'U' => push_char_utf8(out, char::from_u32(parse_radix(chars, 8, 16)?)?),
+        '0'..='7' => out.push(parse_octal(esc, chars)?),
+        _ => return None,
+    }
+    Some(())
+}
+
+fn parse_octal(first: char, chars: &mut std::str::Chars<'_>) -> Option<u8> {
+    let val = first.to_digit(8)? * 64 + parse_radix(chars, 2, 8)?;
+    u8::try_from(val).ok()
+}
+
+fn parse_radix(chars: &mut std::str::Chars<'_>, count: usize, radix: u32) -> Option<u32> {
     let mut val = 0u32;
     for _ in 0..count {
         val = val * radix + chars.next()?.to_digit(radix)?;

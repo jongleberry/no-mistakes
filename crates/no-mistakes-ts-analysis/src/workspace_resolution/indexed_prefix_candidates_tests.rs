@@ -165,8 +165,14 @@ fn vitest_projection_leaves_an_ordinary_exact_match_to_the_graph() {
         .unwrap();
     let source = dir.join("consumer.test.js");
     assert_eq!(
-        resolver.targets(&source, "mixed/parser", |_| true),
+        resolver.targets(&source, "mixed/parser", false, |_| true),
         [dir.join("parser.js")]
     );
-    assert!(resolver.targets(&source, "mixed/dual", |_| true).is_empty());
+    assert_eq!(
+        resolver.targets(&source, "mixed/parser", true, |_| true),
+        [dir.join("parser.cjs")]
+    );
+    assert!(resolver
+        .targets(&source, "mixed/dual", false, |_| true)
+        .is_empty());
 }

@@ -60,7 +60,7 @@ impl GraphFiles {
         load: ImportKind,
         session: &crate::codebase::analysis_session::AnalysisSession,
     ) -> Vec<PathBuf> {
-        mapper.project_targets(source, specifier, std::iter::once(load), |path| {
+        mapper.project_targets(source, specifier, load, |path| {
             self.visible_path(path).is_some()
                 || (path_has_admittable_dir(self.skipped_root(), path, self.candidate_dir_mask())
                     && self.get_or_init_tiers(session).contains_reachable(path))

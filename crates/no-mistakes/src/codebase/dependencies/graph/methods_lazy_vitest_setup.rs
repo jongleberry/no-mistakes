@@ -163,35 +163,18 @@ impl DepGraph {
                         records.by_kind.keys().map(|kind| targets.emitted_load(kind)),
                         |candidate| known_files.contains(candidate),
                     ) {
+                        // A second file edge would bypass the barrel's symbol selection.
+                        if project.runner == crate::codebase::test_discovery::TestRunner::Vitest
+                            && matches!(targets.get(specifier), Some(ImportTarget::File(path)) if path == &resolved) {
+                            continue;
+                        }
                         follow(&resolved);
                         mappings.push((source.clone(), resolved, EdgeKind::Import));
                     }
                 }
             }
         }
-        let mut reachable: FxHashMap<PathBuf, FxHashSet<(PathBuf, EdgeKind)>> = fx_map();
-        while let Some((source, target, kind)) = mappings.pop() {
-            if reachable
-                .entry(source.clone())
-                .or_default()
-                .insert((target.clone(), kind))
-            {
-                mappings.extend(
-                    parents
-                        .get(&source)
-                        .into_iter()
-                        .flatten()
-                        .map(|parent| (parent.clone(), target.clone(), kind)),
-                );
-            }
-        }
-        for test in tests {
-            for (target, kind) in reachable.remove(test).into_iter().flatten() {
-                if self.include_mapped_imports || kind == EdgeKind::Resource {
-                    edges.push(CanonicalEdge::new(NodeId::file(test), NodeId::file(target), kind));
-                }
-            }
-        }
+        self.emit_reachable_mappings(tests, &parents, mappings, edges);
     }
 }
 

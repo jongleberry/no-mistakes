@@ -23,13 +23,18 @@ impl BoundMapper {
         &self,
         source: &Path,
         specifier: &str,
-        kinds: impl Iterator<Item = ImportKind>,
+        load: ImportKind,
         exists: impl FnMut(&Path) -> bool,
     ) -> Vec<PathBuf> {
         match self {
-            Self::Vitest(resolver) => resolver.targets(source, specifier, exists),
+            Self::Vitest(resolver) => resolver.targets(
+                source,
+                specifier,
+                matches!(load, ImportKind::Require | ImportKind::RequireResolve),
+                exists,
+            ),
             Self::Replacements { .. } => self
-                .resolve_visible(specifier, kinds, exists)
+                .resolve_visible(specifier, std::iter::once(load), exists)
                 .into_iter()
                 .collect(),
         }

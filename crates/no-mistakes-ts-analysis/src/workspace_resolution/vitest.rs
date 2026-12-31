@@ -38,6 +38,7 @@ impl VitestResolver {
         &self,
         source: &Path,
         specifier: &str,
+        require: bool,
         mut visible: impl FnMut(&Path) -> bool,
     ) -> Vec<PathBuf> {
         let mut paths = Vec::new();
@@ -79,8 +80,8 @@ impl VitestResolver {
             if !redirected && !self.workspace.vitest_key(package, key) {
                 return;
             }
-            self.visit(value, false, capture, |target| {
-                admit(package.dir.join(target))
+            self.visit(value, false, capture, require, |target| {
+                admit(package.dir.join(target));
             });
         };
         if specifier.starts_with('#') {
@@ -92,7 +93,9 @@ impl VitestResolver {
                 {
                     let conditional = self.workspace.vitest_key(package, key);
                     let mut redirects = Vec::new();
-                    self.visit(value, true, capture, |target| redirects.push(target));
+                    self.visit(value, true, capture, require, |target| {
+                        redirects.push(target);
+                    });
                     for target in redirects.iter().filter(|target| !target.starts_with('.')) {
                         export(target, conditional);
                     }
@@ -118,6 +121,7 @@ impl VitestResolver {
         value: &serde_json::Value,
         internal: bool,
         capture: Option<&str>,
+        require: bool,
         mut emit: impl FnMut(String),
     ) {
         let mut add = |target: &str| {
@@ -132,7 +136,8 @@ impl VitestResolver {
         }
         for mode in ["development", "production"] {
             let applies = |key: &String| {
-                matches!(key.as_str(), "default" | "import" | "module")
+                matches!(key.as_str(), "default" | "module")
+                    || key == if require { "require" } else { "import" }
                     || key == mode
                     || self.conditions.contains(key)
             };

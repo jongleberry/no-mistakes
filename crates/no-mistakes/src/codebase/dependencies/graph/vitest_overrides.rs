@@ -24,14 +24,21 @@ impl DepGraph {
                     let mut overrides = fx_map();
                     for (source, targets) in &self.import_targets {
                         for (specifier, records) in &targets.records {
-                            let mut paths =
-                                resolver.targets(source, specifier, |p| known.contains(p));
-                            // Preserve symbol-level barrel selection for both the
-                            // compiler target and the graph's parallel runtime entry.
-                            paths.retain(|path| !records.by_kind.values().any(|record| {
-                                matches!(&record.target, ImportTarget::File(target) if target == path)
-                                    || record.workspace_entry.as_ref().is_some_and(|entry| entry.as_ref() == path.as_path())
-                            }));
+                            let mut paths = Vec::new();
+                            for (kind, record) in &records.by_kind {
+                                let require = matches!(targets.emitted_load(kind), ImportKind::Require | ImportKind::RequireResolve);
+                                for path in resolver.targets(source, specifier, require, |p| known.contains(p)) {
+                                    // Preserve barrel selection when this load already
+                                    // reaches the file via the compiler or runtime.
+                                    if matches!(&record.target, ImportTarget::File(target) if target == &path)
+                                        || record.workspace_entry.as_ref().is_some_and(|entry| entry.as_ref() == path.as_path())
+                                        || paths.contains(&path)
+                                    {
+                                        continue;
+                                    }
+                                    paths.push(path);
+                                }
+                            }
                             if !paths.is_empty() {
                                 overrides.insert((source.as_path(), specifier.as_str()), paths);
                             }
@@ -42,5 +49,37 @@ impl DepGraph {
                 Some(std::sync::Arc::clone(entry))
             })
             .collect()
+    }
+
+    fn emit_reachable_mappings(
+        &self,
+        tests: &[PathBuf],
+        parents: &FxHashMap<PathBuf, Vec<PathBuf>>,
+        mut mappings: Vec<(PathBuf, PathBuf, EdgeKind)>,
+        edges: &mut Vec<CanonicalEdge<NodeId, EdgeKind>>,
+    ) {
+        let mut reachable: FxHashMap<PathBuf, FxHashSet<(PathBuf, EdgeKind)>> = fx_map();
+        while let Some((source, target, kind)) = mappings.pop() {
+            if reachable
+                .entry(source.clone())
+                .or_default()
+                .insert((target.clone(), kind))
+            {
+                mappings.extend(
+                    parents
+                        .get(&source)
+                        .into_iter()
+                        .flatten()
+                        .map(|parent| (parent.clone(), target.clone(), kind)),
+                );
+            }
+        }
+        for test in tests {
+            for (target, kind) in reachable.remove(test).into_iter().flatten() {
+                if self.include_mapped_imports || kind == EdgeKind::Resource {
+                    edges.push(CanonicalEdge::new(NodeId::file(test), NodeId::file(target), kind));
+                }
+            }
+        }
     }
 }

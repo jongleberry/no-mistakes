@@ -98,8 +98,12 @@ pub(super) fn collect_findings(
                 }
                 continue;
             };
+            if let Some((target, body)) = holder.factory_overlap(pools, site, *callee, summaries) {
+                if reported.insert((site.offset, target)) {
+                    findings.push(make_finding(&file.path, site, target, body, custom_message));
+                }
+            }
             let same_file = callee.file == file_id;
-            let all_names = active_client_names(site, &held_checkouts, None);
             let reach = Reach::call(file_id, *callee, site);
 
             let pool_reason = held_pools.iter().find_map(|&held_pool| {
@@ -159,6 +163,7 @@ pub(super) fn collect_findings(
             };
             if joined && !reported.contains(&(site.offset, TARGET_EXTERNAL_CALL)) {
                 let summary = summaries.summarize(*callee, true);
+                let all_names = active_client_names(site, &held_checkouts, None);
                 let mut guarded = |effect| {
                     same_file
                         && callback_hold.is_none()

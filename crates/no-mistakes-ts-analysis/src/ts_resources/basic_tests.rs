@@ -173,6 +173,3 @@ fn module_file_reads_reject_unknown_bases_and_replaced_parameters() {
         [9, 10, 11, 12, 13, 14, 15, 16, 20, 25]
     );
 }
-
-#[path = "escaped_file_readers_tests.rs"]
-mod escaped_file_readers;

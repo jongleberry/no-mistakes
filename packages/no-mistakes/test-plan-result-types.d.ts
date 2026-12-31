@@ -148,8 +148,8 @@ export interface TestPlanWarning {
    * `unconfigured-test-runner` means a named framework plan stayed empty while
    * the requested runner is not configured, another runner is, and planner
    * discovery finds no tests that runner could plan for any change. Its `file`
-   * names the missing `tests.<runner>` setting and its message names the
-   * requested and configured runners.
+   * names the missing `tests.<runner>` setting (`tests.rust` for Cargo) and
+   * its message names the requested and configured runners.
    * `go-module-not-in-go-work` names a Go module whose test command fails,
    * because the root `go.work` (its `file`) does not list the module.
    * `go-work-unreadable` gives the error for a root `go.work` that is invalid.

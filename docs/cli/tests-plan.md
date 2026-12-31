@@ -139,7 +139,7 @@ An empty named-framework plan includes an `unconfigured-test-runner` warning
 when the requested runner is not configured, another runner is configured, and
 planner discovery finds neither tests nor runner configuration it could
 plan from. The warning's `file` names the missing `tests.<runner>` setting
-(Cargo uses `tests.rust`), and its message names the requested runner and the
+(`tests.rust` for Cargo), and its message names the requested runner and the
 configured runners. A plan stays quiet when the requested runner is configured,
 when no runner is configured, when planner discovery is inconclusive or the
 plan already falls back, or when discovery finds tests or runner configuration

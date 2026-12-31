@@ -229,6 +229,97 @@ fn test_plan_vite_config_without_a_test_block_is_not_vitest_evidence() {
 }
 
 #[test]
+fn test_plan_nested_plugin_test_block_is_not_vitest_evidence() {
+    let root = fixture("vite-nested-test-block");
+    let output = run(&[
+        "test",
+        "plan",
+        "jest",
+        "--root",
+        root.to_str().unwrap(),
+        "--config",
+        root.join("playwright-only.no-mistakes.yml").to_str().unwrap(),
+        "--changed-file",
+        "README.md",
+        "--json",
+    ]);
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let warnings = plan["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 1, "{plan:#}");
+    let message = warnings[0]["message"].as_str().unwrap();
+    assert!(message.contains("`playwright`"), "{message}");
+    assert!(!message.contains("`vitest`"), "{message}");
+}
+
+#[test]
+fn test_plan_vite_test_reference_and_merge_config_count_as_vitest_evidence() {
+    for name in ["vite-test-shorthand", "vite-test-merge-config"] {
+        let root = fixture(name);
+        let output = run(&[
+            "test",
+            "plan",
+            "jest",
+            "--root",
+            root.to_str().unwrap(),
+            "--config",
+            root.join("playwright-only.no-mistakes.yml").to_str().unwrap(),
+            "--changed-file",
+            "README.md",
+            "--json",
+        ]);
+        assert!(
+            output.status.success(),
+            "{name}: stderr: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let warnings = plan["warnings"].as_array().unwrap();
+        assert_eq!(warnings.len(), 1, "{name}: {plan:#}");
+        let message = warnings[0]["message"].as_str().unwrap();
+        assert!(message.contains("`playwright`"), "{name}: {message}");
+        assert!(message.contains("`vitest`"), "{name}: {message}");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn test_plan_unreadable_vite_config_keeps_jest_plan_quiet() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let source = fixture("vitest-unreadable-config");
+    let materialized = crate::saved_fixture::materialize_path(&source);
+    let root = materialized.path();
+    let vite_config = root.join("vite.config.ts");
+    std::fs::set_permissions(&vite_config, std::fs::Permissions::from_mode(0o000)).unwrap();
+    let output = run(&[
+        "test",
+        "plan",
+        "jest",
+        "--root",
+        root.to_str().unwrap(),
+        "--config",
+        root.join("playwright-only.no-mistakes.yml").to_str().unwrap(),
+        "--changed-file",
+        "README.md",
+        "--json",
+    ]);
+    std::fs::set_permissions(&vite_config, std::fs::Permissions::from_mode(0o644)).unwrap();
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert!(selected_files(&plan).is_empty(), "{plan:#}");
+    assert_eq!(plan["warnings"], serde_json::json!([]), "{plan:#}");
+}
+
+#[test]
 fn test_plan_unconfigured_cargo_points_to_tests_rust() {
     let root = fixture("cargo-runner-warning");
     let output = run(&[

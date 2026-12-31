@@ -34,13 +34,17 @@ pub(super) fn apply(args: &PlanArgs, prepared: &PreparedTestPlanRequest, plan: &
             continue;
         }
         let proves = if candidate == framework {
-            runner_discovery_proves(Some(&discovered))
+            discovered.has_runner_projects()
         } else {
-            runner_discovery_proves(
+            let Ok(candidate_discovery) =
                 discover_framework_tests_for_runner_presence(&discovery_args, candidate, prepared)
-                    .ok()
-                    .as_ref(),
-            )
+            else {
+                return;
+            };
+            if discovery_inconclusive(&candidate_discovery) {
+                return;
+            }
+            candidate_discovery.has_runner_projects()
         };
         if proves {
             present.push(candidate);
@@ -68,14 +72,6 @@ pub(super) fn apply(args: &PlanArgs, prepared: &PreparedTestPlanRequest, plan: &
             "`tests plan {requested}` requests the unconfigured runner `{requested}`; configured runners: {configured_names}. Configure `{config_key}` or choose a configured runner."
         ),
     });
-}
-
-fn runner_discovery_proves(
-    discovered: Option<&no_mistakes_core::codebase::test_discovery::DiscoveredTests>,
-) -> bool {
-    discovered.is_none_or(|discovered| {
-        discovered.has_runner_projects() || discovery_inconclusive(discovered)
-    })
 }
 
 fn discovery_inconclusive(

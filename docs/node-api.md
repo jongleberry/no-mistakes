@@ -24,8 +24,8 @@ Vitest `cwd` as `tests plan` and `tests targets`. See [test selection](node-api/
 when a named framework plan is empty, the requested runner is not configured,
 another runner is configured, and planner discovery finds no tests that runner
 could plan for any change. The warning is part of `TestPlanWarning`; its `file`
-names the missing `tests.<runner>` setting and its message names the requested
-and configured runners.
+names the missing `tests.<runner>` setting (`tests.rust` for Cargo) and its
+message names the requested and configured runners.
 
 `stringLiterals()`, `flow()`, `resolveCheck()`, `testsPlan()`, and
 `testsTargets()` (plus their matching reports in `analyzeProject()`) accept

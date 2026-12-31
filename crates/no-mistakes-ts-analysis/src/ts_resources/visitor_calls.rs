@@ -1,12 +1,14 @@
 use super::bindings::{fs_method, fs_promise_method, glob_method, import_binding, Binding};
 use super::bindings_calls::{inline_require_callee, nested_fs_promise_callee};
 use super::bindings_require::require_module;
+use super::visitor_file_paths::FilePath;
 use super::{ResourceCall, ResourceCallKind, ResourceDiagnosticKind, ResourceVisitor};
 use oxc_ast::ast::{CallExpression, Expression};
 use oxc_span::GetSpan;
 
 impl ResourceVisitor<'_> {
     pub(super) fn record_call(&mut self, call: &CallExpression<'_>) {
+        self.record_file_argument(call);
         if self.record_bun_resource(call) || self.record_proto_resource(call) {
             return;
         }
@@ -17,18 +19,11 @@ impl ResourceVisitor<'_> {
             return;
         }
         let is_glob = matches!(kind, ResourceCallKind::Glob | ResourceCallKind::GlobSync);
-        let Some(argument) = call.arguments.first() else {
-            self.emit_diagnostic(
-                if is_glob {
-                    ResourceDiagnosticKind::DynamicPattern
-                } else {
-                    ResourceDiagnosticKind::DynamicPath
-                },
-                call.span.start,
-            );
-            return;
-        };
-        let Some(path) = self.static_resource_path(argument) else {
+        let Some((argument, path)) = call
+            .arguments
+            .first()
+            .and_then(|arg| self.read_path(arg, kind).map(|path| (arg, path)))
+        else {
             self.emit_diagnostic(
                 if is_glob {
                     ResourceDiagnosticKind::DynamicPattern
@@ -51,14 +46,23 @@ impl ResourceVisitor<'_> {
         } else {
             None
         };
-        self.facts.calls.push(ResourceCall {
+        let (path, helper) = match path {
+            FilePath::Known(path) => (path, None),
+            FilePath::Parameter(index, path) => (path, Some(index)),
+        };
+        let read = ResourceCall {
             kind,
             path,
             cwd,
             line: crate::text::byte_offset_to_line(self.source, call.span.start as usize) as usize,
             function_scope: self.current_scope(),
             function_scope_id: self.current_scope_id(),
-        });
+        };
+        if let Some(index) = helper {
+            self.file_helpers.entry(index).or_default().reads.push(read);
+        } else {
+            self.facts.calls.push(read);
+        }
     }
 
     fn resolve_callee<'b>(

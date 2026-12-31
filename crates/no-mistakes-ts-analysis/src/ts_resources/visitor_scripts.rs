@@ -48,6 +48,7 @@ impl ResourceVisitor<'_> {
         }
         for declarator in constants {
             self.bind_script_path(declarator);
+            self.bind_file_base(declarator);
         }
     }
 

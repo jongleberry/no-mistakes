@@ -1,4 +1,4 @@
-use crate::extract_model::{FileFacts, LocalQueue, ProducerBinding, QueueLibrary};
+use crate::extract_model::{FileFacts, LocalQueue, ProducerBinding, ProducerSite, QueueLibrary};
 use no_mistakes_ts_analysis::ts_resolver::ImportResolverFacade;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -48,4 +48,23 @@ pub(crate) fn binding_queue_library<R: ImportResolverFacade>(
         }
         ProducerBinding::Unknown | ProducerBinding::Flow(_) | ProducerBinding::QueueName(_) => None,
     }
+}
+
+pub(super) fn sites<'a, R: ImportResolverFacade>(
+    facts: &'a HashMap<PathBuf, FileFacts>,
+    resolver: &'a R,
+    remapper: &'a dyn crate::PathRemapper,
+    path: &'a Path,
+    file: &'a FileFacts,
+) -> impl Iterator<Item = (&'a ProducerSite, Option<QueueLibrary>)> + 'a {
+    let resolve = move |site: &'a ProducerSite| {
+        let library = binding_queue_library(facts, resolver, remapper, path, file, &site.binding);
+        (site, library)
+    };
+    let glide = file
+        .glide_candidates
+        .iter()
+        .map(resolve)
+        .filter(|(_, library)| *library == Some(QueueLibrary::GlideMq));
+    file.producers.iter().map(resolve).chain(glide)
 }

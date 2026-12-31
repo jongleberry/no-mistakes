@@ -1,9 +1,10 @@
 use crate::extract_helpers::{literal_expr, literal_or_import};
-use crate::extract_model::ProducerBinding;
-use crate::extract_model::{FileData, ProducerSite};
+use crate::extract_model::{FileData, ProducerBinding, ProducerSite};
 use crate::source::line_number;
 use no_mistakes_ts_facts::ast;
-use oxc_ast::ast::{Argument, CallExpression, ObjectPropertyKind};
+use oxc_ast::ast::{
+    Argument, ArrayExpressionElement, CallExpression, Expression, ObjectPropertyKind,
+};
 use oxc_span::GetSpan;
 use std::collections::HashMap;
 use std::path::Path;
@@ -26,7 +27,7 @@ pub(super) fn record_enqueue(
             .unwrap_or((None, None));
         let priority =
             crate::extract_priority::from_call_argument(&call.arguments, 2, &facts.const_numbers);
-        facts.producers.push(ProducerSite {
+        let site = ProducerSite {
             file: path.to_path_buf(),
             line: line_number(source, call.span.start),
             binding: binding.clone(),
@@ -37,12 +38,11 @@ pub(super) fn record_enqueue(
             ordering_key: None,
             self_dedup: false,
             priority,
-        });
-        return;
-    }
-    if method == "upsertJobScheduler" {
-        if let Some(Argument::ObjectExpression(template)) = call.arguments.get(2) {
-            record_bulk_item(binding, path, source, consts, facts, call, template);
+        };
+        if method == "addAndWait" {
+            facts.glide_candidates.push(site);
+        } else {
+            facts.producers.push(site);
         }
         return;
     }
@@ -66,10 +66,11 @@ fn record_bulk(
     };
     let mut opaque = false;
     for element in &array.elements {
-        if let oxc_ast::ast::ArrayExpressionElement::ObjectExpression(object) = element {
-            let recorded = facts.producers.len();
-            record_bulk_item(binding, path, source, consts, facts, call, object);
-            if facts.producers.len() == recorded {
+        if let ArrayExpressionElement::ObjectExpression(object) = element {
+            if let Some(site) = job_object_site(binding, path, source, consts, facts, call, object)
+            {
+                facts.producers.push(site);
+            } else {
                 opaque = true;
             }
         } else {
@@ -93,18 +94,14 @@ pub(super) fn record_flow(
     };
     let mut pending = vec![root.as_ref()];
     while let Some(object) = pending.pop() {
-        if let Some(oxc_ast::ast::Expression::ArrayExpression(children)) =
-            effective_member(object, "children")
-        {
+        if let Some(Expression::ArrayExpression(children)) = effective_member(object, "children") {
             pending.extend(
                 children
                     .elements
                     .iter()
                     .rev()
                     .filter_map(|element| match element {
-                        oxc_ast::ast::ArrayExpressionElement::ObjectExpression(child) => {
-                            Some(child.as_ref())
-                        }
+                        ArrayExpressionElement::ObjectExpression(child) => Some(child.as_ref()),
                         _ => None,
                     }),
             );
@@ -135,21 +132,19 @@ pub(super) fn record_flow(
     }
 }
 
-fn record_bulk_item(
+fn job_object_site(
     binding: &ProducerBinding,
     path: &Path,
     source: &str,
     consts: &HashMap<String, String>,
-    facts: &mut FileData,
+    facts: &FileData,
     call: &CallExpression<'_>,
     object: &oxc_ast::ast::ObjectExpression<'_>,
-) {
+) -> Option<ProducerSite> {
     let priority = crate::extract_priority::from_job_object(object, &facts.const_numbers);
-    let Some(name) = effective_member(object, "name") else {
-        return;
-    };
+    let name = effective_member(object, "name")?;
     let (job, job_import) = literal_or_import(name, consts, &facts.string_imports);
-    facts.producers.push(ProducerSite {
+    Some(ProducerSite {
         file: path.to_path_buf(),
         line: line_number(source, call.span.start),
         binding: binding.clone(),
@@ -160,7 +155,7 @@ fn record_bulk_item(
         ordering_key: None,
         self_dedup: false,
         priority,
-    });
+    })
 }
 
 fn effective_member<'a, 'b>(
@@ -178,6 +173,26 @@ fn effective_member<'a, 'b>(
         }
     }
     None
+}
+
+pub(crate) fn record_scheduler(
+    visitor: &mut crate::extract_visitor::QueueVisitor<'_>,
+    call: &CallExpression<'_>,
+    binding: &ProducerBinding,
+) {
+    // A scheduler may be imported. Wait for library resolution before publishing it.
+    if let Some(Argument::ObjectExpression(template)) = call.arguments.get(2) {
+        let site = job_object_site(
+            binding,
+            visitor.path,
+            visitor.source,
+            &visitor.const_strings,
+            &visitor.facts,
+            call,
+            template,
+        );
+        visitor.facts.glide_candidates.extend(site);
+    }
 }
 
 fn span(source: &str, span: oxc_span::Span) -> String {

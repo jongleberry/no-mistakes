@@ -16,6 +16,7 @@ pub(super) fn note_scheduler(
     call: &CallExpression<'_>,
     binding: ProducerBinding,
 ) {
+    crate::extract_record::record_scheduler(visitor, call, &binding);
     let (job, evidence) = scheduler_template(call, &visitor.object_bindings);
     push_site(
         visitor,

@@ -17,7 +17,8 @@ pub(crate) fn resolve_producers<R: ImportResolverFacade>(
     let mut checks = Vec::new();
     for (path, file) in facts.iter() {
         let local = local_queues(path, file, queue_defs, definitions, resolver, remapper);
-        for site in &file.producers {
+        let sites = super::producer_library::sites(facts, resolver, remapper, path, file);
+        for (site, library) in sites {
             let queue = resolved_binding(
                 &local,
                 facts,
@@ -35,14 +36,7 @@ pub(crate) fn resolve_producers<R: ImportResolverFacade>(
             out.push(InternalProducer {
                 site: site.clone(),
                 queue,
-                library: super::producer_library::binding_queue_library(
-                    facts,
-                    resolver,
-                    remapper,
-                    path,
-                    file,
-                    &site.binding,
-                ),
+                library,
             });
         }
         for (binding, check) in &file.job_id_sites {

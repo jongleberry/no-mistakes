@@ -122,6 +122,7 @@ pub struct FileData {
     /// Local identifier referenced by `export default <ident>`.
     pub default_export_alias: Option<String>,
     pub producers: Vec<ProducerSite>,
+    pub glide_candidates: Vec<ProducerSite>,
     pub workers: Vec<WorkerSite>,
     /// Imported alternatives by worker index, resolved with the ordinary processor catalog.
     pub processor_alternatives: HashMap<usize, Vec<ProcessorModule>>,

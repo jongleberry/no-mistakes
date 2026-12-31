@@ -11,10 +11,7 @@ impl<'a> QueueVisitor<'a> {
             return;
         };
         let method = member.property.name.as_str();
-        if !matches!(
-            method,
-            "add" | "addAndWait" | "addBulk" | "upsertJobScheduler"
-        ) {
+        if !matches!(method, "add" | "addAndWait" | "addBulk") {
             return;
         }
         if let Some(factory) = self
@@ -72,13 +69,10 @@ impl<'a> QueueVisitor<'a> {
                 call,
             );
             // An unknown return value supports a diagnostic only.
-            if matches!(binding, ProducerBinding::Unknown) {
+            if method == "addAndWait" || matches!(binding, ProducerBinding::Unknown) {
                 return;
             }
             self.hold_imported_notes(&binding, |visitor| {
-                if method == "upsertJobScheduler" {
-                    return;
-                }
                 if method == "addBulk" {
                     crate::extract_debounce::check_bulk_call(visitor, call);
                 } else {

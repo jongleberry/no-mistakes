@@ -198,3 +198,4 @@ impl DepGraph {
 
 include!("roots_export.rs");
 include!("sink_traces.rs");
+include!("call_cycles.rs");

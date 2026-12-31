@@ -110,6 +110,16 @@ A capped cursor loop can require the previous page’s continuation value
 before reading the next page. The optional exemption covers proven sequential
 page reads. Queries made for individual rows on each page still count.
 
+When `options.checkRecursion` is enabled (off by default), the rule also
+reports a function that reaches a configured effect sink and calls itself
+directly or through other functions, when the sink runs on each pass.
+Self-calls that can happen at most once (such as opening a transaction and
+calling again with its client, or a single retry), functions that recurse
+without reaching a sink, and proven recursive capped cursor paging under
+`exemptCappedCursorPageReads` stay quiet. When the analyzer cannot tell
+whether a guarded self-call repeats, it reports the call through
+`options.unanalyzable` instead of emitting an ordinary finding.
+
 A table of functions hides the round trip. `loaders[kind](id)` in a loop can run
 any function in `loaders`, so the rule reads the table. It says that it cannot
 judge the call when a member reaches a query or cannot be read, and stays quiet

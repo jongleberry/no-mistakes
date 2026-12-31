@@ -108,6 +108,7 @@ pub struct TsFileFacts {
     pub callable_aliases: Vec<CallableAlias>,
     pub star_reexport_specifiers: Vec<String>,
     pub per_item_calls: Vec<PerItemCall>,
+    pub recursion_facts: crate::codebase::dependencies::extract::RecursionFacts,
     pub table_calls: PerItemTableCalls,
     pub function_calls: DemandVec<FunctionCall>,
     pub(crate) call_demand: call_demand::CallDemandState,

@@ -10,6 +10,9 @@ mod cli_rrb_language_call_policy;
 #[path = "cli_rrb_table_calls.rs"]
 mod cli_rrb_table_calls;
 
+#[path = "cli_rrb_recursion.rs"]
+mod cli_rrb_recursion;
+
 #[path = "cli_rrb_production_dependency_declarations.rs"]
 mod cli_rrb_production_dependency_declarations;
 

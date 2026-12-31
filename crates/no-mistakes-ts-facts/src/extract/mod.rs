@@ -23,6 +23,7 @@ include!("extract_per_item.rs");
 include!("extract_capped_cursor.rs");
 include!("extract_capped_cursor_arguments.rs");
 include!("extract_capped_cursor_guards.rs");
+include!("extract_recursion.rs");
 include!("extract_bounded_domains.rs");
 include!("extract_bounded_array_aliases.rs");
 include!("extract_bounded_predeclare.rs");

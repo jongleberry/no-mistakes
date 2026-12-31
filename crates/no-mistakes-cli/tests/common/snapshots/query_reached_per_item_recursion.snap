@@ -1,0 +1,319 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "guardedOpaque",
+              "detail": "guarded recursive call has an opaque argument so repetition cannot be proven",
+              "file": "src/unanalyzable.mts",
+              "kind": "unresolved-dispatch",
+              "line": 6,
+              "sourceLine": "return guardedOpaque(id, nextFlag, nextFlag);"
+            }
+          ],
+          "file": "src/unanalyzable.mts",
+          "import": "guardedOpaque",
+          "line": 6,
+          "message": "recursive call is unanalyzable: `guardedOpaque` reaches a configured effect sink, and guarded recursive call has an opaque argument so repetition cannot be proven; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return guardedOpaque(id, nextFlag, nextFlag);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "spreadGuard",
+              "detail": "spread arguments prevent proving whether the guarded self-call repeats",
+              "file": "src/unanalyzable.mts",
+              "kind": "unresolved-dispatch",
+              "line": 13,
+              "sourceLine": "return spreadGuard(...args);"
+            }
+          ],
+          "file": "src/unanalyzable.mts",
+          "import": "spreadGuard",
+          "line": 13,
+          "message": "recursive call is unanalyzable: `spreadGuard` reaches a configured effect sink, and spread arguments prevent proving whether the guarded self-call repeats; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return spreadGuard(...args);"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/direct.mts",
+          "import": "read",
+          "line": 4,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `read` reaches `postgres` via viaLoop → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (const id of ids) await read('SELECT 1 WHERE $1 = 1', [id]);",
+          "target": "postgres: viaLoop → read"
+        },
+        {
+          "file": "src/direct.mts",
+          "import": "viaRecursion",
+          "line": 10,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `viaRecursion` reaches `postgres` via viaRecursion → viaRecursion → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return viaRecursion(result.items.map((r) => r.id), depth - 1);",
+          "target": "postgres: viaRecursion → viaRecursion → read"
+        },
+        {
+          "file": "src/mutual-a.mts",
+          "import": "stepB",
+          "line": 7,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `stepB` reaches `postgres` via stepA → stepB → stepA → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await stepB(ids, depth - 1);",
+          "target": "postgres: stepA → stepB → stepA → read"
+        },
+        {
+          "file": "src/mutual-b.mts",
+          "import": "stepA",
+          "line": 5,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `stepA` reaches `postgres` via stepB → stepA → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await stepA(ids, depth - 1);",
+          "target": "postgres: stepB → stepA → read"
+        },
+        {
+          "file": "src/paging.mts",
+          "import": "readPages",
+          "line": 11,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `readPages` reaches `postgres` via readPages → readPages → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return readPages(result.next, page + 1, maxPages);",
+          "target": "postgres: readPages → readPages → read"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "exempt_cursor": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/direct.mts",
+          "import": "read",
+          "line": 4,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `read` reaches `postgres` via viaLoop → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (const id of ids) await read('SELECT 1 WHERE $1 = 1', [id]);",
+          "target": "postgres: viaLoop → read"
+        },
+        {
+          "file": "src/direct.mts",
+          "import": "viaRecursion",
+          "line": 10,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `viaRecursion` reaches `postgres` via viaRecursion → viaRecursion → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return viaRecursion(result.items.map((r) => r.id), depth - 1);",
+          "target": "postgres: viaRecursion → viaRecursion → read"
+        },
+        {
+          "file": "src/mutual-a.mts",
+          "import": "stepB",
+          "line": 7,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `stepB` reaches `postgres` via stepA → stepB → stepA → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await stepB(ids, depth - 1);",
+          "target": "postgres: stepA → stepB → stepA → read"
+        },
+        {
+          "file": "src/mutual-b.mts",
+          "import": "stepA",
+          "line": 5,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `stepA` reaches `postgres` via stepB → stepA → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await stepA(ids, depth - 1);",
+          "target": "postgres: stepB → stepA → read"
+        },
+        {
+          "file": "src/unanalyzable.mts",
+          "import": "guardedOpaque",
+          "line": 6,
+          "message": "recursive call is unanalyzable: `guardedOpaque` reaches a configured effect sink, and guarded recursive call has an opaque argument so repetition cannot be proven; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return guardedOpaque(id, nextFlag, nextFlag);"
+        },
+        {
+          "file": "src/unanalyzable.mts",
+          "import": "spreadGuard",
+          "line": 13,
+          "message": "recursive call is unanalyzable: `spreadGuard` reaches a configured effect sink, and spread arguments prevent proving whether the guarded self-call repeats; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return spreadGuard(...args);"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/direct.mts",
+          "import": "read",
+          "line": 4,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `read` reaches `postgres` via viaLoop → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (const id of ids) await read('SELECT 1 WHERE $1 = 1', [id]);",
+          "target": "postgres: viaLoop → read"
+        },
+        {
+          "file": "src/direct.mts",
+          "import": "viaRecursion",
+          "line": 10,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `viaRecursion` reaches `postgres` via viaRecursion → viaRecursion → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return viaRecursion(result.items.map((r) => r.id), depth - 1);",
+          "target": "postgres: viaRecursion → viaRecursion → read"
+        },
+        {
+          "file": "src/mutual-a.mts",
+          "import": "stepB",
+          "line": 7,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `stepB` reaches `postgres` via stepA → stepB → stepA → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await stepB(ids, depth - 1);",
+          "target": "postgres: stepA → stepB → stepA → read"
+        },
+        {
+          "file": "src/mutual-b.mts",
+          "import": "stepA",
+          "line": 5,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `stepA` reaches `postgres` via stepB → stepA → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await stepA(ids, depth - 1);",
+          "target": "postgres: stepB → stepA → read"
+        },
+        {
+          "file": "src/paging.mts",
+          "import": "readPages",
+          "line": 11,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `readPages` reaches `postgres` via readPages → readPages → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return readPages(result.next, page + 1, maxPages);",
+          "target": "postgres: readPages → readPages → read"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "off": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/direct.mts",
+          "import": "read",
+          "line": 4,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `read` reaches `postgres` via viaLoop → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (const id of ids) await read('SELECT 1 WHERE $1 = 1', [id]);",
+          "target": "postgres: viaLoop → read"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "on": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/direct.mts",
+          "import": "read",
+          "line": 4,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `read` reaches `postgres` via viaLoop → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "for (const id of ids) await read('SELECT 1 WHERE $1 = 1', [id]);",
+          "target": "postgres: viaLoop → read"
+        },
+        {
+          "file": "src/direct.mts",
+          "import": "viaRecursion",
+          "line": 10,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `viaRecursion` reaches `postgres` via viaRecursion → viaRecursion → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return viaRecursion(result.items.map((r) => r.id), depth - 1);",
+          "target": "postgres: viaRecursion → viaRecursion → read"
+        },
+        {
+          "file": "src/mutual-a.mts",
+          "import": "stepB",
+          "line": 7,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `stepB` reaches `postgres` via stepA → stepB → stepA → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await stepB(ids, depth - 1);",
+          "target": "postgres: stepA → stepB → stepA → read"
+        },
+        {
+          "file": "src/mutual-b.mts",
+          "import": "stepA",
+          "line": 5,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `stepA` reaches `postgres` via stepB → stepA → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await stepA(ids, depth - 1);",
+          "target": "postgres: stepB → stepA → read"
+        },
+        {
+          "file": "src/paging.mts",
+          "import": "readPages",
+          "line": 11,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `readPages` reaches `postgres` via readPages → readPages → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return readPages(result.next, page + 1, maxPages);",
+          "target": "postgres: readPages → readPages → read"
+        },
+        {
+          "file": "src/unanalyzable.mts",
+          "import": "guardedOpaque",
+          "line": 6,
+          "message": "recursive call is unanalyzable: `guardedOpaque` reaches a configured effect sink, and guarded recursive call has an opaque argument so repetition cannot be proven; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return guardedOpaque(id, nextFlag, nextFlag);"
+        },
+        {
+          "file": "src/unanalyzable.mts",
+          "import": "spreadGuard",
+          "line": 13,
+          "message": "recursive call is unanalyzable: `spreadGuard` reaches a configured effect sink, and spread arguments prevent proving whether the guarded self-call repeats; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return spreadGuard(...args);"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

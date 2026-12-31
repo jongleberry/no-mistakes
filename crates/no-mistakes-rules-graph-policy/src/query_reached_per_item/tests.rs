@@ -417,6 +417,8 @@ mod sink_trace_parity;
 
 mod capped_cursor;
 
+mod recursion;
+
 mod bounded_shapes;
 
 mod call_reachability;

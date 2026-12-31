@@ -179,5 +179,16 @@ pub(super) fn check_effect(
     };
     callback_params::emit_findings(&emit, arg_candidates, findings);
     callback_params::emit_table_calls(&emit, tables, ctx.unanalyzable, findings);
+    if ctx.options.check_recursion {
+        super::recursion::check_recursion(
+            ctx,
+            kind,
+            &configured_sinks,
+            &sinks,
+            &excluded,
+            &mut reported_offsets,
+            findings,
+        );
+    }
     Ok(())
 }

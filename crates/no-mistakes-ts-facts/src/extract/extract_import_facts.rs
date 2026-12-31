@@ -21,6 +21,7 @@ pub struct ImportFacts {
     pub eager_require_specifiers: Vec<String>,
     pub value_flow: ValueFlowFacts,
     pub per_item_calls: Vec<PerItemCall>,
+    pub recursion_facts: RecursionFacts,
     pub table_calls: PerItemTableCalls,
     pub imports: Vec<ExtractedImport>,
     /// Sorted indices into imports evaluated on instance construction.

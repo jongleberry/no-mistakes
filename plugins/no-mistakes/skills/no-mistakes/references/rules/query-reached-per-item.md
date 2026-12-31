@@ -274,7 +274,27 @@ rules:
 | `effects` | Empty | Required non-empty list of configured effect family names. |
 | `allow` | Empty | Existing callsites to exempt by repository-relative `file`, optional `function`, optional `callee`, and optional one-based `line`. All supplied selectors must match. |
 | `exemptCappedCursorPageReads` | `false` | Exempt only proven sequential page reads in counted cursor loops. |
+| `checkRecursion` | `false` | Report functions that reach a configured effect sink and also reach themselves directly or through other functions when the sink runs on each pass. |
 | `languages` | Empty | Shipped frontends that also project per-item call-policy facts. TypeScript stays on when this is omitted. Each name needs its configured `tests` root. |
+
+### Recursive queries (`options.checkRecursion`)
+
+Set `options.checkRecursion: true` to report direct or mutual recursion whose
+resolved call cycle reaches a configured effect sink on each pass. It defaults
+to `false` so existing configurations do not gain new findings without opting in.
+
+- **Quiet cases**: a self-call guarded so it can run at most once (such as
+  opening a transaction and calling again with its client, or a single retry
+  with `retried: true` / `attempt: 1`); recursion that does not reach a
+  configured sink; a self-call inside an exclusive branch where no sink runs
+  on that pass; and proven recursive capped cursor paging when
+  `exemptCappedCursorPageReads: true`.
+- **Unanalyzable cases**: when a guarded self-call uses spread arguments or an
+  opaque argument so the rule cannot prove whether it repeats, it routes through
+  `options.unanalyzable` (`report`, `advise` with `unresolved-dispatch`, or
+  `ignore`) rather than emitting an ordinary finding.
+- Calls are followed by the resolved declaration in the shared call graph, not
+  by name.
 
 Effect `targets` match resolved module/export bindings, including aliased
 imports, namespace members, static lexical aliases, and named callbacks. The

@@ -1,3 +1,60 @@
+pub(super) fn mux_verb(name: &str) -> Option<&'static str> {
+    match name {
+        "Get" | "GET" => Some("GET"),
+        "Post" | "POST" => Some("POST"),
+        "Put" | "PUT" => Some("PUT"),
+        "Patch" | "PATCH" => Some("PATCH"),
+        "Delete" | "DELETE" => Some("DELETE"),
+        "Head" | "HEAD" => Some("HEAD"),
+        "Options" | "OPTIONS" => Some("OPTIONS"),
+        "Connect" | "CONNECT" => Some("CONNECT"),
+        "Trace" | "TRACE" => Some("TRACE"),
+        _ => None,
+    }
+}
+
+pub(super) fn parse_go_pattern(raw: &str) -> Option<(String, String)> {
+    let trimmed = raw.trim();
+    if let Some((verb, rest)) = trimmed.split_once(char::is_whitespace) {
+        if matches!(
+            verb,
+            "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS" | "CONNECT" | "TRACE"
+        ) {
+            let path = rest.trim();
+            if path.starts_with('/') {
+                return Some((normalize_http_method(verb), path.to_string()));
+            }
+            return None;
+        }
+    }
+    trimmed
+        .starts_with('/')
+        .then(|| ("*".to_string(), trimmed.to_string()))
+}
+
+pub(super) fn is_router_type(raw: &str) -> bool {
+    let cleaned = raw.trim().trim_start_matches('*');
+    let short = cleaned.rsplit('.').next().unwrap_or(cleaned);
+    matches!(
+        cleaned,
+        "http.ServeMux"
+            | "http.Handler"
+            | "chi.Router"
+            | "chi.Mux"
+            | "gin.Engine"
+            | "gin.IRouter"
+            | "gin.IRoutes"
+            | "gin.RouterGroup"
+            | "echo.Echo"
+            | "echo.Group"
+            | "fiber.App"
+            | "fiber.Router"
+    ) || matches!(
+        short,
+        "Router" | "ServeMux" | "RouterGroup" | "Engine" | "Echo" | "Group" | "App"
+    )
+}
+
 pub(super) fn seed_params(func: Node<'_>, source: &str) -> HashMap<String, RouterState> {
     let mut env = HashMap::new();
     let Some(params) = func.child_by_field_name("parameters") else {

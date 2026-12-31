@@ -1,0 +1,172 @@
+use super::super::run;
+use serde_json::Value;
+
+fn query(fixture: &str, args: &[&str]) -> (Value, String) {
+    let root = format!(
+        "{}/../../fixtures/server-routes/mount-prefixes/{fixture}",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let mut command = args.to_vec();
+    command.extend(["--root", &root, "--format", "json"]);
+    let output = run(&command);
+    let warnings = String::from_utf8(output.stderr).unwrap();
+    assert!(output.status.success(), "{fixture}: {warnings}");
+    (serde_json::from_slice(&output.stdout).unwrap(), warnings)
+}
+
+fn routes(fixture: &str) -> (Vec<(String, String)>, String) {
+    let (report, warnings) = query(fixture, &["server", "routes"]);
+    let mut rows: Vec<_> = report
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| {
+            (
+                row["method"].as_str().unwrap().to_owned(),
+                row["route"].as_str().unwrap().to_owned(),
+            )
+        })
+        .collect();
+    rows.sort();
+    (rows, warnings)
+}
+
+#[test]
+fn fiber_groups_routes_and_mounts_preserve_prefixes_and_warn_on_dynamic() {
+    let (rows, warnings) = routes("fiber-groups");
+    let mut expected = vec![
+        ("GET", "/admin/users"),
+        ("GET", "/dyn-route"),
+        ("GET", "/ops/users"),
+        ("GET", "/orphan"),
+        ("GET", "/users"),
+        ("GET", "/v1"),
+        ("GET", "/v1/bins"),
+        ("GET", "/v2"),
+        ("GET", "/v2/items"),
+        ("GET", "/v3/stock"),
+    ];
+    expected.sort();
+    assert_eq!(
+        rows,
+        expected
+            .into_iter()
+            .map(|(m, p)| (m.to_owned(), p.to_owned()))
+            .collect::<Vec<_>>()
+    );
+    for site in ["app.go:19", "app.go:20", "app.go:23"] {
+        assert!(warnings.contains(site), "missing {site}: {warnings}");
+    }
+    assert!(!warnings.contains("app.go:21"), "duplicate gap: {warnings}");
+}
+
+#[test]
+fn chi_subrouters_preserve_groups_routes_mounts_methods_and_comments() {
+    let (rows, warnings) = routes("chi-subrouters");
+    let mut expected = vec![
+        ("DELETE", "/jobs"),
+        ("GET", "/a/s/ping"),
+        ("GET", "/admin/nested/audit"),
+        ("GET", "/admin/users"),
+        ("GET", "/api/grouped"),
+        ("GET", "/api/private"),
+        ("GET", "/b/commented"),
+        ("GET", "/b/ping"),
+        ("GET", "/ops/nested/audit"),
+        ("GET", "/ops/users"),
+        ("GET", "/res/entries"),
+        ("GET", "/res2/entries"),
+        ("GET", "/v1/items"),
+        ("GET", "/v2/items"),
+        ("POST", "/jobs"),
+    ];
+    expected.sort();
+    assert_eq!(
+        rows,
+        expected
+            .into_iter()
+            .map(|(m, p)| (m.to_owned(), p.to_owned()))
+            .collect::<Vec<_>>()
+    );
+    assert!(!warnings.contains("Go "), "unexpected warning: {warnings}");
+}
+
+#[test]
+fn chi_unknown_warns_and_surfaces_omitted_server_routes_in_test_plan() {
+    let (rows, warnings) = routes("chi-unknown");
+    let mut expected = vec![
+        ("GET", "/darwin"),
+        ("GET", "/hidden"),
+        ("GET", "/linux"),
+        ("GET", "/users"),
+    ];
+    expected.sort();
+    assert_eq!(
+        rows,
+        expected
+            .into_iter()
+            .map(|(m, p)| (m.to_owned(), p.to_owned()))
+            .collect::<Vec<_>>()
+    );
+    for site in [
+        "app.go:12",
+        "app.go:13",
+        "app.go:16",
+        "app.go:17",
+        "app.go:18",
+    ] {
+        assert!(warnings.contains(site), "missing {site}: {warnings}");
+    }
+    assert!(!warnings.contains("app.go:14"), "duplicate gap: {warnings}");
+    for changed in ["admin/routes.go", "client/client_test.go"] {
+        let (plan, _) = query("chi-unknown", &["tests", "plan", "go", "--changed-file", changed]);
+        let found = plan["warnings"].as_array().unwrap().iter().any(|w| {
+            w["type"] == "omitted-server-route" && w["file"] == "app.go" && w["line"] == 12
+        });
+        assert!(found, "{changed}: {plan}");
+    }
+}
+
+#[test]
+fn gorilla_mux_path_prefix_subrouter_and_methods_preserve_prefixes() {
+    let (rows, warnings) = routes("gorilla-mux");
+    let mut expected = vec![
+        ("GET", "/api/bins"),
+        ("GET", "/dyn"),
+        ("GET", "/health"),
+        ("GET", "/items"),
+        ("GET", "/v1/shop/bins"),
+        ("POST", "/items"),
+    ];
+    expected.sort();
+    assert_eq!(
+        rows,
+        expected
+            .into_iter()
+            .map(|(m, p)| (m.to_owned(), p.to_owned()))
+            .collect::<Vec<_>>()
+    );
+    assert!(warnings.contains("app.go:18"), "{warnings}");
+}
+
+#[test]
+fn net_http_strip_prefix_mounts_sub_muxes_and_warns_on_dynamic() {
+    let (rows, warnings) = routes("net-http-strip");
+    let mut expected = vec![
+        ("*", "/static"),
+        ("GET", "/health"),
+        ("GET", "/items"),
+        ("GET", "/local/ping"),
+        ("GET", "/v1/items"),
+    ];
+    expected.sort();
+    assert_eq!(
+        rows,
+        expected
+            .into_iter()
+            .map(|(m, p)| (m.to_owned(), p.to_owned()))
+            .collect::<Vec<_>>()
+    );
+    assert!(warnings.contains("app.go:17"), "{warnings}");
+    assert!(!warnings.contains("FileServer"), "{warnings}");
+}

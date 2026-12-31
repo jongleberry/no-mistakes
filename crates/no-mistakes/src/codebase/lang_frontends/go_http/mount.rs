@@ -1,4 +1,6 @@
-use super::env::{eval_receiver, string_literal, GoHelper, RouterState};
+use super::env::{eval_receiver, string_literal, GoHelper, RouterCallRef, RouterState};
+use super::link::GoLocalGap;
+use super::mount_call::{extract_router_call_ref, resolve_owner};
 use super::walk::{visit_node, WalkSink};
 use crate::codebase::lang_frontends::http_evidence::{join_route_prefix, NativeRouteFact};
 use std::collections::HashMap;
@@ -18,48 +20,153 @@ pub(super) fn handle_mount(
     depth: usize,
     sink: &mut WalkSink,
     out: &mut Vec<NativeRouteFact>,
+    prefix_override: Option<Option<String>>,
+    line: usize,
 ) {
-    let (parent, Some(prefix), Some(sub)) = (
-        eval_receiver(recv, source, env),
-        args.first().and_then(|a| string_literal(*a, source)),
-        args.get(1),
-    ) else {
+    let parent = eval_receiver(recv, source, env);
+    let Some(sub) = args.get(1) else {
         return;
     };
-    if !prefix.starts_with('/') {
-        return;
+    let owner = resolve_owner(owner, &sink.owner_aliases);
+    let prefix = match prefix_override {
+        Some(override_val) => override_val,
+        None => args.first().and_then(|a| string_literal(*a, source)),
     }
-    let child = parent.nested(&prefix);
-    let Some(full_prefix) = child.prefix() else {
-        return;
+    .filter(|p| p.starts_with('/') || p.is_empty());
+    let child = match prefix {
+        Some(seg) => parent.nested(&seg),
+        None => RouterState::Tainted,
     };
     if sub.kind() == "identifier" {
         let Some(sub_name) = source.get(sub.byte_range()) else {
             return;
         };
-        env.insert(sub_name.to_owned(), child.clone());
-        for (route, (route_owner, slot)) in out.iter_mut().zip(sink.owners.iter_mut()) {
-            if route_owner.as_deref() == Some(sub_name) {
-                route.path = join_route_prefix(full_prefix, &route.path);
-                *route_owner = owner.clone();
-                *slot = child.slot();
-            }
+        if let Some(RouterState::Returned(call_ref)) = env.get(sub_name).cloned() {
+            mount_call_ref(call_ref, child, owner, source, helpers, depth, sink, out);
+            return;
         }
+        mount_local(sub_name, child, owner, env, sink, out, line);
         return;
     }
-    if sub.kind() != "call_expression" {
+    if let Some(call_ref) = extract_router_call_ref(*sub, source, env, &sink.var_types) {
+        mount_call_ref(call_ref, child, owner, source, helpers, depth, sink, out);
         return;
     }
-    let callee = sub
-        .child_by_field_name("function")
-        .and_then(|f| source.get(f.byte_range()))
-        .unwrap_or("");
-    let Some(helper) = helpers.get(callee).filter(|h| h.returns_router) else {
+    sink.local_gaps.push(GoLocalGap {
+        line,
+        message: format!(
+            "Cannot resolve Go mount target on line {line}. Mounted route prefixes may be missing."
+        ),
+        routes: Vec::new(),
+    });
+}
+
+fn mount_local(
+    sub_name: &str,
+    child: RouterState,
+    owner: Option<String>,
+    env: &mut HashMap<String, RouterState>,
+    sink: &mut WalkSink,
+    out: &mut Vec<NativeRouteFact>,
+    line: usize,
+) {
+    let Some(full_prefix) = child.prefix() else {
+        let routes = sink
+            .mounted_locals
+            .get(sub_name)
+            .cloned()
+            .unwrap_or_else(|| {
+                out.iter()
+                    .zip(sink.owners.iter())
+                    .filter(|(_, (ro, _))| ro.as_deref() == Some(sub_name))
+                    .map(|(r, _)| r.clone())
+                    .collect()
+            });
+        sink.local_gaps.push(GoLocalGap {
+            line,
+            message: format!(
+                "Cannot resolve Go mount prefix on line {line}. Keeping the unmounted routes."
+            ),
+            routes,
+        });
         return;
     };
-    sink.mounted.insert(callee.to_string());
+    if let Some(saved) = sink.mounted_locals.get(sub_name).cloned() {
+        for raw in saved {
+            out.push(NativeRouteFact {
+                path: join_route_prefix(full_prefix, &raw.path),
+                ..raw
+            });
+            sink.owners.push((owner.clone(), child.slot()));
+        }
+        env.insert(sub_name.to_owned(), child);
+        return;
+    }
+    let mut originals = Vec::new();
+    for (route, (route_owner, slot)) in out.iter_mut().zip(sink.owners.iter_mut()) {
+        if route_owner.as_deref() == Some(sub_name) {
+            originals.push(route.clone());
+            route.path = join_route_prefix(full_prefix, &route.path);
+            *route_owner = owner.clone();
+            *slot = child.slot();
+        }
+    }
+    if !originals.is_empty() {
+        sink.mounted_locals.insert(sub_name.to_owned(), originals);
+        env.insert(sub_name.to_owned(), child);
+        return;
+    }
+    match env.get(sub_name) {
+        Some(RouterState::Prefix(_) | RouterState::PartialGroup(_)) => {
+            env.insert(sub_name.to_owned(), child);
+        }
+        _ => sink.local_gaps.push(GoLocalGap {
+            line,
+            message: format!(
+                "Cannot resolve Go mount target `{sub_name}` on line {line}. Mounted route prefixes may be missing."
+            ),
+            routes: Vec::new(),
+        }),
+    }
+}
+
+#[expect(
+    clippy::too_many_arguments,
+    reason = "Propagates shared Go route walker state"
+)]
+fn mount_call_ref(
+    call_ref: RouterCallRef,
+    child: RouterState,
+    owner: Option<String>,
+    source: &str,
+    helpers: &HashMap<String, GoHelper<'_>>,
+    depth: usize,
+    sink: &mut WalkSink,
+    out: &mut Vec<NativeRouteFact>,
+) {
+    if !sink.inlining {
+        super::link::record_mount_call(&call_ref, child.clone(), sink);
+    }
+    let Some(full_prefix) = child.prefix() else {
+        return;
+    };
+    if call_ref.pkg.is_some() || call_ref.receiver_type.is_some() || depth >= 4 {
+        return;
+    }
+    let Some(helper) = helpers
+        .get(&call_ref.name)
+        .filter(|h| h.returns_router && !h.unknown_return)
+    else {
+        return;
+    };
+    let key = (None, call_ref.name.clone());
+    if sink.caller.as_ref() == Some(&key) || !sink.active.insert(key.clone()) {
+        return;
+    }
+    sink.mounted.insert(key.clone());
     let (mut sub_out, mut sub_env) = (Vec::new(), HashMap::new());
     let prev = std::mem::take(&mut sink.owners);
+    let prev_inlining = std::mem::replace(&mut sink.inlining, true);
     visit_node(
         helper.body,
         source,
@@ -69,7 +176,9 @@ pub(super) fn handle_mount(
         sink,
         &mut sub_out,
     );
+    sink.inlining = prev_inlining;
     sink.owners = prev;
+    sink.active.remove(&key);
     for mut r in sub_out {
         r.path = join_route_prefix(full_prefix, &r.path);
         out.push(r);
@@ -77,24 +186,4 @@ pub(super) fn handle_mount(
     }
 }
 
-pub(super) fn handler_name(node: Node<'_>, source: &str) -> Option<String> {
-    if node.kind() == "func_literal" {
-        return Some(String::new());
-    }
-    matches!(
-        node.kind(),
-        "identifier" | "selector_expression" | "call_expression"
-    )
-    .then(|| source.get(node.byte_range()).map(str::trim))
-    .flatten()
-    .filter(|text| !text.is_empty())
-    .map(str::to_string)
-}
-
-pub(super) fn join_if(base: &str, path: &str) -> String {
-    if base.is_empty() {
-        crate::codebase::lang_frontends::http_evidence::normalize_route_path(path)
-    } else {
-        join_route_prefix(base, path)
-    }
-}
+pub(super) use super::mount_call::{handler_name, join_if};

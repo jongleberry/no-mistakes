@@ -44,7 +44,7 @@ pub(super) fn disabled(
         disabled.insert(file.clone());
         missing.insert(relative_path(root, file), feature.clone());
     }
-    let changed = changes
+    let disabled_paths = changes
         .iter()
         .filter(|path| disabled.contains(*path) && !facts.test_module_targets.contains_key(*path))
         .filter(|path| {
@@ -54,5 +54,5 @@ pub(super) fn disabled(
         })
         .map(|path| relative_path(root, path))
         .collect();
-    (disabled, changed, missing)
+    (disabled, disabled_paths, missing)
 }

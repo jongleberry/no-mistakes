@@ -1,0 +1,33 @@
+[package]
+name = "core-kit"
+version = "0.1.0"
+edition = "2021"
+
+[features]
+base = []
+forwarded = []
+dev = []
+extra = ["serde"]
+serde = []
+unused = []
+build = []
+
+[[test]]
+name = "serde"
+required-features = ["base", "serde"]
+
+[[test]]
+name = "unused"
+required-features = ["unused"]
+
+[[test]]
+name = "build"
+required-features = ["build"]
+
+[[test]]
+name = "dev"
+required-features = ["dev"]
+
+[[test]]
+name = "forwarded"
+required-features = ["forwarded"]

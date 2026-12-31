@@ -10,6 +10,7 @@ struct Candidate<'a> {
     file: &'a Path,
     target: RustTestModuleTarget,
     names: &'a [String],
+    inline: &'a [super::super::syntax::Inline],
     prefix: String,
 }
 
@@ -21,6 +22,7 @@ pub(super) struct Filters<'a> {
     uncertain: FxHashSet<String>,
     /// Paths of the files that may hold a test themselves.
     with_tests: BTreeSet<String>,
+    gates: Vec<(String, String)>,
     pending: Vec<Candidate<'a>>,
 }
 
@@ -32,6 +34,15 @@ impl<'a> Filters<'a> {
             self.with_tests.insert(own);
         }
         if let Some(parsed) = parsed {
+            for (scope, feature) in &parsed.feature_modules {
+                let prefix = path
+                    .iter()
+                    .chain(scope)
+                    .map(String::as_str)
+                    .collect::<Vec<_>>()
+                    .join("::");
+                self.gates.push((prefix, feature.clone()));
+            }
             for relative in &parsed.uncertain_modules {
                 self.uncertain.insert(
                     path.iter()
@@ -71,12 +82,18 @@ impl<'a> Filters<'a> {
             file,
             target,
             names,
+            inline: parsed.map_or(&[], |p| &p.inline),
             prefix: path.join("::"),
         });
     }
 
-    pub(super) fn finish(self, out: &mut TargetWalkOut<'_>) {
+    pub(super) fn finish(self, out: &mut TargetWalkOut<'_>, meta: &super::RustPackageMeta) {
         for mut candidate in self.pending {
+            if !candidate.apply_gates(&self.gates, meta, out) {
+                continue;
+            }
+            candidate.target.features.sort();
+            candidate.target.features.dedup();
             candidate.select_filter(&self.reversed_paths, &self.uncertain);
             candidate.target.holds_tests = holds_tests(&candidate.prefix, &self.with_tests);
             out.test_module_targets
@@ -149,3 +166,5 @@ fn collides(path: &str, reversed_paths: &BTreeSet<String>) -> bool {
         .next()
         .is_some_and(|other| other.starts_with(&reversed))
 }
+
+mod gates;

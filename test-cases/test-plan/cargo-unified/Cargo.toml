@@ -1,0 +1,7 @@
+[workspace]
+members = ["kit", "app"]
+exclude = ["bridge"]
+resolver = "2"
+
+[workspace.dependencies]
+renamed = { package = "core-kit", path = "kit", default-features = false, features = ["base"] }

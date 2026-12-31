@@ -1,4 +1,4 @@
-use super::manifests::workspace_deps::WorkspaceDepGraph;
+use super::manifests::workspace_deps::{RustPackageMeta, WorkspaceDepGraph};
 use super::manifests::Package;
 use super::modules::Modules;
 use super::{Edge, PathInterner, RustTestFacts};
@@ -18,6 +18,7 @@ pub use targets::RustTestModuleTarget;
 use targets::{inferred_target_name, target_for_node, TargetWalkSeed};
 
 struct TargetWalkOut<'a> {
+    disabled: &'a mut FxHashMap<PathBuf, String>,
     harness_containers: &'a mut PathSet,
     test_module_targets: &'a mut FxHashMap<PathBuf, Vec<RustTestModuleTarget>>,
 }
@@ -108,6 +109,7 @@ fn collect_test_module_targets(
         }
         facts.compiled.record(&meta.targets, &seeds, modules);
         let mut out = TargetWalkOut {
+            disabled: &mut facts.disabled_features,
             harness_containers: &mut facts.harness_containers,
             test_module_targets: &mut facts.test_module_targets,
         };
@@ -172,7 +174,7 @@ fn walk_target(out: &mut TargetWalkOut<'_>, seed: TargetWalkSeed<'_>, modules: &
             queue.push_back((child, next_segs, in_test_mod, next_ancestors));
         }
     }
-    filters.finish(out);
+    filters.finish(out, seed.meta);
 }
 
 fn record_file_flags(facts: &mut RustTestFacts, modules: &Modules<'_>) {

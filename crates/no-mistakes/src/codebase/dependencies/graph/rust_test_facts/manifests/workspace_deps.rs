@@ -1,3 +1,4 @@
+pub(super) mod features;
 use super::workspace_deps_resolve::WorkspaceResolution;
 use crate::codebase::dependencies::graph::rust_test_facts::default_features::ConditionalTargets;
 use crate::fx::{fx_map, FxHashMap, PathSet};
@@ -20,6 +21,7 @@ pub struct RustPackageMeta {
     pub dep_aliases: FxHashMap<String, PathBuf>,
     pub targets: Vec<RustManifestTarget>,
     pub conditional: ConditionalTargets,
+    pub features: features::Features,
     pub has_binary: bool,
 }
 
@@ -75,13 +77,6 @@ impl WorkspaceDepGraph {
                         .and_then(|l| l.get("proc-macro"))
                         .and_then(toml::Value::as_bool)
                         == Some(true);
-                    let (targets, conditional) = super::targets_extract::extract_manifest_targets(
-                        dir,
-                        name,
-                        packages.get(dir),
-                        files,
-                        raw,
-                    );
                     graph.packages.insert(
                         dir.clone(),
                         RustPackageMeta {
@@ -92,15 +87,13 @@ impl WorkspaceDepGraph {
                             explicit_build: pkg.contains_key("build"),
                             proc_macro,
                             dep_aliases: fx_map(),
-                            targets,
-                            conditional,
-                            has_binary: false,
+                            ..Default::default()
                         },
                     );
                 }
             }
         }
-        super::targets_extract::record_binaries(&mut graph.packages, packages, files);
+        let mut requests = features::Requests::new(raw_manifests, &res);
         for (dir, raw) in raw_manifests {
             if !graph.packages.contains_key(dir) {
                 continue;
@@ -115,7 +108,9 @@ impl WorkspaceDepGraph {
                     .remove(&crate::config::resolve(root, Path::new("Cargo.toml")));
             }
             let mut aliases = fx_map();
-            for (alias_key, spec) in dep_entries(raw) {
+            let workspace = raw_manifests.get(root);
+            for dependency in features::dependencies(raw) {
+                let (alias_key, spec) = (dependency.alias, dependency.spec);
                 let candidates = resolve_dep_dirs(
                     dir,
                     alias_key,
@@ -132,6 +127,12 @@ impl WorkspaceDepGraph {
                     if target_dir == *dir || !graph.packages.contains_key(&target_dir) {
                         continue;
                     }
+                    requests.add(
+                        dir,
+                        raw_manifests.get_key_value(&target_dir).unwrap().0,
+                        workspace,
+                        &dependency,
+                    );
                     if ambiguous {
                         graph.ambiguous_dependencies.insert(target_dir.clone());
                     } else {
@@ -147,6 +148,8 @@ impl WorkspaceDepGraph {
                 meta.dep_aliases = aliases;
             }
         }
+        requests.apply(raw_manifests, &mut graph.packages, packages, files);
+        super::targets_extract::record_binaries(&mut graph.packages, packages, files);
         for reverse_edges in graph.reverse_deps.values_mut() {
             reverse_edges.sort();
         }
@@ -173,27 +176,6 @@ impl WorkspaceDepGraph {
     }
 }
 
-// Cargo enrolls in-tree path dependencies even if they are absent from members.
-// Resolve inherited specs relative to the workspace that declared them.
-pub(in super::super) fn member_paths(
-    root: &Path,
-    workspace: &toml::Value,
-    directory: &Path,
-    manifest: &toml::Value,
-) -> Vec<PathBuf> {
-    dep_entries(manifest)
-        .into_iter()
-        .filter_map(|(alias, spec)| {
-            if spec.get("workspace").and_then(toml::Value::as_bool) == Some(true) {
-                let ws_key = spec
-                    .get("package")
-                    .and_then(toml::Value::as_str)
-                    .unwrap_or(alias);
-                let inherited = workspace.get("dependencies")?.get(ws_key)?;
-                parse_ws_dep(root, inherited).path
-            } else {
-                parse_ws_dep(directory, spec).path
-            }
-        })
-        .collect()
-}
+#[path = "member_paths.rs"]
+mod members;
+pub(in super::super) use members::member_paths;

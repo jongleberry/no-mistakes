@@ -1,0 +1,20 @@
+[package]
+name = "app"
+version = "0.1.0"
+edition = "2021"
+
+[features]
+default = ["renamed?/extra", "dep:renamed"]
+
+[dependencies]
+bridge = { path = "../bridge", default-features = false, features = ["relay"] }
+renamed = { workspace = true, optional = true }
+
+[build-dependencies]
+renamed = { workspace = true, features = ["build"] }
+
+[dev-dependencies]
+renamed = { workspace = true, features = ["dev"] }
+
+[target.'cfg(all(any(unix, windows), not(any(unix, windows))))'.dependencies]
+renamed = { workspace = true, features = ["unused"] }

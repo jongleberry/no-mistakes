@@ -60,6 +60,13 @@ impl Parsed {
 
     fn visit_module(&mut self, module: &syn::ItemMod, conditional_paths: Vec<(PathBuf, bool)>) {
         let name = module.ident.unraw().to_string();
+        for attr in module.attrs.iter().filter(|a| a.path().is_ident("cfg")) {
+            if let Ok(meta) = attr.parse_args::<syn::Meta>() {
+                let mut path = self.scope.clone();
+                path.push(name.clone());
+                feature_gates(&meta, &path, &mut self.feature_modules);
+            }
+        }
         // Graph lookup strips raw prefixes. A conditional path can also
         // replace the file, so neither proves the compiled test names.
         if module.ident != module.ident.unraw() || module.attrs.iter().any(uncertain_cfg_attr) {
@@ -123,6 +130,31 @@ impl Parsed {
                 });
             }
             self.scope.pop();
+        }
+    }
+}
+
+// Only positive conjuncts prove that a module needs a particular feature.
+fn feature_gates(meta: &syn::Meta, path: &[String], out: &mut Vec<(Vec<String>, String)>) {
+    if let syn::Meta::NameValue(pair) = meta {
+        if pair.path.is_ident("feature") {
+            if let syn::Expr::Lit(syn::ExprLit {
+                lit: syn::Lit::Str(name),
+                ..
+            }) = &pair.value
+            {
+                out.push((path.to_vec(), name.value()));
+            }
+        }
+    } else if let syn::Meta::List(list) = meta {
+        if list.path.is_ident("all") {
+            if let Ok(items) = list.parse_args_with(
+                syn::punctuated::Punctuated::<syn::Meta, syn::Token![,]>::parse_terminated,
+            ) {
+                for item in items {
+                    feature_gates(&item, path, out);
+                }
+            }
         }
     }
 }

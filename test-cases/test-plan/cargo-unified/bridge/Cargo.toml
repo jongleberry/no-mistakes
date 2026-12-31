@@ -1,0 +1,14 @@
+[package]
+name = "bridge"
+version = "0.1.0"
+edition = "2021"
+
+[features]
+default = ["kit/unused"]
+relay = ["kit/forwarded"]
+
+[dependencies]
+kit = { package = "core-kit", path = "../kit" }
+
+[lib]
+test = false

@@ -25,18 +25,26 @@ fn retained_exports_count_only_other_files() {
                 };
                 let text = no_mistakes::codebase::queries::dead_exports::run_json(args)
                     .unwrap_or_else(|error| {
-                        panic!("{file} {name}: dead-exports failed: {error:#}")
+                        panic!("{project} {file} {name}: dead-exports failed: {error:#}")
                     });
                 serde_json::from_str::<serde_json::Value>(&text)
-                    .unwrap_or_else(|error| panic!("{file} {name}: dead-exports JSON: {error}"))
+                    .unwrap_or_else(|error| panic!("{project} {file} {name}: dead-exports JSON: {error}"))
             })
             .collect::<Vec<_>>()
     });
     for ((project, file, name, reason, count, uncertain), report) in cases.iter().zip(reports) {
         let dead = reason.is_none() && !uncertain;
         let row = &report["results"][0];
-        assert_eq!(report["anyDead"], dead, "{file} {name}: {report}");
-        assert_eq!(row["reason"].as_str(), *reason, "{project}: {report}");
+        assert_eq!(
+            report["anyDead"],
+            dead,
+            "{project} {file} {name}: {report}"
+        );
+        assert_eq!(
+            row["reason"].as_str(),
+            *reason,
+            "{project} {file} {name}: {report}"
+        );
         assert_eq!(
             row["uncertain"].as_bool().unwrap_or(false),
             *uncertain,

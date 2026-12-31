@@ -1075,6 +1075,12 @@ entries, graph rules can follow both. For example, `forbidden-dependencies`
 can flag a forbidden TypeScript target and still find a dependency imported
 only by JavaScript. An erased import adds no runtime path.
 
+When a workspace package’s legacy `main` points to missing build output,
+`dependencies --symbols` and `dependents --symbols` can now show the same
+runtime links as file queries. For example, a value import or re-export
+can reach the package’s source export before the package is built. This
+adds no compiler target or type-only link.
+
 `resolve-check` uses the same visible workspace targets for recognized package
 imports. Missing or blocked workspace subpaths are unresolved, including static,
 type-only, and literal dynamic references. Third-party and unmatched packages

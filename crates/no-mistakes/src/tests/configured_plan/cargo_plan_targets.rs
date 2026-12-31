@@ -9,7 +9,7 @@ use no_mistakes::codebase::dependencies::graph::rust_test_facts::RustTestModuleT
 use no_mistakes::codebase::dependencies::graph::DepGraph;
 use no_mistakes::codebase::test_discovery::{DiscoveredTests, TestExecutionTarget};
 use no_mistakes::config::v2::schema::NoMistakesConfig;
-use no_mistakes::fx::PathSet;
+use no_mistakes::fx::{FxHashSet, PathSet};
 use std::collections::{BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -21,17 +21,12 @@ pub struct CargoPlanView {
     pub missing_features: std::collections::BTreeMap<String, String>,
     pub disabled_changes: BTreeSet<String>,
     pub(in crate::tests) doc_packages: PathSet,
+    pub(in crate::tests) doctest_roots: PathSet,
     pub(super) configured_packages: PathSet,
     pub(super) allowed_fallback_entries: PathSet,
 }
 
-impl CargoPlanView {
-    #[doc(hidden)]
-    pub fn doctest_package_count(&self) -> usize {
-        self.doc_packages.len()
-    }
-}
-
+include!("cargo_plan_targets/view_methods.rs");
 pub(in crate::tests) fn build_cargo_plan_view(
     args: &PlanArgs,
     prepared: &crate::tests::prepared_plan::PreparedTestPlanRequest,
@@ -182,6 +177,10 @@ fn project(
 
     let doc_packages = super::cargo_docs::allowed(facts, &configured_packages, is_allowed);
     CargoPlanView {
+        doctest_roots: doc_packages
+            .iter()
+            .filter_map(|dir| facts.doctests.roots.get(dir).cloned())
+            .collect(),
         doc_packages,
         workspace_config_fallback,
         filtered_discovered,

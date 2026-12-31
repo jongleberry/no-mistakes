@@ -19,7 +19,7 @@ pub fn generate_configured_plan_with_prepared(
         let fallback_tests = cargo_view.as_ref().map_or(discovered_tests, |view| &view.unfiltered_discovered);
         let all_tests = &fallback_tests.tests;
         // Cargo projects inline tests and removes helper modules after path discovery.
-        prepared.output.discover(all_tests.len());
+        prepared.output.discover(cargo_view.as_ref().map_or(all_tests.len(), CargoPlanView::scoped_test_file_count));
         let vitest_setup_warnings = vitest_setup_fallback::framework_warnings(
             framework, root, prepared.setup_projects(framework),
         );

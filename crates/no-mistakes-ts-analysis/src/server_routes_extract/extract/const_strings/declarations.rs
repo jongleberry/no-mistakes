@@ -49,6 +49,7 @@ impl ConstStringScopes {
             }
             Some(Expression::Identifier(parent)) => match self.lookup(parent.name.as_str()) {
                 Some(LocalValue::Receiver(name)) => LocalValue::Receiver(name.clone()),
+                Some(LocalValue::Hono(index)) => LocalValue::Hono(*index),
                 _ => LocalValue::Unknown,
             },
             _ => init

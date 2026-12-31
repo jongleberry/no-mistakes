@@ -13,6 +13,7 @@ pub(super) fn parse(
     path: &Path,
     config_dir: &Path,
     root: &Path,
+    cwd: &Path,
     resolver: &dyn ImportResolution,
 ) -> Result<Vec<ConfigProject>> {
     let value: Value = serde_json::from_str(source)
@@ -86,7 +87,7 @@ pub(super) fn parse(
     let (projects, _) = project_arrays::finish_project_options(projects);
     Ok(projects
         .into_iter()
-        .map(|options| to_project(config_dir, root, root, options.validated(path), resolver))
+        .map(|options| to_project(config_dir, root, cwd, options.validated(path), resolver))
         .collect())
 }
 

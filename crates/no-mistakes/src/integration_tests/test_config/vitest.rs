@@ -120,8 +120,16 @@ pub(in crate::integration_tests) fn parse_json_with_resolver(
     config_dir: &Path,
     root: &Path,
     resolver: &dyn ImportResolution,
+    mapped: Option<&Path>,
 ) -> Result<Vec<ConfigProject>> {
-    json_projects::parse(source, path, config_dir, root, resolver)
+    json_projects::parse(
+        source,
+        path,
+        config_dir,
+        root,
+        mapped.unwrap_or(root),
+        resolver,
+    )
 }
 
 include!("vitest/materialize.rs");

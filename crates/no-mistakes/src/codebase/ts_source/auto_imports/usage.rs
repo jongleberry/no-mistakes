@@ -1,6 +1,9 @@
 use super::Catalog;
 use crate::codebase::ts_symbols::{Export, ExportKind, NamedImport};
-use crate::codebase::{relative_path::relative_path_between, ts_source::facts::TsFileFacts};
+use crate::codebase::{
+    relative_path::relative_path_between,
+    ts_source::facts::{TsFactPlan, TsFileFacts},
+};
 use no_mistakes_ts_facts::{
     extract::{ExtractedImport, ImportKind, ImportedBinding, ImportedBindingKind},
     module_facts::ModuleRead,
@@ -11,8 +14,10 @@ use std::sync::Arc;
 use std::{collections::BTreeMap, path::Path};
 
 impl Catalog {
-    pub(crate) fn enabled(&self, path: &Path) -> bool {
-        !crate::codebase::ts_resolver::is_declaration_path(path) && self.project(path).is_some()
+    pub(crate) fn enabled_for(&self, path: &Path, plan: TsFactPlan) -> bool {
+        (plan.needs_import_facts() || plan.module_reads)
+            && !crate::codebase::ts_resolver::is_declaration_path(path)
+            && self.project(path).is_some()
     }
     pub(crate) fn apply(
         &self,

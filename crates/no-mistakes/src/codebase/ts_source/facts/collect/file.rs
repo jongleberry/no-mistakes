@@ -67,11 +67,8 @@ fn collect_file_facts_unchecked(
             ..Default::default()
         });
     }
-    let catalog = catalog.filter(|c| {
-        (plan.needs_import_facts() || plan.module_reads)
-            && c.enabled(path)
-            && (is_indexable(path) || sources.auto_vue(path))
-    });
+    let catalog = catalog
+        .filter(|c| c.enabled_for(path, plan) && (is_indexable(path) || sources.auto_vue(path)));
     let source = match sources.read_source_path(path) {
         Ok(source) => source,
         Err(error) if sources.skipped_source(path) => {

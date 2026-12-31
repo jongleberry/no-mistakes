@@ -66,12 +66,12 @@ pub(super) fn collect<'a>(
     let catalog = plan
         .sources
         .and_then(|s| s.auto_imports.get())
-        .filter(|c| (plan.ts.needs_import_facts() || plan.ts.module_reads) && c.enabled(path));
+        .filter(|c| c.enabled_for(path, plan.ts));
     let semantic = (collect_vitest
         || catalog.is_some()
         || !visit_targets.is_empty()
         || options
-        || (plan.request.dynamic_imports && super::needs_import_semantics(source))
+        || super::needs_import_semantics(plan.request, source)
         || dynamodb.is_some()
         || reliability_demand.is_some()
         || plan.request.test_body_paths.contains(path)

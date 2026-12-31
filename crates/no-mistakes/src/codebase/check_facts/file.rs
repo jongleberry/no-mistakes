@@ -122,9 +122,10 @@ fn duplicate_body_directives(
 
 include!("file/source.rs");
 
-fn needs_import_semantics(source: &str) -> bool {
-    source.contains("import")
-        || ["bun:test", "mock", "Mock", "\\u"]
-            .iter()
-            .any(|name| source.contains(name))
+fn needs_import_semantics(plan: &CheckFactPlan, source: &str) -> bool {
+    plan.dynamic_imports
+        && (source.contains("import")
+            || ["bun:test", "mock", "Mock", "\\u"]
+                .iter()
+                .any(|name| source.contains(name)))
 }

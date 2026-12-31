@@ -142,3 +142,26 @@ fn module_suffixes_follow_the_importers_config() {
     );
     assert_eq!(android.resolve("./card", &importer), None);
 }
+
+#[test]
+fn deleted_plain_file_without_module_suffixes_is_visited_once() {
+    let root = normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/module-suffixes"),
+    );
+    let fixture = crate::test_support::materialize_saved_fixture(&root);
+    let root = fixture.path();
+    let config = root.join("plain.json");
+    let catalog = TsConfigCatalog::forced(root, load_tsconfig(&config).unwrap(), Some(config));
+    let resolver = ScopedImportResolver::unbounded(&catalog);
+    let deleted = root.join("src/Button.tsx");
+    std::fs::remove_file(&deleted).unwrap();
+    let mut visits = 0;
+    resolver.visit_candidates_before_targets(
+        &root.join("src/app.ts"),
+        [("./Button", None, ImportKind::Static)],
+        &Default::default(),
+        &std::collections::HashSet::new(),
+        |candidate| visits += usize::from(candidate == deleted),
+    );
+    assert_eq!(visits, 1);
+}

@@ -100,3 +100,60 @@ fn compiler_queries_and_runner_checks_use_their_own_targets() {
         }
     }
 }
+
+fn assert_deletion(root: &Path, deleted: &str, expected: &str) {
+    crate::git_tracked_rule::git(root, &["init", "-q"]);
+    crate::git_tracked_rule::git(root, &["add", "."]);
+    std::fs::remove_file(root.join(deleted)).unwrap();
+    let impact = report(root, &["impacted-checks", deleted]);
+    assert_eq!(impact["fallback_triggered"], false, "{impact}");
+    for runner in ["jest", "vitest"] {
+        assert_eq!(
+            selected(root, runner, deleted, &[]),
+            [expected],
+            "{runner} {deleted}"
+        );
+        assert!(
+            impact["checks"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|check| check["name"] == runner && check["files"] == json!([expected])),
+            "{deleted}: {impact}"
+        );
+    }
+}
+
+#[test]
+fn deleted_plain_file_keeps_importing_test() {
+    let fixture = crate::saved_fixture::materialize("test-plan", "module-suffixes");
+    assert_deletion(fixture.path(), "src/Button.tsx", "src/app.test.ts");
+}
+
+#[test]
+fn deleted_plain_index_keeps_importing_test() {
+    let fixture = crate::saved_fixture::materialize("test-plan", "module-suffixes");
+    assert_deletion(fixture.path(), "src/card/index.ts", "src/app.test.ts");
+}
+
+#[test]
+fn deleted_platform_file_keeps_importing_test() {
+    let fixture = crate::saved_fixture::materialize("test-plan", "module-suffixes");
+    assert_deletion(fixture.path(), "src/Button.ios.tsx", "src/app.test.ts");
+}
+
+#[test]
+fn deleted_plain_file_without_empty_suffix_keeps_importing_test() {
+    let fixture = crate::saved_fixture::materialize("tsconfig", "module-suffixes");
+    let root = fixture.path();
+    std::fs::copy(root.join("android.json"), root.join("tsconfig.json")).unwrap();
+    assert_deletion(root, "Button.tsx", "view.test.ts");
+}
+
+#[test]
+fn deleted_plain_file_without_module_suffixes_keeps_importing_test() {
+    let fixture = crate::saved_fixture::materialize("test-plan", "module-suffixes");
+    let root = fixture.path();
+    std::fs::copy(root.join("plain.json"), root.join("tsconfig.json")).unwrap();
+    assert_deletion(root, "src/Button.tsx", "src/app.test.ts");
+}

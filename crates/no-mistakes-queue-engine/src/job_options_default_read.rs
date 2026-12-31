@@ -111,7 +111,7 @@ impl OptionsReader<'_, '_> {
         at: u32,
         projection: Projection,
     ) -> Option<JobOptionEvidence> {
-        let Some(binding) = self.bindings.lookup(name, at) else {
+        let Some(binding) = self.bindings.stable_binding(name, at) else {
             return Some(JobOptionEvidence::open());
         };
         let Some(value) = binding.value() else {

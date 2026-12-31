@@ -100,3 +100,73 @@ fn namespace_and_possible_links() {
                 && d.message.contains("unresolved queue producer"))
     );
 }
+
+#[test]
+fn flow_audit_mutations_preserve_only_possible_links() {
+    let report = analyze_project(&fixture("glide-review"), None, &[]).unwrap();
+    for job in [
+        "initial",
+        "computed",
+        "assigned",
+        "deleted",
+        "reassigned",
+        "aliased",
+        "nestedMutation",
+    ] {
+        assert!(
+            report
+                .edges
+                .iter()
+                .any(|e| e.from.ends_with(&format!("#{job}")) && e.to.ends_with("press.ts")),
+            "edge {job}"
+        );
+        assert!(
+            report
+                .check
+                .iter()
+                .any(|f| f.kind == "unmatched-worker-unresolved-producers"
+                    && f.job.as_deref() == Some(job)),
+            "worker {job}"
+        );
+    }
+    assert!(report
+        .check
+        .iter()
+        .any(|f| f.kind == "unmatched-producer" && f.job.as_deref() == Some("restored")));
+    assert!(!report.check.iter().any(|f| f.kind == "unmatched-producer"
+        && matches!(f.job.as_deref(), Some("stale" | "oldQueue" | "obsolete"))));
+}
+
+#[test]
+fn flow_audit_shared_children_upgrade_to_definite() {
+    let report = analyze_project(&fixture("glide-review"), None, &[]).unwrap();
+    for (name, count) in [("shared", 1), ("branch", 2), ("literal", 2), ("layer", 1)] {
+        assert_eq!(
+            report
+                .producers
+                .iter()
+                .filter(|p| p.job.as_deref() == Some(name))
+                .count(),
+            count,
+            "{name}"
+        );
+    }
+    assert!(!report
+        .check
+        .iter()
+        .any(|f| f.job.as_deref() == Some("shared")));
+}
+
+#[test]
+fn flow_audit_unknown_children_warn() {
+    let report = analyze_project(&fixture("glide-review"), None, &[]).unwrap();
+    assert_eq!(
+        report
+            .diagnostics
+            .iter()
+            .filter(|d| d.file.ends_with("opaque.ts")
+                && d.message.contains("unresolved queue producer"))
+            .count(),
+        4
+    );
+}

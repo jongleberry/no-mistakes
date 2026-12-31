@@ -6,9 +6,12 @@ use no_mistakes_ts_facts::fx::FxHashSet;
 use oxc_ast::ast::{Argument, CallExpression, Expression, ObjectExpression};
 use oxc_span::GetSpan;
 
+#[path = "job_options_flow_child.rs"]
+mod child;
 #[path = "job_options_flow_members.rs"]
 mod members;
-pub(crate) use members::read as read_flow_members;
+pub(crate) use child::{resolve_child_binding, ChildBinding};
+pub(crate) use members::{read as read_flow_members, Reader as FlowReader};
 #[path = "job_options_flow_opts.rs"]
 mod opts;
 
@@ -149,17 +152,17 @@ fn note_children<'a>(
         }
         let binding = element
             .as_expression()
-            .map_or(members::ChildBinding::Unknown, |expr| {
-                members::resolve_child_binding(expr, &visitor.object_bindings)
+            .map_or(ChildBinding::Unknown, |expr| {
+                resolve_child_binding(expr, &visitor.object_bindings)
             });
         match binding {
-            members::ChildBinding::Object(object) => {
+            ChildBinding::Object(object) => {
                 note_flow_node(visitor, object, seen, remaining);
             }
-            members::ChildBinding::Mutated => {
+            ChildBinding::Mutated => {
                 abstain_flow_node(visitor, element.span().start, queue_name.clone());
             }
-            members::ChildBinding::Unknown => {
+            ChildBinding::Unknown => {
                 push_site(
                     visitor,
                     element.span().start,

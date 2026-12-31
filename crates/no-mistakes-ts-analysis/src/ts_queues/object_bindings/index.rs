@@ -1,4 +1,5 @@
 use super::{mutations::expr_root, ObjectBinding};
+use oxc_ast::ast::{BindingPattern, Expression, VariableDeclarationKind, VariableDeclarator};
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::cell::{OnceCell, RefCell};
 
@@ -8,6 +9,7 @@ type BindingsByName<'a> = FxHashMap<&'a str, Vec<ObjectBinding<'a>>>;
 pub struct ObjectBindings<'a> {
     by_name: OnceCell<BindingsByName<'a>>,
     declarations: RefCell<Vec<ObjectBinding<'a>>>,
+    mutable_objects: FxHashMap<u32, &'a Expression<'a>>,
     mutated_roots: RefCell<Vec<(&'a str, u32)>>,
     mutated_bindings: OnceCell<FxHashSet<u32>>,
 }
@@ -32,6 +34,7 @@ impl<'a> ObjectBindings<'a> {
                         }
                         current = binding
                             .init
+                            .or_else(|| self.possible_object(binding.resolve_at))
                             .and_then(expr_root)
                             .and_then(|(name, at)| self.mutation_binding(name, at));
                     }
@@ -62,6 +65,41 @@ impl<'a> ObjectBindings<'a> {
             .get(name)
             .map(Vec::as_slice)
             .unwrap_or_default()
+    }
+
+    // Non-const declarations never supply a definite value. Preserve only
+    // object candidates for traversal, separate from ObjectBinding::init.
+    pub(super) fn object_initializer(
+        &mut self,
+        kind: VariableDeclarationKind,
+        decl: &'a VariableDeclarator<'a>,
+    ) -> Option<&'a Expression<'a>> {
+        if kind == VariableDeclarationKind::Const {
+            return decl
+                .init
+                .as_ref()
+                .map(no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers);
+        }
+        if let (BindingPattern::BindingIdentifier(_), Some(init)) = (&decl.id, &decl.init) {
+            let value = init.get_inner_expression();
+            if matches!(
+                value,
+                Expression::ObjectExpression(_) | Expression::Identifier(_)
+            ) {
+                self.mutable_objects
+                    .insert(decl.span.end.saturating_sub(1), value);
+            }
+        }
+        None
+    }
+
+    pub fn stable_binding(&self, name: &str, at: u32) -> Option<&ObjectBinding<'a>> {
+        self.lookup(name, at)
+            .filter(|binding| !self.is_mutated(binding.resolve_at))
+    }
+
+    pub fn possible_object(&self, resolve_at: u32) -> Option<&'a Expression<'a>> {
+        self.mutable_objects.get(&resolve_at).copied()
     }
 
     pub fn is_indexed(&self) -> bool {

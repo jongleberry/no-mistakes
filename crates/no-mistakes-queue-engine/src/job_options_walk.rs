@@ -190,7 +190,7 @@ impl<'ast> SpreadResolver<'_, 'ast> {
         member
     }
     fn value(&self, spread: &JobOptionSpread) -> Option<(u32, &'ast Expression<'ast>)> {
-        let binding = self.bindings.lookup(&spread.name, spread.at)?;
+        let binding = self.bindings.stable_binding(&spread.name, spread.at)?;
         Some((binding.resolve_at, binding.value()?))
     }
 }

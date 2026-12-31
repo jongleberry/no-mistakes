@@ -86,22 +86,28 @@ pub(crate) fn read<'node, 'ast, const KEEP_LITERALS: bool>(
     object: &'node ObjectExpression<'ast>,
     bindings: &ObjectBindings<'ast>,
 ) -> FlowMembers<'node, 'ast> {
-    Reader::<KEEP_LITERALS> {
-        bindings,
-        memo: FxHashMap::default(),
-        traversal: DeclarationTraversal::default(),
-    }
-    .object(object)
+    Reader::<KEEP_LITERALS>::new(bindings).object(object)
 }
 
-struct Reader<'bindings, 'ast, const KEEP_LITERALS: bool> {
+pub(crate) struct Reader<'bindings, 'ast, const KEEP_LITERALS: bool> {
     bindings: &'bindings ObjectBindings<'ast>,
     memo: FxHashMap<u32, FlowMembers<'ast, 'ast>>,
     traversal: DeclarationTraversal,
 }
 
-impl<'ast, const KEEP_LITERALS: bool> Reader<'_, 'ast, KEEP_LITERALS> {
-    fn object<'node>(&mut self, object: &'node ObjectExpression<'ast>) -> FlowMembers<'node, 'ast> {
+impl<'bindings, 'ast, const KEEP_LITERALS: bool> Reader<'bindings, 'ast, KEEP_LITERALS> {
+    pub(crate) fn new(bindings: &'bindings ObjectBindings<'ast>) -> Self {
+        Self {
+            bindings,
+            memo: FxHashMap::default(),
+            traversal: DeclarationTraversal::default(),
+        }
+    }
+
+    pub(crate) fn object<'node>(
+        &mut self,
+        object: &'node ObjectExpression<'ast>,
+    ) -> FlowMembers<'node, 'ast> {
         let mut members = FlowMembers::default();
         for property in &object.properties {
             match property {
@@ -144,17 +150,27 @@ impl<'ast, const KEEP_LITERALS: bool> Reader<'_, 'ast, KEEP_LITERALS> {
         let Some(binding) = self.bindings.lookup(name, at) else {
             return FlowMembers::UNKNOWN;
         };
-        let Some(value) = binding.value() else {
+        let declaration = binding.resolve_at;
+        let uncertain = binding.value().is_none() || self.bindings.is_mutated(declaration);
+        if uncertain && !KEEP_LITERALS {
+            return FlowMembers::UNKNOWN;
+        }
+        let Some(value) = binding
+            .value()
+            .or_else(|| self.bindings.possible_object(declaration))
+        else {
             return FlowMembers::UNKNOWN;
         };
-        let declaration = binding.resolve_at;
         if let Some(members) = self.memo.get(&declaration) {
             return *members;
         }
         let Some(cycle_count) = self.traversal.enter(declaration) else {
             return FlowMembers::UNKNOWN;
         };
-        let members = self.expression(value);
+        let mut members = self.expression(value);
+        if uncertain {
+            members.overlay::<KEEP_LITERALS>(FlowMembers::UNKNOWN);
+        }
         if self.traversal.complete(declaration, cycle_count) {
             self.memo.insert(declaration, members);
         } else if KEEP_LITERALS {
@@ -163,37 +179,4 @@ impl<'ast, const KEEP_LITERALS: bool> Reader<'_, 'ast, KEEP_LITERALS> {
         }
         members
     }
-}
-
-pub(super) enum ChildBinding<'a> {
-    Object(&'a ObjectExpression<'a>),
-    Mutated,
-    Unknown,
-}
-
-pub(super) fn resolve_child_binding<'a>(
-    expr: &Expression<'a>,
-    bindings: &ObjectBindings<'a>,
-) -> ChildBinding<'a> {
-    let Expression::Identifier(id) = expr.get_inner_expression() else {
-        return ChildBinding::Unknown;
-    };
-    let mut id = id.as_ref();
-    for _ in 0..=8 {
-        let Some(binding) = bindings.lookup(id.name.as_str(), id.span.start) else {
-            return ChildBinding::Unknown;
-        };
-        if bindings.is_mutated(binding.resolve_at) {
-            return ChildBinding::Mutated;
-        }
-        let Some(value) = binding.value() else {
-            return ChildBinding::Unknown;
-        };
-        match value.get_inner_expression() {
-            Expression::ObjectExpression(object) => return ChildBinding::Object(object),
-            Expression::Identifier(next) => id = next.as_ref(),
-            _ => return ChildBinding::Unknown,
-        }
-    }
-    ChildBinding::Unknown
 }

@@ -25,7 +25,10 @@ impl<'a> QueueVisitor<'a> {
             walk::walk_variable_declarator(self, decl);
             return;
         };
-        if let Some(init) = &decl.init {
+        let declaration = decl.span.end.saturating_sub(1);
+        // A reassigned receiver or name cannot establish a definite send.
+        let stable = self.binding_is_const || !self.object_bindings.is_mutated(declaration);
+        if let Some(init) = decl.init.as_ref().filter(|_| stable) {
             if let Some(value) = static_string(init) {
                 self.const_strings.insert(name.clone(), value);
             } else if self.binding_is_const {
@@ -49,7 +52,6 @@ impl<'a> QueueVisitor<'a> {
                 }
             }
         }
-        let declaration = decl.span.end.saturating_sub(1);
         if self.binding_is_const
             && decl
                 .init
@@ -67,10 +69,12 @@ impl<'a> QueueVisitor<'a> {
                     self.fields.claimed.insert(new_expr.span.start);
                 }
             }
-            match self.bind_queue_value(&name, declaration, init) {
-                Bound::Queue => extract_job_id::note_queue_binding(self, &decl.id),
-                Bound::Flow => extract_job_id::note_flow_binding(self, &decl.id),
-                Bound::None => {}
+            if stable {
+                match self.bind_queue_value(&name, declaration, init) {
+                    Bound::Queue => extract_job_id::note_queue_binding(self, &decl.id),
+                    Bound::Flow => extract_job_id::note_flow_binding(self, &decl.id),
+                    Bound::None => {}
+                }
             }
         }
         super::super::extract_worker_rate_limit::note_variable(self, decl);

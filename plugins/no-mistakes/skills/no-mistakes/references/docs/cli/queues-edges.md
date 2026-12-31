@@ -5,8 +5,11 @@ same name. The graph follows `add`, literal `addBulk` items, `Queue.addAndWait`,
 and named inline templates in `upsertJobScheduler`. Each literal child in a
 `FlowProducer.add` tree goes to its own `queueName`, even when its parent runs
 on another queue. A later opaque spread or unknown computed key keeps
-earlier literal flow names and children as possible matches. A static object
-spread replaces the keys it supplies. Bulk jobs still need a proven name.
+earlier literal flow names and children as possible matches. The graph follows unchanged
+constant object children. Unknown children leave an unresolved producer so
+checks cannot declare a worker unused. If a spread object was modified, its
+initial flow or scheduler values supply possible links only. A definite path
+to a shared child still counts as a match. Bulk jobs still need a proven name.
 
 Print queue dependency edges, including configured language
 `queue-enqueue` / `queue-worker` rows.

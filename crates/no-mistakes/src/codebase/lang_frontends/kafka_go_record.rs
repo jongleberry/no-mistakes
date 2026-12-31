@@ -1,5 +1,10 @@
+pub(super) struct GoTopicSpans {
+    pub(super) produces: Vec<(usize, usize)>,
+    pub(super) consumes: Vec<(usize, usize)>,
+}
+
 /// `Topic` fields at brace depth 1 inside supported Go Kafka producer/consumer records.
-pub(super) fn go_outer_topic_spans(source: &str) -> (Vec<(usize, usize)>, Vec<(usize, usize)>) {
+pub(super) fn go_outer_topic_spans(source: &str) -> GoTopicSpans {
     let mut produces = Vec::new();
     let mut consumes = Vec::new();
     let mut i = 0;
@@ -22,7 +27,7 @@ pub(super) fn go_outer_topic_spans(source: &str) -> (Vec<(usize, usize)>, Vec<(u
         }
         i += ch.len_utf8();
     }
-    (produces, consumes)
+    GoTopicSpans { produces, consumes }
 }
 
 fn go_record_brace(source: &str, i: usize) -> Option<(usize, bool)> {

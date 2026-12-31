@@ -64,14 +64,14 @@ fn kafka_file_kind_rejects_templates_concatenation_and_foreign_subscribe() {
 
 #[test]
 fn go_kafka_extended_clients_and_negative_controls() {
-    let producer = r#"
+    let prod_src = r#"
 _ = kafka.NewWriter(kafka.WriterConfig{Brokers: []string{"broker:9092"}, Topic: "orders.created"})
 _ = kafka.Message{Topic: "orders.updated"}
 _ = &kgo.Record{Topic: "orders.archived"}
 _ = Message{Topic: "ignored.generic"}
 _ = kafka.Message{Topic: dynamicTopic}
 "#;
-    let consumer = r#"
+    let cons_src = r#"
 _ = kafka.ReaderConfig{Topic: "orders.created"}
 _ = kafka.ReaderConfig{GroupTopics: []string{"orders.grouped"}}
 _ = kgo.ConsumeTopics("orders.updated", "orders.archived")
@@ -79,18 +79,18 @@ _ = consumer.Subscribe("orders.direct", nil)
 _ = consumer.Subscribe("^orders.*", nil)
 _ = consumer.Subscribe(dynamicTopic, nil)
 "#;
-    let (produces, prod_consumes) =
-        extract_kafka_topics_for(producer, KafkaFile::from_path(Path::new("producer.go")));
+    let (sent, prod_reads) =
+        extract_kafka_topics_for(prod_src, KafkaFile::from_path(Path::new("producer.go")));
     assert_eq!(
-        produces,
+        sent,
         ["orders.archived", "orders.created", "orders.updated"]
     );
-    assert!(prod_consumes.is_empty());
-    let (cons_produces, consumes) =
-        extract_kafka_topics_for(consumer, KafkaFile::from_path(Path::new("consumer.go")));
-    assert!(cons_produces.is_empty());
+    assert!(prod_reads.is_empty());
+    let (cons_writes, received) =
+        extract_kafka_topics_for(cons_src, KafkaFile::from_path(Path::new("consumer.go")));
+    assert!(cons_writes.is_empty());
     assert_eq!(
-        consumes,
+        received,
         [
             "orders.archived",
             "orders.created",

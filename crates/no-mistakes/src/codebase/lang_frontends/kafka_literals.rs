@@ -64,9 +64,9 @@ pub(super) fn extend_topics(
 }
 
 fn push_go_records(produces: &mut Vec<String>, consumes: &mut Vec<String>, source: &str) {
-    let (prod_spans, cons_spans) = go_outer_topic_spans(source);
-    push_go_spans(produces, source, prod_spans);
-    push_go_spans(consumes, source, cons_spans);
+    let spans = go_outer_topic_spans(source);
+    push_go_spans(produces, source, spans.produces);
+    push_go_spans(consumes, source, spans.consumes);
 }
 
 fn push_go_spans(values: &mut Vec<String>, source: &str, spans: Vec<(usize, usize)>) {

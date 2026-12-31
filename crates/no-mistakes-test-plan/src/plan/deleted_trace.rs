@@ -1,9 +1,8 @@
+use super::{import_deletions, trace_deleted_importer_generic};
+use crate::prepared_plan::PreparedTestPlanRequest;
 use no_mistakes_core::codebase::dependencies::graph::{DepGraph, NodeId};
 use no_mistakes_core::codebase::test_filter::TestFileFilter;
-use no_mistakes_core::tests::plan::{
-    import_deletions, relative_path, trace_deleted_importer_generic,
-};
-use no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest;
+use no_mistakes_core::tests::plan::relative_path;
 use no_mistakes_core::tests::{warning_key, SelectedTest, Warning, WarningKey};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -19,13 +18,7 @@ pub fn trace_deleted_files(
 ) {
     let deletions = import_deletions(prepared);
     for deleted in &deletions {
-        no_mistakes_core::tests::storage_candidates::select(
-            root,
-            graph,
-            test_filter,
-            deleted,
-            selected_map,
-        );
+        crate::storage_candidates::select(root, graph, test_filter, deleted, selected_map);
         let start_node = NodeId::file(deleted.clone());
         let rel_deleted = relative_path(root, deleted);
         if let Some(neighbors) = graph.dependents_of_node(&start_node) {

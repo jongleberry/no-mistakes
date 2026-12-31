@@ -26,7 +26,7 @@ pub struct CargoPlanView {
 
 pub fn build_cargo_plan_view(
     args: &PlanArgs,
-    prepared: &no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
+    prepared: &crate::prepared_plan::PreparedTestPlanRequest,
     graph: &DepGraph,
     base: &DiscoveredTests,
     changed_files: &[PathBuf],

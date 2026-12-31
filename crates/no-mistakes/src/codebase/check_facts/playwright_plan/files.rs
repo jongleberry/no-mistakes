@@ -31,11 +31,13 @@ impl PlaywrightFactPlan {
         entry.merge(&selection, key, selector_regexes);
     }
 
-    pub(crate) fn file(&self, path: &Path) -> Option<&PlaywrightFileFactPlan> {
+    #[doc(hidden)]
+    pub fn file(&self, path: &Path) -> Option<&PlaywrightFileFactPlan> {
         self.files.get(path)
     }
 
-    pub(crate) fn paths(&self) -> impl Iterator<Item = &PathBuf> {
+    #[doc(hidden)]
+    pub fn paths(&self) -> impl Iterator<Item = &PathBuf> {
         self.files.keys()
     }
 

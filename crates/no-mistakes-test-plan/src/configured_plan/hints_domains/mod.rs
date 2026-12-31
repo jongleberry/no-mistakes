@@ -1,5 +1,5 @@
 //! Per-domain scanners and reverse-index builders for the non-selector
-//! entries of [`no_mistakes_core::tests::configured_plan_candidates::CoverageHints`].
+//! entries of [`crate::configured_plan_candidates::CoverageHints`].
 //! Each domain scans removed diff lines (subtracting added lines) and runs
 //! one parallel AST pass over discovered tests. Exact-string matching for v1.
 

@@ -4,7 +4,7 @@ pub fn global_config_trigger(
     root: &Path,
     changed_files: &[PathBuf],
     framework: Option<no_mistakes_core::tests::TestFramework>,
-    prepared: &no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
+    prepared: &crate::prepared_plan::PreparedTestPlanRequest,
 ) -> Option<(String, PathBuf)> {
     changed_files.iter().find_map(|file| {
         if prepared.is_dependency_only_manifest(file, framework) {
@@ -22,7 +22,7 @@ pub fn excluding_v2_config(
     root: &Path,
     changed_files: &[PathBuf],
     framework: Option<no_mistakes_core::tests::TestFramework>,
-    prepared: &no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
+    prepared: &crate::prepared_plan::PreparedTestPlanRequest,
 ) -> Option<(String, PathBuf)> {
     changed_files.iter().find_map(|file| {
         if prepared.is_dependency_only_manifest(file, framework) {
@@ -38,7 +38,7 @@ pub fn excluding_v2_config(
 fn global_input(
     root: &Path,
     file: &Path,
-    prepared: &no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
+    prepared: &crate::prepared_plan::PreparedTestPlanRequest,
 ) -> Option<(String, PathBuf)> {
     if let Some(hit) = global_input_at(root, file, file, prepared) {
         return Some(hit);
@@ -54,7 +54,7 @@ fn global_input_at(
     root: &Path,
     candidate: &Path,
     real_file: &Path,
-    prepared: &no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
+    prepared: &crate::prepared_plan::PreparedTestPlanRequest,
 ) -> Option<(String, PathBuf)> {
     let real_relative = super::relative_path(root, real_file);
     let candidate_relative = super::relative_path(root, candidate);
@@ -148,7 +148,7 @@ fn is_global_config_path(root: &Path, absolute: &Path, relative: &str) -> bool {
 }
 
 pub fn discover_all_tests_from_prepared(
-    prepared: &no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
+    prepared: &crate::prepared_plan::PreparedTestPlanRequest,
 ) -> Vec<PathBuf> {
     no_mistakes_core::codebase::ts_source::discover_files_from_visible(
         &prepared.root,

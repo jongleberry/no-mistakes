@@ -237,7 +237,7 @@ fn direct_test_owner_keeps_changed_resource_diagnostics_without_another_graph_pa
     args.framework = Some(TestFramework::Vitest);
     args.direct_test_owner = true;
     let prepared =
-        no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest::prepare(&args).unwrap();
+        no_mistakes_test_plan::prepared_plan::PreparedTestPlanRequest::prepare(&args).unwrap();
 
     let plan = generate_plan_with_prepared(&args, &prepared, None).unwrap();
 

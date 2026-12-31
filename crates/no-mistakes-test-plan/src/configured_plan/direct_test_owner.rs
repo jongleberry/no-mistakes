@@ -1,10 +1,11 @@
 use super::finalize::{attach_targets, sorted_selected_tests, sorted_warnings};
 use super::vitest_setup_fallback;
 use super::{relative_path, SelectedTest, TestFramework, TestPlan, TestPlanGroupResult};
+use crate::configured_plan_candidates::merge_selected;
+use crate::prepared_plan::PreparedTestPlanRequest;
 use anyhow::Result;
 use no_mistakes_core::codebase::dependencies::graph::NodeId;
 use no_mistakes_core::diagnostics::{with_observer, with_timing_kind, TimingKind};
-use no_mistakes_core::tests::configured_plan_candidates::merge_selected;
 use no_mistakes_core::tests::{push_resource_diagnostics, warning_key, Warning, WarningKey};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::PathBuf;
@@ -14,7 +15,7 @@ use std::path::PathBuf;
 /// ordering, limits, samples, and fallback policy must not affect it.
 pub fn generate_direct_test_owner_plan_with_prepared(
     framework: TestFramework,
-    prepared: &no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
+    prepared: &PreparedTestPlanRequest,
 ) -> Result<TestPlan> {
     // Graph and discovery borrow the same prepared inputs and can run concurrently.
     let (graph, discovered_tests) =
@@ -39,11 +40,7 @@ pub fn generate_direct_test_owner_plan_with_prepared(
         });
     let graph = graph?;
     let discovered_tests = discovered_tests?;
-    no_mistakes_core::tests::plan::threshold::discover_slice(
-        prepared,
-        prepared.args(),
-        &discovered_tests.tests,
-    )?;
+    crate::plan::threshold::discover_slice(prepared, prepared.args(), &discovered_tests.tests)?;
     let root = &prepared.root;
     let limit = prepared.output.trace_limit(prepared.args());
     let selected = no_mistakes_core::perf_trace::trace("tests_plan.select", || {
@@ -51,7 +48,7 @@ pub fn generate_direct_test_owner_plan_with_prepared(
         let mut selected = BTreeMap::<PathBuf, SelectedTest>::new();
         // A tracked manual deletion can still have a canonical direct owner.
         let removed = matches!(framework, TestFramework::Playwright | TestFramework::Swift)
-            .then(|| no_mistakes_core::tests::plan::import_deletions(prepared));
+            .then(|| crate::plan::import_deletions(prepared));
         let deleted = removed.as_ref().unwrap_or(&prepared.collected.deleted);
         let changed_files = prepared
             .changed_files
@@ -154,7 +151,7 @@ pub fn generate_direct_test_owner_plan_with_prepared(
 /// The graph and its fact pass have already been initialized above.
 fn direct_owner_warnings(
     framework: TestFramework,
-    prepared: &no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
+    prepared: &crate::prepared_plan::PreparedTestPlanRequest,
     graph: &no_mistakes_core::codebase::dependencies::graph::DepGraph,
 ) -> Vec<Warning> {
     let mut warnings = prepared.tsconfig_warnings(Some(framework));

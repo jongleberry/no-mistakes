@@ -3,9 +3,9 @@ use super::hints_domains::{
     removed_route_paths_per_file, DependentDomains, RouteDependentConfig,
 };
 use super::TestFramework;
+use crate::configured_plan_candidates::CoverageHints;
 use no_mistakes_core::codebase::dependencies::graph::DepGraph;
 use no_mistakes_core::config::v2::schema::NoMistakesConfig;
-use no_mistakes_core::tests::configured_plan_candidates::CoverageHints;
 use no_mistakes_core::tests::diff_parser::DiffFile;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -36,7 +36,7 @@ struct SelectorSettings {
 /// empty `CoverageHints` for non-playwright frameworks or when no removed
 /// identifier was detected across any of those domains.
 pub(super) fn build_coverage_hints_from_prepared(
-    prepared: &no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
+    prepared: &crate::prepared_plan::PreparedTestPlanRequest,
     config: &NoMistakesConfig,
     framework: TestFramework,
     diff_files: &[DiffFile],

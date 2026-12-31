@@ -2,7 +2,8 @@ use super::{
     merge_selected_by_test_file, relative_path, warning_key, GlobMatcher, HashMap, HashSet,
     PathBuf, Result, SelectedTest, Warning, WarningKey,
 };
-use no_mistakes_core::tests::{prepared_plan, TestFramework};
+use crate::prepared_plan;
+use no_mistakes_core::tests::TestFramework;
 
 /// Apply Vitest's conservative setup handling after ordinary union tracing so
 /// exact graph candidates retain their established priority.

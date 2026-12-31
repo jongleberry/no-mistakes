@@ -2,7 +2,8 @@
 /// and every framework-specific discovery view.
 #[doc(hidden)]
 pub struct PreparedTestProjects {
-    pub(crate) plain_vitest_json: bool,
+    #[doc(hidden)]
+    pub plain_vitest_json: bool,
     pub unresolved_playwright_projects:
         Vec<crate::codebase::playwright_hooks::UnresolvedPlaywrightProject>,
     pub jest_gaps: BTreeMap<(PathBuf, crate::integration_tests::types::JestGap), u32>,

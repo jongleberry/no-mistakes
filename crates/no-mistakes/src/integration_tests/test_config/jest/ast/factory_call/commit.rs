@@ -85,6 +85,7 @@ pub(super) fn apply_fallback_args(
 pub(super) fn commit_candidate(options: &mut JestRawOptions, candidate: JestRawOptions) {
     let JestRawOptions {
         display_name,
+        transforms,
         root_dir,
         roots,
         test_match,
@@ -113,6 +114,7 @@ pub(super) fn commit_candidate(options: &mut JestRawOptions, candidate: JestRawO
         partly_read,
         written: _, // Rules re-parse the whole config when needed.
     } = candidate;
+    options.transforms.overlay(transforms);
     if display_name.is_some() {
         options.display_name = display_name;
     }

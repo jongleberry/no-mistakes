@@ -15,3 +15,4 @@ tests:
       - swc/jest.config.js
       - ts/jest.config.js
       - esm/jest.config.mjs
+      - factory/jest.config.js

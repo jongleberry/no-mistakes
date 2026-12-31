@@ -183,6 +183,8 @@ fn jest_babel_inputs_follow_local_descriptors_and_transformers() {
         "jest-babel-local",
         &[
             ("chain/base.babel.json", chain),
+            ("factory/options.json", &["factory/file.test.js"]),
+            ("factory/babel.config.json", &[]),
             (
                 "shared/deep.json",
                 &[

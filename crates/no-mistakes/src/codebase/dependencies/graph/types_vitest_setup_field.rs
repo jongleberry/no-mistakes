@@ -9,6 +9,10 @@ pub enum VitestSetupField {
     Runner,
     Environment,
     SnapshotEnvironment,
+    #[serde(rename = "poolOptions.workers")]
+    PoolOptionsWorkers,
+    #[serde(rename = "cloudflareTest")]
+    CloudflareTest,
 }
 
 impl VitestSetupField {
@@ -21,6 +25,8 @@ impl VitestSetupField {
             Self::Environment => "environment",
             Self::SnapshotEnvironment => "snapshotEnvironment",
             Self::GlobalTeardown => "globalTeardown",
+            Self::PoolOptionsWorkers => "poolOptions.workers",
+            Self::CloudflareTest => "cloudflareTest",
         }
     }
 }

@@ -27,7 +27,10 @@ pub(in crate::integration_tests::test_config) struct Options {
     pub(in crate::integration_tests::test_config) exclude: Option<Vec<String>>,
     pub(in crate::integration_tests::test_config) setup_files: Option<Vec<VitestSetupDependency>>,
     pub(in crate::integration_tests::test_config) global_setup: Option<Vec<VitestSetupDependency>>,
-    pub(in crate::integration_tests::test_config) workers_inputs: Vec<VitestSetupDependency>,
+    pub(in crate::integration_tests::test_config) workers_pool_inputs:
+        Option<Vec<VitestSetupDependency>>,
+    pub(in crate::integration_tests::test_config) workers_plugin_inputs:
+        Option<Vec<VitestSetupDependency>>,
     pub(in crate::integration_tests::test_config) modules: super::modules::Modules,
     pub(in crate::integration_tests::test_config) setup_files_cleared: bool,
     pub(in crate::integration_tests::test_config) global_setup_cleared: bool,

@@ -710,7 +710,7 @@ still strict: discovery errors such as invalid include patterns are returned.
 
 Resolved setup edges use `via: ["vitest-setup"]`; optional aligned
 `via_details` records `{ type: "vitest-setup", field: "setupFiles" |
-"globalSetup" | "runner" | "environment" | "snapshotEnvironment" }`. `tests why` and `tests graph` expose the same structured
+"globalSetup" | "runner" | "environment" | "snapshotEnvironment" | "poolOptions.workers" | "cloudflareTest" }`. `tests why` and `tests graph` expose the same structured
 `detail`.
 
 ### Rails mixins

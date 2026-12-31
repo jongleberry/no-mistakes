@@ -62,15 +62,18 @@ pub(super) fn merge_options(root: &Options, mut project: Options, modern: bool) 
         Default::default()
     };
     modules.extend(project.modules);
-    let mut workers_inputs = if may_inherit {
-        root.workers_inputs.clone()
-    } else {
-        Vec::new()
-    };
-    workers_inputs.extend(project.workers_inputs);
+    let root_pool = may_inherit
+        .then(|| root.workers_pool_inputs.clone())
+        .flatten();
+    let workers_pool_inputs = project.workers_pool_inputs.or(root_pool);
+    let root_plugins = may_inherit
+        .then(|| root.workers_plugin_inputs.clone())
+        .flatten();
+    let workers_plugin_inputs = combine_lists(root_plugins, project.workers_plugin_inputs);
     Options {
         modules,
-        workers_inputs,
+        workers_pool_inputs,
+        workers_plugin_inputs,
         conditions: if may_inherit {
             let mut conditions = root.conditions.clone().merged(project.conditions);
             conditions.unknown |= matches!(project.extends, Some(Extends::Unknown { .. }));
@@ -184,13 +187,7 @@ pub(super) fn combine_excludes(
     left: Option<Vec<String>>,
     right: Option<Vec<String>>,
 ) -> Option<Vec<String>> {
-    match (left, right) {
-        (Some(mut left), Some(right)) => {
-            left.extend(right);
-            Some(left)
-        }
-        (left, right) => left.or(right),
-    }
+    combine_lists(left, right)
 }
 
 include!("merge/patterns.rs");

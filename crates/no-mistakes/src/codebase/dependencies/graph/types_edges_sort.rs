@@ -181,6 +181,8 @@ const fn workflow(kind: EdgeKind) -> (u8, u8) {
         EdgeKind::VitestSetup(VitestSetupField::Runner) => (36, 4),
         EdgeKind::VitestSetup(VitestSetupField::Environment) => (36, 5),
         EdgeKind::VitestSetup(VitestSetupField::SnapshotEnvironment) => (36, 6),
+        EdgeKind::VitestSetup(VitestSetupField::PoolOptionsWorkers) => (36, 7),
+        EdgeKind::VitestSetup(VitestSetupField::CloudflareTest) => (36, 8),
         EdgeKind::VitestSetup(VitestSetupField::GlobalTeardown) => (36, 3),
         _ => panic!("workflow edge group is exhaustive"),
     }

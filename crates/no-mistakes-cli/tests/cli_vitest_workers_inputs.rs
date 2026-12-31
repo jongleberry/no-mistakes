@@ -43,27 +43,79 @@ fn run_plan(root: &std::path::Path, changed: &str) -> (Output, serde_json::Value
     (output, json)
 }
 
-fn assert_selected_or_fallback(json: &serde_json::Value, changed: &str) {
+fn has_warning(json: &serde_json::Value, warning_type: &str) -> bool {
+    json["warnings"]
+        .as_array()
+        .is_some_and(|list| list.iter().any(|w| w["type"] == warning_type))
+}
+
+fn selected_worker(json: &serde_json::Value) -> bool {
+    json["selected_tests"]
+        .as_array()
+        .is_some_and(|list| list.iter().any(|t| t["test_file"] == "test/worker.test.ts"))
+}
+
+fn warnings_name_field(json: &serde_json::Value, expected_field: &str) -> bool {
+    json["warnings"].as_array().is_some_and(|list| {
+        !list.is_empty()
+            && list.iter().all(|w| {
+                w["message"]
+                    .as_str()
+                    .is_some_and(|m| m.contains(expected_field) && !m.contains("setupFiles"))
+            })
+    })
+}
+
+fn assert_selected_statically(json: &serde_json::Value, changed: &str, expected_field: &str) {
     assert!(
         json.get("unaccounted_changed_files")
             .is_none_or(|v| v == &serde_json::json!([])),
         "{changed}: {json}"
     );
-    let selected = json["selected_tests"].as_array().unwrap();
-    let fallback = json["fallback_triggered"].as_bool().unwrap();
-    assert!(
-        fallback
-            || selected
-                .iter()
-                .any(|t| t["test_file"] == "test/worker.test.ts"),
+    assert_eq!(json["fallback_triggered"], false, "{changed}: {json}");
+    assert_eq!(
+        json["warnings"].as_array().map(Vec::len),
+        Some(0),
         "{changed}: {json}"
     );
+    assert!(selected_worker(json), "{changed}: {json}");
+    let has_field = json["selected_tests"][0]["reasons"][0]["via_details"]
+        .as_array()
+        .is_some_and(|details| {
+            details
+                .iter()
+                .any(|d| d["type"] == "vitest-setup" && d["field"] == expected_field)
+        });
+    assert!(has_field, "{changed}: expected {expected_field} in {json}");
 }
 
-fn has_warning(json: &serde_json::Value, warning_type: &str) -> bool {
-    json["warnings"]
-        .as_array()
-        .is_some_and(|list| list.iter().any(|w| w["type"] == warning_type))
+fn assert_selected_with_fallback(
+    json: &serde_json::Value,
+    changed: &str,
+    expect_config_fallback: bool,
+    expected_field: &str,
+) {
+    assert!(
+        json.get("unaccounted_changed_files")
+            .is_none_or(|v| v == &serde_json::json!([])),
+        "{changed}: {json}"
+    );
+    assert_eq!(json["fallback_triggered"], true, "{changed}: {json}");
+    assert!(selected_worker(json), "{changed}: {json}");
+    assert!(
+        has_warning(json, "vitest-setup-dynamic"),
+        "{changed}: {json}"
+    );
+    if expect_config_fallback {
+        assert!(
+            has_warning(json, "test-config-fallback"),
+            "{changed}: {json}"
+        );
+    }
+    assert!(
+        warnings_name_field(json, expected_field),
+        "{changed}: expected {expected_field} (not setupFiles) in {json}"
+    );
 }
 
 #[test]
@@ -71,7 +123,7 @@ fn workers_classic_pool_selects_tests_for_wrangler_main_and_helper() {
     let root = fixture("vitest-workers-wrangler-classic");
     for changed in ["wrangler.jsonc", "src/index.ts", "src/helper.ts"] {
         let (_, json) = run_plan(&root, changed);
-        assert_selected_or_fallback(&json, changed);
+        assert_selected_statically(&json, changed, "poolOptions.workers");
     }
 }
 
@@ -80,7 +132,7 @@ fn workers_plugin_selects_tests_for_wrangler_and_env_main() {
     let root = fixture("vitest-workers-wrangler-plugin");
     for changed in ["wrangler.toml", "src/staging.ts"] {
         let (_, json) = run_plan(&root, changed);
-        assert_selected_or_fallback(&json, changed);
+        assert_selected_statically(&json, changed, "cloudflareTest");
     }
     let (_, default_main) = run_plan(&root, "src/index.ts");
     assert_eq!(
@@ -101,12 +153,7 @@ fn workers_computed_env_follows_all_mains_and_warns() {
         "src/preview.ts",
     ] {
         let (_, json) = run_plan(&root, changed);
-        assert_selected_or_fallback(&json, changed);
-        assert_eq!(json["fallback_triggered"], true, "{changed}: {json}");
-        assert!(
-            has_warning(&json, "vitest-setup-dynamic"),
-            "{changed}: {json}"
-        );
+        assert_selected_with_fallback(&json, changed, false, "poolOptions.workers");
     }
 }
 
@@ -115,13 +162,7 @@ fn workers_readable_spreads_follow_wrangler_and_env_main() {
     let root = fixture("vitest-workers-wrangler-spreads");
     for changed in ["wrangler.toml", "src/staging.ts"] {
         let (_, json) = run_plan(&root, changed);
-        assert_selected_or_fallback(&json, changed);
-        assert_eq!(json["fallback_triggered"], false, "{changed}: {json}");
-        assert_eq!(
-            json["warnings"].as_array().map(Vec::len),
-            Some(0),
-            "{changed}: {json}"
-        );
+        assert_selected_statically(&json, changed, "poolOptions.workers");
     }
     let (_, default_main) = run_plan(&root, "src/index.ts");
     assert_eq!(
@@ -136,34 +177,35 @@ fn workers_opaque_spread_falls_back_and_warns() {
     let root = fixture("vitest-workers-wrangler-spread-opaque");
     for changed in ["src/index.ts", "wrangler.jsonc"] {
         let (_, json) = run_plan(&root, changed);
-        assert_selected_or_fallback(&json, changed);
-        assert_eq!(json["fallback_triggered"], true, "{changed}: {json}");
-        assert!(
-            has_warning(&json, "vitest-setup-dynamic")
-                && has_warning(&json, "test-config-fallback"),
-            "{changed}: {json}"
-        );
+        assert_selected_with_fallback(&json, changed, true, "poolOptions.workers");
     }
 }
 
 #[test]
-fn workers_unparseable_wrangler_falls_back_and_warns() {
-    let root = fixture("vitest-workers-wrangler-unparseable");
-    let (_, src_json) = run_plan(&root, "src/index.ts");
-    assert_selected_or_fallback(&src_json, "src/index.ts");
-    assert_eq!(src_json["fallback_triggered"], true, "{src_json}");
-    assert!(
-        has_warning(&src_json, "vitest-setup-dynamic")
-            && has_warning(&src_json, "test-config-fallback"),
-        "{src_json}"
+fn workers_unparseable_and_missing_wrangler_fall_back_and_warn() {
+    let unparseable = fixture("vitest-workers-wrangler-unparseable");
+    let (_, src_json) = run_plan(&unparseable, "src/index.ts");
+    assert_selected_with_fallback(
+        &src_json,
+        "unparseable src/index.ts",
+        true,
+        "poolOptions.workers",
+    );
+    let (_, wrangler_json) = run_plan(&unparseable, "wrangler.jsonc");
+    assert_selected_with_fallback(
+        &wrangler_json,
+        "unparseable wrangler.jsonc",
+        false,
+        "poolOptions.workers",
     );
 
-    let (_, wrangler_json) = run_plan(&root, "wrangler.jsonc");
-    assert_selected_or_fallback(&wrangler_json, "wrangler.jsonc");
-    assert_eq!(wrangler_json["fallback_triggered"], true, "{wrangler_json}");
-    assert!(
-        has_warning(&wrangler_json, "vitest-setup-dynamic"),
-        "{wrangler_json}"
+    let missing = fixture("vitest-workers-wrangler-missing");
+    let (_, missing_src) = run_plan(&missing, "src/index.ts");
+    assert_selected_with_fallback(
+        &missing_src,
+        "missing src/index.ts",
+        true,
+        "poolOptions.workers",
     );
 }
 
@@ -172,13 +214,7 @@ fn workers_plugin_spreads_and_const_binding_follow_wrangler_and_env_main() {
     let root = fixture("vitest-workers-wrangler-plugin-spreads");
     for changed in ["wrangler.toml", "src/staging.ts"] {
         let (_, json) = run_plan(&root, changed);
-        assert_selected_or_fallback(&json, changed);
-        assert_eq!(json["fallback_triggered"], false, "{changed}: {json}");
-        assert_eq!(
-            json["warnings"].as_array().map(Vec::len),
-            Some(0),
-            "{changed}: {json}"
-        );
+        assert_selected_statically(&json, changed, "cloudflareTest");
     }
     let (_, default_main) = run_plan(&root, "src/index.ts");
     assert_eq!(
@@ -193,12 +229,78 @@ fn workers_plugin_opaque_spread_falls_back_and_warns() {
     let root = fixture("vitest-workers-wrangler-plugin-opaque");
     for changed in ["src/index.ts", "wrangler.jsonc"] {
         let (_, json) = run_plan(&root, changed);
-        assert_selected_or_fallback(&json, changed);
-        assert_eq!(json["fallback_triggered"], true, "{changed}: {json}");
-        assert!(
-            has_warning(&json, "vitest-setup-dynamic")
-                && has_warning(&json, "test-config-fallback"),
-            "{changed}: {json}"
-        );
+        assert_selected_with_fallback(&json, changed, true, "cloudflareTest");
     }
+}
+
+#[test]
+fn workers_namespace_import_and_computed_keys_select_statically() {
+    let ns_root = fixture("vitest-workers-wrangler-namespace");
+    for changed in ["wrangler.jsonc", "src/index.ts"] {
+        let (_, json) = run_plan(&ns_root, changed);
+        assert_selected_statically(&json, changed, "cloudflareTest");
+    }
+    let key_root = fixture("vitest-workers-wrangler-computed-key");
+    for changed in ["wrangler.jsonc", "src/index.ts"] {
+        let (_, json) = run_plan(&key_root, changed);
+        assert_selected_statically(&json, changed, "poolOptions.workers");
+    }
+}
+
+#[test]
+fn workers_replaced_test_drops_old_pool_inputs_but_keeps_plugins() {
+    let root = fixture("vitest-workers-wrangler-replaced-test");
+    for changed in ["wrangler-plugin.toml", "src/plugin.ts"] {
+        let (_, json) = run_plan(&root, changed);
+        assert_selected_statically(&json, changed, "cloudflareTest");
+    }
+    for removed in ["wrangler-pool.toml", "src/pool.ts"] {
+        let (_, json) = run_plan(&root, removed);
+        assert_eq!(
+            json["unaccounted_changed_files"],
+            serde_json::json!([removed]),
+            "replaced test object should drop base poolOptions: {json}"
+        );
+        assert_eq!(json["fallback_triggered"], false, "{removed}: {json}");
+    }
+}
+
+#[test]
+fn workers_reassigned_bindings_fall_back_and_warn() {
+    let cases = [
+        ("spread", "src/new.ts", true, "poolOptions.workers"),
+        ("member-write", "src/new.ts", true, "poolOptions.workers"),
+        ("pool-options", "src/new.ts", true, "poolOptions.workers"),
+        ("workers", "src/new.ts", true, "poolOptions.workers"),
+        ("wrangler", "src/new.ts", true, "poolOptions.workers"),
+        ("plugin-options", "src/new.ts", true, "cloudflareTest"),
+        ("main", "src/new.ts", true, "poolOptions.workers"),
+        ("config-path", "src/new.ts", true, "poolOptions.workers"),
+        (
+            "environment",
+            "src/preview.ts",
+            false,
+            "poolOptions.workers",
+        ),
+        ("config", "src/new.ts", true, "cloudflareTest"),
+    ];
+    let mut failures = Vec::new();
+    for (case, changed, expect_config_fallback, expected_field) in cases {
+        let root = fixture(&format!("vitest-workers-reassigned/{case}"));
+        let (_, json) = run_plan(&root, changed);
+        let ok = selected_worker(&json)
+            && json["fallback_triggered"] == true
+            && has_warning(&json, "vitest-setup-dynamic")
+            && (!expect_config_fallback || has_warning(&json, "test-config-fallback"))
+            && warnings_name_field(&json, expected_field);
+        if !ok {
+            failures.push(format!("{case} ({changed}): {json}"));
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "{} case(s) failed:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
 }

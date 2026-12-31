@@ -1,0 +1,9 @@
+name = "env-worker"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+[env.staging]
+main = "src/staging.ts"
+
+[env.preview]
+main = "src/preview.ts"

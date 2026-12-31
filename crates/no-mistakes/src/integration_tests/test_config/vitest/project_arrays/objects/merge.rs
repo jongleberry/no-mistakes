@@ -60,6 +60,7 @@ pub(super) fn merge_options(base: &mut Options, next: Options) {
         base.modules = next.modules;
         base.setup_files = next.setup_files;
         base.global_setup = next.global_setup;
+        base.workers_pool_inputs = next.workers_pool_inputs;
         base.setup_files_cleared = next.setup_files_cleared;
         base.global_setup_cleared = next.global_setup_cleared;
     } else if !base.nested_test_scope {
@@ -72,6 +73,9 @@ pub(super) fn merge_options(base: &mut Options, next: Options) {
             base.global_setup = next.global_setup;
             base.global_setup_cleared = next.global_setup_cleared;
         }
+        if next.workers_pool_inputs.is_some() {
+            base.workers_pool_inputs = next.workers_pool_inputs;
+        }
     }
     if next.extends.is_some() {
         base.extends = next.extends;
@@ -79,7 +83,9 @@ pub(super) fn merge_options(base: &mut Options, next: Options) {
     if next.deadline_extends.is_some() {
         base.deadline_extends = next.deadline_extends;
     }
-    base.workers_inputs.extend(next.workers_inputs);
+    if next.workers_plugin_inputs.is_some() {
+        base.workers_plugin_inputs = next.workers_plugin_inputs;
+    }
     base.nested_test_scope |= next.nested_test_scope;
     base.incomplete_projects |= next.incomplete_projects;
     base.proven_only |= next.proven_only;
@@ -139,6 +145,7 @@ impl Options {
         self.modules = Default::default();
         self.setup_files = None;
         self.global_setup = None;
+        self.workers_pool_inputs = None;
         self.setup_files_cleared = false;
         self.global_setup_cleared = false;
         self.deadlines = Default::default();

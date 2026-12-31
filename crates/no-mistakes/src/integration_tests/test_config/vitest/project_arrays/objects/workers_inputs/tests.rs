@@ -36,7 +36,7 @@ impl ImportResolution for NoopResolver {
     }
 }
 
-fn eval_deps(
+pub(super) fn eval_deps(
     source: &str,
     run: impl for<'a> FnOnce(&'a Expression<'a>, &Ctx<'a, '_>) -> Vec<VitestSetupDependency>,
 ) -> Vec<VitestSetupDependency> {
@@ -243,11 +243,16 @@ fn pool_options_handles_static_and_dynamic_shapes() {
         "#,
         from_pool_options,
     );
-    assert_eq!(nullish_fields.len(), 1);
+    assert_eq!(nullish_fields.len(), 2);
     assert_eq!(
         nullish_fields[0].specifier.as_deref(),
         Some("/repo/wrangler.jsonc")
     );
+    assert_eq!(
+        nullish_fields[0].field,
+        crate::integration_tests::types::VitestSetupField::PoolOptionsWorkers
+    );
+    assert!(nullish_fields[1].specifier.is_none());
 
     let null_config_path = eval_deps(
         "const cfg = { workers: { wrangler: { configPath: null } } };",
@@ -295,8 +300,9 @@ fn spreads_follow_readable_bindings_and_warn_on_opaque_ones() {
         const cfg = { ...sharedPool, ...(flag ? { threads: {} } : {}) };
     "#;
     let deps = eval_deps(readable, from_pool_options);
-    assert_eq!(deps.len(), 1);
+    assert_eq!(deps.len(), 2);
     assert_eq!(deps[0].specifier.as_deref(), Some("/repo/wrangler.toml"));
+    assert!(deps[1].specifier.is_none());
 
     let non_workers_opaque_pool = r#"
         import { shared } from "./shared";
@@ -397,10 +403,15 @@ fn plugins_handles_cloudflare_test_spreads_and_ignores_others() {
         const cfg = [workers, ...nested];
     "#;
     let deps = eval_deps(const_and_spread, from_plugins);
-    assert_eq!(deps.len(), 2);
-    assert!(deps
-        .iter()
-        .all(|d| d.specifier.as_deref() == Some("/repo/wrangler.jsonc")));
+    assert_eq!(deps.len(), 4);
+    assert_eq!(deps[0].specifier.as_deref(), Some("/repo/wrangler.jsonc"));
+    assert_eq!(
+        deps[0].field,
+        crate::integration_tests::types::VitestSetupField::CloudflareTest
+    );
+    assert!(deps[1].specifier.is_none());
+    assert_eq!(deps[2].specifier.as_deref(), Some("/repo/wrangler.jsonc"));
+    assert!(deps[3].specifier.is_none());
 
     let reassigned_workers = r#"
         import { cloudflareTest } from "@cloudflare/vitest-plugin";
@@ -454,14 +465,15 @@ fn plugins_handles_cloudflare_test_spreads_and_ignores_others() {
         ];
     "#;
     let deps = eval_deps(config_forms, from_plugins);
-    assert_eq!(deps.len(), 6);
+    assert_eq!(deps.len(), 7);
     assert!(deps[0].specifier.is_none());
     assert!(deps[1].specifier.is_none());
     assert_eq!(deps[2].specifier.as_deref(), Some("/repo/wrangler.jsonc"));
+    assert!(deps[3].specifier.is_none());
     assert_eq!(
-        deps[3].specifier.as_deref(),
+        deps[4].specifier.as_deref(),
         Some("/repo/cloudflare.config.ts")
     );
-    assert_eq!(deps[4].specifier.as_deref(), Some("/repo/src/override.ts"));
-    assert_eq!(deps[5].specifier.as_deref(), Some("/repo/wrangler.jsonc"));
+    assert_eq!(deps[5].specifier.as_deref(), Some("/repo/src/override.ts"));
+    assert_eq!(deps[6].specifier.as_deref(), Some("/repo/wrangler.jsonc"));
 }

@@ -2,35 +2,56 @@
 source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
-  "merged_exports": {
+  "merged-barrels": {
     "exitCode": 1,
     "report": {
       "advisories": [
         {
-          "file": "src/shared-relay.mts",
+          "file": "src/ambiguous.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: Merged binding declarations are unsupported; use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: cannot distinguish type and value uses of `Choice` because the selector does not identify a unique named import; use explicit named imports and statically analyzable exports",
           "rule": "production-exports-only-used-by-tests",
-          "sourceLine": "import { shared } from \"./shared-source.mts\";",
+          "sourceLine": "import { Choice } from \"./status.mts\";",
           "target": "unanalyzable"
-        },
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "src/status.mts",
-          "line": 1,
-          "message": "cannot analyze production export importers: Merged binding declarations are unsupported; use explicit named imports and statically analyzable exports",
+          "line": 2,
+          "message": "production export `Label` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
           "rule": "production-exports-only-used-by-tests",
-          "sourceLine": "export const Inline = { open: \"open\" } as const;",
-          "target": "unanalyzable"
+          "sourceLine": "export type Label = string;",
+          "target": "Label"
         },
         {
           "file": "src/status.mts",
           "line": 3,
-          "message": "cannot analyze production export importers: Merged binding declarations are unsupported; use explicit named imports and statically analyzable exports",
+          "message": "production export `Code` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
           "rule": "production-exports-only-used-by-tests",
-          "sourceLine": "const Merged = { open: \"open\" } as const;",
-          "target": "unanalyzable"
+          "sourceLine": "export const Code = 1;",
+          "target": "Code"
         }
       ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "merged-exports": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],

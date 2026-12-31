@@ -16,6 +16,7 @@ pub(super) enum ExpressPath {
 enum LocalValue {
     Text(String),
     SearchParams,
+    MockHttp,
     Receiver(String),
     DynamicPath,
     Router,
@@ -173,7 +174,16 @@ impl ConstStringScopes {
         }
     }
 
-    pub(super) fn is_search_params(&self, name: &str) -> bool {
-        matches!(self.lookup(name), Some(LocalValue::SearchParams))
+    pub(super) fn bind_mock_http(&mut self, name: &str) {
+        if let Some(scope) = self.scopes.last_mut() {
+            scope.insert(name.to_owned(), LocalValue::MockHttp);
+        }
+    }
+
+    pub(super) fn is_non_router(&self, name: &str) -> bool {
+        matches!(
+            self.lookup(name),
+            Some(LocalValue::SearchParams | LocalValue::MockHttp)
+        )
     }
 }

@@ -32,6 +32,7 @@ impl ServerRouteVisitor<'_> {
         let (local, imported) = import_names(specifier);
         let mut is_bun_binding = false;
         match source {
+            "msw" if imported == "http" => self.const_strings.bind_mock_http(&local),
             "bun" if imported == "serve" => {
                 self.bun.bun_serve_names.insert(local.clone());
                 is_bun_binding = true;

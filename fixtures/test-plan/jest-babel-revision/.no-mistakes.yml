@@ -1,0 +1,22 @@
+version: 2
+tests:
+  jest:
+    configs:
+      - missing/jest.config.js
+      - partial/jest.config.js
+      - invalid/jest.config.js
+      - syntax/jest.config.js
+      - esm/jest.config.js
+      - common/jest.config.js
+      - opaque/jest.config.js
+      - runtime/jest.config.js
+      - repeat/jest.config.js
+      - branches/jest.config.js
+      - shadow/jest.config.js
+      - push/jest.config.js
+      - options/jest.config.js
+      - alias/jest.config.js
+      - default/jest.config.js
+      - built/jest.config.js
+      - assign/jest.config.js
+      - prepend/jest.config.js

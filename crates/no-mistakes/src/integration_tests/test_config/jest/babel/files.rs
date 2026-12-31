@@ -37,6 +37,16 @@ fn read_options(
     if seen.len() >= 32 || !seen.insert(path.to_owned()) {
         return None;
     }
+    let result = read_active(ctx, path, seen);
+    seen.remove(path);
+    result
+}
+
+fn read_active(
+    ctx: &MaterializeContext<'_>,
+    path: &Path,
+    seen: &mut BTreeSet<PathBuf>,
+) -> Option<Vec<Value>> {
     if path.ends_with("package.json") {
         if let Some(sources) = cached_sources() {
             return sources
@@ -161,6 +171,10 @@ pub(super) fn unread(path: &Path) {
 
 pub(super) fn check_option(path: &Path, key: &str, value: &Value) {
     const INPUTS: &[&str] = &[
+        "configFile",
+        "cwd",
+        "root",
+        "rootMode",
         "plugins",
         "presets",
         "extends",

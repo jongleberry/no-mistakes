@@ -34,7 +34,10 @@ pub(super) fn record(
                 project.run_config.take(),
                 vec![relative_slash_path(ctx.root, &path)],
             );
-            transforms.unknown |= preset.unknown || preset.unknown_preset;
+            if preset.unknown || preset.unknown_preset {
+                files::unread(&path);
+                transforms.unknown = true;
+            }
             if transforms.ignore.is_none() {
                 transforms.ignore = preset.ignore;
             }
@@ -46,6 +49,9 @@ pub(super) fn record(
                     }
                 }
             }
+        } else {
+            files::unread(&ctx.root.join(ctx.raw_config));
+            transforms.unknown = true;
         }
     }
     let mut entries = transforms
@@ -174,5 +180,7 @@ fn preset(ctx: &MaterializeContext<'_>, root: &Path, name: &str) -> Option<(Path
         .ok()?
         .ok()?
     };
-    Some((path, parsed.transforms))
+    let mut transforms = parsed.transforms;
+    transforms.unknown |= parsed.partly_read;
+    Some((path, transforms))
 }

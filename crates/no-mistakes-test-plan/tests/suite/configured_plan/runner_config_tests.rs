@@ -442,3 +442,5 @@ fn jest_babel_return_branches_warn_on_unknown_options_and_array_spreads() {
         );
     }
 }
+
+mod babel_revision;

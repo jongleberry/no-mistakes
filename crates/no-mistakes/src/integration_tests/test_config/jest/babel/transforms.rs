@@ -81,7 +81,11 @@ pub(in super::super) fn literal<'a>(
     source: &str,
     path: &Path,
 ) -> Value {
-    nested(expr, bindings, source, path, 0, &mut |_| None)
+    let value = nested(expr, bindings, source, path, 0, &mut |_| None);
+    if value[0] == "babel-jest" && value.get(1).is_some_and(Value::is_null) {
+        super::files::unread(path);
+    }
+    value
 }
 
 fn nested<'a>(

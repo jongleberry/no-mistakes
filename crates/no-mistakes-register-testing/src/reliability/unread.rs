@@ -2,11 +2,9 @@ use super::{scope::ConfigPaths, Inputs, Location, Shape, SourceDemand};
 use anyhow::Result;
 use no_mistakes_core::codebase::check_facts::CheckFactMap;
 use no_mistakes_core::codebase::check_outcome::CheckInputFailure;
-use no_mistakes_core::codebase::ts_source::has_disable_file_comment;
 use no_mistakes_core::config::v2::{schema::RuleDef, Unanalyzable};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::path_filter::GlobMatcher;
-use no_mistakes_rule_kernel::source_access::reread_source;
 use no_mistakes_rules_testing::test_reliability::{finding_details, Position, SettingsImport};
 use std::path::{Path, PathBuf};
 
@@ -133,8 +131,10 @@ pub(super) fn unreadable(
 ) -> Result<Vec<RuleFinding>> {
     let goal = format!("{id} can verify its test settings");
     let message = no_mistakes_rule_kernel::syntax::unparsed_file_message(&message, &goal);
-    if reread_source(inputs.sources, path)
-        .is_some_and(|source| has_disable_file_comment(&source, id))
+    if inputs
+        .sources
+        .suppressions_for_path(path)
+        .is_some_and(|index| index.matching(id, None, true).is_some())
     {
         return Ok(vec![RuleFinding {
             rule: id.into(),

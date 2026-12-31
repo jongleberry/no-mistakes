@@ -27,6 +27,7 @@ impl FlowIndex {
                     flow.visit_return_value(value);
                 }
             });
+            self.credit_matched_item_return(value);
         }
         self.record_pending_cursor_loss();
         self.cursor_flow.live = false;

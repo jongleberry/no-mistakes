@@ -30,11 +30,13 @@ impl FlowIndex {
                 self.eval_cursor_test(&assign.right, state)
             }
             test => {
-                if let Some((call, present)) = self.carried_presence_test_in(&state.keys, test) {
+                if let Some((calls, present)) = self.carried_presence_tests_in(&state.keys, test) {
                     let mut truthy = state.clone();
                     let mut falsy = state;
                     let absent = if present { &mut falsy } else { &mut truthy };
-                    absent.mutations.entry(call).or_default().cursor_absent = true;
+                    for call in calls {
+                        absent.mutations.entry(call).or_default().cursor_absent = true;
+                    }
                     return (Some(truthy), Some(falsy));
                 }
                 (Some(state.clone()), Some(state))

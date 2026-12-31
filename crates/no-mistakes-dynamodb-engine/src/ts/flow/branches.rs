@@ -80,6 +80,7 @@ impl FlowIndex {
     ) -> Option<State> {
         self.install_expression_state(incoming?);
         self.apply_leftovers_guard(guard, consequent);
+        self.apply_item_guard(&stmt.test, consequent);
         if consequent {
             let excluded = self.excluded_origin_for_delete(stmt);
             let previous = std::mem::replace(&mut self.excluded_cursor_origin, excluded);
@@ -106,6 +107,7 @@ impl FlowIndex {
         let paths = self.batch_entry();
         let guard = self.leftovers_guard(&stmt.test);
         self.apply_leftovers_guard(&guard, true);
+        self.apply_item_guard(&stmt.test, true);
         let excluded = self.excluded_origin_for_delete(stmt);
         let previous = std::mem::replace(&mut self.excluded_cursor_origin, excluded);
         self.arm(&stmt.consequent);
@@ -116,6 +118,7 @@ impl FlowIndex {
         let then_keys = std::mem::replace(&mut self.cursor_flow.keys, before_keys);
         let then_live = std::mem::replace(&mut self.cursor_flow.live, before_live);
         self.apply_leftovers_guard(&guard, false);
+        self.apply_item_guard(&stmt.test, false);
         let then_returns = returns(&stmt.consequent);
         if let Some(other) = &stmt.alternate {
             self.arm(other);

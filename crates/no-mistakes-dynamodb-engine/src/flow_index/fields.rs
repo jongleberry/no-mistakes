@@ -43,6 +43,10 @@ impl Fields {
         self.cursor_absent || self.cursor_handled_at_join || self.read & CURSOR != 0
     }
 
+    pub fn cursor_handled(&self) -> bool {
+        self.cursor_accounted_for() || self.key_passed_back
+    }
+
     pub fn read_items(&mut self) {
         self.pending_items |= self.read & CURSOR == 0 && !self.key_passed_back;
     }

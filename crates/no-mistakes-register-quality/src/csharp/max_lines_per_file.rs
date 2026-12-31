@@ -106,3 +106,5 @@ pub fn diagnostics_with_files_and_sources(
 mod tests;
 #[cfg(test)]
 mod tests_support;
+#[cfg(test)]
+mod tests_utf16;

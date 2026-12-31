@@ -6,6 +6,7 @@ export const title = prefix + label
 <script setup lang="ts">
 import { panel as current } from './count.svelte.js'
 import * as helpers from './helpers'
+const display = () => helpers.format(current.value)
 </script>
 
-<template>{{ helpers.format(current.value) }}</template>
+<template>{{ display() }}</template>

@@ -248,3 +248,19 @@ fn component_importers_preserve_uncertainty_for_broken_scripts() {
     assert_eq!(report["results"][0]["uncertain"], true);
     assert_eq!(report["anyDead"], false);
 }
+
+#[test]
+fn component_importers_contribute_script_calls_to_signature_impact() {
+    let options = json!({
+        "root": fixture_root("component-importers"),
+        "files": ["src/routes/helpers.ts"],
+        "mode": "signature-impact",
+        "symbol": "format",
+    });
+    let output = crate::codebase::symbols_json_impl(crate::options::test_json_arg(options.to_string())).unwrap();
+    let report: serde_json::Value = serde_json::from_str(&output).unwrap();
+    let callers = report["productionCallers"].as_array().unwrap();
+    for file in ["src/routes/+page.svelte", "src/routes/Panel.vue"] {
+        assert!(callers.iter().any(|caller| caller["file"] == file), "{report}");
+    }
+}

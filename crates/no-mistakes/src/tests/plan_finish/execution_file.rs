@@ -32,7 +32,7 @@ pub(super) fn group_parts(target: &TestExecutionTarget, test_file: &str) -> (Vec
     )
 }
 
-/// Grouped test files are literal paths. Playwright's positional selector
+/// Grouped non-Django test files are literal paths. Playwright's positional selector
 /// escapes regex syntax, including literal backslashes, one character at a time.
 pub(super) fn path<'a>(runner: &str, selector: Option<&'a mut String>, file: &'a str) -> &'a str {
     match (runner, selector) {

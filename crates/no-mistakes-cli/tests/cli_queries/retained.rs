@@ -24,7 +24,9 @@ fn retained_exports_count_only_other_files() {
                     json: true,
                 };
                 let text = no_mistakes::codebase::queries::dead_exports::run_json(args)
-                    .unwrap_or_else(|error| panic!("{file} {name}: dead-exports failed: {error:#}"));
+                    .unwrap_or_else(|error| {
+                        panic!("{file} {name}: dead-exports failed: {error:#}")
+                    });
                 serde_json::from_str::<serde_json::Value>(&text)
                     .unwrap_or_else(|error| panic!("{file} {name}: dead-exports JSON: {error}"))
             })
@@ -45,7 +47,35 @@ fn retained_exports_count_only_other_files() {
             *count > 0,
             "{project} {file} {name}: {report}"
         );
-        assert_eq!(row["importerCount"], *count, "{project} {file} {name}: {report}");
+        assert_eq!(
+            row["importerCount"], *count,
+            "{project} {file} {name}: {report}"
+        );
+    }
+}
+
+#[test]
+fn dead_exports_exit_status_matches_any_dead() {
+    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/retained-exports");
+    for (project, file, name, dead) in [
+        ("next-nested", "other/app/page.tsx", "Home", true),
+        ("next-nested", "site/app/page.tsx", "Home", false),
+    ] {
+        let root = base.join(project);
+        let output = run(&[
+            "dead-exports",
+            file,
+            name,
+            "--root",
+            root.to_str().unwrap(),
+            "--json",
+        ]);
+        assert_eq!(
+            output.status.code(),
+            Some(i32::from(dead)),
+            "{project} {file} {name}: {output:?}"
+        );
+        assert_eq!(json(&output)["anyDead"], dead, "{project} {file} {name}");
     }
 }
 

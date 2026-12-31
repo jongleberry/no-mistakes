@@ -1,7 +1,8 @@
 use crate::integration_tests::test_config::vitest::Options;
 use no_mistakes_testing_engine::vitest_project_merge::RuntimeAliases;
 
-pub(super) fn merge_options(base: &mut Options, next: Options) {
+pub(super) fn merge_options(base: &mut Options, mut next: Options) {
+    merge_setup_fields(base, &mut next);
     base.conditions = std::mem::take(&mut base.conditions).merged(next.conditions);
     if next.nested_test_scope || !matches!(next.test_aliases, RuntimeAliases::Absent) {
         base.test_aliases = next.test_aliases;
@@ -54,29 +55,6 @@ pub(super) fn merge_options(base: &mut Options, next: Options) {
         base.unread_exclude = next.unread_exclude;
         base.exclude_sources = next.exclude_sources;
     }
-    if next.nested_test_scope {
-        // A nested `test` object replaces outer setup fields even when it
-        // leaves them absent; subsequent outer spreads cannot restore them.
-        base.modules = next.modules;
-        base.setup_files = next.setup_files;
-        base.global_setup = next.global_setup;
-        base.workers_pool_inputs = next.workers_pool_inputs;
-        base.setup_files_cleared = next.setup_files_cleared;
-        base.global_setup_cleared = next.global_setup_cleared;
-    } else if !base.nested_test_scope {
-        base.modules.extend(next.modules);
-        if next.setup_files.is_some() {
-            base.setup_files = next.setup_files;
-            base.setup_files_cleared = next.setup_files_cleared;
-        }
-        if next.global_setup.is_some() {
-            base.global_setup = next.global_setup;
-            base.global_setup_cleared = next.global_setup_cleared;
-        }
-        if next.workers_pool_inputs.is_some() {
-            base.workers_pool_inputs = next.workers_pool_inputs;
-        }
-    }
     if next.extends.is_some() {
         base.extends = next.extends;
     }
@@ -92,6 +70,32 @@ pub(super) fn merge_options(base: &mut Options, next: Options) {
     base.hidden_fields |= next.hidden_fields;
     base.hidden_root |= next.hidden_root;
     base.replaced_fields |= next.replaced_fields;
+}
+
+fn merge_setup_fields(base: &mut Options, next: &mut Options) {
+    if next.nested_test_scope {
+        // A nested `test` object replaces outer setup fields even when it
+        // leaves them absent; subsequent outer spreads cannot restore them.
+        base.modules = std::mem::take(&mut next.modules);
+        base.setup_files = next.setup_files.take();
+        base.global_setup = next.global_setup.take();
+        base.workers_pool_inputs = next.workers_pool_inputs.take();
+        base.setup_files_cleared = next.setup_files_cleared;
+        base.global_setup_cleared = next.global_setup_cleared;
+    } else if !base.nested_test_scope {
+        base.modules.extend(std::mem::take(&mut next.modules));
+        if next.setup_files.is_some() {
+            base.setup_files = next.setup_files.take();
+            base.setup_files_cleared = next.setup_files_cleared;
+        }
+        if next.global_setup.is_some() {
+            base.global_setup = next.global_setup.take();
+            base.global_setup_cleared = next.global_setup_cleared;
+        }
+        if next.workers_pool_inputs.is_some() {
+            base.workers_pool_inputs = next.workers_pool_inputs.take();
+        }
+    }
 }
 
 impl Options {

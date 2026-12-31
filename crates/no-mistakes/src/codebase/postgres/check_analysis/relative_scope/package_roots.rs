@@ -147,29 +147,6 @@ fn local_factory(
         })
 }
 
-/// Every file keeps its declared types per profile because any importer's proof
-/// may need them. Projection was the last reader, so later phases do not hold them.
-pub(super) fn release_receiver_types(files: &mut FileIdMap<CheckFileFacts>) {
-    for (_, facts) in &mut *files {
-        let Some(postgres) = facts.postgres_if_present_mut() else {
-            continue;
-        };
-        for index in 0..postgres.embedded_sql.len() {
-            let (prior, rest) = postgres.embedded_sql.split_at_mut(index);
-            let embedded = &mut rest[0].1;
-            if *embedded.pending_relative.typed.module != Default::default() {
-                std::sync::Arc::make_mut(embedded)
-                    .pending_relative
-                    .typed
-                    .module = Default::default();
-            }
-            if let Some((_, equal)) = prior.iter().find(|(_, facts)| facts == embedded) {
-                *embedded = std::sync::Arc::clone(equal);
-            }
-        }
-    }
-}
-
 pub(super) fn has_relative_candidates(files: &FileIdMap<CheckFileFacts>) -> bool {
     files.into_iter().any(|(_, facts)| {
         facts

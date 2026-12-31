@@ -46,6 +46,7 @@ fn collect_swift_references_with_owner<'a>(
     let owners: FxHashMap<_, _> = facts.files.values().map(|file| {
         (file.path.as_path(), (file.target.as_deref(), owner(&file.path)))
     }).collect();
+    let visible_map = swift_build_visible_targets_map(facts);
     for file in facts.files.values() {
         let allowed_roots = swift_allowed_roots(facts, file);
         let source_pkg = owners[file.path.as_path()].1;
@@ -56,7 +57,14 @@ fn collect_swift_references_with_owner<'a>(
                     if target != &file.path
                         && allowed_roots.iter().any(|root| target.starts_with(root))
                         && owners.get(target.as_path()).is_none_or(|&(name, package)| {
-                            swift_packages_visible(file, source_pkg, name, package)
+                            swift_packages_visible_with_map(
+                                facts,
+                                file,
+                                source_pkg,
+                                name,
+                                package,
+                                Some(&visible_map),
+                            )
                         })
                     {
                         edges.push((
@@ -76,36 +84,14 @@ fn swift_target_visible(
     source: &crate::codebase::swift::SwiftFileFacts,
     target: &Path,
 ) -> bool {
-    swift_packages_visible(
+    swift_packages_visible_with_map(
+        facts,
         source,
         swift_owning_package(facts, &source.path),
         facts.files.get(target).and_then(|file| file.target.as_deref()),
         swift_owning_package(facts, target),
+        None,
     )
-}
-
-fn swift_packages_visible(
-    source: &crate::codebase::swift::SwiftFileFacts,
-    source_pkg: Option<&crate::codebase::swift::SwiftPackageFacts>,
-    name: Option<&str>,
-    package: Option<&crate::codebase::swift::SwiftPackageFacts>,
-) -> bool {
-    let (Some(target_name), Some(target_pkg)) = (name, package) else {
-        return true;
-    };
-    let source_target = source_pkg.and_then(|pkg| pkg.targets.get(source.target.as_ref()?));
-    // External products may use a different name from their target. Keep
-    // package-root filtering for those and for unsupported source layouts.
-    if source_target.is_none()
-        || source_pkg.is_some_and(|pkg| pkg.identity_path() != target_pkg.identity_path())
-    {
-        return !target_pkg
-            .targets
-            .get(target_name)
-            .is_some_and(|meta| meta.is_test);
-    }
-    source.target.as_deref() == Some(target_name)
-        || source_target.is_some_and(|meta| meta.dependencies.iter().any(|dep| dep == target_name))
 }
 
 fn swift_allowed_roots(

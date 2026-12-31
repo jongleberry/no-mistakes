@@ -58,30 +58,6 @@ fn collect_swift_package_edges(
     }
 }
 
-fn swift_dependency_roots(
-    facts: &crate::codebase::swift::SwiftFactMap,
-    source_package: &crate::codebase::swift::SwiftPackageFacts,
-    target: &crate::codebase::swift::SwiftTargetFacts,
-) -> Vec<PathBuf> {
-    let mut packages = vec![source_package];
-    for dependency in &target.dependencies {
-        let found = swift_dependency_packages(facts, source_package, target, dependency);
-        packages.extend(found);
-    }
-    packages.extend(swift_local_packages(facts, source_package, |identity| {
-        target.import_packages.contains(identity)
-    }));
-    let mut roots = Vec::new();
-    for package in packages {
-        roots.push(package.package_root.clone());
-        let targets = package.targets.values();
-        roots.extend(targets.flat_map(|t| t.roots.iter().cloned()));
-    }
-    roots.sort();
-    roots.dedup();
-    roots
-}
-
 pub(crate) fn swift_dependency_targets(
     facts: &crate::codebase::swift::SwiftFactMap,
     source_package: &crate::codebase::swift::SwiftPackageFacts,

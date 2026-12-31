@@ -12,6 +12,8 @@ struct SwiftReverseIndex<'a> {
     decls_by_file: FxHashMap<&'a Path, Vec<&'a str>>,
     reverse_helper_edges: FxHashMap<&'a Path, Vec<&'a Path>>,
     route_callers_by_file: FxHashMap<&'a Path, Vec<&'a Path>>,
+    file_owners: FxHashMap<&'a Path, (Option<&'a str>, Option<&'a crate::codebase::swift::SwiftPackageFacts>)>,
+    visible_targets: FxHashMap<(&'a Path, &'a str), SwiftVisibleTargets<'a>>,
 }
 
 impl<'a> SwiftReverseIndex<'a> {
@@ -29,6 +31,17 @@ impl<'a> SwiftReverseIndex<'a> {
         let (referrers_by_decl, decls_by_file) = build_swift_reference_maps(facts);
         let reverse_helper_edges = build_swift_helper_reverse_map(facts);
         let route_callers_by_file = build_swift_route_reverse_map(root, facts, config_options);
+        let file_owners = facts
+            .files
+            .values()
+            .map(|file| {
+                (
+                    file.path.as_path(),
+                    (file.target.as_deref(), swift_owning_package(facts, &file.path)),
+                )
+            })
+            .collect();
+        let visible_targets = swift_build_visible_targets_map(facts);
         Self {
             facts,
             allowed_root_sets,
@@ -43,6 +56,8 @@ impl<'a> SwiftReverseIndex<'a> {
             decls_by_file,
             reverse_helper_edges,
             route_callers_by_file,
+            file_owners,
+            visible_targets,
         }
     }
 
@@ -53,11 +68,24 @@ impl<'a> SwiftReverseIndex<'a> {
     }
 
     fn target_visible(&self, from: &Path, to: &Path) -> bool {
-        // Share the full builder's visibility decision (`swift_target_visible`
-        // in edge_swift_collect_imports.rs) so the two sides cannot drift.
-        match self.facts.files.get(from) {
-            Some(source) => swift_target_visible(self.facts, source, to),
-            None => true,
-        }
+        // Share the full builder's visibility decision
+        // (`swift_packages_visible_with_map` in edge_swift_visibility.rs) so
+        // the two sides cannot drift.
+        let Some(source) = self.facts.files.get(from) else {
+            return true;
+        };
+        let Some(&(_, source_pkg)) = self.file_owners.get(from) else {
+            return true;
+        };
+        self.file_owners.get(to).is_none_or(|&(name, package)| {
+            swift_packages_visible_with_map(
+                self.facts,
+                source,
+                source_pkg,
+                name,
+                package,
+                Some(&self.visible_targets),
+            )
+        })
     }
 }

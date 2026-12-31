@@ -6,6 +6,13 @@ forms, Symfony, Rust, ASP.NET, Spring Java/Kotlin, Phoenix verb literals and
 `resources` macros) and Remix file-based route modules under `type: remix` project roots
 (`app/routes/users.$id.tsx` → `/users/:id`). Remix is not a Playwright
 frontend app: this index does not change Next.js coverage or fetches.
+TanStack Start server routes registered with
+`createFileRoute("/api/...")({ server: { handlers: { ... } } })` (including
+`({ createHandlers }) => createHandlers({ ... })`) and
+`createServerFileRoute("/api/...").methods({ ... })` are reported under
+framework `tanstack-start` (`$id` → `:id`, `$` → `**`, `[.]` unescaped, `_`
+segments stripped, `ANY` → `all`). Dynamic paths or handler expressions emit a
+warning; UI-only routes without `server.handlers` emit nothing.
 
 Use literal Spring `value` or `path` strings or arrays and explicit
 `RequestMethod` values. Conditions such as `produces` do not filter callers.

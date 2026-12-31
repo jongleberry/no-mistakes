@@ -116,6 +116,16 @@ warning with the file and line when its path cannot be determined. Static
 siblings remain in the inventory. A disabled route with value `false` adds
 neither a route nor a warning.
 
+TanStack Start server routes registered with
+`createFileRoute("/api/...")({ server: { handlers: { ... } } })` (including
+`({ createHandlers }) => createHandlers({ ... })`) and
+`createServerFileRoute("/api/...").methods({ ... })` are reported under
+framework `tanstack-start`. Pathless `_` segments are stripped, `[.]` escapes
+are unescaped, `$id` becomes `:id`, and `$` splats become `**`. `ANY` maps to
+`all`. UI-only `createFileRoute` calls without `server.handlers` emit neither
+routes nor warnings. Dynamic paths or handler expressions on a server route
+produce a warning at the registration.
+
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/server-routes.md)
 
 A NestJS controller can expose the same handler under several paths. For a

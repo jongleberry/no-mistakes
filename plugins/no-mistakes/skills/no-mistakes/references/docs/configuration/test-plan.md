@@ -123,8 +123,10 @@ whole-project checks that cover other selected commands, configure
 command and combine its matched files. `globalConfigFallback` controls broader
 full-suite triggers independently.
 
-A dynamic Playwright `storageState` dependency has its own fallback reason
-and a `playwright-storage-state-unresolved` warning. It stays advisory in
+A dynamic Playwright `storageState` dependency produces a
+`playwright-storage-state-unresolved` warning. Changes confined to JavaScript
+or TypeScript sources skip this fallback. Other changes, including deletions,
+can affect a JSON state file. The warning stays advisory in
 error mode. Use a literal or a Node path join on the config directory
 to make the dependency visible.
 

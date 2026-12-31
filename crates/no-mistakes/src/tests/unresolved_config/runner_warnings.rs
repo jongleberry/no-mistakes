@@ -1,7 +1,8 @@
 use super::{TestPlan, Warning};
-pub fn apply_project_warnings(
+pub fn apply_project_warnings<'a>(
     root: &std::path::Path,
     configs: &[no_mistakes::codebase::playwright_hooks::UnresolvedPlaywrightProject],
+    mut changes: impl Iterator<Item = &'a std::path::PathBuf>,
     plan: &mut TestPlan,
 ) {
     use no_mistakes::codebase::playwright_hooks::UnresolvedPlaywrightCause::StorageState;
@@ -22,10 +23,14 @@ pub fn apply_project_warnings(
         .filter(|issue| issue.cause == StorageState)
         .peekable();
     if paths.peek().is_some() {
-        mark_fallback(
-            plan,
-            "Playwright storageState paths could not be resolved statically",
-        );
+        // Playwright parses state as JSON. Graph source files cannot be state,
+        // but a custom or extensionless path can, even after deletion.
+        if changes.any(|path| !crate::codebase::dependencies::extract::is_indexable(path)) {
+            mark_fallback(
+                plan,
+                "Playwright storageState paths could not be resolved statically",
+            );
+        }
         plan.warnings.extend(paths.map(|issue| Warning {
             r#type: "playwright-storage-state-unresolved".into(),
             file: crate::tests::plan::relative_path(root, &issue.path),

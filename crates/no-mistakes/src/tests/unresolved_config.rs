@@ -64,6 +64,11 @@ pub fn apply(
         apply_project_warnings(
             &prepared.root,
             &prepared.unresolved_playwright_projects(),
+            prepared
+                .collected
+                .inventory_files
+                .iter()
+                .chain(&prepared.collected.deleted),
             plan,
         );
         let warnings = prepared.playwright_matcher_fallbacks(plan)?;

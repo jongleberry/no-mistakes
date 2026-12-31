@@ -419,8 +419,8 @@ fn framework_name_includes_jest() {
     assert_eq!(framework_name(TestFramework::Jest), "jest");
 }
 
-#[path = "dotnet_project_tests.rs"]
-mod dotnet_project_tests;
+#[path = "dotnet_tests.rs"]
+mod dotnet_tests;
 
 fn test_store() -> no_mistakes::codebase::ts_source::SourceStore {
     no_mistakes::codebase::ts_source::SourceStore::new(std::sync::Arc::new(

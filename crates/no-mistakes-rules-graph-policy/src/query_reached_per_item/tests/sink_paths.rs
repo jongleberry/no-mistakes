@@ -39,7 +39,7 @@ pub(crate) fn legacy_reachable(
                         .flatten()
                         .map(move |(site, transaction)| {
                             let mut labels = path.iter().map(node_label).collect::<Vec<_>>();
-                            labels.push(site.source_callee.clone());
+                            labels.push(site.source_callee.to_string());
                             Reach {
                                 path: labels,
                                 cross_file_hops: super::super::traces::cross_file_hops(&path),
@@ -117,11 +117,11 @@ fn production_reachable_reconstructs_only_reached_sink_paths() {
     assert_eq!(roots.len(), 1);
     let mut sinks = SinkMap::new();
     for site in graph.resolved_call_sites() {
-        if matches!(site.source_callee.as_str(), "read" | "tx.query") {
+        if matches!(site.source_callee.as_ref(), "read" | "tx.query") {
             sinks
                 .entry(source_node(site))
                 .or_default()
-                .push((site, site.source_callee == "tx.query"));
+                .push((site, site.source_callee.as_ref() == "tx.query"));
         }
     }
     let pool = rayon::ThreadPoolBuilder::new()

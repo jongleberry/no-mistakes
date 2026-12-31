@@ -82,20 +82,16 @@ fn append_glob_edges(
         }
         pass.edges.extend(edges);
         if !unresolved.is_empty() || !glob_targets.is_empty() || !unresolved_globs.is_empty() {
-            let entry = pass.targets.entry(path).or_default();
-            entry.unresolved_glob_aliases.extend(unresolved);
-            entry.glob_targets.extend(glob_targets);
-            entry.unresolved_globs.extend(unresolved_globs);
+            let extras = pass.targets.entry(inputs.interner.intern_path(path)).or_default().extras_mut();
+            extras.unresolved_glob_aliases.extend(unresolved);
+            extras.glob_targets.extend(glob_targets);
+            extras.unresolved_globs.extend(unresolved_globs);
         }
     }
 }
 
 /// One alternative of one pattern, rooted where Vite roots it.
-struct GlobRule {
-    base: std::path::PathBuf,
-    matcher: ImportGlob,
-    negative: bool,
-}
+struct GlobRule { base: std::path::PathBuf, matcher: ImportGlob, negative: bool }
 
 impl GlobRule {
     fn matches(&self, target: &Path, exhaustive: bool) -> bool {

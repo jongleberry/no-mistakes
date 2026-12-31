@@ -142,7 +142,7 @@ pub(crate) fn resolve_dotnet_invocations(
                 );
                 if slot + 1 < call_sites.len() {
                     let other = call_sites.pop().expect("just pushed");
-                    call_sites[slot].merge_compilation(&other);
+                    call_sites[slot].merge_compilation(interner, &other);
                 }
             }
         }

@@ -26,7 +26,7 @@ pub(super) fn resolve_args(args: &PlanArgs) -> Result<PlanArgs> {
     }
     let mut args = args.clone();
     if let Some(spec) = args.from_git_diff.take() {
-        let (base, head) = no_mistakes_core::tests::changed_files::parse_git_diff_refspec(&spec)?;
+        let (base, head) = crate::changed_files::parse_git_diff_refspec(&spec)?;
         args.base = Some(base);
         args.head = Some(head.unwrap_or_else(|| "HEAD".to_string()));
     }
@@ -38,7 +38,7 @@ pub(super) fn load_changes_input(
     root: &Path,
     config: &no_mistakes_core::config::v2::NoMistakesConfig,
     sources: &no_mistakes_core::codebase::ts_source::SourceStore,
-    collected: &mut no_mistakes_core::tests::changed_files::ChangedFiles,
+    collected: &mut crate::changed_files::ChangedFiles,
 ) -> Option<crate::plan::changes::ChangesInput> {
     let mut changes_input =
         crate::plan::changes::ChangesInput::load_from_parts(args, root, config, sources);

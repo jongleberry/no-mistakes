@@ -5,7 +5,7 @@ fn assert_member_store_receiver_cases(names: &[&str]) {
         let sites = graph.call_sites_in_file(&root.join(format!("src/{name}.mts")));
         let changed = sites
             .iter()
-            .find(|site| site.source_callee == "replica.get")
+            .find(|site| site.source_callee == std::sync::Arc::from("replica.get"))
             .unwrap();
         if !changed.has_unknown_target() || changed.targets().next().is_some() {
             stale_targets.push(format!("{name}: {changed:?}"));
@@ -18,11 +18,11 @@ fn assert_member_store_receiver_cases(names: &[&str]) {
         ] {
             let site = sites
                 .iter()
-                .find(|site| site.source_callee == callee)
+                .find(|site| site.source_callee == std::sync::Arc::from(callee))
                 .unwrap();
             assert!(
                 matches!(&site.target,
-                ResolvedCallTarget::ModuleExport { export_path, .. } if export_path == expected),
+                ResolvedCallTarget::ModuleExport { export_path, .. } if export_path.as_ref() == expected),
                 "{name}: {site:?}"
             );
         }
@@ -54,9 +54,9 @@ fn direct_arrow_member_provider_keeps_unused_arguments_and_readonly_patterns_kno
     assert_member_store_receiver_cases(&["parameter-member-arrow-provider"]);
     let (root, graph) = graph();
     let sites = graph.call_sites_in_file(&root.join("src/parameter-member-arrow-provider.mts"));
-    let sibling = sites.iter().find(|site| site.source_callee == "sibling.get").unwrap();
+    let sibling = sites.iter().find(|site| site.source_callee == std::sync::Arc::from("sibling.get")).unwrap();
     assert!(matches!(&sibling.target,
-        ResolvedCallTarget::ModuleExport { export_path, .. } if export_path == "unrelated.get"),
+        ResolvedCallTarget::ModuleExport { export_path, .. } if export_path.as_ref() == "unrelated.get"),
         "{sibling:?}");
 }
 
@@ -75,9 +75,9 @@ fn inactive_module_member_providers_preserve_known_calls() {
     ] {
         let sites = graph.call_sites_in_file(&root.join(format!("src/{name}.mts")));
         for expected in ["replica.get", "primary.info"] {
-            let site = sites.iter().find(|site| site.source_callee == expected).unwrap();
+            let site = sites.iter().find(|site| site.source_callee == std::sync::Arc::from(expected)).unwrap();
             assert!(matches!(&site.target,
-                ResolvedCallTarget::ModuleExport { export_path, .. } if export_path == expected),
+                ResolvedCallTarget::ModuleExport { export_path, .. } if export_path.as_ref() == expected),
                 "{name}: {site:?}");
         }
     }

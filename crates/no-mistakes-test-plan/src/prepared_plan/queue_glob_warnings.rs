@@ -7,7 +7,7 @@ impl PreparedTestPlanRequest {
         if !self.graph_plan.queues || !self.graph_is_initialized() {
             return Vec::new();
         }
-        no_mistakes_core::tests::queue_globs::warnings(
+        crate::queue_globs::warnings(
             &self.root,
             &self.config,
             &self.sources,

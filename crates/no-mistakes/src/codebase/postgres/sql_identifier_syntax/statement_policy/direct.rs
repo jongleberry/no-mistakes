@@ -37,7 +37,7 @@ pub fn literals<'a>(
                     .filter_map(move |version| version.sql_text.clone().map(|sql| (call, *span, sql))));
             for ((call, span, sql), statement) in versions.zip(statements) {
                 if call.variants.is_empty() {
-                    prepared.insert((profile.clone(), span), (sql, statement));
+                    prepared.insert((profile.as_ref().clone(), span), (sql, statement));
                 }
             }
         }

@@ -48,7 +48,7 @@ fn imported_receiver_reads_follow_assignment_and_invocation_order() {
             .iter()
             .find(|site| {
                 site.caller.as_deref() == caller
-                    && site.source_callee == recorded
+                    && site.source_callee == std::sync::Arc::from(recorded)
                     && line.is_none_or(|line| site.line == line)
             })
             .unwrap_or_else(|| panic!("{file} {caller:?} {callee}: {sites:?}"));
@@ -63,7 +63,7 @@ fn imported_receiver_reads_follow_assignment_and_invocation_order() {
         }
         assert_eq!(
             match &site.target {
-                ResolvedCallTarget::ModuleExport { export_path, .. } => Some(export_path.as_str()),
+                ResolvedCallTarget::ModuleExport { export_path, .. } => Some(export_path.as_ref()),
                 _ => None,
             },
             export,
@@ -75,12 +75,13 @@ fn imported_receiver_reads_follow_assignment_and_invocation_order() {
     let snapshot = sites
         .iter()
         .find(|site| {
-            site.caller.as_deref() == Some("runSaved/repeatedSaved") && site.source_callee == "fn"
+            site.caller.as_deref() == Some("runSaved/repeatedSaved")
+                && site.source_callee == std::sync::Arc::from("fn")
         })
         .expect("module copied-method site");
     assert!(
         matches!(&snapshot.target, ResolvedCallTarget::ModuleExport { export_path, .. }
-        if export_path == "savedPhase.get"),
+        if export_path.as_ref() == "savedPhase.get"),
         "{snapshot:?}"
     );
     let direct = graph.call_sites_in_file(&root.join("src/direct-inline-arguments.mts"));
@@ -91,7 +92,7 @@ fn imported_receiver_reads_follow_assignment_and_invocation_order() {
     ] {
         let incoming = direct.iter().filter(|site| {
             site.caller.as_deref() == caller
-                && matches!(&site.target, ResolvedCallTarget::RepositoryFunction { scope: target, .. } if target == scope)
+                && matches!(&site.target, ResolvedCallTarget::RepositoryFunction { scope: target, .. } if target.as_ref() == scope)
         }).collect::<Vec<_>>();
         assert_eq!(incoming.len(), 1, "{scope}: {direct:?}");
         assert_eq!(
@@ -105,7 +106,7 @@ fn imported_receiver_reads_follow_assignment_and_invocation_order() {
         (None, "runRepeated"),
         (Some("runRepeated"), "runRepeated/takeRepeated"),
     ] {
-        let incoming = repeated.iter().filter(|site| site.caller.as_deref() == caller && matches!(&site.target, ResolvedCallTarget::RepositoryFunction { scope: target, .. } if target == scope)).collect::<Vec<_>>();
+        let incoming = repeated.iter().filter(|site| site.caller.as_deref() == caller && matches!(&site.target, ResolvedCallTarget::RepositoryFunction { scope: target, .. } if target.as_ref() == scope)).collect::<Vec<_>>();
         assert_eq!(incoming.len(), 1, "{scope}: {repeated:?}");
         assert_eq!(
             incoming[0].invocation,
@@ -117,20 +118,24 @@ fn imported_receiver_reads_follow_assignment_and_invocation_order() {
     // module call must be an ordinary canonical edge before phase analysis.
     let deferred = repeated
         .iter()
-        .filter(|site| site.caller.is_none() && site.source_callee == "deferred")
+        .filter(|site| {
+            site.caller.is_none() && site.source_callee == std::sync::Arc::from("deferred")
+        })
         .collect::<Vec<_>>();
     assert_eq!(deferred.len(), 1);
     assert!(matches!(&deferred[0].target,
-        ResolvedCallTarget::RepositoryFunction { scope, .. } if scope == "oneShot"));
+        ResolvedCallTarget::RepositoryFunction { scope, .. } if scope.as_ref() == "oneShot"));
     assert!(deferred[0].target_node.is_some());
     let twice = graph.call_sites_in_file(&root.join("src/deferred-double-call.mts"));
     let twice_calls = twice
         .iter()
-        .filter(|site| site.caller.is_none() && site.source_callee == "deferred")
+        .filter(|site| {
+            site.caller.is_none() && site.source_callee == std::sync::Arc::from("deferred")
+        })
         .collect::<Vec<_>>();
     assert_eq!(twice_calls.len(), 2);
     assert!(twice_calls.iter().all(|site| matches!(&site.target,
-        ResolvedCallTarget::RepositoryFunction { scope, .. } if scope == "calledTwice")
+        ResolvedCallTarget::RepositoryFunction { scope, .. } if scope.as_ref() == "calledTwice")
         && site.target_node.is_some()));
     let controls = graph.call_sites_in_file(&root.join("src/deferred-call-proof-controls.mts"));
     for name in [
@@ -149,7 +154,7 @@ fn imported_receiver_reads_follow_assignment_and_invocation_order() {
     ] {
         let site = controls
             .iter()
-            .find(|site| site.caller.is_none() && site.source_callee == name)
+            .find(|site| site.caller.is_none() && site.source_callee == std::sync::Arc::from(name))
             .unwrap();
         assert!(
             matches!(site.target, ResolvedCallTarget::Unknown),
@@ -159,12 +164,12 @@ fn imported_receiver_reads_follow_assignment_and_invocation_order() {
     }
     let shadow = controls
         .iter()
-        .filter(|site| site.source_callee == "shadowDeferred")
+        .filter(|site| site.source_callee == std::sync::Arc::from("shadowDeferred"))
         .collect::<Vec<_>>();
     assert_eq!(shadow.len(), 2);
     assert!(shadow.iter().any(|site| site.caller.is_none()
         && matches!(&site.target, ResolvedCallTarget::RepositoryFunction { scope, .. }
-            if scope == "outerShadow")
+            if scope.as_ref() == "outerShadow")
         && site.target_node.is_some()));
     for (name, scope) in [
         ("recursiveDeferred", "recursiveSelf"),
@@ -174,11 +179,11 @@ fn imported_receiver_reads_follow_assignment_and_invocation_order() {
     ] {
         let site = controls
             .iter()
-            .find(|site| site.caller.is_none() && site.source_callee == name)
+            .find(|site| site.caller.is_none() && site.source_callee == std::sync::Arc::from(name))
             .unwrap();
         assert!(
             matches!(&site.target,
-            ResolvedCallTarget::RepositoryFunction { scope: target, .. } if target == scope),
+            ResolvedCallTarget::RepositoryFunction { scope: target, .. } if target.as_ref() == scope),
             "{name}: {site:?}"
         );
         assert!(site.target_node.is_some(), "{name}: {site:?}");

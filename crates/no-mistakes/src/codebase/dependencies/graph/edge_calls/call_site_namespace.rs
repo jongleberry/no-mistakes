@@ -19,23 +19,21 @@ impl CallSiteResolution<'_, '_> {
             callable_id,
         )
         .map(|target| (source, target, EdgeKind::Call));
-        let target_node = edge.as_ref().map(|(_, target, _)| target.clone());
+        let target_node = edge.as_ref().map(|(_, target, _)| Box::new(target.clone()));
+        let interner = &self.edge_inputs.interner;
         (
             edge,
             ResolvedCallSite {
-                file: path.to_path_buf(),
-                caller: call.caller.clone(),
+                file: Arc::clone(&self.interned_file),
+                caller: call.caller.as_deref().map(|c| interner.intern_str(c)),
                 caller_id: call.caller_id,
-                source_callee: call.callee.clone(),
+                source_callee: interner.intern_str(&call.callee),
                 line: call.line,
                 offset: call.offset,
                 invocation: call.invocation,
                 target: resolved_target,
                 target_node,
-                alternatives: Vec::new(),
-                returned_from: Vec::new(),
-                typed_from: Vec::new(),
-                returned_member_from: Vec::new(),
+                extras: None,
             },
         )
     }
@@ -72,8 +70,8 @@ impl CallSiteResolution<'_, '_> {
         match table.lookup(context, &call.callee) {
             NamespaceLookup::Member { scope, id } => Some((
                 ResolvedCallTarget::RepositoryFunction {
-                    file: self.path.to_path_buf(),
-                    scope: scope.to_string(),
+                    file: Arc::clone(&self.interned_file),
+                    scope: self.edge_inputs.interner.intern_str(scope),
                 },
                 id,
             )),

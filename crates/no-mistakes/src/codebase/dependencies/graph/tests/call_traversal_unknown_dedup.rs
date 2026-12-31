@@ -22,8 +22,8 @@ fn synthetic_callback_offsets_do_not_hide_real_unknown_calls() {
     let unknown = root.join("src/unknown-offset.mts");
 
     assert!(graph.resolved_call_sites().iter().any(|site| {
-        site.file == unknown
-            && site.source_callee == "<unknown>"
+        site.file.as_ref() == unknown.as_path()
+            && site.source_callee == std::sync::Arc::from("<unknown>")
             && site.offset == 0
             && site.invocation == InvocationKind::Call
             && matches!(site.target, ResolvedCallTarget::Unknown)

@@ -31,7 +31,7 @@ impl TestRuntimeEdges {
         let mut sites = fx_map();
         let mut pending = Vec::new();
         for file in self.call_entries.keys() {
-            let Some(indices) = graph.call_sites_by_file.get(file) else {
+            let Some(indices) = graph.call_sites_by_file.get(file.as_path()) else {
                 continue;
             };
             for index in indices.clone() {
@@ -52,7 +52,7 @@ impl TestRuntimeEdges {
                     targets
                         .into_iter()
                         .map(|target| ResolvedCallSite {
-                            target_node: Some(target),
+                            target_node: Some(Box::new(target)),
                             ..site.clone()
                         })
                         .collect(),
@@ -136,7 +136,7 @@ impl TestRuntimeCalls {
         replacement
             .into_iter()
             .flatten()
-            .filter_map(|call| call.target_node.as_ref().map(|target| (target, call)))
+            .filter_map(|call| call.target_node.as_deref().map(|target| (target, call)))
             .chain(
                 site.target_nodes()
                     .filter(move |_| replacement.is_none())

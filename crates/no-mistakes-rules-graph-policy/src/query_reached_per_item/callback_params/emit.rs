@@ -36,7 +36,7 @@ pub(in super::super) fn emit_findings(
     for candidate in arg_candidates {
         if ctx
             .reported_offsets
-            .contains(&(candidate.site.file.clone(), candidate.site.offset))
+            .contains(&(candidate.site.file.to_path_buf(), candidate.site.offset))
         {
             continue;
         }
@@ -63,7 +63,7 @@ pub(in super::super) fn emit_findings(
         }
         for (route, mut path) in candidate.routes {
             let site = candidate.site;
-            path.insert(0, site.source_callee.clone());
+            path.insert(0, site.source_callee.to_string());
             let mut location = None;
             if let Some(id) = route.origin {
                 let (file, line, _, callee) = ctx.invocation(id);
@@ -144,14 +144,14 @@ fn unresolved_finding(
             kind: "unresolved-dispatch",
             file: file.clone(),
             line: Some(line),
-            callee: Some(callee.clone()),
+            callee: Some(callee.to_string()),
             detail: detail.to_string(),
         }],
         uncovered_lines: Vec::new(),
         file,
         line,
         message,
-        import: Some(callee.clone()),
+        import: Some(callee.to_string()),
         target: None,
     }
 }

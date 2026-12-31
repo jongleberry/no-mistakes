@@ -21,6 +21,7 @@ pub struct EmbeddedSqlFragment {
 }
 
 mod prefix_end;
+mod release;
 pub use prefix_end::CallSqlPrefixEnd;
 
 /// Embedded-SQL facts for one source file.

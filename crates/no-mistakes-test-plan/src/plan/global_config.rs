@@ -28,7 +28,7 @@ pub fn excluding_v2_config(
         if prepared.is_dependency_only_manifest(file, framework) {
             return None;
         }
-        if no_mistakes_core::tests::config_invalidation::automatic_input(root, file) {
+        if crate::config_invalidation::automatic_input(root, file) {
             return None;
         }
         global_input(root, file, prepared)
@@ -107,7 +107,7 @@ fn global_input_at(
 }
 
 fn is_global_config_path(root: &Path, absolute: &Path, relative: &str) -> bool {
-    if no_mistakes_core::tests::config_invalidation::automatic_input(root, absolute) {
+    if crate::config_invalidation::automatic_input(root, absolute) {
         return true;
     }
     if matches!(

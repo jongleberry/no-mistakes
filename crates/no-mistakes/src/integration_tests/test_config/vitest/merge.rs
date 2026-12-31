@@ -1,7 +1,6 @@
+use super::merge_setups::inherit_setup_files;
 use super::{Extends, Options};
-use crate::integration_tests::types::VitestSetupDependency;
 use no_mistakes_testing_engine::vitest_project_merge::RuntimeAliases;
-use std::{collections::BTreeMap, path::PathBuf};
 pub(super) fn projects(root: &Options, entries: Vec<Options>, modern: bool) -> Vec<Options> {
     entries
         .into_iter()
@@ -77,6 +76,17 @@ pub(super) fn merge_options(root: &Options, mut project: Options, modern: bool) 
         .workers_pool
         .or_else(|| may_inherit.then_some(root.workers_pool).flatten());
     Options {
+        plugins_declared: project.plugins_declared || (may_inherit && root.plugins_declared),
+        unread_storybook: project
+            .unread_storybook
+            .or_else(|| root.unread_storybook.clone().filter(|_| may_inherit)),
+        storybook: project.storybook.or_else(|| {
+            if may_inherit {
+                root.storybook.clone()
+            } else {
+                None
+            }
+        }),
         modules,
         workers_pool,
         workers_pool_inputs,
@@ -151,43 +161,6 @@ pub(super) fn merge_options(root: &Options, mut project: Options, modern: bool) 
         unresolved_entry: project.unresolved_entry,
         incomplete_projects: project.incomplete_projects || root.incomplete_projects,
     }
-}
-
-pub(super) fn inherit_setup_files(
-    inherited: Option<Vec<VitestSetupDependency>>,
-    local: Option<Vec<VitestSetupDependency>>,
-) -> Option<Vec<VitestSetupDependency>> {
-    match local {
-        // Vitest treats an explicit empty list as an override, not absence.
-        Some(setups) if setups.is_empty() => None,
-        Some(local) => Some(inherited.into_iter().flatten().chain(local).collect()),
-        None => inherited,
-    }
-}
-
-pub(super) fn dedupe_resolved_setups(setups: &mut Vec<VitestSetupDependency>) {
-    let mut retained = Vec::<VitestSetupDependency>::new();
-    let mut resolved_indices = BTreeMap::<PathBuf, usize>::new();
-    for setup in setups.drain(..) {
-        let Some(identity) = setup.resolved_path.clone() else {
-            retained.push(setup);
-            continue;
-        };
-        if let Some(index) = resolved_indices.get(&identity).copied() {
-            let existing = &mut retained[index];
-            existing.trigger_paths.extend(setup.trigger_paths);
-            existing
-                .resolver_candidate_paths
-                .extend(setup.resolver_candidate_paths);
-            existing
-                .transitive_trigger_paths
-                .extend(setup.transitive_trigger_paths);
-        } else {
-            resolved_indices.insert(identity, retained.len());
-            retained.push(setup);
-        }
-    }
-    *setups = retained;
 }
 
 pub(super) fn combine_excludes(

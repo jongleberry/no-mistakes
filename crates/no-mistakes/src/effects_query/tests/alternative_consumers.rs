@@ -78,15 +78,15 @@ fn configured_repository_alternatives_use_the_canonical_export_node() {
     };
     let repository = ResolvedCallCandidate {
         target: KnownCallTarget::RepositoryFunction {
-            file: file.to_path_buf(),
-            scope: symbol.to_string(),
+            file: std::sync::Arc::from(file.as_ref()),
+            scope: std::sync::Arc::from(symbol.as_ref()),
         },
         node: Some(node.clone()),
     };
     let original = graph
         .resolved_call_sites()
         .iter()
-        .find(|site| site.source_callee == "local")
+        .find(|site| site.source_callee == std::sync::Arc::from("local"))
         .unwrap();
     // This is a consumer contract over a real physical occurrence and export
     // node; the replacement producer need not emit every target combination.
@@ -146,7 +146,7 @@ fn global_alternatives_match_configured_names_without_inventing_effects() {
     let original = graph
         .resolved_call_sites()
         .iter()
-        .find(|site| site.source_callee == "save")
+        .find(|site| site.source_callee == std::sync::Arc::from("save"))
         .unwrap();
     let global = |name: &str| ResolvedCallCandidate {
         target: KnownCallTarget::Global { name: name.into() },
@@ -263,7 +263,7 @@ fn plain_alternative_fallback_preserves_explicit_module_categories() {
     let original = graph
         .resolved_call_sites()
         .iter()
-        .find(|site| site.source_callee == "save")
+        .find(|site| site.source_callee == std::sync::Arc::from("save"))
         .unwrap();
     for (explicit, unknown, expected) in [
         (true, false, vec![Some("storage")]),

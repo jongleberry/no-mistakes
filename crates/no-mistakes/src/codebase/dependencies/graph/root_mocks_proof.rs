@@ -42,8 +42,8 @@ impl DepGraph {
                 let owner = site.caller.as_ref().map_or_else(
                     || NodeId::file(path),
                     |scope| match site.caller_id {
-                        Some(id) => NodeId::callable(path, scope.as_str(), id),
-                        None => NodeId::symbol(path, scope.as_str()),
+                        Some(id) => NodeId::callable(path, scope.as_ref(), id),
+                        None => NodeId::symbol(path, scope.as_ref()),
                     },
                 );
                 if !owners.contains(&owner) {
@@ -100,10 +100,10 @@ fn root_mock_bypass(site: &ResolvedCallSite) -> Option<MockBypass> {
 }
 
 fn framework_mock_fn(site: &ResolvedCallSite) -> bool {
-    matches!(site.source_callee.as_str(), "vi.fn" | "jest.fn")
+    matches!(site.source_callee.as_ref(), "vi.fn" | "jest.fn")
         && site.targets().count() > 0
         && site.targets().all(|candidate| match candidate.target {
-            KnownCallTargetRef::Global { name } => name == site.source_callee,
+            KnownCallTargetRef::Global { name } => name == site.source_callee.as_ref(),
             KnownCallTargetRef::ModuleExport { specifier, .. } => {
                 matches!(specifier, "vitest" | "@jest/globals")
             }

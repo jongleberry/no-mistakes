@@ -78,7 +78,7 @@ pub fn generate_plan_with_prepared(
             }
         }
         if !args.entrypoints.is_empty() {
-            use no_mistakes_core::tests::entrypoint_diagnostics::SymbolScope;
+            use crate::entrypoint_diagnostics::SymbolScope;
             let scope = if args.framework.is_some() {
                 SymbolScope::Framework
             } else if args.include_symbols && prepared.graph_is_initialized() {
@@ -86,7 +86,7 @@ pub fn generate_plan_with_prepared(
             } else {
                 SymbolScope::Disabled
             };
-            let warnings = no_mistakes_core::tests::entrypoint_diagnostics::warnings(
+            let warnings = crate::entrypoint_diagnostics::warnings(
                 &prepared.root,
                 &args.entrypoints,
                 &args.entrypoint_symbols,

@@ -38,23 +38,21 @@ fn collect_import_edges(
     let mut pass = ImportPass::default();
     for FileImportPass { importer, edges, edge_roles, possible_edges, targets, template_prefixes } in grouped
     {
+        let importer = interner.intern_path(importer);
         pass.edges.extend(edges);
         merge_edge_roles_map(&mut pass.edge_roles, edge_roles);
-        for (specifier, kind, include_in_aggregate, target) in targets {
-            merge_import_target_for_kind(
-                &mut pass.targets,
-                &importer,
-                specifier,
-                kind,
-                target,
-                include_in_aggregate,
-            );
+        if !targets.is_empty() {
+            let entry = pass.targets.entry(Arc::clone(&importer)).or_default();
+            entry.records.reserve(targets.len());
+            for (specifier, kind, include_in_aggregate, target) in targets {
+                entry.merge(interner.intern_str(specifier), kind, target, include_in_aggregate);
+            }
         }
         if !possible_edges.is_empty() {
-            pass.targets.entry(importer.clone()).or_default().possible_edges = possible_edges;
+            pass.targets.entry(Arc::clone(&importer)).or_default().extras_mut().possible_edges = possible_edges;
         }
-        if let Some(file) = pass.targets.get_mut(&importer) {
-            file.record_static_load(resolver, workspace, &importer);
+        if let Some(file) = pass.targets.get_mut(importer.as_ref()) {
+            file.record_static_load(resolver, workspace, importer.as_ref());
         }
         record_file_template_prefixes(&mut pass.targets, importer, template_prefixes);
     }
@@ -76,7 +74,7 @@ fn project_injected_paths(
             .iter()
             .map(|(path, facts, _)| (path.as_path(), *facts)),
         |path, source, kind| match pass.targets.get(path)?.get_for_kind(source, kind)? {
-            ImportTarget::File(file) => Some(file.clone()),
+            ImportTarget::File(file) => Some(file.to_path_buf()),
             _ => None,
         },
         |path, source| {
@@ -93,7 +91,7 @@ fn project_injected_paths(
             pass.edges.push(edge);
         }
         let recorded = files.visible_path(&target).map(Path::to_owned).unwrap_or(target);
-        pass.targets.entry(path).or_default().injected.push(recorded);
+        pass.targets.entry(interner.intern_path(path)).or_default().extras_mut().injected.push(recorded);
     }
 }
 include!("edge_import_pass.rs");

@@ -70,10 +70,7 @@ pub(super) fn unplanned_changed_file_reason(
                         &change.lockfile_rel,
                     )
                     .is_none()
-                        && no_mistakes_core::tests::lockfile_changes::applies(
-                            &change.lockfile_rel,
-                            framework,
-                        )
+                        && crate::lockfile_changes::applies(&change.lockfile_rel, framework)
                 });
             (None, check_lockfile_seeds)
         });
@@ -102,7 +99,7 @@ fn dependency_fallback_reason(
     let dotnet = matches!(framework, None | Some(TestFramework::Dotnet));
     if let Some(warning) = prepared.lockfile_analysis.warnings.iter().find(|w| {
         no_mistakes_core::tests::lockfile_changes::native_framework(&w.file).is_none()
-            && no_mistakes_core::tests::lockfile_changes::applies(&w.file, framework)
+            && crate::lockfile_changes::applies(&w.file, framework)
     }) {
         return Some(warning.message.clone());
     }

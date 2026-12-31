@@ -27,9 +27,9 @@ pub(in super::super) fn collect_constructors(
 pub(in super::super) fn prepare_constructor_routes(pass: &mut CallPass, assertion_owners: bool) {
     let mut own: ConstructorRoutes = fx_map();
     for site in &pass.sites {
-        if site.invocation == InvocationKind::Membership && site.source_callee == "constructor" {
-            if let (Some(class), Some(target)) = (site.caller_id, &site.target_node) {
-                own.entry(site.file.clone())
+        if site.invocation == InvocationKind::Membership && site.source_callee.as_ref() == "constructor" {
+            if let (Some(class), Some(target)) = (site.caller_id, site.target_node.as_deref()) {
+                own.entry(site.file.to_path_buf())
                     .or_default()
                     .insert(class, target.clone());
             }
@@ -65,22 +65,19 @@ fn inherited_constructor_bridge(class: &NodeId, target: &NodeId) -> Option<Resol
         return None;
     };
     Some(ResolvedCallSite {
-        file: file.to_path_buf(),
-        caller: Some(symbol.to_string()),
+        file: file.clone_arc(),
+        caller: Some(symbol.clone_arc()),
         caller_id: Some(*id),
         offset: id.0,
         line: 0,
         invocation: InvocationKind::Membership,
-        source_callee: "constructor".to_string(),
+        source_callee: std::sync::Arc::from("constructor"),
         target: ResolvedCallTarget::RepositoryFunction {
-            file: target_file.to_path_buf(),
-            scope: target_symbol.to_string(),
+            file: target_file.clone_arc(),
+            scope: target_symbol.clone_arc(),
         },
-        target_node: Some(target.clone()),
-        alternatives: Vec::new(),
-        returned_from: Vec::new(),
-        typed_from: Vec::new(),
-        returned_member_from: Vec::new(),
+        target_node: Some(Box::new(target.clone())),
+        extras: None,
     })
 }
 

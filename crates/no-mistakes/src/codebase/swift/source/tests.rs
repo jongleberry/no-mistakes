@@ -13,6 +13,23 @@ fn swift_interpolation_preserves_following_endpoint_and_skips_comments() {
 }
 
 #[test]
+fn swift_http_gate_survives_bare_regex_lexical_ambiguity() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/swift-http-lexical-gate");
+    for name in ["quote-regex.swift", "division.swift"] {
+        let file = parse_swift_file_with_sources(&root.join(name), None, None, false)
+            .expect("fixture should parse");
+        assert!(
+            file.http_call_facts
+                .iter()
+                .any(|c| c.method == "GET" && c.path == "/users"),
+            "{name}: {:?}",
+            file.http_call_facts
+        );
+    }
+}
+
+#[test]
 fn compiled_patterns_and_keyword_table_are_reused() {
     assert!(std::ptr::eq(
         swift_declaration_regex(),

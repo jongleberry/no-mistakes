@@ -75,7 +75,7 @@ pub(super) fn complete(
                         .embedded_sql
                         .iter()
                         .enumerate()
-                        .find(|(_, (profile, _))| profile == options)
+                        .find(|(_, (profile, _))| profile.as_ref() == options)
                 })
                 .and_then(|(profile, (_, embedded))| {
                     embedded

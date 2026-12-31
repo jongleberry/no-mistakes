@@ -27,7 +27,7 @@ fn target_executes_default(
     DefaultRun::from(
         !path.is_empty()
             || (matches!(callee.executor(), FlowValue::Unknown)
-                && target.0 == site.file.as_path()
+                && target.0 == site.file.as_ref()
                 && direct_method_default(index, site, call, target.1, slot)),
     )
 }
@@ -169,21 +169,16 @@ fn matches_target(
     match value {
         FlowValue::Callable { file, id, .. } => (file.as_path(), *id) == target,
         FlowValue::Target(ResolvedCallTarget::ModuleExport {
-            repository_target: Some((file, scope)),
-            callable_id,
-            ..
-        }) => callable_id.map_or_else(
-            || {
-                file.as_path() == target.0
-                    && indexes
-                        .file(facts, file)
-                        .and_then(|index| index.unique_scope_id(scope))
-                        == Some(target.1)
-            },
-            |id| (file.as_path(), id) == target,
-        ),
+            repository_target: Some(repo_target), callable_id, ..
+        }) => {
+            let (file, scope) = repo_target.as_ref();
+            callable_id.map_or_else(
+                || file.as_ref() == target.0 && indexes.file(facts, file).and_then(|i| i.unique_scope_id(scope)) == Some(target.1),
+                |id| (file.as_ref(), id) == target,
+            )
+        }
         FlowValue::Target(ResolvedCallTarget::RepositoryFunction { file, scope }) => {
-            file.as_path() == target.0
+            file.as_ref() == target.0
                 && indexes
                     .file(facts, file)
                     .and_then(|index| index.unique_scope_id(scope))

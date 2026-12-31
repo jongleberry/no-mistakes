@@ -86,7 +86,9 @@ impl Inventory<'_> {
                     .map(|paths| paths.as_slice())
                     .unwrap_or_default()
                     .iter()
-                    .filter(|path| path.starts_with(root))
+                    .filter(|path| {
+                        no_mistakes_invocation::platform::path::os_path_starts_with(path, root)
+                    })
                     .cloned()
                     .collect::<Vec<_>>();
                 candidates.extend(universe.iter().filter(|path| allowed(path)).cloned());
@@ -122,12 +124,13 @@ impl Inventory<'_> {
 fn normalized_paths(paths: &[PathBuf]) -> Cow<'_, [PathBuf]> {
     let already_normalized = paths.windows(2).all(|pair| pair[0] < pair[1])
         && paths.iter().all(|path| {
-            !path.components().any(|component| {
-                matches!(
-                    component,
-                    std::path::Component::CurDir | std::path::Component::ParentDir
-                )
-            })
+            no_mistakes_invocation::platform::path::plain_os_path_bytes(path).is_some()
+                || !path.components().any(|component| {
+                    matches!(
+                        component,
+                        std::path::Component::CurDir | std::path::Component::ParentDir
+                    )
+                })
         });
     if already_normalized {
         return Cow::Borrowed(paths);

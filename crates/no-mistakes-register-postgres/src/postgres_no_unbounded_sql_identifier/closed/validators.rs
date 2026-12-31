@@ -23,7 +23,7 @@ pub(super) fn matches(
             .iter()
             .take_while(|site| site.offset == offset)
             .filter(|site| site.invocation == InvocationKind::Call)
-            .filter(|site| site.source_callee == callee)
+            .filter(|site| site.source_callee.as_ref() == callee)
             .any(|site| graph.matches_module_export(module, &validator.name, site))
     })
 }

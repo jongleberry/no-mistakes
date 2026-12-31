@@ -32,7 +32,7 @@ fn inline_helper_retains_enclosing_context_before_later_receiver_write() {
         let sites = graph.call_sites_in_file(&root.join(format!("src/{name}.mts")));
         assert!(
             sites.iter().any(|site| matches!(&site.target,
-                ResolvedCallTarget::ModuleExport { export_path, .. } if export_path == "primary.get"
+                ResolvedCallTarget::ModuleExport { export_path, .. } if export_path.as_ref() == "primary.get"
             )),
             "{name}: {sites:#?}"
         );
@@ -52,7 +52,7 @@ fn inline_helper_retains_enclosing_context_before_later_receiver_write() {
         let sites = graph.call_sites_in_file(&root.join(format!("src/{name}.mts")));
         assert!(
             !sites.iter().any(|site| matches!(&site.target,
-                ResolvedCallTarget::ModuleExport { export_path, .. } if export_path == "primary.get"
+                ResolvedCallTarget::ModuleExport { export_path, .. } if export_path.as_ref() == "primary.get"
             )),
             "{name}: {sites:#?}"
         );

@@ -69,12 +69,12 @@ fn barrier_only_callbacks(
     let mut barrier = FxHashSet::default();
     let mut other = FxHashSet::default();
     for site in graph.resolved_call_sites() {
-        let Some(file_facts) = facts.ts.get(&site.file) else {
+        let Some(file_facts) = facts.ts.get(site.file.as_ref()) else {
             continue;
         };
         let mut callbacks = FxHashSet::default();
         for call in calls_by_offset
-            .get(&site.file)
+            .get(site.file.as_ref())
             .and_then(|per_file| per_file.get(&site.offset))
             .into_iter()
             .flatten()
@@ -89,7 +89,7 @@ fn barrier_only_callbacks(
         // A different caller can pass the same loader to an ordinary function.
         let keys = callbacks
             .into_iter()
-            .map(|id| (source_node(site), (site.file.clone(), id)))
+            .map(|id| (source_node(site), (site.file.to_path_buf(), id)))
             .collect::<Vec<_>>();
         if site
             .target_nodes()

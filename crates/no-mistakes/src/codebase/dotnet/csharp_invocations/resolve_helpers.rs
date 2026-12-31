@@ -63,8 +63,8 @@ pub(super) fn split_external_target(fq: &str) -> TargetPair {
     let (specifier, export_path) = split_ns_export(fq);
     (
         ResolvedCallTarget::ModuleExport {
-            specifier,
-            export_path,
+            specifier: std::sync::Arc::from(specifier),
+            export_path: std::sync::Arc::from(export_path),
             repository_target: None,
             callable_id: None,
         },

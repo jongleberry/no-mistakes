@@ -178,7 +178,7 @@ impl CatalogConfig {
     }
 
     fn owns_source(&self, file: &Path) -> bool {
-        (!self.ancestor_only || self.matcher.linked.is_some() || file.starts_with(&self.matcher.real_dir))
+        (!self.ancestor_only || self.matcher.linked.is_some() || os_path_starts_with(file, &self.matcher.real_dir))
             && self.matcher.owns_source(file)
     }
 }

@@ -26,41 +26,41 @@ fn call_resolution_follows_immutable_aliases_and_reexported_defaults_only() {
     for callee in ["first", "second", "propertyImport"] {
         assert!(
             graph.resolved_call_sites().iter().any(|site| {
-                site.file == aliases
-                    && site.source_callee == callee
+                site.file.as_ref() == aliases.as_path()
+                    && site.source_callee == std::sync::Arc::from(callee)
                     && matches!(
                         &site.target,
                         ResolvedCallTarget::ModuleExport {
-                            repository_target: Some((file, scope)),
+                            repository_target: Some(repo_target),
                             ..
-                        } if file == &root.join("src/alias-target.mts") && scope == "importedTarget"
+                        } if repo_target.0.as_ref() == root.join("src/alias-target.mts") && repo_target.1.as_ref() == "importedTarget"
                     )
             }),
             "{callee} must retain its imported target before graph edge deduplication"
         );
     }
     assert!(graph.resolved_call_sites().iter().any(|site| {
-        site.file == aliases
-            && site.source_callee == "moduleAlias"
+        site.file.as_ref() == aliases.as_path()
+            && site.source_callee == std::sync::Arc::from("moduleAlias")
             && matches!(
                 &site.target,
                 ResolvedCallTarget::ModuleExport {
-                    repository_target: Some((file, scope)),
+                    repository_target: Some(repo_target),
                     ..
-                } if file == &root.join("src/alias-target.mts") && scope == "importedTarget"
+                } if repo_target.0.as_ref() == root.join("src/alias-target.mts") && repo_target.1.as_ref() == "importedTarget"
             )
     }));
     for callee in ["cycle", "cycleFromB"] {
         assert!(
             graph.resolved_call_sites().iter().any(|site| {
-                site.file == aliases
-                    && site.source_callee == callee
+                site.file.as_ref() == aliases.as_path()
+                    && site.source_callee == std::sync::Arc::from(callee)
                     && matches!(
                         &site.target,
                         ResolvedCallTarget::ModuleExport {
-                            repository_target: Some((file, scope)),
+                            repository_target: Some(repo_target),
                             ..
-                        } if file == &root.join("src/star-cycle-provider.mts") && scope == "cycle"
+                        } if repo_target.0.as_ref() == root.join("src/star-cycle-provider.mts") && repo_target.1.as_ref() == "cycle"
                     )
             }),
             "{callee} must resolve through the cyclic barrel to its concrete provider"
@@ -73,7 +73,7 @@ fn call_resolution_follows_immutable_aliases_and_reexported_defaults_only() {
         let matching_sites = graph
             .resolved_call_sites()
             .iter()
-            .filter(|site| site.file == aliases && site.source_callee == callee)
+            .filter(|site| site.file.as_ref() == aliases.as_path() && site.source_callee == std::sync::Arc::from(callee))
             .collect::<Vec<_>>();
         assert!(
             matching_sites.iter().any(|site| {
@@ -82,20 +82,20 @@ fn call_resolution_follows_immutable_aliases_and_reexported_defaults_only() {
                     ResolvedCallTarget::ModuleExport {
                         specifier,
                         export_path,
-                        repository_target: Some((file, scope)),
+                        repository_target: Some(repo_target),
                         ..
-                    } if specifier == "./alias-target.mts"
-                        && export_path == expected_export
-                        && file == &root.join("src/alias-target.mts")
-                        && scope == expected_scope
+                    } if specifier.as_ref() == "./alias-target.mts"
+                        && export_path.as_ref() == expected_export
+                        && repo_target.0.as_ref() == root.join("src/alias-target.mts").as_path()
+                        && repo_target.1.as_ref() == expected_scope
                 )
             }),
             "a namespace member must retain its concrete export target: {callee}: {matching_sites:#?}"
         );
     }
     assert!(graph.resolved_call_sites().iter().any(|site| {
-        site.file == aliases
-            && site.source_callee == "remote"
+        site.file.as_ref() == aliases.as_path()
+            && site.source_callee == std::sync::Arc::from("remote")
             && matches!(
                 &site.target,
                 ResolvedCallTarget::ModuleExport {
@@ -103,12 +103,12 @@ fn call_resolution_follows_immutable_aliases_and_reexported_defaults_only() {
                     export_path,
                     repository_target: None,
                     ..
-                } if specifier == "unresolved-runtime-library" && export_path == "remote"
+                } if specifier.as_ref() == "unresolved-runtime-library" && export_path.as_ref() == "remote"
             )
     }));
     assert!(graph.resolved_call_sites().iter().any(|site| {
-        site.file == aliases
-            && site.source_callee == "importedExternal"
+        site.file.as_ref() == aliases.as_path()
+            && site.source_callee == std::sync::Arc::from("importedExternal")
             && matches!(
                 &site.target,
                 ResolvedCallTarget::ModuleExport {
@@ -116,18 +116,18 @@ fn call_resolution_follows_immutable_aliases_and_reexported_defaults_only() {
                     export_path,
                     repository_target: None,
                     ..
-                } if specifier == "vitest" && export_path == "mock"
+                } if specifier.as_ref() == "vitest" && export_path.as_ref() == "mock"
             )
     }));
     assert!(graph.resolved_call_sites().iter().any(|site| {
-        site.file == aliases
-            && site.source_callee == "second"
+        site.file.as_ref() == aliases.as_path()
+            && site.source_callee == std::sync::Arc::from("second")
             && matches!(
                 &site.target,
                 ResolvedCallTarget::ModuleExport {
-                    repository_target: Some((file, scope)),
+                    repository_target: Some(repo_target),
                     ..
-                } if file == &root.join("src/alias-target.mts") && scope == "importedTarget"
+                } if repo_target.0.as_ref() == root.join("src/alias-target.mts") && repo_target.1.as_ref() == "importedTarget"
             )
     }));
     assert!(traces.iter().any(|trace| has_symbol(
@@ -161,14 +161,14 @@ fn call_resolution_follows_immutable_aliases_and_reexported_defaults_only() {
     ] {
         assert!(
             graph.resolved_call_sites().iter().any(|site| {
-                site.file == aliases
-                    && site.source_callee == callee
+                site.file.as_ref() == aliases.as_path()
+                    && site.source_callee == std::sync::Arc::from(callee)
                     && matches!(
                         &site.target,
                         ResolvedCallTarget::ModuleExport {
-                            repository_target: Some((file, scope)),
+                            repository_target: Some(repo_target),
                             ..
-                        } if file == &root.join("src/alias-target.mts") && scope == expected_scope
+                        } if repo_target.0.as_ref() == root.join("src/alias-target.mts") && repo_target.1.as_ref() == expected_scope
                     )
             }),
             "{callee} must follow an exported immutable local alias"
@@ -176,26 +176,26 @@ fn call_resolution_follows_immutable_aliases_and_reexported_defaults_only() {
     }
     assert!(
         graph.resolved_call_sites().iter().any(|site| {
-            site.file == aliases
-                && site.source_callee == "localExportAlias"
+            site.file.as_ref() == aliases.as_path()
+                && site.source_callee == std::sync::Arc::from("localExportAlias")
                 && matches!(
                     &site.target,
                     ResolvedCallTarget::ModuleExport {
-                        repository_target: Some((file, scope)),
+                        repository_target: Some(repo_target),
                         ..
-                    } if file == &root.join("src/exported-local-aliases.mts") && scope == "localTarget"
+                    } if repo_target.0.as_ref() == root.join("src/exported-local-aliases.mts") && repo_target.1.as_ref() == "localTarget"
                 )
         }),
         "an exported local alias must retain its local callable target"
     );
     assert!(graph.resolved_call_sites().iter().any(|site| {
-        site.file == aliases
-            && site.source_callee == "window.setTimeout"
+        site.file.as_ref() == aliases.as_path()
+            && site.source_callee == std::sync::Arc::from("window.setTimeout")
             && matches!(site.target, ResolvedCallTarget::Global { .. })
     }));
     assert!(graph.resolved_call_sites().iter().any(|site| {
-        site.file == aliases
-            && site.source_callee == "externalMock"
+        site.file.as_ref() == aliases.as_path()
+            && site.source_callee == std::sync::Arc::from("externalMock")
             && matches!(
                 &site.target,
                 ResolvedCallTarget::ModuleExport {
@@ -203,15 +203,15 @@ fn call_resolution_follows_immutable_aliases_and_reexported_defaults_only() {
                     export_path,
                     repository_target: None,
                     ..
-                } if specifier == "vitest" && export_path == "mock"
+                } if specifier.as_ref() == "vitest" && export_path.as_ref() == "mock"
             )
     }));
     let same_line_calls = graph
         .resolved_call_sites()
         .iter()
         .filter(|site| {
-            site.file == aliases
-                && matches!(site.source_callee.as_str(), "setTimeout" | "clearTimeout")
+            site.file.as_ref() == aliases.as_path()
+                && matches!(site.source_callee.as_ref(), "setTimeout" | "clearTimeout")
         })
         .collect::<Vec<_>>();
     assert_eq!(same_line_calls.len(), 2);
@@ -235,8 +235,8 @@ fn call_resolution_follows_immutable_aliases_and_reexported_defaults_only() {
     ] {
         assert!(
             graph.resolved_call_sites().iter().any(|site| {
-                site.file == aliases
-                    && site.source_callee == callee
+                site.file.as_ref() == aliases.as_path()
+                    && site.source_callee == std::sync::Arc::from(callee)
                     && matches!(site.target, ResolvedCallTarget::Unknown)
             }),
             "{callee} must remain unknown rather than guessed"
@@ -250,8 +250,8 @@ fn reassigned_exports_do_not_resolve_as_callable_imports() {
     let consumer = root.join("src/reassigned-export-consumer.mts");
 
     assert!(graph.resolved_call_sites().iter().any(|site| {
-        site.file == consumer
-            && site.source_callee == "target"
+        site.file.as_ref() == consumer.as_path()
+            && site.source_callee == std::sync::Arc::from("target")
             && site.target == ResolvedCallTarget::Unknown
     }));
 }

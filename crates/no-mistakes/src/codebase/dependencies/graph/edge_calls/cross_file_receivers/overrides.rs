@@ -149,8 +149,8 @@ fn record_child_member_override(
         edges.push((collect.source_node.clone(), node.clone(), EdgeKind::Call));
         collect.known.push(ResolvedCallCandidate {
             target: KnownCallTarget::RepositoryFunction {
-                file: child_file.to_path_buf(),
-                scope,
+                file: collect.interner.intern_path(child_file),
+                scope: collect.interner.intern_str(scope),
             },
             node: Some(node),
         });

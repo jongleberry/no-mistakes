@@ -1,3 +1,5 @@
+use crate::config_invalidation::apply_unified_hunks;
+use crate::diff_parser::{DiffFile, DiffFileStatus};
 use crate::prepared_plan::revisions::{RevisionRead, RevisionSources};
 use no_mistakes_core::codebase::lang_frontends::{
     go_file_matches_build, go_filename_matches_build, go_header_matches_build,
@@ -5,8 +7,6 @@ use no_mistakes_core::codebase::lang_frontends::{
 use no_mistakes_core::codebase::ts_resolver::normalize_path;
 use no_mistakes_core::codebase::ts_source::SourceStore;
 use no_mistakes_core::config::v2::schema::{GoBuild, NoMistakesConfig};
-use no_mistakes_core::tests::config_invalidation::apply_unified_hunks;
-use no_mistakes_core::tests::diff_parser::{DiffFile, DiffFileStatus};
 use std::path::Path;
 
 #[doc(hidden)]

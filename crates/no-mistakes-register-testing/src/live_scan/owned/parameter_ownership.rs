@@ -69,7 +69,7 @@ impl Owners<'_> {
                 }
                 return Ownership::Parameter(Cause::new(
                     CauseKind::ClimbsOut,
-                    site.file.clone(),
+                    site.file.to_path_buf(),
                     site.line,
                     "",
                 ));
@@ -112,7 +112,7 @@ impl Owners<'_> {
             (None, None) => origin.reassigned_at.map_or(Ownership::No, |line| {
                 Ownership::Parameter(Cause::new(
                     CauseKind::ReassignedParameter,
-                    site.file.clone(),
+                    site.file.to_path_buf(),
                     line,
                     "",
                 ))

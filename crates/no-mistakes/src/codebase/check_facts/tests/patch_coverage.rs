@@ -295,8 +295,8 @@ fn legacy_embedded_sql_demand_uses_the_default_profile() {
 
     assert_eq!(facts.postgres().embedded_sql.len(), 1);
     assert_eq!(
-        facts.postgres().embedded_sql[0].0,
-        crate::codebase::postgres::EmbeddedSqlOptions::default()
+        facts.postgres().embedded_sql[0].0.as_ref(),
+        &crate::codebase::postgres::EmbeddedSqlOptions::default()
     );
     assert!(facts.postgres().embedded_sql[0].1.calls.is_empty());
 }

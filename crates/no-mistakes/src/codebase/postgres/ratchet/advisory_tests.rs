@@ -67,7 +67,7 @@ fn advisory_digests_cover_native_non_ts_multi_sink_and_overlap_paths() {
         .calls
         .insert((10, 40), "ts-call-digest".to_string());
     pg_file.embedded_sql.push((
-        profile.clone(),
+        Arc::new(profile.clone()),
         EmbeddedSqlFileFacts {
             path: ts_path.clone(),
             call_spans: vec![(10, 40)],
@@ -169,7 +169,7 @@ fn advisory_digests_cover_native_non_ts_multi_sink_and_overlap_paths() {
         .ratchet_profiles
         .insert(profile.clone(), (true, true));
     fallback_pg.embedded_sql.push((
-        profile,
+        Arc::new(profile),
         EmbeddedSqlFileFacts {
             path: ts_path.clone(),
             call_spans: vec![(0, 14)],

@@ -174,7 +174,7 @@ impl DepGraph {
                 };
                 let targets_json = |specifier: &str, kind: ImportKind| {
                     matches!(self.import_target_for_kind(path.as_ref(), specifier, kind),
-                    Some(ImportTarget::File(target)) if target.as_path() == file.as_ref())
+                    Some(ImportTarget::File(target)) if target.as_ref() == file.as_ref())
                 };
                 !module.imports.iter().any(|import| {
                     import.re_export

@@ -156,21 +156,18 @@ fn function_and_terminal_selectors_use_canonical_repository_targets() {
         "roots: [{ file: src/selectors.mts }]\ntargets: [{ function: { file: src/targets.mts, symbol: repositoryTarget } }]",
     );
     let repository_site = ResolvedCallSite {
-        alternatives: Vec::new(),
-        returned_from: Vec::new(),
-        typed_from: Vec::new(),
-        returned_member_from: Vec::new(),
+        extras: None,
         target_node: None,
-        file: root.join("src/selectors.mts"),
-        caller: Some("selectorCalls".to_string()),
+        file: std::sync::Arc::from(root.join("src/selectors.mts")),
+        caller: Some("selectorCalls".into()),
         caller_id: None,
         line: 8,
         offset: 0,
         invocation: InvocationKind::Call,
-        source_callee: "repositoryTarget".to_string(),
+        source_callee: "repositoryTarget".into(),
         target: ResolvedCallTarget::RepositoryFunction {
-            file: root.join("src/targets.mts"),
-            scope: "repositoryTarget".to_string(),
+            file: std::sync::Arc::from(root.join("src/targets.mts")),
+            scope: "repositoryTarget".into(),
         },
     };
     assert_eq!(
@@ -422,7 +419,9 @@ fn namespace_factory_callback_keeps_value_origin_without_callable_scope() {
         let site = graph
             .assertion_call_sites()
             .iter()
-            .find(|site| site.file == source && site.source_callee == "callback")
+            .find(|site| {
+                site.file.as_ref() == source.as_path() && site.source_callee.as_ref() == "callback"
+            })
             .expect("native callback projected from the namespace member");
         assert!(
             site.targets().any(|candidate| matches!(

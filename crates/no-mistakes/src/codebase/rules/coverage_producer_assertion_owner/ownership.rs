@@ -97,7 +97,7 @@ fn project_table_owners(
                 continue;
             };
             for contract in contracts {
-                let matched = projection.site.alternatives.iter().any(|member| {
+                let matched = projection.site.alternatives().iter().any(|member| {
                     !member.has_unknown_target()
                         && member.targets().any(|candidate| {
                             candidate.node.is_none()

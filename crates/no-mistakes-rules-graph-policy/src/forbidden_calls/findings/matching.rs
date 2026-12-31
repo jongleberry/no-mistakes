@@ -13,7 +13,7 @@ pub(in crate::forbidden_calls) fn target_matches(
     graph: Option<&DepGraph>,
 ) -> bool {
     if let Target::Exact(selector) = selector {
-        return site.source_callee == selector.exact;
+        return site.source_callee.as_ref() == selector.exact;
     }
     if let Target::Terminal(selector) = selector {
         if site.has_unknown_target()

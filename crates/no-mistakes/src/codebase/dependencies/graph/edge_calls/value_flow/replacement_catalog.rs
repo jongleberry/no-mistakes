@@ -55,7 +55,7 @@ impl ReplacementCatalog {
             .map(|(path, _)| (path.as_path(), Vec::new()))
             .collect();
         for site in &pass.sites {
-            if let Some(file) = sites.get_mut(site.file.as_path()) {
+            if let Some(file) = sites.get_mut(site.file.as_ref()) {
                 file.push(site);
             }
         }

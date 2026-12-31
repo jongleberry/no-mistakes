@@ -76,7 +76,7 @@ fn automock_initializer_keeps_module_scope_callers_as_seeds() {
     let target = Path::new("/repo/target.ts");
     let mut graph = mock_graph(fx_map());
     graph.resolved_call_sites.push(ResolvedCallSite {
-        file: target.to_path_buf(),
+        file: Arc::from(target),
         caller: None,
         caller_id: None,
         line: 1,
@@ -84,13 +84,10 @@ fn automock_initializer_keeps_module_scope_callers_as_seeds() {
         invocation: crate::codebase::dependencies::extract::InvocationKind::Call,
         source_callee: "initialize".into(),
         target: ResolvedCallTarget::Unknown,
-        alternatives: Vec::new(),
-        returned_from: Vec::new(),
-        typed_from: Vec::new(),
-        returned_member_from: Vec::new(),
+        extras: None,
         target_node: None,
     });
-    graph.call_sites_by_file.insert(target.to_path_buf(), 0..1);
+    graph.call_sites_by_file.insert(Arc::from(target), 0..1);
     assert_eq!(
         graph.automock_initializer_seeds(target, &facts(target)),
         (false, vec![NodeId::file(target)])
@@ -198,7 +195,7 @@ fn root_mocks_keep_dynamic_import_syntax_for_conditional_exports() {
 #[test]
 fn root_mock_bypasses_include_actual_loaders_eval_and_function() {
     let site = |source_callee: &str| ResolvedCallSite {
-        file: PathBuf::from("/repo/test.ts"),
+        file: Arc::from(Path::new("/repo/test.ts")),
         caller: None,
         caller_id: None,
         line: 1,
@@ -206,10 +203,7 @@ fn root_mock_bypasses_include_actual_loaders_eval_and_function() {
         invocation: crate::codebase::dependencies::extract::InvocationKind::Call,
         source_callee: source_callee.into(),
         target: ResolvedCallTarget::Unknown,
-        alternatives: Vec::new(),
-        returned_from: Vec::new(),
-        typed_from: Vec::new(),
-        returned_member_from: Vec::new(),
+        extras: None,
         target_node: None,
     };
     for (name, kind) in [

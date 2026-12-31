@@ -762,6 +762,10 @@ Proven non-Kafka receivers stay silent: HTTP reply chains
 `fastify`, `ws`, `socket.io`, etc.) and globals (`Response`, `WebSocket`),
 local classes with no Kafka base, object literals, `ClientTCP`, and
 `Transport.TCP` factories.
+For HTTP chains such as `rep.code(201).send("orders")`, the root must be
+an identifier named `res`, `reply`, or `response`, or have a type that resolves
+to `FastifyReply` from `fastify` or `Response` from `express`. This includes
+typed fields such as `this.res`. An untyped `this.res` remains a possible send.
 
 When a positional `.send("...")` receiver cannot be proven either way
 (untyped parameter, `any`, `unknown`, inline object type, local interface,
@@ -781,9 +785,8 @@ Static rewrites that clear the warning:
   `ClientProxyFactory.create({ transport: Transport.KAFKA })` in the same
   file), instead of an untyped parameter, `any`, `unknown`, `ClientProxy`, or
   a local re-export.
-- For HTTP replies, sockets, or local senders, type the receiver as a known
-  non-Kafka type (for example `FastifyReply`, `Response`, `WebSocket`, or a
-  local class).
+- For reply chains, import the reply type above and annotate the root.
+  For sockets or local senders, use a known type such as `WebSocket` or a local class.
 - Put spreads and computed keys **before** an explicit `topic`, `topics`, or `transport`
   property, or ensure the spread object cannot set that key.
 

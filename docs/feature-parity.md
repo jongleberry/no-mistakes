@@ -1261,6 +1261,10 @@ chains like `reply.status(401).send(...)`, known non-Kafka imports like
 `express`/`fastify`/`ws`/`socket.io` and globals like `Response`/`WebSocket`,
 local classes with no Kafka base, object literals, `ClientTCP`, and
 `Transport.TCP` factories) produces no queue edges or diagnostics.
+For HTTP chains such as `rep.code(201).send("orders")`, the root must be
+an identifier named `res`, `reply`, or `response`, or have a type that resolves
+to `FastifyReply` from `fastify` or `Response` from `express`. This includes
+typed fields such as `this.res`. An untyped `this.res` remains a possible send.
 Rust record constructors and Ruby and Dart named producers decode supported
 string escapes. Static subscription literals in those languages use the same
 decoding when matching topics. Raw Rust and Dart literals preserve their

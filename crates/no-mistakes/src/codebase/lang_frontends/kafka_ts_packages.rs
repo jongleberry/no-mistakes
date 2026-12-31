@@ -17,7 +17,10 @@ const HTTP_CHAIN_METHODS: &[&str] = &[
 ];
 
 // A method name alone says nothing about the return value of registry.status().
-pub(super) fn is_http_reply_chain(mut call: &oxc_ast::ast::CallExpression<'_>) -> bool {
+pub(super) fn is_http_reply_chain(
+    mut call: &oxc_ast::ast::CallExpression<'_>,
+    typed_reply: impl Fn(&Expression<'_>) -> bool,
+) -> bool {
     loop {
         let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
             return false;
@@ -27,10 +30,12 @@ pub(super) fn is_http_reply_chain(mut call: &oxc_ast::ast::CallExpression<'_>) -
         }
         match unwrap_ts_wrappers(&member.object) {
             Expression::CallExpression(inner) => call = inner,
-            Expression::Identifier(id) => {
-                return matches!(id.name.as_str(), "res" | "reply" | "response")
+            Expression::Identifier(id)
+                if matches!(id.name.as_str(), "res" | "reply" | "response") =>
+            {
+                return true
             }
-            _ => return false,
+            root => return typed_reply(root),
         }
     }
 }

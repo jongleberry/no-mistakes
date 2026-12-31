@@ -83,6 +83,12 @@ Default exports participate, and type-only references follow the rules in
 [Type-only references](../../plugins/no-mistakes/skills/no-mistakes/references/rules/production-exports-only-used-by-tests.md#type-only-references). A static named import
 counts as a consumer even when its local binding is unused.
 
+A TypeScript constant and type alias can share an exported name. If production
+reads only the value of `Status` and tests alone use `Status` as an annotation,
+the rule reports the alias. A barrel can rename both to `State` without changing
+that result. A production annotation using `State` keeps the alias in use,
+while `typeof State` refers to the value.
+
 ```ts
 // packages/api/src/link.mts
 export const createLinkPost = () => "link";

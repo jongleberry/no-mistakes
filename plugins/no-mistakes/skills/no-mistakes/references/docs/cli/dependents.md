@@ -1,5 +1,9 @@
 # `no-mistakes dependents`
 
+When TypeScript selects a sibling through `moduleSuffixes`, ordinary
+`dependents` follows that file. For the plain file, check `impacted-checks`
+even if the list of dependents is empty.
+
 For a root listed in the index or `HEAD` but absent from the working tree,
 check `diagnostics` for `missing-traversal-root`. Its `file` identifies the
 missing path. Restore it, include it in the sparse checkout or query the new

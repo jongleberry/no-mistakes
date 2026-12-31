@@ -86,6 +86,9 @@ impl ScopedImportResolver<'_> {
     ) -> ImportClassification {
         let mut result =
             self.classify_target(specifier, importing_file, workspace, visible_files, kind);
+        if self.has_module_suffixes && kind != ImportKind::Type {
+            self.add_plain_load(&mut result, specifier, importing_file);
+        }
         if kind == ImportKind::Type
             && result
                 .resolver_path()
@@ -96,7 +99,7 @@ impl ScopedImportResolver<'_> {
         {
             let json = result.resolver_target.take();
             if self.possible_bundler(importing_file).is_some_and(|mode| mode.json) {
-                result.possible_target = json;
+                result.possible_targets.extend(json);
             }
         } else if is_relative_specifier(specifier)
             && (result.preferred_path().is_none()
@@ -108,16 +111,17 @@ impl ScopedImportResolver<'_> {
                 // Keep the ordinary target and avoid caching a speculative mode.
                 let mut possible = self.resolver_for(importing_file);
                 possible.bundler = true;
-                result.possible_target = possible.resolve_uncached(specifier, importing_file)
+                let candidate = possible.resolve_uncached(specifier, importing_file)
                     .filter(|path| path != confirmed);
+                result.possible_targets.extend(candidate);
                 return result;
             }
-            result.possible_target = resolve_specifier_forms(specifier, |literal| {
+            result.possible_targets.extend(resolve_specifier_forms(specifier, |literal| {
                 let path = importing_file.with_file_name(literal);
                 ImportResolver::suffix_candidate(&path, &mut |file, _| {
                     visible_files.contains_visible(file)
                 })
-            });
+            }));
         } else if !specifier.starts_with('.') && result.resolver_path().is_none() {
             let possible = self.possible_conditions_for(importing_file);
             if !possible.is_empty() {
@@ -133,7 +137,7 @@ impl ScopedImportResolver<'_> {
                 if let Some(target) =
                     candidate.filter(|target| Some(target.as_path()) != result.workspace_path())
                 {
-                    result.possible_target = Some(target);
+                    result.possible_targets.push(target);
                 }
             }
         }

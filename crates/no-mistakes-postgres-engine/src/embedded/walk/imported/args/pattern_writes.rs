@@ -125,6 +125,9 @@ pub(in crate::embedded::walk) fn contains_mutation(
         }
 
         fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+            if super::call_result::membership(self.visitor, call) {
+                return;
+            }
             // A namespace export invoked without arguments has no local
             // receiver or input to mutate. Its return still needs settlement.
             if call.arguments.is_empty() {

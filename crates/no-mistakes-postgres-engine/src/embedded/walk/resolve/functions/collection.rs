@@ -95,6 +95,7 @@ pub(super) fn collect(
                 returned_factory(function).map(|factory| (name.to_string(), factory))
             })
             .collect(),
+        projected: Default::default(),
         records,
         resolved,
         guarded_identifiers,

@@ -6,7 +6,7 @@ use no_mistakes_core::codebase::dependencies::graph::{NodeId, ResolvedCallSite};
 use no_mistakes_core::fx::{fx_map, FxHashMap, FxHashSet};
 use no_mistakes_core::perf_trace::trace;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, OnceLock};
+use std::sync::OnceLock;
 
 pub(super) type CallerIndex = FxHashMap<PathBuf, FxHashMap<CallableId, NodeId>>;
 
@@ -14,7 +14,7 @@ pub(super) struct Index {
     by_site: Vec<usize>,
     nodes: Vec<NodeId>,
     allowed: Vec<bool>,
-    callers: OnceLock<Arc<CallerIndex>>,
+    callers: OnceLock<CallerIndex>,
 }
 
 impl Index {
@@ -89,7 +89,7 @@ impl Active<'_> {
         }
     }
 
-    pub(super) fn callers(&self, sites: &[ResolvedCallSite]) -> &Arc<CallerIndex> {
+    pub(super) fn callers(&self, sites: &[ResolvedCallSite]) -> &CallerIndex {
         self.index.callers.get_or_init(|| {
             trace("test-no-live-repository-scan.registry.caller-index", || {
                 let mut callers: CallerIndex = fx_map();
@@ -102,9 +102,27 @@ impl Active<'_> {
                             .or_insert_with(|| self.node(i).clone());
                     }
                 }
-                Arc::new(callers)
+                callers
             })
         })
+    }
+}
+
+pub(super) fn record(nodes: &mut FxHashMap<PathBuf, FxHashMap<u32, NodeId>>, node: &NodeId) {
+    if let NodeId::Symbol {
+        file,
+        callable_id: Some(id),
+        ..
+    } = node
+    {
+        let path: &Path = file.as_ref();
+        let file_nodes = match nodes.get_mut(path) {
+            Some(ids) => ids,
+            None => nodes.entry(path.to_owned()).or_default(),
+        };
+        if file_nodes.get(&id.0) != Some(node) {
+            file_nodes.insert(id.0, node.clone());
+        }
     }
 }
 

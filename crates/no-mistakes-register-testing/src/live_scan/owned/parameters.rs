@@ -1,5 +1,4 @@
 use super::{env, path_provenance, Owners};
-use no_mistakes_core::codebase::dependencies::extract::CallableId;
 use no_mistakes_core::codebase::dependencies::graph::{NodeId, ResolvedCallSite, TsFactLookup};
 use no_mistakes_core::codebase::ts_source::module_facts::arguments::{
     ArgumentText, PathDefault, PathOrigin, PathProvenance, PathValueKind,
@@ -73,10 +72,7 @@ impl Owners<'_> {
         site: &ResolvedCallSite,
     ) -> Option<NodeId> {
         let offset = origin.param_owner?;
-        self.nodes
-            .get(&site.file)?
-            .get(&CallableId(offset))
-            .cloned()
+        self.nodes.get(&site.file)?.get(&offset).cloned()
     }
 }
 

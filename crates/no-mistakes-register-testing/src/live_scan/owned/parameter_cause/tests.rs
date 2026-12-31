@@ -54,11 +54,8 @@ fn an_escaped_caller_blocks_a_proven_parameter() {
     let graph = empty_graph();
     let mut callers = FxHashMap::default();
     callers.insert(enumerator.clone(), vec![&caller_site]);
-    let mut nodes: FxHashMap<PathBuf, FxHashMap<CallableId, NodeId>> = FxHashMap::default();
-    nodes
-        .entry(enum_file)
-        .or_default()
-        .insert(CallableId(11), enumerator);
+    let mut nodes: FxHashMap<PathBuf, FxHashMap<u32, NodeId>> = FxHashMap::default();
+    nodes.entry(enum_file).or_default().insert(11, enumerator);
     let mut fixture = blank(&graph);
     fixture.escaped = Escapes::with_local(&caller_file, "testFn");
     fixture.callers = callers;
@@ -90,15 +87,15 @@ fn a_file_wide_consume_names_the_forwarded_argument() {
     let graph = empty_graph();
     let mut callers = FxHashMap::default();
     callers.insert(list_files.clone(), vec![&forwarded_site]);
-    let mut nodes: FxHashMap<PathBuf, FxHashMap<CallableId, NodeId>> = FxHashMap::default();
+    let mut nodes: FxHashMap<PathBuf, FxHashMap<u32, NodeId>> = FxHashMap::default();
     nodes
         .entry(list_file.clone())
         .or_default()
-        .insert(CallableId(11), list_files);
+        .insert(11, list_files);
     nodes
         .entry(caller_file.clone())
         .or_default()
-        .insert(CallableId(20), gather);
+        .insert(20, gather);
     let mut fixture = blank(&graph);
     fixture.consumed = super::super::consumers::Consumed::containing(&list_file);
     fixture.callers = callers;

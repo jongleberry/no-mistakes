@@ -30,7 +30,7 @@ pub(super) struct Fixture<'a> {
     pub(super) consumed: Consumed,
     pub(super) setups: ConfiguredSetups,
     pub(super) callers: FxHashMap<NodeId, Vec<&'a ResolvedCallSite>>,
-    pub(super) nodes: FxHashMap<PathBuf, FxHashMap<CallableId, NodeId>>,
+    pub(super) nodes: FxHashMap<PathBuf, FxHashMap<u32, NodeId>>,
     pub(super) reached: FxHashMap<PathBuf, bool>,
 }
 
@@ -116,7 +116,7 @@ pub(super) fn assemble(fixture: Fixture<'_>) -> Owners<'_> {
         imported: ImportedWrites::new(fixture.graph),
         setups: fixture.setups,
         fixture_dirs: Vec::new(),
-        nodes: std::sync::Arc::new(fixture.nodes),
+        nodes: fixture.nodes,
         escaped: fixture.escaped,
         environment_consumed: fixture.consumed.clone(),
         consumed: fixture.consumed,

@@ -16,7 +16,6 @@ fn fixture(name: &str) -> PathBuf {
         .join(name)
 }
 
-/// One runner config per file in `forms/`, over the same sources.
 fn forms(fixture_name: &str) -> Vec<String> {
     let mut forms = std::fs::read_dir(fixture(fixture_name).join("forms"))
         .unwrap()
@@ -72,6 +71,7 @@ fn every_vitest_config_form_is_read_or_reported() {
         writeln!(text, "## {form}").unwrap();
         for changed in ["src/price.ts", "vitest.setup.ts"] {
             let output = describe(FORMS, &form, changed);
+            assert!(!output.contains(" vitest.setup.ts\n"), "{form}: {output}");
             if matches!(form.as_str(), "function" | "function-changed" | "function-initializer" | "function-initializer-push") {
                 assert!(!output.contains("vitest-setup-dynamic"), "{form}: {output}");
             }

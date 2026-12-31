@@ -33,7 +33,7 @@ pub enum SourceLanguage {
 #[doc(hidden)]
 pub fn read_frontend_source(path: &Path, sources: &SourceStore) -> SourceReadOutcome {
     // The graph decodes C# this way, and queue checks must accept the same files.
-    if path.extension().is_some_and(|extension| extension == "cs") {
+    if crate::codebase::ts_source::is_csharp_path(path) {
         return SourceStore::read_any_encoding(Some(sources), path);
     }
     let error = match sources.read_path(path) {

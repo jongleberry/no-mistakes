@@ -108,20 +108,23 @@ pub(super) fn materialize_project(
     let for_rules = written.map_or_else(|| options.clone(), |written| *written);
 
     let mapper_count = options.module_name_mapper.len();
-    let module_name_mapper = options
-        .module_name_mapper
+    let module_name_mapper = std::mem::take(&mut options.module_name_mapper)
         .into_iter()
         .filter(|(pattern, _)| {
             compiler
                 .compile("moduleNameMapper", pattern, pattern)
                 .is_some()
         })
-        .map(|(pattern, replacements)| ModuleNameMapping {
-            pattern,
-            replacements: replacements
-                .into_iter()
-                .map(|r| expand_root_dir_in_value(&r, &effective_root_dir))
-                .collect(),
+        .map(|(pattern, replacements)| {
+            let require_from = options.require_resolve_mappers.remove(&pattern);
+            ModuleNameMapping {
+                pattern,
+                replacements: replacements
+                    .into_iter()
+                    .map(|r| expand_root_dir_in_value(&r, &effective_root_dir))
+                    .collect(),
+                require_from,
+            }
         })
         .collect::<Vec<_>>();
     let mapper_resolver = ModuleNameMapperResolver::new(ctx.resolver, &module_name_mapper)?;
@@ -131,9 +134,7 @@ pub(super) fn materialize_project(
         .transpose()?
         .map(Box::new);
 
-    if !matches!(options.module_extensions, ModuleExtensions::Inherit) {
-        jest.get_or_insert_default().module_extensions = options.module_extensions;
-    }
+    options.write_module_settings(&mut jest);
     let imported = options
         .imported_configs
         .iter()

@@ -48,6 +48,7 @@ pub(crate) struct SubjectSymbols {
 }
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct MessengerType {
+    pub start: usize,
     pub is_trait: bool,
     pub line: usize,
     pub interfaces: Vec<String>,
@@ -60,6 +61,7 @@ pub(crate) struct MessengerType {
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct MessengerMethod {
+    pub(super) routes: Vec<(String, super::http_routes::Mapping)>,
     pub messages: BTreeSet<String>,
     pub registrations: Vec<HandlerTarget>,
 }

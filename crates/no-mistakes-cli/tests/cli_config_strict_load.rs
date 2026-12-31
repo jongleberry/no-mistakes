@@ -86,6 +86,285 @@ fn invalid_root_and_project_configurations_exit_two_before_analysis() {
 }
 
 #[test]
+fn legacy_guardrails_configs_exit_two_before_analysis() {
+    let base = fixture()
+        .join("../../legacy-guardrails/fixture")
+        .canonicalize()
+        .unwrap();
+    for (directory, file) in [
+        ("yaml", ".guardrailsrc.yaml"),
+        ("yml", ".guardrailsrc.yml"),
+        ("json", ".guardrailsrc.json"),
+        ("jsonc", ".guardrailsrc.jsonc"),
+    ] {
+        let out = check(&base.join(directory), None);
+        let stderr = String::from_utf8(out.stderr).unwrap();
+        assert_eq!(out.status.code(), Some(2), "{directory}: {stderr}");
+        assert!(
+            out.stdout.is_empty(),
+            "{directory}: printed a partial report"
+        );
+        assert!(stderr.contains(file), "{directory}: {stderr}");
+        assert!(stderr.contains("no longer read"), "{directory}: {stderr}");
+        assert!(
+            stderr.contains("move its settings to .no-mistakes.yml"),
+            "{directory}: {stderr}"
+        );
+    }
+
+    let out = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["--jobs", "1", "react", "check", "--root"])
+        .arg(base.join("yaml"))
+        .output()
+        .unwrap();
+    let stderr = String::from_utf8(out.stderr).unwrap();
+    assert_eq!(out.status.code(), Some(2), "react check: {stderr}");
+    assert!(out.stdout.is_empty(), "react check printed a report");
+    assert!(
+        stderr.contains(".guardrailsrc.yaml"),
+        "react check: {stderr}"
+    );
+    assert!(stderr.contains("no longer read"), "react check: {stderr}");
+}
+
+#[test]
+fn legacy_guardrails_explicit_config_and_config_reading_queries_exit_two() {
+    let base = fixture()
+        .join("../../legacy-guardrails/fixture")
+        .canonicalize()
+        .unwrap();
+    let explicit = base.join("explicit");
+    for config in [".guardrailsrc.yml", "guardrailsrc.yml"] {
+        let out = check(&explicit, Some(config));
+        let stderr = String::from_utf8(out.stderr).unwrap();
+        assert_eq!(out.status.code(), Some(2), "{config}: {stderr}");
+        assert!(stderr.contains(config), "{config}: {stderr}");
+        assert!(stderr.contains("no longer read"), "{config}: {stderr}");
+    }
+
+    for args in [
+        vec!["react", "analyze"],
+        vec!["react", "check"],
+        vec!["react", "usages", "src/component.tsx"],
+    ] {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_no-mistakes"));
+        command
+            .args(["--jobs", "1"])
+            .args(&args)
+            .args(["--config", "guardrailsrc.yml", "--root"])
+            .arg(&explicit);
+        let out = command.output().unwrap();
+        let stderr = String::from_utf8(out.stderr).unwrap();
+        let name = args.join(" ");
+        assert_eq!(out.status.code(), Some(2), "{name}: {stderr}");
+        assert!(out.stdout.is_empty(), "{name}: printed a partial report");
+        assert!(stderr.contains("guardrailsrc.yml"), "{name}: {stderr}");
+        assert!(stderr.contains("no longer read"), "{name}: {stderr}");
+    }
+
+    let query = base.join("query");
+    let out = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args([
+            "--jobs",
+            "1",
+            "dependents",
+            "src/b.ts",
+            "--format",
+            "json",
+            "--root",
+        ])
+        .arg(&query)
+        .output()
+        .unwrap();
+    let stderr = String::from_utf8(out.stderr).unwrap();
+    assert_eq!(out.status.code(), Some(2), "{stderr}");
+    assert!(out.stdout.is_empty(), "printed a partial report");
+    assert!(stderr.contains(".guardrailsrc.yml"), "{stderr}");
+}
+
+#[test]
+fn config_loading_command_families_exit_two_for_a_legacy_only_project() {
+    let root = fixture()
+        .join("../../legacy-guardrails/fixture/query")
+        .canonicalize()
+        .unwrap();
+    let cases: &[&[&str]] = &[
+        &["postgres", "lock-inventory"],
+        &["dependencies", "src/a.ts"],
+        &["dependents", "src/b.ts"],
+        &["symbols", "src/a.ts"],
+        &["import-usages", "src/a.ts"],
+        &["importers", "src/b.ts"],
+        &["exports-of", "src/b.ts"],
+        &["dead-exports", "src/b.ts"],
+        &["call-sites", "src/b.ts", "value"],
+        &[
+            "static-call-properties",
+            "--callee",
+            "register",
+            "--property",
+            "key",
+            "src/registry.ts",
+        ],
+        &["string-literals", "src/a.ts"],
+        &["sql-relations", "--import-specifier", "sql", "src/a.ts"],
+        &["resolve-check", "src/a.ts"],
+        &["fetches"],
+        &["flow", "src/a.ts"],
+        &["playwright", "check"],
+        &["react", "analyze"],
+        &["react", "check"],
+        &["react", "usages", "src/component.tsx"],
+        &["queues", "check"],
+        &["server", "routes"],
+        &["infra", "resource-refs", "null_resource.probe"],
+        &["dynamodb", "analyze"],
+        &["swift", "importers", "src/player.swift"],
+        &["check"],
+        &["config", "resolve"],
+        &["tests", "plan", "jest", "--changed-file", "src/a.ts"],
+        &["ci", "impact", "src/a.ts"],
+        &["impacted-checks", "src/a.ts"],
+        &["data-pw", "legacy-probe"],
+        &["effects", "example", "--entry", "src/a.ts"],
+        &["rsc-callers", "src/component.tsx"],
+        &["registry-extension", "src/registry.ts"],
+    ];
+    for args in cases {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_no-mistakes"));
+        command
+            .args(["--jobs", "1"])
+            .args(*args)
+            .arg("--root")
+            .arg(&root);
+        let out = command.output().unwrap();
+        let stderr = String::from_utf8(out.stderr).unwrap();
+        let name = args.join(" ");
+        assert_eq!(out.status.code(), Some(2), "{name}: {stderr}");
+        assert!(out.stdout.is_empty(), "{name}: printed a partial report");
+        assert!(stderr.contains(".guardrailsrc.yml"), "{name}: {stderr}");
+        assert!(stderr.contains("no longer read"), "{name}: {stderr}");
+    }
+
+    let out = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["--jobs", "1", "changes", "diff", "--base-root"])
+        .arg(&root)
+        .arg("--head-root")
+        .arg(&root)
+        .output()
+        .unwrap();
+    let stderr = String::from_utf8(out.stderr).unwrap();
+    assert_eq!(out.status.code(), Some(2), "changes diff: {stderr}");
+    assert!(
+        out.stdout.is_empty(),
+        "changes diff printed a partial report"
+    );
+    assert!(
+        stderr.contains(".guardrailsrc.yml"),
+        "changes diff: {stderr}"
+    );
+}
+
+#[test]
+fn modern_config_takes_precedence_and_config_free_commands_ignore_legacy_files() {
+    let base = fixture()
+        .join("../../legacy-guardrails/fixture")
+        .canonicalize()
+        .unwrap();
+    let modern = check(&base.join("modern"), None);
+    assert_eq!(
+        modern.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&modern.stderr)
+    );
+    assert!(serde_json::from_slice::<serde_json::Value>(&modern.stdout).is_ok());
+
+    let out = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .current_dir(base.join("yaml"))
+        .args(["skill", "no-mistakes"])
+        .output()
+        .unwrap();
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+}
+
+#[test]
+fn config_fragments_count_as_modern_configuration_when_a_legacy_file_remains() {
+    let root = fixture()
+        .join("../../legacy-guardrails/fixture/fragments")
+        .canonicalize()
+        .unwrap();
+    let cases: &[&[&str]] = &[
+        &["check", "--format", "json"],
+        &["config", "resolve"],
+        &["dependents", "src/b.ts", "--format", "json"],
+        &["react", "analyze"],
+        &["react", "check"],
+        &["react", "usages", "src/component.tsx"],
+    ];
+    for args in cases {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_no-mistakes"));
+        command
+            .args(["--jobs", "1"])
+            .args(*args)
+            .arg("--root")
+            .arg(&root);
+        let out = command.output().unwrap();
+        let name = args.join(" ");
+        assert_eq!(
+            out.status.code(),
+            Some(0),
+            "{name}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+}
+
+#[test]
+fn empty_or_baseline_only_config_directories_still_reject_a_legacy_file() {
+    let base = fixture()
+        .join("../../legacy-guardrails/fixture")
+        .canonicalize()
+        .unwrap();
+    for directory in ["empty-config-dir", "baseline-only"] {
+        let root = base.join(directory);
+        for args in [
+            vec!["check", "--format", "json"],
+            vec!["config", "resolve"],
+            vec!["react", "check"],
+        ] {
+            let mut command = Command::new(env!("CARGO_BIN_EXE_no-mistakes"));
+            command
+                .args(["--jobs", "1"])
+                .args(&args)
+                .arg("--root")
+                .arg(&root);
+            let out = command.output().unwrap();
+            let stderr = String::from_utf8(out.stderr).unwrap();
+            let name = args.join(" ");
+            assert_eq!(out.status.code(), Some(2), "{directory} {name}: {stderr}");
+            assert!(
+                out.stdout.is_empty(),
+                "{directory} {name}: printed a partial report"
+            );
+            assert!(
+                stderr.contains(".guardrailsrc.yml"),
+                "{directory} {name}: {stderr}"
+            );
+            assert!(
+                stderr.contains("no longer read"),
+                "{directory} {name}: {stderr}"
+            );
+        }
+    }
+}
+
+#[test]
 fn inherited_annotation_policy_uses_normalized_project_value() {
     let root = fixture().join("../../../codebase-analysis/rule-analysis-policy/fixture");
     let output = check(&root, Some("project-annotation-ignore.yml"));

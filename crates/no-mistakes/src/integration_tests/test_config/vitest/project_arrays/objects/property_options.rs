@@ -62,7 +62,6 @@ pub(super) fn apply_property(
     })?;
     Ok(())
 }
-
 pub(super) fn apply_method_property(
     options: &mut Options,
     property: &ObjectMethodProperty<'_>,

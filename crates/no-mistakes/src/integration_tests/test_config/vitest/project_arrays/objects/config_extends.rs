@@ -102,7 +102,7 @@ fn merge_inherited_options(options: &mut Options, mut inherited: Options, path: 
         options.proven_only |= inherited.proven_only;
     }
     // Vite joins the lists, so the project's own `include` does not settle it.
-    options.unread_include |= inherited.unread_include;
+    options.include_gap.merge(inherited.include_gap);
     options.unread_exclude |= inherited.unread_exclude;
     options.exclude = combine_excludes(inherited.exclude, options.exclude.take());
     inherited

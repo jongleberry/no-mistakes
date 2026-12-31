@@ -72,6 +72,7 @@ impl FlowIndex {
         self.visit_for_statement_left(&stmt.left);
         self.clear_carried_for_left(&stmt.left);
         self.visit_expression(&stmt.right);
+        self.record_for_of_items(&stmt.left, &stmt.right);
         self.record_chunk_binding(&stmt.left);
         let iterable = unwrap_ast(&stmt.right);
         let nonempty = matches!(iterable, Expression::ArrayExpression(a)

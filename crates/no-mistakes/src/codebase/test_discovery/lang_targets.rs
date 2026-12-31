@@ -134,6 +134,31 @@ fn language_target(
     }
 }
 
+pub(super) fn configure_python(
+    target: &mut TestExecutionTarget,
+    file: &str,
+    runner: &str,
+    settings: Option<&str>,
+) {
+    let nested = nested_project_relative(target.config.as_deref(), file);
+    let path = nested.as_ref().map_or(file, |(_, path)| path.as_str());
+    if runner == "pytest" {
+        target.base_command = vec!["pytest".into()];
+        target.runner_args = vec![path.into()];
+    } else {
+        target.base_command = vec!["python".into(), "-m".into(), runner.into()];
+        target.runner_args = vec![unittest_module(path)];
+        if runner == "django" {
+            target.base_command.push("test".into());
+            target.runner_args.push(format!(
+                "--settings={}",
+                settings.expect("validated Django settings")
+            ));
+        }
+    }
+    target.cwd = nested.map(|(dir, _)| dir);
+}
+
 fn uses_unittest(test_file: &str) -> bool {
     slash(test_file)
         .rsplit('/')

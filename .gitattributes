@@ -140,3 +140,5 @@ plugins/*/skills/*/SKILL.md text eol=lf
 test-cases/rules/complexity/fixture/declaration-headers/mixed.cs -text -whitespace
 # Store readable text in Git and check out a BOM-marked UTF-16 C# source.
 test-cases/rules/complexity/fixture/declaration-headers/generated.cs text working-tree-encoding=UTF-16 eol=crlf
+# Store readable text in Git and check out BOM-marked UTF-16 LE C# fixtures.
+test-cases/rules/complexity/fixture/utf16-disable/utf16le/*.cs text working-tree-encoding=UTF-16LE-BOM eol=lf

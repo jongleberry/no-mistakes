@@ -191,3 +191,5 @@ mod cli_partial_runner_settings;
 
 #[path = "cli_vitest_conditions.rs"]
 mod cli_vitest_conditions;
+#[path = "cli_test_plan_lang/python_runner.rs"]
+mod python_runner;

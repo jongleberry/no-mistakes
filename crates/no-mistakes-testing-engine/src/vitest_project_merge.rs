@@ -10,20 +10,17 @@ pub use run_config::RunConfig;
 pub struct ModuleNameMapping {
     pub pattern: String,
     pub replacements: Vec<String>,
+    pub require_from: Option<std::path::PathBuf>,
 }
-
-#[derive(Debug, Clone, Default)]
-pub enum ModuleExtensions {
-    #[default]
-    Inherit,
-    Known(Vec<String>),
-    Unknown,
-}
+mod extensions;
+pub use extensions::ModuleExtensions;
 
 /// What rules read from one Jest project. The `include` of the project itself is wider
 /// when an option cannot be read, so that a test plan misses nothing.
 #[derive(Debug, Clone, Default)]
 pub struct JestMatchers {
+    /// Known keys with runtime replacements. None means the keys are unknown too.
+    pub unread_mapper_patterns: Option<Vec<String>>,
     pub module_extensions: ModuleExtensions,
     pub include: Vec<String>,
     pub exclude: Vec<String>,
@@ -62,6 +59,8 @@ pub struct UnreadJestOption {
 /// folder, so they count only for a test that no project matches.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct AnyFolder {
+    /// The owning root can also contain tests named only by a runtime pattern.
+    pub runtime_include: bool,
     pub include: Vec<String>,
     /// Only the exclusions that hold below every folder.
     pub exclude: Vec<String>,

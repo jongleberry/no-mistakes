@@ -41,7 +41,7 @@ pub(super) fn merge_options(base: &mut Options, next: Options) {
     }
     if next.include.is_some() {
         base.include = next.include;
-        base.unread_include = next.unread_include;
+        base.include_gap = next.include_gap;
         base.include_sources = next.include_sources;
     } else {
         base.include_sources.extend(next.include_sources);
@@ -126,7 +126,7 @@ impl Options {
         self.suites = Default::default();
         self.name = None;
         self.include = None;
-        self.unread_include = false;
+        self.include_gap = Default::default();
         self.include_sources.clear();
         self.exclude = None;
         self.unread_exclude = false;

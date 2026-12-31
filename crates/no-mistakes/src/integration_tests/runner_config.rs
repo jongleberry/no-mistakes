@@ -20,7 +20,7 @@ mod tests;
 #[doc(hidden)]
 pub use cache::with_request_sources;
 pub(in crate::integration_tests) use cache::{
-    cached_sources, read_request_source, scoped_resolver, with_program,
+    cached_sources, read_request_source, read_runner_config, scoped_resolver, with_program,
 };
 pub(in crate::integration_tests) use cache::{
     forget_ignored_jest_projects, linked_visible_files, record_jest_gap, record_plain_config,

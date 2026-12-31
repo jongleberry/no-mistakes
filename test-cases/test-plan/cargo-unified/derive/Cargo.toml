@@ -8,3 +8,10 @@ proc-macro = true
 
 [dependencies]
 core-kit = { path = "../kit", features = ["macro-only"] }
+
+[features]
+self-test = []
+
+[dev-dependencies]
+core-kit = { path = "../kit", features = ["macro-dev"] }
+derive = { path = ".", features = ["self-test"] }

@@ -1,6 +1,6 @@
 [workspace]
 members = ["kit", "app", "derive"]
-exclude = ["bridge"]
+exclude = ["bridge", "external"]
 resolver = "2"
 
 [workspace.dependencies]

@@ -132,7 +132,7 @@ impl WorkspaceDepGraph {
                         raw_manifests.get_key_value(&target_dir).unwrap().0,
                         workspace,
                         &dependency,
-                        graph.packages[dir].proc_macro || target.proc_macro,
+                        target.proc_macro,
                     );
                     // Self dev-dependencies enable features without adding a graph edge.
                     if target_dir == *dir {

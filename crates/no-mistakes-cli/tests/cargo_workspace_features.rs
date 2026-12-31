@@ -146,13 +146,53 @@ fn assert_command(file: &str, expected: &str) {
 
 #[test]
 fn workspace_gate_proc_macro() {
+    assert_command("kit/tests/host.rs", "--features macro-only --test host");
+}
+
+#[test]
+fn workspace_gate_proc_macro_dev() {
+    assert_command(
+        "kit/tests/macro_dev.rs",
+        "--features macro-dev --test macro_dev",
+    );
+}
+
+#[test]
+fn workspace_gate_proc_macro_self_dev() {
     let plan = plan_cargo_in(
         &fixture("cargo-unified"),
-        &["--changed-file", "kit/tests/host.rs"],
+        &["--changed-file", "derive/src/member.rs"],
+    );
+    let target = plan["execution_targets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|target| target["project"] == "derive")
+        .unwrap();
+    assert_eq!(
+        target["runner_args"],
+        serde_json::json!([
+            "--manifest-path",
+            "derive/Cargo.toml",
+            "-p",
+            "derive",
+            "--features",
+            "self-test",
+            "--lib"
+        ]),
+        "{plan:#}"
+    );
+}
+
+#[test]
+fn workspace_gate_proc_macro_outside_workspace() {
+    let plan = plan_cargo_in(
+        &fixture("cargo-unified"),
+        &["--changed-file", "kit/tests/external.rs"],
     );
     assert_eq!(plan["selected_tests"], serde_json::json!([]), "{plan:#}");
     assert!(plan["warnings"][0]["message"]
         .as_str()
         .unwrap()
-        .contains("`macro-only`"));
+        .contains("`external-only`"));
 }

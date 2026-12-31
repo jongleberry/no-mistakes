@@ -6,6 +6,8 @@ edition = "2021"
 [features]
 base = []
 macro-only = []
+macro-dev = []
+external-only = []
 own = []
 forwarded = []
 dev = []
@@ -44,3 +46,11 @@ required-features = ["own"]
 [[test]]
 name = "host"
 required-features = ["macro-only"]
+
+[[test]]
+name = "macro_dev"
+required-features = ["macro-dev"]
+
+[[test]]
+name = "external"
+required-features = ["external-only"]

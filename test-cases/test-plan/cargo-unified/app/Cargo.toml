@@ -7,6 +7,7 @@ edition = "2021"
 default = ["renamed?/extra", "dep:renamed"]
 
 [dependencies]
+external = { path = "../external" }
 derive = { path = "../derive" }
 bridge = { path = "../bridge", default-features = false, features = ["relay"] }
 renamed = { workspace = true, optional = true }

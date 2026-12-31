@@ -313,7 +313,7 @@ fn walk_only_inventory_scratch_is_empty_and_projection_fields_release() {
     assert!(inv.imports.is_empty());
     assert!(inv.library_statements.is_empty());
     assert!(inv.module_objects.is_empty());
-    assert!(inv.object_changes == Default::default());
+    assert_eq!(inv.object_changes, Default::default());
     assert!(inv.value_uses.is_empty());
     assert!(inv.identity_stores.is_empty());
     assert!(inv.left_slots.is_empty());

@@ -3,7 +3,7 @@ use crate::integration_tests::types::VitestSetupField;
 use crate::tests::TestFramework;
 use no_mistakes_testing_engine::vitest_project_merge::ModuleExtensions;
 
-pub(super) fn candidate(
+pub fn candidate(
     framework: TestFramework,
     project: &ConfigProject,
     setup: &VitestSetupDependency,
@@ -33,7 +33,7 @@ pub(super) fn candidate(
             .is_ok_and(|source| !source.is_typescript_definition())
 }
 
-pub(in crate::tests) fn is_module(project: &ConfigProject, changed: &Path) -> bool {
+pub fn is_module(project: &ConfigProject, changed: &Path) -> bool {
     let extensions = project.jest.as_ref().map(|jest| &jest.module_extensions);
     matches!(extensions, Some(ModuleExtensions::Unknown))
         || oxc_span::SourceType::from_path(changed).is_ok()

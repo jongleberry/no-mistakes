@@ -9,7 +9,7 @@ type Owners<'a> = BTreeMap<&'a Path, Vec<(Option<&'a str>, Option<&'a str>, bool
 
 // Scope and nested configs can hide just one owner of a shared test.
 // Index the target identities once for projects with overlapping matches.
-pub(super) fn project_owners<'a>(
+pub fn project_owners<'a>(
     root: &Path,
     graph: &'a crate::codebase::dependencies::graph::DepGraph,
     discovered: &DiscoveredTests,
@@ -45,12 +45,12 @@ pub(super) fn project_owners<'a>(
 }
 
 #[derive(Default)]
-pub(super) struct AffectedProjects<'a> {
+pub struct AffectedProjects<'a> {
     pub(super) files: BTreeMap<ProjectKey<'a>, BTreeSet<&'a PathBuf>>,
 }
 
 impl AffectedProjects<'_> {
-    pub(super) fn candidates(
+    pub fn candidates(
         self,
         root: &Path,
         graph: &crate::codebase::dependencies::graph::DepGraph,

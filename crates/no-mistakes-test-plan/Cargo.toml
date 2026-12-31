@@ -38,10 +38,16 @@ no-mistakes-impacted-checks.workspace = true
 no-mistakes-invocation.workspace = true
 no-mistakes-playwright.workspace = true
 no-mistakes-rule-kernel.workspace = true
+no-mistakes-testing-engine.workspace = true
+no-mistakes-ts-facts.workspace = true
 rayon = "1.10"
 regex = "1"
+regress = "0.12"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+url = "2.5"
+# Turbo parses its input globs with `wax`; reading them with it keeps both in step.
+wax = { version = "0.6", default-features = false }
 
 [dev-dependencies]
 insta = "1.49.0"

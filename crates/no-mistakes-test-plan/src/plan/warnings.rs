@@ -123,8 +123,7 @@ pub(super) fn warn_unaccounted_environment(
         } else {
             continue;
         };
-        let runner =
-            no_mistakes_core::tests::configured_plan::environment::framework_name(framework);
+        let runner = no_mistakes_core::tests::plan_config::framework_name(framework);
         plan.warnings.push(warn(
             "unaccounted-change",
             file,

@@ -134,7 +134,8 @@ pub struct PreparedTestPlanRequest {
     pub root: PathBuf,
     pub visible_paths: Arc<VisiblePathSnapshot>,
     sources: Arc<SourceStore>,
-    pub(in crate::tests) revisions: revisions::RevisionSources,
+    #[doc(hidden)]
+    pub revisions: revisions::RevisionSources,
     sql_inputs: dashmap::DashMap<PathBuf, Option<&'static str>>,
     root_visible_paths: Arc<Vec<PathBuf>>,
     pub config: NoMistakesConfig,

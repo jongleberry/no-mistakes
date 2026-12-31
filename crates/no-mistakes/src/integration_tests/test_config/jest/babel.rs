@@ -1,6 +1,7 @@
 //! babel-jest passes Jest's rootDir as root and the invocation directory as cwd.
 mod files;
-pub(crate) mod lookup;
+#[doc(hidden)]
+pub mod lookup;
 mod returns;
 mod transformer;
 pub(super) mod transforms;

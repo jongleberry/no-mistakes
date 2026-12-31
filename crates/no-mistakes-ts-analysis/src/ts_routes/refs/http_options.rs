@@ -87,10 +87,10 @@ fn axios_options(
         .then_some((path, method))
 }
 
-fn playwright_request_call(
+fn playwright_request_method(
     call: &oxc_ast::ast::CallExpression,
     bindings: &RouterBindings<'_>,
-) -> Option<(String, String)> {
+) -> Option<String> {
     let member = call.callee.as_member_expression()?;
     let verb = no_mistakes_ts_facts::ast::member_property_name(member)?;
     if !matches!(
@@ -111,10 +111,5 @@ fn playwright_request_call(
                 )
         }),
     };
-    if !is_request {
-        return None;
-    }
-    let pattern = first_arg_pattern(&call.arguments)?;
-    (pattern.starts_with('/') && !pattern.starts_with("//") && !should_skip(&pattern))
-        .then_some((pattern, verb.to_ascii_uppercase()))
+    is_request.then(|| verb.to_ascii_uppercase())
 }

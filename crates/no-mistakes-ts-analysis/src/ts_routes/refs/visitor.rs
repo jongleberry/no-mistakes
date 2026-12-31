@@ -12,6 +12,7 @@ struct RouteRefVisitor<'a, 's> {
     summarized: bool,
     /// Set below a program statement, where a declaration hides a helper.
     nested: bool,
+    unreadable_requests: Vec<u32>,
     route_refs: Vec<RouteRef>,
     helper_refs: Vec<RouteHelperRef>,
     playwright_fixture_callbacks: HashSet<u32>,
@@ -24,7 +25,7 @@ fn collect_program_refs<'a, 's>(
     helpers: &[RouteHelper],
     imports: &[RouteHelperImport],
     fetch_env: &'s crate::fetch_method::FetchMethodEnv<'s, 'a>,
-) -> (Vec<RouteRef>, Vec<RouteHelperRef>) {
+) -> (Vec<RouteRef>, Vec<RouteHelperRef>, Vec<u32>) {
     let mut router = collect_import_bindings(&program.body);
     collect_router_bindings_for_scope(&program.body, &mut router);
     let local_helpers = helpers
@@ -40,6 +41,7 @@ fn collect_program_refs<'a, 's>(
         helpers: collect_route_helper_bindings(helpers, imports),
         summarized: false,
         nested: false,
+        unreadable_requests: Vec::new(),
         route_refs: Vec::new(),
         helper_refs: Vec::new(),
         playwright_fixture_callbacks: HashSet::new(),
@@ -55,7 +57,7 @@ fn collect_program_refs<'a, 's>(
         ))
     });
     helper_refs.dedup();
-    (visitor.route_refs, helper_refs)
+    (visitor.route_refs, helper_refs, visitor.unreadable_requests)
 }
 
 impl<'a> RouteRefVisitor<'a, '_> {
@@ -122,5 +124,29 @@ impl<'a> RouteRefVisitor<'a, '_> {
             }
             this.visit_statement(body);
         });
+    }
+}
+
+impl RouteRefVisitor<'_, '_> {
+    fn record_playwright_request(&mut self, call: &CallExpression<'_>) {
+        if let Some(method) = playwright_request_method(call, &self.router) {
+            let line = byte_offset_to_line(self.source, call.span.start as usize);
+            match first_arg_pattern(&call.arguments) {
+                Some(pattern)
+                    if pattern.starts_with('/')
+                        && !pattern.starts_with("//")
+                        && !should_skip(&pattern) =>
+                {
+                    self.route_refs.push(RouteRef {
+                        pattern,
+                        method: Some(method),
+                        file: self.file.to_string(),
+                        line,
+                    });
+                }
+                None => self.unreadable_requests.push(line),
+                Some(_) => {}
+            }
+        }
     }
 }

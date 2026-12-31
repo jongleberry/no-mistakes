@@ -85,18 +85,25 @@ fn playwright_request_calls_select_specs_for_express_routes_without_local_shadow
 }
 
 #[test]
-fn tanstack_start_warns_and_keeps_possible_specs() {
+fn tanstack_start_follows_fixture_imports_and_warns_on_computed_requests() {
     let plan = run_plan(TestFramework::Playwright, "src/routes/api/items.$id.ts");
-    assert!(
-        plan.warnings
-            .iter()
-            .any(|w| w.file == "e2e/local.spec.ts" && w.message.contains("fixture")),
-        "{:?}",
-        plan.warnings
+    assert!(!plan.fallback_triggered, "{plan:?}");
+    assert_eq!(
+        selected_files(&plan),
+        vec![
+            "e2e/items.spec.ts",
+            "e2e/local.spec.ts",
+            "e2e/matching.spec.ts",
+            "e2e/nested.spec.ts"
+        ],
+        "{plan:?}"
     );
     assert!(
-        selected_files(&plan).contains(&"e2e/local.spec.ts"),
-        "{plan:?}"
+        plan.warnings.iter().any(|w| w.file == "e2e/computed.ts"
+            && w.r#type == "playwright-backend-unreachable"
+            && w.line == Some(5)),
+        "{:?}",
+        plan.warnings
     );
     let plan = run_plan(TestFramework::Playwright, "src/routes/api/unknown.ts");
     assert!(plan

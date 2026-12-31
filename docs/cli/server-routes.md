@@ -154,9 +154,12 @@ link only when derived from a callback passed to `test`, one of its hooks, or
 `test.extend`, or from a parameter with an explicit `@playwright/test` type
 annotation (`APIRequestContext`, `Page`, `BrowserContext`, or `Playwright`).
 Unrelated destructured `{ request }` helpers and shadowed locals are ignored.
-When a Playwright spec imports `test` from a relative module, the plan cannot
-verify whether the module exports a Playwright fixture. For changes to server
-route files, it warns and retains the spec as a possible caller.
+Playwright plans follow relative fixture imports, including helpers imported
+by another helper. A changed server route selects specs whose own requests or
+imported helpers call that route. Importing a shared fixture alone does not
+select a spec. A computed request path that cannot be resolved produces a
+`playwright-backend-unreachable` warning naming the calling file. It adds no
+tests to the plan.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/server-routes.md)
 

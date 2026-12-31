@@ -7,6 +7,20 @@ fn collect_import_bindings<'a>(stmts: &[Statement<'a>]) -> RouterBindings<'a> {
         let source = no_mistakes_ts_facts::ast::js_literal(&import.source);
         if source.as_ref() == "@playwright/test" {
             collect_playwright_import_bindings(import, &mut bindings);
+        } else if source.starts_with('.')
+            && import.import_kind == oxc_ast::ast::ImportOrExportKind::Value
+        {
+            for spec in import.specifiers.iter().flatten() {
+                let ImportDeclarationSpecifier::ImportSpecifier(spec) = spec else {
+                    continue;
+                };
+                if spec.import_kind == oxc_ast::ast::ImportOrExportKind::Value
+                    && no_mistakes_ts_facts::ast::module_export_name(&spec.imported).as_ref()
+                        == "test"
+                {
+                    insert_shared(&mut bindings.playwright_tests, spec.local.name.as_str());
+                }
+            }
         } else if import.import_kind == oxc_ast::ast::ImportOrExportKind::Value
             && source.as_ref() == "axios"
         {

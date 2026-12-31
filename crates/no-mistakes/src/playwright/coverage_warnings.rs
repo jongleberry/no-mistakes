@@ -95,6 +95,12 @@ pub(crate) fn for_plan(
 
 fn skipped_helper_warning(file: &str, line: usize, reason: SkippedHttpHelperReason) -> Warning {
     let reason = match reason {
+        SkippedHttpHelperReason::PlaywrightRequest => return Warning {
+            r#type: "playwright-backend-unreachable".into(),
+            message: "Cannot link this Playwright request to a backend route. Pass a static root-relative path.".into(),
+            file: file.to_owned(),
+            line: Some(line as u32),
+        },
         SkippedHttpHelperReason::DynamicUrl => "the URL is dynamic",
         SkippedHttpHelperReason::UnsupportedUrl => "the URL argument is missing or unsupported",
         SkippedHttpHelperReason::SpreadBeforeUrl => "a spread precedes the configured URL argument",

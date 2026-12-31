@@ -154,5 +154,3 @@ impl DepGraph {
             .collect()
     }
 }
-
-include!("fixture_gaps.rs");

@@ -41,6 +41,7 @@ pub struct SkippedHttpHelperCall {
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SkippedHttpHelperReason {
+    PlaywrightRequest,
     DynamicUrl,
     UnsupportedUrl,
     SpreadBeforeUrl,

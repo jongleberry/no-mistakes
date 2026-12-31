@@ -167,9 +167,6 @@ pub(super) fn build_dep_graph(
         graph.link_unreadable_launches(files.map(PathBuf::as_path));
         graph.link_name_gaps();
         graph.link_route_gaps();
-        if plan.routes && request.args.framework == Some(crate::tests::TestFramework::Playwright) {
-            graph.link_fixture_gaps(facts, &request.changed_files);
-        }
         graph.link_possible_type_readers();
         let mut graph = graph.with_vitest_setup_projects(
             request

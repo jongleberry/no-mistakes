@@ -24,6 +24,29 @@ pub(super) fn collect(
     file: &str,
     context: &TsFactContext,
     scoping: Option<&Scoping>,
+    configured: bool,
+    unreadable_requests: Vec<u32>,
+) -> Vec<ProjectHttpCall> {
+    let mut calls = if configured {
+        configured_calls(program, source, file, context, scoping)
+    } else {
+        Vec::new()
+    };
+    calls.extend(unreadable_requests.into_iter().map(|line| {
+        ProjectHttpCall::Skipped(SkippedHttpHelperCall {
+            line: line as usize,
+            reason: SkippedHttpHelperReason::PlaywrightRequest,
+        })
+    }));
+    calls
+}
+
+fn configured_calls(
+    program: &Program<'_>,
+    source: &str,
+    file: &str,
+    context: &TsFactContext,
+    scoping: Option<&Scoping>,
 ) -> Vec<ProjectHttpCall> {
     let mut visitor = FetchVisitor::new(source, file, false, false);
     visitor.helpers_only = true;

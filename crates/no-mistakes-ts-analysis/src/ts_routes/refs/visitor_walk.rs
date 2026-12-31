@@ -14,6 +14,7 @@ impl<'a> Visit<'a> for RouteRefVisitor<'a, '_> {
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        self.record_playwright_request(call);
         check_call_for_route_ref(
             call,
             self.source,

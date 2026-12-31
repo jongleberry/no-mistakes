@@ -60,7 +60,7 @@ pub(crate) fn collect_domain_facts(
     (record_waits, semantic): (bool, Option<&oxc_semantic::Semantic<'_>>),
 ) -> DomainFacts {
     let scoping = semantic.map(|built| built.scoping());
-    let route_file = route_file_name(path, context);
+    let route_file = no_mistakes_invocation::RepoPath::relative_os_display(&context.root, path);
     let fetch_env = if plan.route_refs || plan.http_calls {
         FetchMethodEnv::from_program_with_semantic(program, source, semantic)
     } else {
@@ -136,11 +136,15 @@ pub(crate) fn collect_domain_facts(
         backend_routes,
         queue,
         http_calls: fused.http_calls,
-        project_http_calls: if plan.project_http_calls {
-            project_http_calls::collect(program, source, &route_file, context, scoping)
-        } else {
-            Vec::new()
-        },
+        project_http_calls: project_http_calls::collect(
+            program,
+            source,
+            &route_file,
+            context,
+            scoping,
+            plan.project_http_calls,
+            route_ref_facts.unreadable_requests,
+        ),
         process_spawns: spawns.edges,
         pending_shells: spawns.pending,
         process_spawn_gaps: spawns.gaps,
@@ -180,10 +184,6 @@ fn classify_rsc_environment(program: &Program<'_>) -> RscEnvironmentFact {
         (_, true) => RscEnvironmentFact::Client,
         _ => RscEnvironmentFact::Unknown,
     }
-}
-
-fn route_file_name(path: &Path, context: &TsFactContext) -> String {
-    no_mistakes_invocation::RepoPath::relative_os_display(&context.root, path)
 }
 
 pub(crate) fn next_mappings(

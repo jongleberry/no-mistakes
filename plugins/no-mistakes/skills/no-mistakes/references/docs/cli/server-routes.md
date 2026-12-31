@@ -21,9 +21,12 @@ warning; UI-only routes without `server.handlers` emit nothing. Playwright
 For TanStack Start contracts, query reads in method shorthand and in
 `GET: { middleware, handler }` count toward the handler's contract. An unreadable
 registration names the affected route file so plans can keep possible callers.
-Playwright plans warn and keep specs that import `test` from a relative module
-when a TypeScript server route file changes. The import alone cannot establish
-that the fixture came from `base.extend`.
+Playwright plans follow relative fixture imports, including helpers imported
+by another helper. A changed server route selects specs whose own requests or
+imported helpers call that route. Importing a shared fixture alone does not
+select a spec. A computed request path that cannot be resolved produces a
+`playwright-backend-unreachable` warning naming the calling file. It adds no
+tests to the plan.
 
 Use literal Spring `value` or `path` strings or arrays and explicit
 `RequestMethod` values. Conditions such as `produces` do not filter callers.

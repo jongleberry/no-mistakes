@@ -31,6 +31,7 @@ pub struct RouteHelperRef {
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct RouteRefFacts {
+    pub unreadable_requests: Vec<u32>,
     pub route_refs: Vec<RouteRef>,
     pub route_helpers: Vec<RouteHelper>,
     pub route_helper_imports: Vec<RouteHelperImport>,
@@ -76,7 +77,7 @@ pub fn extract_route_ref_facts_from_program_with_env<'a>(
 ) -> RouteRefFacts {
     let route_helper_imports = collect_route_helper_imports(program);
     let route_helpers = collect_route_helpers(program, &route_helper_imports);
-    let (route_refs, route_helper_refs) = collect_program_refs(
+    let (route_refs, route_helper_refs, unreadable_requests) = collect_program_refs(
         program,
         source,
         file,
@@ -86,6 +87,7 @@ pub fn extract_route_ref_facts_from_program_with_env<'a>(
     );
 
     RouteRefFacts {
+        unreadable_requests,
         route_refs,
         route_helpers,
         route_helper_imports,

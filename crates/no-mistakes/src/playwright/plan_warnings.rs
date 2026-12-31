@@ -163,12 +163,16 @@ pub fn push_resource_diagnostics(
                 "correct its brackets, braces and ranges, write a literal `[` as `[[]`,",
             ),
         };
+        let location = match diagnostic.kind {
+            ResourceDiagnosticKind::DynamicPath => String::new(),
+            _ => format!(" in `{relative}` at line {line}"),
+        };
         let warning = Warning {
             r#type: kind.to_string(),
             message: format!(
-                "{what} in `{relative}` at line {line} cannot be {problem}; {fix} or configure a test target trigger."
+                "{what}{location} cannot be {problem}; {fix} or configure a test target trigger."
             ),
-            file: relative.clone(),
+            file: relative,
             line: Some(line),
         };
         if seen.insert(warning_key(&warning)) {

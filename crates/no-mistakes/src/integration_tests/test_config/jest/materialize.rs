@@ -35,7 +35,6 @@ pub(super) fn inherit_root_options(
     parent_path: &Path,
     parent_root_dir: &Path,
 ) {
-    child.transforms.inherit(&parent.transforms);
     if matches!(child.module_extensions, ModuleExtensions::Inherit) {
         child.module_extensions = parent.module_extensions.clone();
     }

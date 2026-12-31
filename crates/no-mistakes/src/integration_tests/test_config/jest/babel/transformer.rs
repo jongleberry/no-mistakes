@@ -34,6 +34,7 @@ impl Transformer {
             .and_then(|source| {
                 with_program(&module, &source, |program, source| {
                     let mut reader = Wrapper {
+                        bindings:crate::integration_tests::test_config::shared::top_level_object_bindings(program),
                         source,
                         path: &module,
                         loads: false,
@@ -56,13 +57,14 @@ impl Transformer {
 }
 
 struct Wrapper<'a> {
+    bindings: std::collections::BTreeMap<String, &'a oxc_ast::ast::Expression<'a>>,
     source: &'a str,
     path: &'a Path,
     loads: bool,
     options: Value,
 }
 
-impl<'a> Visit<'a> for Wrapper<'_> {
+impl<'a> Visit<'a> for Wrapper<'a> {
     fn visit_import_declaration(&mut self, node: &ImportDeclaration<'a>) {
         self.loads |= node.source.value == "babel-jest";
     }
@@ -79,12 +81,8 @@ impl<'a> Visit<'a> for Wrapper<'_> {
         if let oxc_ast::ast::Expression::StaticMemberExpression(member) = &node.callee {
             if member.property.name == "createTransformer" {
                 if let Some(value) = first {
-                    self.options = super::transforms::literal(
-                        value,
-                        &Default::default(),
-                        self.source,
-                        self.path,
-                    );
+                    self.options =
+                        super::transforms::literal(value, &self.bindings, self.source, self.path);
                 }
             }
         }

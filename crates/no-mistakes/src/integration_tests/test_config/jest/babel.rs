@@ -6,7 +6,6 @@ pub(super) mod transforms;
 pub(super) use transforms::Transforms;
 
 use super::materialize::MaterializeContext;
-use crate::codebase::test_discovery::{runner_candidate_filter, TestRunner};
 use crate::codebase::ts_source::relative_slash_path;
 use crate::integration_tests::runner_config::{read_request_source, with_program};
 use crate::integration_tests::types::ConfigProject;
@@ -32,6 +31,7 @@ pub(super) fn record(
                 project.run_config.take(),
                 vec![relative_slash_path(ctx.root, &path)],
             );
+            transforms.unknown |= preset.unknown;
             if transforms.ignore.is_none() {
                 transforms.ignore = preset.ignore;
             }
@@ -45,9 +45,13 @@ pub(super) fn record(
             }
         }
     }
-    let entries = transforms
+    let mut entries = transforms
         .entries
         .unwrap_or_else(|| vec![(r"\.[jt]sx?$".into(), Value::from("babel-jest"))]);
+    // Add the conservative fallback only after real property overwrites.
+    if transforms.unknown {
+        entries.insert(0, (".*".into(), Value::Null));
+    }
     let mut configs = files::Configs::default();
     let rules = entries
         .iter()
@@ -65,15 +69,8 @@ pub(super) fn record(
         .flatten()
         .filter_map(|s| Regex::new(&super::mapper::expand_root_dir_in_value(&s, root)).ok())
         .collect::<Vec<_>>();
-    let filter = runner_candidate_filter(TestRunner::Jest, project).ok();
     let mut cache = HashMap::new();
     for file in files {
-        if filter
-            .as_ref()
-            .is_some_and(|f| !f.is_match(&relative_slash_path(ctx.root, file)))
-        {
-            continue;
-        }
         let Some(dir) = file.parent() else { continue };
         let path = super::mapper::slash_path(file);
         let Some((index, (_, Some(babel)))) = rules

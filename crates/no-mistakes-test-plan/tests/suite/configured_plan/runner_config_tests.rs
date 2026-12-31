@@ -271,3 +271,57 @@ fn jest_babel_inputs_replay_removals_in_both_planners() {
         assert_eq!(tests, ["src/file.test.js"], "{file}: {report:#?}");
     }
 }
+
+#[test]
+fn jest_babel_inputs_reach_source_and_setup_modules_and_inline_projects() {
+    assert_babel_inputs(
+        "jest-babel-review",
+        &[
+            ("imports/src/.babelrc", &["imports/a.test.ts"]),
+            (
+                "imports/babel.config.js",
+                &["imports/a.test.ts", "imports/b.test.ts"],
+            ),
+            (
+                "imports/setup/.babelrc",
+                &["imports/a.test.ts", "imports/b.test.ts"],
+            ),
+            (
+                "parent/child/babel.config.json",
+                &["parent/child/file.test.js"],
+            ),
+            ("options/babel.config.json", &[]),
+            (
+                "custom.json",
+                &["options/file.test.js", "wrapper/file.test.js"],
+            ),
+            ("collision/babel.config.json", &["collision/file.test.js"]),
+            ("reexport/plugin.js", &["reexport/file.test.js"]),
+            ("esm/shared.json", &["esm/file.test.js"]),
+        ],
+    );
+}
+
+#[test]
+fn jest_babel_inputs_replay_removed_local_descriptors_and_source_configs() {
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/jest-babel-review");
+    let fixture = no_mistakes_core::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let mut args = vitest_setup_args(root.clone(), vec![]);
+    args.framework = Some(TestFramework::Jest);
+    args.diff_content = Some(std::fs::read_to_string(root.join("removed.diff")).unwrap());
+    let plan = no_mistakes_test_plan::plan::detailed_plan(&args).unwrap();
+    let mut tests = plan
+        .selected_tests
+        .iter()
+        .map(|t| t.test_file.as_str())
+        .collect::<Vec<_>>();
+    tests.sort_unstable();
+    assert_eq!(
+        tests,
+        ["deleted/file.test.js", "imports/a.test.ts"],
+        "{plan:#?}"
+    );
+    assert!(plan.unaccounted_changed_files.is_empty(), "{plan:#?}");
+}

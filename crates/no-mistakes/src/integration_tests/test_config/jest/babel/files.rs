@@ -12,15 +12,22 @@ use std::collections::BTreeSet;
 pub(super) struct Configs(std::collections::HashMap<PathBuf, Option<Value>>);
 
 impl Configs {
-    pub(super) fn options(&mut self, path: &Path) -> Option<&Value> {
+    pub(super) fn options(&mut self, ctx: &MaterializeContext<'_>, path: &Path) -> Option<&Value> {
         self.0
             .entry(path.to_owned())
-            .or_insert_with(|| read_options(path))
+            .or_insert_with(|| read_options(ctx, path, &mut BTreeSet::new()))
             .as_ref()
     }
 }
 
-fn read_options(path: &Path) -> Option<Value> {
+fn read_options(
+    ctx: &MaterializeContext<'_>,
+    path: &Path,
+    seen: &mut BTreeSet<PathBuf>,
+) -> Option<Value> {
+    if seen.len() >= 32 || !seen.insert(path.to_owned()) {
+        return None;
+    }
     if path.ends_with("package.json") {
         if let Some(sources) = cached_sources() {
             return sources.parse_json_path(path).ok()?.get("babel").cloned();
@@ -36,7 +43,13 @@ fn read_options(path: &Path) -> Option<Value> {
     }
     with_program(path, &source, |program, source| {
         let bindings = shared::top_level_object_bindings(program);
-        let object = shared::default_export_object(program, &bindings)?;
+        let Some(object) = shared::default_export_object(program, &bindings) else {
+            let module = super::super::ast::exported_module(program, path, ctx.resolver)?;
+            return module
+                .starts_with(ctx.root)
+                .then(|| read_options(ctx, &module, seen))
+                .flatten();
+        };
         Some(Value::Object(
             object
                 .properties
@@ -67,7 +80,7 @@ pub(super) fn expand(
             continue;
         }
         files.insert(path.clone());
-        let Some(config) = configs.options(&path) else {
+        let Some(config) = configs.options(ctx, &path) else {
             continue;
         };
         let mut pending = vec![config];
@@ -102,9 +115,11 @@ pub(super) fn local(ctx: &MaterializeContext<'_>, from: &Path, name: &str) -> Op
     if !name.starts_with("./") && !name.starts_with("../") && !Path::new(name).is_absolute() {
         return None;
     }
-    let path = ctx.resolver.resolve(name, from).or_else(|| {
-        let p = crate::codebase::ts_resolver::normalize_path(&from.parent()?.join(name));
-        ctx.visible_files?.contains(&p).then_some(p)
-    })?;
+    // Keep the literal candidate when the file was removed from the checkout.
+    let base = from.parent()?;
+    let path = ctx
+        .resolver
+        .resolve(name, from)
+        .unwrap_or_else(|| crate::codebase::ts_resolver::normalize_path(&base.join(name)));
     path.starts_with(ctx.root).then_some(path)
 }

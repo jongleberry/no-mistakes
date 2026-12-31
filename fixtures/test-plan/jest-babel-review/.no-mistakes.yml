@@ -1,0 +1,12 @@
+version: 2
+tests:
+  jest:
+    configs:
+      - imports/jest.config.js
+      - parent/jest.config.js
+      - options/jest.config.js
+      - wrapper/jest.config.js
+      - collision/jest.config.js
+      - reexport/jest.config.js
+      - esm/jest.config.js
+      - deleted/jest.config.js

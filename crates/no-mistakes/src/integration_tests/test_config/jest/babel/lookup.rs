@@ -86,7 +86,7 @@ impl Babel {
         };
         let defaults = config
             .as_deref()
-            .and_then(|p| configs.options(p))
+            .and_then(|p| configs.options(ctx, p))
             .unwrap_or(&Value::Null);
         let rc = options["babelrc"]
             .as_bool()
@@ -164,7 +164,7 @@ impl Babel {
                 .visible_files
                 .is_some_and(|files| files.contains(&package))
             {
-                if relative.is_none() && configs.options(&package).is_some() {
+                if relative.is_none() && configs.options(ctx, &package).is_some() {
                     relative = Some(package);
                 }
                 break;

@@ -16,18 +16,14 @@ pub(super) fn read<'a>(
     scope: &Scope<'_>,
     options: &mut JestRawOptions,
 ) {
+    options.transforms.unknown = false;
     let mut entries = Vec::new();
     if let Expression::ObjectExpression(object) = value {
         collect(object, bindings, source, scope, options, &mut entries, 0);
     } else if !import(value, scope, options, &mut entries, 0) {
-        unknown(&mut entries);
+        options.transforms.unknown = true;
     }
     options.transforms.entries = Some(entries);
-}
-
-// An unread spread can override even an earlier known non-Babel transform.
-fn unknown(entries: &mut Entries) {
-    entries.insert(0, (".*".into(), Value::Null));
 }
 
 fn collect<'a>(
@@ -40,14 +36,14 @@ fn collect<'a>(
     depth: u8,
 ) {
     if depth > 16 {
-        unknown(entries);
+        options.transforms.unknown = true;
         return;
     }
     for p in &object.properties {
         match p {
             ObjectPropertyKind::ObjectProperty(p) => {
                 let Some(key) = shared::property_key_name(&p.key) else {
-                    unknown(entries);
+                    options.transforms.unknown = true;
                     continue;
                 };
                 let value = literal(&p.value, bindings, source, scope.path);
@@ -63,10 +59,10 @@ fn collect<'a>(
                 {
                     collect(inner, bindings, source, scope, options, entries, depth + 1);
                 } else if !import(&p.argument, scope, options, entries, depth + 1) {
-                    unknown(entries);
+                    options.transforms.unknown = true;
                 }
             }
-            _ => unknown(entries),
+            _ => options.transforms.unknown = true,
         }
     }
 }

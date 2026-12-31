@@ -7,6 +7,7 @@ use std::{collections::BTreeMap, path::Path};
 
 #[derive(Clone, Default)]
 pub(in super::super) struct Transforms {
+    pub(in super::super) unknown: bool,
     pub(super) preset: Option<String>,
     pub(in super::super) entries: Option<Vec<(String, Value)>>,
     pub(super) ignore: Option<Vec<String>>,
@@ -15,16 +16,12 @@ pub(in super::super) struct Transforms {
 type Bindings<'a> = BTreeMap<String, &'a Expression<'a>>;
 
 impl Transforms {
-    pub(in super::super) fn inherit(&mut self, parent: &Self) {
-        let own = std::mem::replace(self, parent.clone());
-        self.overlay(own);
-    }
-
     pub(in super::super) fn overlay(&mut self, other: Self) {
         if other.preset.is_some() {
             self.preset = other.preset;
         }
         if other.entries.is_some() {
+            self.unknown = other.unknown;
             self.entries = other.entries;
         }
         if other.ignore.is_some() {
@@ -113,19 +110,31 @@ fn nested<'a>(
                 .map(|e| nested(e, bindings, source, path, depth + 1))
                 .collect(),
         ),
-        Expression::ObjectExpression(object) => Value::Object(
-            object
-                .properties
-                .iter()
-                .filter_map(|p| {
-                    let ObjectPropertyKind::ObjectProperty(p) = p else {
-                        return None;
-                    };
-                    let key = shared::property_key_name(&p.key)?;
-                    Some((key, nested(&p.value, bindings, source, path, depth + 1)))
-                })
-                .collect(),
-        ),
+        Expression::ObjectExpression(object) => {
+            let mut result = Map::new();
+            for property in &object.properties {
+                match property {
+                    ObjectPropertyKind::ObjectProperty(p) => {
+                        if let Some(key) = shared::property_key_name(&p.key) {
+                            result.insert(key, nested(&p.value, bindings, source, path, depth + 1));
+                        }
+                    }
+                    ObjectPropertyKind::SpreadProperty(p) => {
+                        if let Value::Object(fields) =
+                            nested(&p.argument, bindings, source, path, depth + 1)
+                        {
+                            result.extend(fields);
+                        } else {
+                            // Dynamic options cannot prove that the default lookup is disabled.
+                            result.remove("configFile");
+                            result.remove("babelrc");
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            Value::Object(result)
+        }
         _ => Value::Null,
     }
 }

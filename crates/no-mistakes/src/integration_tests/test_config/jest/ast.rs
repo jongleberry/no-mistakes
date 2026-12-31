@@ -173,3 +173,21 @@ fn apply_property(
     }
     Ok(())
 }
+
+/// The supplying module contributes the options, but Babel still resolves
+/// plugin and preset names from the config it loaded.
+pub(super) fn exported_module(
+    program: &Program<'_>,
+    path: &std::path::Path,
+    resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
+) -> Option<std::path::PathBuf> {
+    let scope = Scope::new(program, path, resolver, &BTreeSet::new());
+    if let Some(expr) = factory::exported_expression(program) {
+        return scope
+            .resolve_local_import(expr)
+            .filter(|(_, name)| name == "default")
+            .map(|(path, _)| path);
+    }
+    let import = super::super::shared_project_arrays::sourced_reexport(program, "default")?;
+    resolver.resolve(&import.source, path)
+}

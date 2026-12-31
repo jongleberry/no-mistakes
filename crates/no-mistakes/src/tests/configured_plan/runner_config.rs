@@ -1,4 +1,4 @@
-mod removed;
+mod transforms;
 use super::{relative_path, DiscoveredTests, Path, PathBuf, SelectedTest, TestFramework};
 use crate::codebase::dependencies::graph::{DepGraph, NodeId};
 use crate::integration_tests::project_config::resolve_config_path;
@@ -30,9 +30,6 @@ pub(super) fn with_graph(
         return Vec::new();
     }
     let analysis = analysis.filter(|_| framework == TestFramework::Jest);
-    let removed = analysis
-        .map(|(_, prepared)| removed::replay(prepared, changed))
-        .unwrap_or_default();
     let graph = analysis.map(|(graph, _)| graph);
     let changed: HashSet<_> = changed
         .iter()
@@ -42,6 +39,9 @@ pub(super) fn with_graph(
             )
         })
         .collect();
+    let affected = analysis
+        .map(|(graph, prepared)| transforms::affected_tests(prepared, graph, &changed, discovered))
+        .unwrap_or_default();
     let mut imported = HashMap::new();
     let mut resolved = HashMap::new();
     let mut candidates = Vec::new();
@@ -62,8 +62,8 @@ pub(super) fn with_graph(
                 .flatten()
                 .filter(|input| input.command == command && input.project == target.project)
                 .map(|input| input.path.as_str());
-            let prior = (!removed.is_empty())
-                .then(|| removed.get(&(test.clone(), command.to_owned(), target.project.clone())))
+            let prior = (!affected.is_empty())
+                .then(|| affected.get(&(test.clone(), command.to_owned(), target.project.clone())))
                 .flatten();
             configs.extend(prior.into_iter().flatten().cloned());
             let mut selected = prior.is_some();

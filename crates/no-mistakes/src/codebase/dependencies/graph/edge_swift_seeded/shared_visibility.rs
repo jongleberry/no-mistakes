@@ -57,4 +57,22 @@ fn assert_shared_reference(src: &str, primary: &str, dst: &str, owner: &str, nam
     let linked = query.linked_sources_map(&Default::default(), None);
     let users = query.reference_files(&to, name, &linked[&to], &mut Default::default(), None);
     assert_eq!(users, BTreeSet::from([from]));
+
+    // Both files have a reachable secondary target. Only the local widget
+    // declares a visible method with this name.
+    if name == "PublicWidget" {
+        let shadow = RepoPath::resolve_os_path(&root, "packages/mobile/Shared/Consumer.swift");
+        let method = "localWidgetLabel";
+        assert!(facts.files[&shadow].references.iter().any(|r| r == method));
+        let hidden = (
+            NodeId::file_in(&interner, &shadow),
+            NodeId::file_in(&interner, &to),
+            EdgeKind::SwiftReference,
+        );
+        assert!(!full.contains(&hidden));
+        assert!(!seeded.contains(&hidden));
+        assert!(query
+            .reference_files(&to, method, &linked[&to], &mut Default::default(), None)
+            .is_empty());
+    }
 }

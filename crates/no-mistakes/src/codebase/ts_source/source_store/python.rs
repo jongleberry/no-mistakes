@@ -109,6 +109,7 @@ impl SourceStore {
             self.print_django_gaps(root);
             self.print_client_gaps(root);
         }
+        self.print_unread_apps(root);
         let gaps = self.python_import_gaps().iter();
         let entries: Vec<_> = gaps
             .map(|(file, message)| {

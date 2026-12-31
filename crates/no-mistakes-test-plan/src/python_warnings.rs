@@ -104,8 +104,12 @@ fn framework_warnings(request: &PreparedTestPlanRequest) -> Vec<Warning> {
             warning
         })
         .chain(request.source_store().unread_apps().map(|file| {
-            warning(request, "django-settings-unresolved", file,
-                "Cannot determine INSTALLED_APPS statically. Use a literal list or tuple to trace management commands.".into())
+            warning(
+                request,
+                "django-settings-unresolved",
+                file,
+                no_mistakes_core::codebase::ts_source::SourceStore::UNREAD_APPS_MESSAGE.into(),
+            )
         }))
         .chain(
             request

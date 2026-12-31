@@ -1,3 +1,7 @@
+use crate::common::parallel::worker_pool;
+use no_mistakes::codebase::queries::DeadExportsArgs;
+use rayon::prelude::*;
+
 #[test]
 fn retained_exports_count_only_other_files() {
     let base = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/retained-exports");
@@ -6,7 +10,65 @@ fn retained_exports_count_only_other_files() {
         "../../../../fixtures/retained-exports/cases.json"
     ))
     .unwrap();
-    for (project, file, name, reason, count, uncertain) in cases {
+    let reports = worker_pool().install(|| {
+        cases
+            .par_iter()
+            .map(|(project, file, name, _, _, _)| {
+                let root = base.join(project);
+                let args = DeadExportsArgs {
+                    file: PathBuf::from(file),
+                    names: vec![(*name).to_string()],
+                    root: Some(root),
+                    tsconfig: None,
+                    format: None,
+                    json: true,
+                };
+                let text = no_mistakes::codebase::queries::dead_exports::run_json(args)
+                    .unwrap_or_else(|error| {
+                        panic!("{project} {file} {name}: dead-exports failed: {error:#}")
+                    });
+                serde_json::from_str::<serde_json::Value>(&text)
+                    .unwrap_or_else(|error| panic!("{project} {file} {name}: dead-exports JSON: {error}"))
+            })
+            .collect::<Vec<_>>()
+    });
+    for ((project, file, name, reason, count, uncertain), report) in cases.iter().zip(reports) {
+        let dead = reason.is_none() && !uncertain;
+        let row = &report["results"][0];
+        assert_eq!(
+            report["anyDead"],
+            dead,
+            "{project} {file} {name}: {report}"
+        );
+        assert_eq!(
+            row["reason"].as_str(),
+            *reason,
+            "{project} {file} {name}: {report}"
+        );
+        assert_eq!(
+            row["uncertain"].as_bool().unwrap_or(false),
+            *uncertain,
+            "{project} {file} {name}: {report}"
+        );
+        assert_eq!(
+            row["referenced"],
+            *count > 0,
+            "{project} {file} {name}: {report}"
+        );
+        assert_eq!(
+            row["importerCount"], *count,
+            "{project} {file} {name}: {report}"
+        );
+    }
+}
+
+#[test]
+fn dead_exports_exit_status_matches_any_dead() {
+    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/retained-exports");
+    for (project, file, name, dead) in [
+        ("next-nested", "other/app/page.tsx", "Home", true),
+        ("next-nested", "site/app/page.tsx", "Home", false),
+    ] {
         let root = base.join(project);
         let output = run(&[
             "dead-exports",
@@ -16,16 +78,12 @@ fn retained_exports_count_only_other_files() {
             root.to_str().unwrap(),
             "--json",
         ]);
-        let dead = reason.is_none() && !uncertain;
-        let status = output.status.code();
-        assert_eq!(status, Some(i32::from(dead)), "{file} {name}: {output:?}");
-        let report = json(&output);
-        let row = &report["results"][0];
-        assert_eq!(report["anyDead"], dead);
-        assert_eq!(row["reason"].as_str(), reason);
-        assert_eq!(row["uncertain"].as_bool().unwrap_or(false), uncertain);
-        assert_eq!(row["referenced"], count > 0);
-        assert_eq!(row["importerCount"], count);
+        assert_eq!(
+            output.status.code(),
+            Some(i32::from(dead)),
+            "{project} {file} {name}: {output:?}"
+        );
+        assert_eq!(json(&output)["anyDead"], dead, "{project} {file} {name}");
     }
 }
 

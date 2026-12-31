@@ -1,0 +1,3 @@
+tests:
+  vitest:
+    configs: export-default-fn.config.ts

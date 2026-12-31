@@ -266,7 +266,7 @@ fn django_review_star() {
         &root,
         DEFAULT,
         "shop/management/commands/tally.py",
-        &["test_direct.py", "test_relay.py"],
+        &["test_direct.py", "test_relay.py", "test_star.py"],
     );
 }
 
@@ -279,4 +279,64 @@ fn django_review_module() {
         "shop/management/commands/tally.py",
         &["test_direct.py", "test_relay.py"],
     );
+}
+
+#[test]
+fn django_unknown_star_keeps_fallback_alongside_a_direct_caller() {
+    let root = fixture("django-star-unknown");
+    let command = "shop/management/commands/tally.py";
+    assert_eq!(
+        paths(&root, DEFAULT, "dependents", command),
+        ["test_direct.py"]
+    );
+    let result = plan(&root, DEFAULT, command, &[]);
+    assert_eq!(result["fallback_triggered"], true, "{result}");
+    assert!(selected(&result).contains(&"test_unknown.py"));
+}
+
+#[test]
+fn django_unread_settings_reach_stderr() {
+    let root = fixture("django-unread-apps");
+    let command = "shop/management/commands/tally.py";
+    for args in [
+        vec![
+            "tests",
+            "plan",
+            "python",
+            "--changed-file",
+            command,
+            "--full-suite-threshold",
+            "off",
+            "--format",
+            "paths",
+        ],
+        vec![
+            "tests",
+            "plan",
+            "python",
+            "--changed-file",
+            command,
+            "--full-suite-threshold",
+            "off",
+            "--format",
+            "commands",
+        ],
+        vec!["dependents", command, "--format", "paths"],
+    ] {
+        let copy = crate::saved_fixture::materialize_path(&root);
+        let mut full = args.clone();
+        full.extend(["--root", copy.path().to_str().unwrap()]);
+        let output = super::run(&full);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(output.status.success(), "{args:?}: {stderr}");
+        assert_eq!(
+            stderr
+                .lines()
+                .filter(|line| line.contains("settings.py")
+                    && line.contains("Cannot determine INSTALLED_APPS statically"))
+                .count(),
+            1,
+            "{args:?}: {stderr}"
+        );
+    }
 }

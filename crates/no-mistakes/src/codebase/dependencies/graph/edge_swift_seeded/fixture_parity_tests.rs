@@ -165,6 +165,7 @@ fn seeded_edges_match_full_builders_on_saved_swift_fixtures() {
         plan_fixture_root("swift-membership"),
         plan_fixture_root("swift-prefix-packages"),
         plan_fixture_root("swift-cross-package-target-visibility"),
+        plan_fixture_root("swift-declaration-scoping"),
         plan_fixture_root("swift-resolved-plan").join("fixture"),
     ] {
         assert_fixture_parity(&root, None);

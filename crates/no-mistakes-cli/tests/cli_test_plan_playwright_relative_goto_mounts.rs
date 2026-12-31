@@ -334,7 +334,7 @@ fn ambiguous_guide_visits_warn_without_proving_an_edge() {
         if case == "orchard-setting" {
             assert_eq!(warning["type"], "playwright-browser-setting-unreadable");
             assert_eq!(warning["file"], "playwright.config.ts");
-            assert_eq!(coverage["browserSettingWarnings"][0], warning["message"]);
+            crate::cli_playwright_unread_settings_evidence::assert_standalone_location(&coverage, warning);
         } else {
             assert_eq!(
                 warning["type"], "playwright-navigation-unresolved",

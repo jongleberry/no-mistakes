@@ -2,7 +2,7 @@ use super::{
     CoreIndependentEdges, EdgeKind, GraphEdgeBuildInputs, GraphFactDiagnostics, GraphFiles,
     ImportResolution, ParsedImports, SourceStore,
 };
-use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
+use crate::codebase::workspace_resolution::{IndexedWorkspaceMap, WorkspaceLoadKind};
 use std::path::Path;
 
 mod seeds;
@@ -22,14 +22,34 @@ pub(super) fn resolve_imports<'a>(
     path: &Path,
     graph_files: &'a GraphFiles,
     resolver: &dyn ImportResolution,
+    workspace: &IndexedWorkspaceMap,
 ) -> (Vec<&'a Path>, Vec<String>) {
     let mut targets = Vec::new();
     let mut gaps = Vec::new();
     for specifier in specifiers {
-        let visible = resolver
+        let mut visible = resolver
             .resolve(specifier, path)
             .map(|raw| graph_files.visible_paths(&raw))
             .unwrap_or_default();
+        // Loader directives become require() calls. Keep local aliases first,
+        // then match manifest targets against the same inventory, including
+        // tracked deletions that the filesystem resolver cannot see.
+        if visible.is_empty() && !specifier.starts_with('.') {
+            for entry in workspace.named_paths_for_load(
+                specifier,
+                path,
+                WorkspaceLoadKind::Require,
+                resolver.custom_conditions(path),
+            ) {
+                visible = graph_files.visible_paths(&entry);
+                if visible.is_empty() && is_graphql_document(&entry) {
+                    visible.extend(resource_candidate(graph_files, &entry));
+                }
+                if !visible.is_empty() {
+                    break;
+                }
+            }
+        }
         if !visible.is_empty() {
             targets.extend(visible);
         } else if let Some(target) = relative_resource(graph_files, path, specifier) {
@@ -51,9 +71,13 @@ fn relative_resource<'a>(files: &'a GraphFiles, path: &Path, specifier: &str) ->
     let target = crate::codebase::ts_resolver::normalize_path(
         &no_mistakes_invocation::RepoPath::resolve_os_path(path.parent()?, specifier),
     );
+    resource_candidate(files, &target)
+}
+
+fn resource_candidate<'a>(files: &'a GraphFiles, target: &Path) -> Option<&'a Path> {
     let candidates = files.resource_candidates();
     let index = candidates
-        .binary_search_by(|file| crate::codebase::ts_source::cmp_os_str_paths(file, &target))
+        .binary_search_by(|file| crate::codebase::ts_source::cmp_os_str_paths(file, target))
         .ok()?;
     Some(&candidates[index])
 }
@@ -107,8 +131,13 @@ pub(super) fn expand(
         |path| sources.graphql_imports(path),
         |path, _, imports| {
             let mut gaps = imports.gaps.clone();
-            let (targets, unresolved) =
-                resolve_imports(&imports.specifiers, path, inputs.graph_files, resolver);
+            let (targets, unresolved) = resolve_imports(
+                &imports.specifiers,
+                path,
+                inputs.graph_files,
+                resolver,
+                workspace,
+            );
             gaps.extend(unresolved);
             (targets, gaps)
         },

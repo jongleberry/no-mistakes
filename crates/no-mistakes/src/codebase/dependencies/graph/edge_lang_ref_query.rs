@@ -92,7 +92,7 @@ impl ReferenceFacts<'_> {
             }
             Self::Swift(facts) => {
                 let scope = SwiftScope::new(facts);
-                collect_scoped_swift_imports(facts, &mut edges, &interner, &scope);
+                collect_scoped_swift_imports(facts, &mut edges, &interner, &scope, || {});
                 collect_scoped_swift_references(facts, &mut edges, &interner, &scope);
             }
             Self::Php(facts) => emit_php_edges(facts, &mut edges, &interner, None),

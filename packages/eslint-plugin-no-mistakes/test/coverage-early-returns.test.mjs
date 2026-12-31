@@ -30,7 +30,6 @@ const {
 const {
   executorBindings,
   firstCallArgument,
-  isDatabaseCall,
   memberPropertyName,
 } = require("../src/rules/postgres-executor.js");
 const { executedQueryText } = require("../src/rules/postgres-query-text.js");
@@ -158,7 +157,6 @@ describe("exported helper early returns", () => {
   it("covers postgres, mock, and nullable helper fallbacks", () => {
     expect(memberPropertyName(null)).toBeNull();
     expect(firstCallArgument({ arguments: [{ type: "SpreadElement" }] })).toBeNull();
-    expect(isDatabaseCall({ type: "Identifier" }, new Set())).toBe(false);
     expect(
       executorBindings(
         {

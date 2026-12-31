@@ -4,7 +4,7 @@ fn collect_swift_import_edges(
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
 ) {
-    collect_scoped_swift_imports(facts, edges, interner, &SwiftScope::new(facts));
+    collect_scoped_swift_imports(facts, edges, interner, &SwiftScope::new(facts), || {});
 }
 
 fn collect_scoped_swift_imports(
@@ -12,6 +12,7 @@ fn collect_scoped_swift_imports(
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
     scope: &SwiftScope<'_>,
+    mut on_target_build: impl FnMut(),
 ) {
     // Import visibility depends on the complete allowed root set, including
     // local packages. Files with the same roots can share the filtered nodes.
@@ -24,6 +25,7 @@ fn collect_scoped_swift_imports(
                 continue;
             };
             let targets = visible.entry((scope, import)).or_insert_with(|| {
+                on_target_build();
                 files.iter()
                     .filter(|path| roots[scope].iter().any(|root| path.starts_with(root)))
                     .map(|path| (path.as_path(), NodeId::file_in(interner, path)))

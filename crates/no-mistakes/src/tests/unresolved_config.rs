@@ -61,9 +61,21 @@ pub fn apply(
         return Ok(());
     }
     if matches!(args.framework, None | Some(TestFramework::Playwright)) {
+        let entry_files = super::entrypoint_diagnostics::entry_files(
+            &prepared.root,
+            &args.entrypoints,
+            &args.entrypoint_symbols,
+        )
+        .collect::<Vec<_>>();
         apply_project_warnings(
             &prepared.root,
             &prepared.unresolved_playwright_projects(),
+            prepared
+                .collected
+                .inventory_files
+                .iter()
+                .chain(&prepared.collected.deleted)
+                .chain(&entry_files),
             plan,
         );
         let warnings = prepared.playwright_matcher_fallbacks(plan)?;

@@ -28,6 +28,19 @@ pub struct BrowserSettingWarning {
 
 impl BrowserSettingWarning {
     pub fn message(&self, root: &Path) -> String {
+        self.describe(&format!(
+            " in `{}` at line {}",
+            relative_string(root, &self.config_file),
+            self.config_line,
+        ))
+    }
+
+    /// Plans carry the config location separately. The spec use still needs its own location.
+    pub fn plan_message(&self) -> String {
+        self.describe("")
+    }
+
+    fn describe(&self, location: &str) -> String {
         let place = match &self.usage_file {
             Some(file) => format!("in `{file}` at line {}", self.usage_line),
             None => format!("at line {}", self.usage_line),
@@ -55,11 +68,8 @@ impl BrowserSettingWarning {
             format!(" Also affected: {}.", names.collect::<Vec<_>>().join(", "))
         };
         format!(
-            "`{}` in `{}` at line {} cannot be read statically. Spec `{}` {lost}.{others} Coverage and test plans can miss these tests. Use a literal value, or {fix}.",
-            self.key,
-            relative_string(root, &self.config_file),
-            self.config_line,
-            self.test_file,
+            "`{}`{location} cannot be read statically. Spec `{}` {lost}.{others} Coverage and test plans can miss these tests. Use a literal value, or {fix}.",
+            self.key, self.test_file,
         )
     }
 }

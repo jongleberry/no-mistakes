@@ -12,6 +12,7 @@ mod subquery;
 use subquery::subquery_source;
 mod resolver;
 mod rows;
+mod semijoin;
 mod single;
 mod source_merge;
 
@@ -105,15 +106,15 @@ fn extract_conjunct(
         }
         // NULL selects one value only under NULLS NOT DISTINCT (or on an impossible NOT NULL
         // column). Reuse null-safe key evaluation so an ordinary nullable UNIQUE stays unproved.
-        Expr::IsNull(column) => pin(
-            column,
-            Some(Sourced {
-                source: SqlPinSource::Value,
-                reads: Vec::new(),
-                qualified_reads: Vec::new(),
-            }),
-            true,
-        ),
+        Expr::IsNull(column) => pin(column, Some(Sourced::caller()), true),
+        Expr::Exists {
+            subquery,
+            negated: false,
+        } => {
+            if let Some(column) = semijoin::outer_column(subquery, positions) {
+                pin(column, Some(Sourced::caller()), false);
+            }
+        }
         Expr::In {
             expr,
             target: InTarget::List(list),
@@ -173,11 +174,7 @@ fn extract_conjunct(
         // A bare boolean predicate is true only for one value. The catalog later decides
         // whether this column completes a primary or unique key; non-key columns get no credit.
         Expr::Identifier(_) | Expr::CompoundIdentifier(_) => {
-            let source = Sourced {
-                source: SqlPinSource::Value,
-                reads: Vec::new(),
-                qualified_reads: Vec::new(),
-            };
+            let source = Sourced::caller();
             pin(expr, Some(source.clone()), false);
             candidate::pin(expr, false, resolver, restricted, out, |_| {
                 Some(source.clone())

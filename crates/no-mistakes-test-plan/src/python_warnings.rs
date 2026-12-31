@@ -15,7 +15,7 @@ pub fn append_python_import_warnings(
     request: &PreparedTestPlanRequest,
     warnings: &mut Vec<Warning>,
 ) {
-    warnings.extend(route_warnings(request));
+    warnings.extend(framework_warnings(request));
     let gaps = request.source_store().python_import_gaps().iter();
     warnings.extend(gaps.map(|(path, message)| {
         warning(request, "python-import-unresolved", path, message.clone())
@@ -84,14 +84,14 @@ pub fn python_warnings(
         .chain(imports)
         // FastAPI warnings are scoped to reached files by graph_warnings.
         .chain(
-            route_warnings(request)
+            framework_warnings(request)
                 .into_iter()
                 .filter(|w| w.r#type != "fastapi-route-unresolved"),
         )
         .collect()
 }
 
-fn route_warnings(request: &PreparedTestPlanRequest) -> Vec<Warning> {
+fn framework_warnings(request: &PreparedTestPlanRequest) -> Vec<Warning> {
     request
         .source_store()
         .django_route_gaps()
@@ -103,6 +103,10 @@ fn route_warnings(request: &PreparedTestPlanRequest) -> Vec<Warning> {
             warning.line = Some(*line as u32);
             warning
         })
+        .chain(request.source_store().unread_apps().map(|file| {
+            warning(request, "django-settings-unresolved", file,
+                "Cannot determine INSTALLED_APPS statically. Use a literal list or tuple to trace management commands.".into())
+        }))
         .chain(
             request
                 .source_store()

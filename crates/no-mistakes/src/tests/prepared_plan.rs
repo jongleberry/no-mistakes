@@ -47,9 +47,9 @@ mod sql_inputs;
 mod swift_graph_scope;
 mod swift_graph_scope_dotnet;
 mod tsconfig_warnings;
-pub use tsconfig_warnings::script_graph_warnings;
 #[cfg(any(test, feature = "test-support"))]
-pub use tsconfig_warnings::{is_compiler_config_name, is_compiler_config_source};
+pub use tsconfig_warnings::is_compiler_config_source;
+pub use tsconfig_warnings::{is_compiler_config_name, script_graph_warnings};
 mod workspace_vitest;
 mod xcode_filters;
 pub use helpers::test_runner;

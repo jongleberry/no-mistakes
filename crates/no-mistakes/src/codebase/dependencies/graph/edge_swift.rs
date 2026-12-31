@@ -70,7 +70,7 @@ fn collect_swift_edges_with_facts(
         );
     } else {
         let scope = SwiftScope::new(facts);
-        collect_scoped_swift_imports(facts, &mut edges, interner, &scope);
+        collect_scoped_swift_imports(facts, &mut edges, interner, &scope, || {});
         collect_scoped_swift_references(facts, &mut edges, interner, &scope);
         collect_swift_package_edges(facts, &mut edges, interner);
         collect_swift_manifest_edges(facts, inputs.all_files, &mut edges, interner);

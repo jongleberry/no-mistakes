@@ -55,9 +55,10 @@ fn installed_apps_are_scoped_to_the_configured_package() {
     for package in ["known", "dynamic", "conflict"] {
         let command = format!("{package}/shop/management/commands/tally.py");
         let callers = paths(&root, DEFAULT, "dependents", &command);
-        if package == "known" {
-            assert_eq!(callers, ["known/test_shop.py"]);
-            assert_traced(&root, DEFAULT, &command, &["known/test_shop.py"]);
+        if package != "dynamic" {
+            let test = format!("{package}/test_shop.py");
+            assert_eq!(callers, [test.as_str()]);
+            assert_traced(&root, DEFAULT, &command, &[&test]);
         } else {
             assert!(callers.is_empty(), "{callers:?}");
         }
@@ -187,5 +188,95 @@ fn installed_app_additions_stay_unknown_after_an_unreadable_append() {
     assert_eq!(
         paths(&root, DEFAULT, "dependents", command),
         ["uncertain/test_direct.py"]
+    );
+}
+
+#[test]
+fn django_gap_reexport_and_direct_caller_share_a_matched_owner() {
+    let root = fixture("django-command-gaps");
+    assert_traced(
+        &root,
+        DEFAULT,
+        "shop/management/commands/tally.py",
+        &["test_direct.py", "test_relay.py"],
+    );
+}
+
+#[test]
+fn django_gap_dynamic_apps_warn_but_only_relevant_changes_fall_back() {
+    let root = fixture("django-unread-apps");
+    let command = plan(&root, DEFAULT, "shop/management/commands/tally.py", &[]);
+    let unrelated = plan(&root, DEFAULT, "unrelated.py", &[]);
+    for result in [&command, &unrelated] {
+        assert!(
+            result["warnings"].as_array().unwrap().iter().any(|w| {
+                w["file"] == "settings.py"
+                    && w["message"].as_str().unwrap().contains("INSTALLED_APPS")
+            }),
+            "{result}"
+        );
+    }
+    assert_eq!(command["fallback_triggered"], true, "{command}");
+    assert!(selected(&command).contains(&"test_direct.py"));
+    assert_eq!(unrelated["fallback_triggered"], false, "{unrelated}");
+    assert_eq!(selected(&unrelated), ["test_other.py"]);
+}
+
+#[test]
+fn django_gap_unread_apps_without_a_local_command_caller_stay_quiet() {
+    let root = fixture("django-no-command");
+    let result = plan(&root, DEFAULT, "plain/base.py", &[]);
+    assert_eq!(result["warnings"], serde_json::json!([]), "{result}");
+    assert_eq!(result["fallback_triggered"], false, "{result}");
+    assert_eq!(selected(&result), ["plain/test_base.py"]);
+}
+
+#[test]
+fn django_review_agree() {
+    let root = fixture("django-review-agree");
+    assert_traced(
+        &root,
+        DEFAULT,
+        "shop/management/commands/tally.py",
+        &["test_direct.py"],
+    );
+}
+
+#[test]
+fn django_review_different() {
+    let root = fixture("django-review-different");
+    assert_traced(
+        &root,
+        DEFAULT,
+        "shop/management/commands/tally.py",
+        &["test_direct.py"],
+    );
+    assert_traced(
+        &root,
+        DEFAULT,
+        "billing/management/commands/tally.py",
+        &["test_direct.py"],
+    );
+}
+
+#[test]
+fn django_review_star() {
+    let root = fixture("django-review-star");
+    assert_traced(
+        &root,
+        DEFAULT,
+        "shop/management/commands/tally.py",
+        &["test_direct.py", "test_relay.py"],
+    );
+}
+
+#[test]
+fn django_review_module() {
+    let root = fixture("django-review-module");
+    assert_traced(
+        &root,
+        DEFAULT,
+        "shop/management/commands/tally.py",
+        &["test_direct.py", "test_relay.py"],
     );
 }

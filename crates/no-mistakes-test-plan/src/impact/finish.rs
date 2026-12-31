@@ -129,6 +129,7 @@ pub(super) fn finish(
     no_mistakes_core::tests::unresolved_config::apply_project_warnings(
         root,
         impact_graph.graph.unresolved_playwright_projects(),
+        changed_files.iter().chain(deleted_files),
         &mut plan,
     );
     no_mistakes_core::tests::unresolved_config::apply_vitest_project_warnings(

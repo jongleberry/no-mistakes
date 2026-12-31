@@ -1,4 +1,5 @@
 use crate::codebase::lang_frontends::declaration_lines::{declaration_records, DeclarationRecords};
+use crate::fx::FxHashSet;
 use tree_sitter::Node;
 
 /// Extracts Swift declarations visible outside the declaring file from the
@@ -8,18 +9,40 @@ use tree_sitter::Node;
 /// declarations are skipped.
 pub(super) fn extract_ast_declarations(root: Node<'_>, source: &str) -> DeclarationRecords {
     let mut items = Vec::new();
-    walk_container(root, source, true, &mut items);
+    // Extensions can precede their type. Only declarations restrict the
+    // type itself, so a private extension never hides a visible type.
+    let mut cursor = root.walk();
+    let hidden: FxHashSet<_> = root
+        .named_children(&mut cursor)
+        .filter(|node| {
+            matches!(
+                node.kind(),
+                "class_declaration" | "protocol_declaration" | "typealias_declaration"
+            )
+        })
+        .filter(|node| !is_extension(*node) && !is_visible(*node, source, true))
+        .filter_map(|node| type_decl_name(node, source).map(|(name, _)| name))
+        .collect();
+    let visible = root.named_children(&mut cursor).filter(|node| {
+        !is_extension(*node)
+            || !type_decl_name(*node, source).is_some_and(|(name, _)| hidden.contains(&name))
+    });
+    walk_declarations(visible, source, true, &mut items);
     declaration_records(source, items)
 }
 
-fn walk_container(
-    container: Node<'_>,
+fn is_extension(node: Node<'_>) -> bool {
+    node.child_by_field_name("declaration_kind")
+        .is_some_and(|kind| kind.kind() == "extension")
+}
+
+fn walk_declarations<'a>(
+    nodes: impl Iterator<Item = Node<'a>>,
     source: &str,
     default_visible: bool,
     items: &mut Vec<(String, usize, &'static str)>,
 ) {
-    let mut cursor = container.walk();
-    for node in container.named_children(&mut cursor) {
+    for node in nodes {
         match node.kind() {
             "class_declaration" => visit_class_or_extension(node, source, default_visible, items),
             "protocol_declaration" => visit_protocol(node, source, default_visible, items),
@@ -81,7 +104,12 @@ fn visit_class_or_extension(
     }
     if let Some(body) = node.child_by_field_name("body") {
         let member_default = if is_ext { visible } else { true };
-        walk_container(body, source, member_default, items);
+        walk_declarations(
+            body.named_children(&mut body.walk()),
+            source,
+            member_default,
+            items,
+        );
     }
 }
 
@@ -98,7 +126,7 @@ fn visit_protocol(
         items.push((name, start, "interface"));
     }
     if let Some(body) = node.child_by_field_name("body") {
-        walk_container(body, source, true, items);
+        walk_declarations(body.named_children(&mut body.walk()), source, true, items);
     }
 }
 

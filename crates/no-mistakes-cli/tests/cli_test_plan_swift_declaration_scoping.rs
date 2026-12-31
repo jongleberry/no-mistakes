@@ -76,8 +76,7 @@ fn swift_unparseable_helper_falls_back_to_wider_declaration_scan() {
     );
 }
 
-#[test]
-fn swift_symbols_exclude_private_and_local_bindings_and_keep_private_set() {
+fn symbol_names(file: &str) -> Vec<String> {
     let root = fixture_root();
     let output = run(&[
         "symbols",
@@ -85,7 +84,7 @@ fn swift_symbols_exclude_private_and_local_bindings_and_keep_private_set() {
         root.to_str().unwrap(),
         "--format",
         "json",
-        "packages/kit/Sources/Kit/Models.swift",
+        file,
     ]);
     assert!(
         output.status.success(),
@@ -93,12 +92,17 @@ fn swift_symbols_exclude_private_and_local_bindings_and_keep_private_set() {
         String::from_utf8_lossy(&output.stderr)
     );
     let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
-    let names: Vec<&str> = report["files"][0]["exports"]
+    report["files"][0]["exports"]
         .as_array()
         .unwrap()
         .iter()
-        .map(|item| item["name"].as_str().unwrap())
-        .collect();
+        .map(|item| item["name"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+#[test]
+fn swift_symbols_exclude_private_and_local_bindings_and_keep_private_set() {
+    let names = symbol_names("packages/kit/Sources/Kit/Models.swift");
     for kept in [
         "Payload",
         "body",
@@ -112,7 +116,10 @@ fn swift_symbols_exclude_private_and_local_bindings_and_keep_private_set() {
         "defaultBanner",
         "formatBanner",
     ] {
-        assert!(names.contains(&kept), "missing `{kept}` in {names:?}");
+        assert!(
+            names.iter().any(|name| name == kept),
+            "missing `{kept}` in {names:?}"
+        );
     }
     for dropped in [
         "step",
@@ -127,6 +134,21 @@ fn swift_symbols_exclude_private_and_local_bindings_and_keep_private_set() {
         "PrivateBox",
         "boxValue",
     ] {
-        assert!(!names.contains(&dropped), "unexpected `{dropped}` in {names:?}");
+        assert!(
+            !names.iter().any(|name| name == dropped),
+            "unexpected `{dropped}` in {names:?}"
+        );
+    }
+}
+
+#[test]
+fn swift_extensions_of_file_local_types_do_not_export_the_type_or_members() {
+    let names = symbol_names("packages/kit/Tests/KitTests/SharedHelpers.swift");
+    assert!(names.iter().any(|name| name == "describeRecord"));
+    for hidden in ["LocalStub", "reset", "LocalCache", "clearCache"] {
+        assert!(
+            !names.iter().any(|name| name == hidden),
+            "{hidden}: {names:?}"
+        );
     }
 }

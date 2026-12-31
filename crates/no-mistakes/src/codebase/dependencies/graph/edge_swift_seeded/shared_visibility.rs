@@ -67,7 +67,7 @@ fn assert_shared_reference(src: &str, primary: &str, dst: &str, owner: &str, nam
     }
 }
 
-#[path = "xcode_visibility_tests.rs"]
+#[path = "xcode_visibility.rs"]
 mod xcode_visibility_tests;
 
 fn fixture_facts(root: &Path) -> (Vec<PathBuf>, GraphConfigOptions, crate::codebase::swift::SwiftFactMap) {

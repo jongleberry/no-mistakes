@@ -1,6 +1,6 @@
-use super::{exports, shared, unwrap_ts_wrappers};
+use super::{exports, import_bindings, shared, unwrap_ts_wrappers, ImportBinding};
 use oxc_ast::ast::{
-    ArrowFunctionBody, Expression, FormalParameters, FunctionBody, Program, Statement,
+    Argument, ArrowFunctionBody, Expression, FormalParameters, FunctionBody, Program, Statement,
 };
 
 #[derive(Clone, Copy)]
@@ -9,29 +9,64 @@ pub(super) enum Body<'a> {
     Expression(&'a Expression<'a>),
 }
 
-pub(super) fn exported<'a>(
-    program: &'a Program<'a>,
-    name: &str,
-) -> Option<(&'a FormalParameters<'a>, Body<'a>)> {
-    let value = match exports::find(program, name)? {
-        exports::Export::Function(f) => return Some((&f.params, Body::Block(f.body.as_ref()?))),
-        exports::Export::Value(value) => value,
-        exports::Export::Local(name, _) => {
-            *shared::top_level_object_bindings(program).get(&name)?
+pub(super) enum Resolved<'a> {
+    Function(&'a FormalParameters<'a>, Body<'a>),
+    Reexport(ImportBinding),
+}
+
+pub(super) fn resolve<'a>(program: &'a Program<'a>, name: &str) -> Option<Resolved<'a>> {
+    match exports::find(program, name)? {
+        exports::Export::Function(f) => {
+            Some(Resolved::Function(&f.params, Body::Block(f.body.as_ref()?)))
         }
-        _ => return None,
-    };
+        exports::Export::From(import, _) => Some(Resolved::Reexport(import)),
+        exports::Export::Local(local, _) => resolve_local(program, &local),
+        exports::Export::Value(value) => resolve_expression(program, value),
+        exports::Export::CommonJs(_) => None,
+    }
+}
+
+fn resolve_expression<'a>(
+    program: &'a Program<'a>,
+    value: &'a Expression<'a>,
+) -> Option<Resolved<'a>> {
     match unwrap_ts_wrappers(value) {
-        Expression::FunctionExpression(f) => Some((&f.params, Body::Block(f.body.as_ref()?))),
-        Expression::ArrowFunctionExpression(f) => Some((
+        Expression::FunctionExpression(f) => {
+            Some(Resolved::Function(&f.params, Body::Block(f.body.as_ref()?)))
+        }
+        Expression::ArrowFunctionExpression(f) => Some(Resolved::Function(
             &f.params,
             match &f.body {
                 ArrowFunctionBody::FunctionBody(body) => Body::Block(body),
                 body => Body::Expression(body.to_expression()),
             },
         )),
+        Expression::Identifier(id) => resolve_local(program, id.name.as_str()),
         _ => None,
     }
+}
+
+fn resolve_local<'a>(program: &'a Program<'a>, name: &str) -> Option<Resolved<'a>> {
+    let bindings = shared::top_level_object_bindings(program);
+    let imports = import_bindings(program);
+    let reassigned = shared::reassigned_program_names(program);
+    let mut current = name;
+    for _ in 0..=bindings.len() {
+        if reassigned.contains(current) {
+            return None;
+        }
+        if let Some(f) = exports::declared_function(program, current) {
+            return Some(Resolved::Function(&f.params, Body::Block(f.body.as_ref()?)));
+        }
+        if let Some(import) = imports.get(current) {
+            return Some(Resolved::Reexport(import.clone()));
+        }
+        match unwrap_ts_wrappers(*bindings.get(current)?) {
+            Expression::Identifier(id) => current = id.name.as_str(),
+            other => return resolve_expression(program, other),
+        }
+    }
+    None
 }
 
 pub(super) fn single(body: Body<'_>) -> Option<&Expression<'_>> {
@@ -57,6 +92,18 @@ pub(super) fn single(body: Body<'_>) -> Option<&Expression<'_>> {
     }
 }
 
+fn callback_hides_receiver(arg: Option<&Argument<'_>>) -> bool {
+    let Some(expr) = arg.and_then(Argument::as_expression) else {
+        return false;
+    };
+    let params = match unwrap_ts_wrappers(expr) {
+        Expression::ArrowFunctionExpression(arrow) => &arrow.params,
+        Expression::FunctionExpression(func) => &func.params,
+        _ => return false,
+    };
+    params.items.len() < 3 && params.rest.is_none()
+}
+
 // Check the whole body before restricting static writes to a single expression.
 // Passing the parameter itself on exposes it, even inside a reader's callback.
 pub(super) fn reads_only(
@@ -76,7 +123,7 @@ pub(super) fn reads_only(
     }
     impl<'a, F: Fn(&str) -> bool> Visit<'a> for Uses<'_, F> {
         fn visit_identifier_reference(&mut self, id: &IdentifierReference<'a>) {
-            self.exposed |= id.name == self.param;
+            self.exposed |= id.name == self.param || id.name == "arguments";
         }
 
         fn visit_for_of_statement(&mut self, statement: &ForOfStatement<'a>) {
@@ -106,9 +153,14 @@ pub(super) fn reads_only(
 
         fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
             if let Expression::StaticMemberExpression(method) = &call.callee {
-                if method.object.is_specific_id(self.param)
-                    && super::fields::reading_method(method.property.name.as_str())
-                {
+                let name = method.property.name.as_str();
+                if method.object.is_specific_id(self.param) && super::fields::reading_method(name) {
+                    if super::fields::callback_receives_receiver(name)
+                        && !callback_hides_receiver(call.arguments.first())
+                    {
+                        self.exposed = true;
+                        return;
+                    }
                     return self.visit_arguments(&call.arguments);
                 }
             }

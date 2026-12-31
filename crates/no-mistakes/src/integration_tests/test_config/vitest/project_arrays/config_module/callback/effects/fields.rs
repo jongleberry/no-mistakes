@@ -7,7 +7,9 @@ use crate::integration_tests::test_config::shared;
 use oxc_ast::ast::{Expression, ObjectProperty, ObjectPropertyKind, StaticMemberExpression};
 
 mod names;
-use names::{CONFIG_FIELDS, LIST_FIELDS, READING_METHODS, ROOT_FIELDS, TEST_FIELDS};
+use names::{
+    ARRAY_CALLBACK_METHODS, CONFIG_FIELDS, LIST_FIELDS, READING_METHODS, ROOT_FIELDS, TEST_FIELDS,
+};
 
 const LISTS: &[&str] = &[
     "include",
@@ -19,6 +21,10 @@ const LISTS: &[&str] = &[
 
 pub(super) fn reading_method(name: &str) -> bool {
     READING_METHODS.contains(&name)
+}
+
+pub(super) fn callback_receives_receiver(name: &str) -> bool {
+    ARRAY_CALLBACK_METHODS.contains(&name)
 }
 
 /// `console.log(config)`, `JSON.stringify(config)` and `list.concat(other)` only read

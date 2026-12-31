@@ -65,3 +65,76 @@ export function conditional(first: string[], second: string[]) {
 export function replaceList(test: { include: string[] }) {
   test.include = ["added.test.ts"];
 }
+
+export function register(options: { name: string }, target: { files: string[] }) {
+  target.files.push("added.test.ts");
+  return options.name;
+}
+
+export function inspect(files: string[], _count: number) {
+  return files.length;
+}
+
+export function inspectWithLabel(files: string[], label: string) {
+  return `${label}:${files.length}`;
+}
+
+export function addWithCount(files: string[], _count: unknown) {
+  files.push("base.test.ts");
+}
+
+export function mapThird(files: string[]) {
+  return files.map((file, _i, all) => {
+    all.push("added.test.ts");
+    return file;
+  });
+}
+
+export function filterRest(files: string[]) {
+  return files.filter((file, ...rest) => {
+    (rest[1] as string[]).push("added.test.ts");
+    return Boolean(file);
+  });
+}
+
+export function someArguments(files: string[]) {
+  return files.some(function (file) {
+    arguments[2].push("added.test.ts");
+    return !file;
+  });
+}
+
+function mutateViaThird(file: string, _i: number, all: string[]) {
+  all.push("added.test.ts");
+  return !file;
+}
+
+export function findNamed(files: string[]) {
+  return files.find(mutateViaThird);
+}
+
+export function everyThird(files: string[]) {
+  return files.every((file, _i, all) => {
+    all.push("added.test.ts");
+    return Boolean(file);
+  });
+}
+
+export function flatMapThird(files: string[]) {
+  return files.flatMap((file, _i, all) => {
+    all.push("added.test.ts");
+    return [file];
+  });
+}
+
+export function mapIndexed(files: string[]) {
+  return files.map((file, index) => `${index}:${file}`);
+}
+
+export function setAtTwo(files: string[]) {
+  files[2] = "added.test.ts";
+}
+
+export function setAtOne(files: string[]) {
+  files[1] = "base.test.ts";
+}

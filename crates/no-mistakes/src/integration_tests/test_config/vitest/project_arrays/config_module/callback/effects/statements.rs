@@ -5,7 +5,7 @@ use crate::codebase::ts_source::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     Declaration, Expression, Program, Statement, VariableDeclaration, VariableDeclarator,
 };
-use oxc_ast_visit::Visit;
+use oxc_ast_visit::{walk, Visit};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Names that a statement of the module changes, also in the first value of a variable:
@@ -36,8 +36,15 @@ pub(in super::super) fn changed_by_module<'a>(
         };
         match imported::inspect(call, ctx) {
             None => return false,
-            Some(imported::Effect::Read) => {}
+            Some(imported::Effect::Read) => {
+                for effects in visitors {
+                    walk::walk_arguments(effects, &call.arguments);
+                }
+            }
             Some(imported::Effect::Write(write)) => {
+                for effects in visitors {
+                    walk::walk_arguments(effects, &call.arguments);
+                }
                 let mut mentions = Mentions {
                     names: BTreeSet::new(),
                     ctx,

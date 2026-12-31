@@ -41,10 +41,15 @@ impl Write {
         let include = options.include.get_or_insert_default();
         match &self.change {
             Change::Push(values) => include.extend_from_slice(values),
-            Change::Set(index, value) => match include.get_mut(*index) {
-                Some(old) => old.clone_from(value),
-                None => include.push(value.clone()),
-            },
+            Change::Set(index, value) => {
+                if *index > include.len() {
+                    return false;
+                }
+                match include.get_mut(*index) {
+                    Some(old) => old.clone_from(value),
+                    None => include.push(value.clone()),
+                }
+            }
             Change::Replace(_) => {}
         }
         true
@@ -94,7 +99,7 @@ fn assignment<'a>(
             let Expression::NumericLiteral(index) = &member.expression else {
                 return None;
             };
-            if index.value.fract() != 0.0 {
+            if index.value.fract() != 0.0 || index.value < 0.0 {
                 return None;
             }
             let index = index.value as usize;

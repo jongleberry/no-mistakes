@@ -75,3 +75,59 @@ pub(super) fn is_process(value: &Expression<'_>, ctx: &Ctx<'_, '_>) -> bool {
         _ => false,
     }
 }
+
+/// Whether an argument expression cannot carry or mutate shared state.
+pub(super) fn is_pure_argument(value: &Expression<'_>, ctx: &Ctx<'_, '_>) -> bool {
+    pure_argument(value, ctx, ctx.bindings.len())
+}
+
+fn pure_argument(value: &Expression<'_>, ctx: &Ctx<'_, '_>, names_left: usize) -> bool {
+    let pure = |expr| pure_argument(expr, ctx, names_left);
+    let expr = unwrap_ts_wrappers(value);
+    if expr.is_literal() {
+        return true;
+    }
+    match expr {
+        Expression::Identifier(id) => {
+            id.name == "undefined" || constant_name(id.name.as_str(), ctx, names_left)
+        }
+        Expression::StaticMemberExpression(member) => {
+            (matches!(member.object, Expression::ImportMeta(_))
+                && matches!(
+                    member.property.name.as_str(),
+                    "url" | "dirname" | "filename"
+                ))
+                || is_static_process(expr, ctx)
+        }
+        Expression::ComputedMemberExpression(member) => {
+            is_static_process(&member.object, ctx) && pure(&member.expression)
+        }
+        Expression::TemplateLiteral(template) => template.expressions.iter().all(pure),
+        Expression::BinaryExpression(binary) => pure(&binary.left) && pure(&binary.right),
+        Expression::LogicalExpression(logical) => pure(&logical.left) && pure(&logical.right),
+        Expression::UnaryExpression(unary) => {
+            unary.operator != oxc_ast::ast::UnaryOperator::Delete && pure(&unary.argument)
+        }
+        Expression::CallExpression(call) => {
+            (node_function(&call.callee, ctx).is_some() || is_static_process(&call.callee, ctx))
+                && call
+                    .arguments
+                    .iter()
+                    .all(|arg| arg.as_expression().is_some_and(pure))
+        }
+        _ => false,
+    }
+}
+
+/// `process` and static member chains only, so computed keys stay checked for side effects.
+fn is_static_process(value: &Expression<'_>, ctx: &Ctx<'_, '_>) -> bool {
+    match unwrap_ts_wrappers(value) {
+        Expression::Identifier(name) => {
+            name.name == "process"
+                && !ctx.bindings.contains_key("process")
+                && constant_name("process", ctx, 0)
+        }
+        Expression::StaticMemberExpression(member) => is_static_process(&member.object, ctx),
+        _ => false,
+    }
+}

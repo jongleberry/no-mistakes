@@ -29,6 +29,59 @@ fn imported_vitest_writes_select_tests_or_report_fallback() {
         ("merge", vec!["added.test.ts", "base.test.ts"], true),
         ("mixed", vec!["added.test.ts", "base.test.ts"], true),
         ("dynamic", vec!["added.test.ts", "base.test.ts"], true),
+        ("arg-object", vec!["added.test.ts", "base.test.ts"], true),
+        (
+            "arg-mutation-read",
+            vec!["added.test.ts", "base.test.ts"],
+            true,
+        ),
+        (
+            "arg-mutation-write",
+            vec!["added.test.ts", "base.test.ts"],
+            true,
+        ),
+        ("arg-literal-read", vec!["base.test.ts"], false),
+        (
+            "callback-third-param",
+            vec!["added.test.ts", "base.test.ts"],
+            true,
+        ),
+        (
+            "callback-rest-param",
+            vec!["added.test.ts", "base.test.ts"],
+            true,
+        ),
+        (
+            "callback-arguments",
+            vec!["added.test.ts", "base.test.ts"],
+            true,
+        ),
+        (
+            "callback-named",
+            vec!["added.test.ts", "base.test.ts"],
+            true,
+        ),
+        (
+            "callback-every",
+            vec!["added.test.ts", "base.test.ts"],
+            true,
+        ),
+        (
+            "callback-flat-map",
+            vec!["added.test.ts", "base.test.ts"],
+            true,
+        ),
+        ("callback-two-params", vec!["base.test.ts"], false),
+        ("sparse-index", vec!["added.test.ts", "base.test.ts"], true),
+        ("export-named-fn", vec!["base.test.ts"], false),
+        (
+            "export-named-fn-write",
+            vec!["added.test.ts", "base.test.ts"],
+            false,
+        ),
+        ("export-default-fn", vec!["base.test.ts"], false),
+        ("barrel-read", vec!["base.test.ts"], false),
+        ("barrel-opaque", vec!["added.test.ts", "base.test.ts"], true),
     ] {
         let output = run(&[
             "tests",

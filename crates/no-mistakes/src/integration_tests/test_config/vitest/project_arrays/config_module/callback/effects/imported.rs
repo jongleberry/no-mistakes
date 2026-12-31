@@ -1,9 +1,12 @@
 //! A local helper can change an argument even when its return value is unused.
+use super::super::super::super::imports::{import_bindings, ImportBinding};
 use super::super::super::{exports, objects, shared, Ctx, Options};
-use super::fields;
+use super::{constants, fields};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use crate::integration_tests::runner_config::{read_request_source, with_program};
 use oxc_ast::ast::{BindingPattern, CallExpression, Expression, ObjectExpression};
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
 
 mod function;
 mod write;
@@ -55,6 +58,7 @@ pub(super) fn inspect(call: &CallExpression<'_>, ctx: &Ctx<'_, '_>) -> Option<Ef
         return None;
     }
     let mut candidate = None;
+    let mut other_unsafe = false;
     for (index, arg) in call.arguments.iter().enumerate() {
         let Some(expr) = arg.as_expression() else {
             // Spreads shift parameter positions.
@@ -68,51 +72,81 @@ pub(super) fn inspect(call: &CallExpression<'_>, ctx: &Ctx<'_, '_>) -> Option<Ef
         ) {
             return Some(Effect::Unknown);
         }
-        let Some(value) = bound else { continue };
-        if array(value, ctx).is_some() || objects::expression_object(value, &ctx.bindings).is_some()
-        {
+        if let Some(value) = bound.filter(|value| {
+            array(value, ctx).is_some()
+                || objects::expression_object(value, &ctx.bindings).is_some()
+        }) {
             if candidate.is_some() {
                 return Some(Effect::Unknown);
             }
             candidate = Some((index, value));
+            continue;
+        }
+        if !constants::is_pure_argument(expr, ctx) {
+            other_unsafe = true;
         }
     }
     let (index, value) = candidate?;
-    let read = || {
-        let path = ctx.resolver.resolve(&import.source, ctx.path)?;
-        let source = read_request_source(&path).ok()?;
-        with_program(&path, &source, |program, source| {
-            let (params, body) = function::exported(program, &import.imported)?;
-            let BindingPattern::BindingIdentifier(param) = &params.items.get(index)?.pattern else {
-                return None;
-            };
-            let scalar = |field: &str| {
-                if field == "length" && array(value, ctx).is_some() {
-                    return true;
-                }
-                objects::expression_object(value, &ctx.bindings)
-                    .and_then(|obj| shared::property_expression_deep(obj, field, &ctx.bindings))
-                    .is_some_and(Expression::is_literal)
-            };
-            if function::reads_only(
-                body,
-                param.name.as_str(),
-                array(value, ctx).is_some(),
-                scalar,
-            ) {
-                return Some(Effect::Read);
+    if other_unsafe {
+        return Some(Effect::Unknown);
+    }
+    Some(
+        inspect_export(import, ctx.path, &mut BTreeSet::new(), index, value, ctx)
+            .unwrap_or(Effect::Unknown),
+    )
+}
+
+fn inspect_export(
+    import: &ImportBinding,
+    from: &Path,
+    seen: &mut BTreeSet<(PathBuf, String)>,
+    index: usize,
+    value: &Expression<'_>,
+    ctx: &Ctx<'_, '_>,
+) -> Option<Effect> {
+    if !import.source.starts_with('.') {
+        return None;
+    }
+    let path = ctx.resolver.resolve(&import.source, from)?;
+    if !seen.insert((path.clone(), import.imported.clone())) {
+        return None;
+    }
+    let source = read_request_source(&path).ok()?;
+    with_program(&path, &source, |program, source| {
+        let (params, body) = match function::resolve(program, &import.imported)? {
+            function::Resolved::Reexport(next) => {
+                return inspect_export(&next, &path, seen, index, value, ctx);
             }
-            analyze(
-                function::single(body)?,
-                param.name.as_str(),
-                value,
-                source,
-                ctx,
-            )
-        })
-        .ok()?
-    };
-    Some(read().unwrap_or(Effect::Unknown))
+            function::Resolved::Function(params, body) => (params, body),
+        };
+        let BindingPattern::BindingIdentifier(param) = &params.items.get(index)?.pattern else {
+            return None;
+        };
+        let scalar = |field: &str| {
+            if field == "length" && array(value, ctx).is_some() {
+                return true;
+            }
+            objects::expression_object(value, &ctx.bindings)
+                .and_then(|obj| shared::property_expression_deep(obj, field, &ctx.bindings))
+                .is_some_and(Expression::is_literal)
+        };
+        if function::reads_only(
+            body,
+            param.name.as_str(),
+            array(value, ctx).is_some(),
+            scalar,
+        ) {
+            return Some(Effect::Read);
+        }
+        analyze(
+            function::single(body)?,
+            param.name.as_str(),
+            value,
+            source,
+            ctx,
+        )
+    })
+    .ok()?
 }
 
 fn analyze(

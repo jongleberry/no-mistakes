@@ -1,5 +1,5 @@
 use super::construct_annotation_module_indexes;
-use crate::codebase::ts_source::facts::{collect_ts_facts, TsFactPlan};
+use no_mistakes_core::codebase::ts_source::facts::{collect_ts_facts, TsFactPlan};
 use std::path::PathBuf;
 use std::sync::Arc;
 

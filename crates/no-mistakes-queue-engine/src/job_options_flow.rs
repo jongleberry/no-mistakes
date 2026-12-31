@@ -118,7 +118,7 @@ fn note_flow_node<'a>(
         job,
         evidence.unwrap_or_else(JobOptionEvidence::open),
     );
-    if let Some(children) = members.children() {
+    if let Some(children) = members.child_exprs().first() {
         note_children(visitor, children, queue_name, seen, remaining);
     }
 }

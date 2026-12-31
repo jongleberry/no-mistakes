@@ -6,6 +6,10 @@ use crate::extract_record::{record_enqueue, record_flow};
 use oxc_ast::ast::{CallExpression, Expression};
 
 impl<'a> QueueVisitor<'a> {
+    pub(crate) fn receiver_replaced(&self, binding: &ProducerBinding) -> bool {
+        matches!(binding, ProducerBinding::Local(at) if self.object_bindings.is_replaced(*at))
+    }
+
     pub(super) fn note_enqueue_call(&mut self, call: &CallExpression<'a>) {
         let Expression::StaticMemberExpression(member) = &call.callee else {
             return;
@@ -40,11 +44,12 @@ impl<'a> QueueVisitor<'a> {
         } else {
             return;
         };
+        let possible = self.receiver_replaced(&binding);
         let recorded = self.facts.producers.len();
         if method == "add"
             && matches!(binding, ProducerBinding::Local(at) if self.flow_bindings.contains(&at))
         {
-            record_flow(self, call);
+            record_flow(self, call, possible);
             // A queue that only a flow field names is not judged for unmatched workers.
             if let ProducerBinding::Local(FIELD_ID..) = binding {
                 for producer in &self.facts.producers[recorded..] {
@@ -69,8 +74,14 @@ impl<'a> QueueVisitor<'a> {
                 call,
             );
             if method == "addAndWait" {
+                for site in &mut self.facts.glide_candidates[candidate..] {
+                    site.possible = possible;
+                }
                 self.workers.own_glide(candidate);
                 return;
+            }
+            for site in &mut self.facts.producers[recorded..] {
+                site.possible = possible;
             }
             // An unknown return value supports a diagnostic only.
             if matches!(binding, ProducerBinding::Unknown) {

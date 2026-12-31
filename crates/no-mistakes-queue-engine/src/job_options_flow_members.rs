@@ -1,86 +1,12 @@
 use super::super::traversal::DeclarationTraversal;
-use crate::extract_helpers::static_string;
 use no_mistakes_ts_analysis::ts_queues::object_bindings::ObjectBindings;
 use no_mistakes_ts_facts::fx::FxHashMap;
-use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
+use oxc_ast::ast::{Expression, LogicalOperator, ObjectExpression, ObjectPropertyKind};
 use oxc_span::GetSpan;
 
-#[derive(Clone, Copy, Default)]
-enum Member<'node, 'ast> {
-    #[default]
-    Absent,
-    Unknown,
-    Possible(&'node Expression<'ast>),
-    Value(&'node Expression<'ast>),
-}
-
-impl<'node, 'ast> Member<'node, 'ast> {
-    fn overlay<const KEEP_LITERALS: bool>(&mut self, next: Self) {
-        // For graph reachability an opaque key can preserve an earlier value.
-        // Option checks require proof, and absent keys become uncertain in both modes.
-        match next {
-            Self::Absent => {}
-            Self::Unknown if KEEP_LITERALS => {
-                *self = self.value().map_or(Self::Unknown, Self::Possible);
-            }
-            _ => *self = next,
-        }
-    }
-
-    fn value(self) -> Option<&'node Expression<'ast>> {
-        match self {
-            Self::Value(value) | Self::Possible(value) => Some(value),
-            Self::Absent | Self::Unknown => None,
-        }
-    }
-}
-
-#[derive(Clone, Copy, Default)]
-pub(crate) struct FlowMembers<'node, 'ast> {
-    queue_name: Member<'node, 'ast>,
-    job: Member<'node, 'ast>,
-    children: Member<'node, 'ast>,
-}
-
-impl<'node, 'ast> FlowMembers<'node, 'ast> {
-    const UNKNOWN: Self = Self {
-        queue_name: Member::Unknown,
-        job: Member::Unknown,
-        children: Member::Unknown,
-    };
-
-    pub(super) fn queue_name(self) -> Option<String> {
-        self.queue_name.value().and_then(static_string)
-    }
-
-    pub(super) fn job(self) -> Option<String> {
-        self.job.value().and_then(static_string)
-    }
-    pub(crate) fn uncertain_identity(self) -> bool {
-        matches!(self.queue_name, Member::Possible(_)) || self.possible_job()
-    }
-    pub(crate) fn possible_job(self) -> bool {
-        matches!(self.job, Member::Possible(_))
-    }
-    pub(crate) fn possible_children(self) -> bool {
-        matches!(self.children, Member::Possible(_))
-    }
-    pub(crate) fn queue_expr(self) -> Option<&'node Expression<'ast>> {
-        self.queue_name.value()
-    }
-    pub(crate) fn job_expr(self) -> Option<&'node Expression<'ast>> {
-        self.job.value()
-    }
-    pub(crate) fn children(self) -> Option<&'node Expression<'ast>> {
-        self.children.value()
-    }
-
-    fn overlay<const KEEP_LITERALS: bool>(&mut self, next: Self) {
-        self.queue_name.overlay::<KEEP_LITERALS>(next.queue_name);
-        self.job.overlay::<KEEP_LITERALS>(next.job);
-        self.children.overlay::<KEEP_LITERALS>(next.children);
-    }
-}
+#[path = "job_options_flow_values.rs"]
+mod values;
+use values::{FlowMembers, Member};
 
 pub(crate) fn read<'node, 'ast, const KEEP_LITERALS: bool>(
     object: &'node ObjectExpression<'ast>,
@@ -142,6 +68,14 @@ impl<'bindings, 'ast, const KEEP_LITERALS: bool> Reader<'bindings, 'ast, KEEP_LI
         match expr.get_inner_expression() {
             Expression::ObjectExpression(object) => self.object(object),
             Expression::Identifier(id) => self.binding(id.name.as_str(), expr.span().start),
+            Expression::ConditionalExpression(branch) => FlowMembers::conditional(
+                self.expression(&branch.consequent),
+                self.expression(&branch.alternate),
+            ),
+            Expression::LogicalExpression(expr) if expr.operator == LogicalOperator::And => {
+                FlowMembers::conditional(FlowMembers::default(), self.expression(&expr.right))
+            }
+            literal if literal.is_literal() => FlowMembers::default(),
             _ => FlowMembers::UNKNOWN,
         }
     }
@@ -151,18 +85,18 @@ impl<'bindings, 'ast, const KEEP_LITERALS: bool> Reader<'bindings, 'ast, KEEP_LI
             return FlowMembers::UNKNOWN;
         };
         let declaration = binding.resolve_at;
-        let uncertain = binding.value().is_none() || self.bindings.is_mutated(declaration);
+        let uncertain = binding.init.is_none() || self.bindings.is_mutated(declaration);
         if uncertain && !KEEP_LITERALS {
             return FlowMembers::UNKNOWN;
         }
         let Some(value) = binding
-            .value()
+            .init
             .or_else(|| self.bindings.possible_object(declaration))
         else {
             return FlowMembers::UNKNOWN;
         };
         if let Some(members) = self.memo.get(&declaration) {
-            return *members;
+            return members.clone();
         }
         let Some(cycle_count) = self.traversal.enter(declaration) else {
             return FlowMembers::UNKNOWN;
@@ -172,7 +106,7 @@ impl<'bindings, 'ast, const KEEP_LITERALS: bool> Reader<'bindings, 'ast, KEEP_LI
             members.overlay::<KEEP_LITERALS>(FlowMembers::UNKNOWN);
         }
         if self.traversal.complete(declaration, cycle_count) {
-            self.memo.insert(declaration, members);
+            self.memo.insert(declaration, members.clone());
         } else if KEEP_LITERALS {
             // A cyclic declaration cannot supply a static spread override.
             return FlowMembers::UNKNOWN;

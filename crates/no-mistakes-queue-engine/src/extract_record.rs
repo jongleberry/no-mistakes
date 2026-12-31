@@ -144,23 +144,22 @@ pub(crate) fn record_scheduler<'a>(
         return;
     };
     let members = crate::job_options::read_flow_members::<true>(template, &visitor.object_bindings);
-    let Some(name) = members.job_expr() else {
-        return;
-    };
-    let mut site = job_object_site(
-        binding,
-        visitor.path,
-        visitor.source,
-        &visitor.const_strings,
-        &visitor.facts,
-        call,
-        (template, name),
-    );
-    site.possible = members.possible_job();
-    visitor
-        .workers
-        .own_glide(visitor.facts.glide_candidates.len());
-    visitor.facts.glide_candidates.push(site);
+    for name in members.job_exprs() {
+        let mut site = job_object_site(
+            binding,
+            visitor.path,
+            visitor.source,
+            &visitor.const_strings,
+            &visitor.facts,
+            call,
+            (template, name),
+        );
+        site.possible = members.possible_job() || visitor.receiver_replaced(binding);
+        visitor
+            .workers
+            .own_glide(visitor.facts.glide_candidates.len());
+        visitor.facts.glide_candidates.push(site);
+    }
 }
 
 fn span(source: &str, span: oxc_span::Span) -> String {

@@ -323,9 +323,9 @@ the other form. When the two forms have the same count, it reports both forms.
 Each finding's `message` names the other producers.
 
 It reads the third argument of `add` and `addAndWait`, the `opts` of literal
-bulk items, flow nodes and scheduler templates, and the `options` argument of
-a configured enqueue factory. A
-missing priority, a literal `0`, and a same-file `const` whose value is `0`
+bulk items and flow nodes, and the `options` argument of a configured enqueue
+factory. Only glide-mq scheduler templates contribute `opts.priority` to
+this check. A missing priority, a literal `0`, and a same-file `const` whose value is `0`
 are priority 0. This classification also applies when the queue supplies
 a positive `defaultJobOptions.priority`, so the check can report a mix that
 the queue's defaults would avoid. A finite integer greater than 0, including a

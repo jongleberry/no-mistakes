@@ -11,6 +11,14 @@ checks cannot declare a worker unused. If a spread object was modified, its
 initial flow or scheduler values supply possible links only. A definite path
 to a shared child still counts as a match. Bulk jobs still need a proven name.
 
+Clearing a queue or flow producer with `null` or `undefined` at shutdown
+keeps its producer links. Assigning another value makes links through the
+original receiver possible. When a changed spread could either supply a
+property or leave an earlier value intact, traversal keeps both candidates.
+An opaque spread or computed key that might supply `children` leaves an
+unresolved producer even after an empty array. Conditional spreads limited
+to `opts` add no such warning.
+
 Queue edges connect enqueue sites and workers through job identities. They
 explain relationships that source imports alone cannot show. A worker connects
 to every statically known producer job on its resolved queue only when its

@@ -174,3 +174,81 @@ fn flow_audit_unknown_children_warn() {
         4
     );
 }
+
+#[test]
+fn final_shutdown_and_reassigned_receivers() {
+    let report = analyze_project(&fixture("glide-final"), None, &[]).unwrap();
+    for job in [
+        "send", "cleanup", "moved", "wait", "timer", "flow", "nested",
+    ] {
+        assert!(
+            report
+                .edges
+                .iter()
+                .any(|e| e.from.ends_with(&format!("#{job}")) && e.to.ends_with("mail.ts")),
+            "{job}"
+        );
+        assert_eq!(
+            report
+                .check
+                .iter()
+                .any(|f| f.kind == "unmatched-worker-unresolved-producers"
+                    && f.job.as_deref() == Some(job)),
+            !matches!(job, "send" | "cleanup"),
+            "{job}"
+        );
+    }
+}
+
+#[test]
+fn final_unknown_children_only_where_possible() {
+    let report = analyze_project(&fixture("glide-final"), None, &[]).unwrap();
+    let mut lines: Vec<_> = report
+        .diagnostics
+        .iter()
+        .filter(|d| {
+            d.file.ends_with("children.ts") && d.message.contains("unresolved queue producer")
+        })
+        .map(|d| d.line)
+        .collect();
+    lines.sort_unstable();
+    assert_eq!(lines, [3, 4, 5, 6]);
+}
+
+#[test]
+fn final_ambiguous_spreads_retain_both_paths() {
+    let report = analyze_project(&fixture("glide-final"), None, &[]).unwrap();
+    for job in ["actual", "other", "fallback", "routed", "older", "newer"] {
+        assert!(
+            report
+                .edges
+                .iter()
+                .any(|e| e.from.ends_with(&format!("#{job}")) && e.to.ends_with("mail.ts")),
+            "{job}"
+        );
+        assert!(
+            report
+                .check
+                .iter()
+                .any(|f| f.kind == "unmatched-worker-unresolved-producers"
+                    && f.job.as_deref() == Some(job)),
+            "{job}"
+        );
+    }
+    assert!(report
+        .edges
+        .iter()
+        .any(|e| e.from.ends_with("#routed") && e.to.ends_with("print.ts")));
+}
+
+#[test]
+fn final_scheduler_priority_is_glide_only() {
+    let report = analyze_project(&fixture("glide-final"), None, &[]).unwrap();
+    let queues: Vec<_> = report
+        .check
+        .iter()
+        .filter(|f| f.kind == "mixed-priority")
+        .map(|f| f.queue_name.as_deref())
+        .collect();
+    assert_eq!(queues, [Some("glide"), Some("glide")]);
+}

@@ -26,7 +26,7 @@ impl<'a> QueueVisitor<'a> {
             return;
         };
         let declaration = decl.span.end.saturating_sub(1);
-        // A reassigned receiver or name cannot establish a definite send.
+        // Keep receiver identity for traversal. A reassigned string is not a constant.
         let stable = self.binding_is_const || !self.object_bindings.is_mutated(declaration);
         if let Some(init) = decl.init.as_ref().filter(|_| stable) {
             if let Some(value) = static_string(init) {
@@ -69,12 +69,10 @@ impl<'a> QueueVisitor<'a> {
                     self.fields.claimed.insert(new_expr.span.start);
                 }
             }
-            if stable {
-                match self.bind_queue_value(&name, declaration, init) {
-                    Bound::Queue => extract_job_id::note_queue_binding(self, &decl.id),
-                    Bound::Flow => extract_job_id::note_flow_binding(self, &decl.id),
-                    Bound::None => {}
-                }
+            match self.bind_queue_value(&name, declaration, init) {
+                Bound::Queue => extract_job_id::note_queue_binding(self, &decl.id),
+                Bound::Flow => extract_job_id::note_flow_binding(self, &decl.id),
+                Bound::None => {}
             }
         }
         super::super::extract_worker_rate_limit::note_variable(self, decl);

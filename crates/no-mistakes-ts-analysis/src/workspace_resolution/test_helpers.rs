@@ -50,6 +50,7 @@ impl IndexedWorkspaceMap {
                     package.dir.clone(),
                     TypeScriptPackageManifest {
                         main: Some(main),
+                        main_missing: false,
                         types: None,
                     },
                 ))

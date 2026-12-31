@@ -165,11 +165,7 @@ pub(super) fn line_at(source: &str, start: u32) -> usize {
 
 pub(super) fn is_trivial_non_kafka(expr: &Expression<'_>) -> bool {
     match super::kafka_ts_frames::unwrap_expr(expr) {
-        Expression::CallExpression(c) => matches!(
-            super::kafka_ts_frames::unwrap_expr(&c.callee),
-            Expression::StaticMemberExpression(m)
-                if super::kafka_ts_packages::HTTP_CHAIN_METHODS.contains(&m.property.name.as_str())
-        ),
+        Expression::CallExpression(c) => super::kafka_ts_packages::is_http_reply_chain(c),
         Expression::ObjectExpression(_)
         | Expression::ArrayExpression(_)
         | Expression::StringLiteral(_)

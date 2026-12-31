@@ -200,3 +200,9 @@ fn playwright_pattern_empty_matcher_disables_filename_fallback() {
     );
     assert!(!discovered.used_fallback);
 }
+
+#[test]
+fn playwright_discovery_skips_assets_under_matching_snapshot_directories() {
+    let (files, _, _) = selected("snapshot-assets");
+    assert_eq!(files, ["tests/home.e2e.ts"]);
+}

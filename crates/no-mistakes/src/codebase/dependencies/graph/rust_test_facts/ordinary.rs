@@ -125,6 +125,29 @@ pub(crate) struct ExternalPaths {
 }
 
 impl ExternalPaths {
+    pub(crate) fn embedded_files(
+        &self,
+        file: &Path,
+        package: Option<&Path>,
+    ) -> Vec<std::path::PathBuf> {
+        let Some(parsed) = self.parsed() else {
+            return Vec::new();
+        };
+        parsed
+            .embeds
+            .iter()
+            .filter_map(|&index| {
+                let spec = &parsed.fixture_refs[index];
+                let owner = if spec.starts_with("manifest:") {
+                    package?
+                } else {
+                    file
+                };
+                super::test_modules::compiled::fixture_path(file, owner, spec)
+            })
+            .collect()
+    }
+
     /// Move the local use sites into the file facts before Cargo takes the syntax.
     pub(crate) fn take_import_lines(&mut self) -> BTreeMap<String, u32> {
         self.projection

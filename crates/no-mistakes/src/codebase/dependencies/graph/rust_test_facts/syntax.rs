@@ -50,6 +50,8 @@ pub(super) struct Parsed {
     /// Other files that this one names in plain tokens or a computed path.
     pub(super) unexpanded: unexpanded::Unexpanded,
     pub(super) rerun_paths: Vec<String>,
+    /// Indices into fixture_refs for literal include_str!/include_bytes! only.
+    pub(super) embeds: Vec<usize>,
     pub(super) fixture_refs: Vec<String>,
     pub(super) inline: Vec<Inline>,
     pub(super) inline_modules: Vec<(Vec<String>, String)>,

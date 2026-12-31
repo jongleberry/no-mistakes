@@ -1,5 +1,4 @@
-use super::macros::standard_name;
-use super::Parsed;
+use super::{macros::standard_name, Parsed};
 use syn::ext::IdentExt;
 use syn::parse::Parser;
 use syn::{Expr, ItemMacro, Macro, Token};
@@ -114,15 +113,17 @@ pub(super) fn record_expr_macro(parsed: &mut Parsed, mac: &Macro, expr_position:
         Some("include") => record_include(parsed, mac, expr_position && !shadowed),
         Some("include_str") | Some("include_bytes") => {
             if let Some((path, manifest_relative)) = extract_include_path(&mac.tokens) {
-                let prefix = if manifest_relative {
-                    "manifest:"
+                let base = if manifest_relative {
+                    "manifest"
                 } else {
-                    "file:"
+                    "file"
                 };
                 let certainty = if shadowed { "computed:" } else { "" };
-                parsed
-                    .fixture_refs
-                    .push(format!("{certainty}{prefix}{path}"));
+                let refs = &mut parsed.fixture_refs;
+                if !shadowed {
+                    parsed.embeds.push(refs.len());
+                }
+                refs.push(format!("{certainty}{base}:{path}"));
             } else {
                 parsed.unresolved_read(mac);
             }

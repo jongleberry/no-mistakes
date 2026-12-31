@@ -20,6 +20,17 @@ possible use. Neither case sets `anyDead` or contributes a name to paths output.
   framework consumer. A root `app` directory takes precedence over `src/app`.
   In that case, unused page defaults and route methods under `src/app` can
   be reported dead. A named helper in the same file gets no exemption.
+- In a package that declares a TanStack Router or Start package, a value export
+  named `Route` initialized by a TanStack route factory (`createFileRoute`,
+  `createLazyFileRoute`, `createRootRoute`, `createRootRouteWithContext`, or
+  `createServerFileRoute`) inside `routesDirectory` (from `tsr.config.json`, or
+  `src/routes` by default) has reason `tanstack-route`. Files under `-`-prefixed
+  segments and other named exports stay subject to the check. An unreadable or
+  malformed `tsr.config.json` marks the report `partial: true` and keeps a
+  matching `Route` export `uncertain: true`. In a package that declares
+  `@tanstack/react-start` or `@tanstack/solid-start`, `getRouter` and
+  `createRouter` from `src/router.*`, `startInstance` from `src/start.*`, and
+  the default value export of `src/server.*` have reason `tanstack-start-entry`.
 - The default of the active Vite config of a configured `type: vitejs`
   project has reason `vite-config`. The default of a Vitest config selected
   by the configured test targets, directly or as a static project config, has

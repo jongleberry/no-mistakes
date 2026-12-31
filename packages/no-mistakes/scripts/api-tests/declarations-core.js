@@ -191,6 +191,8 @@ test("dead export reasons are named and optional", () => {
     "next-page",
     "next-config",
     "next-route",
+    "tanstack-route",
+    "tanstack-start-entry",
     "vite-config",
     "vitest-config",
     "go-interface",

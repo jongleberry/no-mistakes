@@ -3,6 +3,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 mod compile_items;
+pub(super) use compile_items::build_inputs::BuildInputs;
 mod compile_patterns;
 mod friends;
 mod regexes;
@@ -70,7 +71,8 @@ pub(super) fn parse_with_sources(
         is_test: usings::is_test_project(source, &metadata.package_references),
         item_links: metadata.item_links,
         copied_files: metadata.copied_files,
-        build_inputs: metadata.build_inputs.files(),
+        build_inputs: metadata.build_inputs.files(project_dir, all_files),
+        build_patterns: metadata.build_inputs,
         copy_patterns: metadata.copy_patterns,
         compile_files,
         speculative_files: metadata.speculative,
@@ -181,7 +183,7 @@ impl super::DotnetFactMap {
             };
             let mut project = parse_with_sources(path, &source, &items, &inventory, Some(sources));
             super::linked_items::project(&mut project, &inventory, Some(sources));
-            project.match_changed_copies(changed);
+            project.match_changed_copies(changed, sources);
             if changed.iter().any(|file| {
                 project.build_inputs.contains(file)
                     || project.copied_files.contains(file)

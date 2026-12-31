@@ -1,15 +1,31 @@
-use super::{compile_patterns, Items, Node, Path, PathBuf};
-use crate::codebase::dotnet::msbuild_paths::{
-    has_msbuild_expression, resolve_msbuild_dir_expression,
-};
+use super::{Items, Node, Path, PathBuf};
 use crate::codebase::dotnet::project_items::BUILD_INPUT_KINDS;
-use std::collections::{BTreeMap, BTreeSet};
-use std::ffi::OsStr;
+use std::collections::BTreeSet;
 
-#[derive(Default)]
-pub(in crate::codebase::dotnet::project_static) struct BuildInputs {
-    members: BTreeMap<String, BTreeSet<PathBuf>>,
+mod evaluation;
+
+#[derive(Debug, Clone, Default)]
+pub(in crate::codebase::dotnet) struct BuildInputs {
+    operations: Vec<Operation>,
     switches: BTreeSet<&'static str>,
+}
+
+#[derive(Debug, Clone)]
+enum Operation {
+    Defaults {
+        app_page: bool,
+        application: bool,
+        pages: bool,
+        maui: bool,
+        exclude: String,
+    },
+    Item {
+        kind: String,
+        base: PathBuf,
+        include: Option<String>,
+        exclude: Option<String>,
+        remove: Option<String>,
+    },
 }
 
 impl BuildInputs {
@@ -21,10 +37,6 @@ impl BuildInputs {
             self.switches.insert(key);
         }
     }
-
-    pub(in crate::codebase::dotnet::project_static) fn files(self) -> BTreeSet<PathBuf> {
-        self.members.into_values().flatten().collect()
-    }
 }
 
 pub(super) fn is_build_input(name: &str) -> bool {
@@ -35,7 +47,7 @@ pub(super) fn is_build_input(name: &str) -> bool {
 
 impl Items<'_> {
     pub(super) fn add_build_input_defaults(&mut self) {
-        if self.metadata.resources.copies_only || !self.metadata.resources.sdk {
+        if !self.metadata.resources.sdk {
             return;
         }
         let windows_xaml = ["usewpf", "usewinui"]
@@ -59,66 +71,31 @@ impl Items<'_> {
             .get("defaultitemexcludes")
             .map(String::as_str)
             .unwrap_or_default();
-        let excluded_files = split_static_paths(
-            self.directory,
-            self.inventory,
-            Some(&format!("bin/**;obj/**;{exclude_patterns}")),
-        );
-        for file in split_static_paths(self.directory, self.inventory, Some("**/*.xaml")) {
-            if excluded_files.contains(&file) {
-                continue;
-            }
-            let inputs = &mut self.metadata.build_inputs.members;
-            if maui_inputs {
-                inputs
-                    .entry("mauixaml".into())
-                    .or_default()
-                    .insert(file.clone());
-            }
-            if file
-                .strip_prefix(self.directory)
-                .is_ok_and(|path| path == Path::new("App.xaml"))
-            {
-                if application {
-                    inputs
-                        .entry("applicationdefinition".into())
-                        .or_default()
-                        .insert(file);
-                }
-            } else if windows_xaml_inputs {
-                inputs.entry("page".into()).or_default().insert(file);
-            }
-        }
+        self.metadata
+            .build_inputs
+            .operations
+            .push(Operation::Defaults {
+                app_page: self.possibly_enabled("usewpf"),
+                application,
+                pages: windows_xaml_inputs,
+                maui: maui_inputs,
+                exclude: format!("bin/**;obj/**;{exclude_patterns}"),
+            });
     }
 
     pub(super) fn build_input(&mut self, item: Node<'_, '_>, base: &Path, uncertainty: u8) {
-        let paths = |name| {
-            let list = super::properties::attribute_list(item, name, &self.properties);
-            split_inputs(
-                self.directory,
-                base,
-                self.inventory,
-                list.as_deref(),
-                name == "Include",
-            )
-        };
-        let excluded_files = paths("Exclude");
-        let members = self
-            .metadata
-            .build_inputs
-            .members
-            .entry(item.tag_name().name().to_ascii_lowercase())
-            .or_default();
-        for path in paths("Include") {
-            if !excluded_files.contains(&path) {
-                members.insert(path);
-            }
-        }
-        if uncertainty == 0 {
-            for path in paths("Remove") {
-                members.remove(&path);
-            }
-        }
+        let list = |name| super::properties::attribute_list(item, name, &self.properties);
+        self.metadata.build_inputs.operations.push(Operation::Item {
+            kind: item.tag_name().name().to_ascii_lowercase(),
+            base: base.to_owned(),
+            include: list("Include"),
+            exclude: list("Exclude"),
+            remove: if uncertainty == 0 {
+                list("Remove")
+            } else {
+                None
+            },
+        });
     }
 
     fn possibly_enabled(&self, key: &str) -> bool {
@@ -131,55 +108,6 @@ impl Items<'_> {
             .get(key)
             .is_some_and(|value| value.trim().eq_ignore_ascii_case("false"))
     }
-}
-
-fn split_static_paths(directory: &Path, inventory: &[PathBuf], list: Option<&str>) -> Vec<PathBuf> {
-    list.into_iter()
-        .flat_map(|list| list.split(';'))
-        .map(str::trim)
-        .filter(|value| !value.is_empty() && !has_msbuild_expression(value))
-        .flat_map(|value| compile_patterns::expand(directory, value, inventory))
-        .collect()
-}
-
-fn split_inputs(
-    directory: &Path,
-    base: &Path,
-    inventory: &[PathBuf],
-    list: Option<&str>,
-    widen: bool,
-) -> Vec<PathBuf> {
-    list.into_iter()
-        .flat_map(|list| list.split(';'))
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-        .flat_map(|value| {
-            if !has_msbuild_expression(value) {
-                compile_patterns::expand(directory, value, inventory)
-            } else if let Some(path) = resolve_msbuild_dir_expression(base, Some(directory), value)
-            {
-                compile_patterns::expand_path(path, inventory)
-            } else if widen {
-                inventory
-                    .iter()
-                    .filter(|file| file.starts_with(directory))
-                    .filter(|file| {
-                        !file
-                            .strip_prefix(directory)
-                            .expect("project descendant should have a relative path")
-                            .components()
-                            .any(|component| {
-                                component.as_os_str() == OsStr::new("bin")
-                                    || component.as_os_str() == OsStr::new("obj")
-                            })
-                    })
-                    .cloned()
-                    .collect()
-            } else {
-                Vec::new()
-            }
-        })
-        .collect()
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

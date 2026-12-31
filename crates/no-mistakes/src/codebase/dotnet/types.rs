@@ -73,6 +73,7 @@ pub struct DotnetProjectFacts {
     /// Files MSBuild may pass into compilation or generation. An unresolved include
     /// widens this to every project file outside `bin` and `obj`.
     pub build_inputs: BTreeSet<PathBuf>,
+    pub(super) build_patterns: super::project_static::BuildInputs,
     pub(crate) copy_patterns: Vec<CopyPattern>,
     pub compile_files: BTreeSet<PathBuf>,
     pub project_references: BTreeSet<PathBuf>,
@@ -179,12 +180,12 @@ impl DotnetFactMap {
         self.projects.values().chain(&self.discovered_copy_owners)
     }
 
-    /// Trace deleted copies as graph roots even when a manual change has no diff status.
+    /// Trace deleted project inputs as graph roots even when a manual change has no diff status.
     pub(crate) fn missing_copies(&self, changed: &[PathBuf], live: &[PathBuf]) -> Vec<PathBuf> {
         let live: std::collections::HashSet<_> = live.iter().collect();
         let copied: std::collections::HashSet<_> = self
             .copy_projects()
-            .flat_map(|project| &project.copied_files)
+            .flat_map(|project| project.copied_files.iter().chain(&project.build_inputs))
             .collect();
         changed
             .iter()

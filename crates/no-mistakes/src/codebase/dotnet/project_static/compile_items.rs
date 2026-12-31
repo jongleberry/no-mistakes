@@ -1,5 +1,5 @@
 use super::compile_patterns;
-mod build_inputs;
+pub(super) mod build_inputs;
 mod copied_files;
 mod dependencies;
 mod directory_build;

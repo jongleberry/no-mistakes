@@ -74,9 +74,7 @@ impl Items<'_> {
                 {
                     self.record_copy(item, item_uncertainty);
                 }
-                if !self.metadata.resources.copies_only {
-                    self.project_item(item, base, item_uncertainty);
-                }
+                self.project_item(item, base, item_uncertainty);
             }
         }
     }

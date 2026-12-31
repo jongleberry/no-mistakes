@@ -95,3 +95,28 @@ fn additional_file_edges_reach_dependents_and_impacted_checks() {
             .any(|file| file.as_str() == Some("input-app/tests/Shell.Tests/GeneratedTextTests.cs"))
     }));
 }
+
+#[test]
+fn deleted_build_inputs_select_dotnet_tests() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/dotnet-input-owners");
+    for changed in ["Wpf.Tests/deleted.json", "Wpf.Tests/Views/Deleted.xaml"] {
+        let plan = plan_input(&root, changed);
+        assert_eq!(plan["fallback_triggered"], false, "{plan}");
+        assert_eq!(
+            plan["selected_tests"][0]["test_file"], "Wpf.Tests/WpfTests.cs",
+            "{plan}"
+        );
+        assert_eq!(plan["selected_tests"].as_array().unwrap().len(), 1);
+    }
+    let removed = plan_input(&root, "Wpf.Tests/Views/Removed.xaml");
+    assert!(
+        removed["selected_tests"].as_array().unwrap().is_empty(),
+        "{removed}"
+    );
+    let configured = fixture("dotnet-build-inputs");
+    assert_selects_generated_text_tests(&plan_input(
+        &configured,
+        "input-app/src/Shell/Views/Deleted.xaml",
+    ));
+}

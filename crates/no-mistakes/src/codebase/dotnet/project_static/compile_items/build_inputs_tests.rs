@@ -52,3 +52,12 @@ fn recognizes_build_input_names_case_insensitively_without_matching_prefixes() {
     assert!(is_build_input("MAUIXAML"));
     assert!(!is_build_input("PageMetadata"));
 }
+
+#[test]
+fn wpf_app_becomes_a_page_when_application_defaults_are_disabled() {
+    let root = saved_plan("dotnet-input-owners");
+    let facts = parse_saved(&root, &root.join("Wpf.Tests/Wpf.Tests.csproj"));
+    assert!(facts
+        .build_inputs
+        .contains(&root.join("Wpf.Tests/App.xaml")));
+}

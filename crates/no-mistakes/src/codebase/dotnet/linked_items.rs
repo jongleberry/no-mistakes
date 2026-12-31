@@ -61,15 +61,17 @@ pub(super) fn project_links(
         });
         (!paths.is_empty()).then(|| paths.into_iter().filter(|p| visible.contains(p.as_path())))
     };
-    let mut copies = Vec::new();
-    facts.copied_files.retain(|path| {
-        let Some(paths) = project(path) else {
-            return true;
-        };
-        copies.extend(paths);
-        false
-    });
-    facts.copied_files.extend(copies);
+    for inputs in [&mut facts.copied_files, &mut facts.build_inputs] {
+        let mut targets = Vec::new();
+        inputs.retain(|path| {
+            let Some(paths) = project(path) else {
+                return true;
+            };
+            targets.extend(paths);
+            false
+        });
+        inputs.extend(targets);
+    }
 
     let mut additions = Vec::new();
     facts.compile_files.retain(|path| {

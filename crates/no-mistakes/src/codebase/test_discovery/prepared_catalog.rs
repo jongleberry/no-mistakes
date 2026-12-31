@@ -125,7 +125,7 @@ impl PreparedTestProjects {
                 return;
             }
             for project in facts.projects.values_mut() {
-                project.match_changed_copies(changed);
+                project.match_changed_copies(changed, sources);
             }
         }
     }

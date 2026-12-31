@@ -16,7 +16,12 @@ Calling `add` on a Set in the same namespace stays quiet.
 A static `require` can bind the whole namespace, a destructured queue or
 a renamed member. A caller such as `q.mail.add("send", {})` therefore
 receives the same option checks through `module.exports = { mail }` as
-through an ES module barrel.
+through an ES module barrel. A direct export such as
+`module.exports = new Queue("solo")` also works with
+`require("./q").add("send", {})`. A local queue exported with
+`module.exports = solo` or a property assigned with `module.exports.solo`
+keeps its queue identity. An unresolved producer retains a diagnostic.
+A Set exported the same way stays quiet.
 
 For imported processors, the analyzer follows the selected export through
 re-exports and tracks its first parameter regardless of its name. A filter in

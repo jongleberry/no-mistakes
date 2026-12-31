@@ -178,3 +178,18 @@ fn commonjs_receivers() {
     insta::assert_snapshot!("commonjs_edges", queues("commonjs-receivers", &["edges"]));
     insta::assert_snapshot!("commonjs_options", queues_check("commonjs-receivers"));
 }
+
+#[test]
+fn commonjs_default_receivers() {
+    crate::check_json_snapshot::assert_saved_fixture_report(
+        "commonjs_default_receivers",
+        &[("forms", fixture("commonjs-default"), PathBuf::new())],
+        &[],
+        &[],
+    );
+    insta::assert_snapshot!(
+        "commonjs_default_edges",
+        queues("commonjs-default", &["edges"])
+    );
+    insta::assert_snapshot!("commonjs_default_options", queues_check("commonjs-default"));
+}

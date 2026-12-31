@@ -14,6 +14,7 @@ pub(crate) struct ForwardingSites {
     pub(crate) workers: HashMap<usize, String>,
     // These modules can expose factories without a named binding.
     pub(crate) namespace_sources: Vec<String>,
+    pub(crate) ordinary_exports: HashSet<String>,
     pub(crate) namespace_exports: HashMap<String, String>,
     pub(crate) queue_namespaces: HashSet<String>,
     pub(crate) namespace_calls: Vec<(usize, String, NamespaceLookup)>,

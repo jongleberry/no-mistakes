@@ -78,7 +78,7 @@ impl<'a> QueueVisitor<'a> {
 }
 
 impl QueueVisitor<'_> {
-    fn is_builtin_non_queue_init(&self, expr: &Expression<'_>) -> bool {
+    pub(super) fn is_builtin_non_queue_init(&self, expr: &Expression<'_>) -> bool {
         match expr.get_inner_expression() {
             Expression::NewExpression(new_expr) => {
                 let Expression::Identifier(id) = new_expr.callee.get_inner_expression() else {

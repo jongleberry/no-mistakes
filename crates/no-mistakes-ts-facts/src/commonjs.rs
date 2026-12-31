@@ -140,16 +140,23 @@ pub fn exports<'a, 'b>(
         let AssignmentTarget::StaticMemberExpression(member) = &assign.left else {
             continue;
         };
-        let Expression::Identifier(root) = member.object.get_inner_expression() else {
-            continue;
-        };
-        if !assign.operator.is_assign() || !globals.contains_key(root.name.as_str()) {
+        if !assign.operator.is_assign() {
             continue;
         }
+        let object = member.object.get_inner_expression();
         let value = assign.right.get_inner_expression();
-        if root.name == "exports" {
+        let module = globals.contains_key("module");
+        let named = globals.contains_key("exports") && object.is_specific_id("exports")
+            || module
+                && matches!(object, Expression::StaticMemberExpression(m)
+                if m.object.is_specific_id("module") && m.property.name == "exports");
+        if named {
             values.insert(member.property.name.to_string(), value);
-        } else if root.name == "module" && member.property.name == "exports" && expected == 1 {
+        } else if module
+            && object.is_specific_id("module")
+            && member.property.name == "exports"
+            && expected == 1
+        {
             if let Expression::ObjectExpression(obj) = value {
                 for item in &obj.properties {
                     let ObjectPropertyKind::ObjectProperty(prop) = item else {

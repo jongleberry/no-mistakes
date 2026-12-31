@@ -63,11 +63,9 @@ pub(super) fn collect<'a>(
         && playwright.is_some_and(|plan| !plan.skip_suite_bindings)
         && super::super::playwright_facts::has_options(program);
     let semantic = (collect_vitest
-        || (plan.request.server_route_client_boundary
-            && no_mistakes_ts_facts::commonjs::may_need_scoping(source))
+        || needs_import_semantics(&plan, source)
         || !visit_targets.is_empty()
         || options
-        || (plan.request.dynamic_imports && needs_import_semantics(source))
         || dynamodb.is_some()
         || reliability_demand.is_some()
         || plan.request.test_body_paths.contains(path)
@@ -190,9 +188,11 @@ pub(super) fn collect<'a>(
     }
 }
 
-fn needs_import_semantics(source: &str) -> bool {
-    source.contains("import")
-        || ["bun:test", "mock", "Mock", "\\u"]
-            .iter()
-            .any(|name| source.contains(name))
+fn needs_import_semantics(plan: &Demand<'_>, source: &str) -> bool {
+    (plan.request.server_route_client_boundary
+        && no_mistakes_ts_facts::commonjs::may_need_scoping(source))
+        || (plan.request.dynamic_imports
+            && ["import", "bun:test", "mock", "Mock", r"\u"]
+                .iter()
+                .any(|name| source.contains(name)))
 }

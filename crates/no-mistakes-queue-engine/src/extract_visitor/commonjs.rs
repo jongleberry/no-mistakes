@@ -19,9 +19,7 @@ impl<'a> QueueVisitor<'a> {
         (source, name): (String, String),
         policy_site: Option<u32>,
     ) -> Option<ProducerBinding> {
-        if name == "*" {
-            return None;
-        }
+        let name = export_name(name);
         if let Some((prefix, suffix)) = name.split_once(COMPUTED) {
             if let Some(at) = policy_site {
                 let prefix = prefix.trim_end_matches(SEPARATOR);
@@ -49,37 +47,79 @@ impl<'a> QueueVisitor<'a> {
         let Some(scope) = self.scoping else { return };
         for (exported, value) in no_mistakes_ts_facts::commonjs::exports(program, scope) {
             if let Some((source, imported)) = self.requires.resolve(value) {
-                if imported == "*" {
-                    if exported == "*" {
-                        self.facts.star_exports.push(source);
-                    } else {
-                        self.facts
-                            .forwarding
-                            .namespace_exports
-                            .insert(exported, source);
-                    }
-                } else if exported != "*" {
-                    self.facts
-                        .reexports
-                        .push((exported.clone(), exported.clone()));
-                    self.facts.export_from.insert(exported, (source, imported));
-                }
-            } else if exported != "*" {
-                match value {
-                    Expression::Identifier(id) => {
-                        if crate::extract_job_id::referenced_symbol(self, id)
-                            .is_some_and(|symbol| !scope.symbol_is_mutated(symbol))
-                        {
-                            self.facts.reexports.push((exported, id.name.to_string()));
-                        }
-                    }
-                    Expression::NewExpression(_) => {
-                        self.facts.exported_values.insert(exported.clone());
-                        self.inline_queue(&exported, &exported, value);
-                    }
-                    _ => {}
+                self.forward_commonjs(exported, source, imported);
+                continue;
+            }
+            if let Expression::CallExpression(call) = value {
+                // A literal require that failed the binding check is shadowed or reassigned.
+                if call.callee.is_specific_id("require")
+                    && matches!(
+                        call.arguments.as_slice(),
+                        [oxc_ast::ast::Argument::StringLiteral(_)]
+                    )
+                {
+                    self.facts.forwarding.ordinary_exports.insert(exported);
+                    continue;
                 }
             }
+            let exported = export_name(exported);
+            if self.is_builtin_non_queue_init(value) {
+                self.facts.exported_values.insert(exported.clone());
+                self.facts.forwarding.ordinary_exports.insert(exported);
+                continue;
+            }
+            match value {
+                Expression::Identifier(id) => {
+                    if crate::extract_job_id::referenced_symbol(self, id)
+                        .is_some_and(|symbol| !scope.symbol_is_mutated(symbol))
+                    {
+                        if self
+                            .lexical_binding(id.name.as_str(), id.span.start)
+                            .is_some_and(|b| self.non_queue_declarations.contains(&b.resolve_at))
+                        {
+                            self.facts
+                                .forwarding
+                                .ordinary_exports
+                                .insert(exported.clone());
+                        }
+                        self.facts.reexports.push((exported, id.name.to_string()));
+                    }
+                }
+                Expression::NewExpression(_) => {
+                    self.facts.exported_values.insert(exported.clone());
+                    self.inline_queue(&exported, &exported, value);
+                }
+                _ => {}
+            }
         }
+    }
+
+    fn forward_commonjs(&mut self, exported: String, source: String, imported: String) {
+        if imported == "*" {
+            if exported != "*" {
+                self.facts
+                    .forwarding
+                    .namespace_exports
+                    .insert(exported, source);
+                return;
+            }
+            // A whole-module require forwards the value itself as well as its properties.
+            self.facts.star_exports.push(source.clone());
+        }
+        let exported = export_name(exported);
+        self.facts
+            .reexports
+            .push((exported.clone(), exported.clone()));
+        self.facts
+            .export_from
+            .insert(exported, (source, export_name(imported)));
+    }
+}
+
+fn export_name(name: String) -> String {
+    if name == "*" {
+        "default".into()
+    } else {
+        name
     }
 }

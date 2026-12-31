@@ -42,7 +42,9 @@ The same checks apply to static CommonJS loads such as
 before replacing it. If a branch or a loop that might run zero times leaves
 a choice between a client and a collection, the check reports
 `unanalyzable`. A namespace member hidden by a local export cannot contribute
-a client to a computed lookup.
+a client to a computed lookup. CommonJS clients can be assigned directly
+to `module.exports`, exported through a local variable or assigned to
+`module.exports.api`. A Map exported the same way stays quiet.
 
 A factory can return an imported client or configure interceptors before
 returning a new one. Local `const`, `let` and `var` bindings keep the factory

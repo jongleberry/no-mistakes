@@ -260,6 +260,8 @@ fn include_source_below_a_nested_project_root_keeps_its_directory() {
 #[test]
 fn storybook_plugin_from_a_named_extends_config_selects_its_stories() {
     assert_story_selected("vitest-storybook-extends", "card.stories.ts");
+    // Vite joins the base's plugins with the project's own.
+    assert_story_selected("vitest-storybook-extends-plugins", "card.stories.ts");
 }
 
 #[test]

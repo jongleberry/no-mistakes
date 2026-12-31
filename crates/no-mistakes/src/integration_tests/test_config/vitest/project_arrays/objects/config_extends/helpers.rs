@@ -21,12 +21,14 @@ pub(super) fn append_setup_dependency(
 }
 
 pub(super) fn merge_inherited_plugins(options: &mut Options, inherited: &mut Options) {
-    // A project that declares its own plugins replaces the base's Storybook plugin.
-    if !options.plugins_declared {
-        options.plugins_declared = inherited.plugins_declared;
-        options.unread_storybook = inherited.unread_storybook.take();
-        options.storybook = inherited.storybook.take();
-    }
+    // Vite joins the base's plugins with the project's own, so the base's
+    // Storybook plugin still runs unless the project lists one itself.
+    options.plugins_declared |= inherited.plugins_declared;
+    options.unread_storybook = options
+        .unread_storybook
+        .take()
+        .or(inherited.unread_storybook.take());
+    options.storybook = options.storybook.take().or(inherited.storybook.take());
     options.workers_pool = options.workers_pool.or(inherited.workers_pool);
     options.workers_pool_inputs =
         crate::integration_tests::test_config::vitest::project_arrays::WorkersPoolInputs::merge_over(

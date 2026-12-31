@@ -97,3 +97,50 @@ fn tanstack_start_extracts_handlers_and_matches_client_edges() {
         );
     }
 }
+
+#[test]
+fn tanstack_start_handler_contracts() {
+    let root = fixture_root().with_file_name("tanstack-contracts");
+    let report = analyze_project(&root, None, &[]).unwrap();
+    let contracts = super::analyze_contracts(&root, None, &report, &[]).unwrap();
+    for (path, key) in [
+        ("/api/query", "page"),
+        ("/api/search", "term"),
+        ("/api/wrapped", "filter"),
+    ] {
+        assert!(
+            contracts.client_refs.iter().any(|client| {
+                client.matched_route.as_deref() == Some(path) && client.query_params == [key]
+            }),
+            "{contracts:?}"
+        );
+    }
+    assert!(contracts.mismatches.is_empty(), "{contracts:?}");
+}
+
+#[test]
+fn tanstack_start_warnings_name_the_route_file() {
+    let report = analyze_project(&fixture_root(), None, &[]).unwrap();
+    assert!(!report.diagnostics.is_empty());
+    for warning in report
+        .diagnostics
+        .iter()
+        .filter(|d| d.message.starts_with("Unanalyzable TanStack Start"))
+    {
+        assert!(warning.affected_files.contains(&warning.file));
+    }
+}
+
+#[test]
+fn python_converter_keeps_original_dynamic_count() {
+    let root = fixture_root().with_file_name("python-converter");
+    let report = analyze_project(&root, None, &[]).unwrap();
+    assert!(
+        report
+            .routes
+            .iter()
+            .any(|r| r.route == "/files/<path:name>" && !r.is_project_http_pattern(&r.route)),
+        "{report:?}"
+    );
+    assert_eq!(report.summary.dynamic_routes, 0);
+}

@@ -131,7 +131,12 @@ UI-only `createFileRoute` calls without `server` (and static options without
 unresolvable spreads or computed keys) emit neither routes nor warnings.
 Unanalyzable route paths, route options or spreads, `server` objects or
 spreads, handler objects or spreads, or computed handler keys (including spreads
-past the depth limit) produce a warning at the registration.
+past the depth limit) produce a warning at the registration. The warning names
+the route file so plans retain possible callers when that file changes.
+Server contracts read query keys from method bodies and from the function in
+`GET: { middleware, handler }`, including methods supplied through spreads.
+Angle brackets in Python path converters keep their existing route counts and
+project HTTP matching behavior.
 
 Playwright `request.<verb>("/...")`, `page.request.<verb>("/...")`,
 `context.request.<verb>("/...")`, and `request.newContext()` client calls (from
@@ -141,6 +146,9 @@ link only when derived from a callback passed to `test`, one of its hooks, or
 `test.extend`, or from a parameter with an explicit `@playwright/test` type
 annotation (`APIRequestContext`, `Page`, `BrowserContext`, or `Playwright`).
 Unrelated destructured `{ request }` helpers and shadowed locals are ignored.
+When a Playwright spec imports `test` from a relative module, the plan cannot
+verify whether the module exports a Playwright fixture. For changes to server
+route files, it warns and retains the spec as a possible caller.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/server-routes.md)
 

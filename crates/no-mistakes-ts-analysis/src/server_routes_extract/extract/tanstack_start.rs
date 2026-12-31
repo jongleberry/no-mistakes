@@ -129,11 +129,11 @@ impl ServerRouteVisitor<'_> {
                     _ => self.warn(spread.span.start, "Unanalyzable TanStack Start server route handlers spread. Use a same-file const object so methods can be indexed."),
                 },
                 ObjectPropertyKind::ObjectProperty(entry) => {
-                    let qp = self.query_params_from_handler(&entry.value);
+                    let qp = self.handler_params(&entry.value, consts, 0);
                     self.put_handler(&entry.key, entry.span.start, normalized, qp, consts, sites);
                 }
                 ObjectPropertyKind::MethodProperty(method) => {
-                    self.put_handler(&method.key, method.span.start, normalized, Vec::new(), consts, sites);
+                    self.put_handler(&method.key, method.span.start, normalized, self.method_params(&method.value), consts, sites);
                 }
             }
         }
@@ -174,6 +174,7 @@ impl ServerRouteVisitor<'_> {
     }
 }
 
+mod handler_params;
 mod imports;
 mod path;
 mod support;

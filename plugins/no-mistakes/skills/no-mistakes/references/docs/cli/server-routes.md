@@ -18,6 +18,13 @@ warning; UI-only routes without `server.handlers` emit nothing. Playwright
 `playwright.request.newContext()`) link only when bound from `test`, a hook,
 `test.extend`, or an explicit `@playwright/test` type annotation.
 
+For TanStack Start contracts, query reads in method shorthand and in
+`GET: { middleware, handler }` count toward the handler's contract. An unreadable
+registration names the affected route file so plans can keep possible callers.
+Playwright plans warn and keep specs that import `test` from a relative module
+when a TypeScript server route file changes. The import alone cannot establish
+that the fixture came from `base.extend`.
+
 Use literal Spring `value` or `path` strings or arrays and explicit
 `RequestMethod` values. Conditions such as `produces` do not filter callers.
 For Symfony, set `tests.php.framework: symfony` and include the controller and

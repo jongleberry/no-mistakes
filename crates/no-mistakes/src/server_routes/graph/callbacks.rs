@@ -145,7 +145,8 @@ pub(super) fn affected_files(
     if matches!(
         message,
         UNRESOLVED_ROUTE | UNRESOLVED_REGISTER | UNRESOLVED_RECEIVER
-    ) {
+    ) || message.starts_with("Unanalyzable TanStack Start ")
+    {
         [super::relative_string(root, path)].into()
     } else {
         Default::default()

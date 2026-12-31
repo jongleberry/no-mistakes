@@ -25,9 +25,7 @@ fn collect_project_http_edges(
         for path in route.matching_sources() {
             let pattern = crate::server_routes::normalize::normalize_route_for_matching(path);
             let file = no_mistakes_invocation::RepoPath::resolve_os_path(root, &route.file);
-            if pattern.split('/').any(|part| {
-                part.starts_with(':') || matches!(part, "*" | "**") || part.contains('<')
-            }) {
+            if route.is_project_http_pattern(&pattern) {
                 index.patterns.push((pattern, file));
             } else {
                 index.exact.entry(pattern).or_default().push(file);

@@ -13,7 +13,7 @@ fn fixture_root() -> PathBuf {
 fn run_plan(framework: TestFramework, changed: &str) -> no_mistakes_core::tests::TestPlan {
     let mut args = vitest_setup_args(fixture_root(), vec![changed.into()]);
     args.framework = Some(framework);
-    no_mistakes_test_plan::plan::generate_plan(&args).unwrap()
+    no_mistakes_test_plan::plan::detailed_plan(&args).unwrap()
 }
 
 fn selected_files(plan: &no_mistakes_core::tests::TestPlan) -> Vec<&str> {
@@ -40,6 +40,7 @@ fn tanstack_start_route_change_selects_vitest_fetch_and_playwright_request_tests
     let playwright = run_plan(TestFramework::Playwright, "src/routes/api/items.$id.ts");
     assert!(!playwright.fallback_triggered, "{playwright:?}");
     let pw_files = selected_files(&playwright);
+    assert!(pw_files.contains(&"e2e/local.spec.ts"));
     assert!(
         pw_files.contains(&"e2e/items.spec.ts"),
         "expected e2e/items.spec.ts in {pw_files:?}"
@@ -81,4 +82,26 @@ fn playwright_request_calls_select_specs_for_express_routes_without_local_shadow
         vec!["e2e/before-all.spec.ts", "e2e/orders.spec.ts"],
         "{plan:?}"
     );
+}
+
+#[test]
+fn tanstack_start_warns_and_keeps_possible_specs() {
+    let plan = run_plan(TestFramework::Playwright, "src/routes/api/items.$id.ts");
+    assert!(
+        plan.warnings
+            .iter()
+            .any(|w| w.file == "e2e/local.spec.ts" && w.message.contains("fixture")),
+        "{:?}",
+        plan.warnings
+    );
+    assert!(
+        selected_files(&plan).contains(&"e2e/local.spec.ts"),
+        "{plan:?}"
+    );
+    let plan = run_plan(TestFramework::Playwright, "src/routes/api/unknown.ts");
+    assert!(plan
+        .warnings
+        .iter()
+        .any(|w| w.file == "src/routes/api/unknown.ts"));
+    assert!(selected_files(&plan).contains(&"e2e/items.spec.ts"));
 }

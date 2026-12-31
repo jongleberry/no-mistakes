@@ -241,3 +241,28 @@ fn storybook_review_strict_policy_fails_for_unreadable_stories_and_tags() {
         }
     }
 }
+
+fn assert_story_selected(name: &str, changed: &str) {
+    let result = report(name, changed, false);
+    assert_eq!(result["warnings"], serde_json::json!([]), "{name}: {result}");
+    assert_eq!(
+        result["selected_tests"][0]["test_file"], changed,
+        "{name}: {result}"
+    );
+}
+
+#[test]
+fn include_source_below_a_nested_project_root_keeps_its_directory() {
+    assert_story_selected("vitest-storybook-nested-source", "packages/ui/src/widget.ts");
+    assert_story_selected("vitest-storybook-nested-source", "packages/ui/card.stories.ts");
+}
+
+#[test]
+fn storybook_plugin_from_a_named_extends_config_selects_its_stories() {
+    assert_story_selected("vitest-storybook-extends", "card.stories.ts");
+}
+
+#[test]
+fn object_entry_directory_with_glob_characters_is_matched_literally() {
+    assert_story_selected("vitest-storybook-object-dir", "[ui]/card.stories.ts");
+}

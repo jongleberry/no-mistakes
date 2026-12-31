@@ -20,7 +20,13 @@ pub(super) fn append_setup_dependency(
     options.setup_files = Some(setups);
 }
 
-pub(super) fn merge_inherited_workers(options: &mut Options, inherited: &mut Options) {
+pub(super) fn merge_inherited_plugins(options: &mut Options, inherited: &mut Options) {
+    // A project that declares its own plugins replaces the base's Storybook plugin.
+    if !options.plugins_declared {
+        options.plugins_declared = inherited.plugins_declared;
+        options.unread_storybook = inherited.unread_storybook.take();
+        options.storybook = inherited.storybook.take();
+    }
     options.workers_pool = options.workers_pool.or(inherited.workers_pool);
     options.workers_pool_inputs =
         crate::integration_tests::test_config::vitest::project_arrays::WorkersPoolInputs::merge_over(

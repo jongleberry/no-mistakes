@@ -44,6 +44,9 @@ fn to_project(
         options.include = Some(plugin.apply(&mut options, config_dir, root, scoped, resolver));
     }
     let unproven_include = options.unproven_include();
+    // Patterns read from Storybook main start at include_base. The runner defaults
+    // and includeSource matches start at the discovery directory.
+    let read_include = options.include.clone().unwrap_or_default();
     let mut any_folder = options.any_folder();
     let known_scope = !options.misses_tests() && !options.can_hide_root();
     let defaults = options.include.is_none() && unproven_include.is_empty();
@@ -96,8 +99,7 @@ fn to_project(
         // The addon excludes documentation even when main lists it alongside CSF.
         exclude.push("**/*.mdx".to_owned());
     }
-    patterns::include_source(
-        &mut include,
+    let source_matches = patterns::include_source(
         &options.suites.in_source,
         &exclude,
         discovery,
@@ -105,9 +107,10 @@ fn to_project(
     );
     options.conditions.unknown |= options.hidden_fields || options.unresolved_entry;
     let runtime_aliases = options::combined_aliases(options.test_aliases, options.aliases);
+    let suite_include: Vec<String> = include.iter().chain(&source_matches).cloned().collect();
     let additional_suites = options
         .suites
-        .patterns(root, discovery, defaults.then_some(&include));
+        .patterns(root, discovery, defaults.then_some(&suite_include));
     ConfigProject {
         config: None,
         run_config: options.standalone_config_path.map(|path| {
@@ -119,12 +122,23 @@ fn to_project(
         policy_name: options.name.clone(),
         runner_project_arg: options.name,
         scope: Some(relative_slash_path(root, &project_root)),
-        include: patterns::prefix_globs(root, include_base, &include),
+        include: patterns::prefix_globs(root, include_base, &include)
+            .into_iter()
+            .chain(patterns::prefix_globs(root, discovery, &source_matches))
+            .collect(),
         exclude: patterns::prefix_globs(root, discovery, &exclude),
         jest: None,
         directory_fallback: None,
         declared_deadlines: options.deadlines,
-        unproven_include: patterns::prefix_globs(root, include_base, &unproven_include),
+        unproven_include: {
+            let (read, defaults): (Vec<_>, Vec<_>) = unproven_include
+                .into_iter()
+                .partition(|pattern| read_include.contains(pattern));
+            patterns::prefix_globs(root, include_base, &read)
+                .into_iter()
+                .chain(patterns::prefix_globs(root, discovery, &defaults))
+                .collect()
+        },
         any_folder,
         matcher_warnings: Vec::new(),
         module_name_mapper: mappings::for_project(&runtime_aliases, &project_root),

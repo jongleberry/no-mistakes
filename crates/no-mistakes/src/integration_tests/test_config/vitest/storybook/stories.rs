@@ -32,7 +32,7 @@ pub(super) fn patterns(
     let string = |expr| shared::optional_string(resolve(expr), source);
     let pattern = |expr| {
         let value = resolve(expr);
-        let path = if let Expression::ObjectExpression(object) = value {
+        let glob = if let Expression::ObjectExpression(object) = value {
             let directory = string(shared::property_expression_deep(
                 object,
                 "directory",
@@ -45,18 +45,26 @@ pub(super) fn patterns(
                     PropertyLookup::Value(files) => string(files)?,
                     _ => return None,
                 };
-            dir.join(directory).join(files)
+            // The directory is a literal path. Only `files` is a glob.
+            let directory = normalize_path(&dir.join(directory));
+            directory.strip_prefix(root).ok()?;
+            let directory =
+                super::super::patterns::escape_literal(&relative_slash_path(root, &directory));
+            if directory.is_empty() {
+                files
+            } else {
+                format!("{directory}/{files}")
+            }
         } else {
             let glob = string(value)?;
             let mut path = dir.join(&glob);
             if !glob.contains(['*', '?', '[', '{', '(']) && path.extension().is_none() {
                 path.push(DEFAULT_FILES);
             }
-            path
+            let path = normalize_path(&path);
+            path.strip_prefix(root).ok()?;
+            relative_slash_path(root, &path)
         };
-        let path = normalize_path(&path);
-        path.strip_prefix(root).ok()?;
-        let glob = relative_slash_path(root, &path);
         // Storybook's generated filename pattern ends in .@(js|jsx|ts|tsx).
         let glob = if let Some((stem, suffix)) = glob.rsplit_once(".@(") {
             format!("{stem}.{{{}}}", suffix.strip_suffix(')')?.replace('|', ","))

@@ -554,7 +554,11 @@ Commands that read the edges also name a glob that matches no file.
 
 For TypeScript and JavaScript Kafka, proven non-Kafka positional `.send("...")`
 receivers (HTTP replies, sockets, local non-Kafka classes, `ClientTCP`, and
-`Transport.TCP` factories) produce no edge. When a receiver cannot be proven
+`Transport.TCP` factories) produce no edge.
+For HTTP chains such as `rep.code(201).send("orders")`, the root must be
+an identifier named `res`, `reply`, or `response`, or have a type that resolves
+to `FastifyReply` from `fastify` or `Response` from `express`. This includes
+typed fields such as `this.res`. An untyped `this.res` remains a possible send. When a receiver cannot be proven
 either way (for example an untyped parameter, an unresolved member or method
 result, or an imported factory), or a spread or computed key may override
 `topic`, `topics`, or `transport`, the dependency graph, test plans,

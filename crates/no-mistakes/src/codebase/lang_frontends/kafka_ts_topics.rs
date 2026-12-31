@@ -165,7 +165,9 @@ pub(super) fn line_at(source: &str, start: u32) -> usize {
 
 pub(super) fn is_trivial_non_kafka(expr: &Expression<'_>) -> bool {
     match super::kafka_ts_frames::unwrap_expr(expr) {
-        Expression::CallExpression(c) => super::kafka_ts_packages::is_http_reply_chain(c),
+        Expression::CallExpression(c) => {
+            super::kafka_ts_packages::is_http_reply_chain(c, |_| false)
+        }
         Expression::ObjectExpression(_)
         | Expression::ArrayExpression(_)
         | Expression::StringLiteral(_)

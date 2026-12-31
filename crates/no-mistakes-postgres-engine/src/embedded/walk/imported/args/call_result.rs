@@ -43,7 +43,13 @@ pub(super) fn value(visitor: &ScopeVisitor<'_>, call: &CallExpression<'_>) -> Op
 // A membership test with a literal needle passes no builders. Keep its
 // result opaque: a helper can branch on it but cannot append it as text.
 pub(super) fn membership(visitor: &ScopeVisitor<'_>, call: &CallExpression<'_>) -> bool {
-    crate::embedded::helpers::program::lower::membership_receiver(call)
+    crate::embedded::helpers::program::lower::membership_receiver(call, true)
         .and_then(|name| visitor.lookup(name))
-        .is_some_and(|binding| !binding.sql_builder && binding.variants.is_none())
+        .is_some_and(|binding| {
+            !binding.sql_builder
+                && binding.variants.is_none_or(|values| {
+                    matches!(values.as_slice(), [value]
+                        if visitor.imported_sites.borrow().is_projected_field(&value.sql))
+                })
+        })
 }

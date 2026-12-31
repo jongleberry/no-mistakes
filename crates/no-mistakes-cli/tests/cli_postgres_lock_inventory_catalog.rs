@@ -345,3 +345,17 @@ fn projected_arguments_keep_possible_locks() {
     assert_eq!(report["unanalyzed"], serde_json::json!([]));
     assert_eq!(report["sites"].as_array().unwrap().len(), 3);
 }
+
+#[test]
+fn imported_membership_keeps_the_conditional_lock() {
+    let inventory_for = |name| {
+        let repo = saved_fixture::materialize("postgres-lock-inventory", name);
+        inventory(repo.path(), "4").output().unwrap().stdout
+    };
+    let direct = inventory_for("imported-membership");
+    assert_eq!(direct, inventory_for("imported-membership-field"));
+    let report: Value = serde_json::from_slice(&direct).unwrap();
+    assert_eq!(report["unanalyzed"], serde_json::json!([]));
+    assert_eq!(report["counts"]["for-update"], 1);
+    insta::assert_snapshot!("imported_membership", String::from_utf8(direct).unwrap());
+}

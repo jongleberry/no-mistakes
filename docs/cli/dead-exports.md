@@ -42,9 +42,10 @@ possible use. Neither case sets `anyDead` or contributes a name to paths output.
   and `prerender` in `src/pages` endpoints, plus `getStaticPaths` for dynamic
   routes. Astro skips underscore-prefixed segments. The same reason protects
   `onRequest` in the one middleware file Vite resolves: `src/middleware` with
-  `.mjs`, `.js`, `.mts` or `.ts`, in that order, then its directory index. The `collections` export in `src/content.config` has reason
-  `astro-content`. Both frameworks use default source paths and `.js` or
-  `.ts` modules. Declaration files do not supply runtime handlers.
+  `.mjs`, `.js`, `.mts` or `.ts`, in that order, then its directory index. The
+  `collections` export in `src/content.config` has reason `astro-content`.
+  Both frameworks use default source paths and `.js` or `.ts` modules.
+  Declaration files do not supply runtime handlers.
 - The default of the active Vite config of a configured `type: vitejs`
   project has reason `vite-config`. The default of a Vitest config selected
   by the configured test targets, directly or as a static project config, has

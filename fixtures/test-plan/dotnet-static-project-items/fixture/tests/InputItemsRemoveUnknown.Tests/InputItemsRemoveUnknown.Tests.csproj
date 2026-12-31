@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <AdditionalFiles Include="messages.txt" />
+    <AdditionalFiles Remove="@(GeneratedFiles)" />
+  </ItemGroup>
+</Project>

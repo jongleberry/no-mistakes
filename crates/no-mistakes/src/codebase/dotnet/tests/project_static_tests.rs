@@ -45,6 +45,81 @@ fn merges_default_linked_and_removed_compile_items() {
 }
 
 #[test]
+fn collects_additional_files_and_default_xaml_inputs() {
+    let root = normalize_path(&fixture());
+    let project = root.join("tests/InputItems.Tests/InputItems.Tests.csproj");
+    let additional = root.join("tests/InputItems.Tests/messages.txt");
+    let kept = root.join("tests/InputItems.Tests/Views/Kept.xaml");
+    let removed = root.join("tests/InputItems.Tests/Views/Removed.xaml");
+    let source = std::fs::read_to_string(&project).unwrap();
+    let facts = parse_project_static(
+        &project,
+        &source,
+        &[additional.clone(), kept.clone(), removed.clone()],
+    );
+
+    assert!(facts.build_inputs.contains(&additional));
+    assert!(facts.build_inputs.contains(&kept));
+    assert!(!facts.build_inputs.contains(&removed));
+}
+
+#[test]
+fn widens_unresolved_input_includes_without_bin_obj_or_exclusions() {
+    let root = normalize_path(&fixture());
+    let project = root.join("tests/InputItemsDynamic.Tests/InputItemsDynamic.Tests.csproj");
+    let keep = root.join("tests/InputItemsDynamic.Tests/keep.txt");
+    let excluded = root.join("tests/InputItemsDynamic.Tests/excluded.txt");
+    let generated = root.join("tests/InputItemsDynamic.Tests/obj/generated.txt");
+    let source = std::fs::read_to_string(&project).unwrap();
+    let facts = parse_project_static(
+        &project,
+        &source,
+        &[keep.clone(), excluded.clone(), generated.clone()],
+    );
+
+    assert!(facts.build_inputs.contains(&keep));
+    assert!(!facts.build_inputs.contains(&excluded));
+    assert!(!facts.build_inputs.contains(&generated));
+}
+
+#[test]
+fn ignores_unreadable_input_removes() {
+    let root = normalize_path(&fixture());
+    let project =
+        root.join("tests/InputItemsRemoveUnknown.Tests/InputItemsRemoveUnknown.Tests.csproj");
+    let input = root.join("tests/InputItemsRemoveUnknown.Tests/messages.txt");
+    let source = std::fs::read_to_string(&project).unwrap();
+    let facts = parse_project_static(&project, &source, std::slice::from_ref(&input));
+
+    assert!(facts.build_inputs.contains(&input));
+}
+
+#[test]
+fn ignores_unreadable_input_excludes() {
+    let root = normalize_path(&fixture());
+    let project =
+        root.join("tests/InputItemsExcludeUnknown.Tests/InputItemsExcludeUnknown.Tests.csproj");
+    let input = root.join("tests/InputItemsExcludeUnknown.Tests/keep.txt");
+    let other = root.join("tests/InputItemsExcludeUnknown.Tests/other.txt");
+    let source = std::fs::read_to_string(&project).unwrap();
+    let facts = parse_project_static(&project, &source, &[input.clone(), other.clone()]);
+
+    assert!(facts.build_inputs.contains(&input));
+    assert!(facts.build_inputs.contains(&other));
+}
+
+#[test]
+fn honors_disabled_default_xaml_items() {
+    let root = normalize_path(&fixture());
+    let project = root.join("tests/InputItemsDisabled.Tests/InputItemsDisabled.Tests.csproj");
+    let xaml = root.join("tests/InputItemsDisabled.Tests/Views/Disabled.xaml");
+    let source = std::fs::read_to_string(&project).unwrap();
+    let facts = parse_project_static(&project, &source, std::slice::from_ref(&xaml));
+
+    assert!(!facts.build_inputs.contains(&xaml));
+}
+
+#[test]
 fn honors_disabled_default_compile_items() {
     let root = normalize_path(&fixture());
     let project = root.join("tests/Explicit.Tests/Explicit.Tests.csproj");

@@ -8,8 +8,10 @@ use std::path::PathBuf;
 /// A file MSBuild listed is an evaluated member and stays definite. Every other
 /// file keeps the doubts the static reading has about it.
 pub(super) fn add(facts: &mut DotnetProjectFacts, stated: DotnetProjectFacts) {
+    facts.build_patterns = stated.build_patterns;
     facts.copy_patterns = stated.copy_patterns;
     facts.copied_files = stated.copied_files;
+    facts.build_inputs.extend(stated.build_inputs);
     facts.item_links.extend(stated.item_links);
     let listed = std::mem::replace(&mut facts.compile_files, stated.compile_files);
     let unlisted = |mut files: BTreeSet<PathBuf>| {

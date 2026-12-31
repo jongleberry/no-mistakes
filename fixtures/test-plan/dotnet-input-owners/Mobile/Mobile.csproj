@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <UseMaui Condition="'$(Mobile)' == 'true'">true</UseMaui>
+  </PropertyGroup>
+  <ItemGroup>
+    <Page Remove="View.xaml" />
+    <MauiXaml Remove="App.xaml" />
+  </ItemGroup>
+</Project>

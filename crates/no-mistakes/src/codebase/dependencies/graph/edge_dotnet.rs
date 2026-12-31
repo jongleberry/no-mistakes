@@ -13,7 +13,7 @@ fn collect_dotnet_edges_with_diagnostics(
     if config_options.dotnet_projects.is_empty() {
         if let Some(facts) = prepared_facts {
             for owner in &facts.discovered_copy_owners {
-                push_dotnet_copy_edges(owner, &mut edges, interner);
+                push_dotnet_project_input_edges(owner, &mut edges, interner);
                 push_dotnet_compile_edges(owner, &mut edges, interner);
             }
         }

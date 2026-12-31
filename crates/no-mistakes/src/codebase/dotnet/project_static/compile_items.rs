@@ -1,4 +1,5 @@
 use super::compile_patterns;
+pub(super) mod build_inputs;
 mod copied_files;
 mod dependencies;
 mod directory_build;
@@ -23,6 +24,7 @@ pub(super) struct Metadata {
     resources: resource_defaults::Resources,
     pub(super) item_links: BTreeSet<PathBuf>,
     pub(super) copied_files: BTreeSet<PathBuf>,
+    pub(super) build_inputs: build_inputs::BuildInputs,
     pub(super) copy_patterns: Vec<super::super::types::CopyPattern>,
     pub(super) speculative: BTreeSet<PathBuf>,
     pub(super) widened: BTreeSet<PathBuf>,
@@ -42,7 +44,6 @@ pub(super) struct Metadata {
 const CONDITIONAL: u8 = 1;
 const RECOVERED: u8 = 2;
 const POSITIONAL: u8 = 4;
-pub(super) const IMPORT_VISIT_CAP: usize = 64;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Phase {

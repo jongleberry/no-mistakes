@@ -100,6 +100,8 @@ mod cli_test_plan_targeted_triggers;
 mod cli_test_plan_unresolved_config;
 #[path = "cli_test_plan_vitest_config_forms.rs"]
 mod cli_test_plan_vitest_config_forms;
+#[path = "cli_vitest_imported_write.rs"]
+mod cli_vitest_imported_write;
 #[path = "cli_test_plan_vitest_string_roots.rs"]
 mod cli_test_plan_vitest_string_roots;
 #[path = "cli_test_plan_vitest_factory.rs"]

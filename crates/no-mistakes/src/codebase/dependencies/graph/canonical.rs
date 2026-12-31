@@ -84,6 +84,19 @@ fn insert_first_sorted_alias(
     }
 }
 
+impl GraphFiles {
+    fn excludes_canonical(&self, path: &Path) -> bool {
+        if let Some(visible) = self.scoped_visible.get() {
+            return !visible.contains(path);
+        }
+        // A tiered graph can include admitted aliases. Its prepared union
+        // covers them all, but the ordinary scope alone would miss them.
+        self.active_tiers()
+            .and_then(|tiers| tiers.reachable_visible.get())
+            .is_some_and(|union| !union.contains_visible(path))
+    }
+}
+
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "canonical_tests.rs"]
 mod canonical_alias_order_tests;

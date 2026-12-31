@@ -112,3 +112,23 @@ impl VisiblePathLookup for LinkedResolverScope {
         Some(self.identity.clone())
     }
 }
+
+impl GraphFiles {
+    fn prepare_import_scope(
+        &self,
+        overlay: Option<&dyn VisiblePathLookup>,
+        session: &crate::codebase::analysis_session::AnalysisSession,
+    ) -> Arc<dyn VisiblePathLookup> {
+        if let Some(overlay) = overlay {
+            return session.normalized_visible(overlay);
+        }
+        // Only the ordinary inventory can rule out canonical aliases here.
+        // Link projections and overlays have different resolver membership.
+        let ordinary = self.ordinary();
+        let prepared = session.normalized_visible(ordinary);
+        ordinary
+            .scoped_visible
+            .get_or_init(|| Arc::clone(prepared.paths_arc()));
+        prepared
+    }
+}

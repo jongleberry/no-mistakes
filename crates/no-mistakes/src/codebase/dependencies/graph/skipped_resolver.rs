@@ -59,8 +59,7 @@ impl<'a> GraphImportResolver<'a> {
         let enable_skipped = graph_files.active_tiers().is_some()
             || (allow_unprobed_candidates && graph_files.has_skipped_candidates());
         let ordinary_visible: &'a dyn VisiblePathLookup = overlay.unwrap_or(graph_files.ordinary());
-        let ordinary =
-            graph_files.import_resolver(tsconfig, catalog, ordinary_visible, cache, session);
+        let ordinary = graph_files.import_resolver(tsconfig, catalog, overlay, cache, session);
         let skipped = enable_skipped.then(|| {
             SkippedResolver::new(tsconfig, catalog, graph_files, ordinary_visible, session)
         });

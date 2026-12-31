@@ -1,5 +1,9 @@
 # `no-mistakes impacted-checks`
 
+For Jest and Vitest, check both the TypeScript `moduleSuffixes` target
+and the plain file. Either can select the importing test even when ordinary
+`dependents` only reports the import for the configured target.
+
 Use `--full-warning-files` with the same inputs to expand the five-file
 preview in JSON. The equivalent Node option is `fullWarningFiles: true`.
 For a framework-specific explanation, use the runner named in the hint,

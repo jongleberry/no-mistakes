@@ -3,6 +3,7 @@ struct CatalogConfigProjectionKey {
     path: PathBuf,
     scope: ResolverCacheScopeKey,
     possible_bundler: Option<PossibleBundler>,
+    module_suffixes: Option<Arc<[String]>>,
     custom_conditions: Vec<String>,
     possible_custom_conditions: Vec<String>,
 }
@@ -35,6 +36,7 @@ impl TsConfigCatalog {
                         &config.identity,
                     ),
                     possible_bundler: config.possible_bundler,
+                    module_suffixes: config.module_suffixes.clone(),
                     custom_conditions: config.custom_conditions.clone(),
                     possible_custom_conditions: config.possible_custom_conditions.clone(),
                 })

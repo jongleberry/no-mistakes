@@ -88,7 +88,10 @@ pub(in super::super) fn apply<'a>(
                 .projects
                 .get_or_insert_default()
                 .push(super::super::JestProjectEntry::Dynamic { line }),
-            "moduleNameMapper" => options.mapper_unread = true,
+            "moduleNameMapper" => {
+                options.mapper_unread = true;
+                options.unread_mapper_patterns = None;
+            }
             "displayName" => options.display_name = None,
             "testTimeout" => options.deadlines.case = None,
             _ => {

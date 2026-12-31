@@ -611,6 +611,8 @@
   "ProjectFilesOptions",
   "ProjectOptions",
   "ProjectScopeOptions",
+  "PythonTestConfig",
+  "PythonTestRunner",
   "QueryDiagnostics",
   "QueryFileOptions",
   "QueryIncompleteFile",

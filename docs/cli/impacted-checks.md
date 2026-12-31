@@ -4,6 +4,10 @@ A TypeScript call supplied by a configured auto-import declaration selects
 the same Vitest checks as an explicit import. A missing or invalid sibling
 declaration adds a warning while valid declarations still contribute edges.
 
+Jest and Vitest checks include tests affected by either the TypeScript
+`moduleSuffixes` target or the plain file a runner can load. A plain file
+can trigger a test even when it has no compiler-facing dependents.
+
 Long lists of files in planner warnings show the first five sorted paths,
 the remaining count and the total. The full list is available with
 `--full-warning-files` without changing the selection policy.

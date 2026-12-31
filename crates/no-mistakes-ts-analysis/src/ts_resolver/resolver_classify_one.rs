@@ -42,7 +42,7 @@ impl ImportResolver<'_> {
             resolver_target = self.type_declaration(specifier, importing_file);
         }
         ImportClassification {
-            possible_target: None,
+            possible_targets: Vec::new(),
             resolver_target,
             workspace_target,
             workspace_recognized,

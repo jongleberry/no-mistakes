@@ -1,12 +1,14 @@
 fn to_project(
     config_dir: &Path,
     root: &Path,
+    cwd: &Path,
     mut options: Options,
     resolver: &dyn ImportResolution,
 ) -> ConfigProject {
     let config_dir = options.config_base.as_deref().unwrap_or(config_dir);
     let unproven_include = options.unproven_include();
-    let any_folder = options.any_folder();
+    let mut any_folder = options.any_folder();
+    let known_scope = !options.misses_tests() && !options.can_hide_root();
     let defaults = options.include.is_none() && unproven_include.is_empty();
     let mut include = options.include.unwrap_or_else(default_include);
     if options.proven_only || options.unread_exclude {
@@ -24,7 +26,18 @@ fn to_project(
         })
         .unwrap_or_else(|| config_dir.to_path_buf());
     let project_root = crate::codebase::ts_resolver::normalize_path(&project_root);
+    let discovery_dir = options
+        .discovery_dir
+        .and_then(Result::ok)
+        .flatten()
+        .filter(|dir| !dir.as_os_str().is_empty() && !options.hidden_fields)
+        .map(|dir| crate::codebase::ts_resolver::normalize_path(&cwd.join(dir)));
+    let discovery = discovery_dir.as_deref().unwrap_or(&project_root);
     let mut modules = modules::dependencies(options.modules);
+    if known_scope && discovery != project_root {
+        any_folder.displaced_defaults =
+            patterns::prefix_globs(root, &project_root, &default_include());
+    }
     resolve_setup_dependencies(
         options
             .setup_files
@@ -50,15 +63,14 @@ fn to_project(
         &mut include,
         &options.suites.in_source,
         &exclude,
-        &project_root,
+        discovery,
         resolver,
     );
     options.conditions.unknown |= options.hidden_fields || options.unresolved_entry;
     let runtime_aliases = options::combined_aliases(options.test_aliases, options.aliases);
-    let additional_suites =
-        options
-            .suites
-            .patterns(root, &project_root, defaults.then_some(&include));
+    let additional_suites = options
+        .suites
+        .patterns(root, discovery, defaults.then_some(&include));
     ConfigProject {
         config: None,
         run_config: options.standalone_config_path.map(|path| {
@@ -70,12 +82,12 @@ fn to_project(
         policy_name: options.name.clone(),
         runner_project_arg: options.name,
         scope: Some(relative_slash_path(root, &project_root)),
-        include: patterns::prefix_globs(root, &project_root, &include),
-        exclude: patterns::prefix_globs(root, &project_root, &exclude),
+        include: patterns::prefix_globs(root, discovery, &include),
+        exclude: patterns::prefix_globs(root, discovery, &exclude),
         jest: None,
         directory_fallback: None,
         declared_deadlines: options.deadlines,
-        unproven_include: patterns::prefix_globs(root, &project_root, &unproven_include),
+        unproven_include: patterns::prefix_globs(root, discovery, &unproven_include),
         any_folder,
         matcher_warnings: Vec::new(),
         module_name_mapper: mappings::for_project(&runtime_aliases, &project_root),

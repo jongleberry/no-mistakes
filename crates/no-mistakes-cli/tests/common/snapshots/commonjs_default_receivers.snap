@@ -1,0 +1,122 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "forms": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "src/api/forward.js",
+          "job": "forward",
+          "kind": "missing-job-option",
+          "line": 3,
+          "message": "job options missing attempts",
+          "queueFile": "src/queue-local.js",
+          "queueName": "local",
+          "sourceLine": "exports.forward = () => solo.add(\"forward\", {});"
+        },
+        {
+          "file": "src/api/local.js",
+          "job": "direct",
+          "kind": "missing-job-option",
+          "line": 5,
+          "message": "job options missing attempts",
+          "queueFile": "src/queue-local.js",
+          "queueName": "local",
+          "sourceLine": "exports.direct = () => require(\"../queue-local\").add(\"direct\", {});"
+        },
+        {
+          "file": "src/api/local.js",
+          "job": "send",
+          "kind": "missing-job-option",
+          "line": 3,
+          "message": "job options missing attempts",
+          "queueFile": "src/queue-local.js",
+          "queueName": "local",
+          "sourceLine": "exports.send = () => solo.add(\"send\", {});"
+        },
+        {
+          "file": "src/api/named.js",
+          "job": "send",
+          "kind": "missing-job-option",
+          "line": 3,
+          "message": "job options missing attempts",
+          "queueFile": "src/queue-named.js",
+          "queueName": "named",
+          "sourceLine": "exports.send = () => solo.add(\"send\", {});"
+        },
+        {
+          "file": "src/api/solo.js",
+          "job": "direct",
+          "kind": "missing-job-option",
+          "line": 5,
+          "message": "job options missing attempts",
+          "queueFile": "src/queue-solo.js",
+          "queueName": "solo",
+          "sourceLine": "exports.direct = () => require(\"../queue-solo\").add(\"direct\", {});"
+        },
+        {
+          "file": "src/api/solo.js",
+          "job": "send",
+          "kind": "missing-job-option",
+          "line": 3,
+          "message": "job options missing attempts",
+          "queueFile": "src/queue-solo.js",
+          "queueName": "solo",
+          "sourceLine": "exports.send = () => solo.add(\"send\", {});"
+        }
+      ],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/routes/local.js",
+          "line": 3,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "api.get(\"/request\");"
+        },
+        {
+          "file": "src/routes/local.js",
+          "line": 5,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "require(\"../http-local\").get(\"/direct\");"
+        },
+        {
+          "file": "src/routes/named.js",
+          "line": 3,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "api.get(\"/request\");"
+        },
+        {
+          "file": "src/routes/solo.js",
+          "line": 3,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "api.get(\"/request\");"
+        },
+        {
+          "file": "src/routes/solo.js",
+          "line": 5,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "require(\"../http-solo\").get(\"/direct\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

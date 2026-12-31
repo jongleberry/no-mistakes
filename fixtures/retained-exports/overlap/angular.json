@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "projects": {
+    "portal": {
+      "root": "",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": { "server": "entrypoints/background.ts" }
+        }
+      }
+    }
+  }
+}

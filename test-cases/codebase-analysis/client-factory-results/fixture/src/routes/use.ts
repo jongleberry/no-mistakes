@@ -13,3 +13,5 @@ store.get("x");
 replaced.get("x");
 import { unknown } from "../results";
 unknown.get("/indirect");
+import { makeCaptured } from "../factories";
+makeCaptured().get("/captured");

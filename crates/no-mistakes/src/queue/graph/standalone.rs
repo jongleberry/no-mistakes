@@ -119,12 +119,14 @@ fn analyze_project_inner<T>(
     let mut context = crate::codebase::ts_source::facts::TsFactContext::new(root);
     context.queue_project_factory_names = roles.queue_names();
     context.queue_factory_roles = roles;
+    context.kafka_ts_glob = crate::codebase::lang_frontends::kafka_ts_glob_from_v2(&config);
     let ts_facts =
         crate::codebase::ts_source::facts::collect_ts_facts_with_context_sources_and_session(
             &session,
             &files,
             crate::codebase::ts_source::facts::TsFactPlan {
                 queue_project: true,
+                kafka_ts: context.kafka_ts_glob.is_some(),
                 ..Default::default()
             },
             &context,
@@ -146,6 +148,13 @@ fn analyze_project_inner<T>(
             Some(super::warnings::warning(root, path, error))
         })
         .collect();
+    let lang = crate::queue::lang::language_queue_sites(
+        root,
+        &session,
+        &config,
+        filter.as_ref(),
+        Some(&ts_facts),
+    )?;
     let mut facts = queue_project_facts_from_ts(ts_facts, filter.as_ref(), root);
     crate::queue::globs::record_unmatched_globs(root, &config, &session, &mut facts);
     crate::queue::job_options::stamp(&mut facts, &config.queues);
@@ -162,7 +171,6 @@ fn analyze_project_inner<T>(
         &workspace,
         &visible_set,
     );
-    let lang = crate::queue::lang::language_queue_sites(root, &session, &config, filter.as_ref())?;
     let mut test_scope = ConfiguredTestScope::from_session(root, &config, &visible_paths, &session);
     test_scope.gaps = lang.gaps;
     let report = resolve_queue_relationships_with_resolver(

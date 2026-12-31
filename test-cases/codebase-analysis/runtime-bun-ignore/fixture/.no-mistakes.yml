@@ -1,0 +1,2 @@
+tests:
+  bun: { configs: bunfig.toml }

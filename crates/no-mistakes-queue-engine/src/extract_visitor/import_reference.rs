@@ -92,6 +92,10 @@ impl<'a> QueueVisitor<'a> {
     /// `export default new Queue("name")` has no binding. Both held default imports
     /// and direct namespace calls such as `queues.default.add(...)` look it up.
     pub(crate) fn note_default_queue(&mut self, value: &Expression<'a>) {
+        self.inline_queue("default", BOUND_DEFAULT, value);
+    }
+
+    pub(super) fn inline_queue(&mut self, binding: &str, exported: &str, value: &Expression<'a>) {
         let Expression::NewExpression(queue) = value else {
             return;
         };
@@ -105,12 +109,14 @@ impl<'a> QueueVisitor<'a> {
                 .queue_declarations
                 .insert(queue.span.start, LocalQueue::Known(name.clone()));
             crate::job_options::note_constructed_defaults(self, queue.span.start, queue);
-            // The export resolver uses this reserved name for an inline default.
+            self.facts
+                .queue_binding_declarations
+                .insert(binding.into(), queue.span.start);
             self.facts
                 .queue_bindings
-                .insert("default".into(), name.clone());
+                .insert(binding.into(), name.clone());
             let exports = &mut self.facts.queue_exports;
-            exports.insert(BOUND_DEFAULT.to_string(), name);
+            exports.insert(exported.into(), name);
         }
     }
 }

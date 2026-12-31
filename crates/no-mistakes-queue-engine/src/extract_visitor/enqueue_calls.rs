@@ -24,8 +24,15 @@ impl<'a> QueueVisitor<'a> {
                 factory,
             );
         }
-        let binding = if let Expression::Identifier(object) = &member.object {
+        let binding = if let Some(load) = self.requires.resolve(&member.object) {
+            let Some(binding) = self.required_receiver(&member.object, load, None) else {
+                return;
+            };
+            binding
+        } else if let Expression::Identifier(object) = &member.object {
             self.producer_binding(object.name.as_str(), call.span.start)
+        } else if method == "add" && self.imported_factory_result(&member.object) {
+            ProducerBinding::Unknown
         } else if let Some(binding) = self.member_receiver(&member.object, call.span.start) {
             binding
         } else {
@@ -61,6 +68,10 @@ impl<'a> QueueVisitor<'a> {
                 &mut self.facts,
                 call,
             );
+            // An unknown return value supports a diagnostic only.
+            if matches!(binding, ProducerBinding::Unknown) {
+                return;
+            }
             self.hold_imported_notes(&binding, |visitor| {
                 if method == "addBulk" {
                     crate::extract_debounce::check_bulk_call(visitor, call);
@@ -71,5 +82,28 @@ impl<'a> QueueVisitor<'a> {
             });
         }
         self.stamp_worker(recorded);
+    }
+
+    // An imported function can return a queue without being a configured
+    // factory. Its export identity says nothing about the returned queue.
+    fn imported_factory_result(&self, receiver: &Expression<'_>) -> bool {
+        let Expression::CallExpression(call) = receiver.get_inner_expression() else {
+            return false;
+        };
+        let callee = call.callee.get_inner_expression();
+        let local = |source: &str| source.starts_with("./") || source.starts_with("../");
+        if let Some((source, _)) = self.requires.resolve(callee) {
+            return local(&source);
+        }
+        let Expression::Identifier(id) = callee else {
+            return false;
+        };
+        let name = id.name.as_str();
+        self.facts
+            .imports
+            .iter()
+            .any(|import| import.local == name && local(&import.source))
+            && !self.queue_name_index.contains_key(name)
+            && self.lexical_binding(name, id.span.start).is_none()
     }
 }

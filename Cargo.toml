@@ -221,6 +221,9 @@ opt-level = "z"
 [profile.release.package.yaml_serde]
 opt-level = "z"
 
+[profile.release.package.raffia]
+opt-level = "z"
+
 [profile.release.package.spdx]
 opt-level = "z"
 

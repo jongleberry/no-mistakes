@@ -71,7 +71,7 @@ fn resolve_pattern_expr(
                             if let Some(value) = resolve_element_string(elem, ctx) {
                                 patterns.values.push(value);
                             } else if name == "includeSource"
-                                || (name == "include"
+                                || (matches!(name, "include" | "exclude")
                                     && array.elements.len() > 1
                                     && !resolve_element_expr(elem, ctx)
                                         .is_some_and(Expression::is_literal))

@@ -60,6 +60,8 @@ pub struct UnreadJestOption {
 /// folder, so they count only for a test that no project matches.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct AnyFolder {
+    /// Project-wide filename guesses displaced by a proven test.dir.
+    pub displaced_defaults: Vec<String>,
     /// The owning root can also contain tests named only by a runtime pattern.
     pub runtime_include: bool,
     pub include: Vec<String>,

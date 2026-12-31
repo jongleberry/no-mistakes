@@ -234,7 +234,7 @@ the project's `pageExtensions` includes `page.js` and the file sits at
 the project root or directly in its `src` directory. If the planner cannot
 determine the extensions, it triggers fallback and names the config to check.
 
-Vitest uses `test.dir` as the starting directory for test discovery. A
+Vitest resolves a relative `test.dir` from the runner working directory. A
 project that searches `unit` can keep Playwright specs beside it without
 sending them to Vitest. Setup files and aliases still resolve from the
 project root. An unresolved discovery directory triggers a fallback.

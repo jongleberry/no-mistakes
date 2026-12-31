@@ -1,10 +1,10 @@
 fn to_project(
     config_dir: &Path,
     root: &Path,
+    cwd: &Path,
     mut options: Options,
     resolver: &dyn ImportResolution,
 ) -> ConfigProject {
-    let cwd = config_dir;
     let config_dir = options.config_base.as_deref().unwrap_or(config_dir);
     let unproven_include = options.unproven_include();
     let any_folder = options.any_folder();

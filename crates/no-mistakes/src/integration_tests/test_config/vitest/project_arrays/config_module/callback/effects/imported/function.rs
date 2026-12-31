@@ -1,6 +1,6 @@
 use super::{exports, import_bindings, shared, unwrap_ts_wrappers, ImportBinding};
 use oxc_ast::ast::{
-    ArrowFunctionBody, Expression, FormalParameters, FunctionBody, Program, Statement,
+    ArrowFunctionBody, Expression, FormalParameters, Function, FunctionBody, Program, Statement,
 };
 
 #[derive(Clone, Copy)]
@@ -22,7 +22,7 @@ pub(super) fn resolve<'a>(program: &'a Program<'a>, name: &str) -> Option<Resolv
             }) {
                 return None;
             }
-            Some(Resolved::Function(&f.params, Body::Block(f.body.as_ref()?)))
+            resolve_function(f)
         }
         exports::Export::From(import, _) => Some(Resolved::Reexport(import)),
         exports::Export::Local(local, _) => resolve_local(program, &local),
@@ -31,14 +31,20 @@ pub(super) fn resolve<'a>(program: &'a Program<'a>, name: &str) -> Option<Resolv
     }
 }
 
+// A call creates the iterator. Its body only runs when the iterator advances.
+fn resolve_function<'a>(f: &'a Function<'a>) -> Option<Resolved<'a>> {
+    if f.generator {
+        return None;
+    }
+    Some(Resolved::Function(&f.params, Body::Block(f.body.as_ref()?)))
+}
+
 fn resolve_expression<'a>(
     program: &'a Program<'a>,
     value: &'a Expression<'a>,
 ) -> Option<Resolved<'a>> {
     match unwrap_ts_wrappers(value) {
-        Expression::FunctionExpression(f) => {
-            Some(Resolved::Function(&f.params, Body::Block(f.body.as_ref()?)))
-        }
+        Expression::FunctionExpression(f) => resolve_function(f),
         Expression::ArrowFunctionExpression(f) => Some(Resolved::Function(
             &f.params,
             match &f.body {
@@ -61,7 +67,7 @@ fn resolve_local<'a>(program: &'a Program<'a>, name: &str) -> Option<Resolved<'a
             return None;
         }
         if let Some(f) = exports::declared_function(program, current) {
-            return Some(Resolved::Function(&f.params, Body::Block(f.body.as_ref()?)));
+            return resolve_function(f);
         }
         if let Some(import) = imports.get(current) {
             return Some(Resolved::Reexport(import.clone()));

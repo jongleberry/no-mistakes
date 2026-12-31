@@ -2,10 +2,16 @@
 use super::function::Body;
 use super::{fields, unwrap_ts_wrappers};
 use oxc_ast::ast::{
-    Argument, ArrayExpressionElement, CallExpression, Expression, ForOfStatement,
+    Argument, ArrayExpression, ArrayExpressionElement, CallExpression, Expression, ForOfStatement,
     IdentifierReference, UnaryExpression, UnaryOperator,
 };
 use oxc_ast_visit::{walk, Visit};
+
+// A RegExp is a literal too, but it is an object with mutable state.
+pub(super) fn primitive(value: &Expression<'_>) -> bool {
+    let value = unwrap_ts_wrappers(value);
+    value.is_literal() && !matches!(value, Expression::RegExpLiteral(_))
+}
 
 fn callback_hides_receiver(arg: Option<&Argument<'_>>) -> bool {
     let Some(expr) = arg.and_then(Argument::as_expression) else {
@@ -24,12 +30,13 @@ fn callback_hides_receiver(arg: Option<&Argument<'_>>) -> bool {
 pub(super) fn reads_only(
     body: Body<'_>,
     param: &str,
-    list: bool,
+    list: Option<&ArrayExpression<'_>>,
     scalar: impl Fn(&str) -> bool,
 ) -> bool {
     struct Uses<'s, F> {
         param: &'s str,
         list: bool,
+        primitive_elements: bool,
         scalar: F,
         exposed: bool,
     }
@@ -40,7 +47,7 @@ pub(super) fn reads_only(
 
         fn visit_for_of_statement(&mut self, statement: &ForOfStatement<'a>) {
             self.visit_for_statement_left(&statement.left);
-            if !self.list || !statement.right.is_specific_id(self.param) {
+            if !self.primitive_elements || !statement.right.is_specific_id(self.param) {
                 self.visit_expression(&statement.right);
             }
             self.visit_statement(&statement.body);
@@ -48,7 +55,7 @@ pub(super) fn reads_only(
 
         fn visit_array_expression_element(&mut self, element: &ArrayExpressionElement<'a>) {
             if matches!(element, ArrayExpressionElement::SpreadElement(spread)
-                if self.list && spread.argument.is_specific_id(self.param))
+                if self.primitive_elements && spread.argument.is_specific_id(self.param))
             {
                 return;
             }
@@ -74,7 +81,7 @@ pub(super) fn reads_only(
                 }
             }
             if let Expression::ComputedMemberExpression(member) = expr {
-                if self.list
+                if self.primitive_elements
                     && member.object.is_specific_id(self.param)
                     && matches!(&member.expression, Expression::NumericLiteral(index)
                         if index.value >= 0.0 && index.value.fract() == 0.0)
@@ -89,11 +96,15 @@ pub(super) fn reads_only(
             if let Expression::StaticMemberExpression(method) = &call.callee {
                 let name = method.property.name.as_str();
                 if self.list && method.object.is_specific_id(self.param) {
-                    let known_read = matches!(
-                        name,
-                        "concat" | "includes" | "indexOf" | "join" | "slice" | "toSorted"
-                    ) || (fields::callback_receives_receiver(name)
-                        && callback_hides_receiver(call.arguments.first()));
+                    let known_read = match name {
+                        "includes" | "indexOf" | "join" => true,
+                        "concat" | "slice" | "toSorted" => self.primitive_elements,
+                        _ => {
+                            self.primitive_elements
+                                && fields::callback_receives_receiver(name)
+                                && callback_hides_receiver(call.arguments.first())
+                        }
+                    };
                     if known_read {
                         return self.visit_arguments(&call.arguments);
                     }
@@ -110,7 +121,14 @@ pub(super) fn reads_only(
     }
     let mut uses = Uses {
         param,
-        list,
+        list: list.is_some(),
+        // A shallow copy or a callback can hand out the same mutable element.
+        primitive_elements: list.is_some_and(|array| {
+            array
+                .elements
+                .iter()
+                .all(|item| item.as_expression().is_some_and(primitive))
+        }),
         scalar,
         exposed: false,
     };

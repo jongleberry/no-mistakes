@@ -5,9 +5,58 @@ use std::path::PathBuf;
 
 #[test]
 fn imported_vitest_writes_select_tests_or_report_fallback() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/test-plan/vitest-imported-write");
+    for shape in ["project", "nested"] {
+        for form in [
+            "element",
+            "iterate",
+            "spread",
+            "concat",
+            "slice",
+            "to-sorted",
+            "every",
+            "filter",
+            "find",
+            "flat-map",
+            "map",
+            "some",
+            "returned",
+        ] {
+            check_form(
+                &format!("{shape}-{form}"),
+                &["added.test.ts", "base.test.ts"],
+                true,
+            );
+        }
+        for form in ["includes", "index-of", "join", "length"] {
+            check_form(&format!("{shape}-{form}"), &["base.test.ts"], false);
+        }
+    }
     for (form, expected, fallback) in [
+        ("generator", vec!["added.test.ts", "base.test.ts"], true),
+        (
+            "generator-expression",
+            vec!["added.test.ts", "base.test.ts"],
+            true,
+        ),
+        (
+            "generator-local",
+            vec!["added.test.ts", "base.test.ts"],
+            true,
+        ),
+        ("object-field", vec!["added.test.ts", "base.test.ts"], true),
+        (
+            "parameter-pattern",
+            vec!["added.test.ts", "base.test.ts"],
+            true,
+        ),
+        (
+            "mixed-elements",
+            vec!["added.test.ts", "base.test.ts"],
+            true,
+        ),
+        ("regex-field", vec!["added.test.ts", "base.test.ts"], true),
+        ("regex-element", vec!["added.test.ts", "base.test.ts"], true),
+        ("primitive-elements", vec!["base.test.ts"], false),
         ("computed-push", vec!["added.test.ts", "base.test.ts"], true),
         (
             "computed-method",
@@ -151,42 +200,48 @@ fn imported_vitest_writes_select_tests_or_report_fallback() {
             true,
         ),
     ] {
-        let output = run(&[
-            "tests",
-            "plan",
-            "--full-suite-threshold=off",
-            "vitest",
-            "--root",
-            root.to_str().unwrap(),
-            "--config",
-            &format!("forms/{form}.yml"),
-            "--changed-file",
-            "source.ts",
-            "--format",
-            "json",
-        ]);
-        assert!(
-            output.status.success(),
-            "{form}: {}",
-            String::from_utf8_lossy(&output.stderr)
-        );
-        let report: TestPlan = serde_json::from_str(&stdout(&output)).unwrap();
-        let tests: Vec<_> = report
-            .selected_tests
-            .iter()
-            .map(|test| test.test_file.as_str())
-            .collect();
-        assert_eq!(tests, expected, "{form}");
-        assert_eq!(report.fallback_triggered, fallback, "{form}");
-        let warnings: Vec<_> = report
-            .warnings
-            .iter()
-            .map(|warning| warning.r#type.as_str())
-            .collect();
-        if fallback {
-            assert_eq!(warnings, ["test-config-fallback"]);
-        } else {
-            assert!(warnings.is_empty(), "{form}: {warnings:?}");
-        }
+        check_form(form, &expected, fallback);
+    }
+}
+
+fn check_form(form: &str, expected: &[&str], fallback: bool) {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/vitest-imported-write");
+    let output = run(&[
+        "tests",
+        "plan",
+        "--full-suite-threshold=off",
+        "vitest",
+        "--root",
+        root.to_str().unwrap(),
+        "--config",
+        &format!("forms/{form}.yml"),
+        "--changed-file",
+        "source.ts",
+        "--format",
+        "json",
+    ]);
+    assert!(
+        output.status.success(),
+        "{form}: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: TestPlan = serde_json::from_str(&stdout(&output)).unwrap();
+    let tests: Vec<_> = report
+        .selected_tests
+        .iter()
+        .map(|test| test.test_file.as_str())
+        .collect();
+    assert_eq!(tests, expected, "{form}");
+    assert_eq!(report.fallback_triggered, fallback, "{form}");
+    let warnings: Vec<_> = report
+        .warnings
+        .iter()
+        .map(|warning| warning.r#type.as_str())
+        .collect();
+    if fallback {
+        assert_eq!(warnings, ["test-config-fallback"]);
+    } else {
+        assert!(warnings.is_empty(), "{form}: {warnings:?}");
     }
 }

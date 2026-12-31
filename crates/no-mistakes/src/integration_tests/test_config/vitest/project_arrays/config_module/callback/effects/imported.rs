@@ -4,7 +4,7 @@ use super::super::super::{exports, objects, shared, Ctx, Options};
 use super::{constants, fields};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use crate::integration_tests::runner_config::{read_request_source, with_program};
-use oxc_ast::ast::{BindingPattern, CallExpression, Expression, ObjectExpression};
+use oxc_ast::ast::{ArrayExpression, BindingPattern, CallExpression, Expression, ObjectExpression};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
@@ -15,13 +15,20 @@ use write::Change;
 pub(in super::super) use write::Write;
 
 fn array(value: &Expression<'_>, ctx: &Ctx<'_, '_>) -> Option<u32> {
+    array_literal(value, ctx).map(|list| list.span.start)
+}
+
+fn array_literal<'a>(
+    value: &'a Expression<'a>,
+    ctx: &Ctx<'a, '_>,
+) -> Option<&'a ArrayExpression<'a>> {
     let mut value = unwrap_ts_wrappers(value);
     for _ in 0..=ctx.bindings.len() {
         match value {
             Expression::Identifier(id) => {
                 value = unwrap_ts_wrappers(ctx.bindings.get(id.name.as_str())?);
             }
-            Expression::ArrayExpression(list) => return Some(list.span.start),
+            Expression::ArrayExpression(list) => return Some(list),
             _ => break,
         }
     }
@@ -132,20 +139,16 @@ fn inspect_export(
         let BindingPattern::BindingIdentifier(param) = &params.items.get(index)?.pattern else {
             return None;
         };
+        let list = array_literal(value, ctx);
         let scalar = |field: &str| {
-            if field == "length" && array(value, ctx).is_some() {
+            if field == "length" && list.is_some() {
                 return true;
             }
             objects::expression_object(value, &ctx.bindings)
                 .and_then(|obj| shared::property_expression_deep(obj, field, &ctx.bindings))
-                .is_some_and(Expression::is_literal)
+                .is_some_and(reads::primitive)
         };
-        if reads::reads_only(
-            body,
-            param.name.as_str(),
-            array(value, ctx).is_some(),
-            scalar,
-        ) {
+        if reads::reads_only(body, param.name.as_str(), list, scalar) {
             return Some(Effect::Read);
         }
         analyze(

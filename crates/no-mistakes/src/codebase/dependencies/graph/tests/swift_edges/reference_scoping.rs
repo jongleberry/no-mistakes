@@ -205,7 +205,7 @@ fn swift_cross_package_incomplete_manifests_keep_non_test_targets_visible() {
         ("manifest_gaps", false, Box::new(|ui| {
             ui.manifest_gaps.push((
                 p("Client/UI/Package.swift"),
-                crate::codebase::swift::ManifestGap { line: 1, message: "gap".to_string() },
+                crate::codebase::swift::manifest::ManifestGap { line: 1, message: "gap".to_string() },
             ));
         })),
     ];

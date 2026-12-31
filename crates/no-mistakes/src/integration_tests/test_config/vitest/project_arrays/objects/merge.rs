@@ -39,6 +39,9 @@ pub(super) fn merge_options(base: &mut Options, next: Options) {
     } else if next.root.is_some() || next.unread_root {
         base.set_root(false, (next.root, next.unread_root));
     }
+    if next.nested_test_scope || next.discovery_dir.is_some() {
+        base.discovery_dir = next.discovery_dir;
+    }
     if next.include.is_some() {
         base.include = next.include;
         base.include_gap = next.include_gap;
@@ -125,6 +128,7 @@ impl Options {
         self.test_alias_sources.clear();
         self.suites = Default::default();
         self.name = None;
+        self.discovery_dir = None;
         self.include = None;
         self.include_gap = Default::default();
         self.include_sources.clear();

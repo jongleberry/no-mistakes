@@ -17,6 +17,7 @@ pub(super) struct CargoTargetSpec<'a> {
     pub(super) manifest_path: &'a Path,
     pub(super) flag: Option<&'static str>,
     pub(super) target_name: &'a str,
+    pub(super) features: &'a [String],
     pub(super) exact_tests: &'a [String],
     pub(super) module_path: Option<&'a str>,
 }
@@ -35,6 +36,9 @@ pub(super) fn build_cargo_target_entry(
         "-p".into(),
         spec.pkg_name.to_string(),
     ];
+    if !spec.features.is_empty() {
+        runner_args.extend(["--features".into(), spec.features.join(",")]);
+    }
     if let Some(flag) = spec.flag {
         runner_args.push(flag.into());
         if !matches!(flag, "--lib" | "--doc") {
@@ -98,6 +102,7 @@ pub(super) fn build_cargo_target(
             manifest_path: &target.manifest_path,
             flag: (!package_only).then_some(target.target_flag),
             target_name: &target.target_name,
+            features: &target.features,
             exact_tests: &target.exact_tests,
             module_path: (with_filter && !package_only)
                 .then_some(target.module_path.as_deref())
@@ -127,6 +132,7 @@ pub(super) fn entry_targets_for_path(
                         flag: (!meta.conditional.contains(target.flag, &target.name))
                             .then_some(target.flag),
                         target_name: &target.name,
+                        features: meta.features.required(target.flag, &target.name),
                         exact_tests: &[],
                         module_path: None,
                     },

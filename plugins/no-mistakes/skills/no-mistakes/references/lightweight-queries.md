@@ -109,6 +109,25 @@ Check `anyDead` before acting on zero importers. A [retention reason](docs/cli/d
 identifies a framework or dispatch contract. With `uncertain: true` the use is
 plausible and still excluded from the dead set.
 
+For React Router framework mode, look for `@react-router/dev` in the package
+or an ancestor manifest within the repository, a `react-router.config` file,
+or an import from `@react-router/dev/routes` in the route list. For Remix,
+look for `@remix-run/dev` or for `@remix-run/react` with a Remix config or
+an active Remix plugin in the exported Vite plugins array.
+Check `appDirectory` in `react-router.config.ts` or Remix Vite plugin options
+(default `app`). When `appDirectory` cannot be read, possible framework exports
+under the package stay uncertain. Follow the default export of `routes.ts`
+(for Remix, only when `future.v3_routeConfig` is true) through `route`,
+`index`, `layout`, `prefix` and `flatRoutes`. Check `rootDirectory` and
+app-relative `ignoredRouteFiles` globs for flat routes. Remix uses file
+routes by default and reads `appDirectory`, `ignoredRouteFiles`, `routes`,
+`presets` and `future.v3_routeConfig` from `remix.config` or the Remix Vite
+plugin. A flat route folder selects `route` before `index` and skips colocated
+helpers; direct files use the same route extension list. For
+`react-router-unknown`, inspect custom factories, presets, spreads or mutated
+route arrays before deleting exports.
+Only the root consumes `Layout`. The client entry runs for side effects.
+
 Yes/no on whether anything still imports the given exports (all exports if no
 names). Exit 1 means at least one checked export is dead, exit 0 means none are
 dead (including `uncertain: true` rows), and exit 2 means an explicit name is

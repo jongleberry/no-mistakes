@@ -16,7 +16,7 @@ fn is_json_path(path: &Path) -> bool {
 
 struct RoleConfigs {
     // The import and workspace passes share this request's catalog and visible paths.
-    by_importer: dashmap::DashMap<PathBuf, EmitOptions>,
+    by_importer: dashmap::DashMap<PathBuf, EmitOptions, rustc_hash::FxBuildHasher>,
     dataset: Arc<crate::codebase::analysis_dataset::AnalysisDataset>,
     catalog: Arc<crate::codebase::ts_resolver::TsConfigCatalog>,
     explicit: Option<EmitOptions>,

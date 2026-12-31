@@ -6,13 +6,13 @@ use std::path::PathBuf;
 mod jsdoc;
 mod tanstack;
 mod tanstack_generated;
-fn compute(args: &DeadExportsArgs) -> Result<DeadExportsReport> {
+pub(super) fn compute(args: &DeadExportsArgs) -> Result<DeadExportsReport> {
     compute_with_config(args, None)
 }
 fn fixture_root() -> PathBuf {
     named_fixture("queries")
 }
-fn named_fixture(name: &str) -> PathBuf {
+pub(super) fn named_fixture(name: &str) -> PathBuf {
     crate::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/codebase-analysis")
@@ -21,7 +21,7 @@ fn named_fixture(name: &str) -> PathBuf {
     )
 }
 
-fn args(file: &str, names: &[&str]) -> DeadExportsArgs {
+pub(super) fn args(file: &str, names: &[&str]) -> DeadExportsArgs {
     DeadExportsArgs {
         file: PathBuf::from(file),
         names: names.iter().map(|name| name.to_string()).collect(),

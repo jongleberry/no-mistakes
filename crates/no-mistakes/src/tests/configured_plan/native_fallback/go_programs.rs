@@ -1,6 +1,7 @@
 //! `go test` compiles a package with its own tests, so finding those says nothing
 //! about a test elsewhere that starts the program without importing it.
-use super::{is_native_source_or_project_change, relative_path, NativeFallbackScope};
+use super::scope::is_scoped_native_change;
+use super::{relative_path, NativeFallbackScope};
 use crate::tests::configured_plan_candidates::dependency_selection_edge_admissible;
 use crate::tests::TestFramework;
 use no_mistakes::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId};
@@ -17,9 +18,7 @@ pub(super) fn changes_without_outside_test(
         framework: TestFramework::Go,
         graph: Some(graph),
         root,
-        config,
         all_tests,
-        sources,
         ..
     } = scope
     else {
@@ -29,15 +28,7 @@ pub(super) fn changes_without_outside_test(
     let mut triggers = BTreeMap::new();
     for changed in changed_files {
         let mut folders = BTreeSet::new();
-        let is_source = |file: &Path| {
-            is_native_source_or_project_change(
-                TestFramework::Go,
-                root,
-                config,
-                &relative_path(root, file),
-                sources,
-            )
-        };
+        let is_source = |file: &Path| is_scoped_native_change(scope, &relative_path(root, file));
         if is_source(changed) {
             folders.extend(programs(graph, changed, &tests));
         }

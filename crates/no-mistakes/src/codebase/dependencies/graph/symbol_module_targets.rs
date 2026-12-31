@@ -32,7 +32,7 @@ fn resolve_module_reads_with_roles(
     let sibling = report.then(|| found.local_compiler_sibling(specifier, kind, visible)).flatten();
     [
         found.typescript_preferred_path(),
-        found.additional_runtime_path(kind).or(sibling.as_deref()),
+        additional_workspace_runtime(&found, workspace, specifier, kind).or(sibling.as_deref()),
     ]
     .map(|path| path.map(|file| (file.to_path_buf(), edge)))
 }

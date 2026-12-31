@@ -76,7 +76,7 @@ pub(super) fn row_reason(
         return Some("angular-file-replacement");
     }
     let export = export?;
-    super::next::contract(target, export)
+    super::next::contract(target, export, config)
         .or_else(|| server_contract(manifest, export))
         .or_else(|| {
             super::framework::contract(

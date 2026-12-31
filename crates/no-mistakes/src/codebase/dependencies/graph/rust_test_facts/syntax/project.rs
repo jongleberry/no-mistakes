@@ -8,10 +8,10 @@ pub(in super::super) fn project(syntax: &syn::File) -> Parsed {
         test_only: syntax.attrs.iter().any(cfg_test),
         conditional: conditional(&syntax.attrs),
         has_product_code: syntax.items.iter().any(product_item),
-        glob: imports::globs(syntax.items.iter()),
         directories: vec![Default::default()],
         ..Parsed::default()
     };
+    parsed.glob = imports::globs(syntax.items.iter(), &mut parsed.embed_scope);
     parsed.visit_file(syntax);
     libtest::record_names(&mut parsed, syntax);
     macros::check_shadowing(&mut parsed);

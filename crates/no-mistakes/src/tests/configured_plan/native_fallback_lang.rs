@@ -1,36 +1,65 @@
 use super::native_fallback::slash_path;
 use super::relative_path;
 use crate::tests::TestFramework;
+use no_mistakes::codebase::dependencies::graph::LinkedInputs;
 use no_mistakes::codebase::test_discovery::DiscoveredTests;
+use no_mistakes::codebase::ts_source::SourceStore;
 use no_mistakes::config::v2::schema::NoMistakesConfig;
+use std::borrow::Cow;
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
+mod go_build;
+pub(in crate::tests::configured_plan) use go_build::ChangeHistory;
 mod rules;
-use rules::{language_rule, matches_rule};
+use rules::{language_rule, matches_rule, normalize_root};
 
 pub(super) fn is_native_framework(framework: TestFramework) -> bool {
     matches!(framework, TestFramework::Dotnet | TestFramework::Swift)
         || language_rule(framework).is_some()
 }
 
+#[cfg(test)]
 pub(super) fn is_language_native_change(
     framework: TestFramework,
     root: &Path,
     config: &NoMistakesConfig,
     rel: &str,
-    sources: &no_mistakes::codebase::ts_source::SourceStore,
+    sources: &SourceStore,
+) -> bool {
+    is_language_native_change_with_history(
+        framework,
+        root,
+        config,
+        rel,
+        sources,
+        ChangeHistory::default(),
+        None,
+    )
+}
+
+pub(super) fn is_language_native_change_with_history(
+    framework: TestFramework,
+    root: &Path,
+    config: &NoMistakesConfig,
+    rel: &str,
+    sources: &SourceStore,
+    history: ChangeHistory<'_>,
+    diff_path: Option<&Path>,
 ) -> bool {
     let Some(rule) = language_rule(framework) else {
         return false;
     };
     let rel = slash_path(rel);
-    matches_rule(
-        &rule,
-        &rel,
-        root,
-        &configured_roots(root, framework, config),
-        sources,
-    )
+    if framework == TestFramework::Go {
+        match go_build::classify(root, config, &rel, sources, history, diff_path) {
+            go_build::GoBuildFallback::Skip => return false,
+            go_build::GoBuildFallback::ForceFallback => return true,
+            go_build::GoBuildFallback::Normal => {}
+        }
+    }
+    let roots = configured_roots(root, framework, config);
+    matches_rule(&rule, &rel, root, &roots, sources)
 }
 
 pub(super) fn is_linked_language_native_change(
@@ -38,17 +67,27 @@ pub(super) fn is_linked_language_native_change(
     root: &Path,
     config: &NoMistakesConfig,
     path: &Path,
-    links: Option<&no_mistakes::codebase::dependencies::graph::LinkedInputs>,
-    sources: &no_mistakes::codebase::ts_source::SourceStore,
+    links: Option<&LinkedInputs>,
+    sources: &SourceStore,
+    history: ChangeHistory<'_>,
 ) -> bool {
     let rel = slash_path(&relative_path(root, path));
-    if is_language_native_change(framework, root, config, &rel, sources) {
+    if is_language_native_change_with_history(framework, root, config, &rel, sources, history, None)
+    {
         return true;
     }
     links.is_some_and(|inputs| {
         inputs.directory_aliases(path).iter().any(|alias| {
             let alias_rel = slash_path(&relative_path(root, alias));
-            is_language_native_change(framework, root, config, &alias_rel, sources)
+            is_language_native_change_with_history(
+                framework,
+                root,
+                config,
+                &alias_rel,
+                sources,
+                history,
+                Some(path),
+            )
         })
     })
 }
@@ -58,9 +97,9 @@ pub(super) fn owning_roots(
     root: &Path,
     config: &NoMistakesConfig,
     trigger_file: &Path,
-    links: Option<&no_mistakes::codebase::dependencies::graph::LinkedInputs>,
-) -> std::collections::BTreeSet<String> {
-    let mut owners = std::collections::BTreeSet::new();
+    links: Option<&LinkedInputs>,
+) -> BTreeSet<String> {
+    let mut owners = BTreeSet::new();
     owners.extend(owning_root(framework, root, config, trigger_file));
     if let Some(inputs) = links {
         for alias in inputs.directory_aliases(trigger_file) {
@@ -75,7 +114,7 @@ pub(super) fn language_fallback_tests(
     root: &Path,
     config: &NoMistakesConfig,
     trigger_file: &Path,
-    links: Option<&no_mistakes::codebase::dependencies::graph::LinkedInputs>,
+    links: Option<&LinkedInputs>,
     all_tests: &[PathBuf],
     discovered: &DiscoveredTests,
 ) -> Vec<PathBuf> {
@@ -132,8 +171,8 @@ fn configured_roots<'a>(
     root: &Path,
     framework: TestFramework,
     config: &'a NoMistakesConfig,
-) -> std::borrow::Cow<'a, [String]> {
-    std::borrow::Cow::Borrowed(match framework {
+) -> Cow<'a, [String]> {
+    Cow::Borrowed(match framework {
         TestFramework::Python => &config.tests.python.packages,
         TestFramework::Go => &config.tests.go.modules,
         TestFramework::Cargo => &config.tests.rust.packages,
@@ -143,44 +182,13 @@ fn configured_roots<'a>(
         TestFramework::Kotlin => &config.tests.kotlin.packages,
         TestFramework::Elixir => &config.tests.elixir.apps,
         TestFramework::Dart => {
-            return std::borrow::Cow::Owned(crate::codebase::dependencies::dart_package_roots(
+            return Cow::Owned(crate::codebase::dependencies::dart_package_roots(
                 root,
                 &config.tests.dart.packages,
             ));
         }
         _ => &[],
     })
-}
-
-fn under_roots(rel: &str, roots: &[String]) -> bool {
-    roots.iter().any(|root| {
-        let root = normalize_root(root);
-        root.is_empty() || root == "." || rel == root || rel.starts_with(&format!("{root}/"))
-    })
-}
-
-fn is_named_manifest(root: &Path, roots: &[String], rel: &str, name: &str) -> bool {
-    roots.iter().any(|entry| {
-        let entry = normalize_root(entry);
-        let expected = if entry.is_empty() || entry == "." {
-            name.to_string()
-        } else {
-            format!("{entry}/{name}")
-        };
-        slash_path(&relative_path(
-            root,
-            &no_mistakes::config::resolve(root, Path::new(&expected)),
-        )) == rel
-            || rel == expected
-    })
-}
-
-fn normalize_root(value: &str) -> String {
-    let mut path = slash_path(value);
-    while let Some(rest) = path.strip_prefix("./") {
-        path = rest.to_string();
-    }
-    path.trim_end_matches('/').to_string()
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

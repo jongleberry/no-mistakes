@@ -23,24 +23,17 @@ impl SymbolIndex {
                         return (buckets, intern, gaps);
                     };
 
-                    let expected_entries = symbols.imports.len()
-                        + symbols
-                            .exports
-                            .iter()
-                            .filter(|exp| {
-                                matches!(
-                                    &exp.kind,
-                                    crate::codebase::ts_symbols::ExportKind::ReExport { .. }
-                                )
-                            })
-                            .count();
+                    let reexports = symbols.exports.iter().filter(|exp| {
+                        matches!(&exp.kind, crate::codebase::ts_symbols::ExportKind::ReExport { .. })
+                    });
+                    let expected_entries = symbols.imports.len() + reexports.count();
                     let importer = intern.path(path);
 
                     let classify = |source: &str, kind| {
                         let found = resolver.classify_import(source, path, workspace, graph_files, kind);
                         let sibling = (glob_inputs.report_roles && file.has_compiler_reference(path, source, kind))
                             .then(|| found.local_compiler_sibling(source, kind, graph_files)).flatten();
-                        [found.typescript_preferred_path(), found.additional_runtime_path(kind).or(sibling.as_deref())]
+                        [found.typescript_preferred_path(), additional_workspace_runtime(&found, workspace, source, kind).or(sibling.as_deref())]
                             .map(|target| target.and_then(|file| graph_files.visible_path(file)))
                             .into_iter()
                             .flatten()

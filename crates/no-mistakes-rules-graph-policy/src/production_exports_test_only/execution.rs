@@ -4,8 +4,6 @@ use super::{
     CheckFactMap, DepGraph, ExportKind, IntoParallelRefIterator, NoMistakesConfig,
     ParallelIterator, Path, Result, RulePathFilter, TsFactLookup, RULE_ID,
 };
-use no_mistakes_core::codebase::dependencies::graph::UnreadGlob;
-use no_mistakes_core::codebase::ts_source::relative_slash_path;
 
 pub fn check_with_graph_and_session(
     root: &Path,
@@ -98,7 +96,8 @@ pub fn check_with_graph_and_session(
                         {
                             continue;
                         }
-                        let mut consumers = traversal::consumers(graph, file, name);
+                        let alias = traversal::namespace::paired_alias(symbols, export).then_some(facts);
+                        let mut consumers = traversal::consumers(graph, file, name, alias);
                         let kind = if export.separate_from_type_import(symbols) {
                             &ExportKind::Function
                         } else {
@@ -116,6 +115,9 @@ pub fn check_with_graph_and_session(
                         }
                         if !consumers.unknown.is_empty() {
                             selectors.insert(graph, file, name, &export.name, &consumers.unknown);
+                        } else if let Some(path) = consumers.ambiguous.first() {
+                            let reason = format!("cannot distinguish type and value uses of `{name}` because the selector does not identify a unique named import");
+                            chunk.unanalyzable(policy, uncertain(&root, application, path, 1, &reason));
                         } else if !undetermined.is_empty() {
                             let (importer, line, reason) = selector_advisories::undetermined(
                                 &root,
@@ -134,7 +136,7 @@ pub fn check_with_graph_and_session(
                             let exposed = &consumers.exposed;
                             match reachability.unread_glob(graph, exposed, &export.kind) {
                                 Some(unread) => {
-                                    let reason = unread_glob_reason(&root, unread, name);
+                                    let reason = super::unread_glob_reason(&root, unread, name);
                                     let row =
                                         uncertain(&root, application, file, found.line, &reason);
                                     chunk.unanalyzable(policy, row);
@@ -189,12 +191,4 @@ pub fn check_with_graph_and_session(
     no_mistakes_rule_kernel::finding::sort_findings(&mut diagnostics.findings);
     no_mistakes_rule_kernel::finding::sort_findings(&mut diagnostics.advisories);
     Ok(diagnostics)
-}
-
-fn unread_glob_reason(root: &Path, unread: &UnreadGlob, export: &str) -> String {
-    format!(
-        "Runtime-resolved import.meta.glob at {}:{} may load `{export}`, which only tests import otherwise",
-        relative_slash_path(root, &unread.importer),
-        unread.glob.line,
-    )
 }

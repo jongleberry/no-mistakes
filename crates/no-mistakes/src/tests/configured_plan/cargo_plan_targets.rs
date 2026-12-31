@@ -18,6 +18,7 @@ pub struct CargoPlanView {
     pub(super) filtered_discovered: DiscoveredTests,
     pub unfiltered_discovered: DiscoveredTests,
     pub(super) candidate_test_set: HashSet<PathBuf>,
+    pub missing_features: std::collections::BTreeMap<String, String>,
     pub disabled_changes: BTreeSet<String>,
     pub(in crate::tests) doc_packages: PathSet,
     pub(super) configured_packages: PathSet,
@@ -60,6 +61,7 @@ pub(in crate::tests) fn build_cargo_plan_view(
     ))
 }
 
+pub(super) mod gates;
 mod impact;
 mod scope;
 use scope::configured_package_dirs;
@@ -81,22 +83,8 @@ fn project(
     // Exclude standalone helper modules under `tests/` (`common/mod.rs`, etc.)
     // discovered by path fallback so editing them traces to tests that use them
     // instead of selecting the helper as a self-test with unresolved targets.
-    let disabled: PathSet = facts
-        .workspace_deps
-        .packages
-        .values()
-        .flat_map(|package| &package.targets)
-        .filter(|target| !target.enabled)
-        .map(|target| target.entry.clone())
-        .collect();
-    // Disabled entries still explain a direct change. They must not take a
-    // selection slot from runnable tests, even when declared outside the package.
-    let disabled_changes = changed_files
-        .iter()
-        .filter(|path| disabled.contains(*path) && !facts.test_module_targets.contains_key(*path))
-        .filter(|path| base.targets_by_path.get(*path).is_some_and(Vec::is_empty))
-        .map(|path| relative_path(root, path))
-        .collect();
+    let (disabled, disabled_changes, missing_features) =
+        gates::disabled(root, facts, base, changed_files);
     let helper_retain = |path: &PathBuf| {
         // Generic path discovery also sees excluded fixture crates. Only the
         // workspace graph can establish a runnable target under these roots.
@@ -192,6 +180,7 @@ fn project(
         filtered_discovered,
         unfiltered_discovered,
         candidate_test_set,
+        missing_features,
         disabled_changes,
         configured_packages,
         allowed_fallback_entries,

@@ -968,8 +968,10 @@ Run separate commands for exact and substring filters because libtest applies
 `--exact` to every filter in a command.
 
 To check Cargo feature gating, run `no-mistakes tests plan cargo --root <workspace> --changed-file Cargo.toml --format commands`.
-Compare the selected `--test` and `--bin` targets with the package's resolved
-features in `cargo metadata --offline --format-version 1` from that workspace.
+Compare the selected targets with `cargo test --workspace -- --list` in the
+workspace. Keep the printed `--features` when running a package in isolation.
+Check `cargo-target-unresolved` for missing features. With resolver 2 or 3,
+a build dependency alone does not enable the package's normal test targets.
 For example, the saved `test-cases/test-plan/cargo-workspace-plan/optional-deps`
 fixture selects `enabled` and `explicit`. Strong forwarding through
 `image/png` and `hidden/png` enables those gates, while `weak?/png` alone
@@ -1150,7 +1152,12 @@ tests:
 Run `no-mistakes tests plan bun --root . --changed-file src/value.js --format commands`
 or substitute `node`. The Bun config's `[test]` table supplies `root`, `preload`,
 `include` and `exclude`. Without an include, the configured Bun scope uses test
-and spec suffixes. Node requires project includes. Use the same framework
+and spec suffixes. Use `[test]` setting `pathIgnorePatterns = ["**/browser/**"]`
+to keep browser specs out of Bun plans and impacted checks. Patterns match from
+the command working directory even when `root` narrows discovery. Use literal
+path segments or whole `**` segments without a leading `./`. Other globs
+stay eligible so a broad match cannot drop runnable tests.
+Node requires project includes. Use the same framework
 names with `testsPlan({ root, framework, changedFiles })`.
 
 Set `compilerOptions.customConditions` in the importing project's tsconfig

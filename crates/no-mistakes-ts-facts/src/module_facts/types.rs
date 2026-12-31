@@ -21,6 +21,9 @@ pub struct BindingReference {
     pub type_only: bool,
     #[serde(skip)]
     pub read: bool,
+    /// An erased reference to a value, distinct from a type alias use.
+    #[serde(skip)]
+    pub type_query: bool,
 }
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]

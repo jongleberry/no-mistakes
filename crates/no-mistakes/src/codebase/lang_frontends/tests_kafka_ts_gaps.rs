@@ -118,3 +118,32 @@ fn typescript_kafka_for_plan_gates_on_queue_glob() {
     )
     .unwrap();
 }
+
+#[test]
+fn typescript_kafka_keeps_registry_and_record_undecided_but_skips_http() {
+    let facts = scan("typescript/nest-send-chains.ts");
+    assert!(facts.produces.is_empty());
+    assert_eq!(
+        facts.unanalyzable,
+        [
+            (2, "orders".into(), KafkaAbstainReason::Receiver),
+            (3, "payments".into(), KafkaAbstainReason::Receiver),
+            (9, "events".into(), KafkaAbstainReason::Receiver),
+            (10, "audit".into(), KafkaAbstainReason::Receiver),
+            (11, "alerts".into(), KafkaAbstainReason::Receiver),
+        ]
+    );
+}
+
+#[test]
+fn typescript_kafka_checks_reply_chain_root_imports() {
+    let facts = scan("typescript/replies/producer.ts");
+    assert!(facts.produces.is_empty());
+    assert_eq!(
+        facts.unanalyzable,
+        vec![
+            (8, "broker".into(), KafkaAbstainReason::Receiver),
+            (17, "shadow".into(), KafkaAbstainReason::Receiver),
+        ]
+    );
+}

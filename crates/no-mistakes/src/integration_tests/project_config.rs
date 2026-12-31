@@ -3,7 +3,7 @@ use super::types::{ConfigProject, Framework};
 use crate::codebase::testing_analysis::integration::PlaywrightSelection;
 use crate::codebase::ts_resolver::ImportResolution;
 use crate::config::v2::schema::StringOrList;
-use anyhow::{Context, Result};
+use anyhow::Result;
 use std::path::Path;
 mod bun;
 mod discovery;
@@ -88,14 +88,7 @@ pub(crate) fn load_with_directory_policy(
                 path.display()
             );
         }
-        let source = crate::integration_tests::runner_config::read_request_source(&path)
-            .with_context(|| {
-                format!(
-                    "{} config does not exist: {}",
-                    framework.as_str(),
-                    path.display()
-                )
-            })?;
+        let source = super::runner_config::read_runner_config(framework, &path, None)?;
         let mapped = mapped_directory(root, framework, &path, vitest_directories);
         listed.load(
             ConfigProjectInput {
@@ -160,7 +153,7 @@ pub(super) fn load_config_projects_inner(
             "unsupported Vitest JSON config filename: {}; use vitest.workspace.json or vitest.projects.json",
             path.display()
         );
-        return json::load_vitest_json_projects(input);
+        return json::load_vitest_json_projects(input, mapped);
     }
     crate::integration_tests::runner_config::with_program(path, source, |program, _| {
         load_config_projects_from_program(input, program, visible_files, policy, mapped)

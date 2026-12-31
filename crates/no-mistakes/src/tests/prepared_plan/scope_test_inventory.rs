@@ -110,3 +110,25 @@ pub(super) fn collect_runner_tests(
 pub(super) fn runner_tests(request: &super::scope::SeedScopeRequest<'_>) -> Result<Vec<PathBuf>> {
     collect_runner_tests(request)
 }
+
+/// Seed the same import closure as setup modules in project-scoped plans.
+pub(super) fn jest_transform_inputs(request: &super::scope::SeedScopeRequest<'_>) -> Vec<PathBuf> {
+    if request
+        .args
+        .framework
+        .is_some_and(|f| test_runner(f) != TestRunner::Jest)
+    {
+        return Vec::new();
+    }
+    request
+        .prepared_test_projects
+        .prepared_projects(TestRunner::Jest)
+        .into_iter()
+        .flatten()
+        .filter_map(|p| p.jest.as_ref())
+        .flat_map(|j| j.transform_inputs.values().flatten())
+        .collect::<std::collections::BTreeSet<_>>()
+        .into_iter()
+        .map(|p| request.root.join(p))
+        .collect()
+}

@@ -1,4 +1,5 @@
 use super::{relative_path, DiscoveredTests, Path, PathBuf, SelectedTest, TestFramework};
+use crate::codebase::dependencies::graph::{DepGraph, NodeId};
 use crate::integration_tests::project_config::resolve_config_path;
 use crate::tests::{Confidence, ImpactReason};
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -11,6 +12,16 @@ pub fn candidates(
     changed: &[PathBuf],
     discovered: &DiscoveredTests,
 ) -> Vec<SelectedTest> {
+    with_graph(framework, root, changed, discovered, None)
+}
+
+pub(super) fn with_graph(
+    framework: TestFramework,
+    root: &Path,
+    changed: &[PathBuf],
+    discovered: &DiscoveredTests,
+    graph: Option<&DepGraph>,
+) -> Vec<SelectedTest> {
     if !matches!(framework, TestFramework::Vitest | TestFramework::Jest) {
         return Vec::new();
     }
@@ -22,6 +33,7 @@ pub fn candidates(
             )
         })
         .collect();
+    let mut imported = HashMap::new();
     let mut resolved = HashMap::new();
     let mut candidates = Vec::new();
     for test in &discovered.tests {
@@ -46,6 +58,21 @@ pub fn candidates(
                 let path = resolved
                     .entry(raw)
                     .or_insert_with(|| resolve_config_path(root, raw));
+                if let Some(graph) =
+                    graph.filter(|_| framework == TestFramework::Jest && raw != command)
+                {
+                    // One canonical graph walk per config, shared across its tests.
+                    let inputs = imported.entry(raw).or_insert_with(|| {
+                        graph
+                            .runtime_import_sources_with_root_mocks(&[NodeId::file(&*path)], None)
+                            .into_iter()
+                            .filter(|p| changed.contains(p))
+                            .map(|p| relative_path(root, &p))
+                            .collect::<Vec<_>>()
+                    });
+                    configs.extend(inputs.iter().cloned());
+                    selected |= !inputs.is_empty();
+                }
                 if changed.contains(path) {
                     configs.insert(relative_path(root, path));
                     selected = true;

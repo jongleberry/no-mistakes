@@ -93,6 +93,13 @@ configuration built with `Object.assign(...)` merges its arguments left to
 right, follows CommonJS `require(...)` base configs, and selects owning tests
 when those base configs or merged setup files change.
 
+Jest's default transformer, `babel-jest`, can fail before a test imports any
+application code. The plan tracks the Babel root config, package-relative
+config and local modules they import for tests that use this transformer.
+A preset or an explicit transform can change which tests use Babel.
+The Jest project root, Babel's `rootMode` and `configFile`, and package
+boundaries determine which configuration changes reach each test.
+
 Jest and Vitest warn and keep both readable settings and default matches
 when a statement before the return could change or expose a returned
 setting. This includes access through an alias, a containing object or a

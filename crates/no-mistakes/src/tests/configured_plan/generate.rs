@@ -117,7 +117,7 @@ pub fn generate_configured_plan_with_prepared(
         });
         let native_semantic_seeds = native_semantic_seed_candidates(root, prepared, graph, &all_test_set, Some(framework));
         let mut targeted_candidates = targeted_dependency_candidates(root, &all_tests, discovered_tests, &dependency_triggers.targeted);
-        targeted_candidates.extend(runner_config::candidates(framework, root, changed_files, discovered_tests));
+        targeted_candidates.extend(runner_config::with_graph(framework, root, changed_files, discovered_tests, Some(graph)));
         targeted_candidates.extend(jest_mapper::candidates(framework, prepared, graph, discovered_tests, &all_test_set, changed_files));
         let (deleted, possible) = super::plan::configured_deleted_imports(
             prepared, framework, &all_test_set, discovered_tests, &mut targeted_candidates,

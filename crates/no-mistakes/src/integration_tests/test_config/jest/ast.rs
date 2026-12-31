@@ -127,6 +127,9 @@ fn apply_property(
         record_unresolved_jest_config(path, line_number(source, value.span().start) as u32);
     };
     match key {
+        "transform" | "preset" | "transformIgnorePatterns" => {
+            options.transforms.read(key, value, bindings, source, path)
+        }
         "displayName" => options.display_name = extract_display_name(value, bindings, source),
         "rootDir" => {
             options.root_dir = root_dir::evaluate(value, bindings, source, path);

@@ -4,6 +4,7 @@ use super::JestRawOptions;
 use std::collections::BTreeSet;
 
 pub(super) fn apply_json_options(target: &mut JestRawOptions, parsed: JestRawOptions) {
+    target.transforms.overlay(parsed.transforms);
     if parsed.display_name.is_some() {
         target.display_name = parsed.display_name;
     }

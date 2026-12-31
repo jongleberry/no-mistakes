@@ -1,0 +1,150 @@
+//! babel-jest passes Jest's rootDir as root and the invocation directory as cwd.
+mod lookup;
+mod transforms;
+pub(super) use transforms::Transforms;
+
+use super::materialize::MaterializeContext;
+use crate::codebase::test_discovery::{runner_candidate_filter, TestRunner};
+use crate::codebase::ts_source::relative_slash_path;
+use crate::integration_tests::runner_config::{read_request_source, with_program};
+use crate::integration_tests::types::ConfigProject;
+use no_mistakes_testing_engine::vitest_project_merge::RunConfig;
+use regress::Regex;
+use serde_json::Value;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+
+pub(super) fn record(
+    ctx: &MaterializeContext<'_>,
+    root: &Path,
+    mut transforms: Transforms,
+    project: &mut ConfigProject,
+) {
+    let Some(files) = ctx.visible_files else {
+        return;
+    };
+
+    if let Some(name) = &transforms.preset {
+        if let Some((path, preset)) = preset(ctx, root, name) {
+            project.run_config = RunConfig::with_imported(
+                project.run_config.take(),
+                vec![relative_slash_path(ctx.root, &path)],
+            );
+            if transforms.ignore.is_none() {
+                transforms.ignore = preset.ignore;
+            }
+            if let Some(entries) = preset.entries {
+                let own = transforms.entries.get_or_insert_default();
+                for entry in entries {
+                    if !own.iter().any(|(key, _)| key == &entry.0) {
+                        own.push(entry);
+                    }
+                }
+            }
+        }
+    }
+    let entries = transforms
+        .entries
+        .unwrap_or_else(|| vec![(r"\.[jt]sx?$".into(), Value::from("babel-jest"))]);
+    let rules = entries
+        .iter()
+        .filter_map(|(pattern, value)| {
+            let name = value
+                .as_str()
+                .or_else(|| value[0].as_str())
+                .unwrap_or_default();
+            let babel = (name == "babel-jest" || name.contains("/babel-jest/"))
+                .then(|| lookup::Babel::new(ctx, root, &value[1]));
+            Some((Regex::new(pattern).ok()?, babel))
+        })
+        .collect::<Vec<_>>();
+    if !rules.iter().any(|(_, babel)| babel.is_some()) {
+        return;
+    }
+    let ignores = transforms
+        .ignore
+        .into_iter()
+        .flatten()
+        .filter_map(|s| Regex::new(&super::mapper::expand_root_dir_in_value(&s, root)).ok())
+        .collect::<Vec<_>>();
+    let filter = runner_candidate_filter(TestRunner::Jest, project).ok();
+    let mut cache = HashMap::new();
+    for file in files {
+        if filter
+            .as_ref()
+            .is_some_and(|f| !f.is_match(&relative_slash_path(ctx.root, file)))
+        {
+            continue;
+        }
+        let Some(dir) = file.parent() else { continue };
+        let path = super::mapper::slash_path(file);
+        let Some((index, (_, Some(babel)))) = rules
+            .iter()
+            .enumerate()
+            .find(|(_, (pattern, _))| pattern.find(&path).is_some())
+        else {
+            continue;
+        };
+        if ignores.iter().any(|r| r.find(&path).is_some()) {
+            continue;
+        }
+        let inputs = cache.entry((index, dir)).or_insert_with(|| {
+            babel
+                .inputs(ctx, dir)
+                .iter()
+                .map(|p| relative_slash_path(ctx.root, p))
+                .collect::<Vec<_>>()
+        });
+        if !inputs.is_empty() {
+            project
+                .jest
+                .get_or_insert_default()
+                .transform_inputs
+                .insert(file.clone(), inputs.clone());
+        }
+    }
+}
+
+fn preset(ctx: &MaterializeContext<'_>, root: &Path, name: &str) -> Option<(PathBuf, Transforms)> {
+    let name = super::mapper::expand_root_dir_in_value(name, root);
+    let from = no_mistakes_invocation::RepoPath::resolve_os_path(root, "jest.config.js");
+    let path = if name.starts_with('.') || Path::new(&name).is_absolute() {
+        ctx.resolver.resolve(&name, &from)
+    } else {
+        ctx.resolver
+            .resolve(&format!("{name}/jest-preset"), &from)
+            .or_else(|| {
+                ["js", "json", "cjs", "mjs"].iter().find_map(|ext| {
+                    root.ancestors()
+                        .take_while(|d| d.starts_with(ctx.root))
+                        .map(|d| {
+                            d.join("node_modules")
+                                .join(&name)
+                                .join(format!("jest-preset.{ext}"))
+                        })
+                        .find(|p| p.is_file())
+                })
+            })
+    }?;
+    let source = read_request_source(&path).ok()?;
+    let parsed = if path.extension()? == "json" {
+        super::json::parse_json_options(&path, &source).ok()?
+    } else {
+        use crate::integration_tests::{project_config::ConfigProjectInput, types::Framework};
+        let input = ConfigProjectInput {
+            root: ctx.root,
+            framework: Framework::Jest,
+            raw: &name,
+            path: &path,
+            source: &source,
+            config_dir: path.parent()?,
+            resolver: ctx.resolver,
+        };
+        with_program(&path, &source, |program, source| {
+            super::ast::parse_program_options(program, source, &path, &input)
+        })
+        .ok()?
+        .ok()?
+    };
+    Some((path, parsed.transforms))
+}

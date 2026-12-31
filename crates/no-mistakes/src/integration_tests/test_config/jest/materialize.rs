@@ -35,6 +35,7 @@ pub(super) fn inherit_root_options(
     parent_path: &Path,
     parent_root_dir: &Path,
 ) {
+    child.transforms.inherit(&parent.transforms);
     if matches!(child.module_extensions, ModuleExtensions::Inherit) {
         child.module_extensions = parent.module_extensions.clone();
     }
@@ -151,7 +152,7 @@ pub(super) fn materialize_project(
         setups.push(setup);
     }
 
-    Ok(ConfigProject {
+    let mut project = ConfigProject {
         config: Some(ctx.raw_config.to_string()),
         run_config: RunConfig::with_imported(None, imported),
         workspace: false,
@@ -179,7 +180,9 @@ pub(super) fn materialize_project(
         playwright_name_unresolved: false,
         vitest_setup: setups,
         module_name_mapper,
-    })
+    };
+    super::babel::record(&ctx, &effective_root_dir, options.transforms, &mut project);
+    Ok(project)
 }
 
 mod setup;

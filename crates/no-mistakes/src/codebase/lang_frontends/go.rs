@@ -129,9 +129,9 @@ pub(super) fn in_module(
 }
 
 fn extract_go_imports(source: &str, in_code: &dyn Fn(usize) -> bool) -> Vec<String> {
-    let mut imports = extract_named(source, go_single_import_re(), in_code);
+    let mut imports = extract_import_values(source, go_single_import_re(), in_code);
     for block in code_captures(source, go_import_block_re(), in_code) {
-        imports.extend(extract_named(
+        imports.extend(extract_import_values(
             block.get(1).map(|m| m.as_str()).unwrap_or(""),
             go_quoted_re(),
             |_| true,
@@ -140,6 +140,16 @@ fn extract_go_imports(source: &str, in_code: &dyn Fn(usize) -> bool) -> Vec<Stri
     imports.sort();
     imports.dedup();
     imports
+}
+
+fn extract_import_values(source: &str, re: &Regex, in_code: impl Fn(usize) -> bool) -> Vec<String> {
+    code_captures(source, re, in_code)
+        .filter_map(|cap| {
+            cap.get(1)
+                .or_else(|| cap.get(2))
+                .map(|m| m.as_str().to_string())
+        })
+        .collect()
 }
 
 fn extract_named(source: &str, re: &Regex, in_code: impl Fn(usize) -> bool) -> Vec<String> {
@@ -154,7 +164,8 @@ fn extract_named(source: &str, re: &Regex, in_code: impl Fn(usize) -> bool) -> V
 fn go_single_import_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
-        Regex::new(r#"(?m)^\s*import\s+(?:(?:[_A-Za-z][\w.]*|\.)\s+)?"([^"]+)""#).expect("import")
+        Regex::new(r#"(?m)^\s*import\s+(?:(?:[_A-Za-z][\w.]*|\.)\s+)?(?:"([^"]+)"|`([^`\r\n]+)`)"#)
+            .expect("import")
     })
 }
 
@@ -165,7 +176,7 @@ fn go_import_block_re() -> &'static Regex {
 
 fn go_quoted_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r#""([^"]+)""#).expect("quoted"))
+    RE.get_or_init(|| Regex::new(r#""([^"]+)"|`([^`\r\n]+)`"#).expect("quoted"))
 }
 
 fn go_ref_re() -> &'static Regex {

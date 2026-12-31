@@ -159,8 +159,31 @@ fn go_asynq_requires_import_excludes_http_patterns_and_reads_raw_literals() {
         .values()
         .find(|file| file.path.ends_with("mixed.go"))
         .expect("mixed");
-    assert_eq!(mixed.queue_enqueues, vec!["mail:welcome".to_string()]);
-    assert_eq!(mixed.queue_workers, vec!["mail:welcome".to_string()]);
+    assert_eq!(
+        mixed.queue_enqueues,
+        vec!["mail/welcome".to_string(), "mail:welcome".to_string()]
+    );
+    assert_eq!(
+        mixed.queue_workers,
+        vec!["mail/welcome".to_string(), "mail:welcome".to_string()]
+    );
+    let register = facts
+        .files
+        .values()
+        .find(|file| file.path.ends_with("register.go"))
+        .expect("register");
+    assert!(register.queue_enqueues.is_empty());
+    assert_eq!(register.queue_workers, vec!["mail:delegated".to_string()]);
+    let raw_import = facts
+        .files
+        .values()
+        .find(|file| file.path.ends_with("raw_import.go"))
+        .expect("raw_import");
+    assert_eq!(
+        raw_import.queue_enqueues,
+        vec!["mail:delegated".to_string()]
+    );
+    assert!(raw_import.queue_workers.is_empty());
 }
 
 #[test]

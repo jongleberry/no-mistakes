@@ -1,5 +1,5 @@
 use super::{
-    ast::*,
+    ast::{arg, call, flag, kw, string},
     model::{Models, Table},
 };
 use crate::config::v2::schema::ImplicitPrimaryKey;
@@ -44,7 +44,7 @@ pub(super) struct Field {
 
 impl Field {
     pub fn implicit(key: Option<ImplicitPrimaryKey>) -> Self {
-        use ImplicitPrimaryKey::*;
+        use ImplicitPrimaryKey::{AutoField, BigAutoField, SmallAutoField};
         let ty = match key {
             Some(AutoField) => "integer",
             Some(BigAutoField) => "bigint",

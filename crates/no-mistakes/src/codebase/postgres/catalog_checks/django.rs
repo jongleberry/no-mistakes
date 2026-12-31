@@ -114,6 +114,3 @@ fn defines_migration(body: &[Stmt], module: &str) -> bool {
             })
     })
 }
-
-#[cfg(test)]
-mod tests;

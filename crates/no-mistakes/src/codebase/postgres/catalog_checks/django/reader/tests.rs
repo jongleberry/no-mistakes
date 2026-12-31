@@ -1,5 +1,7 @@
 // cspell:ignore sqlmigrate
-use super::super::{report, CatalogCheckInputs, CheckFactMap, Projections, SchemaState, Scope};
+use super::super::super::{
+    report, CatalogCheckInputs, CheckFactMap, Projections, SchemaState, Scope,
+};
 use super::Reader;
 use crate::codebase::{rules::source_store_for_files, ts_resolver::normalize_path};
 use crate::config::v2::load_v2_config;

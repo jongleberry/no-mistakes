@@ -1,6 +1,6 @@
 // cspell:ignore rsplit
 use super::{
-    ast::*,
+    ast::{arg, call, flag, list, string},
     field::{generated, q, Field},
 };
 use crate::config::v2::schema::ImplicitPrimaryKey;
@@ -144,39 +144,40 @@ impl Models {
         app: &str,
         key: Option<ImplicitPrimaryKey>,
         table: &Table,
-        (model, n): (&str, &str),
-        v: &Expr,
+        (model, field_name): (&str, &str),
+        expression: &Expr,
         out: &mut Vec<String>,
     ) -> Result<String> {
-        let (_, c) = call(v, "models")?;
-        let to = string(arg(c, "to", 0)?)?;
+        let (_, relation) = call(expression, "models")?;
+        let to = string(arg(relation, "to", 0)?)?;
         let other = if to == "self" {
             table
         } else {
             self.get(app, to)?
         };
         let target = to.rsplit('.').next().unwrap_or(to).to_lowercase();
-        let (a, b) = if table.name == other.name {
+        let (source_id, target_id) = if table.name == other.name {
             (format!("from_{model}_id"), format!("to_{model}_id"))
         } else {
             (format!("{model}_id"), format!("{target}_id"))
         };
-        let name = format!("{}_{n}", table.name);
-        let unique = generated(&name, &[&a, &b], "_uniq")?;
+        let name = format!("{}_{field_name}", table.name);
+        let unique = generated(&name, &[&source_id, &target_id], "_uniq")?;
         out.push(format!(
             "ALTER TABLE {} ADD CONSTRAINT {} UNIQUE ({}, {})",
             q(&name),
             q(&unique),
-            q(&a),
-            q(&b)
+            q(&source_id),
+            q(&target_id)
         ));
         let mut cols = vec![Field::implicit(key).definition()];
-        for (col, t) in [(a, table), (b, other)] {
+        for (col, t) in [(source_id, table), (target_id, other)] {
             let pk = t.primary()?;
             let field = Field {
                 col,
                 ty: pk.ty.clone(),
-                target: flag(c, "db_constraint", true)?.then(|| (t.name.clone(), pk.col.clone())),
+                target: flag(relation, "db_constraint", true)?
+                    .then(|| (t.name.clone(), pk.col.clone())),
                 index: true,
                 ..Field::default()
             };

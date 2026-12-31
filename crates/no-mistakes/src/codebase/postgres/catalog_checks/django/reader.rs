@@ -142,12 +142,12 @@ impl Reader {
             .iter()
             .map(|f| relative_slash_path(input.root, &f.path))
             .collect();
-        let named: Vec<_> = baseline
+        let history: Vec<_> = baseline
             .iter()
             .map(|(n, f)| (n.as_str(), *f))
             .chain(names.iter().map(String::as_str).zip(generated.iter()))
             .collect();
-        let mut state = SchemaState::from_named_files(&named);
+        let mut state = SchemaState::from_named_files(&history);
         if let Some(gap) = state.opaque_statements.first() {
             anyhow::bail!(
                 "unresolved SQL during migration replay at {}:{}: {}",
@@ -170,3 +170,6 @@ impl Reader {
         Ok(state)
     }
 }
+
+#[cfg(test)]
+mod tests;

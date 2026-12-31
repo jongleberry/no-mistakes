@@ -1,5 +1,5 @@
 use super::{
-    ast::*,
+    ast::{arg, string},
     field::{generated, q, Field},
     model::{id, Models},
 };
@@ -98,9 +98,9 @@ impl Models {
             "RenameField" => {
                 let new = text("new_name", 2)?;
                 if old.col == name {
-                    old.col = new.into()
+                    old.col = new.into();
                 } else if old.col == format!("{name}_id") {
-                    old.col = format!("{new}_id")
+                    old.col = format!("{new}_id");
                 }
                 let next = q(&old.col);
                 table.fields.insert(new.into(), old);

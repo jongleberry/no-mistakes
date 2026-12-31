@@ -141,7 +141,7 @@ pub(super) fn translate(
         );
         let node = load(input, name, file).with_context(|| name.clone())?;
         for parent in &node.deps {
-            children.entry(parent.clone()).or_default().push(id.clone())
+            children.entry(parent.clone()).or_default().push(id.clone());
         }
         if node.deps.is_empty() {
             ready.insert(id.clone());

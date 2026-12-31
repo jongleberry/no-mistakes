@@ -1,0 +1,23 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "shop_owner": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 1, "identity": "d" },
+        "code": { "dataType": "integer", "nullable": false, "ordinalPosition": 2 }
+      },
+      "primaryKey": {"columns": ["id"]}
+    },
+    "shop_item": {
+      "relationKind": "table",
+      "columns": {
+        "id": { "dataType": "integer", "nullable": false, "ordinalPosition": 1, "identity": "d" },
+        "owner_id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 2 }
+      },
+      "primaryKey": {"columns": ["id"]}
+    }
+  }
+}

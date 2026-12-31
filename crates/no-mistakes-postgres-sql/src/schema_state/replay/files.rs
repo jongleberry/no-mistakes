@@ -14,7 +14,13 @@ pub(in crate::schema_state) fn replay_files(
     index_session: Option<IndexSession>,
 ) -> SchemaState {
     let mut ordered: Vec<_> = files.to_vec();
-    sort_sql_files(&mut ordered, |(path, _)| (*path).to_owned());
+    // Only the standalone baseline uses SQL filename order. Sorting the
+    // appended migrations by directory would undo cross-app dependencies.
+    let baseline = ordered
+        .iter()
+        .rposition(|(_, file)| !file.django_migration)
+        .map_or(0, |i| i + 1);
+    sort_sql_files(&mut ordered[..baseline], |(path, _)| (*path).to_owned());
     let mut state = steps::init_state(&ordered);
     state.search_path_explicit = false;
     state.rebuild_namespace_index();

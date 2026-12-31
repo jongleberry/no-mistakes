@@ -1,0 +1,11 @@
+projects:
+  store:
+    root: .
+    postgres:
+      migrationOrder: sqlFirst
+      sqlInclude: ["baseline.sql"]
+      djangoMigrations:
+        shop:
+          include: ["implicit/0001_keys.py"]
+rules:
+  - { rule: postgres-fk-index, projects: [store] }

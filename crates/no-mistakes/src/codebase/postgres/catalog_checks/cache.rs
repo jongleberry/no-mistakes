@@ -14,7 +14,7 @@ pub(super) struct Projections {
     pub(super) partial: BTreeSet<String>,
     pub(super) alternate_partial: BTreeSet<String>,
     fallback_keys: BTreeMap<String, String>,
-    states: BTreeMap<Vec<String>, SchemaState>,
+    pub(super) states: BTreeMap<Vec<String>, SchemaState>,
     runtime_tables: RuntimeTablePatterns,
     keys: BTreeMap<Scope, Option<String>>,
     evidence: BTreeMap<String, Evidence>,

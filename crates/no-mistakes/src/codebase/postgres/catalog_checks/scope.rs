@@ -105,7 +105,8 @@ impl RuleInput {
 
 pub(super) fn applications(config: &NoMistakesConfig) -> impl Iterator<Item = (usize, &RuleDef)> {
     config.rules.iter().enumerate().filter(|(_, rule)| {
-        super::super::SCHEMA_CATALOG_RULE_IDS.contains(&rule.rule.as_str())
+        (super::super::SCHEMA_CATALOG_RULE_IDS.contains(&rule.rule.as_str())
+            || (rule.rule == "postgres-fk-index" && super::django::configured(config, rule)))
             && rule.enabled
             && config.rule_has_effective_target(rule)
     })
@@ -190,7 +191,7 @@ fn escaped_roots(config: &NoMistakesConfig, rule: &RuleDef) -> Vec<String> {
 
 pub fn has_migration_scope(config: &NoMistakesConfig, rule: &RuleDef) -> bool {
     let input: RuleInput = rule.try_rule_options().unwrap_or_default();
-    !migration_scope(config, rule, &input).is_empty()
+    !migration_scope(config, rule, &input).is_empty() || super::django::configured(config, rule)
 }
 
 pub(super) use projection::report_projected_storage;

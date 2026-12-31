@@ -13,10 +13,11 @@ pub fn configure_catalog_supplement_plan(
     for (_, rule) in applications(config) {
         let input: RuleInput = rule.try_rule_options()?;
         let patterns = migration_scope(config, rule, &input);
-        if !input.uses_catalog(&rule.rule, true, !patterns.is_empty()) {
+        let replay = !patterns.is_empty() || super::super::django::configured(config, rule);
+        if !input.uses_catalog(&rule.rule, true, replay) {
             continue;
         }
-        if live_catalog || !patterns.is_empty() {
+        if live_catalog || replay {
             plan.postgres_grouping |= rule.rule == "postgres-grouping-not-aggregation";
             plan.postgres_view_uses |= rule.rule == "postgres-no-duplicate-keyed-lookups";
         }
@@ -26,7 +27,7 @@ pub fn configure_catalog_supplement_plan(
                     input.schema_catalog_path.trim(),
                 )?,
             );
-            if patterns.is_empty() {
+            if !replay {
                 legacy_paths.insert(path);
             } else {
                 supplemental_paths.insert(path);

@@ -99,6 +99,10 @@ that build the same query with different binds still count as an execution and
 do not prove the row. The
 second await still counts as an execution for the annotation rule. See [Rust SQLx executors](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md#rust-sqlx-executors).
 
+PostgreSQL schema checks in the CLI and Node API share opt-in
+[Django migration evidence](postgres-facts/generated-schema-catalogs.md#django-migrations).
+The reader uses Python syntax without importing the project.
+
 The same four PostgreSQL statement rules also check
 [configured Python executors](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md#python-psycopg-executors),
 [configured C# Npgsql construction chains, commands, and transactions](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md#c-npgsql-executors),

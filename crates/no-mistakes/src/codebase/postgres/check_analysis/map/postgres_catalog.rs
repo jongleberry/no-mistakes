@@ -74,6 +74,7 @@ impl CheckFactMap {
 impl CheckFactMap {
     pub(crate) fn has_catalog_projections(&self) -> bool {
         !self.postgres_map().catalog_projection_paths.is_empty()
+            || !self.postgres_map().django.is_empty()
     }
 
     #[doc(hidden)]

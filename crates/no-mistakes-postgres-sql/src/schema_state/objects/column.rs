@@ -144,6 +144,8 @@ pub struct ColumnTypeUncertainty {
 pub enum PossibleTypeSchemas {
     /// Earlier application namespaces and the namespace of the replayed enum.
     ShadowedEnum(Vec<String>),
+    /// No type spelling exists for an implicit Django key or its references.
+    UnknownKey,
     /// The declaration's explicit path, or an unknown role-dependent default.
     Unresolved(Option<Vec<String>>),
 }
@@ -152,7 +154,7 @@ impl PossibleTypeSchemas {
     pub fn shadowed_enum(&self) -> Option<&[String]> {
         match self {
             Self::ShadowedEnum(schemas) => Some(schemas),
-            Self::Unresolved(_) => None,
+            Self::UnknownKey | Self::Unresolved(_) => None,
         }
     }
 }

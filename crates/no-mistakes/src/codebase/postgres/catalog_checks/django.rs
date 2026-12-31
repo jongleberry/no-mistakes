@@ -1,8 +1,16 @@
-//! Explain missing evidence without executing or interpreting migration operations.
+//! Static migration replay and guidance for projects without replay.
+mod ast;
+mod field;
+mod graph;
+mod model;
+mod objects;
+mod operations;
+mod reader;
 use super::{CatalogCheckInputs, Reports, RuleDef};
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::postgres_root_prefix;
 use no_mistakes_postgres_engine::catalog::checks::escape_controls;
+pub(super) use reader::{configured, Reader};
 use ruff_python_ast::{Expr, Stmt};
 use std::path::Path;
 
@@ -27,10 +35,11 @@ pub(super) fn explain_skips(
     });
     for rule in skipped {
         let warning = Reports::skip_warning(&rule.rule);
-        if candidates
-            .iter()
-            .filter(|path| in_scope(input, rule, path))
-            .any(|path| is_migration(input, path, reports))
+        if !configured(input.config, rule)
+            && candidates
+                .iter()
+                .filter(|path| in_scope(input, rule, path))
+                .any(|path| is_migration(input, path, reports))
         {
             reports.warnings.insert(format!(
                 "{warning}. Django migrations were found but were not used as schema evidence. Apply them to a scratch database and run no-mistakes postgres catalog."
@@ -105,3 +114,6 @@ fn defines_migration(body: &[Stmt], module: &str) -> bool {
             })
     })
 }
+
+#[cfg(test)]
+mod tests;

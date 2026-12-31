@@ -28,6 +28,11 @@ pub(in crate::catalog::supplement) fn reconcile_type(
         .as_ref()
         .map(|uncertainty| &uncertainty.possible_schemas)
     {
+        Some(PossibleTypeSchemas::UnknownKey) => {
+            replayed.data_type.clone_from(&observed.data_type);
+            replayed.type_uncertainty = None;
+            return Same;
+        }
         Some(PossibleTypeSchemas::ShadowedEnum(_)) => {
             if type_owner::reconcile(column, replayed, observed, scopes) {
                 return if replayed.type_uncertainty.is_none() {

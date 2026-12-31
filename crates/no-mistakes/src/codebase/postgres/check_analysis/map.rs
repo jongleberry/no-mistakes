@@ -22,6 +22,8 @@ pub use sql_verdicts::{SqlApplicationFacts, SqlFactContext};
 #[derive(Clone, Default)]
 #[doc(hidden)]
 pub struct PostgresMapFacts {
+    pub(crate) django:
+        BTreeMap<Vec<String>, Arc<Vec<no_mistakes_postgres_sql::SqlSchemaFileFacts>>>,
     pub(crate) deferred_warnings: Arc<std::sync::Mutex<std::collections::BTreeSet<String>>>,
     #[doc(hidden)]
     pub prepared: PreparedPostgresFacts,
@@ -34,6 +36,29 @@ pub struct PostgresMapFacts {
 static EMPTY: LazyLock<PostgresMapFacts> = LazyLock::new(PostgresMapFacts::default);
 
 impl CheckFactMap {
+    #[doc(hidden)]
+    pub fn django_migrations(
+        &self,
+        projects: &[String],
+    ) -> Option<&[no_mistakes_postgres_sql::SqlSchemaFileFacts]> {
+        self.postgres_map()
+            .django
+            .get(projects)
+            .map(|files| files.as_slice())
+    }
+
+    pub(crate) fn with_django(
+        mut self,
+        files: BTreeMap<Vec<String>, Arc<Vec<no_mistakes_postgres_sql::SqlSchemaFileFacts>>>,
+    ) -> Self {
+        if !files.is_empty() {
+            let mut map = self.postgres_map().clone();
+            map.django = files;
+            self.postgres_payload = map.into_payload();
+        }
+        self
+    }
+
     #[doc(hidden)]
     pub fn postgres(&self) -> &PreparedPostgresFacts {
         &self.postgres_map().prepared

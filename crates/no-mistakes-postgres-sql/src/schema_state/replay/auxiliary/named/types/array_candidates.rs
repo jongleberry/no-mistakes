@@ -180,6 +180,7 @@ fn matches_candidate(
                                 .any(|schema| schema == owner || schema == "$user")
                     });
         }
+        PossibleTypeSchemas::UnknownKey => None,
         PossibleTypeSchemas::Unresolved(path) => path.as_deref(),
     };
     let owner_visible = |owner: &str| match schema {

@@ -1,0 +1,131 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  ".no-mistakes": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-redundant-index checked the available indexes and skipped indexes without observed PostgreSQL state; regenerate the schema catalog or supply --connection-env"
+      ]
+    }
+  },
+  "bad-type": {
+    "exitCode": 2,
+    "stderr": "error: bad-type.yml:7: projects.store.postgres.djangoMigrations.shop.implicitPrimaryKey: unknown variant `MagicField`, expected one of `AutoField`, `BigAutoField`, `SmallAutoField`\n"
+  },
+  "duplicate": {
+    "exitCode": 2,
+    "stderr": "error: djangoMigrations: implicit/0001_keys.py assigned to both another and shop or conflicting key types\n"
+  },
+  "empty": {
+    "exitCode": 2,
+    "stderr": "error: djangoMigrations.shop: implicit/missing*.py matched no migration files\n"
+  },
+  "implicit": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "implicit/0001_keys.py",
+          "line": 8,
+          "message": "shop_item.owner_id: foreign key has no leading btree/hash index (predicate must be absent or `WHERE owner_id IS NOT NULL`)",
+          "rule": "postgres-fk-index",
+          "sourceLine": "migrations.CreateModel(name=\"Item\", fields=[(\"owner\", models.ForeignKey(to=\"shop.owner\", on_delete=models.CASCADE, db_index=False))]),",
+          "target": "shop_item.owner_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "mixed": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-fk-index: incomplete Django schema evidence: standalone SQL and Django migrations require migrationOrder: sqlFirst"
+      ]
+    }
+  },
+  "opaque": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-fk-index: incomplete Django schema evidence: cases/python.py:7 RunPython: opaque database operation"
+      ]
+    }
+  },
+  "ordered": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "implicit/0001_keys.py",
+          "line": 8,
+          "message": "shop_item.owner_id: foreign key has no leading btree/hash index (predicate must be absent or `WHERE owner_id IS NOT NULL`)",
+          "rule": "postgres-fk-index",
+          "sourceLine": "migrations.CreateModel(name=\"Item\", fields=[(\"owner\", models.ForeignKey(to=\"shop.owner\", on_delete=models.CASCADE, db_index=False))]),",
+          "target": "shop_item.owner_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "plain": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-redundant-index checked the available indexes and skipped indexes without observed PostgreSQL state; regenerate the schema catalog or supply --connection-env"
+      ]
+    }
+  }
+}

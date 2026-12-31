@@ -14,8 +14,16 @@ When a schema rule skips for lack of evidence, its warning identifies standard
 Django migration classes found in the project's `migrations/*.py` files.
 Only projects where the rule skipped are checked. If a file cannot be read
 or parsed during detection, a separate warning names the file.
-The checker does not execute these classes or infer schema facts from their
-operations.
+Detection alone never executes classes or derives schema facts.
+
+Projects can also opt into [static migration replay](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/postgres-catalog.md#django-migrations).
+The reader follows dependencies across apps and waits for both parents of a
+merge. It supplies PostgreSQL schema checks with tables, columns and indexes,
+including the indexes Django adds for foreign keys and many-to-many relations.
+An opaque migration makes the selected history incomplete. The checker warns
+and withholds findings that could mistake missing evidence for a missing object.
+An unknown implicit primary key type affects only the key and its references.
+A supplied catalog can resolve those types without reporting drift.
 
 ### Optional schema supplements
 

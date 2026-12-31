@@ -40,7 +40,8 @@ pub use no_mistakes_rule_kernel::config::rules::{
     invalid_option, postgres_executors, unused_allow_policies,
 };
 pub use project_postgres::{
-    ProjectPostgresConfig, ProjectPostgresExecutors, ProjectPostgresTrustedSqlTag,
+    DjangoApp, ImplicitPrimaryKey, MigrationOrder, ProjectPostgresConfig, ProjectPostgresExecutors,
+    ProjectPostgresTrustedSqlTag,
 };
 pub use test_config::{
     CargoTestRunner, DartConfig, DotnetConfig, DotnetProjectConfig, ElixirConfig, GoBuild,

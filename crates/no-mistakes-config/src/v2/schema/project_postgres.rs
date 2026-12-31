@@ -8,6 +8,10 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Deserialize, Serialize, Default, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct ProjectPostgresConfig {
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub django_migrations: std::collections::BTreeMap<String, DjangoApp>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub migration_order: Option<MigrationOrder>,
     pub sql_include: Vec<String>,
     pub schema_catalog_path: Option<String>,
     pub unanalyzable_sql: Option<String>,
@@ -33,4 +37,24 @@ pub struct ProjectPostgresExecutors {
 pub struct ProjectPostgresTrustedSqlTag {
     pub module: String,
     pub name: String,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct DjangoApp {
+    pub include: Vec<String>,
+    pub implicit_primary_key: Option<ImplicitPrimaryKey>,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq, Eq)]
+pub enum ImplicitPrimaryKey {
+    AutoField,
+    BigAutoField,
+    SmallAutoField,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum MigrationOrder {
+    SqlFirst,
 }

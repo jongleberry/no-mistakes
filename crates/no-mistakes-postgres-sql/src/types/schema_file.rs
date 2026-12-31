@@ -104,6 +104,8 @@ impl SqlUnanalyzableStatement {
 /// Schema facts for one SQL file read through `SourceStore`.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct SqlSchemaFileFacts {
+    /// Generated Django files follow the SQL baseline in dependency order.
+    pub django_migration: bool,
     #[doc(hidden)]
     pub varchar_operators: Vec<(Vec<usize>, String, String)>,
     #[doc(hidden)]

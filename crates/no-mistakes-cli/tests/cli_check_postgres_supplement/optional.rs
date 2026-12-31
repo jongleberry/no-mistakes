@@ -110,3 +110,48 @@ fn postgres_supplement_missing_file_check_json_snapshot() {
     }
     assert_eq!(reports["only"]["exitCode"], 1);
 }
+
+#[test]
+fn django_schema_replay_check_json_snapshot() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/django-replay");
+    let cases = [
+        ".no-mistakes",
+        "plain",
+        "implicit",
+        "opaque",
+        "mixed",
+        "ordered",
+        "bad-type",
+        "empty",
+        "duplicate",
+    ]
+    .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
+    let reports =
+        check_json_snapshot::assert_saved_fixture_report("django_schema_replay", &cases, &[], &[]);
+    for name in ["bad-type", "empty", "duplicate"] {
+        assert_eq!(reports[name]["exitCode"], 2, "{name}");
+    }
+    for name in ["opaque", "mixed"] {
+        let report = &reports[name]["report"];
+        assert!(
+            report["warnings"]
+                .to_string()
+                .contains("incomplete Django schema evidence"),
+            "{report}"
+        );
+        assert_eq!(report["rules"], serde_json::json!([]));
+    }
+    assert_eq!(
+        reports["ordered"]["report"]["rules"],
+        reports["implicit"]["report"]["rules"]
+    );
+    assert_eq!(
+        reports["implicit"]["report"]["rules"][0]["target"],
+        "shop_item.owner_id"
+    );
+    assert_eq!(
+        reports["plain"]["report"],
+        reports[".no-mistakes"]["report"]
+    );
+}

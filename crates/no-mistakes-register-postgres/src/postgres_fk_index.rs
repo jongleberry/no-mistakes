@@ -23,9 +23,11 @@ pub(crate) fn check_with_files_sources_and_facts(
             let mut compiled = compile_options(&rule.try_rule_options()?);
             compiled.eval.config =
                 super::config_diagnostic::config_entries(root, config, sources, rule);
-            Ok(compiled)
+            Ok((compiled, facts.django_migrations(&rule.projects)))
         },
-        scan,
+        |root, (opts, django), files, sources, facts| {
+            scan(root, opts, files, sources, facts, *django)
+        },
     )
 }
 
@@ -35,8 +37,9 @@ fn scan(
     files: &[PathBuf],
     sources: &SourceStore,
     facts: &no_mistakes_core::codebase::check_facts::CheckFactMap,
+    django: Option<&[no_mistakes_core::codebase::postgres::SqlSchemaFileFacts]>,
 ) -> anyhow::Result<Vec<RuleFinding>> {
-    let (prepared, audit_stale) = super::collect_schema_facts_with_stale_audit(
+    let (mut prepared, audit_stale) = super::collect_schema_facts_with_stale_audit(
         root,
         files,
         &opts.schema,
@@ -44,6 +47,9 @@ fn scan(
         facts,
         RULE_ID,
     )?;
+    if let Some(extra) = django {
+        prepared.extend(extra);
+    }
     Ok(no_mistakes_postgres_rules::fk_index::evaluate(
         root,
         &prepared,

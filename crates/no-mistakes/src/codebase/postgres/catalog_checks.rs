@@ -33,15 +33,13 @@ mod inputs;
 pub use inputs::{CatalogCheckInputs, CatalogCheckProjection, CatalogCheckRequest};
 
 pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogCheckProjection>> {
-    let CatalogCheckInputs {
-        root,
-        config,
-        facts,
-        files: _,
-        sources,
-        ref request,
-    } = input;
+    let root = input.root;
+    let config = input.config;
+    let facts = input.facts;
+    let sources = input.sources;
+    let request = &input.request;
     let runtime_tables = RuntimeTablePatterns::compile(&config.postgres_catalog.runtime_tables)?;
+    let mut reader = django::Reader::new(&input)?;
     if request.asks_for_nothing(config) {
         return Ok(None);
     }
@@ -87,11 +85,16 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
         let mut scope = selection.scope;
         let strict_writes = selection.strict_writes;
         changed = true;
+        if !reader.prepare(&input, rule, &mut scope, &mut projections, &mut reports)? {
+            effective.rules[index].enabled = false;
+            continue;
+        }
+        if rule.rule == "postgres-fk-index" {
+            continue;
+        }
         if projections.omit_missing_supplement(&mut scope, &input, &mut reports)? {
             options.schema_catalog_path.clear();
             unbind_catalog(&mut effective.rules[index]);
-            // SQL-only scanners can use their own migration history even
-            // when a shared catalog projection has incomplete coverage.
             if !strict_writes && !options.uses_catalog(&rule.rule, false, true) {
                 report::warn_without_catalog(&mut reports, rule, spec.warning_without_catalog);
                 continue;
@@ -105,7 +108,7 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
         // A strict write scan needs replay gaps, but the scanner still
         // derives its table history from SQL when no supplement exists.
         let gaps_only = strict_writes && live.is_none() && scope.path.is_empty();
-        if gaps_only {
+        if gaps_only && !django::configured(config, rule) {
             scope.migrations = options.write_migrations();
         }
         let migrations = replay::migrations(live.is_some(), &scope);
@@ -169,11 +172,13 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
     });
     Ok(Some(CatalogCheckProjection {
         config: effective,
-        facts: facts.with_catalog_projections(
-            &projections.partial,
-            &projections.paths,
-            projections.primary,
-        ),
+        facts: facts
+            .with_catalog_projections(
+                &projections.partial,
+                &projections.paths,
+                projections.primary,
+            )
+            .with_django(reader.generated),
         alternate,
         warnings,
         errors,

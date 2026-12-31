@@ -1,0 +1,9 @@
+projects:
+  store:
+    root: .
+    postgres:
+      djangoMigrations:
+        shop:
+          include: ["cases/python.py"]
+rules:
+  - { rule: postgres-fk-index, projects: [store] }

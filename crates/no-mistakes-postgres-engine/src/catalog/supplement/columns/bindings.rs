@@ -79,6 +79,7 @@ fn observation(
     };
     // A type already excluded by the search path cannot implicate its siblings.
     let possible = match &uncertainty.possible_schemas {
+        PossibleTypeSchemas::UnknownKey => false,
         PossibleTypeSchemas::Unresolved(path) => {
             compare_unresolved_type(authored, actual, path.as_deref(), schema)
                 != TypeComparison::Different

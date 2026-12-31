@@ -1,0 +1,13 @@
+projects:
+  store:
+    root: .
+    postgres:
+      djangoMigrations:
+        shop:
+          include: ["shop/migrations/0*.py"]
+          implicitPrimaryKey: BigAutoField
+rules:
+  - rule: postgres-redundant-index
+    projects: [store]
+    options: { useSchemaCatalog: true }
+  - { rule: postgres-fk-index, projects: [store] }

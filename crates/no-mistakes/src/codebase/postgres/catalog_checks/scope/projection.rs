@@ -52,10 +52,11 @@ pub(in crate::codebase::postgres::catalog_checks) fn projection_scope(
     let root = input.root;
     let config = input.config;
     let migrations = super::migration_scope(config, rule, options);
+    let has_migrations = !migrations.is_empty() || super::super::django::configured(config, rule);
     let strict_writes = rule.rule == "postgres-no-generated-column-writes"
-        && !migrations.is_empty()
+        && has_migrations
         && config.strict_schema_analysis(rule)?;
-    if (!strict_writes && !options.uses_catalog(&rule.rule, live, !migrations.is_empty()))
+    if (!strict_writes && !options.uses_catalog(&rule.rule, live, has_migrations))
         || (!live && !super::needs_saved_catalog(root, config, rule, input.files)?)
     {
         if options.schema_catalog_path.trim().is_empty() {
@@ -74,18 +75,18 @@ pub(in crate::codebase::postgres::catalog_checks) fn projection_scope(
         return Ok(None);
     }
     let mut path = options.schema_catalog_path.trim().to_owned();
-    let shape = super::is_shape_rule(&rule.rule) && !migrations.is_empty();
+    let shape = super::is_shape_rule(&rule.rule) && has_migrations;
     if !live && !path.is_empty() {
         if !selects_saved_catalog(root, config, rule, &path)? {
             if !shape
                 && (!crate::codebase::rules::catalog_rule::uses_migration_objects(&rule.rule)
-                    || migrations.is_empty())
+                    || !has_migrations)
             {
                 return Ok(None);
             }
             path.clear();
         }
-        if saved_catalog_only(input, rule, &path, migrations.is_empty(), reports)? {
+        if saved_catalog_only(input, rule, &path, !has_migrations, reports)? {
             options.check_saved_path(rule, reports);
             return Ok(None);
         }

@@ -1,4 +1,4 @@
-<!-- cspell:ignore libpq dbname sslmode sslrootcert sslcert sslkey PGSERVICE PGSERVICEFILE PGHOSTADDR partkeydef functiondef viewdef constraintdef triggerdef indexdef extversion -->
+<!-- cspell:ignore noinput libpq dbname sslmode sslrootcert sslcert sslkey PGSERVICE PGSERVICEFILE PGHOSTADDR partkeydef functiondef viewdef constraintdef triggerdef indexdef extversion -->
 
 # `postgres catalog`
 
@@ -71,9 +71,44 @@ rules:
       schemaCatalogPath: schema.json
 ```
 
-Rerun both commands after adding migrations. The skipped-rule warning can
-recognize a generated Django migration class, but Python operations supply
-no schema evidence on their own.
+Rerun both commands after adding migrations. Without explicit configuration,
+the skipped-rule warning still detects Django classes without replaying them.
+
+For static evidence in CLI or Node checks, map Django app labels to
+project-relative migration globs. Include every dependency. For example,
+
+```yaml
+projects:
+  store:
+    root: backend
+    postgres:
+      djangoMigrations:
+        shop:
+          include: ["shop/migrations/0*.py"]
+          implicitPrimaryKey: BigAutoField
+rules:
+  - rule: postgres-fk-index
+    projects: [store]
+```
+
+Each glob must match a migration. A file can belong to only one label.
+An explicit primary key wins. The optional app default accepts `AutoField`,
+`BigAutoField` or `SmallAutoField`. Without either source, only the implicit key
+and referencing column types are unknown. Supply `schemaCatalogPath` to fill them.
+
+If standalone `sqlInclude` files are also selected, set `migrationOrder: sqlFirst`
+beside `djangoMigrations` to replay them as a baseline. Without an order the
+combined evidence is incomplete. No other order is supported. Literal
+`RunSQL` runs in place, including on branches that later merge.
+
+The reader handles `CreateModel`, `DeleteModel`, `RenameModel`, `AddField`,
+`RemoveField`, `AlterField`, `RenameField`, `AddIndex`, `RemoveIndex`,
+`AddConstraint` and `RemoveConstraint` for literal declarations. Use named
+field indexes, unique constraints and integer comparisons in `CheckConstraint`. Standard foreign keys, implicit join
+tables, `unique` and `db_index` contribute indexes. For custom fields, swappable
+models, `RunPython`, computed SQL, `SeparateDatabaseAndState` and other unsupported
+forms, the warning identifies incomplete evidence. Use the scratch catalog
+workflow above without static replay to check that history.
 
 ### Catalog contents
 

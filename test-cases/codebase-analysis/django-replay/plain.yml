@@ -1,0 +1,9 @@
+projects:
+  store:
+    root: .
+    postgres:
+      sqlInclude: ["sqlmigrate/*.sql"]
+rules:
+  - rule: postgres-redundant-index
+    projects: [store]
+    options: { useSchemaCatalog: true }

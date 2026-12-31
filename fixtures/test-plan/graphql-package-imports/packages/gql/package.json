@@ -1,0 +1,9 @@
+{
+  "name": "@fixture/gql",
+  "exports": {
+    "./*.graphql": {
+      "import": "./src/esm.graphql",
+      "require": "./src/*.graphql"
+    }
+  }
+}

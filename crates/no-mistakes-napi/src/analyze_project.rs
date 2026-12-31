@@ -118,7 +118,7 @@ fn analyze_project_with_context(
             })
         })
     };
-    let reports = if options.reports.iter().any(scheduling::uses_language_facts) {
+    let reports = if options.reports.iter().any(scheduling::runs_serially) {
         scheduling::run_reports(&options.reports, run)
     } else {
         options.reports.par_iter().map(run).collect::<Vec<_>>()

@@ -5,12 +5,15 @@ use rayon::prelude::*;
 use serde_json::Value;
 use std::path::Path;
 
-pub(super) fn uses_language_facts(request: &AnalyzeReportRequest) -> bool {
+pub(super) fn runs_serially(request: &AnalyzeReportRequest) -> bool {
     let language = |file: &Value| {
         file.as_str()
             .is_some_and(|s| is_language_file(Path::new(s)))
     };
     match request.report_type.as_str() {
+        // Each planner builds its own parallel graph. Finish one before starting
+        // the next so their working sets do not overlap.
+        "testsPlan" => true,
         "symbols" => request
             .options
             .get("files")
@@ -28,13 +31,13 @@ pub(super) fn run_reports(
     // A language fact OnceLock initializer runs parallel file extraction. If its
     // worker steals a sibling report waiting for that cell, it blocks itself.
     // Keep those consumers in one task while independent reports run in parallel.
-    let (language, independent): (Vec<_>, Vec<_>) = requests
+    let (serial, independent): (Vec<_>, Vec<_>) = requests
         .iter()
         .enumerate()
-        .partition(|(_, request)| uses_language_facts(request));
+        .partition(|(_, request)| runs_serially(request));
     let execute = |(index, request)| (index, run(request));
     let (mut results, parallel) = rayon::join(
-        || language.into_iter().map(execute).collect::<Vec<_>>(),
+        || serial.into_iter().map(execute).collect::<Vec<_>>(),
         || independent.into_par_iter().map(execute).collect::<Vec<_>>(),
     );
     results.extend(parallel);
@@ -42,3 +45,6 @@ pub(super) fn run_reports(
     results.sort_unstable_by_key(|(index, _)| *index);
     results.into_iter().map(|(_, result)| result).collect()
 }
+
+#[cfg(test)]
+mod tests;

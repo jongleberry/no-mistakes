@@ -511,8 +511,9 @@ does not prove absence, and an incomplete fact can lack helper identities.
 
 For a conditional append, match the executed output's optional `condition`
 by `parameter` and `declarationStart` (the identifier's UTF-8 byte offset in
-`fileName`). Check the filter on the row with `value === true` and its absence
-on the row with `value === false`. Treat missing evidence as unknown. Keep
+`fileName`). For a filter required when the flag is true, check it on the row
+with `value === true` and its absence on `value === false`; swap the values for
+the inverse requirement. Treat missing evidence as unknown. Keep
 checking `complete` and `incompleteReason` independently.
 
 This proof covers a direct `if (flag)` or `if (!flag)` on a stable, required

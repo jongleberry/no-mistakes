@@ -1,0 +1,8 @@
+import { execFile } from "node:child\x5fprocess";
+import { Pool } from "pg";
+
+execFile("gh", ["api", "repos/o/r/issues?q=x"]);
+const pool = new Pool();
+const client = await pool["conne\u0063t"]();
+await fetch(url);
+client.release();

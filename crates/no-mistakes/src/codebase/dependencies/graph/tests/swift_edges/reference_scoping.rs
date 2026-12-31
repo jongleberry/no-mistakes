@@ -36,15 +36,11 @@ fn swift_references_do_not_select_duplicate_symbols_from_unrelated_packages() {
     ]);
     let mut edges = Vec::new();
     let mut lookups = 0;
-    collect_swift_references_with_owner(
-        &facts,
-        &mut edges,
-        &crate::codebase::analysis_session::PathInterner::new(),
-        |path| {
-            lookups += 1;
-            swift_owning_package(&facts, path)
-        },
-    );
+    let scope = SwiftScope::with_owner(&facts, |path| {
+        lookups += 1;
+        swiftpm_owning_package(&facts, path)
+    });
+    collect_scoped_swift_references(&facts, &mut edges, &PathInterner::new(), &scope);
     assert_eq!(lookups, facts.files.len());
     assert!(edges.contains(&(
         NodeId::file(source),

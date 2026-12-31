@@ -1,6 +1,7 @@
 struct SwiftVisibleTargets<'a> {
     targets: FxHashSet<(&'a Path, &'a str)>,
     open_packages: FxHashSet<&'a Path>,
+    roots: Vec<PathBuf>,
 }
 
 /// Computes the transitive closure of targets visible to `source_target` inside
@@ -16,6 +17,7 @@ fn swift_visible_targets<'a>(
     let mut visible = SwiftVisibleTargets {
         targets: fx_set(),
         open_packages: fx_set(),
+        roots: Vec::new(),
     };
     let mut queue = VecDeque::new();
     let start_key = (source_pkg.identity_path(), source_target.name.as_str());
@@ -63,15 +65,15 @@ fn swift_visible_targets<'a>(
             }
         }
     }
+    visible.roots = swift_dependency_roots(facts, source_pkg, &visible);
     visible
 }
 
 fn swift_dependency_roots(
     facts: &crate::codebase::swift::SwiftFactMap,
     source_package: &crate::codebase::swift::SwiftPackageFacts,
-    target: &crate::codebase::swift::SwiftTargetFacts,
+    visible: &SwiftVisibleTargets<'_>,
 ) -> Vec<PathBuf> {
-    let visible = swift_visible_targets(facts, source_package, target);
     let source_key = source_package.identity_path();
     let mut roots = vec![source_package.package_root.clone()];
     roots.extend(
@@ -87,7 +89,12 @@ fn swift_dependency_roots(
         }
         if visible.open_packages.contains(pkg_key) {
             roots.push(package.package_root.clone());
-            roots.extend(package.targets.values().flat_map(|t| t.roots.iter().cloned()));
+            roots.extend(
+                package
+                    .targets
+                    .values()
+                    .flat_map(|t| t.roots.iter().cloned()),
+            );
             continue;
         }
         for member in package.targets.values() {
@@ -108,62 +115,23 @@ fn swift_dependency_roots(
 fn swift_build_visible_targets_map(
     facts: &crate::codebase::swift::SwiftFactMap,
 ) -> FxHashMap<(&Path, &str), SwiftVisibleTargets<'_>> {
-    let mut map = fx_map();
-    for package in &facts.packages {
-        let pkg_key = package.identity_path();
-        for target in package.targets.values() {
-            let visible = swift_visible_targets(facts, package, target);
-            map.insert((pkg_key, target.name.as_str()), visible);
-        }
-    }
-    map
-}
+    use rayon::prelude::*;
 
-fn swift_packages_visible_with_map<'a>(
-    facts: &'a crate::codebase::swift::SwiftFactMap,
-    source: &crate::codebase::swift::SwiftFileFacts,
-    source_pkg: Option<&'a crate::codebase::swift::SwiftPackageFacts>,
-    name: Option<&str>,
-    package: Option<&'a crate::codebase::swift::SwiftPackageFacts>,
-    visible_map: Option<&FxHashMap<(&'a Path, &'a str), SwiftVisibleTargets<'a>>>,
-) -> bool {
-    let (Some(target_name), Some(target_pkg)) = (name, package) else {
-        return true;
-    };
-    let Some(src_pkg) = source_pkg else {
-        return !target_pkg
-            .targets
-            .get(target_name)
-            .is_some_and(|meta| meta.is_test);
-    };
-    let Some(src_target) = source
-        .target
-        .as_ref()
-        .and_then(|target| src_pkg.targets.get(target))
-    else {
-        return !target_pkg
-            .targets
-            .get(target_name)
-            .is_some_and(|meta| meta.is_test);
-    };
-    let target_key = target_pkg.identity_path();
-    if src_pkg.identity_path() == target_key {
-        return source.target.as_deref() == Some(target_name)
-            || src_target.dependencies.iter().any(|dep| dep == target_name);
-    }
-    if target_pkg
-        .targets
-        .get(target_name)
-        .is_some_and(|meta| meta.is_test)
-    {
-        return false;
-    }
-    let key = (src_pkg.identity_path(), src_target.name.as_str());
-    if let Some(visible) = visible_map.and_then(|map| map.get(&key)) {
-        return visible.open_packages.contains(target_key)
-            || visible.targets.contains(&(target_key, target_name));
-    }
-    let visible = swift_visible_targets(facts, src_pkg, src_target);
-    visible.open_packages.contains(target_key)
-        || visible.targets.contains(&(target_key, target_name))
+    let targets: Vec<_> = facts
+        .packages
+        .iter()
+        .flat_map(|package| {
+            package
+                .targets
+                .values()
+                .map(move |target| (package, target))
+        })
+        .collect();
+    targets
+        .par_iter()
+        .map(|&(package, target)| {
+            let key = (package.identity_path(), target.name.as_str());
+            (key, swift_visible_targets(facts, package, target))
+        })
+        .collect()
 }

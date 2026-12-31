@@ -1,0 +1,5 @@
+tests:
+  swift:
+    packages:
+      - packages/ui
+      - packages/mobile

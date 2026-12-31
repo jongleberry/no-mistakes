@@ -113,7 +113,7 @@ fn collect_swift_import_candidates<'a>(
                 continue;
             }
             any_unvisited = true;
-            if from != curr && index.allowed_roots_contains(from, curr) {
+            if from != curr && index.scope.allows(from, curr) {
                 out.push((from, EdgeKind::SwiftImport));
             }
         }
@@ -156,8 +156,8 @@ fn collect_swift_decl_candidates<'a>(
                     }
                     any_unvisited = true;
                     if from != curr
-                        && index.allowed_roots_contains(from, curr)
-                        && index.target_visible(from, curr)
+                        && index.scope.allows(from, curr)
+                        && index.scope.target_visible(from, curr)
                     {
                         out.push((from, EdgeKind::SwiftReference));
                     }

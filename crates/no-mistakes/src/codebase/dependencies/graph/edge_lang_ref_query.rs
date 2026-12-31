@@ -91,8 +91,9 @@ impl ReferenceFacts<'_> {
                 }
             }
             Self::Swift(facts) => {
-                collect_swift_import_edges(facts, &mut edges, &interner);
-                collect_swift_reference_edges(facts, &mut edges, &interner);
+                let scope = SwiftScope::new(facts);
+                collect_scoped_swift_imports(facts, &mut edges, &interner, &scope);
+                collect_scoped_swift_references(facts, &mut edges, &interner, &scope);
             }
             Self::Php(facts) => emit_php_edges(facts, &mut edges, &interner, None),
             Self::Dotnet(facts) => {
@@ -131,12 +132,8 @@ fn swift_name_files(
         if file.path == declaration || !file.references.iter().any(|item| item == name) {
             continue;
         }
-        let allowed = swift_allowed_roots(facts, file);
-        if allowed.iter().any(|root| declaration.starts_with(root))
-            && swift_target_visible(facts, file, declaration)
-        {
-            sources.insert(file.path.clone());
-        }
+        // The linked map already applied the shared Swift scope to this pair.
+        sources.insert(file.path.clone());
     }
     sources
 }

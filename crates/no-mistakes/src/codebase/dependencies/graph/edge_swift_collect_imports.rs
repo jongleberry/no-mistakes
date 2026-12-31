@@ -1,11 +1,21 @@
+#[cfg(test)]
 fn collect_swift_import_edges(
     facts: &crate::codebase::swift::SwiftFactMap,
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
 ) {
+    collect_scoped_swift_imports(facts, edges, interner, &SwiftScope::new(facts));
+}
+
+fn collect_scoped_swift_imports(
+    facts: &crate::codebase::swift::SwiftFactMap,
+    edges: &mut Vec<Edge>,
+    interner: &PathInterner,
+    scope: &SwiftScope<'_>,
+) {
     // Import visibility depends on the complete allowed root set, including
     // local packages. Files with the same roots can share the filtered nodes.
-    let (roots, by_file) = build_swift_allowed_roots_map(facts);
+    let SwiftScope { roots, by_file, .. } = scope;
     let mut visible: FxHashMap<(usize, &str), Vec<(&Path, NodeId)>> = fx_map();
     for file in facts.files.values() {
         let scope = by_file[file.path.as_path()];
@@ -29,43 +39,24 @@ fn collect_swift_reference_edges(
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
 ) {
-    collect_swift_references_with_owner(facts, edges, interner, |path| {
-        swift_owning_package(facts, path)
-    });
+    collect_scoped_swift_references(facts, edges, interner, &SwiftScope::new(facts));
 }
 
-fn collect_swift_references_with_owner<'a>(
-    facts: &'a crate::codebase::swift::SwiftFactMap,
+fn collect_scoped_swift_references(
+    facts: &crate::codebase::swift::SwiftFactMap,
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
-    mut owner: impl FnMut(&Path) -> Option<&'a crate::codebase::swift::SwiftPackageFacts>,
+    scope: &SwiftScope<'_>,
 ) {
     collect_swift_helper_edges(facts, edges, interner);
-    // Resolve ownership once per file, including Xcode membership, instead
-    // of scanning the packages for both endpoints of every reference.
-    let owners: FxHashMap<_, _> = facts.files.values().map(|file| {
-        (file.path.as_path(), (file.target.as_deref(), owner(&file.path)))
-    }).collect();
-    let visible_map = swift_build_visible_targets_map(facts);
     for file in facts.files.values() {
-        let allowed_roots = swift_allowed_roots(facts, file);
-        let source_pkg = owners[file.path.as_path()].1;
         for reference in &file.references {
             if let Some(target_files) = facts.declarations.get(reference) {
                 // Declaration paths are already unique and ordered.
                 for target in target_files {
                     if target != &file.path
-                        && allowed_roots.iter().any(|root| target.starts_with(root))
-                        && owners.get(target.as_path()).is_none_or(|&(name, package)| {
-                            swift_packages_visible_with_map(
-                                facts,
-                                file,
-                                source_pkg,
-                                name,
-                                package,
-                                Some(&visible_map),
-                            )
-                        })
+                        && scope.allows(&file.path, target)
+                        && scope.target_visible(&file.path, target)
                     {
                         edges.push((
                             NodeId::file_in(interner, &file.path),
@@ -77,52 +68,6 @@ fn collect_swift_references_with_owner<'a>(
             }
         }
     }
-}
-
-fn swift_target_visible(
-    facts: &crate::codebase::swift::SwiftFactMap,
-    source: &crate::codebase::swift::SwiftFileFacts,
-    target: &Path,
-) -> bool {
-    swift_packages_visible_with_map(
-        facts,
-        source,
-        swift_owning_package(facts, &source.path),
-        facts.files.get(target).and_then(|file| file.target.as_deref()),
-        swift_owning_package(facts, target),
-        None,
-    )
-}
-
-fn swift_allowed_roots(
-    facts: &crate::codebase::swift::SwiftFactMap,
-    file: &crate::codebase::swift::SwiftFileFacts,
-) -> Vec<PathBuf> {
-    let owners = swift_owning_packages(facts, &file.path);
-    if owners.is_empty() {
-        return Vec::new();
-    }
-    let mut roots = Vec::new();
-    for package in owners {
-        let mut matched_target = false;
-        for target in package.targets.values() {
-            if target.members.iter().any(|member| member == &file.path)
-                || (target.members.is_empty() && file.target.as_deref() == Some(&target.name))
-            {
-                matched_target = true;
-                roots.extend(swift_dependency_roots(facts, package, target));
-            }
-        }
-        if !matched_target {
-            // A Swift file can be in a custom or unsupported target layout. Keep
-            // imports within its package causal instead of dropping every edge.
-            roots.push(package.package_root.clone());
-            roots.extend(package.targets.values().flat_map(|t| t.roots.iter().cloned()));
-        }
-    }
-    roots.sort();
-    roots.dedup();
-    roots
 }
 
 /// Bare calls in a test module may refer to its own helpers. Declared

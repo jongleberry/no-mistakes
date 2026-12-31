@@ -1,3 +1,4 @@
+mod removed;
 use super::{relative_path, DiscoveredTests, Path, PathBuf, SelectedTest, TestFramework};
 use crate::codebase::dependencies::graph::{DepGraph, NodeId};
 use crate::integration_tests::project_config::resolve_config_path;
@@ -20,11 +21,19 @@ pub(super) fn with_graph(
     root: &Path,
     changed: &[PathBuf],
     discovered: &DiscoveredTests,
-    graph: Option<&DepGraph>,
+    analysis: Option<(
+        &DepGraph,
+        &crate::tests::prepared_plan::PreparedTestPlanRequest,
+    )>,
 ) -> Vec<SelectedTest> {
     if !matches!(framework, TestFramework::Vitest | TestFramework::Jest) {
         return Vec::new();
     }
+    let analysis = analysis.filter(|_| framework == TestFramework::Jest);
+    let removed = analysis
+        .map(|(_, prepared)| removed::replay(prepared, changed))
+        .unwrap_or_default();
+    let graph = analysis.map(|(graph, _)| graph);
     let changed: HashSet<_> = changed
         .iter()
         .map(|path| {
@@ -53,14 +62,16 @@ pub(super) fn with_graph(
                 .flatten()
                 .filter(|input| input.command == command && input.project == target.project)
                 .map(|input| input.path.as_str());
-            let mut selected = false;
+            let prior = (!removed.is_empty())
+                .then(|| removed.get(&(test.clone(), command.to_owned(), target.project.clone())))
+                .flatten();
+            configs.extend(prior.into_iter().flatten().cloned());
+            let mut selected = prior.is_some();
             for raw in std::iter::once(command).chain(additional) {
                 let path = resolved
                     .entry(raw)
                     .or_insert_with(|| resolve_config_path(root, raw));
-                if let Some(graph) =
-                    graph.filter(|_| framework == TestFramework::Jest && raw != command)
-                {
+                if let Some(graph) = graph.filter(|_| raw != command) {
                     // One canonical graph walk per config, shared across its tests.
                     let inputs = imported.entry(raw).or_insert_with(|| {
                         graph

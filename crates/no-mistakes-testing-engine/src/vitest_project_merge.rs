@@ -1,7 +1,7 @@
 //! Explicit project overrides preserve runner-owned warnings, setup and deadlines.
 
 mod run_config;
-pub use run_config::RunConfig;
+pub use run_config::{RunConfig, TestTransformMap, TransformInputs};
 
 /// A compiled-ready Jest `moduleNameMapper` entry scoped to one project.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -17,7 +17,7 @@ pub use extensions::ModuleExtensions;
 /// when an option cannot be read, so that a test plan misses nothing.
 #[derive(Debug, Clone, Default)]
 pub struct JestMatchers {
-    pub transform_inputs: std::collections::BTreeMap<std::path::PathBuf, Vec<String>>,
+    pub transform_inputs: TestTransformMap,
     /// Known keys with runtime replacements. None means the keys are unknown too.
     pub unread_mapper_patterns: Option<Vec<String>>,
     pub module_extensions: ModuleExtensions,

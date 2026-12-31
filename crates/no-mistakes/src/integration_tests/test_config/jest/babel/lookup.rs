@@ -1,9 +1,9 @@
-use super::{read_request_source, MaterializeContext, Path, PathBuf, Value};
+use super::{MaterializeContext, Path, PathBuf, Value};
 use crate::codebase::ts_resolver::normalize_path;
-use crate::integration_tests::runner_config::cached_sources;
 use crate::integration_tests::test_config::jest::mapper::expand_root_dir_in_value;
+use no_mistakes_testing_engine::vitest_project_merge::TransformInputs;
 
-const ROOT: &[&str] = &[
+pub(crate) const ROOT: &[&str] = &[
     "babel.config.js",
     "babel.config.cjs",
     "babel.config.mjs",
@@ -12,7 +12,7 @@ const ROOT: &[&str] = &[
     "babel.config.ts",
     "babel.config.mts",
 ];
-const RC: &[&str] = &[
+pub(crate) const RC: &[&str] = &[
     ".babelrc",
     ".babelrc.js",
     ".babelrc.cjs",
@@ -23,6 +23,7 @@ const RC: &[&str] = &[
 
 pub(super) struct Babel {
     root: PathBuf,
+    search: Vec<PathBuf>,
     config: Option<PathBuf>,
     rc: bool,
     roots: Option<Vec<globset::GlobMatcher>>,
@@ -36,7 +37,12 @@ fn find(ctx: &MaterializeContext<'_>, dir: &Path, names: &[&str]) -> Option<Path
 }
 
 impl Babel {
-    pub(super) fn new(ctx: &MaterializeContext<'_>, project: &Path, options: &Value) -> Self {
+    pub(super) fn new(
+        ctx: &MaterializeContext<'_>,
+        project: &Path,
+        options: &Value,
+        configs: &mut super::files::Configs,
+    ) -> Self {
         let join = |base: &Path, value: &str| {
             normalize_path(&base.join(expand_root_dir_in_value(value, project)))
         };
@@ -46,17 +52,24 @@ impl Babel {
         let mut root = options["root"]
             .as_str()
             .map_or_else(|| project.to_owned(), |s| join(&cwd, s));
-        if matches!(
-            options["rootMode"].as_str(),
-            Some("upward" | "upward-optional")
-        ) {
-            if let Some(dir) = root
-                .ancestors()
-                .take_while(|d| d.starts_with(ctx.root))
-                .find(|d| find(ctx, d, ROOT).is_some())
-            {
-                root = dir.to_owned();
+        let mut search = Vec::new();
+        {
+            let upward = matches!(
+                options["rootMode"].as_str(),
+                Some("upward" | "upward-optional")
+            );
+            for dir in root.ancestors().take_while(|d| d.starts_with(ctx.root)) {
+                search.push(dir.to_owned());
+                if !upward || find(ctx, dir, ROOT).is_some() {
+                    break;
+                }
             }
+            if let Some(found) = search.last().filter(|dir| find(ctx, dir, ROOT).is_some()) {
+                root = found.clone();
+            }
+        }
+        if options["configFile"].is_string() || options["configFile"] == false {
+            search.clear();
         }
         let config = match &options["configFile"] {
             Value::Bool(false) => None,
@@ -73,8 +86,8 @@ impl Babel {
         };
         let defaults = config
             .as_deref()
-            .and_then(super::transforms::relative_options)
-            .unwrap_or_default();
+            .and_then(|p| configs.options(p))
+            .unwrap_or(&Value::Null);
         let rc = options["babelrc"]
             .as_bool()
             .or_else(|| defaults["babelrc"].as_bool())
@@ -112,13 +125,21 @@ impl Babel {
         };
         Self {
             root,
+            search,
             config,
             rc,
             roots,
         }
     }
 
-    pub(super) fn inputs(&self, ctx: &MaterializeContext<'_>, dir: &Path) -> Vec<PathBuf> {
+    pub(super) fn inputs(
+        &self,
+        ctx: &MaterializeContext<'_>,
+        dir: &Path,
+        replay: &mut TransformInputs,
+        configs: &mut super::files::Configs,
+    ) -> Vec<PathBuf> {
+        replay.roots.clone_from(&self.search);
         let mut result: Vec<_> = self.config.iter().cloned().collect();
         if !self.rc {
             return result;
@@ -134,13 +155,16 @@ impl Babel {
                 .map_or(ancestor == self.root, |patterns| {
                     patterns.iter().any(|p| p.is_match(ancestor))
                 });
+            if relative.is_none() {
+                replay.relative.push(ancestor.to_owned());
+            }
             relative = relative.or_else(|| find(ctx, ancestor, RC));
             let package = ancestor.join("package.json");
             if ctx
                 .visible_files
                 .is_some_and(|files| files.contains(&package))
             {
-                if relative.is_none() && has_babel(&package) {
+                if relative.is_none() && configs.options(&package).is_some() {
                     relative = Some(package);
                 }
                 break;
@@ -148,19 +172,9 @@ impl Babel {
         }
         if enabled {
             result.extend(relative);
+        } else {
+            replay.relative.clear();
         }
         result
     }
-}
-
-fn has_babel(package: &Path) -> bool {
-    if let Some(sources) = cached_sources() {
-        return sources
-            .parse_json_path(package)
-            .is_ok_and(|v| v.get("babel").is_some());
-    }
-    read_request_source(package)
-        .ok()
-        .and_then(|s| serde_json::from_str::<Value>(&s).ok())
-        .is_some_and(|v| v.get("babel").is_some())
 }

@@ -100,6 +100,13 @@ A preset or an explicit transform can change which tests use Babel.
 The Jest project root, Babel's `rootMode` and `configFile`, and package
 boundaries determine which configuration changes reach each test.
 
+Local Babel presets, plugins and extended configs can also break a suite.
+Plans follow their paths through chained configs, environment settings and
+overrides. A local transformer that loads `babel-jest` depends on both the
+transformer module and its Babel inputs. When a transform entry or spread
+cannot be resolved, the plan keeps possible Babel users. Deleted configs and
+removed manifest settings can still reach the tests that used them.
+
 Jest and Vitest warn and keep both readable settings and default matches
 when a statement before the return could change or expose a returned
 setting. This includes access through an alias, a containing object or a

@@ -1,0 +1,17 @@
+version: 2
+tests:
+  jest:
+    configs:
+      - chain/jest.config.js
+      - rc/jest.config.js
+      - manifest/jest.config.js
+      - spread/jest.config.js
+      - named/jest.config.js
+      - dynamic/jest.config.js
+      - value/jest.config.js
+      - wrapper/jest.config.js
+      - other/jest.config.js
+      - disabled/jest.config.js
+      - swc/jest.config.js
+      - ts/jest.config.js
+      - esm/jest.config.mjs

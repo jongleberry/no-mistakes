@@ -175,3 +175,99 @@ fn assert_babel_inputs(name: &str, cases: &[(&str, &[&str])]) {
         assert_eq!(selected, expected, "{changed}: {plan:#?}");
     }
 }
+
+#[test]
+fn jest_babel_inputs_follow_local_descriptors_and_transformers() {
+    let chain = &["chain/file.test.js"][..];
+    assert_babel_inputs(
+        "jest-babel-local",
+        &[
+            ("chain/base.babel.json", chain),
+            (
+                "shared/deep.json",
+                &[
+                    "chain/file.test.js",
+                    "manifest/file.test.js",
+                    "rc/file.test.js",
+                ],
+            ),
+            ("chain/test.json", chain),
+            ("chain/override.json", chain),
+            ("chain/my-plugin.js", chain),
+            ("chain/my-preset.js", chain),
+            ("chain/env-plugin.js", chain),
+            ("chain/override-preset.js", chain),
+            ("chain/external-preset.js", &[]),
+            ("spread/babel.config.json", &["spread/file.test.js"]),
+            ("spread/table.js", &["spread/file.test.js"]),
+            ("named/babel.config.json", &[]),
+            ("esm/plugin.js", &["esm/file.test.js"]),
+            ("esm/tf.mjs", &["esm/file.test.js"]),
+            ("dynamic/babel.config.json", &["dynamic/file.test.js"]),
+            ("value/babel.config.json", &["value/file.test.js"]),
+            ("wrapper/tf.js", &["wrapper/file.test.js"]),
+            ("wrapper/babel.config.json", &["wrapper/file.test.js"]),
+            ("other/babel.config.json", &[]),
+            ("disabled/babel.config.json", &[]),
+            ("swc/babel.config.json", &[]),
+            ("ts/babel.config.json", &[]),
+            ("README.md", &[]),
+        ],
+    );
+}
+
+#[test]
+fn jest_babel_inputs_replay_removals_in_both_planners() {
+    use no_mistakes_test_plan::impacted_checks::{generate_impacted_checks, ImpactedChecksArgs};
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/jest-babel-removed");
+    let fixture = no_mistakes_core::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    for file in [
+        "babel.config.js.diff",
+        "src-.babelrc.diff",
+        "package.json.diff",
+    ] {
+        let diff = std::fs::read_to_string(root.join(file)).unwrap();
+        let mut args = vitest_setup_args(root.clone(), vec![]);
+        args.framework = Some(TestFramework::Jest);
+        args.diff_content = Some(diff.clone());
+        let plan = no_mistakes_test_plan::plan::detailed_plan(&args).unwrap();
+        let tests = plan
+            .selected_tests
+            .iter()
+            .map(|test| test.test_file.as_str())
+            .collect::<Vec<_>>();
+        assert_eq!(tests, ["src/file.test.js"], "{file}: {plan:#?}");
+        let report = generate_impacted_checks(&ImpactedChecksArgs {
+            files: vec![],
+            root: root.clone(),
+            config: None,
+            tsconfig: None,
+            base: None,
+            head: None,
+            changed_file: vec![],
+            changed_files: None,
+            diff: None,
+            diff_stdin: false,
+            diff_command: None,
+            diff_content: Some(diff),
+            format: None,
+            json: false,
+            environment: "pre-push".into(),
+            generic_only: false,
+            skip_always: false,
+            timings: false,
+            full_warning_files: false,
+            diagnose_empty: false,
+        })
+        .unwrap();
+        let tests = report
+            .checks
+            .iter()
+            .filter(|c| c.name == "jest")
+            .flat_map(|c| c.files.iter().map(String::as_str))
+            .collect::<Vec<_>>();
+        assert_eq!(tests, ["src/file.test.js"], "{file}: {report:#?}");
+    }
+}

@@ -1,6 +1,8 @@
 //! babel-jest passes Jest's rootDir as root and the invocation directory as cwd.
-mod lookup;
-mod transforms;
+mod files;
+pub(crate) mod lookup;
+mod transformer;
+pub(super) mod transforms;
 pub(super) use transforms::Transforms;
 
 use super::materialize::MaterializeContext;
@@ -46,15 +48,11 @@ pub(super) fn record(
     let entries = transforms
         .entries
         .unwrap_or_else(|| vec![(r"\.[jt]sx?$".into(), Value::from("babel-jest"))]);
+    let mut configs = files::Configs::default();
     let rules = entries
         .iter()
         .filter_map(|(pattern, value)| {
-            let name = value
-                .as_str()
-                .or_else(|| value[0].as_str())
-                .unwrap_or_default();
-            let babel = (name == "babel-jest" || name.contains("/babel-jest/"))
-                .then(|| lookup::Babel::new(ctx, root, &value[1]));
+            let babel = transformer::Transformer::new(ctx, root, value, &mut configs);
             Some((Regex::new(pattern).ok()?, babel))
         })
         .collect::<Vec<_>>();
@@ -89,19 +87,25 @@ pub(super) fn record(
             continue;
         }
         let inputs = cache.entry((index, dir)).or_insert_with(|| {
-            babel
-                .inputs(ctx, dir)
-                .iter()
-                .map(|p| relative_slash_path(ctx.root, p))
-                .collect::<Vec<_>>()
+            let mut inputs =
+                no_mistakes_testing_engine::vitest_project_merge::TransformInputs::default();
+            if let Some(config) = &babel.babel {
+                let paths = config.inputs(ctx, dir, &mut inputs, &mut configs);
+                inputs.files = files::expand(ctx, paths, &mut configs)
+                    .iter()
+                    .map(|p| relative_slash_path(ctx.root, p))
+                    .collect();
+            }
+            if let Some(module) = &babel.module {
+                inputs.files.push(relative_slash_path(ctx.root, module));
+            }
+            std::sync::Arc::new(inputs)
         });
-        if !inputs.is_empty() {
-            project
-                .jest
-                .get_or_insert_default()
-                .transform_inputs
-                .insert(file.clone(), inputs.clone());
-        }
+        project
+            .jest
+            .get_or_insert_default()
+            .transform_inputs
+            .insert(file.clone(), inputs.clone());
     }
 }
 

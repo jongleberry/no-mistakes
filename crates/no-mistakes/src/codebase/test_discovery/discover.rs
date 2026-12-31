@@ -150,7 +150,7 @@ fn discover_from_projects_from_files(
             }
             if let Some(command) = project.command_config() {
                 use crate::codebase::testing_analysis::discovered_tests::AdditionalConfig;
-                let transforms = project.jest.as_ref().and_then(|j| j.transform_inputs.get(path));
+                let transforms = project.jest.as_ref().and_then(|j| j.transform_inputs.get(path)).map(|inputs| &inputs.files);
                 for input in project.additional_configs().into_iter().chain(transforms.into_iter().flatten().map(String::as_str)) {
                     additional_configs
                         .entry(path.clone())

@@ -15,6 +15,7 @@ mod display;
 mod factory_call;
 mod json_merge;
 mod setup;
+mod transform;
 use crate::integration_tests::runner_config::record_unresolved_jest_config;
 mod factory;
 mod mapper;
@@ -127,7 +128,8 @@ fn apply_property(
         record_unresolved_jest_config(path, line_number(source, value.span().start) as u32);
     };
     match key {
-        "transform" | "preset" | "transformIgnorePatterns" => {
+        "transform" => transform::read(value, bindings, source, scope, options),
+        "preset" | "transformIgnorePatterns" => {
             options.transforms.read(key, value, bindings, source, path);
         }
         "displayName" => options.display_name = extract_display_name(value, bindings, source),

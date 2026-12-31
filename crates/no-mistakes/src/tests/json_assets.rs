@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-mod diff;
+pub(super) mod diff;
 mod join;
 mod keys;
 mod selection;

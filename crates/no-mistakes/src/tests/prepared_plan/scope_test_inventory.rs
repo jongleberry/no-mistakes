@@ -126,9 +126,43 @@ pub(super) fn jest_transform_inputs(request: &super::scope::SeedScopeRequest<'_>
         .into_iter()
         .flatten()
         .filter_map(|p| p.jest.as_ref())
-        .flat_map(|j| j.transform_inputs.values().flatten())
+        .flat_map(|j| j.transform_inputs.values().flat_map(|inputs| &inputs.files))
         .collect::<std::collections::BTreeSet<_>>()
         .into_iter()
         .map(|p| request.root.join(p))
         .collect()
+}
+
+impl super::PreparedTestPlanRequest {
+    pub(in crate::tests) fn previous_babel_key(&self, path: &std::path::Path) -> bool {
+        let has_key = |s: &str| {
+            serde_json::from_str::<serde_json::Value>(s).is_ok_and(|v| v.get("babel").is_some())
+        };
+        if let Some(before) = self.revisions.read_base(path) {
+            return has_key(&before);
+        }
+        if let Some(diff) = self
+            .collected
+            .diff_files
+            .iter()
+            .find(|diff| diff.path == path)
+        {
+            if diff.status == crate::tests::diff_parser::DiffFileStatus::Deleted {
+                return has_key(&diff.removed_lines.join("\n"));
+            }
+            if let Ok((before, _)) = crate::tests::json_assets::diff::endpoints(
+                &self.args,
+                &self.collected,
+                &self.sources,
+                &self.revisions,
+                path,
+            ) {
+                return has_key(&before);
+            }
+        }
+        self.revisions
+            .read_git_diff_head(path)
+            .as_deref()
+            .is_some_and(has_key)
+    }
 }

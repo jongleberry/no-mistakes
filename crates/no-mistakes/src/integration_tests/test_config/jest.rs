@@ -9,7 +9,7 @@ use std::path::Path;
 mod assignment_tests;
 pub(super) mod ast;
 mod ast_extract;
-mod babel;
+pub(crate) mod babel;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod extglob_tests;
 mod json;

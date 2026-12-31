@@ -406,12 +406,7 @@ fn playwright_test_glob_that_does_not_compile_stops_every_reader() {
 #[test]
 fn typescript_positional_send_does_not_report_unmatched_kafka_producer() {
     let root = fixture("test-cases/queue-ast-hop/kafka-ts-send-string/fixture");
-    let check_output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
-        .args(["--lock-timeout", "0", "queues", "--root"])
-        .arg(&root)
-        .args(["--format", "json", "check"])
-        .output()
-        .unwrap();
+    let check_output = run(&root, &["queues", "check"]);
     assert!(
         check_output.status.success(),
         "{}",
@@ -420,12 +415,7 @@ fn typescript_positional_send_does_not_report_unmatched_kafka_producer() {
     let findings: serde_json::Value = serde_json::from_slice(&check_output.stdout).unwrap();
     assert_eq!(findings, serde_json::json!([]));
 
-    let edges_output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
-        .args(["--lock-timeout", "0", "queues", "--root"])
-        .arg(&root)
-        .args(["--format", "json", "edges"])
-        .output()
-        .unwrap();
+    let edges_output = run(&root, &["queues", "edges"]);
     assert!(
         edges_output.status.success(),
         "{}",

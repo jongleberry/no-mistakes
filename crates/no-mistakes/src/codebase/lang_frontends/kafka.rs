@@ -137,7 +137,7 @@ pub(crate) fn scan_file_in_session(
         .ok()?;
     let file = KafkaFile::from_path(path);
     Some(match file {
-        KafkaFile::TypeScript => super::kafka_ts::extract_in_session(path, &source.into(), session),
+        KafkaFile::TypeScript => super::kafka_ts::extract_in_session(path, &source, session),
         _ => extract_kafka_topics_for(&source, file),
     })
 }

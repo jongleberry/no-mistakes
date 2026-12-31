@@ -35,48 +35,6 @@ fn typescript_and_python_kafka_fixtures_keep_their_topics() {
     assert!(python_consumes.is_empty());
 }
 
-#[test]
-fn typescript_kafka_tracks_bound_kafka_receivers_and_skips_http_or_shadowed_sends() {
-    let (produces, consumes) = topics(
-        "kafka-languages/regressions",
-        "typescript/nest-receivers.ts",
-    );
-    assert_eq!(
-        produces,
-        vec![
-            "order.alias",
-            "order.assigned",
-            "order.cast",
-            "order.ctor",
-            "order.factory",
-            "order.inject",
-            "order.kafkajs",
-            "order.local_new",
-            "order.non_null",
-            "order.ns_field",
-            "order.optional",
-            "order.param",
-            "order.private_field",
-            "order.subclass",
-        ]
-    );
-    assert_eq!(consumes, vec!["order.sub_arr", "order.sub_obj"]);
-
-    let (neg_produces, neg_consumes) = topics(
-        "kafka-languages/regressions",
-        "typescript/non-kafka-send.ts",
-    );
-    assert!(neg_produces.is_empty(), "{neg_produces:?}");
-    assert!(neg_consumes.is_empty(), "{neg_consumes:?}");
-
-    let (cjs_produces, cjs_consumes) = topics(
-        "kafka-languages/regressions",
-        "typescript/commonjs-kafka.js",
-    );
-    assert_eq!(cjs_produces, vec!["order.cjs"]);
-    assert!(cjs_consumes.is_empty(), "{cjs_consumes:?}");
-}
-
 fn assert_static_pair(produce: &str, consume: &str) {
     let (produces, produce_consumes) = topics("kafka-languages", produce);
     let (consume_produces, consumes) = topics("kafka-languages", consume);

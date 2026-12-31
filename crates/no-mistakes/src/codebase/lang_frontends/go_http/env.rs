@@ -59,11 +59,6 @@ pub(super) fn first_expression(node: Node<'_>) -> Option<Node<'_>> {
         .find(|n| n.kind() != "comment")
 }
 
-fn first_expression(node: Node<'_>) -> Option<Node<'_>> {
-    node.named_children(&mut node.walk())
-        .find(|n| n.kind() != "comment")
-}
-
 pub(super) fn string_literal(node: Node<'_>, source: &str) -> Option<String> {
     match node.kind() {
         "interpreted_string_literal" => source

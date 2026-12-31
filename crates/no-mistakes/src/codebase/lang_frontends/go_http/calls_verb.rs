@@ -6,11 +6,7 @@ use crate::codebase::lang_frontends::http_evidence::NativeRouteFact;
 use std::collections::HashMap;
 use tree_sitter::Node;
 
-pub(super) fn save_mounted_local(
-    owner: Option<&str>,
-    raw: NativeRouteFact,
-    sink: &mut WalkSink,
-) {
+pub(super) fn save_mounted_local(owner: Option<&str>, raw: NativeRouteFact, sink: &mut WalkSink) {
     if let Some(saved) = owner.and_then(|name| sink.mounted_locals.get_mut(name)) {
         saved.push(raw);
     }
@@ -149,7 +145,9 @@ pub(super) fn handle_verb(
             });
             continue;
         }
-        let Some(base) = branch.prefix() else { continue };
+        let Some(base) = branch.prefix() else {
+            continue;
+        };
         let pending = raw.is_empty() && branch.pending_root();
         let known = matches!(branch.concrete(), RouterState::Prefix(p) if !p.is_empty());
         if raw.starts_with('/') || pending || (known && raw.is_empty()) {

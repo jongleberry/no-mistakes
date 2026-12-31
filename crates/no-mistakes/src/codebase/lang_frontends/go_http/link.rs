@@ -117,11 +117,15 @@ fn should_warn_unresolved_go(
         return false;
     }
     call.mount_prefix.is_some()
-        || call.arguments.iter().flat_map(RouterState::branches).any(|arg| {
-            arg.tainted_suffix().is_some()
-                || matches!(arg, RouterState::UnknownParameter)
-                || arg.prefix().is_some_and(|seg| !seg.is_empty())
-        })
+        || call
+            .arguments
+            .iter()
+            .flat_map(RouterState::branches)
+            .any(|arg| {
+                arg.tainted_suffix().is_some()
+                    || matches!(arg, RouterState::UnknownParameter)
+                    || arg.prefix().is_some_and(|seg| !seg.is_empty())
+            })
 }
 
 include!("link_resolve.rs");

@@ -112,7 +112,16 @@ fn mount_call_ref(
         super::link::record_mount_call(&call_ref, child.clone(), sink);
     }
     for branch in child.branches() {
-        mount_call_ref_branch(&call_ref, branch, owner.clone(), source, helpers, depth, sink, out);
+        mount_call_ref_branch(
+            &call_ref,
+            branch,
+            owner.clone(),
+            source,
+            helpers,
+            depth,
+            sink,
+            out,
+        );
     }
 }
 

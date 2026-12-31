@@ -27,7 +27,10 @@ pub(super) fn handle_route(
     if !parent.is_router() {
         return;
     }
-    let Some(cb) = args.get(1).and_then(|n| super::mount_call::unwrap_parens(*n)) else {
+    let Some(cb) = args
+        .get(1)
+        .and_then(|n| super::mount_call::unwrap_parens(*n))
+    else {
         return;
     };
     let prefix = args.first().and_then(|a| string_literal(*a, source));

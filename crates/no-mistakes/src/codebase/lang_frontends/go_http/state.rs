@@ -35,7 +35,9 @@ impl RouterState {
             }
             Self::PartialGroup(base) => Self::PartialGroup(join_route_prefix(&base, segment)),
             Self::Parameter(i, base) => Self::Parameter(i, Box::new(base.nested(segment))),
-            Self::Multi(items) => Self::Multi(items.into_iter().map(|s| s.nested(segment)).collect()),
+            Self::Multi(items) => {
+                Self::Multi(items.into_iter().map(|s| s.nested(segment)).collect())
+            }
             Self::UnknownParameter => Self::UnknownParameter,
             Self::Tainted(base) => Self::Tainted(join_route_prefix(&base, segment)),
             Self::Returned(_, ReturnedKind::UnknownFramework | ReturnedKind::UnknownNetHttp) => {

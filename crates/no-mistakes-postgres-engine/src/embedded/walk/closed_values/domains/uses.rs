@@ -3,13 +3,14 @@ use super::{
     FxHashMap, FxHashSet, IdentifierReference, Statement, TSTypeQuery, TemplateLiteral,
 };
 use finish::Element;
-use oxc_ast::ast::{BinaryExpression, BinaryOperator};
+use oxc_ast::ast::BinaryExpression;
 use oxc_ast_visit::{walk, Visit};
 mod arguments;
 mod callbacks;
 mod copies;
 mod finds;
 mod finish;
+mod mapped;
 mod reads;
 mod shadows;
 pub(super) use finds::destructured_row;
@@ -18,6 +19,7 @@ pub(super) use finds::destructured_row;
 #[derive(Default)]
 pub(super) struct Uses {
     pub(super) strings: FxHashSet<String>,
+    mapped: mapped::Mapped,
     shadows: shadows::Shadows,
     indexed: FxHashMap<String, Vec<copies::Projection>>,
     locals: Vec<(String, u32, u32, u32)>,
@@ -34,22 +36,17 @@ pub(super) struct Uses {
 }
 impl<'a> Visit<'a> for Uses {
     fn enter_node(&mut self, kind: oxc_ast::AstKind<'a>) {
+        self.mapped.enter(kind);
         self.arguments.enter(kind);
         self.shadows.enter(kind);
         self.callbacks.enter(kind);
     }
     fn visit_binary_expression(&mut self, expression: &BinaryExpression<'a>) {
-        if matches!(
-            expression.operator,
-            BinaryOperator::StrictEquality | BinaryOperator::StrictInequality
-        ) {
-            for operand in [&expression.left, &expression.right] {
-                self.allow_guard(operand);
-            }
-        }
+        self.allow_binary(expression);
         walk::walk_binary_expression(self, expression);
     }
     fn visit_identifier_reference(&mut self, id: &IdentifierReference<'a>) {
+        self.mapped.reference(id);
         self.note_projection_use(id);
         if !self.safe.contains(&id.span.start) {
             if !self.shadows.contains(id) {

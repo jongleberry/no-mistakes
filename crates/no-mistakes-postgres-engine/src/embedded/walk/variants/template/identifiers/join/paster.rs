@@ -6,7 +6,6 @@ use crate::embedded::walk::closed_values::domains::subsets::Local;
 use crate::embedded::walk::ScopeVisitor;
 use no_mistakes_ts_facts::ast::js_literal;
 use oxc_ast::ast::{Argument, ArrowFunctionExpression, BindingPattern};
-use oxc_span::GetSpan;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(in crate::embedded::walk) struct Paster {
@@ -18,6 +17,14 @@ pub(in crate::embedded::walk) struct Paster {
 pub(in crate::embedded::walk) fn mapped_join<'e, 'a>(
     expr: &'e Expression<'a>,
 ) -> Option<(&'e str, &'e Argument<'a>, String, u32)> {
+    let (object, separator, start) = join_parts(expr)?;
+    let (list, callback) = mapping(object)?;
+    Some((list, callback, separator, start))
+}
+
+pub(super) fn join_parts<'e, 'a>(
+    expr: &'e Expression<'a>,
+) -> Option<(&'e Expression<'a>, String, u32)> {
     let Expression::CallExpression(join) = unwrap_ts_wrappers(expr) else {
         return None;
     };
@@ -27,7 +34,17 @@ pub(in crate::embedded::walk) fn mapped_join<'e, 'a>(
     let [Argument::StringLiteral(separator)] = join.arguments.as_slice() else {
         return None;
     };
-    let Expression::CallExpression(map) = unwrap_ts_wrappers(&member.object) else {
+    (!join.optional && !member.optional && member.property.name == "join").then(|| {
+        (
+            unwrap_ts_wrappers(&member.object),
+            js_literal(separator).into_owned(),
+            join.span.start,
+        )
+    })
+}
+
+pub(super) fn mapping<'e, 'a>(expr: &'e Expression<'a>) -> Option<(&'e str, &'e Argument<'a>)> {
+    let Expression::CallExpression(map) = unwrap_ts_wrappers(expr) else {
         return None;
     };
     let Expression::StaticMemberExpression(source) = unwrap_ts_wrappers(&map.callee) else {
@@ -39,16 +56,8 @@ pub(in crate::embedded::walk) fn mapped_join<'e, 'a>(
     let [callback] = map.arguments.as_slice() else {
         return None;
     };
-    (!join.optional
-        && !map.optional
-        && !member.optional
-        && !source.optional
-        && member.property.name == "join"
-        && source.property.name == "map")
-        .then(|| {
-            let separator = js_literal(separator).into_owned();
-            (list.name.as_str(), callback, separator, join.span().start)
-        })
+    (!map.optional && !source.optional && source.property.name == "map")
+        .then_some((list.name.as_str(), callback))
 }
 
 impl ScopeVisitor<'_> {

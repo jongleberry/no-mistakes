@@ -1,0 +1,476 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "mapped": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "escape.mts",
+          "line": 10,
+          "message": "escape.mts:10: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"WITH samples AS (${…}) SELECT * FROM samples\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`WITH samples AS (${arms.join(\" UNION ALL \")}) SELECT * FROM samples`);",
+          "target": "statement:ALTER SYSTEM"
+        },
+        {
+          "file": "unsafe.mts",
+          "line": 11,
+          "message": "unsafe.mts:11: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"WITH samples AS (${…}) SELECT * FROM samples\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`WITH samples AS (${arms.join(\" UNION ALL \")}) SELECT * FROM samples`);",
+          "target": "statement:ALTER SYSTEM"
+        },
+        {
+          "file": "unsafe.mts",
+          "line": 20,
+          "message": "unsafe.mts:20: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"WITH samples AS (${…}) SELECT * FROM samples\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`WITH samples AS (${arms.join(\" UNION ALL \")}) SELECT * FROM samples`);",
+          "target": "statement:ALTER SYSTEM"
+        },
+        {
+          "file": "unsafe.mts",
+          "line": 29,
+          "message": "unsafe.mts:29: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"WITH samples AS (${…}) SELECT * FROM samples\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`WITH samples AS (${arms.join(\" UNION ALL \")}) SELECT * FROM samples`);",
+          "target": "statement:ALTER SYSTEM"
+        },
+        {
+          "file": "unsafe.mts",
+          "line": 38,
+          "message": "unsafe.mts:38: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"WITH samples AS (${…}) SELECT * FROM samples\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`WITH samples AS (${arms.join(\" UNION ALL \")}) SELECT * FROM samples`);",
+          "target": "statement:ALTER SYSTEM"
+        },
+        {
+          "file": "unsafe.mts",
+          "line": 47,
+          "message": "unsafe.mts:47: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"WITH samples AS (${…}) SELECT * FROM samples\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`WITH samples AS (${arms.join(\" UNION ALL \")}) SELECT * FROM samples`);",
+          "target": "statement:ALTER SYSTEM"
+        },
+        {
+          "file": "unsafe.mts",
+          "line": 56,
+          "message": "unsafe.mts:56: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"WITH samples AS (${…}) SELECT * FROM samples\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`WITH samples AS (${arms.join(\" UNION ALL \")}) SELECT * FROM samples`);",
+          "target": "statement:ALTER SYSTEM"
+        },
+        {
+          "file": "unsafe.mts",
+          "line": 66,
+          "message": "unsafe.mts:66: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"WITH samples AS (${…}) SELECT * FROM samples\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`WITH samples AS (${arms.join(\" UNION ALL \")}) SELECT * FROM samples`);",
+          "target": "statement:ALTER SYSTEM"
+        },
+        {
+          "file": "unsafe.mts",
+          "line": 75,
+          "message": "unsafe.mts:75: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"WITH samples AS (${…}) SELECT * FROM samples\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(`WITH samples AS (${arms.join(\" UNION ALL \")}) SELECT * FROM samples`);",
+          "target": "statement:ALTER SYSTEM"
+        },
+        {
+          "file": "unsafe.mts",
+          "line": 86,
+          "message": "unsafe.mts:86: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"WITH samples AS (${…}) SELECT * FROM samples\"",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(`WITH samples AS (${arms.join(\" UNION ALL \")}) SELECT * FROM samples`);",
+          "target": "statement:ALTER SYSTEM"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "after.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            293,
+            369
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "sample.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            286,
+            362
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "sample.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            404,
+            635
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "escape.mts",
+          "knownPrefix": "WITH samples AS (sql_placeholder_1) SELECT * FROM samples",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            337,
+            413
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "unsafe.mts",
+          "knownPrefix": "WITH samples AS (sql_placeholder_1) SELECT * FROM samples",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1065,
+            989
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "unsafe.mts",
+          "knownPrefix": "WITH samples AS (sql_placeholder_1) SELECT * FROM samples",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1309,
+            1385
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "unsafe.mts",
+          "knownPrefix": "WITH samples AS (sql_placeholder_1) SELECT * FROM samples",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1633,
+            1709
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "unsafe.mts",
+          "knownPrefix": "WITH samples AS (sql_placeholder_1) SELECT * FROM samples",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            1945,
+            2021
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "unsafe.mts",
+          "knownPrefix": "WITH samples AS (sql_placeholder_1) SELECT * FROM samples",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            2282,
+            2358
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "unsafe.mts",
+          "knownPrefix": "WITH samples AS (sql_placeholder_1) SELECT * FROM samples",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            2596,
+            2672
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "unsafe.mts",
+          "knownPrefix": "WITH samples AS (sql_placeholder_1) SELECT * FROM samples",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            2926,
+            3002
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "unsafe.mts",
+          "knownPrefix": "WITH samples AS (sql_placeholder_1) SELECT * FROM samples",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            359,
+            435
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "unsafe.mts",
+          "knownPrefix": "WITH samples AS (sql_placeholder_1) SELECT * FROM samples",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            671,
+            747
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

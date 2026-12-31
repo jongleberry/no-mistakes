@@ -23,9 +23,9 @@ pub fn retain_scoped(
     let include = GlobMatcher::new(include, &format!("{label} include"))?;
     let exclude = GlobMatcher::new(exclude, &format!("{label} exclude"))?;
     paths.retain(|path| {
-        let rel = crate::codebase::ts_source::relative_slash_path(root, path);
-        (include.is_empty() || include.is_match(&rel))
-            && (exclude.is_empty() || !exclude.is_match(&rel))
+        let rel = crate::codebase::ts_source::relative_slash_path_cow(root, path);
+        (include.is_empty() || include.is_match(rel.as_ref()))
+            && (exclude.is_empty() || !exclude.is_match(rel.as_ref()))
     });
     Ok(())
 }

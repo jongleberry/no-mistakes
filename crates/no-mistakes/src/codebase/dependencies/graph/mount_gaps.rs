@@ -38,6 +38,11 @@ fn mount_gaps(
                 }
                 let source = relative_slash_path(root, &file.path);
                 let mut affected_files = BTreeSet::from([source.clone()]);
+                for relay in file.mount_relays.get(line).into_iter().flatten() {
+                    if allowed(relay) {
+                        affected_files.insert(relative_slash_path(root, relay));
+                    }
+                }
                 for (handler, route) in file.mount_handlers.get(line).into_iter().flatten() {
                     if !allowed(handler) {
                         continue;

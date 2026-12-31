@@ -153,3 +153,21 @@ fn generic_dotnet_clients_match_optional_and_catch_all_routes() {
     assert!(!matcher::matches("/complex", "/complex/:name"));
     assert!(!matcher::matches("/reports/42/extra", "/reports/:id?"));
 }
+
+#[test]
+fn is_csharp_file_gutted_detects_empty_recovery_and_keeps_partial_files() {
+    let gutted_source = "class {";
+    let gutted_tree = super::parse_csharp(gutted_source).expect("tree");
+    assert!(gutted_tree.root_node().has_error());
+    assert!(super::super::csharp::is_csharp_file_gutted(
+        &gutted_tree,
+        gutted_source
+    ));
+
+    let partial_source = "using System;\nclass Orders {}";
+    let partial_tree = super::parse_csharp(partial_source).expect("tree");
+    assert!(!super::super::csharp::is_csharp_file_gutted(
+        &partial_tree,
+        partial_source
+    ));
+}

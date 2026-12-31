@@ -89,12 +89,18 @@ pub(super) fn is_csharp_file_gutted(tree: &tree_sitter::Tree, source: &str) -> b
     let decls = extract_csharp_declarations(tree, source);
     let code_mask = crate::codebase::rules::csharp_code_mask(source);
     let refs_source = crate::codebase::rules::csharp_code_mask(&decls.masked_source);
-    decls.records.is_empty()
-        && ns.usings.is_empty()
-        && ns.global_usings.is_empty()
-        && extract_references(&refs_source).is_empty()
-        && extract_methods(&code_mask).is_empty()
-        && ns.namespaces.is_empty()
+    // Evaluate every emptiness check unconditionally to match the original
+    // gutted-file check and avoid untestable short-circuit branches.
+    [
+        decls.records.is_empty(),
+        ns.usings.is_empty(),
+        ns.global_usings.is_empty(),
+        extract_references(&refs_source).is_empty(),
+        extract_methods(&code_mask).is_empty(),
+        ns.namespaces.is_empty(),
+    ]
+    .into_iter()
+    .all(|empty| empty)
 }
 
 fn extract_methods(source: &str) -> Vec<String> {

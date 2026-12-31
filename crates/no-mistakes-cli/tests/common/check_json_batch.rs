@@ -11,7 +11,7 @@ use std::{
     io::{ErrorKind, Read, Write},
     path::{Path, PathBuf},
     process::{Child, ChildStderr, Command, ExitStatus, Output, Stdio},
-    sync::mpsc,
+    sync::{mpsc, Mutex},
     thread::{self, JoinHandle},
     time::Duration,
 };
@@ -93,7 +93,7 @@ fn run_in_process(case: &BatchCase) -> Value {
         )
     });
     let report = no_mistakes_core::check_runner::json_value(&results);
-    let exit_code = i32::from(has_failures(&results));
+    let exit_code = i32::from(no_mistakes_core::check_runner::has_failures(&results));
     let mut value = serde_json::json!({"exitCode": exit_code, "report": report});
     normalize_value(&mut value, &root_variants(&case.root));
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
@@ -103,44 +103,48 @@ fn run_in_process(case: &BatchCase) -> Value {
     value
 }
 
-fn has_failures(results: &no_mistakes_core::check_runner::CheckResults) -> bool {
-    results.has_blocking_incomplete()
-        || !results.react.is_empty()
-        || !results.queues.is_empty()
-        || !results.rules.is_empty()
-        || !results.integration.is_empty()
-        || !results.codebase.is_empty()
-        || results.warnings.len() > results.analysis_warning_count
-        || results
-            .baseline_ratchet
-            .as_ref()
-            .is_some_and(|report| report.has_failures())
-}
-
 fn run_batched(cases: &[(&str, PathBuf, PathBuf)]) -> BTreeMap<(String, usize), Value> {
     let shard_count = snapshot_limiter().limit.min(cases.len()).max(1);
-    let mut children = Vec::new();
-    for jobs in [1, 2] {
-        for shard in 0..shard_count {
-            let shard_cases = cases
-                .iter()
-                .enumerate()
-                .filter(|(index, _)| index % shard_count == shard)
-                .map(|(_, (label, root, config))| BatchCase {
-                    label: (*label).to_string(),
-                    root: root.clone(),
-                    config: config.clone(),
-                })
-                .collect::<Vec<_>>();
-            children.push((jobs, spawn_batch(jobs, shard_cases)));
-        }
-    }
     let timeout = no_mistakes_invocation::InvocationOptions::default()
         .timeout
         .unwrap();
+    let total_runs = shard_count * 2;
+    let run_outputs: Vec<Mutex<Option<(usize, Output)>>> =
+        (0..total_runs).map(|_| Mutex::new(None)).collect();
+    thread::scope(|scope| {
+        let mut run_index = 0;
+        for jobs in [1, 2] {
+            for shard in 0..shard_count {
+                let shard_cases = cases
+                    .iter()
+                    .enumerate()
+                    .filter(|(index, _)| index % shard_count == shard)
+                    .map(|(_, (label, root, config))| BatchCase {
+                        label: (*label).to_string(),
+                        root: root.clone(),
+                        config: config.clone(),
+                    })
+                    .collect::<Vec<_>>();
+                let run_output = &run_outputs[run_index];
+                scope.spawn(move || {
+                    let output = {
+                        let _permit = snapshot_limiter().acquire();
+                        wait_batch(spawn_batch(jobs, shard_cases), jobs, timeout)
+                    };
+                    *run_output
+                        .lock()
+                        .unwrap_or_else(|error| error.into_inner()) = Some((jobs, output));
+                });
+                run_index += 1;
+            }
+        }
+    });
     let mut outputs = BTreeMap::new();
-    for (jobs, child) in children {
-        let output = wait_batch(child, jobs, timeout);
+    for run_output in run_outputs {
+        let (jobs, output) = run_output
+            .into_inner()
+            .unwrap_or_else(|error| error.into_inner())
+            .expect("snapshot batch scoped worker output");
         let stdout = String::from_utf8_lossy(&output.stdout);
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(

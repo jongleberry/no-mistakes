@@ -156,7 +156,7 @@ fn compute_with_config(
         })
         .collect::<Result<_>>()?;
 
-    if diagnostics.has_versioned_reader() || !angular.malformed_manifests.is_empty() {
+    if diagnostics.has_unknown_reader() || !angular.malformed_manifests.is_empty() {
         for row in &mut results {
             row.uncertain |= row.dead();
         }

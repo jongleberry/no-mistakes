@@ -49,6 +49,22 @@ impl QueryDiagnostics {
         }
     }
 
+    pub(crate) fn has_unknown_reader(&self) -> bool {
+        use crate::codebase::ts_source::facts::collect::components::is_vue_or_svelte;
+        self.incomplete_files.iter().any(|gap| {
+            gap.reason == Reason::UnknownTypesVersion
+                || is_vue_or_svelte(Path::new(&gap.file))
+                    && matches!(
+                        gap.reason,
+                        Reason::OperationalError
+                            | Reason::ParseError
+                            | Reason::ComponentResourceGap
+                            | Reason::MissingFacts
+                            | Reason::MissingSymbols
+                    )
+        })
+    }
+
     pub(crate) fn is_partial(&self) -> bool {
         self.partial
     }

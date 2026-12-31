@@ -1,5 +1,9 @@
 # `no-mistakes symbols`
 
+Signature impact for a JavaScript or TypeScript export includes calls in
+Svelte and Vue scripts, even when no other module imports the component.
+Template expressions alone do not establish a script call.
+
 When a TypeScript or JavaScript file cannot be parsed, a list request still
 shows symbols from the other files. The command exits nonzero because the
 answer is incomplete. A request with no usable file still fails without a list.

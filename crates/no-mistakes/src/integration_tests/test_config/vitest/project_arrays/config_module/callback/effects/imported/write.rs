@@ -1,4 +1,5 @@
-use super::{array, objects, shared, Ctx, ObjectExpression, Options};
+use super::{array, fields, objects, shared, unwrap_ts_wrappers, Ctx, ObjectExpression, Options};
+use oxc_ast::ast::{AssignmentOperator, AssignmentTarget, Expression};
 
 #[derive(Clone)]
 pub(super) enum Change {
@@ -45,5 +46,73 @@ impl Write {
             },
             Change::Replace(_) => {}
         }
+    }
+}
+
+pub(super) fn operation<'a>(
+    expr: &'a Expression<'_>,
+    param: &str,
+    source: &str,
+) -> Option<(Vec<&'a str>, Change)> {
+    match expr {
+        Expression::CallExpression(call) => {
+            let Expression::StaticMemberExpression(method) = &call.callee else {
+                return None;
+            };
+            let (root, path) = fields::member_path(method)?;
+            if root != param || method.property.name != "push" {
+                return None;
+            }
+            let values = call
+                .arguments
+                .iter()
+                .map(|arg| shared::optional_string(arg.as_expression()?, source))
+                .collect::<Option<Vec<_>>>()?;
+            Some((path, Change::Push(values)))
+        }
+        Expression::AssignmentExpression(assign)
+            if assign.operator == AssignmentOperator::Assign =>
+        {
+            assignment(&assign.left, &assign.right, param, source)
+        }
+        _ => None,
+    }
+}
+
+fn assignment<'a>(
+    left: &'a AssignmentTarget<'_>,
+    right: &Expression<'_>,
+    param: &str,
+    source: &str,
+) -> Option<(Vec<&'a str>, Change)> {
+    match left {
+        AssignmentTarget::ComputedMemberExpression(member)
+            if member.object.is_specific_id(param) =>
+        {
+            let Expression::NumericLiteral(index) = &member.expression else {
+                return None;
+            };
+            if index.value.fract() != 0.0 {
+                return None;
+            }
+            let index = index.value as usize;
+            Some((
+                Vec::new(),
+                Change::Set(index, shared::optional_string(right, source)?),
+            ))
+        }
+        AssignmentTarget::StaticMemberExpression(member) => {
+            let (root, path) = fields::member_path(member)?;
+            let Expression::ArrayExpression(list) = unwrap_ts_wrappers(right) else {
+                return None;
+            };
+            let values = list
+                .elements
+                .iter()
+                .map(|item| shared::optional_string(item.as_expression()?, source))
+                .collect::<Option<Vec<_>>>()?;
+            (root == param).then_some((path, Change::Replace(values)))
+        }
+        _ => None,
     }
 }

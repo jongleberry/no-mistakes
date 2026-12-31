@@ -3,13 +3,9 @@ use super::super::super::{exports, objects, shared, Ctx, Options};
 use super::fields;
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use crate::integration_tests::runner_config::{read_request_source, with_program};
-use oxc_ast::ast::{
-    AssignmentOperator, AssignmentTarget, BindingPattern, CallExpression, Expression,
-    ObjectExpression,
-};
+use oxc_ast::ast::{BindingPattern, CallExpression, Expression, ObjectExpression};
 
 mod function;
-
 mod write;
 use write::Change;
 pub(in super::super) use write::Write;
@@ -58,25 +54,57 @@ pub(super) fn inspect(call: &CallExpression<'_>, ctx: &Ctx<'_, '_>) -> Option<Ef
     if !import.source.starts_with('.') || call.arguments.is_empty() {
         return None;
     }
-    let value = argument(call.arguments.first()?.as_expression()?, ctx)?;
-    if array(value, ctx).is_none() && objects::expression_object(value, &ctx.bindings).is_none() {
-        return None;
+    let mut candidates = call
+        .arguments
+        .iter()
+        .enumerate()
+        .filter_map(|(index, arg)| {
+            let value = argument(arg.as_expression()?, ctx)?;
+            (array(value, ctx).is_some()
+                || objects::expression_object(value, &ctx.bindings).is_some())
+            .then_some((index, value))
+        });
+    let (index, value) = candidates.next()?;
+    // A spread shifts parameter positions. Multiple mutable arguments can alias.
+    if candidates.next().is_some()
+        || call
+            .arguments
+            .iter()
+            .any(|arg| arg.as_expression().is_none())
+    {
+        return Some(Effect::Unknown);
     }
     let read = || {
         let path = ctx.resolver.resolve(&import.source, ctx.path)?;
         let source = read_request_source(&path).ok()?;
         with_program(&path, &source, |program, source| {
             let (params, body) = function::exported(program, &import.imported)?;
-            let BindingPattern::BindingIdentifier(param) = &params.items.first()?.pattern else {
+            let BindingPattern::BindingIdentifier(param) = &params.items.get(index)?.pattern else {
                 return None;
             };
-            if params.items.len() != 1 || call.arguments.len() != 1 {
-                return None;
-            }
-            if function::reads_only(body, param.name.as_str()) {
+            let scalar = |field: &str| {
+                if field == "length" && array(value, ctx).is_some() {
+                    return true;
+                }
+                objects::expression_object(value, &ctx.bindings)
+                    .and_then(|obj| shared::property_expression_deep(obj, field, &ctx.bindings))
+                    .is_some_and(Expression::is_literal)
+            };
+            if function::reads_only(
+                body,
+                param.name.as_str(),
+                array(value, ctx).is_some(),
+                scalar,
+            ) {
                 return Some(Effect::Read);
             }
-            analyze(body, param.name.as_str(), value, source, ctx)
+            analyze(
+                function::single(body)?,
+                param.name.as_str(),
+                value,
+                source,
+                ctx,
+            )
         })
         .ok()?
     };
@@ -90,59 +118,7 @@ fn analyze(
     source: &str,
     ctx: &Ctx<'_, '_>,
 ) -> Option<Effect> {
-    let (root, path, replace, values) = match unwrap_ts_wrappers(expr) {
-        Expression::CallExpression(call) => {
-            let Expression::StaticMemberExpression(method) = &call.callee else {
-                return None;
-            };
-            if method.property.name != "push" {
-                return None;
-            }
-            let (root, path) = fields::member_path(method)?;
-            let values = call
-                .arguments
-                .iter()
-                .map(|arg| shared::optional_string(arg.as_expression()?, source))
-                .collect::<Option<Vec<_>>>()?;
-            (root, path, false, values)
-        }
-        Expression::AssignmentExpression(assign)
-            if assign.operator == AssignmentOperator::Assign =>
-        {
-            if let AssignmentTarget::ComputedMemberExpression(member) = &assign.left {
-                let Expression::NumericLiteral(index) = &member.expression else {
-                    return None;
-                };
-                if !member.object.is_specific_id(param) || index.value.fract() != 0.0 {
-                    return None;
-                }
-                return Some(Effect::Write(Write {
-                    target: array(argument, ctx)?,
-                    change: Change::Set(
-                        index.value as usize,
-                        shared::optional_string(&assign.right, source)?,
-                    ),
-                }));
-            }
-            let AssignmentTarget::StaticMemberExpression(member) = &assign.left else {
-                return None;
-            };
-            let (root, path) = fields::member_path(member)?;
-            let Expression::ArrayExpression(list) = unwrap_ts_wrappers(&assign.right) else {
-                return None;
-            };
-            let values = list
-                .elements
-                .iter()
-                .map(|item| shared::optional_string(item.as_expression()?, source))
-                .collect::<Option<Vec<_>>>()?;
-            (root, path, true, values)
-        }
-        _ => return None,
-    };
-    if root != param {
-        return None;
-    }
+    let (path, change) = write::operation(unwrap_ts_wrappers(expr), param, source)?;
     let mut value = argument;
     let mut fields = path.as_slice();
     if let ["test", rest @ ..] = fields {
@@ -150,24 +126,19 @@ fn analyze(
         value = shared::property_expression_deep(config, "test", &ctx.bindings)?;
         fields = rest;
     }
-    let target = match fields {
-        ["include"] if replace => objects::expression_object(value, &ctx.bindings)?.span.start,
-        ["include", "push"] => {
+    let target = match (&change, fields) {
+        (Change::Replace(_), ["include"]) => {
+            objects::expression_object(value, &ctx.bindings)?.span.start
+        }
+        (Change::Push(_), ["include", "push"]) => {
             let object = objects::expression_object(value, &ctx.bindings)?;
             array(
                 shared::property_expression_deep(object, "include", &ctx.bindings)?,
                 ctx,
             )?
         }
-        ["push"] => array(value, ctx)?,
+        (Change::Push(_), ["push"]) | (Change::Set(..), []) => array(value, ctx)?,
         _ => return None,
     };
-    Some(Effect::Write(Write {
-        target,
-        change: if replace {
-            Change::Replace(values)
-        } else {
-            Change::Push(values)
-        },
-    }))
+    Some(Effect::Write(Write { target, change }))
 }

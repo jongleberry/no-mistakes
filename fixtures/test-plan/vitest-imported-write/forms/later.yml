@@ -1,0 +1,3 @@
+tests:
+  vitest:
+    configs: later.config.ts

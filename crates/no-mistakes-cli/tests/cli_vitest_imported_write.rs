@@ -14,6 +14,13 @@ fn imported_vitest_writes_select_tests_or_report_fallback() {
         ("opaque", vec!["added.test.ts", "base.test.ts"], true),
         ("replace", vec!["added.test.ts"], false),
         ("labels", vec!["base.test.ts"], false),
+        ("alias", vec!["base.test.ts"], false),
+        ("plugins", vec!["base.test.ts"], false),
+        ("later", vec!["added.test.ts", "base.test.ts"], false),
+        ("index", vec!["added.test.ts", "base.test.ts"], false),
+        ("computed", vec!["added.test.ts", "base.test.ts"], true),
+        ("multiple", vec!["added.test.ts", "base.test.ts"], true),
+        ("escape", vec!["added.test.ts", "base.test.ts"], true),
         ("dynamic", vec!["added.test.ts", "base.test.ts"], true),
     ] {
         let output = run(&[

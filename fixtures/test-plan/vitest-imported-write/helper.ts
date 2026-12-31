@@ -23,3 +23,41 @@ export function opaque(files: string[]) {
 export function overwrite(files: string[]) {
   files[0] = "added.test.ts";
 }
+
+export function buildAlias(files: string[]) {
+  const alias: Record<string, string> = {};
+  if (!files.length || !files[0]) return alias;
+  for (const file of files) alias[file] = file;
+  return alias;
+}
+
+export function makePlugins(options: { react: boolean; name: string }) {
+  return options.react ? [plugin(options.name)] : [];
+}
+
+function plugin(name: string) {
+  return { name };
+}
+
+export function addTests(_root: string, files: string[]) {
+  files.push("added.test.ts");
+}
+
+export function escape(files: string[]) {
+  return forward(files);
+}
+
+declare function forward(files: string[]): void;
+
+export const addAtIndex = function (files: string[]) {
+  files[1] = "added.test.ts";
+  return true;
+};
+
+export function computedIndex(files: string[]) {
+  files[Number(process.env.INDEX)] = "added.test.ts";
+}
+
+export function conditional(first: string[], second: string[]) {
+  (process.env.CI ? first : second).push("added.test.ts");
+}

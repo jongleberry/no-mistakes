@@ -8,16 +8,18 @@ impl<'a> ImportResolver<'a> {
         tsconfig: &'a TsConfig,
         observer: Option<std::sync::Arc<dyn crate::hooks::MetricsObserver>>,
     ) -> Self {
-        Self::from_config(ResolverTsConfig::Borrowed(tsconfig), observer)
+        #[cfg(test)]
+        scoped_cache_tests::STANDALONE_BUILDS.with(|count| count.set(count.get() + 1));
+        let config = ResolverTsConfig::Borrowed(tsconfig);
+        Self::from_config(config, observer, Arc::default())
     }
 
-    /// Build a persistent resolver that owns its configuration. This is for
-    /// request-scoped facades that select a catalog config per importer; the
-    /// regular borrowed constructors retain their allocation-free fast path.
+    /// Own the configuration for request-scoped facades that select it per importer.
     pub fn new_owned(tsconfig: std::sync::Arc<TsConfig>) -> ImportResolver<'static> {
         ImportResolver::from_config(
             ResolverTsConfig::Owned(tsconfig),
             crate::hooks::current_observer(),
+            Arc::default(),
         )
     }
 
@@ -43,6 +45,7 @@ impl<'a> ImportResolver<'a> {
     fn from_config(
         tsconfig: ResolverTsConfig<'a>,
         observer: Option<std::sync::Arc<dyn crate::hooks::MetricsObserver>>,
+        cache: Arc<ResolverResultCache>,
     ) -> Self {
         let config = tsconfig.get();
         let mut alias_order: Vec<usize> = (0..config.paths.len()).collect();
@@ -70,7 +73,7 @@ impl<'a> ImportResolver<'a> {
             custom_conditions: None,
             policy: ImportResolutionPolicy::Standard,
             cache_enabled: true,
-            cache: std::sync::Arc::new(DashMap::with_hasher(rustc_hash::FxBuildHasher)),
+            cache,
             shared_cache: None,
             session_scoped: false,
             session_exact_visibility: false,

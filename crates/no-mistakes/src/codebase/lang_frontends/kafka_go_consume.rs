@@ -126,8 +126,7 @@ fn subscriber(operand: Node<'_>, scope: &Scope<'_>) -> Option<Binding> {
         if let Binding::Struct(id) = scope.lookup(owner) {
             let fields = scope.fields?;
             let field = operand.child_by_field_name("field")?;
-            return fields
-                .confluent
+            return (fields.confluent || scope.confluent)
                 .then(|| fields.field(id, scope.text(field)));
         }
     }

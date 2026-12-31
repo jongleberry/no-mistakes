@@ -201,7 +201,9 @@ For React Native and Expo, check the effective TypeScript `moduleSuffixes`.
 For example, `[".ios", ".native", ""]` tries iOS, native and then unsuffixed
 files for each source extension. Include `""` to allow the plain filename.
 Use `--tsconfig` to check a particular platform config. Repeat for each target
-you ship. A Jest preset can choose a different implementation.
+you ship. Use `tests plan vitest`, `tests plan jest` or `impacted-checks`
+for test selection. The runner can load the plain file even when ordinary
+`dependents` reports only the configured sibling.
 
 TypeScript `import x = require("./x")` produces a `require` row and
 `import type x = require("./x")` produces a `type` row. A local alias such as

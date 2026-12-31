@@ -103,6 +103,7 @@ impl<'a> ScopedImportResolver<'a> {
             automatic_fixed_roots,
             caches: ScopedDashMap::new(),
             scope_caches: ScopedDashMap::new(),
+            has_module_suffixes: catalog.configs.iter().any(|c| c.module_suffixes.is_some()),
             has_custom_conditions: catalog
                 .configs
                 .iter()

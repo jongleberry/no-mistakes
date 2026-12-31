@@ -26,7 +26,7 @@ fn import_resolution_cache_clear_removes_raw_and_classified_entries() {
     cache.final_entries.insert(
         classification_key.clone(),
         ImportClassification {
-            possible_target: None,
+            possible_targets: Vec::new(),
             resolver_target: Some(target),
             workspace_target: None,
             workspace_recognized: false,

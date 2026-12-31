@@ -40,3 +40,25 @@ impl ImportResolver<'_> {
         winner.or(original)
     }
 }
+
+impl ScopedImportResolver<'_> {
+    // Jest and Vitest can load the unsuffixed file even when TypeScript
+    // selected a sibling. Reuse the same visibility, aliases and cache with
+    // only moduleSuffixes removed. Keep the compiler's answer authoritative.
+    fn add_plain_load(
+        &self,
+        result: &mut ImportClassification,
+        specifier: &str,
+        importer: &Path,
+    ) {
+        let mut runner = self.resolver_for(importer);
+        if runner.module_suffixes.take().is_none() {
+            return;
+        }
+        if let Some(path) = runner.resolve(specifier, importer) {
+            if Some(path.as_path()) != result.preferred_path() {
+                result.possible_targets.push(path);
+            }
+        }
+    }
+}

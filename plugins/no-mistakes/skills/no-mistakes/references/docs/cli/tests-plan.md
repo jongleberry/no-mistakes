@@ -1,5 +1,11 @@
 # `no-mistakes tests plan`
 
+For Jest or Vitest, pass the file that changed even when TypeScript's
+`moduleSuffixes` selects a different sibling. With `[".ios", ".native", ""]`,
+`tests plan jest --changed-file src/Button.tsx` can select the same importing
+test as a change to `src/Button.ios.tsx`. The same applies to directory
+indexes. Other platform files require their own dependency.
+
 Use `--full-warning-files` with the same inputs to expand the five-file
 preview in JSON. The equivalent Node option is `fullWarningFiles: true`.
 For a framework-specific explanation, use the runner named in the hint,

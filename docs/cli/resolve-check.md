@@ -7,7 +7,9 @@ A React Native or Expo app can import `./Button` while keeping separate
 implementations for each platform. For local source files and directory
 indexes, TypeScript's `moduleSuffixes` determines which sibling the selected
 configuration sees. An import can resolve to a different file under another
-configuration. A single result describes only the selected configuration.
+configuration. A result describes the selected configuration. Vitest and Jest
+can load the plain file independently of that setting, so test plans also
+consider the target found without the suffix list.
 
 JavaScript JSDoc `@import` clauses and inline import types appear as `type`
 rows. A resolved local type can have a `compilerTarget`. The comment never

@@ -2,6 +2,8 @@
 mod check_json_clean;
 #[path = "common/check_json_snapshot.rs"]
 mod check_json_snapshot;
+#[path = "common/check_json_batch.rs"]
+mod check_json_batch;
 #[path = "common/saved_fixture.rs"]
 mod saved_fixture;
 #[path = "cli_mrf_snapshot_file_extension_policy.rs"]

@@ -1,3 +1,4 @@
+use super::check_json_batch::assert_saved_fixture_batched;
 use super::check_json_snapshot::{assert_saved_fixture, rules_path};
 use std::path::PathBuf;
 
@@ -459,7 +460,7 @@ fn postgres_bounded_statements_check_json_snapshot() {
             rules_path("postgres-bounded-statements", "configs", config),
         )
     });
-    assert_bounded_snapshot("postgres_bounded_statements", &cases);
+    assert_bounded_snapshot_batched("postgres_bounded_statements", &cases);
 }
 
 #[test]
@@ -473,4 +474,4 @@ fn postgres_bounded_statements_derived_correlated_any_snapshot() {
 
 #[path = "common/bounded_snapshot_inputs.rs"]
 mod inputs;
-pub(super) use inputs::assert_bounded_snapshot;
+pub(super) use inputs::{assert_bounded_snapshot, assert_bounded_snapshot_batched};

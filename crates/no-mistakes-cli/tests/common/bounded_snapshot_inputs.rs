@@ -1,4 +1,4 @@
-use super::{assert_saved_fixture, rules_path};
+use super::{assert_saved_fixture, assert_saved_fixture_batched, rules_path};
 use std::{collections::BTreeSet, path::PathBuf};
 
 // These directives contribute advisories even when the rule selects another
@@ -15,6 +15,20 @@ const DIRECTIVES: [&str; 8] = [
 ];
 
 pub(crate) fn assert_bounded_snapshot(name: &str, cases: &[(&str, PathBuf, PathBuf)]) {
+    let (selected, roots) = narrowed_cases(cases);
+    assert_saved_fixture(name, &selected);
+    drop(roots);
+}
+
+pub(crate) fn assert_bounded_snapshot_batched(name: &str, cases: &[(&str, PathBuf, PathBuf)]) {
+    let (selected, roots) = narrowed_cases(cases);
+    assert_saved_fixture_batched(name, &selected);
+    drop(roots);
+}
+
+fn narrowed_cases<'a>(
+    cases: &[(&'a str, PathBuf, PathBuf)],
+) -> (Vec<(&'a str, PathBuf, PathBuf)>, Vec<tempfile::TempDir>) {
     let shared = rules_path("postgres-bounded-statements", "fixture", "");
     let mut roots = Vec::new();
     let mut selected = cases.to_vec();
@@ -41,5 +55,5 @@ pub(crate) fn assert_bounded_snapshot(name: &str, cases: &[(&str, PathBuf, PathB
         *root = fixture.path().to_path_buf();
         roots.push(fixture);
     }
-    assert_saved_fixture(name, &selected);
+    (selected, roots)
 }

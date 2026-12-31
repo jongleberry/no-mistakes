@@ -10,10 +10,10 @@ use std::{
 };
 pub(super) struct ProcessPermit;
 
-pub(super) struct ConcurrencyLimiter {
+pub(crate) struct ConcurrencyLimiter {
     active: Mutex<usize>,
     ready: Condvar,
-    pub(super) limit: usize,
+    pub(crate) limit: usize,
 }
 
 impl ConcurrencyLimiter {
@@ -50,7 +50,7 @@ impl Drop for ProcessPermit {
     }
 }
 
-pub(super) fn snapshot_limiter() -> &'static ConcurrencyLimiter {
+pub(crate) fn snapshot_limiter() -> &'static ConcurrencyLimiter {
     static LIMITER: OnceLock<ConcurrencyLimiter> = OnceLock::new();
     LIMITER.get_or_init(ConcurrencyLimiter::new)
 }

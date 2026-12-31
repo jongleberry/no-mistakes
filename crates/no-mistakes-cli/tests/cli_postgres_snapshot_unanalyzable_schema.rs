@@ -1,4 +1,5 @@
-use super::check_json_snapshot::{assert_saved_fixture, rules_path};
+use super::check_json_batch::assert_saved_fixture_batched;
+use super::check_json_snapshot::rules_path;
 use std::path::PathBuf;
 
 const RULES: &[(&str, &str)] = &[
@@ -302,7 +303,7 @@ fn postgres_unanalyzable_schema_check_json_snapshot() {
         .iter()
         .map(|(label, root, config)| (label.as_str(), root.clone(), config.clone()))
         .collect();
-    assert_saved_fixture("postgres_unanalyzable_schema", &cases);
+    assert_saved_fixture_batched("postgres_unanalyzable_schema", &cases);
 }
 
 #[test]

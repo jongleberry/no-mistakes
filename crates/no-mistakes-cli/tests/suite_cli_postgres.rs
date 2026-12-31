@@ -4,6 +4,12 @@
 use no_mistakes::postgres_lock_inventory;
 
 include!("cli_postgres_part1.rs");
+
+#[test]
+#[ignore = "runs only as a snapshot batch child process"]
+fn check_json_snapshot_batch_worker() {
+    check_json_batch::batch_worker_impl();
+}
 #[path = "cli_postgres_snapshot_required_predicates/contained_reads.rs"]
 mod contained_reads;
 #[path = "cli_postgres_snapshot_required_predicates/key_matches.rs"]

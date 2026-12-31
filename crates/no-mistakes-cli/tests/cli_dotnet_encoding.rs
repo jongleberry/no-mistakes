@@ -1,6 +1,8 @@
 // no-mistakes-disable-file test-correspondence: CLI subprocess exercises the compiled binary
 use std::path::PathBuf;
 use std::process::Command;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Mutex;
 
 /// Twins of `utf8` that differ only in the encoding of some files.
 const TWINS: &[&str] = &[
@@ -49,17 +51,42 @@ fn dotnet_files_in_other_encodings_match_their_utf8_twins() {
         if !without_sdk && Command::new("dotnet").arg("--version").output().is_err() {
             continue;
         }
-        for (args, expected) in cases {
-            let utf8 = run("utf8", without_sdk, args);
+        type Output = (Option<i32>, String, String);
+        let next_case = AtomicUsize::new(0);
+        let outputs: Vec<Mutex<Option<(Output, Vec<Output>)>>> =
+            (0..cases.len()).map(|_| Mutex::new(None)).collect();
+        let workers = std::thread::available_parallelism()
+            .map_or(2, usize::from)
+            .clamp(2, 4)
+            .min(cases.len());
+        std::thread::scope(|scope| {
+            for _ in 0..workers {
+                scope.spawn(|| loop {
+                    let index = next_case.fetch_add(1, Ordering::Relaxed);
+                    if index >= cases.len() {
+                        break;
+                    }
+                    let (args, _) = cases[index];
+                    let utf8 = run("utf8", without_sdk, args);
+                    let twins = TWINS
+                        .iter()
+                        .map(|twin| run(twin, without_sdk, args))
+                        .collect();
+                    *outputs[index].lock().unwrap_or_else(|e| e.into_inner()) =
+                        Some((utf8, twins));
+                });
+            }
+        });
+        for (index, (args, expected)) in cases.iter().enumerate() {
+            let (utf8, twins) = outputs[index]
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .take()
+                .unwrap();
             assert_eq!(utf8.0, Some(0), "sdk={} {args:?} {utf8:?}", !without_sdk);
             assert!(utf8.1.contains(expected), "sdk={} {args:?} {utf8:?}", !without_sdk);
-            for twin in TWINS {
-                assert_eq!(
-                    run(twin, without_sdk, args),
-                    utf8,
-                    "sdk={} {twin} {args:?}",
-                    !without_sdk
-                );
+            for (twin, output) in TWINS.iter().zip(twins) {
+                assert_eq!(output, utf8, "sdk={} {twin} {args:?}", !without_sdk);
             }
         }
     }

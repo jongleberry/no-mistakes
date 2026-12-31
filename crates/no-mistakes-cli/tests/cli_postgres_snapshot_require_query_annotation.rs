@@ -1,7 +1,9 @@
 use super::check_json_snapshot::{
-    assert_saved_fixture, assert_saved_fixture_report, assert_saved_fixture_with_env_and_args,
+    assert_saved_fixture, assert_saved_fixture_report,
+    assert_saved_fixture_with_env_and_args,
     rules_path,
 };
+use super::check_json_batch::assert_saved_fixture_batched;
 
 const RULE: &str = "postgres-require-query-annotation";
 
@@ -249,7 +251,7 @@ fn postgres_require_query_annotation_check_json_snapshot() {
             "finite-closed-names-advise.yml",
         ),
     ];
-    assert_saved_fixture("postgres_require_query_annotation", &cases);
+    assert_saved_fixture_batched("postgres_require_query_annotation", &cases);
 }
 
 fn case<'a>(

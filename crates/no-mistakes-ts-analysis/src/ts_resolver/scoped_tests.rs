@@ -1,7 +1,14 @@
 use super::*;
 
 thread_local! {
-    pub(super) static STANDALONE_BUILDS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    static STANDALONE_BUILDS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+impl ImportResolver<'_> {
+    pub(super) fn standalone_cache() -> Arc<ResolverResultCache> {
+        STANDALONE_BUILDS.with(|count| count.set(count.get() + 1));
+        Arc::default()
+    }
 }
 
 #[test]

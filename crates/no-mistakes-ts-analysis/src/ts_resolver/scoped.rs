@@ -150,7 +150,7 @@ impl<'a> ScopedImportResolver<'a> {
             resolver
         };
         if self.shared_cache.is_some() && self.session.is_none() {
-            return build(ScopedArc::default());
+            return build(ImportResolver::standalone_cache());
         }
         let selection = ScopedResolverSelectionKey::new(config, module_resolution, identity);
         let cache = self
@@ -192,5 +192,5 @@ impl<'a> ScopedImportResolver<'a> {
 }
 
 #[cfg(test)]
-#[path = "scoped_cache_tests.rs"]
-mod scoped_cache_tests;
+#[path = "scoped_tests.rs"]
+mod scoped_tests;

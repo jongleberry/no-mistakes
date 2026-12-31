@@ -1,4 +1,9 @@
 impl<'a> ImportResolver<'a> {
+    #[cfg(not(test))]
+    fn standalone_cache() -> Arc<ResolverResultCache> {
+        Arc::default()
+    }
+
     pub fn new(tsconfig: &'a TsConfig) -> Self {
         Self::new_observed(tsconfig, crate::hooks::current_observer())
     }
@@ -8,19 +13,14 @@ impl<'a> ImportResolver<'a> {
         tsconfig: &'a TsConfig,
         observer: Option<std::sync::Arc<dyn crate::hooks::MetricsObserver>>,
     ) -> Self {
-        #[cfg(test)]
-        scoped_cache_tests::STANDALONE_BUILDS.with(|count| count.set(count.get() + 1));
         let config = ResolverTsConfig::Borrowed(tsconfig);
-        Self::from_config(config, observer, Arc::default())
+        Self::from_config(config, observer, Self::standalone_cache())
     }
 
-    /// Own the configuration for request-scoped facades that select it per importer.
     pub fn new_owned(tsconfig: std::sync::Arc<TsConfig>) -> ImportResolver<'static> {
-        ImportResolver::from_config(
-            ResolverTsConfig::Owned(tsconfig),
-            crate::hooks::current_observer(),
-            Arc::default(),
-        )
+        let config = ResolverTsConfig::Owned(tsconfig);
+        let observer = crate::hooks::current_observer();
+        ImportResolver::from_config(config, observer, Self::standalone_cache())
     }
 
     /// Build an owned resolver whose visibility and result cache belong to one

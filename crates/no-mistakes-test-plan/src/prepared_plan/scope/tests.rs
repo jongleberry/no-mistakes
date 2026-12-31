@@ -196,7 +196,7 @@ fn collect_explicit_inputs_preserves_structured_and_parses_unstructured_entrypoi
     );
     let fixture = no_mistakes_core::test_support::materialize_saved_fixture(&source);
     let root = fixture.path().canonicalize().unwrap();
-    let empty_collected = no_mistakes_core::tests::changed_files::ChangedFiles {
+    let empty_collected = crate::changed_files::ChangedFiles {
         files: Vec::new(),
         inventory_files: Vec::new(),
         manual_aliases: Default::default(),

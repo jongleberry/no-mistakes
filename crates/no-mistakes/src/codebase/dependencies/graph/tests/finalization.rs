@@ -12,8 +12,14 @@ fn edge_maps_and_edge_index_use_fx_hash() {
     );
     let index = include_str!("../../../../edge_index.rs");
     assert!(
-        index.contains("node_ids: FxHashMap"),
-        "EdgeIndex node lookup must use rustc-hash FxHashMap"
+        index.contains("node_ids: node_table::NodeIdTable"),
+        "EdgeIndex node lookup must use NodeIdTable"
+    );
+    let node_table = include_str!("../../../../edge_index/node_table.rs");
+    assert!(
+        node_table.contains("use rustc_hash::FxHasher;")
+            && node_table.contains("FxHasher::default()"),
+        "NodeIdTable must hash nodes with rustc-hash FxHasher"
     );
 }
 

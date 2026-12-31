@@ -55,9 +55,9 @@ fn workspace_package_import_actual_resolves_to_the_declared_export() {
     let graph = DepGraph::build(&root, &tsconfig).unwrap();
     assert_eq!(
         graph.import_target(&importer, "@sample/shared"),
-        Some(&ImportTarget::File(
+        Some(&ImportTarget::File(std::sync::Arc::from(
             root.join("packages/shared/src/status.mts")
-        ))
+        )))
     );
 }
 
@@ -341,7 +341,9 @@ fn direct_vitest_call_checks_prepared_crossing_before_lexical_same_package_retur
         policy: Unanalyzable::Report,
     };
     let mut diagnostics = AnalysisDiagnostics::default();
-    let shared_target = ImportTarget::File(root.join("packages/shared/src/status.mts"));
+    let shared_target = ImportTarget::File(std::sync::Arc::from(
+        root.join("packages/shared/src/status.mts"),
+    ));
     check_resolved_or_relative_target(
         &root,
         &workspace,
@@ -362,7 +364,9 @@ fn direct_vitest_call_checks_prepared_crossing_before_lexical_same_package_retur
     );
     assert!(diagnostics.advisories.is_empty());
 
-    let local_target = ImportTarget::File(root.join("packages/app/compat/vi-helper.ts"));
+    let local_target = ImportTarget::File(std::sync::Arc::from(
+        root.join("packages/app/compat/vi-helper.ts"),
+    ));
     let mut local_diagnostics = AnalysisDiagnostics::default();
     check_resolved_or_relative_target(
         &root,
@@ -418,7 +422,7 @@ fn import_meta_glob_aliases_are_unknown_only_when_no_tsconfig_path_names_them() 
     let findings = run_check(&root, None, None).unwrap();
     let mut reported: Vec<_> = findings
         .iter()
-        .map(|f| (f.file.as_str(), f.line, f.import.as_deref()))
+        .map(|f| (f.file.as_ref(), f.line, f.import.as_deref()))
         .collect();
     reported.sort_unstable();
     // Resolvable aliases, an alias exclusion and an alias base stay quiet; the

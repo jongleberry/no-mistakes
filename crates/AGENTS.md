@@ -13,7 +13,7 @@
 - `no-mistakes-ts-facts` — OXC TS AST/value-flow (`hooks`). `no-mistakes-ts-analysis` — TS/JS graph/facts (`SourceAccess`, `hooks`).
 - `no-mistakes-postgres-rules`, `no-mistakes-queue-engine`, `no-mistakes-rules-queues`, `no-mistakes-rules-tsconfig-gate`, `no-mistakes-testing-engine`, `no-mistakes-rules-testing`.
 - `no-mistakes-playwright` (Next.js), `no-mistakes-workflow-topology` (CI), `no-mistakes-impacted-checks`, `no-mistakes-dynamodb-engine`, `no-mistakes-coverage` (LCOV), `no-mistakes-actions-engine` (workflows/Docker/shell), `no-mistakes-rules-actions`, `no-mistakes-metrics`, `no-mistakes-rules-quality`.
-- Above core: `no-mistakes-register-postgres`, `no-mistakes-register-ops`, `no-mistakes-register-quality`, `no-mistakes-register-testing`, `no-mistakes-rules-web` (React/Next/Vite/Storybook), `no-mistakes-rules-graph-policy`, `no-mistakes-test-plan` (`prepared_plan`, `configured_plan`/seeds, candidates, `unresolved_config`, `ImpactGraph`, `timing`).
+- Above core: `no-mistakes-register-{postgres,ops,quality,testing}`, `no-mistakes-rules-{web,graph-policy}`, `no-mistakes-test-plan` (`prepared_plan`, `configured_plan`/seeds, candidates, `unresolved_config`, `changed_files`, `diff_parser`, `git_diff`, `*_changes`, `ImpactGraph`, `timing`).
 
 ## Performance Guidelines
 

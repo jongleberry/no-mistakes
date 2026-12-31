@@ -1,3 +1,12 @@
+use crate::{
+    changed_files::ChangedFiles,
+    dotnet_dependency_changes::DotnetDependencyAnalysis,
+    json_assets::{JsonAssetChanges, JsonAssetSelection},
+    lockfile_changes::LockfileAnalysis,
+    package_manifest_changes::PackageManifestAnalysis,
+    swift_manifest_changes::SwiftManifestAnalysis,
+    swift_resolved_changes::SwiftResolvedAnalysis,
+};
 use anyhow::Result;
 use no_mistakes_core::codebase::{
     dependencies::graph::{GraphBuildPlan, PreparedGraphConfig},
@@ -7,23 +16,14 @@ use no_mistakes_core::codebase::{
     workspaces::WorkspaceMap,
 };
 use no_mistakes_core::config::v2::NoMistakesConfig;
-pub use no_mistakes_core::tests::prepared_plan::{
-    javascript_dependency_framework, LockfileChangedPackage,
-};
-pub(crate) use no_mistakes_core::tests::prepared_plan::{revisions, ResolutionChange};
-use no_mistakes_core::tests::{
-    changed_files::ChangedFiles,
-    dotnet_dependency_changes::DotnetDependencyAnalysis,
-    json_assets::{JsonAssetChanges, JsonAssetSelection},
-    lockfile_changes::LockfileAnalysis,
-    package_manifest_changes::PackageManifestAnalysis,
-    swift_manifest_changes::SwiftManifestAnalysis,
-    swift_resolved_changes::SwiftResolvedAnalysis,
-    PlanArgs, TestFramework,
-};
+pub(crate) use no_mistakes_core::tests::prepared_plan::revisions;
+use no_mistakes_core::tests::{PlanArgs, TestFramework};
+mod types;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{atomic::AtomicUsize, Arc, Mutex, OnceLock};
+pub(crate) use types::ResolutionChange;
+pub use types::{javascript_dependency_framework, LockfileChangedPackage};
 mod closure;
 mod closure_edges;
 mod closure_facts;
@@ -139,10 +139,7 @@ pub struct PreparedTestPlanRequest {
     discovered_tests: Mutex<HashMap<TestFramework, std::result::Result<DiscoveredTests, String>>>,
     changes_input: Option<super::plan::changes::ChangesInput>,
     config_invalidation: OnceLock<
-        std::result::Result<
-            Option<no_mistakes_core::tests::config_invalidation::ConfigInvalidation>,
-            String,
-        >,
+        std::result::Result<Option<crate::config_invalidation::ConfigInvalidation>, String>,
     >,
     #[cfg(any(test, feature = "test-support"))]
     pub cargo_view_builds: AtomicUsize,
@@ -179,10 +176,7 @@ impl PreparedTestPlanRequest {
     ) -> std::borrow::Cow<'_, [LockfileChangedPackage]> {
         let packages = self.package_changes();
         let accepts = |change: &LockfileChangedPackage| {
-            no_mistakes_core::tests::lockfile_changes::applies(
-                &change.lockfile_rel,
-                Some(framework),
-            )
+            crate::lockfile_changes::applies(&change.lockfile_rel, Some(framework))
         };
         if packages.iter().all(accepts) {
             packages

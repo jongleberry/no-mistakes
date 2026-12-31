@@ -114,12 +114,12 @@ fn rust_repository_globs_resolve_unique_unshadowed_matches() {
 
     let local_shadow = sites_in_caller(&graph, &file, "calls_local_function_shadow")
         .into_iter()
-        .find(|s| s.source_callee == "helper")
+        .find(|s| s.source_callee == std::sync::Arc::from("helper"))
         .expect("local helper call site");
     assert!(matches!(
         &local_shadow.target,
         ResolvedCallTarget::RepositoryFunction { file: f, scope }
-            if f == &file && scope.starts_with("calls_local_function_shadow::helper#b")
+            if f.as_ref() == file.as_path() && scope.starts_with("calls_local_function_shadow::helper#b")
     ));
     assert!(!has_call_edge(
         &graph,

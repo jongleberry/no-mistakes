@@ -94,7 +94,7 @@ pub(super) fn unconstructed<'a>(
                 .as_deref()
                 .and_then(|caller| caller.split('/').next())
             {
-                uncertain_constructors.insert((site.file.as_path(), scope));
+                uncertain_constructors.insert((site.file.as_ref(), scope));
             }
         }
         // Credit exact metadata before the legacy display-key fallback. A

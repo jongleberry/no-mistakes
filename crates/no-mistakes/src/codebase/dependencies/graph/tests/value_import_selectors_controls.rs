@@ -44,9 +44,9 @@ fn value_import_selectors_abstain_when_a_reexport_source_is_incomplete() {
     let edges =
         project_value_import_selectors(&inputs, &facts, &resolver, &indexes, &mut imports, &names);
     let consumer = root.join("consumer.ts");
-    let used = &imports[&consumer].used_exports;
+    let used = &imports[consumer.as_path()].used_exports;
     assert!(used.contains(&None));
-    assert!(used.contains(&Some(root.join("source.ts"))));
+    assert!(used.contains(&Some(std::sync::Arc::from(root.join("source.ts")))));
     assert!(!edges
         .iter()
         .any(|(from, _, _)| from == &NodeId::symbol(&consumer, "alias")));
@@ -99,7 +99,7 @@ fn value_import_selector_demand_preserves_incomplete_prepared_graph_failure() {
     .unwrap();
     let used = graph.used_export_files(&root.join("consumer.ts"));
     assert!(used.contains(&None));
-    assert!(used.contains(&Some(root.join("source.ts"))));
+    assert!(used.contains(&Some(std::sync::Arc::from(root.join("source.ts")))));
 }
 
 #[test]

@@ -44,7 +44,7 @@ pub(super) struct Sites(BTreeMap<PathBuf, FileSites>);
 
 impl Sites {
     pub(super) fn visit(&mut self, site: &ResolvedCallSite, extra: &[Enumerator]) {
-        let file = self.0.entry(site.file.clone()).or_default();
+        let file = self.0.entry(site.file.to_path_buf()).or_default();
         if matches!(scan_of(site, extra), Some(Scan::Unresolved)) {
             file.unresolved_direct_offsets.insert(site.offset);
         }

@@ -27,7 +27,7 @@ pub(super) fn homes(locate: &Locate<'_>, site: &ResolvedCallSite, object: &str) 
     };
     let mut found = Vec::new();
     if local_registry(caller, object) {
-        found.push(Home::Object(site.file.clone(), object.to_string()));
+        found.push(Home::Object(site.file.to_path_buf(), object.to_string()));
     }
     if let Some(binding) = imported_binding(caller, object) {
         if let Some(home) = imported_home(locate, &site.file, binding) {

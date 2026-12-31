@@ -126,8 +126,8 @@ fn returned_or_typed_from_publisher<H: TransactionRuleHost>(
     let mods = &env.ctx.targets.publisher_modules;
     site.returned_member_from()
         .iter()
-        .map(|(m, _, _)| m.as_str())
-        .chain(site.typed_from().iter().map(|(m, _)| m.as_str()))
+        .map(|(m, _, _)| m.as_ref())
+        .chain(site.typed_from().iter().map(|(m, _)| m.as_ref()))
         .any(|m| reexports::reaches_module(env.ctx, env.file, m, None, mods))
 }
 

@@ -51,8 +51,9 @@ fn imported_helper_projection_reuses_prepared_call_export_and_source_facts() {
         .exported_bindings
         .iter()
         .any(|binding| binding.local == "lockUser" && binding.exported == "lockUser"));
+    assert!(unprojected.lock_helper_summaries.contains_key("lockUser"));
     let summary = facts.embedded_sql(&helper, &profile).unwrap();
-    assert!(summary.lock_helper_summaries.contains_key("lockUser"));
+    assert!(summary.lock_helper_summaries.is_empty());
     assert!(summary
         .calls
         .iter()

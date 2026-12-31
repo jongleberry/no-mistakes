@@ -29,14 +29,15 @@ pub fn benchmark_probe_call_site_files(file_count: usize) -> usize {
     let mut sites = Vec::with_capacity(file_count);
     for index in 0..file_count {
         sites.push(ResolvedCallSite {
-            alternatives: Vec::new(), returned_from: Vec::new(), typed_from: Vec::new(), returned_member_from: Vec::new(), target_node: None,
-            file: std::path::PathBuf::from(format!("/{index}.ts")),
+            extras: None,
+            target_node: None,
+            file: std::sync::Arc::from(std::path::PathBuf::from(format!("/{index}.ts"))),
             caller: None,
             caller_id: None,
             line: 1,
             offset: 0,
             invocation: crate::codebase::dependencies::extract::InvocationKind::Call,
-            source_callee: "f".to_string(),
+            source_callee: std::sync::Arc::from("f"),
             target: ResolvedCallTarget::Unknown,
         });
     }

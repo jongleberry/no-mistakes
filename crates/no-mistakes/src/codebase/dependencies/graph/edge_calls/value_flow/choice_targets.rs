@@ -2,7 +2,7 @@ use super::{ResolvedCallSite, ResolvedCallTarget, KnownCallTargetRef, KnownCallT
 
 // Preserve #2071's branch metadata while sharing its callable nodes with the
 // existing occurrence edge-replacement projection (not a second graph).
-pub(super) fn target(sites: &[ResolvedCallSite]) -> ResolvedCallTarget {
+pub(super) fn target(interner: &crate::codebase::analysis_session::PathInterner, sites: &[ResolvedCallSite]) -> ResolvedCallTarget {
     let mut known = Vec::new();
     let mut unknown = false;
     for site in sites {
@@ -10,7 +10,7 @@ pub(super) fn target(sites: &[ResolvedCallSite]) -> ResolvedCallTarget {
         for candidate in site.targets() {
             let target = match candidate.target {
                 KnownCallTargetRef::Global { name } => {
-                    KnownCallTarget::Global { name: name.into() }
+                    KnownCallTarget::Global { name: interner.intern_str(name) }
                 }
                 KnownCallTargetRef::ModuleExport {
                     specifier,
@@ -18,16 +18,17 @@ pub(super) fn target(sites: &[ResolvedCallSite]) -> ResolvedCallTarget {
                     repository_target,
                     callable_id,
                 } => KnownCallTarget::ModuleExport {
-                    specifier: specifier.into(),
-                    export_path: export_path.into(),
-                    repository_target: repository_target
-                        .map(|(file, scope)| (file.to_path_buf(), scope.into())),
+                    specifier: interner.intern_str(specifier),
+                    export_path: interner.intern_str(export_path),
+                    repository_target: repository_target.map(|(file, scope)| {
+                        Box::new((interner.intern_path(file), interner.intern_str(scope)))
+                    }),
                     callable_id,
                 },
                 KnownCallTargetRef::RepositoryFunction { file, scope } => {
                     KnownCallTarget::RepositoryFunction {
-                        file: file.to_path_buf(),
-                        scope: scope.into(),
+                        file: interner.intern_path(file),
+                        scope: interner.intern_str(scope),
                     }
                 }
             };

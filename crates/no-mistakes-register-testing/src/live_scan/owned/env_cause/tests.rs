@@ -51,9 +51,17 @@ fn ambiguous_getter_diagnostics_do_not_choose_one_environment_variable() {
         });
     }
     let mut first = call_site(Path::new("/repo/query.mts"), "query", 1);
-    first.target_node = Some(NodeId::callable("/repo/a.mts", "root", CallableId(4)));
+    first.target_node = Some(Box::new(NodeId::callable(
+        "/repo/a.mts",
+        "root",
+        CallableId(4),
+    )));
     let mut second = first.clone();
-    second.target_node = Some(NodeId::callable("/repo/b.mts", "root", CallableId(4)));
+    second.target_node = Some(Box::new(NodeId::callable(
+        "/repo/b.mts",
+        "root",
+        CallableId(4),
+    )));
     assert_eq!(
         getter_environment_hint(&first, &facts).unwrap().name,
         "ROOT_A"
@@ -62,7 +70,11 @@ fn ambiguous_getter_diagnostics_do_not_choose_one_environment_variable() {
         getter_environment_hint(&second, &facts).unwrap().name,
         "ROOT_B"
     );
-    first.alternatives.push(second);
+    first
+        .extras
+        .get_or_insert_with(Box::default)
+        .alternatives
+        .push(second);
     assert!(getter_environment_hint(&first, &facts).is_none());
     let graph = empty_graph();
     let owners = assemble(blank(&graph));
@@ -86,7 +98,7 @@ fn an_unknown_entry_does_not_name_a_production_location_as_the_test_culprit() {
     for _ in 0..2 {
         let cause = owners.env_cause(&origin, &site, &facts).unwrap();
         assert!(!cause.concrete);
-        assert_eq!(cause.file, site.file);
+        assert_eq!(cause.file, site.file.as_ref());
         assert_eq!(cause.line, site.line);
         let message = cause.message(Path::new("/repo"), "readdirSync");
         assert!(message.contains("process.env.ROOT"));
@@ -117,7 +129,7 @@ fn a_known_static_import_remains_a_concrete_location_without_a_call_offset() {
 #[test]
 fn a_module_target_cannot_identify_an_environment_getter() {
     let mut site = call_site(Path::new("/repo/query.mts"), "query", 1);
-    site.target_node = Some(NodeId::file("/repo/getter.mts"));
+    site.target_node = Some(Box::new(NodeId::file("/repo/getter.mts")));
     let facts = Facts(FxHashMap::default());
     assert!(getter_environment_hint(&site, &facts).is_none());
 }

@@ -30,7 +30,7 @@ pub(super) fn const_record<R: FnMut(&str, &Path) -> Option<PathBuf>>(
         .postgres()
         .embedded_sql
         .iter()
-        .find(|(known, _)| known == options)?;
+        .find(|(known, _)| known.as_ref() == options)?;
     let record = embedded.exported_const_records.get(&local)?;
     let text = record.lookup(&site.args)?;
     let sql = pinned_in_module(text, record.line, &origin);
@@ -78,7 +78,7 @@ fn constant_hole<R: FnMut(&str, &Path) -> Option<PathBuf>>(
             .postgres()
             .embedded_sql
             .iter()
-            .find(|(known, _)| known == options)
+            .find(|(known, _)| known.as_ref() == options)
     }) else {
         return Some(marker());
     };
@@ -115,7 +115,7 @@ pub(super) fn recovered<R: FnMut(&str, &Path) -> Option<PathBuf>>(
         .postgres()
         .embedded_sql
         .iter()
-        .find(|(known, _)| known == options)?;
+        .find(|(known, _)| known.as_ref() == options)?;
     let constant = embedded.exported_constants.get(&local)?;
     // A const export fixes the binding, not the builder object's contents.
     // Another importer can mutate it after this per-file export snapshot.
@@ -156,7 +156,7 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'_, R> {
                         .postgres()
                         .embedded_sql
                         .iter()
-                        .find(|(known, _)| known == options)
+                        .find(|(known, _)| known.as_ref() == options)
                 })
                 .and_then(|(_, facts)| facts.exported_constants.get(&name))
                 .is_none_or(|selected| selected.fragment)

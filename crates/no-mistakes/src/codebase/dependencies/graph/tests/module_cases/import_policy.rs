@@ -358,7 +358,7 @@ fn awaited_imports_respect_initialization_and_shadow_external_namespaces() {
         .iter()
         .filter_map(|site| match &site.target {
             ResolvedCallTarget::ModuleExport { specifier, export_path, .. } => {
-                Some((site.line, specifier.as_str(), export_path.as_str()))
+                Some((site.line, specifier.as_ref(), export_path.as_ref()))
             }
             _ => None,
         })

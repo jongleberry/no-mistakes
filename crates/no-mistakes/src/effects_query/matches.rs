@@ -88,7 +88,7 @@ fn visit_effect_matches(
     record: &mut impl FnMut(EffectCallAlternative),
 ) {
     use crate::codebase::dependencies::graph::KnownCallTargetRef;
-    if !site.alternatives.is_empty() {
+    if !site.alternatives().is_empty() {
         site_selection::visit_choice(selection, site, target_nodes, record);
         return;
     }
@@ -150,13 +150,13 @@ fn visit_effect_matches(
         }
     }
     for target in site
-        .returned_from
+        .returned_from()
         .iter()
         .filter_map(|(module, export)| {
             selection
                 .returned
-                .get(module)
-                .and_then(|exports| exports.get(export))
+                .get(module.as_ref())
+                .and_then(|exports| exports.get(export.as_ref()))
         })
         .chain(selection.provenance.matching_sites(site))
     {

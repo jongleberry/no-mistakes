@@ -108,7 +108,7 @@ fn graph_parts(plan: &TestPlan) -> Result<GraphParts> {
     let mut all_nodes = HashSet::new();
     let mut all_edges = BTreeMap::new(); // (from, to, via) -> debug provenance
 
-    let unchanged_pages = no_mistakes_core::tests::unread_markdown::unchanged_pages(plan);
+    let unchanged_pages = crate::unread_markdown::unchanged_pages(plan);
     for test in &plan.selected_tests {
         test_files.insert(test.test_file.clone());
         for reason in &test.reasons {

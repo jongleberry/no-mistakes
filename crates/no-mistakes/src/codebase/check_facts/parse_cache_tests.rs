@@ -139,7 +139,7 @@ fn annotation_projects_only_its_profile_without_losing_imported_helper_calls() {
         .postgres()
         .embedded_sql
         .iter()
-        .find(|(profile, _)| profile == annotation_profile)
+        .find(|(profile, _)| profile.as_ref() == annotation_profile)
         .unwrap()
         .1
         .call_spans[0];
@@ -174,7 +174,7 @@ fn low_heads_and_executor_projection_share_one_parse_without_evaluation() {
     let file = facts.ts.get(&path).expect("parsed file facts");
     assert!(file.ts.module_bindings.is_some());
     assert_eq!(file.postgres().embedded_sql.len(), 1);
-    assert_eq!(file.postgres().embedded_sql[0].0, profile);
+    assert_eq!(file.postgres().embedded_sql[0].0.as_ref(), &profile);
     assert!(!file.postgres().embedded_sql[0].1.call_spans.is_empty());
     let heads = file
         .postgres()

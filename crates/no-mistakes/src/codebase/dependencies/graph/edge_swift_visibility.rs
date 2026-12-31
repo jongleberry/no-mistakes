@@ -86,18 +86,11 @@ fn swift_dependency_roots(
             if !whole_package && !visible.targets.contains(&(pkg_key, member.name.as_str())) {
                 continue;
             }
-            let covered = if member.roots.is_empty() {
-                if !whole_package {
-                    roots.push(package.package_root.clone());
-                }
-                std::slice::from_ref(&package.package_root)
-            } else {
-                roots.extend(member.roots.iter().cloned());
-                if whole_package {
-                    continue;
-                }
-                member.roots.as_slice()
-            };
+            let covers_project = whole_package || member.roots.is_empty();
+            if !whole_package && member.roots.is_empty() {
+                roots.push(package.package_root.clone());
+            }
+            roots.extend(member.roots.iter().cloned());
             // Explicit Xcode Sources can sit outside the project or its
             // synchronized folders. Admit only the listed files, never siblings.
             if package.xcode.is_some() {
@@ -105,7 +98,10 @@ fn swift_dependency_roots(
                     member
                         .members
                         .iter()
-                        .filter(|path| !covered.iter().any(|root| path.starts_with(root)))
+                        .filter(|path| {
+                            !(covers_project && path.starts_with(&package.package_root))
+                                && !member.roots.iter().any(|root| path.starts_with(root))
+                        })
                         .cloned(),
                 );
             }

@@ -5,7 +5,20 @@ use super::patterns::{
 use super::sorted_unique;
 use crate::codebase::lang_frontends::declaration_lines::{declaration_records, DeclarationRecords};
 
-pub(super) fn extract_declarations(source: &str) -> DeclarationRecords {
+pub(super) fn extract_declarations(
+    tree: &tree_sitter::Tree,
+    source: &str,
+    declaration_mask: &str,
+) -> DeclarationRecords {
+    // Fall back to the wider scan when the syntax tree has errors (for example
+    // broken interpolation, multi-hash regex literals, or unbalanced `#if` blocks).
+    if no_mistakes_rule_kernel::syntax::has_syntax_error(tree.root_node()) {
+        return extract_declarations_legacy(declaration_mask);
+    }
+    super::extract_ast::extract_ast_declarations(tree.root_node(), source)
+}
+
+fn extract_declarations_legacy(source: &str) -> DeclarationRecords {
     let types = swift_declaration_regex()
         .captures_iter(source)
         .filter_map(|cap| {

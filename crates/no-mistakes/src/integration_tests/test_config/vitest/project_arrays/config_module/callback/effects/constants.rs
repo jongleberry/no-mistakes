@@ -82,41 +82,60 @@ pub(super) fn is_pure_argument(value: &Expression<'_>, ctx: &Ctx<'_, '_>) -> boo
 }
 
 fn pure_argument(value: &Expression<'_>, ctx: &Ctx<'_, '_>, names_left: usize) -> bool {
-    let pure = |expr| pure_argument(expr, ctx, names_left);
     let expr = unwrap_ts_wrappers(value);
-    if expr.is_literal() {
-        return true;
-    }
+    expr.is_literal()
+        || pure_atom(expr, ctx, names_left)
+        || pure_operator(expr, ctx, names_left)
+        || pure_call(expr, ctx, names_left)
+}
+
+fn pure_atom(expr: &Expression<'_>, ctx: &Ctx<'_, '_>, names_left: usize) -> bool {
     match expr {
         Expression::Identifier(id) => {
             id.name == "undefined" || constant_name(id.name.as_str(), ctx, names_left)
         }
         Expression::StaticMemberExpression(member) => {
-            (matches!(member.object, Expression::ImportMeta(_))
-                && matches!(
-                    member.property.name.as_str(),
-                    "url" | "dirname" | "filename"
-                ))
-                || is_static_process(expr, ctx)
+            is_import_meta_location(member) || is_static_process(expr, ctx)
         }
         Expression::ComputedMemberExpression(member) => {
-            is_static_process(&member.object, ctx) && pure(&member.expression)
+            is_static_process(&member.object, ctx)
+                && pure_argument(&member.expression, ctx, names_left)
         }
+        _ => false,
+    }
+}
+
+fn is_import_meta_location(member: &oxc_ast::ast::StaticMemberExpression<'_>) -> bool {
+    matches!(member.object, Expression::ImportMeta(_))
+        && matches!(
+            member.property.name.as_str(),
+            "url" | "dirname" | "filename"
+        )
+}
+
+fn pure_operator(expr: &Expression<'_>, ctx: &Ctx<'_, '_>, names_left: usize) -> bool {
+    let pure = |inner| pure_argument(inner, ctx, names_left);
+    match expr {
         Expression::TemplateLiteral(template) => template.expressions.iter().all(pure),
         Expression::BinaryExpression(binary) => pure(&binary.left) && pure(&binary.right),
         Expression::LogicalExpression(logical) => pure(&logical.left) && pure(&logical.right),
         Expression::UnaryExpression(unary) => {
             unary.operator != oxc_ast::ast::UnaryOperator::Delete && pure(&unary.argument)
         }
-        Expression::CallExpression(call) => {
-            (node_function(&call.callee, ctx).is_some() || is_static_process(&call.callee, ctx))
-                && call
-                    .arguments
-                    .iter()
-                    .all(|arg| arg.as_expression().is_some_and(pure))
-        }
         _ => false,
     }
+}
+
+fn pure_call(expr: &Expression<'_>, ctx: &Ctx<'_, '_>, names_left: usize) -> bool {
+    let Expression::CallExpression(call) = expr else {
+        return false;
+    };
+    let pure = |inner| pure_argument(inner, ctx, names_left);
+    (node_function(&call.callee, ctx).is_some() || is_static_process(&call.callee, ctx))
+        && call
+            .arguments
+            .iter()
+            .all(|arg| arg.as_expression().is_some_and(pure))
 }
 
 /// `process` and static member chains only, so computed keys stay checked for side effects.

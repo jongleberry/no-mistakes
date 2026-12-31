@@ -138,3 +138,14 @@ export function setAtTwo(files: string[]) {
 export function setAtOne(files: string[]) {
   files[1] = "base.test.ts";
 }
+
+export function inspectPure(
+  files: string[],
+  _a?: unknown,
+  _b?: unknown,
+  _c?: unknown,
+  _d?: unknown,
+  _e?: unknown,
+) {
+  return files.length;
+}

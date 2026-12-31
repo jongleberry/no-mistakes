@@ -82,6 +82,34 @@ fn imported_vitest_writes_select_tests_or_report_fallback() {
         ("export-default-fn", vec!["base.test.ts"], false),
         ("barrel-read", vec!["base.test.ts"], false),
         ("barrel-opaque", vec!["added.test.ts", "base.test.ts"], true),
+        ("arg-pure-atoms", vec!["base.test.ts"], false),
+        ("arg-pure-ops", vec!["base.test.ts"], false),
+        ("arg-pure-calls", vec!["base.test.ts"], false),
+        (
+            "arg-impure-computed",
+            vec!["added.test.ts", "base.test.ts"],
+            true,
+        ),
+        (
+            "arg-impure-template",
+            vec!["added.test.ts", "base.test.ts"],
+            true,
+        ),
+        (
+            "arg-impure-delete",
+            vec!["added.test.ts", "base.test.ts"],
+            true,
+        ),
+        (
+            "arg-impure-node-call",
+            vec!["added.test.ts", "base.test.ts"],
+            true,
+        ),
+        (
+            "arg-impure-member",
+            vec!["added.test.ts", "base.test.ts"],
+            true,
+        ),
     ] {
         let output = run(&[
             "tests",

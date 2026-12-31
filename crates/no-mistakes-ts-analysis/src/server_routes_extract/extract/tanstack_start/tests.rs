@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: exercises TanStack Start extraction through extract_program and has_server_route_shape_from_program
 use super::path::normalize_tanstack_path;
 use crate::server_routes_extract::extract::{extract_program, has_server_route_shape_from_program};
 use crate::server_routes_extract::model::{FileFacts, Framework};

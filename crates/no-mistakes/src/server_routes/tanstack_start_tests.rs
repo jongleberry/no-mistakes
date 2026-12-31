@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: exercises TanStack Start server routes end-to-end through server_routes::analyze_project
 use super::{analyze_project, Framework};
 use std::path::PathBuf;
 

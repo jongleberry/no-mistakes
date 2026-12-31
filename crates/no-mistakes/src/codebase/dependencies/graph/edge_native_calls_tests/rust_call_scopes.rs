@@ -77,7 +77,7 @@ fn rust_call_return_method_honors_nearest_binding() {
     let unrec = sites_in_caller(&graph, &file, "direct_call_return_unrecognized_receiver");
     assert!(unrec
         .iter()
-        .any(|s| s.source_callee == "(make)().run" && s.target == ResolvedCallTarget::Unknown));
+        .any(|s| s.source_callee == std::sync::Arc::from("(make)().run") && s.target == ResolvedCallTarget::Unknown));
 
     assert!(has_call_edge(
         &graph,
@@ -142,7 +142,7 @@ fn rust_macro_argument_bindings_use_file_offsets() {
     assert_eq!(both.len(), 2);
     assert!(matches!(
         &both[0].target,
-        ResolvedCallTarget::RepositoryFunction { scope, .. } if scope == "helper_fn"
+        ResolvedCallTarget::RepositoryFunction { scope, .. } if scope.as_ref() == "helper_fn"
     ));
     assert_eq!(both[1].target, ResolvedCallTarget::Unknown);
 
@@ -156,15 +156,15 @@ fn rust_macro_argument_bindings_use_file_offsets() {
 
     let macro_ret = sites_in_caller(&graph, &file, "macro_call_return_bound_and_shadowed");
     assert!(macro_ret.iter().any(|s| {
-        s.source_callee == "svc.run"
+        s.source_callee == std::sync::Arc::from("svc.run")
             && matches!(
                 &s.target,
-                ResolvedCallTarget::RepositoryFunction { scope, .. } if scope == "Service::run"
+                ResolvedCallTarget::RepositoryFunction { scope, .. } if scope.as_ref() == "Service::run"
             )
     }));
     assert!(macro_ret
         .iter()
-        .any(|s| s.source_callee == "make().run" && s.target == ResolvedCallTarget::Unknown));
+        .any(|s| s.source_callee == std::sync::Arc::from("make().run") && s.target == ResolvedCallTarget::Unknown));
 
     assert!(has_call_edge(
         &graph,
@@ -177,7 +177,7 @@ fn rust_macro_argument_bindings_use_file_offsets() {
     let local_fn_sites = sites_in_caller(&graph, &file, "macro_local_fn_decl");
     assert_eq!(local_fn_sites.len(), 1);
     let local_scope = match &local_fn_sites[0].target {
-        ResolvedCallTarget::RepositoryFunction { scope, .. } => scope.as_str(),
+        ResolvedCallTarget::RepositoryFunction { scope, .. } => scope.as_ref(),
         other => panic!("expected local_in_macro target, got {other:?}"),
     };
     assert!(has_call_edge(&graph, &file, local_scope, &safe, "run"));

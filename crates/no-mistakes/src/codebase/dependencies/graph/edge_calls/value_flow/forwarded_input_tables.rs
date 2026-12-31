@@ -67,8 +67,8 @@ pub(super) fn trace_table_input(
         .iter()
         .map(|leaf| {
             let projections =
-                bound_members::project(flow, parameter_calls, members, &resolved.alternatives, leaf);
-            ((leaf.file.clone(), leaf.offset), projections)
+                bound_members::project(flow, parameter_calls, members, resolved.alternatives(), leaf);
+            ((leaf.file.to_path_buf(), leaf.offset), projections)
         })
         .collect();
     Some(AssertionInput::Table(Box::new(ForwardedTableInput {

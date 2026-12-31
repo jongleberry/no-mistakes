@@ -30,7 +30,7 @@ fn foreign_default_agreement_uses_all_incoming_acquisition_phases() {
         for callee in ["outside", "inside"] {
             let site = sites
                 .iter()
-                .find(|site| site.source_callee == callee)
+                .find(|site| site.source_callee == std::sync::Arc::from(callee))
                 .unwrap();
             assert!(site.targets().next().is_none(), "{order}: {site:#?}");
             assert!(site.has_unknown_target(), "{order}: {site:#?}");
@@ -39,7 +39,7 @@ fn foreign_default_agreement_uses_all_incoming_acquisition_phases() {
         for callee in ["copiedOutside", "copiedInside"] {
             let site = sites
                 .iter()
-                .find(|site| site.source_callee == callee)
+                .find(|site| site.source_callee == std::sync::Arc::from(callee))
                 .unwrap();
             let targets: Vec<_> = site.targets().collect();
             assert_eq!(targets.len(), 1, "{order}: {site:#?}");
@@ -99,7 +99,7 @@ fn repeated_foreign_reads_preserve_owned_one_time_source_snapshots() {
     ] {
         let site = sites
             .iter()
-            .find(|site| site.source_callee == callee)
+            .find(|site| site.source_callee == std::sync::Arc::from(callee))
             .unwrap();
         let targets: Vec<_> = site.targets().collect();
         if let Some(expected) = expected {

@@ -56,7 +56,7 @@ impl<'a> Targets<'a> {
         }
         let assertions = &cx.options.assertions;
         let mut unknown = table_site.has_unknown_target();
-        for (alternative, member) in table_site.alternatives.iter().zip(members) {
+        for (alternative, member) in table_site.alternatives().iter().zip(members) {
             if alternative.has_unknown_target() {
                 // A known fallback does not establish what this member executes.
                 unknown = true;

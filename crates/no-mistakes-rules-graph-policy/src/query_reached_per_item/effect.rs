@@ -118,7 +118,7 @@ pub(super) fn check_effect(
             continue;
         }
         let direct = configured_sinks.match_site(site).map(|transaction| Reach {
-            path: vec![site.source_callee.clone()],
+            path: vec![site.source_callee.to_string()],
             cross_file_hops: 0,
             transaction,
         });
@@ -147,7 +147,7 @@ pub(super) fn check_effect(
         ) {
             continue;
         }
-        reported_offsets.insert((site.file.clone(), position.offset));
+        reported_offsets.insert((site.file.to_path_buf(), position.offset));
         findings.push(build_finding(
             SiteFinding {
                 file,

@@ -1,7 +1,7 @@
 use super::{
-    AssertionCallSites, CallExecution, CallPrerequisites, ClassDeclaration, Edge, EdgeMap,
-    EdgeMaps, ExportedCallableResolution, GraphEdgeBuildInputs, GraphFactDiagnostics, GraphFiles,
-    OpaqueExternalMembers, ParsedImports, ResolvedCallSite, ResourceEdgeDetails,
+    AssertionCallSites, CallExecution, CallPrerequisites, CallableExportResolutions,
+    ClassDeclaration, Edge, EdgeMap, EdgeMaps, GraphEdgeBuildInputs, GraphFactDiagnostics,
+    GraphFiles, OpaqueExternalMembers, ParsedImports, ResolvedCallSite, ResourceEdgeDetails,
     ResourceGraphDiagnostic, SelectorImportSites, TsFactContext, TsFactLookup, TsFactMap,
     TsFactPlan,
 };
@@ -26,8 +26,7 @@ pub(super) struct EdgeBuildState {
     pub(super) resource_diagnostics: Vec<ResourceGraphDiagnostic>,
     pub(super) playwright_navigations: crate::codebase::playwright_hooks::PlaywrightNavigations,
     pub(super) module_files: FxHashMap<String, FxHashSet<PathBuf>>,
-    pub(super) callable_export_resolutions:
-        FxHashMap<(PathBuf, String), ExportedCallableResolution>,
+    pub(super) callable_export_resolutions: CallableExportResolutions,
     pub(super) resolved_call_sites: Vec<ResolvedCallSite>,
     pub(super) assertion_call_sites: AssertionCallSites,
     pub(super) opaque_external_members: FxHashMap<PathBuf, OpaqueExternalMembers>,

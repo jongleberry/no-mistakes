@@ -1,7 +1,10 @@
-use super::super::{import_target_for, merge_import_target_for_kind, GraphFiles, ImportTarget};
+use super::super::{
+    import_target_for, merge_import_target_for_kind, GraphFiles, ImportTarget, PathInterner,
+};
 use crate::codebase::dependencies::extract::ImportKind;
 use crate::codebase::ts_resolver::{ImportResolver, TsConfig};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 fn path(text: &str) -> PathBuf {
     PathBuf::from(text)
@@ -35,13 +38,14 @@ fn recorded(
     resolver: &ImportResolver<'_>,
     workspace: &crate::codebase::workspaces::IndexedWorkspaceMap,
     files: &GraphFiles,
-) -> ImportTarget {
+) -> ImportTarget<PathBuf> {
     let classification =
         resolver.classify_import(specifier, importer, workspace, files, ImportKind::Static);
     let target = classification
         .resolver_path()
         .and_then(|target| files.visible_path(target));
-    import_target_for(
+    let interner = PathInterner::new();
+    match import_target_for(
         target,
         &classification,
         resolver,
@@ -49,7 +53,13 @@ fn recorded(
         specifier,
         workspace,
         files,
-    )
+        &interner,
+    ) {
+        ImportTarget::File(p) => ImportTarget::File(p.to_path_buf()),
+        ImportTarget::External => ImportTarget::External,
+        ImportTarget::Unresolved => ImportTarget::Unresolved,
+        ImportTarget::Ambiguous => ImportTarget::Ambiguous,
+    }
 }
 
 #[test]
@@ -130,29 +140,29 @@ fn one_specifier_can_keep_distinct_import_and_require_targets() {
     let mut targets = super::super::ImportTargetMap::default();
     merge_import_target_for_kind(
         &mut targets,
-        &importer,
-        "@widgets/orders",
+        Arc::from(importer.as_path()),
+        Arc::from("@widgets/orders"),
         ImportKind::Dynamic,
-        ImportTarget::File(esm.clone()),
+        ImportTarget::File(Arc::from(esm.as_path())),
         true,
     );
     merge_import_target_for_kind(
         &mut targets,
-        &importer,
-        "@widgets/orders",
+        Arc::from(importer.as_path()),
+        Arc::from("@widgets/orders"),
         ImportKind::Require,
-        ImportTarget::File(cjs.clone()),
+        ImportTarget::File(Arc::from(cjs.as_path())),
         true,
     );
 
-    let records = targets.get(&importer).expect("importer targets");
+    let records = targets.get(importer.as_path()).expect("importer targets");
     assert_eq!(
         records.get_for_kind("@widgets/orders", ImportKind::Dynamic),
-        Some(&ImportTarget::File(esm))
+        Some(&ImportTarget::File(Arc::from(esm.as_path())))
     );
     assert_eq!(
         records.get_for_kind("@widgets/orders", ImportKind::Require),
-        Some(&ImportTarget::File(cjs))
+        Some(&ImportTarget::File(Arc::from(cjs.as_path())))
     );
     assert_eq!(
         records.get("@widgets/orders"),
@@ -172,24 +182,24 @@ fn kind_specific_file_lookup_ignores_aggregate_ambiguity() {
     );
     merge_import_target_for_kind(
         &mut graph.import_targets,
-        &importer,
-        "@widgets/orders",
+        Arc::from(importer.as_path()),
+        Arc::from("@widgets/orders"),
         ImportKind::Static,
-        ImportTarget::File(runtime.clone()),
+        ImportTarget::File(Arc::from(runtime.as_path())),
         true,
     );
     merge_import_target_for_kind(
         &mut graph.import_targets,
-        &importer,
-        "@widgets/orders",
+        Arc::from(importer.as_path()),
+        Arc::from("@widgets/orders"),
         ImportKind::Type,
-        ImportTarget::File(types.clone()),
+        ImportTarget::File(Arc::from(types.as_path())),
         true,
     );
     merge_import_target_for_kind(
         &mut graph.import_targets,
-        &importer,
-        "@widgets/orders",
+        Arc::from(importer.as_path()),
+        Arc::from("@widgets/orders"),
         ImportKind::Dynamic,
         ImportTarget::External,
         true,
@@ -225,18 +235,18 @@ fn synthetic_mixed_type_operations_do_not_change_the_syntactic_aggregate() {
     );
     merge_import_target_for_kind(
         &mut graph.import_targets,
-        &importer,
-        "@widgets/orders",
+        Arc::from(importer.as_path()),
+        Arc::from("@widgets/orders"),
         ImportKind::Static,
-        ImportTarget::File(runtime.clone()),
+        ImportTarget::File(Arc::from(runtime.as_path())),
         true,
     );
     merge_import_target_for_kind(
         &mut graph.import_targets,
-        &importer,
-        "@widgets/orders",
+        Arc::from(importer.as_path()),
+        Arc::from("@widgets/orders"),
         ImportKind::Type,
-        ImportTarget::File(types.clone()),
+        ImportTarget::File(Arc::from(types.as_path())),
         false,
     );
 
@@ -247,5 +257,66 @@ fn synthetic_mixed_type_operations_do_not_change_the_syntactic_aggregate() {
     assert_eq!(
         graph.resolved_import_file_for_kind(&importer, "@widgets/orders", ImportKind::Type),
         Some(types.as_path())
+    );
+}
+
+#[test]
+fn specifier_import_targets_same_kind_differing_aggregate_transitions_cleanly() {
+    let importer: Arc<Path> = Arc::from(Path::new("/repo/a.ts"));
+    let first: Arc<Path> = Arc::from(Path::new("/repo/first.ts"));
+    let second: Arc<Path> = Arc::from(Path::new("/repo/second.ts"));
+    let spec: Arc<str> = Arc::from("./dep");
+
+    let mut false_then_true = super::super::ImportTargetMap::default();
+    merge_import_target_for_kind(
+        &mut false_then_true,
+        Arc::clone(&importer),
+        Arc::clone(&spec),
+        ImportKind::Static,
+        ImportTarget::File(Arc::clone(&first)),
+        false,
+    );
+    assert_eq!(false_then_true[&importer].get(&spec), None);
+    merge_import_target_for_kind(
+        &mut false_then_true,
+        Arc::clone(&importer),
+        Arc::clone(&spec),
+        ImportKind::Static,
+        ImportTarget::File(Arc::clone(&second)),
+        true,
+    );
+    assert_eq!(
+        false_then_true[&importer].get(&spec),
+        Some(&ImportTarget::File(Arc::clone(&second)))
+    );
+    assert_eq!(
+        false_then_true[&importer].get_for_kind(&spec, ImportKind::Static),
+        Some(&ImportTarget::Ambiguous)
+    );
+
+    let mut true_then_false = super::super::ImportTargetMap::default();
+    merge_import_target_for_kind(
+        &mut true_then_false,
+        Arc::clone(&importer),
+        Arc::clone(&spec),
+        ImportKind::Static,
+        ImportTarget::File(Arc::clone(&first)),
+        true,
+    );
+    merge_import_target_for_kind(
+        &mut true_then_false,
+        Arc::clone(&importer),
+        Arc::clone(&spec),
+        ImportKind::Static,
+        ImportTarget::File(Arc::clone(&second)),
+        false,
+    );
+    assert_eq!(
+        true_then_false[&importer].get(&spec),
+        Some(&ImportTarget::File(Arc::clone(&first)))
+    );
+    assert_eq!(
+        true_then_false[&importer].get_for_kind(&spec, ImportKind::Static),
+        Some(&ImportTarget::Ambiguous)
     );
 }

@@ -38,7 +38,7 @@ fn non_root_path_attr_resolves_from_declaring_folder() {
     let sites = sites_in_caller(&graph, &parser_tests, "runs_helper");
     let site = sites
         .iter()
-        .find(|site| site.source_callee == "helper")
+        .find(|site| site.source_callee == std::sync::Arc::from("helper"))
         .expect("helper call site");
     assert!(!site.has_unknown_target());
 }
@@ -87,7 +87,7 @@ fn cfg_pair_keeps_both_module_files_as_candidates() {
     let sites = sites_in_caller(&graph, &service, "tick");
     let site = sites
         .iter()
-        .find(|site| site.source_callee == "clock::now")
+        .find(|site| site.source_callee == std::sync::Arc::from("clock::now"))
         .expect("clock::now call site");
     assert!(site.has_unknown_target());
     let mut expected = vec![(clock, "now".to_string()), (fake_clock, "now".to_string())];
@@ -115,7 +115,7 @@ fn cfg_pair_with_one_defining_file_keeps_candidate_without_proven_edge() {
     let sites = sites_in_caller(&graph, &service, "measure");
     let site = sites
         .iter()
-        .find(|site| site.source_callee == "meter::record")
+        .find(|site| site.source_callee == std::sync::Arc::from("meter::record"))
         .expect("meter::record call site");
     assert!(site.has_unknown_target());
     assert_eq!(functions(site), vec![(meter, "record".to_string())]);

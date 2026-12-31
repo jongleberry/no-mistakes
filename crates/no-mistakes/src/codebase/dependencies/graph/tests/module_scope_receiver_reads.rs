@@ -38,13 +38,13 @@ fn module_scope_lazy_receiver_reads_follow_write_order_and_preserve_snapshots() 
         let sites = graph.call_sites_in_file(&root.join(format!("src/{file}.mts")));
         let site = sites
             .iter()
-            .filter(|site| site.source_callee == callee)
+            .filter(|site| site.source_callee == std::sync::Arc::from(callee))
             .nth(occurrence)
             .unwrap();
         match expected {
             Some(expected) => assert!(
                 matches!(&site.target, ResolvedCallTarget::ModuleExport { export_path, .. }
-                    if export_path == expected),
+                    if export_path.as_ref() == expected),
                 "{file} {callee}: {site:?}"
             ),
             None => assert!(

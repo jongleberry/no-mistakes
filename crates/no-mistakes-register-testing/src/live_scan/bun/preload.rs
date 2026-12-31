@@ -91,7 +91,7 @@ impl Window {
             .entry(site.offset)
             .and_modify(|old| *old = (*old).min(order))
             .or_insert(order);
-        if let Some(node) = &site.target_node {
+        if let Some(node) = site.target_node.as_deref() {
             match order {
                 Order::Before => self.before.push(node.clone()),
                 Order::Unknown => self.uncertain.push(node.clone()),
@@ -121,7 +121,7 @@ impl Projection<'_> {
             Order::Before
         } else if self.uncertain.contains(caller) {
             Order::Unknown
-        } else if site.file == self.window.file {
+        } else if site.file.as_ref() == self.window.file.as_path() {
             self.window.direct[&site.offset]
         } else {
             Order::After

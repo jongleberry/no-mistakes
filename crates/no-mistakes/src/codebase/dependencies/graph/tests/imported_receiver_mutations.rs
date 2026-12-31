@@ -30,12 +30,13 @@ fn callee_owned_receiver_defaults_keep_their_execution_context() {
         let site = sites
             .iter()
             .find(|site| {
-                site.caller.as_deref() == Some(caller) && site.source_callee == "client.get"
+                site.caller.as_deref() == Some(caller)
+                    && site.source_callee == std::sync::Arc::from("client.get")
             })
             .unwrap();
         assert_eq!(
             match &site.target {
-                ResolvedCallTarget::ModuleExport { export_path, .. } => Some(export_path.as_str()),
+                ResolvedCallTarget::ModuleExport { export_path, .. } => Some(export_path.as_ref()),
                 _ => None,
             },
             export,
@@ -45,12 +46,12 @@ fn callee_owned_receiver_defaults_keep_their_execution_context() {
     let factory = graph.call_sites_in_file(&root.join("src/source.mts"));
     let factory = factory
         .iter()
-        .find(|site| site.source_callee == "primary.info")
+        .find(|site| site.source_callee == std::sync::Arc::from("primary.info"))
         .unwrap();
     let caller = graph.call_sites_in_file(&root.join("src/cross-file.mts"));
     let caller = caller
         .iter()
-        .find(|site| site.source_callee == "client.get")
+        .find(|site| site.source_callee == std::sync::Arc::from("client.get"))
         .unwrap();
     // Equal file-local IDs must not turn another module's acquisition into a
     // callee-owned default read. The factory mutates before returning its object.
@@ -58,7 +59,7 @@ fn callee_owned_receiver_defaults_keep_their_execution_context() {
     assert!(factory.caller_id.is_some());
     assert!(
         matches!(&factory.target, ResolvedCallTarget::ModuleExport { export_path, .. }
-        if export_path == "primary.info")
+        if export_path.as_ref() == "primary.info")
     );
     assert!(
         matches!(caller.target, ResolvedCallTarget::Unknown),
@@ -102,11 +103,14 @@ fn imported_receivers_preserve_member_snapshots_and_live_nested_inputs() {
     ] {
         let site = sites
             .iter()
-            .find(|site| site.caller.as_deref() == caller && site.source_callee == callee)
+            .find(|site| {
+                site.caller.as_deref() == caller
+                    && site.source_callee == std::sync::Arc::from(callee)
+            })
             .unwrap();
         assert!(
             matches!(&site.target, ResolvedCallTarget::ModuleExport { export_path, .. }
-            if export_path == export),
+            if export_path.as_ref() == export),
             "{caller:?} {callee}: {site:?}"
         );
     }
@@ -128,7 +132,10 @@ fn imported_receivers_preserve_member_snapshots_and_live_nested_inputs() {
     ] {
         let site = sites
             .iter()
-            .find(|site| site.caller.as_deref() == Some(caller) && site.source_callee == callee)
+            .find(|site| {
+                site.caller.as_deref() == Some(caller)
+                    && site.source_callee == std::sync::Arc::from(callee)
+            })
             .unwrap();
         assert!(
             matches!(site.target, ResolvedCallTarget::Unknown),
@@ -186,11 +193,14 @@ fn nested_alias_writes_invalidate_original_receivers_with_member_precision() {
     ] {
         let site = sites
             .iter()
-            .find(|site| site.caller.as_deref() == caller && site.source_callee == callee)
+            .find(|site| {
+                site.caller.as_deref() == caller
+                    && site.source_callee == std::sync::Arc::from(callee)
+            })
             .unwrap();
         assert_eq!(
             match &site.target {
-                ResolvedCallTarget::ModuleExport { export_path, .. } => Some(export_path.as_str()),
+                ResolvedCallTarget::ModuleExport { export_path, .. } => Some(export_path.as_ref()),
                 _ => None,
             },
             export,
@@ -229,12 +239,12 @@ fn deferred_module_writes_follow_root_replacement_execution_order() {
     ] {
         let site = after_rebind
             .iter()
-            .find(|site| site.source_callee == callee)
+            .find(|site| site.source_callee == std::sync::Arc::from(callee))
             .unwrap();
         assert_eq!(
             match &site.target {
                 ResolvedCallTarget::ModuleExport { export_path, .. } => {
-                    Some(export_path.as_str())
+                    Some(export_path.as_ref())
                 }
                 _ => None,
             },
@@ -247,11 +257,11 @@ fn deferred_module_writes_follow_root_replacement_execution_order() {
         graph.call_sites_in_file(&root.join("src/module-writer-write-before-rebind.mts"));
     let replica = before_rebind
         .iter()
-        .find(|site| site.source_callee == "replica.get")
+        .find(|site| site.source_callee == std::sync::Arc::from("replica.get"))
         .unwrap();
     assert!(
         matches!(&replica.target, ResolvedCallTarget::ModuleExport { export_path, .. }
-            if export_path == "replica.get"),
+            if export_path.as_ref() == "replica.get"),
         "write before root replacement must preserve the later receiver: {replica:?}"
     );
 
@@ -259,7 +269,7 @@ fn deferred_module_writes_follow_root_replacement_execution_order() {
         graph.call_sites_in_file(&root.join("src/module-writer-declaration-after-rebind.mts"));
     let replica = declaration_after_rebind
         .iter()
-        .find(|site| site.source_callee == "replica.get")
+        .find(|site| site.source_callee == std::sync::Arc::from("replica.get"))
         .unwrap();
     assert!(
         matches!(replica.target, ResolvedCallTarget::Unknown),
@@ -272,7 +282,7 @@ fn deferred_module_writes_follow_root_replacement_execution_order() {
         graph.call_sites_in_file(&root.join("src/module-writer-finishing-same-owner-chain.mts"));
     let replica = same_owner_chain
         .iter()
-        .find(|site| site.source_callee == "replica.get")
+        .find(|site| site.source_callee == std::sync::Arc::from("replica.get"))
         .unwrap();
     assert!(
         matches!(replica.target, ResolvedCallTarget::Unknown),
@@ -356,13 +366,16 @@ fn destructured_methods_acquire_receivers_at_the_callers_invocation() {
     ] {
         let site = sites
             .iter()
-            .find(|site| site.caller.as_deref() == Some(caller) && site.source_callee == callee)
+            .find(|site| {
+                site.caller.as_deref() == Some(caller)
+                    && site.source_callee == std::sync::Arc::from(callee)
+            })
             .unwrap();
         match expected {
             Some(expected) => assert!(
                 matches!(&site.target,
                 ResolvedCallTarget::ModuleExport { export_path, .. }
-                if export_path == expected),
+                if export_path.as_ref() == expected),
                 "{caller}: {site:?}"
             ),
             None => assert!(

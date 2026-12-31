@@ -156,7 +156,7 @@ impl ResolvedCallSite {
 impl DepGraph {
     /// Why the native resolver could not prove a target for this occurrence.
     pub fn native_unknown_reason(&self, site: &ResolvedCallSite) -> Option<&'static str> {
-        self.native_unknowns.get(&site.file)?.get(&(site.offset, site.invocation, site.source_callee.len())).copied()
+        self.native_unknowns.get(site.file.as_ref())?.get(&(site.offset, site.invocation, site.source_callee.len())).copied()
     }
 
     /// Syntax recovery ranges recorded by native frontends for `path`, in

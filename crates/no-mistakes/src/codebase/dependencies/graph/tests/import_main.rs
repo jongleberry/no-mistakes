@@ -40,7 +40,7 @@ fn module_initialization_excludes_main_guards_but_preserves_direct_calls() {
     let callback = graph
         .resolved_call_sites()
         .iter()
-        .find(|site| site.source_callee == "callbackEffect")
+        .find(|site| site.source_callee == std::sync::Arc::from("callbackEffect"))
         .unwrap();
     let callback_owner = NodeId::callable(
         &file,
@@ -59,7 +59,10 @@ fn module_initialization_excludes_main_guards_but_preserves_direct_calls() {
             let site = graph
                 .resolved_call_sites()
                 .iter()
-                .find(|site| site.file == file && site.source_callee == name)
+                .find(|site| {
+                    site.file.as_ref() == file.as_path()
+                        && site.source_callee == std::sync::Arc::from(name)
+                })
                 .unwrap();
             assert_eq!(site.caller.as_deref(), Some("<entry-point>"));
             let owner = NodeId::callable(
@@ -80,7 +83,7 @@ fn module_initialization_excludes_main_guards_but_preserves_direct_calls() {
     assert!(graph
         .resolved_call_sites()
         .iter()
-        .any(|site| site.source_callee == "commandEffect"));
+        .any(|site| site.source_callee == std::sync::Arc::from("commandEffect")));
 }
 
 #[test]

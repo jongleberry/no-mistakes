@@ -28,9 +28,7 @@ fn mixed_alternatives_override_transaction_spelling_in_either_order() {
         .expect("saved fixture call")
         .clone();
     site.source_callee = "primary.transaction".into();
-    site.returned_from.clear();
-    site.typed_from.clear();
-    site.returned_member_from.clear();
+    site.extras = None;
     site.target_node = None;
     let effect = EffectKindConfig {
         functions: vec!["query".into()],
@@ -49,20 +47,29 @@ fn mixed_alternatives_override_transaction_spelling_in_either_order() {
     };
     for provenance in 0..3 {
         let mut effect = effect.clone();
-        site.typed_from.clear();
-        site.returned_from.clear();
+        if let Some(extras) = site.extras.as_mut() {
+            extras.typed_from.clear();
+            extras.returned_member_from.clear();
+            if extras.is_empty() {
+                site.extras = None;
+            }
+        }
         let origin = no_mistakes_core::config::v2::schema::EffectTargetConfig {
             module: "@vendor/database".into(),
             export: "TransactionClient".into(),
             category: None,
         };
         if provenance == 1 {
-            site.typed_from
-                .push((origin.module.clone(), origin.export.clone()));
+            site.extras
+                .get_or_insert_with(Box::default)
+                .typed_from
+                .push((origin.module.clone().into(), origin.export.clone().into()));
             effect.typed_executors.push(origin);
         } else if provenance == 2 {
-            site.returned_from
-                .push((origin.module.clone(), origin.export.clone()));
+            site.extras
+                .get_or_insert_with(Box::default)
+                .returned_from
+                .push((origin.module.clone().into(), origin.export.clone().into()));
             effect.returned_executors.push(origin);
         }
         let sinks = Sinks::new(&effect, &graph);
@@ -94,7 +101,7 @@ fn mixed_alternatives_override_transaction_spelling_in_either_order() {
     let node = graph
         .resolved_call_sites()
         .iter()
-        .find_map(|site| site.target_node.clone())
+        .find_map(|site| site.target_node.as_deref().cloned())
         .expect("saved fixture contains repository calls");
     let mut transaction = leaf("primary.transaction");
     transaction.node = Some(node.clone());

@@ -24,7 +24,7 @@ impl TsFactLookup for Lookup {
 
 fn call(export_path: &str) -> ResolvedCallSite {
     ResolvedCallSite {
-        file: "/repo/tests/orders.test.ts".into(),
+        file: Arc::from(Path::new("/repo/tests/orders.test.ts")),
         caller: None,
         caller_id: None,
         line: 4,
@@ -37,10 +37,7 @@ fn call(export_path: &str) -> ResolvedCallSite {
             repository_target: None,
             callable_id: None,
         },
-        alternatives: Vec::new(),
-        returned_from: Vec::new(),
-        typed_from: Vec::new(),
-        returned_member_from: Vec::new(),
+        extras: None,
         target_node: None,
     }
 }

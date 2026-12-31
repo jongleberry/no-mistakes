@@ -24,6 +24,7 @@ impl DepGraph {
             dotnet_project_diagnostics: Vec::new(),
             edges,
             edge_roles: fx_map(),
+            callable_nodes: Box::new([]),
             callable_nodes_by_file: fx_map(),
             callable_export_resolutions: fx_map(),
             module_files: fx_map(),

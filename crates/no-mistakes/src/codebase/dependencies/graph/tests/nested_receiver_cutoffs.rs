@@ -57,7 +57,10 @@ fn nested_receiver_cutoffs_require_guaranteed_distinct_references() {
     ] {
         let site = sites
             .iter()
-            .find(|site| site.caller.as_deref() == Some(name) && site.source_callee == "value.get")
+            .find(|site| {
+                site.caller.as_deref() == Some(name)
+                    && site.source_callee == std::sync::Arc::from("value.get")
+            })
             .unwrap();
         assert!(
             matches!(site.target, ResolvedCallTarget::Unknown),
@@ -68,12 +71,12 @@ fn nested_receiver_cutoffs_require_guaranteed_distinct_references() {
         .iter()
         .find(|site| {
             site.caller.as_deref() == Some("guaranteedAfterConditional")
-                && site.source_callee == "value.get"
+                && site.source_callee == std::sync::Arc::from("value.get")
         })
         .unwrap();
     assert!(
         matches!(&guaranteed.target, ResolvedCallTarget::ModuleExport { export_path, .. }
-        if export_path == "primary.get"),
+        if export_path.as_ref() == "primary.get"),
         "{guaranteed:?}"
     );
     for name in [
@@ -86,10 +89,13 @@ fn nested_receiver_cutoffs_require_guaranteed_distinct_references() {
     ] {
         let site = sites
             .iter()
-            .find(|site| site.caller.as_deref() == Some(name) && site.source_callee == "value.get")
+            .find(|site| {
+                site.caller.as_deref() == Some(name)
+                    && site.source_callee == std::sync::Arc::from("value.get")
+            })
             .unwrap();
         assert!(
-            matches!(&site.target, ResolvedCallTarget::ModuleExport { export_path, .. } if export_path == "primary.get"),
+            matches!(&site.target, ResolvedCallTarget::ModuleExport { export_path, .. } if export_path.as_ref() == "primary.get"),
             "{name}: {site:?}"
         );
     }
@@ -103,11 +109,14 @@ fn nested_receiver_cutoffs_require_guaranteed_distinct_references() {
     ] {
         let site = defaults
             .iter()
-            .find(|site| site.caller.as_deref() == Some(name) && site.source_callee == callee)
+            .find(|site| {
+                site.caller.as_deref() == Some(name)
+                    && site.source_callee == std::sync::Arc::from(callee)
+            })
             .unwrap();
         assert_eq!(
             match &site.target {
-                ResolvedCallTarget::ModuleExport { export_path, .. } => Some(export_path.as_str()),
+                ResolvedCallTarget::ModuleExport { export_path, .. } => Some(export_path.as_ref()),
                 _ => None,
             },
             expected,
@@ -176,11 +185,14 @@ fn fresh_containers_retain_possible_original_descendant_mutations() {
             .call_sites_in_file(&root.join(format!("src/nested-receiver-containers/{case}.mts")));
         let site = sites
             .iter()
-            .find(|site| site.caller.as_deref() == Some(name) && site.source_callee == callee)
+            .find(|site| {
+                site.caller.as_deref() == Some(name)
+                    && site.source_callee == std::sync::Arc::from(callee)
+            })
             .unwrap();
         assert_eq!(
             match &site.target {
-                ResolvedCallTarget::ModuleExport { export_path, .. } => Some(export_path.as_str()),
+                ResolvedCallTarget::ModuleExport { export_path, .. } => Some(export_path.as_ref()),
                 _ => None,
             },
             expected,

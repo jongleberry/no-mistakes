@@ -87,7 +87,8 @@ fn value_selector_demand_preserves_external_member_call_classification_in_mixed_
         assert!(ordinary
             .call_sites_in_file(&consumer)
             .iter()
-            .any(|site| site.source_callee == "query" && site.has_unknown_target()));
+            .any(|site| site.source_callee == std::sync::Arc::from("query")
+                && site.has_unknown_target()));
         assert_eq!(
             selected.imported_value(&consumer, "settings"),
             Some((root.join("external-member.ts"), "settings".into()))

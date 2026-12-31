@@ -61,10 +61,10 @@ fn reachable_parse_error_seeds_incomplete_callbacks() {
     let graph = call_graph(&root);
     let forwarded: Vec<_> = graph
         .failed_call_sites()
-        .filter(|site| site.file == root.join("forward-only.ts"))
+        .filter(|site| site.file.as_ref() == root.join("forward-only.ts").as_path())
         .collect();
     assert_eq!(forwarded.len(), 1);
-    assert_eq!(forwarded[0].source_callee, "persistEach");
+    assert_eq!(forwarded[0].source_callee.as_ref(), "persistEach");
     assert_eq!(
         graph
             .failed_call_sources(forwarded[0])
@@ -75,7 +75,7 @@ fn reachable_parse_error_seeds_incomplete_callbacks() {
     let site = forwarded[0];
     let facts = collect_check_facts(
         &root,
-        vec![site.file.clone(), root.join("forwarding-batch.ts")],
+        vec![site.file.to_path_buf(), root.join("forwarding-batch.ts")],
         CheckFactPlan {
             graph: TsFactPlan {
                 value_flow: true,
@@ -114,11 +114,18 @@ fn reachable_parse_error_seeds_incomplete_callbacks() {
         .resolved_call_sites()
         .iter()
         .find(|call| {
-            call.file == root.join("forwarding-batch.ts") && call.source_callee == "persist"
+            call.file.as_ref() == root.join("forwarding-batch.ts").as_path()
+                && call.source_callee.as_ref() == "persist"
         })
         .unwrap();
-    let owner = (wrapper.file.clone(), wrapper.caller_id.unwrap());
-    assert_eq!(params[&owner].keys().copied().collect::<Vec<_>>(), [0, 2]);
+    let owner = (wrapper.file.to_path_buf(), wrapper.caller_id.unwrap());
+    assert_eq!(
+        params[&(owner.0.to_path_buf(), owner.1)]
+            .keys()
+            .copied()
+            .collect::<Vec<_>>(),
+        [0, 2]
+    );
 
     let mut seeded = super::ParamIndices::new();
     let pending = super::propagate_sites(&ctx, graph.failed_call_sites(), &mut seeded, true);
@@ -135,7 +142,7 @@ fn reachable_parse_error_seeds_incomplete_callbacks() {
     super::propagate_transitive(&ctx, &mut seeded);
     assert!(seeded == reference && params == reference);
     assert_eq!(
-        params[&(site.file.clone(), site.caller_id.unwrap())]
+        params[&(site.file.to_path_buf(), site.caller_id.unwrap())]
             .keys()
             .copied()
             .collect::<Vec<_>>(),

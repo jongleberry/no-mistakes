@@ -73,7 +73,7 @@ fn assert_receiver_targets(
     for (callee, export) in expected.iter().copied() {
         let matching: Vec<_> = sites
             .iter()
-            .filter(|site| site.source_callee == callee)
+            .filter(|site| site.source_callee == std::sync::Arc::from(callee))
             .collect();
         assert_eq!(matching.len(), 1, "{callee}: {matching:#?}");
         let site = matching[0];
@@ -107,7 +107,7 @@ fn assert_physical_acquisitions(
     let sites: Vec<_> = graph
         .call_sites_in_file(&path)
         .iter()
-        .filter(|site| site.source_callee == acquire)
+        .filter(|site| site.source_callee == std::sync::Arc::from(acquire))
         .collect();
     // The ordinary module record and binding-owned initializer record share
     // their authored source; retain both existing ownership projections.

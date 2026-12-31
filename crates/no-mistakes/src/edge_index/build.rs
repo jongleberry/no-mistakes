@@ -1,3 +1,4 @@
+use super::node_table::NodeIdTable;
 use super::{CanonicalEdge, EdgeIndex, IndexedEdge};
 use crate::fx::{fx_set, FxHashSet};
 use std::hash::Hash;
@@ -9,22 +10,30 @@ mod unique;
 
 pub(in crate::edge_index) use sort::{sort_csr_by, sort_csr_by_cached_key};
 
-pub(super) fn intern_node<Node: Clone + Eq + Hash>(
+pub(super) fn intern_node<Node: Eq + Hash>(
     nodes: &mut Vec<Node>,
-    node_ids: &mut crate::fx::FxHashMap<Node, u32>,
+    node_ids: &mut NodeIdTable,
     has_forward: &mut Vec<bool>,
     has_reverse: &mut Vec<bool>,
     node: Node,
 ) -> u32 {
-    if let Some(&id) = node_ids.get(&node) {
+    if let Some(id) = node_ids.get(nodes, &node) {
         return id;
     }
     let id = u32::try_from(nodes.len()).expect("edge index node count exceeds u32::MAX");
-    node_ids.insert(node.clone(), id);
+    assert_ne!(id, u32::MAX, "edge index node count exceeds u32::MAX - 1");
     nodes.push(node);
+    node_ids.insert(nodes, id);
     has_forward.push(false);
     has_reverse.push(false);
     id
+}
+
+pub(super) fn shrink_storage<Node, Kind>(index: &mut EdgeIndex<Node, Kind>) {
+    index.nodes.shrink_to_fit();
+    index.has_forward.shrink_to_fit();
+    index.has_reverse.shrink_to_fit();
+    index.edges.shrink_to_fit();
 }
 
 pub(super) fn rebuild_csr<Kind>(
@@ -123,6 +132,7 @@ where
         index.reverse_offsets = ro;
         index.reverse_ordinals = rv;
         index.sort_adjacency_by(|left, right| left.cmp(right));
+        shrink_storage(&mut index);
         index
     }
 }

@@ -78,14 +78,15 @@ fn unique_scope_id_is_none_when_display_names_collide() {
 
 fn test_call_site(file: &str) -> ResolvedCallSite {
     ResolvedCallSite {
-        alternatives: Vec::new(), returned_from: Vec::new(), typed_from: Vec::new(), returned_member_from: Vec::new(), target_node: None,
-        file: std::path::PathBuf::from(file),
+        extras: None,
+        target_node: None,
+        file: std::sync::Arc::from(std::path::Path::new(file)),
         caller: None,
         caller_id: None,
         line: 1,
         offset: 0,
         invocation: crate::codebase::dependencies::extract::InvocationKind::Call,
-        source_callee: "f".to_string(),
+        source_callee: std::sync::Arc::from("f"),
         target: ResolvedCallTarget::Unknown,
     }
 }
@@ -163,9 +164,9 @@ fn resolved_call_site_sort_preserves_stable_occurrence_order() {
         let mut site = test_call_site(path);
         site.offset = offset;
         site.line = line;
-        site.caller = caller.map(str::to_owned);
-        site.source_callee = callee.to_owned();
-        site.target = ResolvedCallTarget::Global { name: id.to_string() };
+        site.caller = caller.map(std::sync::Arc::from);
+        site.source_callee = std::sync::Arc::from(callee);
+        site.target = ResolvedCallTarget::Global { name: std::sync::Arc::from(id.to_string()) };
         sites.push(site);
     }
     let mut expected = sites.clone();
@@ -242,4 +243,26 @@ fn only_unchanged_runtime_calls_report_a_base_index() {
             .collect::<Vec<_>>(),
         ["one", "two", "three", "four"]
     );
+}
+
+#[test]
+fn resolved_call_site_and_target_stay_compact_and_share_interned_paths() {
+    assert!(std::mem::size_of::<ResolvedCallSite>() <= 160);
+    assert!(std::mem::size_of::<ResolvedCallTarget>() <= 64);
+
+    let mut site = test_call_site("/repo/a.ts");
+    assert!(site.extras.is_none());
+    site.extras_mut()
+        .returned_from
+        .push((std::sync::Arc::from("mod"), std::sync::Arc::from("fn")));
+    assert!(site.extras.is_some());
+    assert_eq!(site.returned_from().len(), 1);
+    site.clear_all_extras();
+    site.shrink_extras();
+    assert!(site.extras.is_none());
+
+    let interner = PathInterner::new();
+    let p1 = interner.intern_path("/repo/shared.ts");
+    let p2 = interner.intern_path("/repo/shared.ts");
+    assert!(std::sync::Arc::ptr_eq(&p1, &p2));
 }

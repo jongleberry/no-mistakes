@@ -60,11 +60,11 @@ fn module_provider_guards_preserve_identity_and_runtime_order_controls() {
         let sites = graph.call_sites_in_file(&root.join(format!("src/module-writer-{file}.mts")));
         let site = sites
             .iter()
-            .find(|site| site.source_callee == callee)
+            .find(|site| site.source_callee == std::sync::Arc::from(callee))
             .unwrap();
         match expected {
             Some(expected) => assert!(
-                matches!(&site.target, ResolvedCallTarget::ModuleExport { export_path, .. } if export_path == expected),
+                matches!(&site.target, ResolvedCallTarget::ModuleExport { export_path, .. } if export_path.as_ref() == expected),
                 "{file}: {site:?}"
             ),
             None => assert!(
@@ -76,7 +76,7 @@ fn module_provider_guards_preserve_identity_and_runtime_order_controls() {
     let sites = graph.call_sites_in_file(&root.join("src/module-writer-reordered-copy.mts"));
     let incoming = sites
         .iter()
-        .find(|site| site.source_callee == "consume")
+        .find(|site| site.source_callee == std::sync::Arc::from("consume"))
         .unwrap();
     assert!(graph
         .dependents_of_node(incoming.target_node.as_ref().unwrap())

@@ -154,18 +154,18 @@ fn cyclic_and_inherited_static_accessor_calls_stay_sound() {
     )
     .unwrap();
     assert!(graph.resolved_call_sites().iter().any(|site| {
-        site.source_callee == "Alpha.run"
+        site.source_callee == std::sync::Arc::from("Alpha.run")
             && matches!(
                 &site.target,
                 crate::codebase::dependencies::graph::ResolvedCallTarget::RepositoryFunction { .. }
             )
     }));
     assert!(graph.resolved_call_sites().iter().any(|site| {
-        site.source_callee == "Alpha.missing"
+        site.source_callee == std::sync::Arc::from("Alpha.missing")
             && site.target == crate::codebase::dependencies::graph::ResolvedCallTarget::Unknown
     }));
     assert!(graph
         .resolved_call_sites()
         .iter()
-        .any(|site| { site.source_callee == "Child.value" }));
+        .any(|site| { site.source_callee == std::sync::Arc::from("Child.value") }));
 }

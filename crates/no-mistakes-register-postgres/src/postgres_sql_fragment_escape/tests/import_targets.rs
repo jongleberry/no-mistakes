@@ -19,13 +19,13 @@ fn recorded_import_targets_replace_neighbor_stems() {
         &mut world.graph.import_targets,
         &escape,
         "widgets.mts",
-        ImportTarget::File(columns.clone()),
+        ImportTarget::File(Arc::from(columns.as_path())),
     );
     merge_import_target(
         &mut world.graph.import_targets,
         &escape,
         "widgets.mts",
-        ImportTarget::File(columns.clone()),
+        ImportTarget::File(Arc::from(columns.as_path())),
     );
     merge_import_target(
         &mut world.graph.import_targets,
@@ -37,7 +37,7 @@ fn recorded_import_targets_replace_neighbor_stems() {
         &mut world.graph.import_targets,
         &escape,
         "pkg/sql",
-        ImportTarget::File(world.widgets.clone()),
+        ImportTarget::File(Arc::from(world.widgets.as_path())),
     );
     let catalog = catalog(&world);
     assert_eq!(
@@ -101,7 +101,7 @@ fn resolved_tag_import_keeps_a_fragment_exported_under_that_name() {
         &mut world.graph.import_targets,
         &producer,
         "@example/sql",
-        ImportTarget::File(producer.clone()),
+        ImportTarget::File(Arc::from(producer.as_path())),
     );
     let catalog = catalog(&world);
     let file_ctx = ctx(&world, &catalog, &producer);

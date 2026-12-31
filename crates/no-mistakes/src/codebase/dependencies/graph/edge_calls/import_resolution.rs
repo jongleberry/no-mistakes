@@ -43,7 +43,7 @@ fn resolve_imported_call_target(
         if requested_export.is_some_and(|member| member.contains('.')) {
             ResolvedCallTarget::Unknown
         } else {
-            bound_export_target(binding, requested_export, None, None).expect("callee came from an imported binding")
+            bound_export_target(&edge_inputs.interner, binding, requested_export, None, None).expect("callee came from an imported binding")
         }
     };
     let Some(target_path) = resolve_indexed_import(resolver, path, binding) else {
@@ -82,13 +82,13 @@ fn resolve_imported_call_target(
     if !trace.failures.is_empty() { prerequisites.borrow_mut().entry(call.offset).or_default().extend(trace.failures); }
     Some(match target_callable {
         ExportedCallableResolution::Callable(target_file, scope, callable_id) => {
-            bound_export_target(binding, requested_export, Some((target_file, scope)), callable_id)
+            bound_export_target(&edge_inputs.interner, binding, requested_export, Some((target_file, scope)), callable_id)
                 .expect("callee came from an imported binding")
         }
         ExportedCallableResolution::ExternalModuleExport(specifier, export_path) => {
             ResolvedCallTarget::ModuleExport {
-                specifier,
-                export_path,
+                specifier: edge_inputs.interner.intern_str(specifier),
+                export_path: edge_inputs.interner.intern_str(export_path),
                 repository_target: None,
                 callable_id: None,
             }
@@ -120,7 +120,7 @@ fn resolve_external_nested_member(
     {
         return None;
     }
-    bound_export_target(binding, Some(member), None, None)
+    bound_export_target(&edge_inputs.interner, binding, Some(member), None, None)
 }
 
 fn resolve_imported_class_static_member(
@@ -151,6 +151,7 @@ fn resolve_imported_class_static_member(
     let (scope, member_id) = target_index.imported_static_member(class_id, member)?;
     Some(
         bound_export_target(
+            &edge_inputs.interner,
             binding,
             Some(member),
             Some((target_file, scope)),

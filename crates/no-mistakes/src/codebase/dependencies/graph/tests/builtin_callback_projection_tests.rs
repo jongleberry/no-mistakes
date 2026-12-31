@@ -87,7 +87,10 @@ fn native_callback_projection_keeps_file_roots_and_external_alias_metadata() {
     let opaque = graph
         .assertion_call_sites()
         .iter()
-        .find(|site| site.file == source && site.source_callee == "externalCallback")
+        .find(|site| {
+            site.file.as_ref() == source.as_path()
+                && site.source_callee == std::sync::Arc::from("externalCallback")
+        })
         .unwrap();
     assert!(graph.opaque_external_member_call(opaque), "{opaque:?}");
 }
@@ -100,7 +103,7 @@ fn storage_constructor_does_not_project_instance_callback_edges() {
     for caller in ["staticRun", "staticExit"] {
         assert!(
             !graph.assertion_call_sites().iter().any(|site| {
-                site.file == source
+                site.file.as_ref() == source.as_path()
                     && site.caller.as_deref() == Some(caller)
                     && site
                         .target_nodes()
@@ -117,7 +120,7 @@ fn storage_constructor_does_not_project_instance_callback_edges() {
     ] {
         assert!(
             graph.assertion_call_sites().iter().any(|site| {
-                site.file == source
+                site.file.as_ref() == source.as_path()
                     && site.caller.as_deref() == Some(caller)
                     && site
                         .target_nodes()
@@ -136,7 +139,10 @@ fn native_callback_projection_retains_failed_import_prerequisite() {
     let callback = graph
         .assertion_call_sites()
         .iter()
-        .find(|site| site.file == source && site.source_callee == "failedOwner")
+        .find(|site| {
+            site.file.as_ref() == source.as_path()
+                && site.source_callee == std::sync::Arc::from("failedOwner")
+        })
         .unwrap();
     assert!(
         graph
@@ -195,9 +201,9 @@ fn storage_forwarded_arguments_refine_only_assertion_ownership() {
             .assertion_call_sites()
             .iter()
             .find(|site| {
-                site.file == source
+                site.file.as_ref() == source.as_path()
                     && site.caller.as_deref() == Some(caller)
-                    && site.source_callee == "fn"
+                    && site.source_callee == std::sync::Arc::from("fn")
             })
             .expect("forwarded native callback argument resolves nested invocation");
         assert!(
@@ -210,9 +216,9 @@ fn storage_forwarded_arguments_refine_only_assertion_ownership() {
             .resolved_call_sites()
             .iter()
             .find(|site| {
-                site.file == source
+                site.file.as_ref() == source.as_path()
                     && site.caller.as_deref() == Some(caller)
-                    && site.source_callee == "fn"
+                    && site.source_callee == std::sync::Arc::from("fn")
             })
             .unwrap();
         assert!(ordinary.target_node.is_none(), "{ordinary:?}");
@@ -226,9 +232,9 @@ fn storage_forwarded_arguments_refine_only_assertion_ownership() {
         "invokeTimer",
     ] {
         assert!(!graph.assertion_call_sites().iter().any(|site| {
-            site.file == source
+            site.file.as_ref() == source.as_path()
                 && site.caller.as_deref() == Some(caller)
-                && site.source_callee == "fn"
+                && site.source_callee == std::sync::Arc::from("fn")
                 && site.target_node.is_some()
         }));
     }

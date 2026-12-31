@@ -36,6 +36,16 @@ the client makes the call `unanalyzable`. A `Map` with a `get` method stays
 quiet. A conditional choice between a client and a map makes the call
 `unanalyzable`.
 
+The same checks apply to static CommonJS loads such as
+`const { api: http } = require("./client")` and to namespace factories such as
+`made.getHttp().get("/orders")`. A redeclaration reads the previous value
+before replacing it. If a branch or a loop that might run zero times leaves
+a choice between a client and a collection, the check reports
+`unanalyzable`. A namespace member hidden by a local export cannot contribute
+a client to a computed lookup. CommonJS clients can be assigned directly
+to `module.exports`, exported through a local variable or assigned to
+`module.exports.api`. A Map exported the same way stays quiet.
+
 A factory can return an imported client or configure interceptors before
 returning a new one. Local `const`, `let` and `var` bindings keep the factory
 result until reassignment. A route

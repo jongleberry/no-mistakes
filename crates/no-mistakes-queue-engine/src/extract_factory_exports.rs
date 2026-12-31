@@ -32,6 +32,17 @@ pub(crate) fn note_export(visitor: &mut QueueVisitor<'_>, decl: &ExportNamedDecl
 
 /// `export { local }` can appear before `const local = new Queue(...)`.
 pub(crate) fn publish_reexported_queues(facts: &mut FileData, program: &oxc_ast::ast::Program<'_>) {
+    for (exported, local) in &facts.reexports {
+        if facts.export_from.contains_key(exported) {
+            continue;
+        }
+        if let Some(source) = facts.namespace_imports.get(local) {
+            facts
+                .forwarding
+                .namespace_exports
+                .insert(exported.clone(), source.clone());
+        }
+    }
     if facts.reexports.is_empty() && facts.default_export_alias.is_none() {
         return;
     }

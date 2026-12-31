@@ -30,9 +30,57 @@ impl ClientHttpVisitor<'_> {
         let line =
             || no_mistakes_core::codebase::ts_source::line_number(self.source, call.span.start);
         if self.client_call_expr(&call.callee) {
-            self.lines.push(line());
-        } else if let Some((name, kind)) = self.pending_client(&call.callee) {
-            self.pending.push((line(), name, kind));
+            if self.uncertain_expr(&call.callee) {
+                self.unresolved
+                    .push((line(), "receiver may be an HTTP client".into()));
+            } else {
+                self.lines.push(line());
+            }
+        } else if let Some((source, name, kind)) = self.required_client(&call.callee) {
+            self.required.push((line(), source, name, kind));
+        } else if let Some(origins) = self.pending_client(&call.callee) {
+            let line = line();
+            self.pending
+                .extend(origins.into_iter().map(|(name, kind)| (line, name, kind)));
         }
+    }
+}
+
+impl ClientHttpVisitor<'_> {
+    fn required_client(
+        &self,
+        callee: &Expression<'_>,
+    ) -> Option<(String, String, super::ClientKind)> {
+        let member = callee.get_inner_expression().as_member_expression()?;
+        let method = no_mistakes_core::ast::member_property_name(member)?;
+        if !is_client_method_name(&method) {
+            return None;
+        }
+        let object = member.object().get_inner_expression();
+        let resolve = |expr| {
+            self.requires
+                .resolve_with(expr, |id| self.declared_loader(id))
+        };
+        let (source, mut name, kind, certain) =
+            if let Some((source, name, certain)) = resolve(object) {
+                (source, name, super::ClientKind::Client, certain)
+            } else if let Expression::CallExpression(call) = object {
+                let (source, name, certain) = resolve(&call.callee)?;
+                (source, name, super::ClientKind::Factory, certain)
+            } else {
+                return None;
+            };
+        if name == "*" {
+            name = "default".into();
+        }
+        Some((
+            source,
+            name,
+            if certain {
+                kind
+            } else {
+                super::ClientKind::Uncertain
+            },
+        ))
     }
 }

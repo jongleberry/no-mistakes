@@ -21,6 +21,7 @@ fn noop_extract_program(
     _: &Path,
     _: &str,
     _: &oxc_ast::ast::Program<'_>,
+    _: Option<crate::codebase::ts_source::facts::react_analysis::BoundaryScope<'_>>,
 ) -> ServerRouteClientBoundaryFacts {
     ServerRouteClientBoundaryFacts::default()
 }

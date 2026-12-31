@@ -5,9 +5,11 @@ use crate::codebase::ts_symbols::Export;
 use std::path::{Path, PathBuf};
 
 mod manifest;
+mod targets;
 
 pub(super) struct AngularManifest {
     pub(super) server_entry: bool,
+    pub(super) ssr_entry: bool,
     pub(super) replaced_files: Vec<PathBuf>,
     pub(super) malformed_manifests: Vec<(PathBuf, Reason, String)>,
 }
@@ -17,7 +19,15 @@ pub(super) fn inspect(target: &Target) -> AngularManifest {
 }
 
 pub(super) fn server_contract(manifest: &AngularManifest, export: &Export) -> Option<&'static str> {
-    (manifest.server_entry && super::next::is_default_value(export)).then_some("angular-server")
+    ((manifest.server_entry && super::next::is_default_value(export))
+        || (manifest.ssr_entry && is_ssr_request_handler(export)))
+    .then_some("angular-server")
+}
+
+fn is_ssr_request_handler(export: &Export) -> bool {
+    !export.is_type_only
+        && export.kind != crate::codebase::ts_symbols::ExportKind::Default
+        && export.name == "reqHandler"
 }
 
 pub(super) fn apply_malformed(
@@ -77,3 +87,6 @@ pub(super) fn row_reason(
             )
         })
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod tests;

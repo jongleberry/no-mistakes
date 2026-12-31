@@ -3,7 +3,6 @@ use crate::cli::Format;
 use crate::codebase::queries::render::render;
 use std::path::PathBuf;
 
-mod angular;
 mod jsdoc;
 fn compute(args: &DeadExportsArgs) -> Result<DeadExportsReport> {
     compute_with_config(args, None)

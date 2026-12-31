@@ -185,7 +185,7 @@ mod sql_outputs {
         let source = include_str!("../../../../fixtures/node-api/sql-outputs/polarity.ts");
         let rows = conditional_outputs(source);
         assert_eq!(rows.len(), 4);
-        for ((offset, _), pair) in source.match_indices("flag:").zip(rows.chunks_exact(2)) {
+        for ((offset, _), pair) in source.match_indices("flag:").zip(rows.as_chunks::<2>().0) {
             let inverted = offset == source.rfind("flag:").unwrap();
             for (row, filtered) in pair.iter().zip([false, true]) {
                 let suffix = if filtered { " WHERE visible" } else { "" };

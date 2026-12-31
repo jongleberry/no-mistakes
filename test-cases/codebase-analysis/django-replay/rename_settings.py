@@ -1,0 +1,3 @@
+from settings import DATABASES, DEFAULT_AUTO_FIELD, INSTALLED_APPS, SECRET_KEY
+
+MIGRATION_MODULES = {"shop": "rename"}

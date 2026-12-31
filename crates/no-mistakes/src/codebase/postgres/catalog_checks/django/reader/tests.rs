@@ -199,3 +199,28 @@ fn django_unknown_keys_are_never_inferred_from_a_sql_type_name() {
         Some(PossibleTypeSchemas::UnknownKey)
     ));
 }
+
+#[test]
+fn django_sqlmigrate_keeps_deferred_targets_and_created_index_names() {
+    let mut paths = Vec::new();
+    let mut sql = Vec::new();
+    for name in ["0001_create", "0002_rename", "0003_alter"] {
+        paths.push(format!("rename/{name}.py"));
+        let ddl = std::fs::read_to_string(root().join(format!("rename/{name}.sql"))).unwrap();
+        sql.push(extract_migration_facts(&ddl));
+        let expected = SchemaState::from_migration_files(&sql.iter().collect::<Vec<_>>());
+        let actual = replay(&paths, ".no-mistakes.yml").unwrap();
+        let expected = static_projection(&expected, Some("public")).unwrap();
+        let actual = static_projection(&actual, Some("public")).unwrap();
+        let child = actual.table("shop_renamed").unwrap();
+        assert_eq!(child, expected.table("shop_renamed").unwrap(), "{name}");
+        assert_eq!(child.foreign_keys.len(), 1);
+        assert_eq!(
+            child
+                .indexes
+                .iter()
+                .any(|idx| idx.name == "shop_renamed_code_3f9c4bfc"),
+            name != "0003_alter"
+        );
+    }
+}

@@ -156,7 +156,7 @@ pub(super) fn translate(
     while let Some(id) = ready.pop_first() {
         let node = nodes.remove(&id).context("missing migration node")?;
         let mut sql = String::new();
-        let mut deferred = Vec::new();
+        let mut deferred = super::pending::Pending::default();
         let mut line = 1;
         for op in migration(&node.module)?.1 {
             let start = node.lines.partition_point(|i| *i < usize::from(op.start())) + 1;
@@ -172,7 +172,11 @@ pub(super) fn translate(
             sql.push_str(&ddl);
             sql.push_str("; ");
         }
-        sql.push_str(&deferred.join("; "));
+        sql.push_str(
+            &deferred
+                .finish(&mut models)
+                .with_context(|| node.name.to_owned())?,
+        );
         output.push((node.name.to_owned(), sql));
         for child in children.remove(&id).unwrap_or_default() {
             let next = nodes.get_mut(&child).context("missing dependent")?;

@@ -1,6 +1,6 @@
 use super::{
     ast::{arg, string},
-    field::{generated, q, Field},
+    field::{q, Field},
     model::{id, Models},
 };
 use crate::config::v2::schema::ImplicitPrimaryKey;
@@ -14,7 +14,7 @@ impl Models {
         key: Option<ImplicitPrimaryKey>,
         kind: &str,
         c: &ExprCall,
-        out: &mut Vec<String>,
+        out: &mut super::pending::Pending,
     ) -> Result<String> {
         let text = |k: &str, i| string(arg(c, k, i)?);
         match kind {
@@ -33,7 +33,7 @@ impl Models {
                 return Ok(format!("{sql}\n"));
             }
             "CreateModel" => return self.create(app, key, c, out),
-            "RenameModel" | "DeleteModel" => return self.change_model(app, kind, c),
+            "RenameModel" | "DeleteModel" => return self.change_model(app, kind, c, out),
             "RunPython" | "SeparateDatabaseAndState" => bail!("opaque database operation"),
             _ => (),
         }
@@ -65,7 +65,14 @@ impl Models {
             let f = Field::parse(self, app, table, name, v)?;
             if f.many {
                 ensure!(kind == "AddField", "alter many-to-many");
-                let sql = self.join(app, key, table, (&model.to_lowercase(), name), v, out)?;
+                let sql = self.join(
+                    app,
+                    key,
+                    table,
+                    (&model.to_lowercase(), name),
+                    v,
+                    &mut out.other,
+                )?;
                 self.0
                     .get_mut(&id(app, model))
                     .context("unknown model")?
@@ -80,10 +87,13 @@ impl Models {
         let table = self.0.get_mut(&id(app, model)).context("unknown model")?;
         if kind == "AddField" {
             let f = change.context("missing field")?;
-            f.extras(&table.name, out)?;
+            out.field(id(app, model), name, &f);
             let ddl = format!("ALTER TABLE {t} ADD COLUMN {}", f.definition());
             table.fields.insert(name.into(), f);
             return Ok(ddl);
+        }
+        if kind == "RemoveField" {
+            out.change_field(&id(app, model), name, None)?;
         }
         if kind == "RemoveField" && table.joins.remove(name) {
             return Ok(format!(
@@ -97,6 +107,8 @@ impl Models {
             "RemoveField" => Ok(format!("ALTER TABLE {t} DROP COLUMN {col} CASCADE")),
             "RenameField" => {
                 let new = text("new_name", 2)?;
+                ensure!(!old.pk, "renamed primary key may have deferred references");
+                out.change_field(&id(app, model), name, Some(new))?;
                 if old.col == name {
                     old.col = new.into();
                 } else if old.col == format!("{name}_id") {
@@ -111,8 +123,12 @@ impl Models {
                 })
             }
             "AlterField" => {
-                let next = change.context("missing field")?;
+                let mut next = change.context("missing field")?;
                 let ddl = old.alter(&next, &table.name)?;
+                if old.index && next.index {
+                    next.index_name = old.index_name;
+                }
+                next.remember_index(&table.name)?;
                 table.fields.insert(name.into(), next);
                 Ok(ddl)
             }
@@ -157,7 +173,7 @@ impl Field {
             if self.index {
                 ddl.push(format!(
                     "DROP INDEX {}",
-                    q(&generated(name, &[&self.col], "")?)
+                    q(self.index_name.as_deref().context("index still pending")?)
                 ));
             }
             if next.unique {

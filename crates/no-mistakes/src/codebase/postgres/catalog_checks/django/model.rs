@@ -34,46 +34,12 @@ impl Models {
             .with_context(|| format!("unresolved model {name}"))
     }
 
-    pub fn change_model(&mut self, app: &str, kind: &str, c: &ExprCall) -> Result<String> {
-        let text = |k: &str, i| string(arg(c, k, i)?);
-
-        let old = text(
-            if kind == "DeleteModel" {
-                "name"
-            } else {
-                "old_name"
-            },
-            0,
-        )?;
-        let mut table = self.0.remove(&id(app, old)).context("unknown model")?;
-        let t = q(&table.name);
-        if kind == "DeleteModel" {
-            let mut drops = table
-                .joins
-                .iter()
-                .map(|n| format!("DROP TABLE {} CASCADE", q(&format!("{}_{n}", table.name))))
-                .collect::<Vec<_>>();
-            drops.push(format!("DROP TABLE {t} CASCADE"));
-            return Ok(drops.join("; "));
-        }
-        ensure!(table.joins.is_empty(), "rename with implicit join tables");
-        let new = text("new_name", 1)?;
-        let result = if table.custom {
-            String::new()
-        } else {
-            table.name = format!("{app}_{}", new.to_lowercase());
-            format!("ALTER TABLE {t} RENAME TO {}", q(&table.name))
-        };
-        self.0.insert(id(app, new), table);
-        Ok(result)
-    }
-
     pub fn create(
         &mut self,
         app: &str,
         key: Option<ImplicitPrimaryKey>,
         c: &ExprCall,
-        out: &mut Vec<String>,
+        out: &mut super::pending::Pending,
     ) -> Result<String> {
         let name = string(arg(c, "name", 0)?)?.to_lowercase();
         let mut table = Table {
@@ -114,7 +80,7 @@ impl Models {
                 continue;
             }
             columns.push(field.definition());
-            field.extras(&table.name, out)?;
+            out.field(id(app, &name), n, &field);
             table.fields.insert(n.to_owned(), field);
         }
         if !table.fields.values().any(|f| f.pk) {
@@ -129,10 +95,10 @@ impl Models {
             columns.join(", ")
         )];
         for expr in options {
-            out.push(table.object(expr)?);
+            out.other.push(table.object(expr)?);
         }
         for (n, v) in many {
-            sql.push(self.join(app, key, &table, (&name, n), v, out)?);
+            sql.push(self.join(app, key, &table, (&name, n), v, &mut out.other)?);
             table.joins.insert(n.into());
         }
         self.0.insert(id(app, &name), table);

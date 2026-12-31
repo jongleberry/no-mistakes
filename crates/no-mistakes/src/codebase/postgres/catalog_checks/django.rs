@@ -5,6 +5,7 @@ mod graph;
 mod model;
 mod objects;
 mod operations;
+mod pending;
 mod reader;
 use super::{CatalogCheckInputs, Reports, RuleDef};
 use crate::codebase::ts_source::relative_slash_path;

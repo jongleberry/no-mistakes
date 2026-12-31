@@ -38,6 +38,7 @@ pub(super) struct Field {
     pub null: bool,
     pub unique: bool,
     pub index: bool,
+    pub index_name: Option<String>,
     pub target: Option<(String, String)>,
     pub many: bool,
 }
@@ -130,6 +131,7 @@ impl Field {
             auto: kind.ends_with("AutoField"),
             null: flag(c, "null", false)?,
             unique,
+            index_name: None,
             index: flag(c, "db_index", fk)? && !pk && !unique,
             target,
             many,

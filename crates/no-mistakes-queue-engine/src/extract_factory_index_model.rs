@@ -20,6 +20,7 @@ pub(super) enum Binding {
 
 #[derive(Default)]
 pub(super) struct Index {
+    pub queue_require: bool,
     pub scopes: Vec<FxHashMap<String, Binding>>,
     pub factories: FxHashMap<String, Binding>,
     pub parents: Vec<usize>,
@@ -173,5 +174,15 @@ impl Index {
             _ => return,
         };
         self.insert(id.name.as_str(), Binding::Callable(span));
+    }
+}
+
+impl Index {
+    // Only a prefilter. The queue pass verifies each binding against its scope.
+    pub fn note_require(&mut self, call: &oxc_ast::ast::CallExpression<'_>) {
+        if !self.queue_require && call.callee.is_specific_id("require") {
+            self.queue_require = no_mistakes_ts_facts::commonjs::static_source(call)
+                .is_some_and(|source| crate::extract_helpers::is_queue_package(&source));
+        }
     }
 }

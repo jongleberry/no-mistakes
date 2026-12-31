@@ -129,8 +129,11 @@ fn grouped_execution_targets(
             } else {
                 None
             };
-            let (runner_args, execution_file) =
-                execution_file::group_parts(target, &test.test_file);
+            let (runner_args, execution_file) = if target.runner == "go" {
+                (target.runner_args.clone(), test.test_file.clone())
+            } else {
+                execution_file::group_parts(target, &test.test_file)
+            };
             let key = (
                 target.cwd.clone(),
                 target.runner.clone(),

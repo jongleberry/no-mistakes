@@ -40,6 +40,7 @@ fn parse_json(source: &str) -> Result<Vec<ConfigProject>> {
         Path::new("/repo/vitest.workspace.json"),
         Path::new("/repo"),
         Path::new("/repo"),
+        Path::new("/repo"),
         &NoopResolver,
     )
 }

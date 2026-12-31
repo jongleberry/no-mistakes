@@ -97,6 +97,7 @@ fn merge_inherited_options(options: &mut Options, mut inherited: Options, path: 
         options.unread_root = inherited.unread_root;
         options.proven_only |= inherited.proven_only;
     }
+    options.discovery_dir = options.discovery_dir.take().or(inherited.discovery_dir);
     if options.include.is_none() {
         options.include = inherited.include;
         options.proven_only |= inherited.proven_only;

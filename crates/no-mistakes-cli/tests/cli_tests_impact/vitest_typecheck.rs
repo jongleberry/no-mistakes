@@ -293,7 +293,7 @@ fn vitest_unread_root_keeps_named_setup_fallback() {
 }
 
 #[test]
-fn vitest_workspace_typecheck_matches_explicit_package_and_keeps_unowned_tests() {
+fn vitest_workspace_typecheck_respects_runner_cwd_and_keeps_unowned_tests() {
     let args = [
         "plan",
         "vitest",
@@ -307,18 +307,17 @@ fn vitest_workspace_typecheck_matches_explicit_package_and_keeps_unowned_tests()
     let explicit = typecheck_report("workspace", &explicit_args);
     assert_eq!(root["fallback_triggered"], false, "{root:#}");
     assert_eq!(root["warnings"], serde_json::json!([]));
+    // An explicit config alone runs from the repository root. Its "./tests"
+    // directory only contains the type test when Vitest runs from packages/a.
     assert_eq!(
-        explicit["selected_tests"].as_array().unwrap().len(),
-        1,
+        explicit["selected_tests"],
+        serde_json::json!([]),
         "{explicit:#}"
     );
+    assert_eq!(explicit["fallback_triggered"], false);
     let tests = root["selected_tests"].as_array().unwrap();
     assert_eq!(tests.len(), 2, "{root:#}");
     assert_eq!(tests[0]["test_file"], "packages/a/tests/count.test-d.ts");
-    assert_eq!(
-        tests[0]["test_file"],
-        explicit["selected_tests"][0]["test_file"]
-    );
     let target = &tests[0]["targets"][0];
     assert_eq!(target["cwd"], "packages/a");
     assert_eq!(target["config"], "vite.config.ts");
@@ -342,9 +341,6 @@ fn vitest_workspace_typecheck_matches_explicit_package_and_keeps_unowned_tests()
     );
     assert_eq!(tests[1]["test_file"], "root.test.ts");
     assert!(tests[1]["targets"][0].get("cwd").is_none());
-    assert!(explicit["selected_tests"][0]["targets"][0]
-        .get("cwd")
-        .is_none());
     let mut mapped = args.to_vec();
     mapped.extend(["--config", "mapped.yml"]);
     assert_eq!(

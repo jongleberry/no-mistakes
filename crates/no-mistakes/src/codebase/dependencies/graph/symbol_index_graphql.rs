@@ -11,7 +11,7 @@ impl SourceIndex {
 
 impl SymbolIndex {
     /// Project loader-owned GraphQL document imports into the reverse file
-    /// catalog. Canonical graph construction seeds these documents from asset
+    /// catalog. Canonical graph construction seeds these documents from load
     /// edges; the reverse index has the same seeds as target keys after import
     /// projection.
     fn add_graphql_file_importers(
@@ -37,16 +37,21 @@ impl SymbolIndex {
                 continue;
             }
             let imports = sources.graphql_imports(&path);
-            if imports.specifiers.is_empty() {
-                continue;
-            }
-            let importer = intern_symbol_index_path(&path);
-            let (targets, _) = graphql::resolve_imports(
+            let (targets, unresolved) = graphql::resolve_imports(
                 &imports.specifiers,
                 &path,
                 inputs.graph_files,
                 resolver,
             );
+            let mut gaps = imports.gaps.clone();
+            gaps.extend(unresolved);
+            if !gaps.is_empty() {
+                self.graphql_gaps.push((path.clone(), gaps.join("; ")));
+            }
+            if targets.is_empty() {
+                continue;
+            }
+            let importer = intern_symbol_index_path(&path);
             for target in targets {
                 let index = self
                     .sources

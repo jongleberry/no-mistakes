@@ -12,6 +12,7 @@ pub(crate) struct JsdocGap {
 
 /// Index mapping (source_file, exported_symbol) → list of files importing that symbol.
 pub struct SymbolIndex {
+    pub(crate) graphql_gaps: Vec<(PathBuf, String)>,
     pub(crate) jsdoc_gaps: Vec<JsdocGap>,
     sources: FxHashMap<Arc<Path>, SourceIndex>,
 }
@@ -178,7 +179,7 @@ impl SymbolIndex {
             );
         }
 
-        Self { sources, jsdoc_gaps: Vec::new() }
+        Self { sources, jsdoc_gaps: Vec::new(), graphql_gaps: Vec::new() }
     }
 
     pub fn importers_of(&self, source: &Path, symbol: &str) -> Option<&Vec<ImporterRecord>> {
@@ -195,6 +196,5 @@ impl SymbolIndex {
             .map(|(path, _, _)| path.as_ref())
     }
 }
-
 include!("symbol_index_explicit.rs");
 include!("symbol_index_graphql.rs");

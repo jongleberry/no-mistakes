@@ -225,7 +225,10 @@ grammar productions, and only the leading comment block before the first
 document line is scanned. The directive payload is emitted as the argument of a
 JavaScript `require`, so static string specifiers resolve through the project's
 configured import resolver. Missing, invalid or computed loads produce component
-resource gaps. Standalone documents without an incoming asset edge stay outside
+resource gaps. Importer reports flag partial results even for documents with no
+valid directives. Conditional `require()` and `import()` loads keep their edge
+kind and also start document traversal. A tracked deletion of a relative
+fragment still selects its tests. Documents without an incoming load stay outside
 this analysis.
 
 A component with a local `<script src>` has an `import` edge to the resolved

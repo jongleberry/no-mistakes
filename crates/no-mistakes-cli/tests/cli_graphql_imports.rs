@@ -92,7 +92,11 @@ fn graphql_imports_keep_valid_edges_and_report_gaps() {
     let fixture = crate::saved_fixture::materialize("test-plan", "graphql-import-gaps");
     let root = fixture.path();
     let forward = report(root, &["dependencies", "src/card.ts"]);
-    assert_eq!(paths(&forward), ["src/fragment.graphql", "src/query.graphql"], "{forward}");
+    assert_eq!(
+        paths(&forward),
+        ["src/fragment.graphql", "src/query.graphql"],
+        "{forward}"
+    );
     let diagnostics = forward["diagnostics"].as_array().unwrap();
     for detail in [
         "Unresolved GraphQL import: ./missing.graphql",
@@ -102,8 +106,12 @@ fn graphql_imports_keep_valid_edges_and_report_gaps() {
         "unterminated",
     ] {
         assert!(
-            diagnostics.iter().any(|gap| gap["file"] == "src/query.graphql"
-                && gap["detail"].as_str().is_some_and(|text| text.contains(detail))),
+            diagnostics
+                .iter()
+                .any(|gap| gap["file"] == "src/query.graphql"
+                    && gap["detail"]
+                        .as_str()
+                        .is_some_and(|text| text.contains(detail))),
             "{forward}"
         );
     }
@@ -119,6 +127,31 @@ fn graphql_imports_keep_valid_edges_and_report_gaps() {
         json!(["src/query.graphql"]),
         "{importers}"
     );
+    let with_tests = report(root, &["importers", "src/fragment.graphql", "--tests"]);
+    assert_eq!(with_tests["directImporters"], importers["directImporters"]);
+    assert_eq!(with_tests["incompleteFiles"], importers["incompleteFiles"]);
+    assert_eq!(with_tests["partial"], true, "{with_tests}");
+    assert_eq!(importers["partial"], true, "{importers}");
+    for (file, detail) in [
+        ("src/fragment.graphql", "onlyGap"),
+        (
+            "src/query.graphql",
+            "Unresolved GraphQL import: ./missing.graphql",
+        ),
+        ("src/query.graphql", "Computed GraphQL import"),
+        ("src/query.graphql", "Invalid GraphQL import"),
+    ] {
+        assert!(
+            importers["incompleteFiles"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|gap| {
+                    gap["file"] == file && gap["message"].as_str().unwrap().contains(detail)
+                }),
+            "{importers}"
+        );
+    }
     assert_ne!(reverse["diagnostics"], json!([]), "{reverse}");
     let plan = report(
         root,
@@ -146,4 +179,57 @@ fn graphql_imports_keep_valid_edges_and_report_gaps() {
     );
     let script = report(root, &["dependents", "src/card.ts"]);
     assert_eq!(script["diagnostics"], json!([]), "{script}");
+}
+
+#[test]
+fn graphql_conditional_loads_expand_nested_imports() {
+    let fixture = crate::saved_fixture::materialize("test-plan", "graphql-conditional");
+    for (source, kind) in [
+        ("src/require.ts", "conditional-require"),
+        ("src/dynamic.ts", "conditional-dynamic-import"),
+    ] {
+        let result = report(fixture.path(), &["dependencies", source]);
+        assert_eq!(
+            paths(&result),
+            ["src/fields.graphql", "src/query.graphql"],
+            "{result}"
+        );
+        assert!(
+            result["files"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|row| { row["path"] == "src/query.graphql" && row["via"] == json!([kind]) }),
+            "{result}"
+        );
+    }
+}
+
+#[test]
+fn graphql_deleted_fragment_keeps_its_tests() {
+    let fixture = crate::saved_fixture::materialize("test-plan", "graphql-imports");
+    let root = fixture.path();
+    let changed = "src/DateTime.graphql";
+    crate::git_tracked_rule::git(root, &["init", "-q"]);
+    crate::git_tracked_rule::git(root, &["add", "."]);
+    std::fs::remove_file(root.join(changed)).unwrap();
+    for runner in ["vitest", "jest"] {
+        let plan = report(
+            root,
+            &[
+                "tests",
+                "plan",
+                runner,
+                "--full-suite-threshold",
+                "off",
+                "--changed-file",
+                changed,
+            ],
+        );
+        assert_eq!(
+            plan["selected_tests"][0]["test_file"], "src/article.test.ts",
+            "{plan}"
+        );
+        assert_eq!(plan["fallback_triggered"], false, "{plan}");
+    }
 }

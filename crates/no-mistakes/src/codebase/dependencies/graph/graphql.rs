@@ -1,5 +1,6 @@
 use super::{
-    Edge, GraphEdgeBuildInputs, GraphFactDiagnostics, GraphFiles, ImportResolution, SourceStore,
+    Edge, EdgeKind, GraphEdgeBuildInputs, GraphFactDiagnostics, GraphFiles, ImportResolution,
+    SourceStore,
 };
 use std::path::Path;
 
@@ -26,27 +27,57 @@ pub(super) fn resolve_imports<'a>(
             .resolve(specifier, path)
             .map(|raw| graph_files.visible_paths(&raw))
             .unwrap_or_default();
-        if visible.is_empty() {
-            gaps.push(format!("Unresolved GraphQL import: {specifier}"));
-        } else {
+        if !visible.is_empty() {
             targets.extend(visible);
+        } else if let Some(target) = relative_resource(graph_files, path, specifier) {
+            targets.push(target);
+        } else {
+            gaps.push(format!("Unresolved GraphQL import: {specifier}"));
         }
     }
     (targets, gaps)
 }
 
-// Seed only from asset edges. `#import` emits an ordinary JavaScript `require`
+// Runner inventories retain tracked deletions even when resolution fails.
+fn relative_resource<'a>(files: &'a GraphFiles, path: &Path, specifier: &str) -> Option<&'a Path> {
+    if !(specifier.starts_with("./") || specifier.starts_with("../"))
+        || !is_graphql_document(Path::new(specifier))
+    {
+        return None;
+    }
+    let target = crate::codebase::ts_resolver::normalize_path(
+        &no_mistakes_invocation::RepoPath::resolve_os_path(path.parent()?, specifier),
+    );
+    let candidates = files.resource_candidates();
+    let index = candidates
+        .binary_search_by(|file| crate::codebase::ts_source::cmp_os_str_paths(file, &target))
+        .ok()?;
+    Some(&candidates[index])
+}
+
+// `#import` emits an ordinary JavaScript `require`
 // in the loader output, so use the project's configured import resolver rather
 // than a separate repository-wide file search.
 pub(super) fn expand(
     inputs: &GraphEdgeBuildInputs<'_>,
     sources: &SourceStore,
     resolver: &dyn ImportResolution,
+    imports: &[Edge],
     assets: &mut Vec<Edge>,
     diagnostics: &mut GraphFactDiagnostics,
 ) {
+    if !inputs.plan.assets {
+        return;
+    }
+    let conditional = imports.iter().filter(|(_, _, kind)| {
+        matches!(
+            kind,
+            EdgeKind::ConditionalRequire | EdgeKind::ConditionalDynamicImport
+        )
+    });
     let mut pending: Vec<_> = assets
         .iter()
+        .chain(conditional)
         .filter_map(|(_, to, _)| to.as_file().filter(|path| is_graphql_document(path)))
         .map(|path| (path.to_owned(), ()))
         .collect();
@@ -60,12 +91,8 @@ pub(super) fn expand(
         |path| sources.graphql_imports(path),
         |path, _, imports| {
             let mut gaps = imports.gaps.clone();
-            let (targets, unresolved) = resolve_imports(
-                &imports.specifiers,
-                path,
-                inputs.graph_files,
-                resolver,
-            );
+            let (targets, unresolved) =
+                resolve_imports(&imports.specifiers, path, inputs.graph_files, resolver);
             gaps.extend(unresolved);
             (targets, gaps)
         },

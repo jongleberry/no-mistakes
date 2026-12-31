@@ -90,6 +90,8 @@ export type DeadExportReason =
   | "next-page"
   | "next-config"
   | "next-route"
+  | "tanstack-route"
+  | "tanstack-start-entry"
   | "sveltekit-route"
   | "astro-endpoint"
   | "astro-content"

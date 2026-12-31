@@ -3,8 +3,14 @@ type SwiftMembership<'a> = (
     &'a crate::codebase::swift::SwiftTargetFacts,
 );
 
+#[derive(Default)]
+struct SwiftFileMemberships<'a> {
+    primary: Option<&'a str>,
+    targets: Vec<SwiftMembership<'a>>,
+}
+
 struct SwiftScope<'a> {
-    members: FxHashMap<&'a Path, Vec<SwiftMembership<'a>>>,
+    members: FxHashMap<&'a Path, SwiftFileMemberships<'a>>,
     visible: FxHashMap<(&'a Path, &'a str), SwiftVisibleTargets<'a>>,
     roots: Vec<Vec<PathBuf>>,
     by_file: FxHashMap<&'a Path, usize>,
@@ -20,11 +26,15 @@ impl<'a> SwiftScope<'a> {
         owner: impl FnMut(&Path) -> Option<&'a crate::codebase::swift::SwiftPackageFacts>,
     ) -> Self {
         // Explicit memberships include every Xcode project and shared SwiftPM target.
-        let mut members: FxHashMap<&Path, Vec<SwiftMembership<'a>>> = fx_map();
+        let mut members: FxHashMap<&Path, SwiftFileMemberships<'a>> = fx_map();
         for package in &facts.packages {
             for target in package.targets.values() {
                 for path in &target.members {
-                    members.entry(path).or_default().push((package, target));
+                    members
+                        .entry(path)
+                        .or_default()
+                        .targets
+                        .push((package, target));
                 }
             }
         }
@@ -45,20 +55,29 @@ impl<'a> SwiftScope<'a> {
     }
 
     fn target_visible(&self, from: &Path, to: &Path) -> bool {
-        let Some(targets) = self.members.get(to).filter(|list| !list.is_empty()) else {
+        let Some(declaring) = self.members.get(to).filter(|file| !file.targets.is_empty()) else {
             return true;
         };
-        let Some(sources) = self.members.get(from).filter(|list| !list.is_empty()) else {
-            return targets.iter().any(|(_, target)| !target.is_test);
+        let Some(sources) = self
+            .members
+            .get(from)
+            .filter(|file| !file.targets.is_empty())
+        else {
+            return declaring.targets.iter().any(|(_, target)| !target.is_test);
         };
-        sources.iter().any(|&(pkg, source)| {
+        sources.targets.iter().any(|&(pkg, source)| {
             let key = pkg.identity_path();
             let visible = &self.visible[&(key, source.name.as_str())];
-            targets.iter().any(|&(package, target)| {
+            declaring.targets.iter().any(|&(package, target)| {
                 let dest = package.identity_path();
                 if key == dest {
-                    return source.name == target.name
-                        || source.dependencies.contains(&target.name);
+                    // Preserve local module scoping. A shared Xcode test helper
+                    // already schedules all its owning targets. Expanding local
+                    // references through secondary owners can force a full suite.
+                    return sources.primary == Some(source.name.as_str())
+                        && declaring.primary == Some(target.name.as_str())
+                        && (source.name == target.name
+                            || source.dependencies.contains(&target.name));
                 }
                 !target.is_test
                     && (visible.open_packages.contains(dest)

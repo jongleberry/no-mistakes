@@ -181,3 +181,11 @@ mod edge_swift_seeded_xcode_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "edge_swift_seeded/fixture_parity_tests.rs"]
 mod edge_swift_seeded_fixture_parity_tests;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "edge_swift_seeded/fixture_roots.rs"]
+mod swift_fixture_roots;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "edge_swift_seeded/shared_visibility.rs"]
+mod edge_swift_scope_tests;

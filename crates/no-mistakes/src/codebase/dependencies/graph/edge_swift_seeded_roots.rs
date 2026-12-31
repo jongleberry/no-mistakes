@@ -1,7 +1,7 @@
 fn build_swift_allowed_roots_map<'a>(
     facts: &'a crate::codebase::swift::SwiftFactMap,
     visible: &FxHashMap<(&Path, &str), SwiftVisibleTargets<'_>>,
-    members: &mut FxHashMap<&'a Path, Vec<SwiftMembership<'a>>>,
+    members: &mut FxHashMap<&'a Path, SwiftFileMemberships<'a>>,
     mut owner: impl FnMut(&Path) -> Option<&'a crate::codebase::swift::SwiftPackageFacts>,
 ) -> (Vec<Vec<PathBuf>>, FxHashMap<&'a Path, usize>) {
     let mut root_sets: Vec<Vec<PathBuf>> = Vec::new();
@@ -9,7 +9,9 @@ fn build_swift_allowed_roots_map<'a>(
     let mut file_allowed_roots: FxHashMap<&'a Path, usize> = fx_map();
     for file in facts.files.values() {
         let package = owner(&file.path);
-        let owners = members.entry(&file.path).or_default();
+        let membership = members.entry(&file.path).or_default();
+        membership.primary = file.target.as_deref();
+        let owners = &mut membership.targets;
         // Some fact producers supply only a primary target and no member list.
         if let (Some(pkg), Some(name)) = (package, &file.target) {
             if let Some(target) = pkg.targets.get(name).filter(|t| t.members.is_empty()) {

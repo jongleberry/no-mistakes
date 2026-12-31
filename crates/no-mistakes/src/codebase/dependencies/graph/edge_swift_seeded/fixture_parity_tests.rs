@@ -1,3 +1,5 @@
+use super::swift_fixture_roots::{analysis_fixture_root, plan_fixture_root};
+use super::edge_swift_collect_imports_tests::collect_swift_import_edges;
 use super::*;
 use crate::codebase::ts_source::{discover_files_from_visible, VisiblePathSnapshot};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -154,23 +156,6 @@ fn assert_fixture_parity(root: &Path, config: Option<&Path>) {
     }
 }
 
-fn plan_fixture_root(name: &str) -> PathBuf {
-    crate::codebase::ts_resolver::normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../fixtures/test-plan")
-            .join(name),
-    )
-}
-
-fn analysis_fixture_root(name: &str) -> PathBuf {
-    crate::codebase::ts_resolver::normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../test-cases/codebase-analysis")
-            .join(name)
-            .join("fixture"),
-    )
-}
-
 #[test]
 fn seeded_edges_match_full_builders_on_saved_swift_fixtures() {
     for root in [
@@ -202,44 +187,4 @@ fn seeded_edges_match_full_builders_on_saved_xcode_fixtures() {
     ] {
         assert_fixture_parity(&root, None);
     }
-}
-
-#[test]
-fn swift_shared_visibility_source_uses_secondary_dependency() {
-    assert_shared_reference("Shared", "Basic", "Single", "Models", "PublicModel");
-}
-
-#[test]
-fn swift_shared_visibility_declaration_is_in_secondary_product_target() {
-    assert_shared_reference("Single", "Single", "Shared", "InternalUI", "PublicWidget");
-}
-
-fn assert_shared_reference(src: &str, primary: &str, dst: &str, owner: &str, name: &str) {
-    let root = plan_fixture_root("swift-shared-visibility");
-    let snapshot = VisiblePathSnapshot::new(&root);
-    let files = discover_files_from_visible(&root, &[], &snapshot.paths_for(&root));
-    let options = graph_config_options_with_config(&root, None).expect("fixture config");
-    let facts = crate::codebase::swift::collect_swift_facts_with_config(
-        &root, &files, &options.swift_packages, None, &options.swift_xcode, None,
-    );
-    let from = root.join(format!("packages/mobile/{src}/Consumer.swift"));
-    let to = root.join(format!("packages/ui/{dst}/Value.swift"));
-    assert_eq!(facts.files[&from].target.as_deref(), Some(primary));
-    assert_eq!(facts.files[&to].target.as_deref(), Some(owner));
-    let interner = PathInterner::new();
-    let edge = (NodeId::file_in(&interner, &from), NodeId::file_in(&interner, &to), EdgeKind::SwiftReference);
-    let mut full = Vec::new();
-    collect_swift_reference_edges(&facts, &mut full, &interner);
-    assert!(full.contains(&edge), "full builder");
-    let mut seeded = Vec::new();
-    collect_swift_seeded_edges(
-        &root, &facts, &files, &options,
-        &SwiftReverseSeeds { inputs: vec![to.clone()], expansion: Vec::new() },
-        &mut seeded, &interner,
-    );
-    assert!(seeded.contains(&edge), "seeded builder");
-    let query = ReferenceFacts::Swift(&facts);
-    let linked = query.linked_sources_map(&Default::default(), None);
-    let users = query.reference_files(&to, name, &linked[&to], &mut Default::default(), None);
-    assert_eq!(users, BTreeSet::from([from]));
 }

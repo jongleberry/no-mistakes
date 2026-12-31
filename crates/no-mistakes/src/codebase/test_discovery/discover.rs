@@ -127,8 +127,8 @@ fn discover_from_projects_from_files(
         }
         let mut matched = Vec::new();
         for (index, (project, filters)) in compiled.iter().enumerate() {
-            let (scoped, is_match, confirmed) =
-                match_compiled_project(request.runner, project, filters, &rel);
+            if !go_commands::in_project(&request, path, project) { continue; }
+            let (scoped, is_match, confirmed) = match_compiled_project(request.runner, project, filters, &rel);
             if scoped && !inferred {
                 project_scoped_paths.insert(path.clone());
             }

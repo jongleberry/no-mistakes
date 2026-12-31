@@ -29,6 +29,25 @@ pub(super) fn read_go_work(
     }
 }
 
+/// Whether `path` belongs to a configured Go project without crossing a nested `go.mod`.
+pub(super) fn in_project(
+    request: &super::DiscoveryRequest<'_>,
+    path: &Path,
+    project: &crate::integration_tests::types::ConfigProject,
+) -> bool {
+    if request.runner != super::TestRunner::Go {
+        return true;
+    }
+    project.scope.as_deref().is_none_or(|scope| {
+        crate::codebase::lang_frontends::in_configured_go_module(
+            path,
+            request.root,
+            &[scope.to_owned()],
+            request.visible_paths,
+        )
+    })
+}
+
 /// Make every Go command run from `root`.
 ///
 /// Go looks for `go.mod` from the folder it runs in, so a module in a subfolder

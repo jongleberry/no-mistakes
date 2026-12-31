@@ -24,6 +24,16 @@ pub(super) fn is_language_native_change(
         return false;
     };
     let rel = slash_path(rel);
+    if framework == TestFramework::Go
+        && !no_mistakes::codebase::lang_frontends::in_configured_go_module(
+            &no_mistakes::config::resolve(root, Path::new(&rel)),
+            root,
+            &config.tests.go.modules,
+            &sources.inventory().paths(),
+        )
+    {
+        return false;
+    }
     matches_rule(
         &rule,
         &rel,

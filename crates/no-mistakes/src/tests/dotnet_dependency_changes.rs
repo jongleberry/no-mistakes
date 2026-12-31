@@ -93,6 +93,11 @@ pub(crate) fn analyze_dotnet_dependency_changes(
                     analysis.handled.insert(path.clone());
                 }
             }
+            // An unsupported project may change more than dependencies.
+            // Leave it visible to full-suite triggers and project traversal.
+            Err(d) if kind == DotnetArtifactKind::Project => {
+                push_warning(&mut analysis, diagnostic_type(d), file);
+            }
             Err(d) => warning(&mut analysis, path, diagnostic_type(d), file),
         }
     }

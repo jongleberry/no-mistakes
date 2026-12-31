@@ -8,6 +8,7 @@ pub mod command_lex;
 pub mod comment_only;
 pub mod config;
 pub mod dependencies;
+pub(crate) mod angular_workspace;
 pub(crate) mod dockerfile_document;
 pub mod dotnet;
 #[doc(hidden)]

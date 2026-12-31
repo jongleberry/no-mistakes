@@ -35,6 +35,7 @@ fn run_live_analysis(
         full_warning_files: false,
         include_comment: false,
         include_glob: Vec::new(),
+        configuration: None,
     };
 
     // `generate_plan`, keeping the session so the .NET check can borrow its facts.

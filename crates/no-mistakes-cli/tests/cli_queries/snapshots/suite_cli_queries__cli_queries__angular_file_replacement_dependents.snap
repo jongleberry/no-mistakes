@@ -1,0 +1,66 @@
+---
+source: crates/no-mistakes-cli/tests/cli_queries/angular_file_replacements.rs
+expression: "serde_json::to_string_pretty(&json(&output)).unwrap()"
+---
+{
+  "roots": [
+    "apps/atlas/src/runtime.atlas.prod.ts"
+  ],
+  "files": [
+    {
+      "path": "libs/ledger/src/ledger.service.ts",
+      "depth": 1,
+      "via": [
+        "angular-file-replacement"
+      ]
+    },
+    {
+      "path": "apps/atlas/src/flags.atlas.prod.ts",
+      "depth": 2,
+      "via": [
+        "import"
+      ],
+      "roles": [
+        "compiler",
+        "runtime"
+      ]
+    },
+    {
+      "path": "apps/atlas/src/ledger.atlas.spec.ts",
+      "depth": 2,
+      "via": [
+        "import"
+      ],
+      "roles": [
+        "compiler",
+        "runtime"
+      ]
+    },
+    {
+      "path": "apps/borealis/src/ledger.borealis.spec.ts",
+      "depth": 2,
+      "via": [
+        "import"
+      ],
+      "roles": [
+        "compiler",
+        "runtime"
+      ]
+    },
+    {
+      "path": "libs/ledger/src/audit.ts",
+      "depth": 3,
+      "via": [
+        "angular-file-replacement"
+      ]
+    }
+  ],
+  "diagnostics": [],
+  "tsconfig_provenance": [
+    {
+      "importer": "apps/atlas/src/runtime.atlas.prod.ts",
+      "config": null,
+      "forced": false
+    }
+  ]
+}

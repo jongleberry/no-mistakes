@@ -428,6 +428,7 @@ fn playwright_nested_test_dir_matches_the_same_spec_with_a_dot_segment() {
             full_warning_files: false,
             include_comment: false,
             include_glob: Vec::new(),
+            configuration: None,
         };
         let plan = crate::plan::detailed_plan(&args).unwrap();
         assert_eq!(plan.selected_tests.len(), 1, "{fixture}: {plan:?}");

@@ -82,7 +82,12 @@ impl PreparedTestPlanRequest {
         self.graph
             .get_or_init(|| {
                 self.graph_builds.fetch_add(1, Ordering::Relaxed);
-                closure::build_prepared_graph(self)
+                closure::build_prepared_graph(self).map(|mut prepared| {
+                    prepared
+                        .graph
+                        .set_angular_configuration(self.args.configuration.clone());
+                    prepared
+                })
             })
             .as_ref()
             .map_err(|error| anyhow::Error::msg(error.clone()))

@@ -1,0 +1,19 @@
+{
+  "projects": {
+    "pier": {
+      "root": "",
+      "sourceRoot": "src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "configurations": {
+            "production": {
+              "fileReplacements": [{ "replace": "src/swell.ts", "with": "src/swell.prod.ts" }]
+            }
+          }
+        },
+        "test": { "builder": "@angular/build:unit-test" }
+      }
+    }
+  }
+}

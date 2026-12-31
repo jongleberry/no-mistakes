@@ -76,6 +76,7 @@ pub(crate) fn build_plan_args(options: TestsPlanOptions) -> AnyhowResult<no_mist
         full_warning_files: options.full_warning_files,
         include_comment: options.include_comment,
         include_glob: options.include_glob,
+        configuration: options.configuration,
     })
 }
 

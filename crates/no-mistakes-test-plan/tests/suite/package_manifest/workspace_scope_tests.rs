@@ -42,6 +42,7 @@ fn workspace_plan_args(
         full_warning_files: false,
         include_comment: false,
         include_glob: Vec::new(),
+        configuration: None,
     }
 }
 
@@ -130,6 +131,7 @@ fn nested_non_workspace_manifest_remains_available_to_broad_triggers() {
         full_warning_files: false,
         include_comment: false,
         include_glob: Vec::new(),
+        configuration: None,
     })
     .unwrap();
 

@@ -72,10 +72,24 @@ pub fn trace_changed_files(context: TraceChangedContext<'_>, state: TraceChanged
             }
         }
 
-        for start_node in changed_start_nodes(graph, changed, args.include_symbols) {
-            let (reachable_tests, path_parents) =
-                bfs_path_find(graph, &start_node, test_filter, root);
+        for warning in super::angular::angular_warnings(graph, root, changed) {
+            if warnings_seen.insert(super::warning_key(&warning)) {
+                warnings.push(warning);
+            }
+        }
 
+        for start_node in changed_start_nodes(graph, changed, args.include_symbols) {
+            let (reachable_tests, base_parents) =
+                bfs_path_find(graph, &start_node, test_filter, root);
+            // Unit-test runs whose build replaces a reached file continue from
+            // the original's importers, each in a walk of its own.
+            let extra = super::angular::angular_runs(graph, &start_node, &base_parents, |path| {
+                test_filter.is_match(root, path)
+            });
+            let mut batches = vec![(reachable_tests, &base_parents)];
+            batches.extend(extra.iter().map(|run| (run.hits.clone(), &run.parents)));
+
+            for (reachable_tests, path_parents) in batches {
             for (test_node, edge_path) in reachable_tests {
                 let test_path = match &test_node {
                     NodeId::File(p) => p.to_path_buf(),
@@ -155,6 +169,7 @@ pub fn trace_changed_files(context: TraceChangedContext<'_>, state: TraceChanged
                 }
 
                 entry.reasons.push(reason);
+            }
             }
         }
     }

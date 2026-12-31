@@ -1,5 +1,8 @@
 # `no-mistakes impacted-checks`
 
+The test part of the result follows Angular `fileReplacements` as
+[`tests plan`](tests-plan.md) does.
+
 Jest and Vitest checks include tests affected by either the TypeScript
 `moduleSuffixes` target or the plain file a runner can load. A plain file
 can trigger a test even when it has no compiler-facing dependents.

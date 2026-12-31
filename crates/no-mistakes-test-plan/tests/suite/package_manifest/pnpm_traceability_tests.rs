@@ -43,6 +43,7 @@ fn untraceable_lockfile_dependency_falls_back_even_when_another_dependency_is_re
         full_warning_files: false,
         include_comment: false,
         include_glob: Vec::new(),
+        configuration: None,
     })
     .unwrap();
 
@@ -83,6 +84,7 @@ fn workspace_plan_args(root: PathBuf) -> PlanArgs {
         full_warning_files: false,
         include_comment: false,
         include_glob: Vec::new(),
+        configuration: None,
     }
 }
 

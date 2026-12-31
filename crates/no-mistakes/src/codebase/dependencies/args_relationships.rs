@@ -51,6 +51,7 @@ pub enum RelationshipArg {
     Dart,
     Resource,
     GeneratedSource,
+    AngularFileReplacement,
     Trpc,
     All,
 }
@@ -118,6 +119,7 @@ impl RelationshipArg {
             Self::React => "react",
             Self::Resource => "resource",
             Self::GeneratedSource => "generated-source",
+            Self::AngularFileReplacement => "angular-file-replacement",
             Self::All => "all",
             _ => unreachable!("workflow and language relationships are handled first"),
         }

@@ -23,6 +23,7 @@ fn fixture_cargo_checks(root: &Path, files: &[&str]) -> Vec<String> {
         timings: false,
         full_warning_files: false,
         diagnose_empty: false,
+        configuration: None,
     })
     .unwrap();
     assert!(!report.fallback_triggered, "{files:?}");

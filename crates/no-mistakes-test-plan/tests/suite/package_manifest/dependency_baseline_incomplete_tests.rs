@@ -55,6 +55,7 @@ fn plan(root: &Path, base: Option<&str>) -> no_mistakes_core::tests::TestPlan {
         full_warning_files: false,
         include_comment: false,
         include_glob: Vec::new(),
+        configuration: None,
     })
     .unwrap()
 }

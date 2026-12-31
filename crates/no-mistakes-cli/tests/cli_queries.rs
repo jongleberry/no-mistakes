@@ -498,3 +498,4 @@ fn retained_exports_count_only_other_files() {
     }
 }
 include!("cli_queries/generated_sources.rs");
+include!("cli_queries/angular_file_replacements.rs");

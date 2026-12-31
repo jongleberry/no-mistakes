@@ -33,6 +33,7 @@ fn resource_plan_args(root: &Path, changed_file: PathBuf) -> PlanArgs {
         full_warning_files: false,
         include_comment: false,
         include_glob: Vec::new(),
+        configuration: None,
     }
 }
 

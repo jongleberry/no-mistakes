@@ -11,6 +11,8 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 
 include!("plan_extra_inputs.rs");
+pub mod angular;
+mod angular_reports;
 pub mod changes;
 pub mod deleted_imports;
 pub use deleted_imports::{configured_deleted_imports, deleted_group_candidates, import_deletions};

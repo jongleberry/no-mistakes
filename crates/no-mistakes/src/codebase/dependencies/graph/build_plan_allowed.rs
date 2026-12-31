@@ -26,6 +26,7 @@ impl GraphBuildPlan {
             // to find direct and re-exported callable targets. Traversal still
             // emits only the selected relationship's edges.
             imports: allowed.contains(&EdgeKind::Call)
+                || allowed.contains(&EdgeKind::AngularFileReplacement)
                 || allowed.contains(&EdgeKind::Extends)
                 || allowed.contains(&EdgeKind::Import)
                 || allowed.contains(&EdgeKind::TypeImport)
@@ -68,6 +69,8 @@ impl GraphBuildPlan {
             assets: allowed.contains(&EdgeKind::AssetImport),
             resources: allowed.contains(&EdgeKind::Resource),
             generated_sources: allowed.contains(&EdgeKind::GeneratedSource),
+            angular_replacements: allowed.contains(&EdgeKind::AngularFileReplacement),
+            angular_workspace: false,
             react: allowed.contains(&EdgeKind::ReactRender),
             symbols: false,
             never_reexports: false,

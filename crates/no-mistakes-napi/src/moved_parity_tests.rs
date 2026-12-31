@@ -34,6 +34,7 @@ fn impacted_checks_napi_matches_the_cli_engine_for_multi_framework_fanout() {
         timings: false,
         full_warning_files: false,
         diagnose_empty: false,
+        configuration: None,
     };
     let cli_report = generate_impacted_checks(&args).unwrap();
     let options = serde_json::json!({

@@ -56,4 +56,5 @@ pub(crate) struct ImpactedChecksOptions {
     pub(crate) generic_only: bool,
     pub(crate) skip_always: bool,
     pub(crate) timings: bool,
+    pub(crate) configuration: Option<String>,
 }

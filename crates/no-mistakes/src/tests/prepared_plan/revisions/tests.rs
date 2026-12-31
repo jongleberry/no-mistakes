@@ -141,5 +141,6 @@ fn plan_args(root: &Path, diff_content: Option<&str>) -> crate::tests::PlanArgs 
         full_warning_files: false,
         include_comment: false,
         include_glob: Vec::new(),
+        configuration: None,
     }
 }

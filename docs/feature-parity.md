@@ -48,7 +48,8 @@ Vite and Vitest config defaults, Angular `server`, `:server` and
 `:webpack-server` `main` defaults and `ssr.entry` `reqHandler` exports, and Go
 test functions keep a zero-importer row out of the dead set with a typed
 reason. An Angular `fileReplacements` target counts the importers of the
-matching export in the file it replaces.
+matching export in the file it replaces, and `dependents`,
+`tests plan` and `impacted-checks` follow it.
 
 | Framework | Consumers recognized by both CLI `dead-exports` and Node `deadExports()`                 | Reason                            |
 | --------- | ---------------------------------------------------------------------------------------- | --------------------------------- |

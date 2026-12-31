@@ -9,6 +9,16 @@ without the suffix list, including directory indexes. This also applies
 through intermediate imports. Other siblings such as `Button.android.tsx`
 do not become dependencies just because they share the basename.
 
+An Angular `fileReplacements` entry changes what a test loads, but only in the
+build that declares it. A change to a replacement file selects the tests that
+import the original file when an `@angular/build:unit-test` run uses that
+build: the test's own `buildTarget` (the development configuration when
+omitted), its configuration and the build's `defaultConfiguration` decide. A
+spec outside every such run, such as one run by Karma, Jest or a Vitest
+configuration of its own, never gains a replacement. When a manifest cannot be
+read or a build cannot be resolved, a warning says so and the selection keeps
+the tests the ordinary imports reach.
+
 Long lists of files in planner warnings show the first five sorted paths,
 the remaining count and the total. The full list is available with
 `--full-warning-files` without changing the selection policy.

@@ -102,6 +102,8 @@ export interface TestsPlanOptionsBase {
   includeComment?: boolean;
   /** Keep only selected tests whose relative path matches one of these globs. */
   includeGlob?: string[];
+  /** Angular configuration(s), comma separated, that `ng test` runs with. Defaults to each unit-test target's `defaultConfiguration`. */
+  configuration?: string;
   /** Output JSON shape. Defaults to `"json"`. */
   format?: "json";
 }

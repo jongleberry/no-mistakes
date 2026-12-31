@@ -62,6 +62,7 @@ fn args(files: &[&str]) -> ImpactedChecksArgs {
         timings: false,
         full_warning_files: false,
         diagnose_empty: false,
+        configuration: None,
     }
 }
 
@@ -91,6 +92,7 @@ fn fanout_args(root: &Path) -> ImpactedChecksArgs {
         timings: false,
         full_warning_files: false,
         diagnose_empty: false,
+        configuration: None,
     }
 }
 

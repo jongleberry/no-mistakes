@@ -48,6 +48,7 @@ fn other_domain_str(kind: &EdgeKind) -> &'static str {
         EdgeKind::AssetImport => "asset",
         EdgeKind::Resource => "resource",
         EdgeKind::GeneratedSource => "generated-source",
+        EdgeKind::AngularFileReplacement => "angular-file-replacement",
         EdgeKind::ReactRender => "react-render",
         EdgeKind::Selector => "selector",
         EdgeKind::TerraformReference => "terraform-ref",

@@ -64,6 +64,7 @@ pub struct DepGraph {
     pub import_targets: ImportTargetMap,
     visible_files: Arc<Vec<PathBuf>>,
     backend_route_files: crate::fx::PathSet,
+    angular: AngularGraphData,
 }
 include!("builder_request_type.rs");
 impl DepGraph {

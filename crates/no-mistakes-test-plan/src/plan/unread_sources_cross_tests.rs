@@ -121,6 +121,7 @@ fn vitest_entrypoint_plan_warns_on_reachable_unread_backend_sources() {
         full_warning_files: false,
         include_comment: false,
         include_glob: Vec::new(),
+        configuration: None,
     };
     let plan = crate::plan::detailed_plan(&args).unwrap();
     let mut unread: Vec<&str> = plan

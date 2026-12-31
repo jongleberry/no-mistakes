@@ -39,6 +39,7 @@ pub(super) fn vitest_setup_args(root: PathBuf, changed_file: Vec<PathBuf>) -> Pl
         full_warning_files: false,
         include_comment: false,
         include_glob: Vec::new(),
+        configuration: None,
     }
 }
 
@@ -408,6 +409,7 @@ fn dependency_trigger_ignores_changed_test_discovery_errors_for_source_changes()
         full_warning_files: false,
         include_comment: false,
         include_glob: Vec::new(),
+        configuration: None,
     };
     let prepared =
         no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest::prepare(&plan_args)

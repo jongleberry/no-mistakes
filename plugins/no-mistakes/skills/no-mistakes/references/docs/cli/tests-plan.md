@@ -6,6 +6,11 @@ For Jest or Vitest, pass the file that changed even when TypeScript's
 test as a change to `src/Button.ios.tsx`. The same applies to directory
 indexes. Other platform files require their own dependency.
 
+Pass `--configuration <NAME[,NAME]>` (Node `configuration`) when `ng test` runs
+with an explicit Angular configuration. Without it each `@angular/build:unit-test`
+target uses its `defaultConfiguration`. A replacement file selects the tests of
+the project whose unit-test run builds with it; see `references/tests.md`.
+
 Use `--full-warning-files` with the same inputs to expand the five-file
 preview in JSON. The equivalent Node option is `fullWarningFiles: true`.
 For a framework-specific explanation, use the runner named in the hint,

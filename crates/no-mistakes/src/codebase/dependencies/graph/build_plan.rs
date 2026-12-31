@@ -73,6 +73,10 @@ pub struct GraphBuildPlan {
     pub resources: bool,
     /// Declared generator output → input edges from `generatedSources`.
     pub generated_sources: bool,
+    /// `angular-file-replacement` edges from Angular `fileReplacements`.
+    pub angular_replacements: bool,
+    /// Retain the Angular workspace so test planning can follow replacements per test target.
+    pub angular_workspace: bool,
     pub react: bool,
     pub symbols: bool,
     #[doc(hidden)]
@@ -124,6 +128,8 @@ impl GraphBuildPlan {
             assets: true,
             resources: true,
             generated_sources: true,
+            angular_replacements: true,
+            angular_workspace: true,
             react: true,
             dotnet: true,
             swift: true,

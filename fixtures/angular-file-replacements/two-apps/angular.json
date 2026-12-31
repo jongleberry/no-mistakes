@@ -1,0 +1,63 @@
+// Angular accepts comments in the workspace file.
+{
+  "version": 1,
+  "projects": {
+    "atlas": {
+      "root": "apps/atlas",
+      "sourceRoot": "apps/atlas/src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "defaultConfiguration": "production",
+          "options": { "browser": "apps/atlas/src/main.ts" },
+          "configurations": {
+            /* Both variants replace the same shared file. */
+            "development": {
+              "fileReplacements": [
+                {
+                  "replace": "libs/ledger/src/runtime.ts",
+                  "with": "apps/atlas/src/runtime.atlas.dev.ts",
+                },
+              ],
+            },
+            "production": {
+              "fileReplacements": [
+                {
+                  "replace": "libs/ledger/src/runtime.ts",
+                  "with": "apps/atlas/src/runtime.atlas.prod.ts"
+                },
+                {
+                  "replace": "libs/ledger/src/flags.ts",
+                  "with": "apps/atlas/src/flags.atlas.prod.ts"
+                }
+              ]
+            }
+          }
+        },
+        "test": { "builder": "@angular/build:unit-test" }
+      }
+    },
+    "borealis": {
+      "root": "apps/borealis",
+      "sourceRoot": "apps/borealis/src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "apps/borealis/src/main.ts",
+            "fileReplacements": [
+              {
+                "replace": "libs/ledger/src/runtime.ts",
+                "with": "apps/borealis/src/runtime.borealis.ts"
+              }
+            ]
+          }
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": { "buildTarget": "borealis:build" }
+        }
+      }
+    }
+  }
+}

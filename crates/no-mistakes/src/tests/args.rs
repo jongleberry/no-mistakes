@@ -156,6 +156,10 @@ pub struct PlanArgs {
     /// Keep only selected tests whose relative path matches one of these globs.
     #[arg(long = "include-glob")]
     pub include_glob: Vec<String>,
+    /// Angular configuration(s), comma separated, that `ng test` runs with.
+    /// Without it each unit-test target uses its own `defaultConfiguration`.
+    #[arg(long = "configuration")]
+    pub configuration: Option<String>,
 }
 
 #[derive(Args, Debug, Clone)]

@@ -52,6 +52,7 @@ export type Relationship =
   | "dart"
   | "resource"
   | "generated-source"
+  | "angular-file-replacement"
   | "trpc"
   | "all";
 

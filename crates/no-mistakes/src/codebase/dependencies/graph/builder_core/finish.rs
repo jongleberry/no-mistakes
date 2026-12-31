@@ -95,6 +95,25 @@
         } else {
             Default::default()
         };
+        let angular = if plan.angular_replacements || plan.angular_workspace {
+            crate::perf_trace::trace("graph.angular_replacements", || {
+                let workspace = crate::codebase::angular_workspace::load(
+                    root,
+                    graph_files.resource_candidates().iter().chain(graph_files.all()),
+                    &edge_sources,
+                );
+                let (data, edges) = AngularGraphData::collect(
+                    workspace,
+                    &forward,
+                    &edge_inputs.interner,
+                    plan.angular_replacements,
+                );
+                merge_seeded_edges(&mut forward, edges);
+                data
+            })
+        } else {
+            AngularGraphData::default()
+        };
         let dotnet_configured_projects = config_options
             .filter(|_| plan.dotnet)
             .into_iter()
@@ -180,6 +199,7 @@
             import_targets,
             visible_files: graph_files.all_shared(),
             backend_route_files: collect_backend_route_files(&edge_inputs, &session),
+            angular,
             root_mock_boundaries: fx_map(),
         };
         if plan.mock_boundaries {

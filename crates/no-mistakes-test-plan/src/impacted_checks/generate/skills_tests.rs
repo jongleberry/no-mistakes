@@ -54,6 +54,7 @@ fn report_in(fixture: &str, files: &[&str]) -> ImpactedChecksReport {
         timings: false,
         full_warning_files: false,
         diagnose_empty: false,
+        configuration: None,
     };
     generate_impacted_checks(&args).unwrap()
 }

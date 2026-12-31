@@ -28,6 +28,8 @@ impl GraphBuildPlan {
         self.assets |= other.assets;
         self.resources |= other.resources;
         self.generated_sources |= other.generated_sources;
+        self.angular_replacements |= other.angular_replacements;
+        self.angular_workspace |= other.angular_workspace;
         self.react |= other.react;
         self.jsx_renders |= other.jsx_renders;
         self.symbols |= other.symbols;

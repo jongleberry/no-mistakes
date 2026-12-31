@@ -67,7 +67,12 @@ fn graph_candidates(
         let rel_changed = relative_path(root, changed);
         let php_support = framework == super::args::TestFramework::Php
             && context.support.contains(changed);
-        let reachable_tests = if barrels.is_empty() || php_support {
+        for warning in crate::tests::plan::angular::angular_warnings(graph, root, changed) {
+            if warnings_seen.insert(crate::tests::warning_key(&warning)) {
+                warnings.push(warning);
+            }
+        }
+        let mut reachable_tests: Vec<_> = if barrels.is_empty() || php_support {
             let (hits, parents) = search_from(
                 graph, std::slice::from_ref(&start_node), all_test_set, php_support,
             );
@@ -80,6 +85,19 @@ fn graph_candidates(
         } else {
             graph.barrel_aware_reverse_bfs(&start_node, all_test_set, &barrels)
         };
+        // Unit-test runs whose build replaces a reached file continue from the
+        // original's importers, each in a walk of its own.
+        if !graph.angular().sets().is_empty() {
+            let (_, base) = search_from(
+                graph, std::slice::from_ref(&start_node), all_test_set, php_support,
+            );
+            let is_test = |path: &Path| all_test_set.contains(path);
+            for run in crate::tests::plan::angular::angular_runs(graph, &start_node, &base, is_test) {
+                for (test, kinds) in &run.hits {
+                    reachable_tests.push((test.clone(), path_to_test(test, kinds.len(), &run.parents)));
+                }
+            }
+        }
 
         for (test_node, path) in reachable_tests {
             // Paths run back to the seed. Leave named first hops to the project planner.

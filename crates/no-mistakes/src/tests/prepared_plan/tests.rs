@@ -34,6 +34,7 @@ pub(super) fn framework_args(root: &Path, framework: TestFramework) -> PlanArgs 
         full_warning_files: false,
         include_comment: false,
         include_glob: Vec::new(),
+        configuration: None,
     }
 }
 

@@ -79,6 +79,9 @@ pub enum EdgeKind {
     Resource,
     /// Declared generated output file → generator input file.
     GeneratedSource,
+    /// Importer of a replaced file → file an Angular `fileReplacements` entry substitutes for it.
+    /// Keeps the original import edge; the build that declares the entry is kept beside the edge.
+    AngularFileReplacement,
     /// React component render relationship: parent component file → rendered child component file.
     ReactRender,
     /// Playwright selector coverage: test file → app/component file matched by selector analysis.

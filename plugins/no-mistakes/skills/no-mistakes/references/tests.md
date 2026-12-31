@@ -250,6 +250,20 @@ Key flags:
   tests before planning. Use this when CI runs one package slice: limits,
   fallback selection, group accounting, and execution targets then describe
   only that slice.
+- `--configuration <NAME[,NAME]>` — the Angular configuration(s) `ng test`
+  runs with (also on `impacted-checks`; Node `configuration`). Each
+  `@angular/build:unit-test` target overlays them on its options, else its
+  `defaultConfiguration`. Its `buildTarget` (`::development` when omitted) then
+  picks the build, whose own configuration or `defaultConfiguration` picks the
+  one `fileReplacements` array that run uses, a later array replacing an
+  earlier one. Changing a replacement file selects the tests that import the
+  original file, only in specs of the project that owns that run, and never
+  through an array of a second build. `angular-config-unreadable` and
+  `angular-build-unresolved` warnings mean a manifest cannot be read or a build
+  cannot be resolved; the plan then keeps the ordinary selection and, for an
+  unresolved build, every array of the build target it names. Specs outside an
+  Angular unit-test run (Karma, Jest, a Vitest config of their own) get none of
+  this.
 - For Swift and .NET, use `selected_tests[].targets[].runner_args` (Node
   `selectedTests[].targets[].runnerArgs`) as supplied. A filtered file has
   `full_suite: false` and a Swift Testing or XCTest regex or VSTest `FullyQualifiedName~`

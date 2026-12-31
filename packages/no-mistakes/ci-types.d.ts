@@ -47,6 +47,8 @@ export type ImpactedChecksOptions = GitDiffRevisions & {
   fullWarningFiles?: FullWarningFiles;
   /** Skip `always: true` entries from `checks.commands`. */
   skipAlways?: boolean;
+  /** Angular configuration(s), comma separated, that `ng test` runs with. Defaults to each unit-test target's `defaultConfiguration`. */
+  configuration?: string;
   /** Include ordered analysis phase timings in the returned report. */
   timings?: boolean;
 };

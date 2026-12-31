@@ -32,6 +32,7 @@ fn args(root: &Path, changed: PathBuf, base: Option<&str>) -> PlanArgs {
         full_warning_files: false,
         include_comment: false,
         include_glob: Vec::new(),
+        configuration: None,
     }
 }
 fn fixture() -> tempfile::TempDir {

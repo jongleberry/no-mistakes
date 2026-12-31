@@ -32,6 +32,7 @@ fn plan_args(root: &Path, changed: PathBuf, base: Option<&str>, fallback: bool) 
         full_warning_files: false,
         include_comment: false,
         include_glob: Vec::new(),
+        configuration: None,
     }
 }
 

@@ -92,6 +92,7 @@ impl SetupTraversal {
 pub(crate) struct EdgeRoleView<'a> {
     graph: &'a DepGraph,
     reverse: bool,
+    scope: ReplacementScope<'a>,
 }
 
 impl<'a> EdgeRoleView<'a> {
@@ -99,6 +100,7 @@ impl<'a> EdgeRoleView<'a> {
         Self {
             graph,
             reverse: false,
+            scope: ReplacementScope::All,
         }
     }
 
@@ -106,6 +108,33 @@ impl<'a> EdgeRoleView<'a> {
         Self {
             graph,
             reverse: true,
+            scope: ReplacementScope::All,
+        }
+    }
+
+    pub(crate) const fn scoped(self, scope: ReplacementScope<'a>) -> Self {
+        Self { scope, ..self }
+    }
+
+    /// Whether this traversal may cross the edge. Only replacement edges are
+    /// ever refused, so one path stays inside a single build.
+    pub(crate) fn admits(self, node: &NodeId, neighbor: &NodeId, kind: EdgeKind) -> bool {
+        if kind != EdgeKind::AngularFileReplacement {
+            return true;
+        }
+        let (importer, replacement) = if self.reverse { (neighbor, node) } else { (node, neighbor) };
+        match self.scope {
+            ReplacementScope::All => true,
+            ReplacementScope::Without => false,
+            ReplacementScope::Only(variant) => match (importer.as_file(), replacement.as_file()) {
+                (Some(importer), Some(replacement)) => self
+                    .graph
+                    .angular
+                    .provenance(importer, replacement)
+                    .iter()
+                    .any(|found| &found.variant == variant),
+                _ => false,
+            },
         }
     }
 

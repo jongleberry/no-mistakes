@@ -83,6 +83,15 @@ pub(in crate::tests) fn deleted_import_tests(
             }
         }
     }
+    for path in &deleted {
+        super::angular::deleted_replacement_tests(
+            graph,
+            &prepared.root,
+            path,
+            |file| prepared.test_filter().is_match(&prepared.root, file),
+            &mut selected,
+        );
+    }
     if let HookScope::Recover(possible, _) | HookScope::Playwright(_, _, possible, _) = hooks {
         for test in possible.values_mut() {
             test.dedup_reasons_from(0);

@@ -1,0 +1,159 @@
+//! `angular-file-replacement` edges and the build that declares each one.
+
+use super::{Edge, EdgeKind, EdgeMap, NodeId, PathInterner};
+use crate::codebase::angular_workspace::{AngularWorkspace, BuildVariant, VariantReplacements};
+use crate::fx::FxHashMap;
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+/// Why an edge exists: the entry of a build variant that replaces the original.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct ReplacementProvenance {
+    /// The replaced file the importer names.
+    pub(crate) original: PathBuf,
+    /// The `replace` value as declared in the manifest.
+    pub(crate) declared: String,
+    pub(crate) variant: BuildVariant,
+}
+
+/// Angular workspace facts kept with the graph. Empty without Angular.
+#[derive(Default)]
+pub(crate) struct AngularGraphData {
+    workspace: Arc<AngularWorkspace>,
+    sets: Vec<VariantReplacements>,
+    /// `(importer, replacement)` to every build that substitutes one for the other.
+    edges: FxHashMap<(PathBuf, PathBuf), Vec<ReplacementProvenance>>,
+    /// The `--configuration` of the test plan that owns this graph.
+    configuration: Option<String>,
+}
+
+pub(crate) fn loads_module(kind: EdgeKind) -> bool {
+    matches!(
+        kind,
+        EdgeKind::Import
+            | EdgeKind::DynamicImport
+            | EdgeKind::ConditionalDynamicImport
+            | EdgeKind::Require
+            | EdgeKind::ConditionalRequire
+            | EdgeKind::WorkspaceImport
+    )
+}
+
+impl AngularGraphData {
+    /// Keep the workspace and, when `emit` is set, derive one edge per importer
+    /// of each replaced file. The original import edge is left as it is.
+    pub(super) fn collect(
+        workspace: AngularWorkspace,
+        forward: &EdgeMap,
+        interner: &PathInterner,
+        emit: bool,
+    ) -> (Self, Vec<Edge>) {
+        let sets = workspace.replacement_sets();
+        let mut data = Self {
+            workspace: Arc::new(workspace),
+            sets,
+            ..Self::default()
+        };
+        if !emit {
+            return (data, Vec::new());
+        }
+        let mut replaced: FxHashMap<&Path, Vec<(&VariantReplacements, usize)>> =
+            FxHashMap::default();
+        for set in &data.sets {
+            for (index, entry) in set.entries.iter().enumerate() {
+                replaced
+                    .entry(entry.replace.as_path())
+                    .or_default()
+                    .push((set, index));
+            }
+        }
+        let mut found = BTreeSet::new();
+        for (from, targets) in forward {
+            let Some(importer) = from.as_file() else {
+                continue;
+            };
+            for (to, kind) in targets {
+                let Some(original) = to.as_file().filter(|_| loads_module(*kind)) else {
+                    continue;
+                };
+                for (set, index) in replaced.get(original).into_iter().flatten() {
+                    let entry = &set.entries[*index];
+                    if entry.with != importer {
+                        found.insert((
+                            importer.to_path_buf(),
+                            entry.with.clone(),
+                            ReplacementProvenance {
+                                original: entry.replace.clone(),
+                                declared: entry.declared.clone(),
+                                variant: set.variant.clone(),
+                            },
+                        ));
+                    }
+                }
+            }
+        }
+        let mut edges = Vec::new();
+        for (importer, replacement, provenance) in found {
+            let key = (importer, replacement);
+            if !data.edges.contains_key(&key) {
+                edges.push((
+                    NodeId::file_in(interner, &key.0),
+                    NodeId::file_in(interner, &key.1),
+                    EdgeKind::AngularFileReplacement,
+                ));
+            }
+            data.edges.entry(key).or_default().push(provenance);
+        }
+        (data, edges)
+    }
+
+    pub(super) fn set_configuration(&mut self, configuration: Option<String>) {
+        self.configuration = configuration;
+    }
+
+    pub(crate) fn configuration(&self) -> Option<&str> {
+        self.configuration.as_deref()
+    }
+
+    pub(crate) fn workspace(&self) -> &AngularWorkspace {
+        &self.workspace
+    }
+
+    pub(crate) fn sets(&self) -> &[VariantReplacements] {
+        &self.sets
+    }
+
+    pub(crate) fn has_edges(&self) -> bool {
+        !self.edges.is_empty()
+    }
+
+    pub(crate) fn provenance(
+        &self,
+        importer: &Path,
+        replacement: &Path,
+    ) -> &[ReplacementProvenance] {
+        self.edges
+            .get(&(importer.to_path_buf(), replacement.to_path_buf()))
+            .map_or(&[], Vec::as_slice)
+    }
+}
+
+impl AngularGraphData {
+    /// Variants of edges whose importer (reverse) or replacement (forward) is
+    /// in `reached`.
+    pub(super) fn variants_touching(
+        &self,
+        reached: &crate::fx::PathSet,
+        reverse: bool,
+    ) -> Vec<BuildVariant> {
+        let mut found = BTreeSet::new();
+        for ((importer, replacement), provenance) in &self.edges {
+            let tail = if reverse { importer } else { replacement };
+            if reached.contains(tail) {
+                found.extend(provenance.iter().map(|p| p.variant.clone()));
+            }
+        }
+        found.into_iter().collect()
+    }
+}

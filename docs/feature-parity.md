@@ -1320,9 +1320,17 @@ client's records omit their topic.
 
 Only kafka-go's `ReaderConfig` contributes `GroupTopics`. A
 `Subscribe` worker requires a Confluent `Consumer` type or a binding from
-`NewConsumer`. A typed NATS connection in the same file contributes no
-Kafka worker. When a file imports Confluent and a literal subscription's
-receiver cannot be resolved, the queue report warns at the call site.
+`NewConsumer`. For a struct field, the analyzer looks up the receiver's
+declared struct in the same directory and Go package. It reads the field
+type using the declaring file's imports, so the method can live in a sibling
+file without a Kafka import. Both `s := Service{}` and `s := &Service{}`
+identify the struct. A `*nats.Conn` field contributes no Kafka worker.
+
+An unresolved literal `Subscribe` receiver warns at the call site when the
+calling file imports Confluent. For a known struct, a Confluent import in a
+sibling struct declaration file also enables that warning. Field types from
+other packages can be aliases or interfaces. Unless the type is known,
+the analyzer warns and leaves the worker edge out.
 `ProducerMessage`, `Writer`, and `SubscribeTopics` remain recognized without
 requiring an import.
 

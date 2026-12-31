@@ -375,8 +375,8 @@ Only the first file of a run that names several is linked, so
 Use `rg` for dynamic call-site discovery and prefer static literals when the
 relationship should be visible to agents. Supported Kafka static topic literal
 forms in TypeScript, Python, Go, Rust, Ruby, PHP, Java, Kotlin, Elixir, and
-Dart are `queue` edges. Runtime topics, regex subscriptions, and unsupported
-literal forms (such as Go backtick topics or Rust raw strings) are not.
+Dart are `queue` edges. Go backtick strings are supported. Runtime topics,
+regex subscriptions, and unsupported literal forms produce no edge.
 
 In TypeScript and JavaScript, positional `.send("...")` calls on proven
 non-Kafka receivers (HTTP reply chains, known non-Kafka packages/globals,

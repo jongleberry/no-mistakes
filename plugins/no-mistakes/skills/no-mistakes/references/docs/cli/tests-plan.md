@@ -1,5 +1,11 @@
 # `no-mistakes tests plan`
 
+For Jest or Vitest, pass the file that changed even when TypeScript's
+`moduleSuffixes` selects a different sibling. With `[".ios", ".native", ""]`,
+`tests plan jest --changed-file src/Button.tsx` can select the same importing
+test as a change to `src/Button.ios.tsx`. The same applies to directory
+indexes. Other platform files require their own dependency.
+
 Use `--full-warning-files` with the same inputs to expand the five-file
 preview in JSON. The equivalent Node option is `fullWarningFiles: true`.
 For a framework-specific explanation, use the runner named in the hint,
@@ -17,6 +23,13 @@ plan through imports. The count also omits files under built-in exclusions
 such as `fixtures/` and build output, even with `filesystem.followBuildOutput`
 enabled. Directory membership alone cannot establish which omitted files the
 import graph would reach.
+
+An empty named-framework plan carries `unconfigured-test-runner` when the
+requested runner is not configured, another runner is, and planner discovery
+finds no tests that runner could plan for any change. The warning names the
+requested and configured runners. Configure the missing `tests.<runner>`
+section (`tests.rust` for Cargo) or rerun with a configured runner. Paths and commands output print the
+warning to stderr because those formats have no warning field.
 
 Run `git sparse-checkout disable` to restore the full tree. For paths marked
 manually, inspect `git ls-files -t` for `S` entries. For each absent path,
@@ -198,7 +211,19 @@ gaps remain visible so callers can tell why selection expanded. Playwright
 matcher validation covers projects added by this fallback.
 
 `tests plan dotnet` without `--direct-test-owner` and `impacted-checks`
-emit the `unaccounted-change` warning for files copied to output by a project.
+emit the `unaccounted-change` warning for copied files and embedded resources. For `EmbeddedResource Include`, the assembly contains the input
+even without `CopyToOutputDirectory`.
+
+For SDK projects, pass default `.resx` inputs directly,
+including deletions, satellite files and files with only `Update` metadata.
+Check the project and inherited `Directory.Build.props` for disabled
+`EnableDefaultItems` or `EnableDefaultEmbeddedResourceItems`, and check
+`DefaultItemExcludes` and `EmbeddedResource Remove`. Check the import order.
+A removal in `Directory.Build.targets` applies after the default glob,
+whereas `Directory.Build.props` typically runs before it. Each project applies
+its own glob, excluding its own `bin`, `obj` and hidden folders. A parent
+project can embed a nested project's resource too.
+
 A literal or wildcard `Include` or `Update` on `None`, `Content`, or
 `EmbeddedResource` with `CopyToOutputDirectory` as an attribute or child
 element selects the project’s tests through dependencies. A linked item uses
@@ -926,6 +951,15 @@ Framework selection filters test endpoints before graph traversal terminates.
 `tests plan vitest` can terminate only at Vitest-owned tests, and
 `tests plan playwright` only at Playwright-owned tests; canonical dependency and
 resource edges between ordinary files remain available to both traversals.
+For conditional workspace exports and package-private `#` imports, check the
+owning Vitest project's `resolve.conditions`, `ssr.resolve.conditions` and
+test environment. Literal lists narrow custom conditions. A computed list
+can retain multiple targets, and the plan keeps both development and
+production when either mode can run. A shared test qualifies through any of
+its projects. Use `tests plan vitest` or `impacted-checks` to see this impact.
+`resolve-check` and `dependents` keep ordinary resolution. The same file
+inventory and build-output exclusions still apply.
+
 `tests plan jest` uses explicit `tests.jest.configs` (or `tests.jest.projects`),
 supporting JS/TS configs, JSON configs, and `package.json` `"jest"` blocks. It
 resolves `projects` (inline objects, config/directory paths, and globs),
@@ -946,6 +980,19 @@ even when `roots` restricts test discovery to a subdirectory.
 Empty `configs: []` disables Jest discovery; there is no default-on
 `jest.config.*` scan. Jest plans do not copy Vitest `setupFiles` / `globalSetup`
 edges.
+For an unread Vitest `include` entry, check the owning project's exclusions
+and whether the file imports Vitest or calls a global test API. Give tests
+using custom wrappers an explicit glob. For Jest, inspect
+`possible-jest-mapper` reasons for tests reached through a runtime mapper.
+Use literal targets, `path.join` or `path.resolve` with literal segments and
+`__dirname` or `import.meta.dirname`, or a template rooted at `__dirname`.
+A root config can also use `process.cwd()`. Package `require.resolve` targets
+can lead to a workspace dependency. For `pathsToModuleNameMapper`, import
+the tsconfig and pass its `compilerOptions.paths` and a literal `prefix`.
+This works both directly and in a mapper spread. When keys remain unknown,
+declared packages and Node built-ins do not count as unresolved imports.
+Changes to README.md and package.json do not trigger mapper fallback.
+
 If an unread setup list selects tests after a documentation or asset edit,
 check whether a callback adds or changes `setupFiles` or `globalSetup`.
 Vitest keeps any change in the owning scope. Jest also does so when

@@ -28,6 +28,16 @@ pub(in crate::integration_tests) fn expression_config_object<'a>(
     }
 }
 
+/// Resolves an expression to an object literal, following identifier bindings
+/// without unwrapping `CallExpression`s to their first argument.
+pub(in crate::integration_tests) fn plain_config_object<'a>(
+    expression: &'a Expression<'a>,
+    bindings: &BTreeMap<String, &'a Expression<'a>>,
+    seen: &mut BTreeSet<String>,
+) -> Option<&'a ObjectExpression<'a>> {
+    property_target_object(expression, bindings, seen, false)
+}
+
 pub(super) fn argument_config_object<'a>(
     argument: &'a Argument<'a>,
     bindings: &BTreeMap<String, &'a Expression<'a>>,

@@ -1,0 +1,1 @@
+{"projects":{"card":{"root":"src","architect":{"build":{"builder":"@angular/build:application","options":{"stylePreprocessorOptions":{"includePaths":["styles","fallback"]}}}}}}}

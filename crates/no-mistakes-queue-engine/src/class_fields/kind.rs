@@ -15,7 +15,8 @@ pub(super) enum Kind {
 
 /// Local names of the imports that matter.
 #[derive(Default)]
-pub(super) struct Names {
+pub(super) struct Names<'a> {
+    pub requires: no_mistakes_ts_facts::commonjs::Requires<'a>,
     pub queues: FxHashSet<String>,
     pub flows: FxHashSet<String>,
     pub factories: FxHashSet<String>,
@@ -24,11 +25,18 @@ pub(super) struct Names {
 
 const MAX_ALIASES: u8 = 8;
 
-impl Names {
+impl Names<'_> {
     /// The kind of value that `note_variable` would see for a variable.
     pub fn kind(&self, value: &Expression<'_>, bindings: &ObjectBindings<'_>, depth: u8) -> Kind {
         match value {
             Expression::NewExpression(new_expr) => match &new_expr.callee {
+                callee
+                    if self.requires.resolve(callee).is_some_and(|(source, name)| {
+                        crate::extract_helpers::is_queue_package(&source) && name == "Queue"
+                    }) =>
+                {
+                    Kind::Queue
+                }
                 Expression::Identifier(id) if self.queues.contains(id.name.as_str()) => Kind::Queue,
                 Expression::Identifier(id) if self.flows.contains(id.name.as_str()) => Kind::Flow,
                 _ => Kind::Other,

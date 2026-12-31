@@ -179,16 +179,22 @@ fn collect_entries_with_timings(
 }
 
 // The dependency graph can follow component imports, but the symbol parser
-// expects a standalone module and would diagnose Vue markup as broken TS.
-fn ensure_supported_symbol_input(root: &Path, path: &Path) -> Result<()> {
-    if path
-        .extension()
-        .is_some_and(|ext| ext.eq_ignore_ascii_case("vue"))
-    {
-        anyhow::bail!(
-            "{}: symbols does not support Vue single-file components (.vue). Use dependents to find importers.",
-            crate::codebase::ts_source::relative_slash_path(root, path)
+// expects a standalone module and would diagnose component markup as broken TS.
+fn unsupported_symbol_reason(path: &Path) -> Option<&'static str> {
+    let ext = path.extension()?;
+    if ext.eq_ignore_ascii_case("svelte") {
+        return Some(
+            "symbols does not support Svelte components (.svelte). Use dependents to find importers.",
         );
+    }
+    ext.eq_ignore_ascii_case("vue")
+        .then_some("symbols does not support Vue single-file components (.vue). Use dependents to find importers.")
+}
+
+fn ensure_supported_symbol_input(root: &Path, path: &Path) -> Result<()> {
+    if let Some(reason) = unsupported_symbol_reason(path) {
+        let file = crate::codebase::ts_source::relative_slash_path(root, path);
+        anyhow::bail!("{file}: {reason}");
     }
     Ok(())
 }

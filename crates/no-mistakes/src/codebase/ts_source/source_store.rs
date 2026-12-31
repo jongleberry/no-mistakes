@@ -29,6 +29,7 @@ mod roots;
 mod rust_complexity;
 mod rust_parses;
 mod samples;
+mod sass;
 mod structured_yaml;
 mod validation;
 mod yaml;
@@ -43,6 +44,7 @@ type YamlDocumentSlots = DashMap<(PathBuf, yaml::YamlProjection), Arc<OnceLock<y
 /// Request-local inventory retaining successful reads and failures until drop.
 #[doc(hidden)]
 pub struct SourceStore {
+    sass: OnceLock<sass::Slots>,
     samples: OnceLock<samples::Samples>,
     physical: Option<Arc<SourceStore>>,
     skipped: Arc<OnceLock<DashMap<PathBuf, String>>>,
@@ -105,6 +107,7 @@ impl SourceStore {
         observer: Option<Arc<crate::diagnostics::InvocationObserver>>,
     ) -> Self {
         Self {
+            sass: OnceLock::new(),
             samples: OnceLock::new(),
             physical: None,
             skipped: Arc::default(),

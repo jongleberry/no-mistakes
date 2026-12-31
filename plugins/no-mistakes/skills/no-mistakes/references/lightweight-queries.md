@@ -101,6 +101,10 @@ listed as for `dead-exports` below.
 
 ## `dead-exports <file> [NAME...]`
 
+For a Vue or Svelte consumer, query the module its script imports. Use
+`exports-of` to see which component files import each name. Check
+`incompleteFiles` for script gaps before removing an unreferenced export.
+
 Check `anyDead` before acting on zero importers. A [retention reason](docs/cli/dead-exports.md)
 identifies a framework or dispatch contract. With `uncertain: true` the use is
 plausible and still excluded from the dead set.
@@ -196,6 +200,14 @@ no-mistakes registry-extension src/plugins/index.ts --format json
 ```
 
 ## `resolve-check <file> [file...]`
+
+For React Native and Expo, check the effective TypeScript `moduleSuffixes`.
+For example, `[".ios", ".native", ""]` tries iOS, native and then unsuffixed
+files for each source extension. Include `""` to allow the plain filename.
+Use `--tsconfig` to check a particular platform config. Repeat for each target
+you ship. Use `tests plan vitest`, `tests plan jest` or `impacted-checks`
+for test selection. The runner can load the plain file even when ordinary
+`dependents` reports only the configured sibling.
 
 TypeScript `import x = require("./x")` produces a `require` row and
 `import type x = require("./x")` produces a `type` row. A local alias such as

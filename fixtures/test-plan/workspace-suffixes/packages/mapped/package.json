@@ -1,0 +1,8 @@
+{
+  "name": "mapped",
+  "exports": {
+    ".": "./index.js",
+    "./sub": "./sub.ts",
+    "./js": "./js.js"
+  }
+}

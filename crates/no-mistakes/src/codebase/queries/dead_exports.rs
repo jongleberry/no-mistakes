@@ -8,11 +8,13 @@ use serde::Serialize;
 use std::io;
 use std::process::ExitCode;
 
+mod angular;
 mod args;
 mod framework;
 mod language;
 mod next;
 mod render;
+mod tanstack;
 mod vite;
 pub use args::DeadExportsArgs;
 pub use language::language_report_with_prepared;
@@ -65,6 +67,7 @@ fn compute_with_config(
         args.tsconfig.as_deref(),
         config,
     )?;
+    super::ensure_module_target(&target, "dead-exports")?;
     let v2_config = target.config(target.explicit_config.as_deref())?;
     let source = target
         .sources
@@ -76,8 +79,12 @@ fn compute_with_config(
         Some(&source),
         &v2_config.generated_sources,
     );
-    let (analysis, vitest) = framework::analyze(&target, &v2_config)?;
+    let (mut analysis, vitest) = framework::analyze(&target, &v2_config)?;
+    let angular = angular::inspect(&target);
+    angular::apply_malformed(&angular, &mut analysis.diagnostics, &target.root);
+    let tanstack = tanstack::TanstackContext::analyze(&target, &source);
     let symbols = analysis.symbols(&target)?;
+    let mut diagnostics = analysis.diagnostics;
     // Each entry pairs the display name with the matching export (when one
     // exists), so default and `export *` rows are looked up correctly even when
     // names are passed explicitly.
@@ -95,14 +102,22 @@ fn compute_with_config(
     let mut results: Vec<DeadResult> = entries
         .iter()
         .map(|(name, export)| {
-            let importers = match export {
-                Some(export) => {
-                    export_importer_paths(&analysis.index, &target.abs_file, export, &target.root)
+            let direct = match export {
+                Some(e) => {
+                    export_importer_paths(&analysis.index, &target.abs_file, e, &target.root)
                 }
                 None => {
                     direct_importer_paths(&analysis.index, &target.abs_file, name, &target.root)
                 }
             };
+            let (importers, via_rep) = angular::replacement_importers(
+                &angular,
+                &analysis.index,
+                *export,
+                name,
+                &target.root,
+                direct,
+            );
             // A removed export can still have explicit importers. A wildcard
             // importer alone cannot establish that a requested name existed.
             if export.is_none()
@@ -114,36 +129,39 @@ fn compute_with_config(
                     rel_str(&target.abs_file, &target.root)
                 );
             }
+            let (reason, tanstack_uncertain) =
+                match angular::row_reason(via_rep, &angular, &target, *export, &v2_config, &vitest)
+                {
+                    Some(reason) => (Some(reason), false),
+                    None => match (*export, &tanstack) {
+                        (Some(export), Some(ctx)) => {
+                            ctx.evaluate(&target, export, &mut diagnostics)
+                        }
+                        _ => (None, false),
+                    },
+                };
+            let uncertain = importers.is_empty()
+                && (export.is_none()
+                    || tanstack_uncertain
+                    || (vitest == framework::Selection::Unknown
+                        && export.is_some_and(next::is_default_value)));
             Ok(DeadResult {
-                reason: (*export).and_then(|export| {
-                    next::contract(&target, export).or_else(|| {
-                        framework::contract(
-                            &target,
-                            export,
-                            &v2_config,
-                            vitest == framework::Selection::Active,
-                        )
-                    })
-                }),
+                reason,
                 name: name.clone(),
                 referenced: !importers.is_empty(),
                 importer_count: importers.len(),
-                uncertain: importers.is_empty()
-                    && (export.is_none()
-                        || (vitest == framework::Selection::Unknown
-                            && export.is_some_and(next::is_default_value))),
+                uncertain,
                 generated,
             })
         })
         .collect::<Result<_>>()?;
 
-    if analysis.diagnostics.has_versioned_reader() {
+    if diagnostics.has_unknown_reader() || !angular.malformed_manifests.is_empty() {
         for row in &mut results {
             row.uncertain |= row.dead();
         }
     }
     let any_dead = results.iter().any(DeadResult::dead);
-    let mut diagnostics = analysis.diagnostics;
     if symbols.incomplete_cjs_exports {
         diagnostics.record_incomplete_cjs_exports(&target.abs_file, &target.root);
     }

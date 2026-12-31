@@ -1,0 +1,8 @@
+@use "sass:math";
+@use "base" with ($width: 42px);
+@use "local.scss";
+@import "a", "b";
+@import "reset.css";
+@import url("print.css");
+@import "https://example.org/theme";
+.card { width: base.$width; height: local.$height; z-index: math.max($a, $b); }

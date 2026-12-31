@@ -448,3 +448,6 @@ fn symfony_joins_locales_and_retains_uncertain_imports() {
         "{warnings}"
     );
 }
+
+#[path = "cli_server_lang/symfony.rs"]
+mod symfony;

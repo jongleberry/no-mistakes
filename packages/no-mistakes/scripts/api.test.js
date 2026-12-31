@@ -1,3 +1,4 @@
+require("./api-tests/python-runner-native");
 require("./api-tests/rule-examples");
 require("./api-tests/declarations-indexed-predicates");
 require("./api-tests/declarations-enqueue-patterns");
@@ -1765,4 +1766,11 @@ test("Vitest working directory is optional on targets and impacted checks", () =
   const ci = readFileSync(join(packageRoot, "ci-types.d.ts"), "utf8");
   assert.match(ci, /export interface CheckCommand \{[^}]*cwd\?: string;/);
   assert.match(types, /export interface GroupedExecutionTarget \{[^}]*cwd\?: string;/);
+});
+
+test("Python runner settings are publicly named", () => {
+  const types = readFileSync(join(packageRoot, "test-types.d.ts"), "utf8");
+  assert.match(types, /export type PythonTestRunner = "pytest" \| "unittest" \| "django"/);
+  assert.match(types, /export type PythonTestConfig =/);
+  assert.match(types, /runner: "django"; settingsModule: string/);
 });

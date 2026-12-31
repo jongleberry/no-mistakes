@@ -11,6 +11,8 @@ pub(super) mod ast;
 mod ast_extract;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod extglob_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod factory_tests;
 mod json;
 mod judged;
 pub(crate) mod mapper;
@@ -55,8 +57,7 @@ pub(in crate::integration_tests) fn parse_program_input(
     program: &oxc_ast::ast::Program<'_>,
     visible_files: Option<&PathSet>,
 ) -> Result<Vec<ConfigProject>> {
-    let mut options =
-        ast::parse_program_options(program, input.source, input.path, input.resolver)?;
+    let mut options = ast::parse_program_options(program, input.source, input.path, input)?;
     if options.written.is_some() {
         options.projects = None;
     }
@@ -90,9 +91,7 @@ fn parse_config(
         crate::integration_tests::runner_config::with_program(
             &parse_path,
             input.source,
-            |program, source| {
-                ast::parse_program_options(program, source, &parse_path, input.resolver)
-            },
+            |program, source| ast::parse_program_options(program, source, &parse_path, input),
         )??
     };
     projects_from_options(input, options, visible_files, parent, with_matchers)

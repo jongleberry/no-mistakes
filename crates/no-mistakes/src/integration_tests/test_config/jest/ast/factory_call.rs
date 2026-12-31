@@ -1,176 +1,184 @@
 //! Evaluates a required/imported local Jest config factory call such as
 //! `module.exports = make({ setupFilesAfterEnv: [...] })` or `require("./base")({ ... })`.
 
+mod commit;
+mod eval;
+mod export;
 mod function;
+mod local;
+mod post_writes;
+mod reexport;
 
-use super::super::super::shared_project_arrays as imports;
+use super::super::super::shared_project_arrays as project_imports;
 use super::spreads::Scope;
-use super::{apply_object_properties, assign, factory, setup, shared, JestRawOptions};
-use crate::codebase::ts_source::{line_number, unwrap_ts_wrappers};
-use crate::integration_tests::runner_config::record_unresolved_jest_config;
+use super::{factory, shared, JestRawOptions};
+use crate::codebase::ts_source::unwrap_ts_wrappers;
 use anyhow::Result;
-use function::single_expr_function;
-use oxc_ast::ast::{Expression, Program};
-use oxc_span::GetSpan;
-use std::collections::{BTreeMap, BTreeSet};
+use eval::EvalEnv;
+use export::{lookup_export, top_level_functions, ExportLookup};
+use function::extract_callable;
+use oxc_ast::ast::{CallExpression, Expression, Program};
+use std::collections::BTreeMap;
+use std::path::Path;
 
-/// Attempt to parse `module.exports = make(arg)` when `make` resolves to a local JS/TS file.
-/// Returns `Ok(Some(options))` whenever the callee resolved locally (including when it must
-/// be marked unread), and `Ok(None)` when the exported expression is not a local factory call.
+/// Evaluates `module.exports = make(arg)` when `make` resolves to a local JS/TS file
+/// or a same-file helper function.
 pub(super) fn parse_exported_factory_call(
     program: &Program<'_>,
     bindings: &BTreeMap<String, &Expression<'_>>,
     source: &str,
     scope: &Scope<'_>,
 ) -> Result<Option<JestRawOptions>> {
-    let Some(exported) = factory::exported_expression(program) else {
-        return Ok(None);
-    };
-    let resolved = unwrap_ts_wrappers(shared::expression_value(exported, bindings));
-    let Expression::CallExpression(call) = resolved else {
-        return Ok(None);
-    };
-    let Some((path, imported)) = scope.resolve_local_import(&call.callee) else {
-        return Ok(None);
-    };
     let mut options = JestRawOptions::default();
+    if apply_exported_factory_call(program, bindings, source, scope, &mut options)? {
+        Ok(Some(options))
+    } else {
+        Ok(None)
+    }
+}
+
+/// Evaluates an exported factory call directly into `options`.
+pub(super) fn apply_exported_factory_call(
+    program: &Program<'_>,
+    bindings: &BTreeMap<String, &Expression<'_>>,
+    source: &str,
+    scope: &Scope<'_>,
+    options: &mut JestRawOptions,
+) -> Result<bool> {
+    let Some(exported) = factory::exported_expression(program) else {
+        return Ok(false);
+    };
+    let Expression::CallExpression(call) =
+        unwrap_ts_wrappers(shared::expression_value(exported, bindings))
+    else {
+        return Ok(false);
+    };
+    apply_factory_call(call, bindings, source, scope, options)
+}
+
+/// Attempt to apply `expr` if it is a call to a local non-`node_modules` imported factory.
+pub(super) fn try_apply_factory_call(
+    expr: &Expression<'_>,
+    bindings: &BTreeMap<String, &Expression<'_>>,
+    source: &str,
+    scope: &Scope<'_>,
+    options: &mut JestRawOptions,
+) -> Result<bool> {
+    let Expression::CallExpression(call) = unwrap_ts_wrappers(expr) else {
+        return Ok(false);
+    };
+    apply_factory_call(call, bindings, source, scope, options)
+}
+
+/// Evaluates a local non-`node_modules` imported factory `call` into `options`.
+pub(super) fn apply_factory_call(
+    call: &CallExpression<'_>,
+    bindings: &BTreeMap<String, &Expression<'_>>,
+    source: &str,
+    scope: &Scope<'_>,
+    options: &mut JestRawOptions,
+) -> Result<bool> {
+    let Some((path, imported)) = scope.resolve_local_import_with_bindings(&call.callee, bindings)
+    else {
+        return local::try_apply_same_file_call(call, bindings, source, scope, options);
+    };
     options.imported_configs.insert(path.clone());
-    let caller_arg = call.arguments.first().and_then(|arg| arg.as_expression());
+    let mut candidate = JestRawOptions::default();
+    let call_args: Option<Vec<_>> = call.arguments.iter().map(|a| a.as_expression()).collect();
+    let site = EvalEnv {
+        bindings,
+        source,
+        scope,
+    };
+    let evaluated = call_args.is_some_and(|args| {
+        evaluate_imported(
+            &path,
+            &imported,
+            &args,
+            &site,
+            true,
+            &mut candidate,
+            options,
+        )
+    });
+    if evaluated {
+        commit::commit_candidate(options, candidate);
+        return Ok(true);
+    }
+    local::mark_factory_fallback(call, bindings, source, scope, options)?;
+    Ok(true)
+}
+
+fn evaluate_imported(
+    path: &Path,
+    imported: &str,
+    call_args: &[&Expression<'_>],
+    site: &EvalEnv<'_>,
+    can_reexport: bool,
+    candidate: &mut JestRawOptions,
+    options: &mut JestRawOptions,
+) -> bool {
     let is_script = matches!(
         path.extension().and_then(|ext| ext.to_str()),
         Some("js" | "jsx" | "cjs" | "mjs" | "ts" | "tsx" | "cts" | "mts")
     );
-    let evaluated = if is_script {
-        imports::read_imported_program(&path, |callee_program, callee_source| {
-            let callee_bindings = shared::top_level_object_bindings(callee_program);
-            let callee_scope =
-                Scope::new(callee_program, &path, scope.resolver(), scope.ancestors());
-            let Some(fn_expr) = exported_callee(callee_program, &imported, &callee_bindings) else {
-                return Ok(false);
-            };
-            let Some((param_name, body_expr)) = single_expr_function(fn_expr) else {
-                return Ok(false);
-            };
-            let mut seen = BTreeSet::new();
-            let ctx = FactoryCtx {
-                param_name: param_name.as_deref(),
-                arg: caller_arg,
-                site: EvalEnv {
-                    bindings,
-                    source,
-                    scope,
-                },
-                target: EvalEnv {
+    if !is_script {
+        return false;
+    }
+    project_imports::read_imported_program(path, |callee_program, callee_source| {
+        let callee_bindings = shared::top_level_object_bindings(callee_program);
+        let fn_decls = top_level_functions(callee_program);
+        let callee_scope = Scope::new(
+            callee_program,
+            path,
+            site.scope.resolver(),
+            site.scope.ancestors(),
+        );
+        match lookup_export(
+            callee_program,
+            imported,
+            &callee_bindings,
+            &fn_decls,
+            &callee_scope,
+        ) {
+            ExportLookup::Local(callee) => {
+                let Some((params_def, body_expr)) = extract_callable(callee) else {
+                    return Ok(false);
+                };
+                let params = commit::bind_params(&params_def, call_args, site.bindings);
+                let callee = post_writes::CalleeEnv {
+                    program: callee_program,
                     bindings: &callee_bindings,
                     source: callee_source,
                     scope: &callee_scope,
-                },
-            };
-            apply_factory_body(body_expr, &ctx, &mut seen, &mut options)
-        })
-        .unwrap_or(false)
-    } else {
-        false
-    };
-    if !evaluated {
-        let line = line_number(source, call.span().start) as u32;
-        record_unresolved_jest_config(scope.path, line);
-        options.test_match_has_dynamic = true;
-        options.partly_read = true;
-        setup::add(
-            &mut options,
-            setup::unread(None, source, resolved, scope.path, line),
-        );
-        if let Some(arg) = caller_arg {
-            let arg_resolved = unwrap_ts_wrappers(shared::expression_value(arg, bindings));
-            if let Expression::ObjectExpression(obj) = arg_resolved {
-                apply_object_properties(
-                    obj,
-                    bindings,
-                    source,
-                    scope,
-                    &mut BTreeSet::new(),
-                    &mut options,
-                )?;
+                };
+                post_writes::eval_local(body_expr, params, site, &callee, path, candidate)
             }
-        }
-    }
-    Ok(Some(options))
-}
-
-fn exported_callee<'a>(
-    program: &'a Program<'a>,
-    imported: &str,
-    bindings: &BTreeMap<String, &'a Expression<'a>>,
-) -> Option<&'a Expression<'a>> {
-    if imported == "default" {
-        let expr = factory::exported_expression(program)?;
-        return Some(shared::expression_value(expr, bindings));
-    }
-    bindings.get(imported).copied()
-}
-
-struct EvalEnv<'a> {
-    bindings: &'a BTreeMap<String, &'a Expression<'a>>,
-    source: &'a str,
-    scope: &'a Scope<'a>,
-}
-
-struct FactoryCtx<'a> {
-    param_name: Option<&'a str>,
-    arg: Option<&'a Expression<'a>>,
-    site: EvalEnv<'a>,
-    target: EvalEnv<'a>,
-}
-
-fn apply_factory_body(
-    expr: &Expression<'_>,
-    ctx: &FactoryCtx<'_>,
-    seen: &mut BTreeSet<String>,
-    options: &mut JestRawOptions,
-) -> Result<bool> {
-    let resolved = unwrap_ts_wrappers(shared::expression_value(expr, ctx.target.bindings));
-    if let Expression::Identifier(id) = resolved {
-        if ctx.param_name == Some(id.name.as_str()) {
-            let Some(arg) = ctx.arg else {
-                return Ok(true);
-            };
-            let arg_resolved = unwrap_ts_wrappers(shared::expression_value(arg, ctx.site.bindings));
-            if let Expression::ObjectExpression(obj) = arg_resolved {
-                apply_object_properties(
-                    obj,
-                    ctx.site.bindings,
-                    ctx.site.source,
-                    ctx.site.scope,
-                    seen,
+            ExportLookup::Reexport(next_path, next_imported) if can_reexport => {
+                options.imported_configs.insert(next_path.clone());
+                Ok(evaluate_imported(
+                    &next_path,
+                    &next_imported,
+                    call_args,
+                    site,
+                    false,
+                    candidate,
                     options,
-                )?;
-                return Ok(true);
+                ))
             }
-            return Ok(false);
-        }
-    }
-    if let Some(assign_call) = assign::as_object_assign(resolved) {
-        for argument in &assign_call.arguments {
-            let Some(arg_expr) = argument.as_expression() else {
-                return Ok(false);
-            };
-            if !apply_factory_body(arg_expr, ctx, seen, options)? {
-                return Ok(false);
+            ExportLookup::StarReexport(sources) if can_reexport => {
+                Ok(reexport::evaluate_star_reexport(
+                    sources,
+                    imported,
+                    call_args,
+                    site,
+                    candidate,
+                    options,
+                    evaluate_imported,
+                ))
             }
+            _ => Ok(false),
         }
-        return Ok(true);
-    }
-    if let Expression::ObjectExpression(obj) = resolved {
-        apply_object_properties(
-            obj,
-            ctx.target.bindings,
-            ctx.target.source,
-            ctx.target.scope,
-            seen,
-            options,
-        )?;
-        return Ok(true);
-    }
-    Ok(false)
+    })
+    .unwrap_or(false)
 }

@@ -2,6 +2,7 @@ use crate::integration_tests::test_config::vitest::Options;
 use no_mistakes_testing_engine::vitest_project_merge::RuntimeAliases;
 
 pub(super) fn merge_options(base: &mut Options, next: Options) {
+    base.conditions = std::mem::take(&mut base.conditions).merged(next.conditions);
     if next.nested_test_scope || !matches!(next.test_aliases, RuntimeAliases::Absent) {
         base.test_aliases = next.test_aliases;
         base.test_alias_sources = next.test_alias_sources;
@@ -40,7 +41,7 @@ pub(super) fn merge_options(base: &mut Options, next: Options) {
     }
     if next.include.is_some() {
         base.include = next.include;
-        base.unread_include = next.unread_include;
+        base.include_gap = next.include_gap;
         base.include_sources = next.include_sources;
     } else {
         base.include_sources.extend(next.include_sources);
@@ -113,5 +114,28 @@ impl Options {
             self.root = root;
             self.unread_root = unread;
         }
+    }
+}
+
+impl Options {
+    pub(super) fn clear_replaced_test_fields(&mut self) {
+        self.conditions.browser = None;
+        self.clear_test_root();
+        self.test_aliases = Default::default();
+        self.test_alias_sources.clear();
+        self.suites = Default::default();
+        self.name = None;
+        self.include = None;
+        self.include_gap = Default::default();
+        self.include_sources.clear();
+        self.exclude = None;
+        self.unread_exclude = false;
+        self.exclude_sources.clear();
+        self.modules = Default::default();
+        self.setup_files = None;
+        self.global_setup = None;
+        self.setup_files_cleared = false;
+        self.global_setup_cleared = false;
+        self.deadlines = Default::default();
     }
 }

@@ -1,9 +1,7 @@
 use super::{Extends, Options};
 use crate::integration_tests::types::VitestSetupDependency;
 use no_mistakes_testing_engine::vitest_project_merge::RuntimeAliases;
-use std::collections::BTreeMap;
-use std::path::PathBuf;
-
+use std::{collections::BTreeMap, path::PathBuf};
 pub(super) fn projects(root: &Options, entries: Vec<Options>, modern: bool) -> Vec<Options> {
     entries
         .into_iter()
@@ -66,14 +64,22 @@ pub(super) fn merge_options(root: &Options, mut project: Options, modern: bool) 
     modules.extend(project.modules);
     Options {
         modules,
+        conditions: if may_inherit {
+            let mut conditions = root.conditions.clone().merged(project.conditions);
+            conditions.unknown |= matches!(project.extends, Some(Extends::Unknown { .. }));
+            conditions
+        } else {
+            project.conditions
+        },
         test_aliases: inherit(project.test_aliases, &root.test_aliases),
         aliases: inherit(project.aliases, &root.aliases),
         hidden_fields: root.hidden_fields || project.hidden_fields,
         hidden_root: project.hidden_root,
         moved_root: root.can_hide_root() && moves_with_config,
         replaced_fields: root.replaced_fields || project.replaced_fields,
-        unread_include: project.unread_include
-            || (root.unread_include && project.include.is_none()),
+        include_gap: project
+            .include_gap
+            .inherit(root.include_gap, project.include.is_none()),
         proven_only: project.proven_only || (root.proven_only && !project.standalone_config),
         unread_exclude: project.unread_exclude || root.unread_exclude,
         alias_sources: Vec::new(),
@@ -175,26 +181,4 @@ pub(super) fn combine_excludes(
     }
 }
 
-const DEFAULT_EXTENSIONS: &[&str] = &[
-    "js", "jsx", "ts", "tsx", "mjs", "mjsx", "mts", "mtsx", "cjs", "cjsx", "cts", "ctsx",
-];
-
-// Preserve includeSource matches appended to the defaults. Only the analyzer's
-// directory fallback is absent from Vitest's runtime collection.
-pub(super) fn runtime_defaults(include: &[String]) -> Vec<String> {
-    include
-        .iter()
-        .filter(|glob| !glob.starts_with("**/__tests__/"))
-        .cloned()
-        .collect()
-}
-
-pub(super) fn default_include() -> Vec<String> {
-    let mut include = Vec::with_capacity(DEFAULT_EXTENSIONS.len() * 3);
-    for ext in DEFAULT_EXTENSIONS {
-        include.push(format!("**/*.test.{ext}"));
-        include.push(format!("**/*.spec.{ext}"));
-        include.push(format!("**/__tests__/**/*.{ext}"));
-    }
-    include
-}
+include!("merge/patterns.rs");

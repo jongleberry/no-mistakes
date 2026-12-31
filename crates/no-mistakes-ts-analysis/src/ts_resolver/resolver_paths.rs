@@ -47,7 +47,9 @@ impl ImportResolver<'_> {
         accepts: &mut impl FnMut(&Path, CandidateKind) -> bool,
     ) -> Option<PathBuf> {
         resolve_specifier_forms(specifier, |literal| {
-            self.resolve_literal(literal, importing_file, accepts)
+            self.with_module_suffixes(accepts, |probe| {
+                self.resolve_literal(literal, importing_file, &mut |p, k| probe(p, k))
+            })
         })
     }
 

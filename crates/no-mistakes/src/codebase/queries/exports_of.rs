@@ -94,15 +94,18 @@ fn compute_with_config(
         .any(|export| matches!(export.kind, ExportKind::ReExport { .. }));
     let base_resolver = has_reexport
         .then(|| {
-            target.config_with_emit().map(|(config, emit, conditions)| {
-                ImportResolver::new_with_mode(config, emit.resolution_mode())
-                    .with_custom_conditions(conditions)
-                    .with_visible(target.visible_files())
-                    .with_sources(std::sync::Arc::clone(&target.sources)
-                        as std::sync::Arc<
-                            dyn no_mistakes_ts_analysis::source_access::SourceAccess,
-                        >)
-            })
+            target
+                .config_with_emit()
+                .map(|(config, emit, conditions, _, suffixes)| {
+                    ImportResolver::new_with_mode(config, emit.resolution_mode())
+                        .with_custom_conditions(conditions)
+                        .with_module_suffix_list(suffixes.clone())
+                        .with_visible(target.visible_files())
+                        .with_sources(std::sync::Arc::clone(&target.sources)
+                            as std::sync::Arc<
+                                dyn no_mistakes_ts_analysis::source_access::SourceAccess,
+                            >)
+                })
         })
         .transpose()?;
     let workspace = has_reexport.then(|| target.workspace());

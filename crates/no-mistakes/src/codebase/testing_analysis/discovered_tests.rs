@@ -50,6 +50,8 @@ pub struct DiscoveredTests {
     pub failed_projects: Vec<(String, String)>,
     // Indices refer to the prepared runner catalog, independent of execution targets.
     pub(crate) matcher_fallback_projects_by_path: BTreeMap<PathBuf, Vec<usize>>,
+    #[doc(hidden)]
+    pub(crate) project_count: usize,
     /// Tests whose command fails as printed, for a plan that selects them.
     #[doc(hidden)]
     pub command_warnings: BTreeMap<PathBuf, DiscoveryProjectWarning>,
@@ -79,6 +81,12 @@ impl DiscoveryScope {
 }
 
 impl DiscoveredTests {
+    /// Whether runner configuration produced project evidence before test-file matching.
+    #[doc(hidden)]
+    pub fn has_runner_projects(&self) -> bool {
+        self.project_count > 0
+    }
+
     pub(crate) fn allows_fallback(&self, relative: &str) -> bool {
         self.scope
             .as_ref()

@@ -28,14 +28,21 @@ impl DepGraph {
             known_files.extend(self.visible_files.iter().cloned());
         }
         known_files.extend(previous.into_iter().flatten().cloned());
+        let overrides = self.vitest_overrides(&known_files);
+        if overrides.iter().flatten().any(|paths| !paths.is_empty()) {
+            tests.extend(self.import_targets.keys().cloned());
+        }
+        let candidates = setup_owner_candidates(&self.vitest_setup_projects, &overrides);
+        if candidates.is_empty() {
+            return edges;
+        }
         tests.extend(self.vitest_setup_projects.iter().flat_map(|project| project.tests.iter().cloned()));
         let mut owners = vec![Vec::new(); self.vitest_setup_projects.len()];
         for test in tests {
             let relative = crate::codebase::ts_source::relative_slash_path(&self.root, &test);
-            let matched = self
-                .vitest_setup_projects
+            let matched = candidates
                 .iter()
-                .enumerate()
+                .copied()
                 .filter(|(_, project)| project.owns_setup(&relative, &test))
                 .collect::<Vec<_>>();
             let matched_refs = matched.iter().map(|(_, p)| *p).collect::<Vec<_>>();
@@ -69,9 +76,13 @@ impl DepGraph {
         }
         self.append_playwright_setup_edges(&owners, &mut edges);
         self.append_linked_discovery_edges(&mut edges);
-        for (project, tests) in self.vitest_setup_projects.iter().zip(owners) {
+        for ((project, tests), paths) in self.vitest_setup_projects.iter().zip(owners).zip(overrides) {
             if tests.is_empty() || project.module_name_mapper.is_empty() { continue; }
-            self.emit_mapped_imports(&tests, project, &known_files, &mut edges);
+            let paths = paths.as_deref();
+            if paths.is_some_and(|p| p.is_empty()) && project.module_name_mapper.len() == 1 {
+                continue;
+            }
+            self.emit_mapped_imports(&tests, project, &known_files, paths, &mut edges);
         }
         edges
     }
@@ -81,6 +92,7 @@ impl DepGraph {
         tests: &[PathBuf],
         project: &VitestSetupProject,
         known_files: &crate::fx::PathSet,
+        overrides: Option<&VitestOverrides<'_>>,
         edges: &mut Vec<CanonicalEdge<NodeId, EdgeKind>>,
     ) {
         // Walk each source once per project. Propagate each mapped target
@@ -107,6 +119,13 @@ impl DepGraph {
                     .push(source.clone());
                 pending.push(path.to_path_buf());
             };
+            // A mapped file link can be a barrel. Continue the same project
+            // walk from its visible source so nested #imports keep the owner.
+            if let Some(target) = self.plan_links.as_ref().filter(|_| overrides.is_some()).and_then(|links| links.links.get(&source)) {
+                if known_files.contains(target) {
+                    follow(target);
+                }
+            }
             let Some(targets) = self.import_targets.get(&source) else {
                 continue;
             };
@@ -122,8 +141,18 @@ impl DepGraph {
             }
             for (specifier, records) in &targets.records {
                 for record in records.by_kind.values().filter(|r| r.dependency_eligible) {
+                    // A covered runtime entry can itself import a conditional module.
+                    if let Some(entry) = record.workspace_entry.as_ref().filter(|_| overrides.is_some()) {
+                        follow(entry.as_ref());
+                    }
                     if let ImportTarget::File(path) = &record.target {
                         follow(path);
+                    }
+                }
+                if let Some(paths) = overrides.and_then(|map| map.get(&(source.as_path(), specifier.as_str()))) {
+                    for path in paths {
+                        follow(path);
+                        mappings.push((source.clone(), path.clone(), EdgeKind::Import));
                     }
                 }
                 for mapper in &project.module_name_mapper {
@@ -143,58 +172,10 @@ impl DepGraph {
                 }
             }
         }
-        let mut reachable: FxHashMap<PathBuf, FxHashSet<(PathBuf, EdgeKind)>> = fx_map();
-        while let Some((source, target, kind)) = mappings.pop() {
-            if reachable
-                .entry(source.clone())
-                .or_default()
-                .insert((target.clone(), kind))
-            {
-                mappings.extend(
-                    parents
-                        .get(&source)
-                        .into_iter()
-                        .flatten()
-                        .map(|parent| (parent.clone(), target.clone(), kind)),
-                );
-            }
-        }
-        for test in tests {
-            for (target, kind) in reachable.remove(test).into_iter().flatten() {
-                if self.include_mapped_imports || kind == EdgeKind::Resource {
-                    edges.push(CanonicalEdge::new(NodeId::file(test), NodeId::file(target), kind));
-                }
-            }
-        }
+        self.emit_reachable_mappings(tests, &parents, mappings, edges);
     }
 }
 
-fn vitest_project_is_dominated(
-    project: &VitestSetupProject,
-    matched: &[&VitestSetupProject],
-) -> bool {
-    let Some(scope) = project.scope.as_deref() else {
-        return false;
-    };
-    matched.iter().any(|other| {
-        other.runner == project.runner
-            && other.config != project.config
-            && other
-                .scope
-                .as_deref()
-                .is_some_and(|other_scope| vitest_scope_is_descendant(scope, other_scope))
-    })
-}
+include!("vitest_dominance.rs");
 
-fn vitest_scope_is_descendant(ancestor: &str, descendant: &str) -> bool {
-    let ancestor = if ancestor == "." { "" } else { ancestor };
-    let descendant = if descendant == "." { "" } else { descendant };
-    ancestor != descendant
-        && if ancestor.is_empty() {
-            !descendant.is_empty()
-        } else {
-            descendant
-                .strip_prefix(ancestor)
-                .is_some_and(|rest| rest.starts_with('/'))
-        }
-}
+include!("vitest_overrides.rs");

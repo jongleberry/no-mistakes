@@ -181,6 +181,7 @@ pub fn load_codebase_config_with_path(start: &Path, config_path: Option<&Path>) 
     }
 
     let Some(path) = discovery::find_codebase_config_path(start)? else {
+        discovery::reject_legacy_without_modern_config(start)?;
         let mut config = Config::default();
         config.augment_from_gitignore(start);
         return Ok(config);

@@ -181,7 +181,7 @@
     "source.js": "known",
     "test/setup.ts": "known",
     "README.md": "none",
-    "warning": "jest-setup-dynamic"
+    "warning": null
   },
   {
     "runner": "vitest",

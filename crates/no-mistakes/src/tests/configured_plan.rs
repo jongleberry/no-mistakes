@@ -1,3 +1,4 @@
+mod jest_mapper;
 mod manual_warnings;
 use super::configured_plan_candidates::CandidateContext;
 use super::diff_parser::DiffFile;
@@ -70,7 +71,10 @@ use cargo_plan::{cargo_fallback_selection, cargo_upgrade_fallback_targets, Cargo
 pub use cargo_plan_targets::CargoPlanView;
 pub use dep_triggers::dependency_triggers;
 pub use direct_test_owner::generate_direct_test_owner_plan_with_prepared;
-pub use discovery::{compile_globset, discover_framework_tests_from_prepared};
+pub use discovery::{
+    compile_globset, discover_framework_tests_for_runner_presence,
+    discover_framework_tests_from_prepared,
+};
 pub use environment::framework_name;
 use environment::{
     configured_environment, configured_groups, effective_global_config_fallback, limit_count,

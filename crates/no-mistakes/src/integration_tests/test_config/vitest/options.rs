@@ -5,9 +5,12 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 mod any_folder;
+mod include_gap;
 mod validate;
+pub(in crate::integration_tests::test_config) use include_gap::IncludeGap;
 #[derive(Default, Clone)]
 pub(in crate::integration_tests::test_config) struct Options {
+    pub(super) conditions: no_mistakes_testing_engine::vitest_project_merge::VitestConditions,
     pub(in crate::integration_tests::test_config) test_aliases: RuntimeAliases,
     pub(in crate::integration_tests::test_config) aliases: RuntimeAliases,
     pub(super) enabled: Option<Result<bool, ()>>,
@@ -40,7 +43,7 @@ pub(in crate::integration_tests::test_config) struct Options {
     pub(in crate::integration_tests::test_config) config_base: Option<PathBuf>,
     pub(in crate::integration_tests::test_config) unresolved_entry: bool,
     pub(in crate::integration_tests::test_config) incomplete_projects: bool,
-    /// An unread spread can hold fields that select tests.
+    pub(in crate::integration_tests::test_config) include_gap: IncludeGap,
     pub(in crate::integration_tests::test_config) hidden_fields: bool,
     /// An unread spread can hold a `root`, which moves every pattern.
     pub(in crate::integration_tests::test_config) hidden_root: bool,
@@ -48,9 +51,6 @@ pub(in crate::integration_tests::test_config) struct Options {
     pub(in crate::integration_tests::test_config) moved_root: bool,
     /// An unread spread can replace such a field that was read before it.
     pub(in crate::integration_tests::test_config) replaced_fields: bool,
-    /// `include` spreads a list that was not read, or uses one that changes after its
-    /// value was read, so it can match more tests.
-    pub(in crate::integration_tests::test_config) unread_include: bool,
     /// A list in `exclude` changes after its value was read, so no test is proven to
     /// be left in, and none to be left out by that list.
     pub(in crate::integration_tests::test_config) unread_exclude: bool,
@@ -70,7 +70,7 @@ pub(in crate::integration_tests::test_config) struct Options {
 impl Options {
     /// Whether tests can belong to this config although its patterns miss them.
     pub(in crate::integration_tests::test_config) fn misses_tests(&self) -> bool {
-        self.unread_include || self.unread_root
+        self.include_gap.unread || self.unread_root
     }
 
     /// Whether an unread spread can set `root`, or replace the one that was read.
@@ -90,7 +90,7 @@ impl Options {
         project: &Self,
     ) -> bool {
         !project.standalone_config
-            && ((self.unread_include && project.include.is_none())
+            && ((self.include_gap.unread && project.include.is_none())
                 || ((self.unread_root || self.can_hide_root()) && project.moves_with_config())
                 || self.unread_exclude)
     }
@@ -114,7 +114,7 @@ impl Options {
         }
         let includes = self.include_sources.iter();
         for source in includes.filter(|source| is_stale(source)) {
-            self.unread_include = true;
+            self.include_gap.unread = true;
             // The new field can also be `projects`, which replaces the config's own patterns.
             self.incomplete_projects |= source.bare;
         }
@@ -183,18 +183,4 @@ pub(in crate::integration_tests::test_config) enum Extends {
         span: Option<(u32, u32)>,
     },
 }
-// First match wins. Put test aliases before resolve aliases and later mergeConfig parts first.
-pub(super) fn combined_aliases(
-    preferred: RuntimeAliases,
-    fallback: RuntimeAliases,
-) -> RuntimeAliases {
-    use RuntimeAliases::{Absent, Unknown, Vite};
-    match (preferred, fallback) {
-        (Unknown, _) | (_, Unknown) => Unknown,
-        (Absent, aliases) | (aliases, Absent) => aliases,
-        (Vite(mut aliases), Vite(other)) => {
-            aliases.extend(other);
-            Vite(aliases)
-        }
-    }
-}
+include!("options/aliases.rs");

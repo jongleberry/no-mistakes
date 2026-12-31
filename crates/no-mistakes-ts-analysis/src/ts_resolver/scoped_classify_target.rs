@@ -12,7 +12,14 @@ impl ScopedImportResolver<'_> {
             if !conditions.is_empty() {
                 let local = facade::local_load(importing_file, kind);
                 let kind = workspace_import_kind(self, workspace, importing_file, kind);
-                let resolver_target = self.resolve(specifier, importing_file);
+                let suffixes = self.suffixes_for(importing_file);
+                let runtime_only = kind == ImportKind::RequireResolve && suffixes.is_some();
+                let resolver_target = if runtime_only {
+                    self.resolver_for(importing_file).with_module_suffix_list(None)
+                        .resolve(specifier, importing_file)
+                } else {
+                    self.resolve(specifier, importing_file)
+                };
                 let workspace_target = workspace.classify_workspace_load(
                     specifier,
                     importing_file,
@@ -36,6 +43,8 @@ impl ScopedImportResolver<'_> {
                             kind: typescript_workspace_load_kind(workspace, importing_file, kind, mode),
                             mode,
                             conditions,
+                            suffixes: if runtime_only { None } else { suffixes },
+                            missing: None,
                             runtime: workspace_target.as_deref().filter(|_| kind != ImportKind::Type),
                         },
                     );
@@ -46,7 +55,7 @@ impl ScopedImportResolver<'_> {
                         .flatten()
                 });
                 return ImportClassification {
-                    possible_target: None,
+                    possible_targets: Vec::new(),
                     resolver_target,
                     workspace_recognized,
                     workspace_target,

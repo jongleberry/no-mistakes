@@ -4,15 +4,14 @@ use crate::codebase::queries::render::render;
 use std::path::PathBuf;
 
 mod jsdoc;
-
+mod tanstack;
+mod tanstack_generated;
 fn compute(args: &DeadExportsArgs) -> Result<DeadExportsReport> {
     compute_with_config(args, None)
 }
-
 fn fixture_root() -> PathBuf {
     named_fixture("queries")
 }
-
 fn named_fixture(name: &str) -> PathBuf {
     crate::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))

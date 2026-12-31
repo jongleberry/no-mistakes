@@ -50,19 +50,32 @@ impl GraphFiles {
         }
     }
 
-    /// Try replacements in Jest order, including eligible skipped files before
-    /// moving on to the next replacement. Only the winning path joins the graph.
-    pub(crate) fn jest_mapped_target(
+    /// Jest tries replacements in order, including eligible skipped files, and
+    /// keeps the first match. Vitest returns every target its conditions allow.
+    pub(crate) fn runner_targets(
         &self,
+        source: &Path,
         mapper: &BoundMapper,
         specifier: &str,
         load: ImportKind,
         session: &crate::codebase::analysis_session::AnalysisSession,
-    ) -> Option<PathBuf> {
-        mapper.resolve_visible(specifier, std::iter::once(load), |path| {
-            self.visible_path(path).is_some()
-                || (path_has_admittable_dir(self.skipped_root(), path, self.candidate_dir_mask())
-                    && self.get_or_init_tiers(session).contains_reachable(path))
+    ) -> Vec<PathBuf> {
+        mapper.project_targets(source, specifier, load, |path| {
+            // Package ownership and load conditions have already selected the
+            // candidate. Only its visibility is shared across importers.
+            let candidates = self.skipped.runner_candidates.get_or_init(Default::default);
+            let key = path.as_os_str();
+            let cell = match candidates.get(key) {
+                Some(entry) => entry.clone(),
+                None => candidates.entry(key.to_owned()).or_default().clone(),
+            };
+            // Drop the map guard before canonicalizing or initializing tiers.
+            *cell.get_or_init(|| {
+                session.record_work("graph.runner_candidate_lookups", 1);
+                self.visible_path(path).is_some()
+                    || (path_has_admittable_dir(self.skipped_root(), path, self.candidate_dir_mask())
+                        && self.get_or_init_tiers(session).contains_reachable(path))
+            })
         })
     }
 }
@@ -126,9 +139,9 @@ fn skipped_targets(
                 path,
                 kind,
             );
-            targets.extend(jest.iter().filter_map(|mapper| {
+            targets.extend(jest.iter().flat_map(|mapper| {
                 graph_files
-                    .jest_mapped_target(mapper, specifier, load, probe.session)
+                    .runner_targets(path, mapper, specifier, load, probe.session).into_iter()
                     .filter(|target| !graph_files.contains_visible(target))
             }));
         }

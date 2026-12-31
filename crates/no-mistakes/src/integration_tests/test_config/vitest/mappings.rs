@@ -29,6 +29,7 @@ pub(super) fn for_project(aliases: &RuntimeAliases, root: &Path) -> Vec<ModuleNa
             ModuleNameMapping {
                 pattern: format!("^{}(/.*)?$", regex::escape(key)),
                 replacements,
+                require_from: None,
             }
         })
         .collect()

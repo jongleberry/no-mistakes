@@ -24,7 +24,12 @@ impl<'a> QueueVisitor<'a> {
                 factory,
             );
         }
-        let binding = if let Expression::Identifier(object) = &member.object {
+        let binding = if let Some(load) = self.requires.resolve(&member.object) {
+            let Some(binding) = self.required_receiver(&member.object, load, None) else {
+                return;
+            };
+            binding
+        } else if let Expression::Identifier(object) = &member.object {
             self.producer_binding(object.name.as_str(), call.span.start)
         } else if let Some(binding) = self.member_receiver(&member.object, call.span.start) {
             binding

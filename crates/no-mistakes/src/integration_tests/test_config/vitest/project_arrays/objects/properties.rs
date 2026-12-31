@@ -1,4 +1,5 @@
 mod aliases;
+mod conditions;
 use super::{
     deadlines::declaration, pattern_arrays::resolve_pattern_array, setup_dependencies, shared, Ctx,
     Extends, Options, VitestSetupField,
@@ -9,7 +10,6 @@ use anyhow::Result;
 use no_mistakes_testing_engine::vitest_project_merge::RuntimeAliases;
 use oxc_ast::ast::{Expression, ObjectPropertyKind};
 use oxc_span::GetSpan;
-
 pub(super) fn merge_property(
     options: &mut Options,
     name: Option<String>,
@@ -17,6 +17,7 @@ pub(super) fn merge_property(
     nested_test: bool,
     ctx: &mut Ctx<'_, '_>,
 ) -> Result<()> {
+    conditions::read(options, name.as_deref(), value, ctx);
     if !nested_test {
         merge_test_property(options, name.as_deref(), value, ctx);
     }
@@ -103,7 +104,8 @@ fn read_patterns(
         if ctx.test_scope != TestScope::Suite && list.values.is_empty() && !unread {
             anyhow::bail!("expected string literal or string array for include");
         }
-        options.unread_include = unread;
+        options.include_gap =
+            super::super::super::options::IncludeGap::from_list(unread, list.unread_spread);
         options.include_sources = vec![sources::of_include(value, ctx)];
         options.include = Some(list.values);
     } else {
@@ -169,7 +171,7 @@ fn merge_suite(options: &mut Options, key: &str, value: &Expression<'_>, ctx: &m
     suite.unresolved = (nested.incomplete_projects
         || nested.hidden_fields
         || nested.unread_exclude
-        || nested.unread_include
+        || nested.include_gap.unread
         || nested.unresolved_entry)
         .then(|| ctx.path.to_owned());
     suite.enabled = nested
@@ -179,22 +181,4 @@ fn merge_suite(options: &mut Options, key: &str, value: &Expression<'_>, ctx: &m
     suite.exclude = nested.exclude;
 }
 
-fn static_project_name(value: &Expression<'_>, source: &str) -> Option<String> {
-    shared::optional_string(value, source).or_else(|| {
-        let Expression::ObjectExpression(object) = unwrap_ts_wrappers(value) else {
-            return None;
-        };
-        object
-            .properties
-            .iter()
-            .find_map(|property| match property {
-                ObjectPropertyKind::ObjectProperty(property)
-                    if !property.key.is_computed()
-                        && shared::property_key_name(&property.key).as_deref() == Some("label") =>
-                {
-                    shared::optional_string(&property.value, source)
-                }
-                _ => None,
-            })
-    })
-}
+include!("properties/name.rs");

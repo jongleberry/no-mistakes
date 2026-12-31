@@ -43,8 +43,20 @@ the same graph in CLI and Node requests. Bun tests also follow literal
 `Bun.file` reads and local module scripts in HTML pages imported as routes.
 
 CLI and Node `dead-exports` treat configured runtime consumers the same way:
-Next.js route handlers, Vite and Vitest config defaults, and Go test functions
-keep a zero-importer row out of the dead set with a typed reason.
+Next.js route handlers, TanStack Router route exports and Start entrypoints,
+Vite and Vitest config defaults, Angular `server`, `:server` and
+`:webpack-server` `main` defaults and `ssr.entry` `reqHandler` exports, and Go
+test functions keep a zero-importer row out of the dead set with a typed
+reason. An Angular `fileReplacements` target counts the importers of the
+matching export in the file it replaces.
+
+| Framework | Consumers recognized by both CLI `dead-exports` and Node `deadExports()`                 | Reason                            |
+| --------- | ---------------------------------------------------------------------------------------- | --------------------------------- |
+| SvelteKit | Page and layout loads and options, form actions, endpoints, hooks and parameter matchers | `sveltekit-route`                 |
+| Astro     | Endpoint methods and build options, middleware and content collections                   | `astro-endpoint`, `astro-content` |
+
+See [framework export names and file locations](cli/dead-exports.md) for the
+per-module rules and version limits.
 
 The opt-in [`complexity`](rules/complexity.md) rule computes per-function
 McCabe cyclomatic complexity for TS/JS (`oxc`, reusing the single shared parse),
@@ -656,6 +668,7 @@ per-language surface when those stacks are configured.
 | Domain                  | Module graph                                   | Test plan                                                                | HTTP routes                                                                             | Queues                                                                            | Status                           |
 | ----------------------- | ---------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | -------------------------------- |
 | TypeScript / JavaScript | yes                                            | Vitest, Playwright, Jest, Bun, Node                                      | Express, Hono, Koa, Fastify, NestJS, Bun, Next.js, Remix file routes, TanStack Start    | BullMQ, glide-mq; Kafka static topics                                             | shipped (tRPC procedures opt-in) |
+| SCSS / indented Sass | reachable `@use`, `@forward`, `@import` assets | Vitest and Jest through component stylesheets | — | — | shipped |
 | Swift                   | `swift-import`, `swift-ref`, `swift-package`   | `tests plan swift`, semantic `Package.swift` / `Package.resolved` impact, opt-in Xcode `.xcodeproj` / `.xcworkspace` / `.xctestplan` (`xcodebuild test`) | opt-in Vapor/Hummingbird routes (`projects.*.routes`); client `http` edges | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 + HTTP + test lint)  |
 | .NET / C#               | `dotnet-using`, `dotnet-ref`, `dotnet-project` | `tests plan dotnet`, semantic project / central NuGet / lock impact      | ASP.NET minimal APIs (`MapGroup`, helpers) + `[Route]`/`[HttpGet]` AST + `HttpClient` AST | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 + HTTP + test lint)  |
 | Python, Django, Celery  | `python-import`, `python-ref`, `resource`      | `tests plan python`                                                      | Django `path`, literal `re_path`, `include` and REST framework routers, Flask, FastAPI                                                          | Celery `.delay(` / `@shared_task`                                                 | shipped (v1 extractors + plan)   |
@@ -1018,7 +1031,7 @@ are configured domain extractors on top of it.
 | Module graph     | `import` / `require`      | `import`, `from … import`, relative `.` / `..` imports                    |
 | Package identity | `package.json` workspaces | configured package roots; `pyproject.toml` / `setup.cfg` names            |
 | Symbols          | exports and importers     | module-level `def` / `class` and qualified references                     |
-| Tests            | `tests plan vitest`       | `tests plan python` over pytest / unittest files                          |
+| Tests            | `tests plan vitest`       | `tests plan python` over pytest / unittest / Django files                          |
 | HTTP routes      | Express / Hono / Koa      | Django URLconf → view, plus configured Flask / FastAPI decorator paths |
 | HTTP clients     | `fetch` `http` edge       | `requests` / `httpx`, sessions, Django and Flask test clients with literal, formatted or concatenated paths         |
 | Queues           | BullMQ / glide-mq         | Celery `@shared_task` / `@app.task`, `.delay(` / `.apply_async(`          |
@@ -1030,6 +1043,8 @@ selects the launching test even when another test imports the changed file direc
 
 Python plans follow literal module names in dynamic imports and mock targets.
 A change to a patched module can select tests that never import it directly.
+Python plans and direct targets support an explicit runner. Django targets run from the owning package with a dotted test label and settings module. Both CLI and Node warn when a test imports `django.test` without an explicit runner or evidence of Django setup for pytest. That evidence includes settings passed in pytest options, plugin declarations and Django initialization in conftest files.
+
 Python plans follow pytest-mock and `monkeypatch` through helper parameters,
 fixture returns and yields inside control flow, and attributes stored by
 fixtures that run automatically before teardown. Class fixtures and inherited fixtures
@@ -1211,6 +1226,35 @@ by the configured producer and consumer globs. It emits the existing
 `queue-enqueue` and `queue-worker` edges. For example, a Java producer calling
 `kafkaTemplate.send("mail.welcome", payload)` under an enqueue glob has a
 queue edge.
+In TypeScript and JavaScript, `.send({ topic: "..." })` (including quoted
+`"topic"` keys, `topic` after nested objects, and static template-literal
+topics such as `` send({ topic: `orders` }) ``) and `.subscribe(...)` (`topic`,
+`topics: [...]`, and array forms, including quoted keys and topics after nested
+objects) are extracted unconditionally when no later spread or computed key can override the
+topic. A spread after `topic`, `topics`, or `transport` keeps the value when
+the spread clearly cannot set that key (for example `...(headers && { headers })`)
+and abstains otherwise. Positional `.send("...", ...)` is extracted when the
+parsed receiver is bound to a Kafka client (such as `ClientKafka` or
+`ClientKafkaProxy` imported from `@nestjs/microservices`, including constructor
+parameter properties, `@Inject` and class fields, inherited fields from
+same-file base classes, `this.x =` assignments in constructors and instance
+methods such as `onModuleInit`, parameters, local bindings, and widening
+`as`/`<T>`/`satisfies` assertions that preserve an inner Kafka receiver). When
+a positional `.send("...")` receiver cannot be proven either way in the file
+(an untyped parameter, `any`, `unknown`, inline object type, local interface,
+`this.client = client` from such a parameter, a base class in another file, a
+member or method result with no known type or value, a local re-export, an imported instance or factory, or `ClientProxy` without a
+local `Transport.KAFKA` assignment), or a later spread or computed key may override `topic`,
+`topics`, or `transport`, the scanner records an abstention diagnostic
+(`KafkaGap`) only when a matching Kafka worker on that queue consumes the topic
+(or a matching Kafka producer exists for `.subscribe()`), withholding only that
+Kafka queue's `unmatched-worker` or `unmatched-producer` finding and following
+`queues.unanalyzable` in aggregate `check`. Dependency graphs, test plans, `queues edges`, and `queues related`
+keep possible edges for matching topics, including uncertain subscriptions. Positional `.send("...")` on proven non-Kafka receivers (HTTP reply
+chains like `reply.status(401).send(...)`, known non-Kafka imports like
+`express`/`fastify`/`ws`/`socket.io` and globals like `Response`/`WebSocket`,
+local classes with no Kafka base, object literals, `ClientTCP`, and
+`Transport.TCP` factories) produces no queue edges or diagnostics.
 Rust record constructors and Ruby and Dart named producers decode supported
 string escapes. Static subscription literals in those languages use the same
 decoding when matching topics. Raw Rust and Dart literals preserve their
@@ -1369,7 +1413,7 @@ Sidekiq extractors.
 
 | Feature          | TS/JS reference     | Rails equivalent                                                                                          |
 | ---------------- | ------------------- | --------------------------------------------------------------------------------------------------------- |
-| Module graph     | `import`            | `require`, `require_relative`, literal `autoload` paths, `ActiveSupport::Autoload` default paths, and Zeitwerk constant references in configured apps |
+| Module graph     | `import`            | `require`, `require_relative`, unique literal `load` paths (including `.rake` files), literal `autoload` paths, `ActiveSupport::Autoload` default paths, and Zeitwerk constant references in configured apps |
 | Package identity | workspace packages  | configured engine/app roots and `Gemfile` path gems                                                       |
 | Tests            | `tests plan vitest` | `tests plan rails` over Minitest / RSpec files                                                            |
 | HTTP routes      | `server routes`     | configured `config/routes.rb` (and engine routes) → controller#action, including bare `resources :name`   |

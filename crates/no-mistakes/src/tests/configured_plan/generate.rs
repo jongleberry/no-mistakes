@@ -69,8 +69,7 @@ pub fn generate_configured_plan_with_prepared(
         vitest_setup_fallback, selection,
     ) = crate::perf_trace::trace("tests_plan.select", || -> Result<_> {
         let test_filter = prepared.test_filter().clone();
-        let coverage_hints =
-            build_coverage_hints_from_prepared(prepared, config, framework, diff_files, &all_tests, graph);
+        let coverage_hints = build_coverage_hints_from_prepared(prepared, config, framework, diff_files, &all_tests, graph);
         let json_assets = super::prepared_plan::javascript_dependency_framework(Some(framework))
             .then_some(json_assets);
         let mut warnings: Vec<Warning> = prepared.tsconfig_warnings(Some(framework));
@@ -98,13 +97,12 @@ pub fn generate_configured_plan_with_prepared(
         }
         warnings.extend(vitest_setup_warnings.into_iter().chain(dependency_triggers.warnings));
         let warnings_seen: HashSet<WarningKey> = warnings.iter().map(warning_key).collect();
-        let native_traceable_used = HashSet::new();
         let native_dependency_candidates = native_dependency_candidates(
             framework,
             CandidateContext {
                 reason_limit: usize::MAX,
                 root, changed_files, graph, all_tests: &all_tests, support: &discovered_tests.support, all_test_set: &all_test_set,
-                test_filter: &test_filter, used: &native_traceable_used, hints: &coverage_hints,
+                test_filter: &test_filter, used: &HashSet::new(), hints: &coverage_hints,
             },
         );
         let mut groups = configured_groups(&env, framework);
@@ -119,6 +117,7 @@ pub fn generate_configured_plan_with_prepared(
         let native_semantic_seeds = native_semantic_seed_candidates(root, prepared, graph, &all_test_set, Some(framework));
         let mut targeted_candidates = targeted_dependency_candidates(root, &all_tests, discovered_tests, &dependency_triggers.targeted);
         targeted_candidates.extend(runner_config::candidates(framework, root, changed_files, discovered_tests));
+        targeted_candidates.extend(jest_mapper::candidates(framework, prepared, graph, discovered_tests, &all_test_set, changed_files));
         let (deleted, possible) = super::plan::configured_deleted_imports(
             prepared, framework, &all_test_set, discovered_tests, &mut targeted_candidates,
         )?;
@@ -132,6 +131,7 @@ pub fn generate_configured_plan_with_prepared(
             );
             continuations = confirmed;
             targeted_candidates.extend(projects);
+            targeted_candidates.extend(crate::playwright::navigation_warnings::limited_candidates(root, graph, discovered_tests));
             let files = changed_files.iter().chain(&removed);
             targeted_candidates.extend(files.clone().flat_map(|file|
                 super::setup_candidates::candidates(root, graph, file, Some(discovered_tests), None)));

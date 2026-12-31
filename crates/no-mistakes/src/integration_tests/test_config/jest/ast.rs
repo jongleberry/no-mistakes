@@ -1,7 +1,5 @@
 use super::super::{deadlines, shared};
-use super::ast_extract::{
-    extract_module_name_mapper, extract_setup_list, extract_single_setup, extract_string_array,
-};
+use super::ast_extract::{extract_setup_list, extract_single_setup, extract_string_array};
 use super::{JestProjectEntry, JestRawOptions};
 use crate::codebase::ts_source::{line_number, unwrap_ts_wrappers};
 use crate::integration_tests::types::VitestSetupField;
@@ -19,6 +17,7 @@ mod json_merge;
 mod setup;
 use crate::integration_tests::runner_config::record_unresolved_jest_config;
 mod factory;
+mod mapper;
 mod patterns;
 mod projects;
 pub(in super::super) mod root_dir;
@@ -60,7 +59,9 @@ fn apply_object_properties(
     for property in &object.properties {
         match property {
             ObjectPropertyKind::SpreadProperty(spread) => {
-                if let Some(call) = assign::as_object_assign(&spread.argument) {
+                let spread_val =
+                    unwrap_ts_wrappers(shared::expression_value(&spread.argument, bindings));
+                if let Some(call) = assign::as_object_assign(spread_val) {
                     assign::apply_object_assign(
                         call,
                         bindings,
@@ -69,8 +70,12 @@ fn apply_object_properties(
                         seen_spreads,
                         options,
                     )?;
+                } else if factory_call::try_apply_factory_call(
+                    spread_val, bindings, source, scope, options,
+                )? {
+                    continue;
                 } else if let Some(target) =
-                    shared::expression_config_object(&spread.argument, bindings, seen_spreads)
+                    shared::plain_config_object(&spread.argument, bindings, seen_spreads)
                 {
                     apply_object_properties(
                         target,
@@ -80,19 +85,6 @@ fn apply_object_properties(
                         seen_spreads,
                         options,
                     )?;
-                    // The first object argument supplies candidates, but a factory
-                    // can also add setup modules of its own.
-                    if scope.callback
-                        && matches!(
-                            unwrap_ts_wrappers(shared::expression_value(
-                                &spread.argument,
-                                bindings
-                            )),
-                            Expression::CallExpression(_)
-                        )
-                    {
-                        setup::unread_spread(spread, source, scope.path, options);
-                    }
                 } else if !scope.apply_import(&spread.argument, options)? {
                     let line = line_number(source, spread.span().start) as u32;
                     record_unresolved_jest_config(scope.path, line);
@@ -155,7 +147,8 @@ fn apply_property(
             setup::replace(key, value, bindings, source, path, options);
         }
         "moduleNameMapper" => {
-            extract_module_name_mapper(value, bindings, source, path, options);
+            mapper::extract(value, bindings, source, scope, options);
+            options.explicit_module_name_mapper = true;
         }
         "testTimeout" => {
             options.deadlines.case = Some(deadlines::declaration(value, path));

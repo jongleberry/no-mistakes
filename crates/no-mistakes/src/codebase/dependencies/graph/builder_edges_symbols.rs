@@ -100,6 +100,8 @@ fn collect_test_edges_for_core(
     pass
 }
 
+mod sass;
+
 fn collect_asset_edges_for_core(
     edge_inputs: &GraphEdgeBuildInputs<'_>,
     parsed_imports: &ParsedImports<'_>,

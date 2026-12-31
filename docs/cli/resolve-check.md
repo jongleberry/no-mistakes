@@ -3,6 +3,26 @@
 Unresolved imports can make downstream impact reports incomplete. The result
 identifies imports whose targets could not be resolved.
 
+A React Native or Expo app can import `./Button` while keeping separate
+implementations for each platform. For local source files and directory
+indexes, TypeScript's `moduleSuffixes` determines which sibling the selected
+configuration sees. An import can resolve to a different file under another
+configuration. A result describes the selected configuration. Vitest and Jest
+can load the plain file independently of that setting, so test plans also
+consider the target found without the suffix list.
+
+Workspace entries and subpaths use the importing project's suffix order.
+For example, a package exporting `./index.js` can resolve to `index.ios.ts`
+while a runner loads `index.ts`. An explicit `./index.ts` manifest target
+stays literal under TypeScript 6. A runtime lookup such as
+`require.resolve("./Button.js")` keeps `Button.js` even beside `Button.ios.js`.
+
+For an erased relative import, the check tries TypeScript's `rootDirs` after
+the physical path misses. For example, with `[".", ".react-router/types"]`,
+`import type { Route } from "./+types/order"` in `app/order.tsx` can read
+`.react-router/types/app/+types/order.ts`. An existing Git-ignored file is
+reported as ignored. A runtime import still needs a loadable module.
+
 JavaScript JSDoc `@import` clauses and inline import types appear as `type`
 rows. A resolved local type can have a `compilerTarget`. The comment never
 loads the module, so its row omits `runtimeTarget`. An unresolved JSDoc type

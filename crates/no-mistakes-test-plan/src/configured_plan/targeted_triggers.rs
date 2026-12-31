@@ -1,7 +1,7 @@
 use super::TestFramework;
+use crate::configured_plan_candidates::merge_selected;
 use no_mistakes_core::codebase::test_discovery::DiscoveredTests;
 use no_mistakes_core::config::v2::schema::{TestPlanGroup, TestPlanGroupType};
-use no_mistakes_core::tests::configured_plan_candidates::merge_selected;
 use no_mistakes_core::tests::plan::relative_path;
 use no_mistakes_core::tests::{Confidence, ImpactReason, SelectedTest};
 use std::collections::{BTreeMap, BTreeSet, HashSet};

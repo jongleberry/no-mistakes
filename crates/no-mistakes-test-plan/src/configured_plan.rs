@@ -1,33 +1,59 @@
-use no_mistakes_core::tests::configured_plan::cargo_plan::{
+#[doc(hidden)]
+pub mod cargo_plan;
+#[doc(hidden)]
+pub mod cargo_plan_classify;
+#[doc(hidden)]
+pub mod cargo_plan_entries;
+#[doc(hidden)]
+pub mod cargo_plan_targets;
+#[doc(hidden)]
+pub mod dotnet_owners;
+#[doc(hidden)]
+pub mod fallback;
+pub mod lockfile_seeds;
+#[doc(hidden)]
+pub mod native_fallback;
+#[doc(hidden)]
+pub mod native_fallback_lang;
+#[doc(hidden)]
+pub mod possible_consumers;
+#[doc(hidden)]
+pub mod project_candidates;
+#[doc(hidden)]
+pub mod project_consumers;
+#[doc(hidden)]
+pub mod project_traversal;
+#[doc(hidden)]
+pub mod setup_projects;
+pub mod vitest_setup_fallback;
+#[doc(hidden)]
+pub mod vitest_setup_groups;
+
+pub use cargo_plan::{
     cargo_fallback_selection, cargo_upgrade_fallback_targets, CargoFallbackInputs,
 };
-use no_mistakes_core::tests::configured_plan::fallback::{fallback_plan, FallbackRequest};
-use no_mistakes_core::tests::configured_plan::lockfile_seeds::{
+pub use cargo_plan_targets::CargoPlanView;
+use fallback::{fallback_plan, FallbackRequest};
+use lockfile_seeds::{
     apply_lockfile_seeds, lockfile_seed_candidates, LockfileSeedApplication, LockfileSeedSelection,
 };
-use no_mistakes_core::tests::configured_plan::native_fallback::{
+use native_fallback::{
     native_dependency_candidates, native_fallback_selection, NativeFallbackScope,
     NativeFallbackSelectionInputs, UnknownUsers,
 };
-use no_mistakes_core::tests::configured_plan::vitest_setup_groups::{
-    VitestSetupFallback, VitestSetupFallbackInputs, VitestSetupSelection,
-};
-use no_mistakes_core::tests::configured_plan::{
-    cargo_plan, cargo_plan_targets, dotnet_owners, native_fallback_lang,
-};
-pub use no_mistakes_core::tests::configured_plan::{
-    lockfile_seeds, possible_consumers, project_consumers, project_dependents, project_traversal,
-    setup_consumers, setup_projects, storage_consumers, vitest_setup_fallback, CargoPlanView,
-    ProjectConsumers,
-};
+pub use possible_consumers::{setup_consumers, storage_consumers};
+pub use project_consumers::ProjectConsumers;
+pub use setup_projects::candidates as project_dependents;
+use vitest_setup_groups::{VitestSetupFallback, VitestSetupFallbackInputs, VitestSetupSelection};
 mod jest_mapper;
 mod manual_warnings;
+use crate::configured_plan_candidates::CandidateContext;
+use crate::prepared_plan::{LockfileChangedPackage, PreparedTestPlanRequest};
 use anyhow::Result;
 use no_mistakes_core::codebase::test_discovery::DiscoveredTests;
 use no_mistakes_core::codebase::workspaces::WorkspaceMap;
 use no_mistakes_core::config::v2::schema::NoMistakesConfig;
 use no_mistakes_core::playwright::coverage_warnings as playwright_coverage_warnings;
-use no_mistakes_core::tests::configured_plan_candidates::CandidateContext;
 use no_mistakes_core::tests::diff_parser::DiffFile;
 use no_mistakes_core::tests::plan::relative_path;
 use no_mistakes_core::tests::{
@@ -46,12 +72,11 @@ pub struct ConfiguredPlanInputs<'a> {
     pub changed_files: &'a [PathBuf],
     pub deleted_files: &'a [PathBuf],
     pub diff_files: &'a [DiffFile],
-    pub lockfile_changed_packages:
-        &'a [no_mistakes_core::tests::prepared_plan::LockfileChangedPackage],
+    pub lockfile_changed_packages: &'a [LockfileChangedPackage],
     pub workspace_map: &'a WorkspaceMap,
     pub forced_fallback: Option<(String, PathBuf)>,
     pub discovered_tests: &'a DiscoveredTests,
-    pub prepared: &'a no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
+    pub prepared: &'a PreparedTestPlanRequest,
     pub timing: Option<&'a mut crate::timing::TimingTracker>,
 }
 

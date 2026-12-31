@@ -67,7 +67,8 @@ impl LinkedInputs {
 
     // Go imports and directory reads name a folder. Resolve that prefix first,
     // then intersect its children with the consumer's prepared inventory.
-    pub(crate) fn project(&self, path: &Path) -> Option<PathBuf> {
+    #[doc(hidden)]
+    pub fn project(&self, path: &Path) -> Option<PathBuf> {
         self.project_targets(path).pop()
     }
 
@@ -168,24 +169,24 @@ impl GraphFiles {
     }
 
     fn import_resolver<'a>(
-        &self,
+        &'a self,
         tsconfig: &'a TsConfig,
         catalog: Option<&'a TsConfigCatalog>,
-        visible: &'a dyn VisiblePathLookup,
+        overlay: Option<&'a dyn VisiblePathLookup>,
         cache: Option<&'a ImportResolutionCache>,
         session: &'a crate::codebase::analysis_session::AnalysisSession,
     ) -> ProjectImportResolver<'a> {
-        let Some(inputs) = self.import_links().filter(|i| i.has_directory_links()) else {
+        let links = self.import_links().filter(|i| i.has_directory_links());
+        if links.is_none() && catalog.is_none() {
+            let visible = overlay.unwrap_or(self.ordinary());
             return ProjectImportResolver::new(tsconfig, catalog, visible, cache, session);
+        }
+        let prepared = self.prepare_import_scope(overlay, session);
+        let (lookup, cache) = match links {
+            Some(inputs) => (inputs.resolver_scope(prepared), None), // Link-specific scope.
+            None => (prepared, cache),
         };
-        // Exact-path caches cannot distinguish different link projections.
-        ProjectImportResolver::new_with_prepared_visible(
-            tsconfig,
-            catalog,
-            inputs.resolver_scope(session.normalized_visible(visible)),
-            None,
-            session,
-        )
+        ProjectImportResolver::new_with_prepared_visible(tsconfig, catalog, lookup, cache, session)
     }
 }
 

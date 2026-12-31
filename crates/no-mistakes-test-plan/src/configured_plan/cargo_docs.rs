@@ -1,12 +1,18 @@
+use super::cargo_plan_entries::{build_cargo_target_entry, CargoTargetSpec};
 use super::{CargoPlanView, SelectedTest, TestPlan, Warning};
+use crate::configured_plan_candidates::merge_selected;
+use crate::configured_plan_candidates::selected_from_paths;
+use crate::prepared_plan::PreparedTestPlanRequest;
 use no_mistakes_core::codebase::dependencies::graph::rust_test_facts::RustTestFacts;
+use no_mistakes_core::config::v2::schema::CargoTestRunner;
 use no_mistakes_core::fx::PathSet;
-use no_mistakes_core::tests::configured_plan::cargo_docs::{dependent_input_packages, selection};
-use no_mistakes_core::tests::configured_plan_candidates::merge_selected;
 use no_mistakes_core::tests::plan::relative_path;
-use no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+
+mod features;
+mod reach;
+use reach::dependent_input_packages;
 
 fn merge_tests(plan: &mut TestPlan, additions: Vec<SelectedTest>) {
     let mut positions: BTreeMap<String, usize> = BTreeMap::new();
@@ -131,4 +137,49 @@ pub(super) fn append(
         .sort_by(|a, b| a.test_file.cmp(&b.test_file));
     plan.warnings = super::sorted_warnings(std::mem::take(&mut plan.warnings));
     Ok(())
+}
+
+pub(super) fn allowed(
+    facts: &RustTestFacts,
+    packages: &PathSet,
+    is_allowed: impl Fn(&Path) -> bool,
+) -> PathSet {
+    facts
+        .doctests
+        .roots
+        .iter()
+        .filter(|(dir, root)| packages.contains(*dir) && is_allowed(root))
+        .map(|(dir, _)| dir.clone())
+        .collect()
+}
+
+fn selection(
+    root: &Path,
+    facts: &RustTestFacts,
+    dir: &Path,
+    via: &str,
+    change: Option<&PathBuf>,
+) -> Option<(PathBuf, SelectedTest)> {
+    let meta = facts.workspace_deps.packages.get(dir)?;
+    let library = facts.doctests.roots.get(dir)?;
+    let features = features::active(meta);
+    let target = build_cargo_target_entry(
+        root,
+        CargoTestRunner::CargoTest,
+        CargoTargetSpec {
+            pkg_dir: dir,
+            pkg_name: &meta.name,
+            manifest_path: &meta.manifest_path,
+            flag: Some("--doc"),
+            target_name: "",
+            features: &features,
+            exact_tests: &[],
+            module_path: None,
+        },
+    );
+    let mut test = selected_from_paths(root, std::slice::from_ref(library), via, change)
+        .into_iter()
+        .next()?;
+    test.targets.push(target);
+    Some((library.clone(), test))
 }

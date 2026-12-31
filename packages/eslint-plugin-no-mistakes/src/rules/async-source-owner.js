@@ -5,11 +5,15 @@ const { perFileVisitor } = require("./oxlint-visitor");
 const { createTargetMatcher } = require("./async-targets");
 const { dirname, resolve } = require("node:path");
 
-// The public npm CLI calls native lint once. Editors, fix passes, and unknown
-// hosts have no invocation boundary available to a JS plugin, so stay per-file.
+// The public npm CLI and Bun's built-in lint command call native lint once.
+// Editors, fix passes, and unknown hosts have no invocation boundary available
+// to a JS plugin, so stay per-file.
 function oneShotCli(entry = process.argv[1], args = process.argv.slice(2)) {
   if (!entry || args.some((arg) => /^--(?:lsp|watch)(?:=|$)/.test(arg) || arg.startsWith("--fix")))
     return false;
+  if (entry === "lint") {
+    return typeof process.versions.bun === "string" && globalThis.Bun?.main === "";
+  }
   try {
     const filename = realpathSync(entry);
     const root = resolve(dirname(filename), "..");

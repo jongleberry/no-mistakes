@@ -108,7 +108,8 @@ impl GroupTruncation {
 }
 
 impl TestPlanGroupResult {
-    pub(super) fn extend_candidates(&mut self, picked: impl Iterator<Item = String>, count: usize) {
+    #[doc(hidden)]
+    pub fn extend_candidates(&mut self, picked: impl Iterator<Item = String>, count: usize) {
         let previous = self
             .truncation
             .as_ref()
@@ -184,4 +185,14 @@ pub struct Warning {
     pub file: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub line: Option<u32>,
+}
+
+impl SelectedTest {
+    #[doc(hidden)]
+    pub fn is_cargo_doctest_only(&self) -> bool {
+        !self.targets.is_empty()
+            && self.targets.iter().all(|target| {
+                target.runner == "cargo" && target.runner_args.iter().any(|arg| arg == "--doc")
+            })
+    }
 }

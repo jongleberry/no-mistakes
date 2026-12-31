@@ -1,5 +1,5 @@
+use crate::prepared_plan::PreparedTestPlanRequest;
 use anyhow::Result;
-use no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest;
 use no_mistakes_core::tests::{PlanArgs, TestPlan};
 use std::collections::HashSet;
 

@@ -9,8 +9,10 @@ use std::path::{Path, PathBuf};
 /// Seeds from which reverse graph reachability determines which Rust fixture
 /// files can affect the current query.
 #[derive(Debug, Default)]
-pub(crate) struct RustFixtureSeeds {
-    pub(crate) nodes: Vec<NodeId>,
+#[doc(hidden)]
+pub struct RustFixtureSeeds {
+    #[doc(hidden)]
+    pub nodes: Vec<NodeId>,
 }
 
 /// Compact per-reader fixture specs retained when full fixture expansion is
@@ -36,7 +38,8 @@ impl DeferredFixtureReaders {
     }
 }
 
-pub(crate) fn materialize_rust_fixture_edges(
+#[doc(hidden)]
+pub fn materialize_rust_fixture_edges(
     graph: &mut DepGraph,
     root: &Path,
     all_files: &[PathBuf],

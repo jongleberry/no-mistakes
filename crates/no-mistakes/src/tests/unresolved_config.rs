@@ -4,10 +4,10 @@ use anyhow::Result;
 use no_mistakes::codebase::ts_resolver::TsConfigDiagnosticKind;
 use std::collections::BTreeSet;
 mod diagnostic_kind;
-pub mod jest;
-pub(super) mod runner_warnings;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod diagnostic_kind_tests;
+pub mod jest;
+pub(super) mod runner_warnings;
 pub use diagnostic_kind::warning_type;
 pub use runner_warnings::{apply_project_warnings, apply_vitest_project_warnings};
 const WARNING_TYPE: &str = "test-config-fallback";

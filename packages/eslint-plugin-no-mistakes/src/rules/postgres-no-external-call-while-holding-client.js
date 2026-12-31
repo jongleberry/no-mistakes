@@ -37,6 +37,19 @@ const transactionEndHelpersSchema = {
   },
 };
 
+// A hit needs both an awaited call and a hold. Keep escaped identifiers,
+// computed strings and implicit default imports on the full analysis path.
+function mayHoldClient(text, env) {
+  if (typeof text !== "string") return true;
+  if (!text.includes("await")) return false;
+  if (/connect|\\/.test(text)) return true;
+  for (const name of env.checkoutHelpers) if (text.includes(name)) return true;
+  for (const name of env.transactionHelpers) if (text.includes(name)) return true;
+  return env.transactionFactories.some(
+    (entry) => entry.export === "default" || entry.export === "*" || text.includes(entry.export),
+  );
+}
+
 module.exports = rule(
   {
     type: "problem",
@@ -67,8 +80,9 @@ module.exports = rule(
     },
   },
   (context) => {
-    const suppressed = ruleSuppression(context, RULE_ID);
     const env = heldClientEnv(context.options?.[0] ?? {}, { external: true });
+    if (!mayHoldClient(context.sourceCode.text, env)) return {};
+    const suppressed = ruleSuppression(context, RULE_ID);
     return {
       "Program:exit"(node) {
         for (const hit of straightHits(node, env, true, context)) {

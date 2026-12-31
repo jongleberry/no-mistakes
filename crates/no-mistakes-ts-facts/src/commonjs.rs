@@ -177,3 +177,17 @@ pub fn exports<'a, 'b>(
     entries.sort_unstable_by(|a, b| a.0.cmp(&b.0));
     entries
 }
+
+/// Avoid building scopes for prose and identifiers like `required`. Keep
+/// comments, grouped expressions and TS wrappers for the parser to decide.
+pub fn may_need_scoping(source: &str) -> bool {
+    fn followed_by(source: &str, name: &str, punctuation: &[char]) -> bool {
+        memchr::memmem::find_iter(source.as_bytes(), name.as_bytes()).any(|start| {
+            let tail = source[start + name.len()..]
+                .trim_start_matches(|c: char| c.is_whitespace() || c == '\u{feff}');
+            tail.starts_with(punctuation) || tail.starts_with("as") || tail.starts_with("satisfies")
+        })
+    }
+    followed_by(source, "require", &['(', '/', ')', '<', '?', '!'])
+        || followed_by(source, "exports", &['.', '=', '/', ')', '!'])
+}

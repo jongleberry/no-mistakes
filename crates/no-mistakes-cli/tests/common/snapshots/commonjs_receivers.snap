@@ -223,6 +223,13 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
           "rule": "server-route-client-boundary",
           "sourceLine": "http.get(\"/alias\");"
+        },
+        {
+          "file": "src/routes/wrapped.ts",
+          "line": 2,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "services.api.get(\"/wrapped\");"
         }
       ],
       "skills": [

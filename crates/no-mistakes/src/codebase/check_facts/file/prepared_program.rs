@@ -64,7 +64,7 @@ pub(super) fn collect<'a>(
         && super::super::playwright_facts::has_options(program);
     let semantic = (collect_vitest
         || (plan.request.server_route_client_boundary
-            && (source.contains("require") || source.contains("exports")))
+            && no_mistakes_ts_facts::commonjs::may_need_scoping(source))
         || !visit_targets.is_empty()
         || options
         || (plan.request.dynamic_imports && needs_import_semantics(source))

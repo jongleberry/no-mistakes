@@ -1,1 +1,1 @@
-module.exports = require("./jobs");
+module.exports /* forward */ = require /* jobs */ ("./jobs");

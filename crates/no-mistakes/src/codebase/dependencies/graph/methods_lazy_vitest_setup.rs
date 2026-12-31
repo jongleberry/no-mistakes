@@ -31,20 +31,18 @@ impl DepGraph {
         let overrides = self.vitest_overrides(&known_files);
         if overrides.iter().flatten().any(|paths| !paths.is_empty()) {
             tests.extend(self.import_targets.keys().cloned());
-        } else if self.vitest_setup_projects.iter().zip(&overrides).all(|(p, paths)| {
-            paths.is_some() && p.setups.is_empty() && p.linked_tests.is_empty()
-                && p.module_name_mapper.len() == 1
-        }) {
+        }
+        let candidates = setup_owner_candidates(&self.vitest_setup_projects, &overrides);
+        if candidates.is_empty() {
             return edges;
         }
         tests.extend(self.vitest_setup_projects.iter().flat_map(|project| project.tests.iter().cloned()));
         let mut owners = vec![Vec::new(); self.vitest_setup_projects.len()];
         for test in tests {
             let relative = crate::codebase::ts_source::relative_slash_path(&self.root, &test);
-            let matched = self
-                .vitest_setup_projects
+            let matched = candidates
                 .iter()
-                .enumerate()
+                .copied()
                 .filter(|(_, project)| project.owns_setup(&relative, &test))
                 .collect::<Vec<_>>();
             let matched_refs = matched.iter().map(|(_, p)| *p).collect::<Vec<_>>();

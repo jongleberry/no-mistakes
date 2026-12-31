@@ -347,3 +347,75 @@ fn setup_scope_dominance_is_isolated_per_runner_in_both_nesting_orders() {
         )],
     );
 }
+
+#[test]
+fn vitest_condition_ownership_skips_idle_projects_but_preserves_nested_owners() {
+    use crate::integration_tests::test_config::jest::mapper::BoundMapper;
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/test-plan/vitest-conditions-projects"),
+    );
+    let manifests = [
+        root.join("package.json"),
+        root.join("packages/lib/package.json"),
+    ];
+    let workspace =
+        crate::codebase::workspaces::load_indexed_from_files(&root, &manifests).unwrap();
+    let resolver = workspace.vitest_resolver(&[], false, false).unwrap();
+    let setup = p("/repo/setup.ts");
+    let idle = |scope: &str| {
+        let pattern = format!("{scope}/**/*.test.ts");
+        let mut project = vitest_project(scope, Some(scope), &pattern, &setup);
+        project.setups.clear();
+        project.module_name_mapper =
+            vec![BoundMapper::Vitest(std::sync::Arc::new(resolver.clone()))];
+        project
+    };
+    let graph = from_typed_maps(
+        p("/repo"),
+        [
+            (NodeId::file(p("/repo/lib/nested/x.test.ts")), Vec::new()),
+            (NodeId::file(p("/repo/lib/y.test.ts")), Vec::new()),
+        ]
+        .into_iter()
+        .collect(),
+        EdgeMap::default(),
+    )
+    .with_vitest_setup_projects(vec![
+        idle("unrelated"),
+        vitest_project("parent", Some("lib"), "lib/**/*.test.ts", &setup),
+        idle("lib/nested"),
+    ]);
+    let overrides = graph.vitest_overrides(&Default::default());
+    let candidates = super::setup_owner_candidates(&graph.vitest_setup_projects, &overrides);
+    assert_eq!(
+        candidates.iter().map(|(i, _)| *i).collect::<Vec<_>>(),
+        [1, 2]
+    );
+    assert!(graph
+        .dependencies_of_node(&NodeId::file(p("/repo/lib/nested/x.test.ts")))
+        .is_none_or(|edges| edges.is_empty()));
+    assert_eq!(
+        graph
+            .dependencies_of_node(&NodeId::file(p("/repo/lib/y.test.ts")))
+            .unwrap(),
+        vec![(
+            NodeId::file(setup),
+            EdgeKind::VitestSetup(VitestSetupField::SetupFiles)
+        )]
+    );
+}
+
+#[test]
+fn vitest_condition_ownership_preserves_type_suites_and_snapshot_exclusions() {
+    use crate::codebase::testing_analysis::project_filter::ProjectTestFilter;
+    let suite = |pattern: &str| ProjectTestFilter::vitest(&[pattern.to_owned()], &[], &[]).unwrap();
+    let filter = suite("unit/**")
+        .with_typecheck(suite("types/**"), None, false)
+        .unwrap();
+    assert!(filter.is_match("unit/widget.test.ts"));
+    assert!(filter.is_match("types/widget.test-d.ts"));
+    assert!(!filter.is_match("types/example.snap"));
+    assert!(!filter.is_match("unit/__snapshots__/widget.test.ts"));
+    assert!(!filter.is_match("other/widget.test.ts"));
+}

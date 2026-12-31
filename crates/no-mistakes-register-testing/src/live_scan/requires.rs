@@ -4,9 +4,7 @@
 //! enumerator under a name the graph does not follow. A require is reported as
 //! an unresolved root unless every binding from that load has a resolved scan.
 use super::config::Enumerator;
-use super::enumerators::{
-    enumerates, may_enumerate_export, scan_of, Scan, FS_MODULES, GLOB_MODULES,
-};
+use super::enumerators::{enumerates, may_enumerate_export, Scan, FS_MODULES, GLOB_MODULES};
 use super::findings;
 use no_mistakes_core::codebase::dependencies::extract::ImportKind;
 use no_mistakes_core::codebase::dependencies::graph::{
@@ -16,7 +14,6 @@ use no_mistakes_core::codebase::ts_source::module_facts::RequireBinding;
 use no_mistakes_core::config::v2::schema::RuleDef;
 use no_mistakes_core::fx::{FxHashMap, FxHashSet};
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 fn plain(module: &str) -> &str {
@@ -40,13 +37,24 @@ pub(super) struct FileSites {
 }
 
 #[derive(Default)]
-pub(super) struct Sites(BTreeMap<PathBuf, FileSites>);
+pub(super) struct Sites(FxHashMap<PathBuf, FileSites>);
 
 impl Sites {
-    pub(super) fn visit(&mut self, site: &ResolvedCallSite, extra: &[Enumerator]) {
-        let file = self.0.entry(site.file.clone()).or_default();
-        if matches!(scan_of(site, extra), Some(Scan::Unresolved)) {
+    pub(super) fn visit(
+        &mut self,
+        site: &ResolvedCallSite,
+        extra: &[Enumerator],
+        scan: Option<Scan>,
+    ) {
+        let file = match self.0.get_mut(&site.file) {
+            Some(file) => file,
+            None => self.0.entry(site.file.clone()).or_default(),
+        };
+        if matches!(scan, Some(Scan::Unresolved)) {
             file.unresolved_direct_offsets.insert(site.offset);
+        }
+        if scan.is_none() {
+            return;
         }
         for target in site.targets() {
             if let KnownCallTargetRef::ModuleExport {
@@ -74,7 +82,9 @@ impl Sites {
         extra: &[Enumerator],
     ) -> Vec<RuleFinding> {
         let mut found = Vec::new();
-        for (file, sites) in &self.0 {
+        let mut files = self.0.iter().collect::<Vec<_>>();
+        files.sort_by(|(left, _), (right, _)| left.cmp(right));
+        for (file, sites) in files {
             let Some(ts) = facts.get_ts_facts(file) else {
                 continue;
             };

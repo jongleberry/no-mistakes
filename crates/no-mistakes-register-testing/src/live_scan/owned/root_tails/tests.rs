@@ -24,7 +24,7 @@ fn unknown_suffixes_require_complete_named_caller_proof() {
         .nodes
         .entry(file.to_path_buf())
         .or_default()
-        .insert(1, source.clone());
+        .insert(CallableId(1), source.clone());
     fixture.escaped = Escapes::with_local(file, "query");
     assert!(!assemble(fixture).safe_suffix(&tail, &site, &NoFacts, 0));
     let caller = call_site(Path::new("/repo/test.mts"), "test", 2);
@@ -33,7 +33,7 @@ fn unknown_suffixes_require_complete_named_caller_proof() {
         .nodes
         .entry(file.to_path_buf())
         .or_default()
-        .insert(1, source.clone());
+        .insert(CallableId(1), source.clone());
     fixture.callers.insert(source, vec![&caller]);
     assert!(!assemble(fixture).safe_suffix(&tail, &site, &NoFacts, 0));
 }
@@ -64,7 +64,7 @@ fn an_explicit_unknown_argument_does_not_use_the_omitted_argument_default() {
         .nodes
         .entry(file.to_path_buf())
         .or_default()
-        .insert(1, source.clone());
+        .insert(CallableId(1), source.clone());
     fixture.callers.insert(source, vec![&caller]);
     let owners = assemble(fixture);
     let mut tail = PathOrigin::unknown();

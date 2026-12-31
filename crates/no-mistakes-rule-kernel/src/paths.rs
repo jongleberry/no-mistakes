@@ -1,9 +1,14 @@
-use no_mistakes_invocation::platform::path::os_path_to_slash_string;
+use no_mistakes_invocation::platform::path::os_path_to_slash_cow;
 pub use no_mistakes_ts_facts::path_norm::normalize_path;
+use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 
 mod symlinks;
 pub use symlinks::resolve_path_preserving_symlinks;
+
+#[cfg(test)]
+#[path = "paths/tests.rs"]
+mod tests;
 
 pub fn normalize_discovery_path(path: &Path) -> PathBuf {
     let normalized = normalize_path(path);
@@ -15,9 +20,18 @@ pub fn normalize_discovery_path(path: &Path) -> PathBuf {
 }
 
 pub fn relative_slash_path(root: &Path, path: &Path) -> String {
+    relative_slash_path_cow(root, path).into_owned()
+}
+
+/// Borrow a UTF-8 repository-relative path when its separators already match the host.
+pub fn relative_slash_path_cow<'a>(root: &Path, path: &'a Path) -> Cow<'a, str> {
     if let Ok(relative) = path.strip_prefix(root) {
-        return os_path_to_slash_string(relative);
+        return os_path_to_slash_cow(relative);
     }
+    Cow::Owned(relative_slash_path_fallback(root, path))
+}
+
+fn relative_slash_path_fallback(root: &Path, path: &Path) -> String {
     // `Path::canonicalize` on Windows prefixes `\\?\`, so the check root and a
     // config path can name the same file and still fail `strip_prefix`.
     let root = without_verbatim_prefix(&no_mistakes_invocation::RepoPath::slash_portable_display(

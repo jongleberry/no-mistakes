@@ -70,7 +70,7 @@ pub(super) struct Owners<'g> {
     imported: imports::ImportedWrites<'g>,
     setups: setups::ConfiguredSetups,
     fixture_dirs: Vec<String>,
-    nodes: FxHashMap<PathBuf, FxHashMap<u32, NodeId>>,
+    nodes: std::sync::Arc<super::sources::CallerIndex>,
     /// Functions referenced other than as a direct callee in reachable code.
     escaped: escapes::Escapes,
     /// Files consumed other than by named static imports used only as calls.
@@ -99,18 +99,15 @@ impl<'g> Owners<'g> {
         environment: Environment<'g>,
     ) -> Self {
         let mut callers: FxHashMap<NodeId, Vec<&ResolvedCallSite>> = FxHashMap::default();
-        let mut nodes: FxHashMap<PathBuf, FxHashMap<u32, NodeId>> = FxHashMap::default();
         for (index, site) in graph.resolved_call_sites().iter().enumerate() {
-            super::sources::record(&mut nodes, environment.active.node(index));
-            let reached =
-                environment.active.reachable(index) && site.invocation == InvocationKind::Call;
+            if !(environment.active.reachable(index) && site.invocation == InvocationKind::Call) {
+                continue;
+            }
             for (target, effective) in scope.calls.callers(index, site) {
-                super::sources::record(&mut nodes, target);
-                if reached {
-                    callers.entry(target.clone()).or_default().push(effective);
-                }
+                callers.entry(target.clone()).or_default().push(effective);
             }
         }
+        let nodes = std::sync::Arc::clone(environment.active.callers(graph.resolved_call_sites()));
         let relevant_files = &scope.files;
         let mut caller_files = scope.proof_files.clone();
         caller_files.extend(scope.config_files.iter().flatten().cloned());

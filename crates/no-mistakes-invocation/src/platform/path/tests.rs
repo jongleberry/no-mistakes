@@ -155,6 +155,22 @@ fn normalize_os_path_rebuilds_only_a_path_that_is_not_normal() {
     }
 }
 
+#[test]
+fn cow_path_helpers_borrow_already_normal_utf8_paths() {
+    let slash = os_path_to_slash_cow(Path::new("src/main.ts"));
+    assert!(matches!(slash, Cow::Borrowed("src/main.ts")));
+
+    let normal = normalize_os_path_cow(Path::new("/repo/src/main.ts"));
+    #[cfg(not(windows))]
+    assert!(matches!(normal, Cow::Borrowed(_)));
+    #[cfg(windows)]
+    assert!(matches!(normal, Cow::Owned(_)));
+
+    let dirty = normalize_os_path_cow(Path::new("/repo/./src/main.ts"));
+    assert!(matches!(dirty, Cow::Owned(_)));
+    assert_eq!(dirty.as_ref(), Path::new("/repo/src/main.ts"));
+}
+
 #[cfg(windows)]
 #[test]
 fn normalize_os_path_keeps_interior_windows_drive_prefixes_contained() {

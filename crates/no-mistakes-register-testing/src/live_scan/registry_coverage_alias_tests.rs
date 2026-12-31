@@ -12,7 +12,8 @@ use std::path::PathBuf;
 #[test]
 fn reach_memo_repeats_a_miss() {
     let graph = graph(&[]);
-    let reach = alias::Reach::new(&graph, &[]);
+    let scan_index = alias::ScanIndex::new(&graph, &[]);
+    let reach = alias::Reach::new(&graph, &scan_index);
     let node = NodeId::file("/repo/src/idle.mts");
     assert!(!reach.reaches(&node));
     assert!(!reach.reaches(&node));

@@ -16,6 +16,42 @@ use no_mistakes_core::perf_trace::trace;
 use std::cell::OnceCell;
 use std::path::PathBuf;
 
+pub(super) struct Candidates<'a> {
+    entries: Vec<Candidate<'a>>,
+}
+
+struct Candidate<'a> {
+    index: usize,
+    site: &'a ResolvedCallSite,
+    object: String,
+    key: Option<String>,
+    label: String,
+}
+
+pub(super) fn collect_candidates<'a>(
+    graph: &'a DepGraph,
+    facts: &dyn TsFactLookup,
+) -> Candidates<'a> {
+    let entries = graph
+        .resolved_call_sites()
+        .iter()
+        .enumerate()
+        .filter_map(|(index, site)| {
+            if site.invocation != InvocationKind::Call || site.target_node.is_some() {
+                return None;
+            }
+            dispatch(facts, site).map(|(object, key, label)| Candidate {
+                index,
+                site,
+                object,
+                key,
+                label,
+            })
+        })
+        .collect();
+    Candidates { entries }
+}
+
 pub(super) fn apply<'a>(
     graph: &'a DepGraph,
     facts: &dyn TsFactLookup,
@@ -24,22 +60,20 @@ pub(super) fn apply<'a>(
     enumerators: &[Enumerator],
     resolution: &super::Resolution<'_>,
     graph_files: &[PathBuf],
+    candidates: &std::sync::OnceLock<Candidates<'a>>,
+    scan_index: &std::sync::OnceLock<alias::ScanIndex>,
 ) -> Vec<(&'a ResolvedCallSite, String)> {
+    let candidates = candidates.get_or_init(|| collect_candidates(graph, facts));
     let reach = OnceCell::new();
     let files = OnceCell::new();
     let locate = OnceCell::new();
     let mut reached = Vec::new();
     let mut unresolved = Vec::new();
-    for (index, site) in graph.resolved_call_sites().iter().enumerate() {
-        if !active.selected(index)
-            || site.invocation != InvocationKind::Call
-            || site.target_node.is_some()
-        {
+    for candidate in &candidates.entries {
+        if !active.selected(candidate.index) {
             continue;
         }
-        let Some((object, key, label)) = dispatch(facts, site) else {
-            continue;
-        };
+        let site = candidate.site;
         let callers = active.callers(graph.resolved_call_sites());
         let locate = locate.get_or_init(|| {
             let files = files.get_or_init(|| graph_files.iter().cloned().collect::<PathSet>());
@@ -51,21 +85,23 @@ pub(super) fn apply<'a>(
                 resolver: resolve::RegistryResolver::prepare(resolution, files),
             }
         });
-        let resolved = key
+        let resolved = candidate
+            .key
             .as_deref()
-            .and_then(|key| alias::function_node(locate, site, &object, key, callers));
+            .and_then(|key| alias::function_node(locate, site, &candidate.object, key, callers));
         if let Some(node) = resolved {
             reached.push(node);
             continue;
         }
-        if key.is_none() {
-            let reach = reach.get_or_init(|| {
+        if candidate.key.is_none() {
+            let scan_index = scan_index.get_or_init(|| {
                 trace("test-no-live-repository-scan.registry.scan-index", || {
-                    alias::Reach::new(graph, enumerators)
+                    alias::ScanIndex::new(graph, enumerators)
                 })
             });
-            if alias::registry_scans(locate, reach, site, &object, callers) {
-                unresolved.push((site, label));
+            let reach = reach.get_or_init(|| alias::Reach::new(graph, scan_index));
+            if alias::registry_scans(locate, reach, site, &candidate.object, callers) {
+                unresolved.push((site, candidate.label.clone()));
             }
         }
     }

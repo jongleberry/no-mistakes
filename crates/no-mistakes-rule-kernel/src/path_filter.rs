@@ -1,5 +1,6 @@
-use crate::paths::relative_slash_path;
+use crate::paths::relative_slash_path_cow;
 use anyhow::Result;
+use no_mistakes_invocation::platform::path::normalize_os_path_cow;
 use no_mistakes_ts_facts::path_norm::normalize_path;
 use std::path::{Path, PathBuf};
 
@@ -86,11 +87,15 @@ impl RulePathFilter {
     }
 
     pub fn is_match(&self, path: &Path) -> bool {
-        let path = if path.is_absolute() {
-            normalize_path(path)
+        let joined;
+        let input = if path.is_absolute() {
+            path
         } else {
-            normalize_path(&self.root.join(path))
+            joined = self.root.join(path);
+            &joined
         };
+        let path = normalize_os_path_cow(input);
+        let path = path.as_ref();
         if !path.starts_with(&self.root)
             && (!self.allow_external_projects
                 || !self
@@ -100,26 +105,30 @@ impl RulePathFilter {
         {
             return false;
         }
-        let repo_rel = relative_slash_path(&self.root, &path);
-        if self.repository && path.starts_with(&self.root) && self.matches_rule(&repo_rel, None) {
+        let repo_rel = relative_slash_path_cow(&self.root, path);
+        if self.repository
+            && path.starts_with(&self.root)
+            && self.matches_rule(repo_rel.as_ref(), None)
+        {
             return true;
         }
         self.projects.iter().any(|project| {
             if !path.starts_with(&project.root) {
                 return false;
             }
-            let project_rel = relative_slash_path(&project.root, &path);
-            project.matches_project(&repo_rel, &project_rel)
-                && self.matches_rule(&repo_rel, Some(&project_rel))
+            let project_rel = relative_slash_path_cow(&project.root, path);
+            project.matches_project(repo_rel.as_ref(), project_rel.as_ref())
+                && self.matches_rule(repo_rel.as_ref(), Some(project_rel.as_ref()))
         })
     }
 
     pub fn may_match_below(&self, directory: &Path) -> bool {
-        let directory = normalize_path(directory);
+        let directory = normalize_os_path_cow(directory);
+        let directory = directory.as_ref();
         if self.repository {
             if let Some(dir) = overlapping_directory(&directory, &self.root) {
-                let relative = relative_slash_path(&self.root, dir);
-                if may_match_below(&self.include, &self.exclude, &relative, None) {
+                let relative = relative_slash_path_cow(&self.root, dir);
+                if may_match_below(&self.include, &self.exclude, relative.as_ref(), None) {
                     return true;
                 }
             }
@@ -134,26 +143,25 @@ impl RulePathFilter {
                 };
                 dir = repo_dir;
             }
-            let repo_rel = relative_slash_path(&self.root, dir);
-            let project_rel = relative_slash_path(&project.root, dir);
+            let repo_rel = relative_slash_path_cow(&self.root, dir);
+            let project_rel = relative_slash_path_cow(&project.root, dir);
             may_match_below(
                 &project.include,
                 &project.exclude,
-                &repo_rel,
-                Some(&project_rel),
-            ) && may_match_below(&self.include, &self.exclude, &repo_rel, Some(&project_rel))
+                repo_rel.as_ref(),
+                Some(project_rel.as_ref()),
+            ) && may_match_below(
+                &self.include,
+                &self.exclude,
+                repo_rel.as_ref(),
+                Some(project_rel.as_ref()),
+            )
         })
     }
 
     fn matches_rule(&self, repo_rel: &str, project_rel: Option<&str>) -> bool {
-        let include_project_rel = match project_rel {
-            Some(rel) => self.include.is_match(rel),
-            None => false,
-        };
-        let exclude_project_rel = match project_rel {
-            Some(rel) => self.exclude.is_match(rel),
-            None => false,
-        };
+        let include_project_rel = project_rel.is_some_and(|rel| self.include.is_match(rel));
+        let exclude_project_rel = project_rel.is_some_and(|rel| self.exclude.is_match(rel));
         (self.include.is_empty() || self.include.is_match(repo_rel) || include_project_rel)
             && !self.exclude.is_match(repo_rel)
             && !exclude_project_rel

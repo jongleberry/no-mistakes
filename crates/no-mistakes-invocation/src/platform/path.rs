@@ -1,5 +1,6 @@
 //! OS-specific path encoding, verbatim prefix stripping, and separator conversion.
 
+use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 
 /// Decode raw OS bytes from Git output into a `PathBuf`, preserving non-UTF-8 bytes on Unix.
@@ -60,26 +61,33 @@ pub fn strip_verbatim_os_prefix(path: &Path) -> PathBuf {
 }
 
 /// Convert an OS path into a `/` string, rewriting native Windows `\` separators.
-pub fn os_path_to_slash_string(path: &Path) -> String {
+pub fn os_path_to_slash_cow(path: &Path) -> Cow<'_, str> {
     let value = path.to_string_lossy();
     #[cfg(windows)]
-    {
-        value.replace('\\', "/")
+    if value.contains('\\') {
+        return Cow::Owned(value.replace('\\', "/"));
     }
-    #[cfg(not(windows))]
-    {
-        value.into_owned()
-    }
+    value
+}
+
+/// Convert an OS path into a `/` string, rewriting native Windows `\` separators.
+pub fn os_path_to_slash_string(path: &Path) -> String {
+    os_path_to_slash_cow(path).into_owned()
 }
 
 /// Resolve `.` and `..` components without touching the filesystem or reinterpreting
 /// an interior component as a Windows drive prefix.
 pub fn normalize_os_path(path: &Path) -> PathBuf {
+    normalize_os_path_cow(path).into_owned()
+}
+
+/// Borrow an already-normal slash path instead of copying it.
+pub fn normalize_os_path_cow(path: &Path) -> Cow<'_, Path> {
     // Inventory paths are already normal, and rebuilding one costs far more.
     if !is_windows_host() && is_plain_slash_path(path.as_os_str().as_encoded_bytes()) {
-        return path.to_path_buf();
+        return Cow::Borrowed(path);
     }
-    rebuild::rebuild_normal_path(path)
+    Cow::Owned(rebuild::rebuild_normal_path(path))
 }
 
 /// Whether every component is an ordinary name between single slashes.

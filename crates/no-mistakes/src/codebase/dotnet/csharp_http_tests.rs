@@ -1,12 +1,18 @@
 fn extract_http_routes(source: &str) -> Vec<(String, String)> {
-    crate::codebase::lang_frontends::route_pairs_from_facts(&super::extract_http_route_facts(
-        source,
-    ))
+    let Some(tree) = super::parse_csharp(source) else {
+        return Vec::new();
+    };
+    crate::codebase::lang_frontends::route_pairs_from_facts(
+        &super::extract_http_route_facts_from_tree(&tree, source),
+    )
 }
 
 fn extract_dotnet(source: &str) -> Vec<String> {
+    let Some(tree) = super::parse_csharp(source) else {
+        return Vec::new();
+    };
     crate::codebase::lang_frontends::call_paths_from_facts(
-        &crate::codebase::lang_frontends::extract_dotnet_facts(source),
+        &crate::codebase::lang_frontends::extract_dotnet_facts_from_tree(&tree, source),
     )
 }
 

@@ -183,25 +183,3 @@ test("test-no-retries exposes the cap used for Bun defaults", () => {
   const declaration = packageFile("test-reliability-types.d.ts");
   assert.match(declaration, /export interface TestNoRetriesOptions \{[^}]*maxRetries\?: number;/);
 });
-
-test("dead export reasons are named and optional", () => {
-  const source = packageFile("query-types.d.ts");
-  assert.match(source, /export type DeadExportReason =/);
-  for (const reason of [
-    "vscode-extension",
-    "wxt-background",
-    "next-page",
-    "next-config",
-    "next-route",
-    "vite-config",
-    "vitest-config",
-    "angular-file-replacement",
-    "angular-server",
-    "go-interface",
-    "go-test",
-    "csharp-extension",
-  ]) {
-    assert.match(source, new RegExp(`\\| "${reason}"`));
-  }
-  assert.match(source, /reason\?: DeadExportReason;/);
-});

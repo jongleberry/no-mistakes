@@ -24,3 +24,25 @@ test("ExportKind covers every symbols filter", () => {
     ],
   );
 });
+
+test("dead export reasons are named and optional", () => {
+  const source = readFileSync(join(packageRoot, "query-types.d.ts"), "utf8");
+  assert.match(source, /export type DeadExportReason =/);
+  for (const reason of [
+    "vscode-extension",
+    "wxt-background",
+    "next-page",
+    "next-config",
+    "next-route",
+    "vite-config",
+    "vitest-config",
+    "angular-file-replacement",
+    "angular-server",
+    "go-interface",
+    "go-test",
+    "csharp-extension",
+  ]) {
+    assert.match(source, new RegExp(`\\| "${reason}"`));
+  }
+  assert.match(source, /reason\?: DeadExportReason;/);
+});

@@ -33,12 +33,14 @@ fn helper_candidates<'a>(
         .cloned()
 }
 
-fn record_unresolved_call(
+fn record_unresolved_call<'a>(
     facts: &mut LangFactMap,
     gaps: &mut Gaps,
     caller: &Path,
     call: &GoHelperCall,
-    candidates: &[Candidate<'_>],
+    candidates: Vec<Candidate<'a>>,
+    summaries: &'a BTreeMap<PathBuf, GoFileHttpSummary>,
+    by_dir_pkg: &HelperIndex<'a>,
 ) {
     let name = match &call.callee_pkg {
         Some(pkg) => format!("{pkg}.{}", call.callee_name),
@@ -52,9 +54,36 @@ fn record_unresolved_call(
             call.line
         ),
     );
-    for &(path, helper) in candidates {
-        for routes in helper.routes.values() {
-            record_handlers(facts, std::slice::from_ref(&gap), path, routes);
+    // Follow possible handlers for diagnostics only. None of these edges
+    // proves a mount. A relay can pass the group at a different position.
+    let mut pending: Vec<_> = candidates
+        .into_iter()
+        .map(|target| (target, None))
+        .collect();
+    let mut seen = BTreeSet::new();
+    while let Some(((path, helper), slot)) = pending.pop() {
+        if !seen.insert((path, &helper.name, slot)) {
+            continue;
+        }
+        for (&index, routes) in &helper.routes {
+            if slot.is_none_or(|s| s == index) {
+                record_handlers(facts, std::slice::from_ref(&gap), path, routes);
+            }
+        }
+        for next in &summaries[path].calls {
+            if next.caller_helper.as_ref() != Some(&helper.name) {
+                continue;
+            }
+            for (index, arg) in next.arguments.iter().enumerate() {
+                if arg
+                    .slot()
+                    .is_some_and(|source| slot.is_none_or(|s| s == source))
+                {
+                    let targets = helper_candidates(path, next, summaries, by_dir_pkg, facts)
+                        .unwrap_or_default();
+                    pending.extend(targets.into_iter().map(|target| (target, Some(index))));
+                }
+            }
         }
     }
     gaps.push(gap);

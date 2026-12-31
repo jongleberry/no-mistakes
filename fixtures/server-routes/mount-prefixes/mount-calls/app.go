@@ -11,5 +11,5 @@ func RegisterEcho(app *echo.Echo) {
 
 func RegisterGin(app *gin.Engine) {
 	AttachGin(app.Group( /* first */ "/v1"))
-	AttachGin(app.Group( /* second */ "/v2"))
+	AttachGin(app.Group((/* second */ "/v2")))
 }

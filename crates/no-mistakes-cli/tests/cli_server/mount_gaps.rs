@@ -307,7 +307,7 @@ fn cargo_without_web_dependencies_keeps_ordinary_ownership() {
 }
 
 #[test]
-fn mount_calls_ignore_go_comments_before_group_literals() {
+fn mount_calls_ignore_go_comments_around_group_literals() {
     let (paths, warnings) = routes("mount-calls");
     assert_eq!(paths, ["/v1/shop/bins", "/v1/shop/bins", "/v2/shop/bins"]);
     assert!(!warnings.contains("Go router"), "{warnings}");
@@ -376,15 +376,7 @@ fn mount_calls_report_ambiguous_sites_for_each_changed_candidate() {
     for (dir, lines) in [("", [9, 15]), ("sub/", [10, 16])] {
         for platform in ["darwin", "linux"] {
             let changed = format!("{dir}routes_{platform}.go");
-            let report = plan("go-ambiguous", "go", &changed);
-            let sites: Vec<_> = report["warnings"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .filter(|w| w["type"] == "omitted-server-route" && w["file"] == "app.go")
-                .map(|w| w["line"].as_u64().unwrap())
-                .collect();
-            assert_eq!(sites, lines, "{changed}: {report}");
+            assert_mount_sites("go-ambiguous", &changed, lines);
         }
     }
 }
@@ -394,4 +386,25 @@ fn mount_calls_prefer_local_fastapi_routers_despite_conditional_star_imports() {
     let (paths, warnings) = routes("fastapi-local-star");
     assert_eq!(paths, ["/v1/shop/bins"]);
     assert!(!warnings.contains("FastAPI"), "{warnings}");
+}
+
+#[test]
+fn mount_calls_report_forwarded_handlers() {
+    let (paths, _) = routes("go-forwarded");
+    assert_eq!(paths, ["/app/items", "/sub/items"]);
+    for (changed, lines) in [("shared.go", [9, 15]), ("sub/shared.go", [10, 16])] {
+        assert_mount_sites("go-forwarded", changed, lines);
+    }
+}
+
+fn assert_mount_sites(fixture: &str, changed: &str, lines: [u64; 2]) {
+    let report = plan(fixture, "go", changed);
+    let sites: Vec<_> = report["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|w| w["type"] == "omitted-server-route" && w["file"] == "app.go")
+        .map(|w| w["line"].as_u64().unwrap())
+        .collect();
+    assert_eq!(sites, lines, "{changed}: {report}");
 }

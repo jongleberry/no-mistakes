@@ -42,6 +42,11 @@ pub(super) struct GoHelper<'a> {
     pub(super) returns_router: bool,
 }
 
+fn first_expression(node: Node<'_>) -> Option<Node<'_>> {
+    node.named_children(&mut node.walk())
+        .find(|n| n.kind() != "comment")
+}
+
 pub(super) fn string_literal(node: Node<'_>, source: &str) -> Option<String> {
     match node.kind() {
         "interpreted_string_literal" => source
@@ -54,7 +59,7 @@ pub(super) fn string_literal(node: Node<'_>, source: &str) -> Option<String> {
             .strip_prefix('`')?
             .strip_suffix('`')
             .map(str::to_string),
-        "parenthesized_expression" => string_literal(node.named_child(0)?, source),
+        "parenthesized_expression" => string_literal(first_expression(node)?, source),
         _ => None,
     }
 }
@@ -175,10 +180,7 @@ pub(super) fn eval_receiver(
                     let parent = eval_receiver(recv, source, env);
                     let Some(seg) = expr
                         .child_by_field_name("arguments")
-                        .and_then(|args| {
-                            args.named_children(&mut args.walk())
-                                .find(|n| n.kind() != "comment")
-                        })
+                        .and_then(first_expression)
                         .and_then(|first| string_literal(first, source))
                     else {
                         return RouterState::Tainted;

@@ -124,7 +124,15 @@ pub(crate) fn link_cross_file(
             let ambiguous_parameter =
                 candidates.len() > 1 && call.arguments.iter().any(|arg| arg.slot().is_some());
             if ambiguous_parameter || should_warn_unresolved_go(call, sum, facts) {
-                record_unresolved_call(facts, &mut gaps, caller, call, &candidates);
+                record_unresolved_call(
+                    facts,
+                    &mut gaps,
+                    caller,
+                    call,
+                    candidates,
+                    &summaries,
+                    &by_dir_pkg,
+                );
             }
         }
     }

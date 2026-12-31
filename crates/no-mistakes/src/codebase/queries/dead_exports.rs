@@ -5,8 +5,7 @@ use crate::codebase::ts_symbols::Export;
 use anyhow::{Context, Result};
 use is_terminal::IsTerminal;
 use serde::Serialize;
-use std::io;
-use std::process::ExitCode;
+use std::{io, path::Path, process::ExitCode};
 
 mod angular;
 mod args;
@@ -52,10 +51,7 @@ pub struct DeadExportsReport {
     diagnostics: super::diagnostics::QueryDiagnostics,
 }
 
-fn compute_with_config(
-    args: &DeadExportsArgs,
-    config: Option<&std::path::Path>,
-) -> Result<DeadExportsReport> {
+fn compute_with_config(args: &DeadExportsArgs, config: Option<&Path>) -> Result<DeadExportsReport> {
     if let Some(rows) =
         super::lang_refs::language_dead_rows(&args.file, &args.names, args.root.as_deref(), config)?
     {
@@ -191,10 +187,7 @@ pub fn run_json(args: DeadExportsArgs) -> Result<String> {
     run_json_with_config(args, None)
 }
 
-pub fn run_json_with_config(
-    args: DeadExportsArgs,
-    config: Option<&std::path::Path>,
-) -> Result<String> {
+pub fn run_json_with_config(args: DeadExportsArgs, config: Option<&Path>) -> Result<String> {
     to_json(&compute_with_config(&args, config)?)
 }
 

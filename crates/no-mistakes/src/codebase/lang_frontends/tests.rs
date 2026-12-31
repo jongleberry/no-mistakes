@@ -143,7 +143,7 @@ fn go_raw_string_examples_do_not_create_graph_facts() {
 
 #[test]
 fn go_asynq_requires_import_excludes_http_patterns_and_reads_raw_literals() {
-    let root = fixture("go-asynq-http");
+    let root = fixture("../../test-cases/lang-frontends/go-asynq-http/fixture");
     let files = all_files(&root);
     let store = store_for(&files);
     let facts = collect_go_facts(&root, &files, &[".".into()], &store);

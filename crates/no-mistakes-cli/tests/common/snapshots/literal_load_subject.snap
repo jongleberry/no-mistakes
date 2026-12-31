@@ -21,17 +21,17 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "spec/lib/missing_spec.rb",
           "line": 1,
-          "message": "spec/lib/missing_spec.rb: load did not identify one file relative to the app or spec. Use require_relative to identify the test subject",
+          "message": "spec/lib/missing_spec.rb: load could not resolve the exact filename from the load path or app root. Use require_relative to identify the test subject",
           "rule": "test-correspondence",
           "sourceLine": "load \"not_here.rb\"",
           "target": "unanalyzable"
         },
         {
-          "file": "spec/lib/paired_spec.rb",
+          "file": "spec/lib/sibling_spec.rb",
           "line": 1,
-          "message": "spec/lib/paired_spec.rb: load did not identify one file relative to the app or spec. Use require_relative to identify the test subject",
+          "message": "spec/lib/sibling_spec.rb: load could not resolve the exact filename from the load path or app root. Use require_relative to identify the test subject",
           "rule": "test-correspondence",
-          "sourceLine": "load \"lib/paired.rb\"",
+          "sourceLine": "load \"../../lib/sibling.rb\" # Fails from the app root.",
           "target": "unanalyzable"
         }
       ],

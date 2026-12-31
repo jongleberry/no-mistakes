@@ -12,11 +12,27 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "tests/count.rs",
+          "line": 1,
+          "message": "tests/count.rs: a macro may declare the referenced library module. Declare it outside the macro to verify the test subject",
+          "rule": "test-correspondence",
+          "sourceLine": "#[test] fn mixed() { assert_ne!(counter_kit::count::value(), counter_kit::other::other()); }",
+          "target": "unanalyzable"
+        },
+        {
           "file": "tests/reads.rs",
           "line": 1,
           "message": "tests/reads.rs: a macro may declare the referenced library module. Declare it outside the macro to verify the test subject",
           "rule": "test-correspondence",
           "sourceLine": "#[test] fn reads_value() { assert_eq!(counter_kit::count::value(), 3); }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/renamed.rs",
+          "line": 1,
+          "message": "tests/renamed.rs: a macro may declare the referenced library module. Declare it outside the macro to verify the test subject",
+          "rule": "test-correspondence",
+          "sourceLine": "use counter_kit as kit;",
           "target": "unanalyzable"
         }
       ],

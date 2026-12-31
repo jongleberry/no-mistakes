@@ -1,1 +1,1 @@
-load "lib/seed.rb", true
+load "seed.rb", true

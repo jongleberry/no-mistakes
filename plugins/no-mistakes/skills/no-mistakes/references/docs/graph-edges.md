@@ -1371,12 +1371,13 @@ one package. A reference edge that trusted the name alone would report a
 dependency between packages that never see each other.
 
 A literal Ruby `load` creates a `ruby-require` edge when the exact filename
-resolves to one file across the configured app root and the caller's directory.
+resolves from the configured app root. Paths beginning with `./` or `../`
+start there. For bare names, RSpec searches `lib`, then `spec`, then the app
+root. The first match wins. The caller's directory has no special role.
 For example, `load "lib/tasks/clean.rake"` links a spec to the task file.
 `dependents` lists the spec and the Rails test plan selects it when the task
 changes. A second argument, a `before` block or a method body preserves the
-link. If both paths name different files or neither exists, the graph adds
-no edge for that load.
+link. An unresolved load adds no edge.
 
 Ruby can load a feature the first time a caller uses a constant. A literal
 `autoload :Rate, "parcel/rate"` links the registering file to that feature.

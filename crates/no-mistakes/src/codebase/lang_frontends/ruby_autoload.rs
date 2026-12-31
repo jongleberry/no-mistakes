@@ -3,9 +3,9 @@ use tree_sitter::Node;
 
 #[derive(Default)]
 pub(super) struct Loads {
+    pub(super) literals: Vec<String>,
     // The Ruby visitor walks statements in source order. An extension applies
     // to its own class or module, never to another nested declaration.
-    pub(super) literals: Vec<String>,
     extended: BTreeSet<usize>,
     pub(super) imports: Vec<String>,
 }
@@ -154,7 +154,7 @@ fn valid_constant(name: &str) -> bool {
 
 use std::path::{Path, PathBuf};
 
-/// Unlike require, load uses the exact filename. Both bases can name the same file.
+/// Unlike require, load uses the exact filename. RSpec adds lib and spec to $LOAD_PATH.
 pub(super) fn resolve(
     literal: &str,
     file: &Path,
@@ -165,14 +165,16 @@ pub(super) fn resolve(
         .iter()
         .filter(|root| file.starts_with(root))
         .max_by_key(|root| root.components().count())?;
-    let candidates = [app.as_path(), file.parent()?]
-        .map(|base| crate::codebase::ts_resolver::normalize_path(&base.join(literal)));
-    let mut found = candidates
-        .into_iter()
-        .filter(|path| sources.inventory().id_for_normalized_path(path).is_some());
-    let target = found.next()?;
-    if found.any(|other| other != target) {
-        return None;
-    }
-    Some(target)
+    let relative = Path::new(literal);
+    let explicit =
+        relative.is_absolute() || relative.starts_with(".") || relative.starts_with("..");
+    let bases: &[&str] = if explicit {
+        &[""]
+    } else {
+        &["lib", "spec", ""]
+    };
+    bases
+        .iter()
+        .map(|base| crate::codebase::ts_resolver::normalize_path(&app.join(base).join(relative)))
+        .find(|path| sources.inventory().id_for_normalized_path(path).is_some())
 }

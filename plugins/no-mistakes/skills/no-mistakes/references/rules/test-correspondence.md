@@ -78,11 +78,12 @@ block apply within that block. Cargo target editions determine how Rust resolves
 imports. Use a direct module path or named
 import when a glob re-export hides the subject of an associated path. References to another package whose library
 name is shared by multiple packages require an unambiguous path.
-For a literal Ruby `load`, the check looks for the exact file relative to the
-configured app root and the spec directory. If neither path exists or they
-name different files and the expected source exists, use `require_relative`
-with the intended path to make the subject explicit. If the expected source
-is missing, fix the location finding first.
+
+For a literal Ruby `load`, give the exact filename including its extension.
+Use `./` or `../` to start at the configured app root. For other relative
+names RSpec searches `lib`, then `spec`, then the app root. The first match
+wins. To load a sibling of the spec, use `require_relative`. If the expected
+source is missing, fix the location finding first.
 
 A Vitest test that calls `vi.importActual` or `vi.importMock` must also
 have a static `import` of the subject; the dynamic call alone does not count.

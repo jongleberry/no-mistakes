@@ -125,7 +125,8 @@ impl Application<'_> {
         }
         if self.layout.options.language == Language::Rust
             && test.integration
-            && local.is_empty()
+            && (local.is_empty()
+                || (!expected.is_empty() && !expected.iter().any(|source| local.contains(source))))
             && self.graph.rust_test_facts.macro_module_users.contains(file)
         {
             findings.push(self.unanalyzable(
@@ -141,7 +142,7 @@ impl Application<'_> {
             && !expected.iter().any(|source| local.contains(source))
         {
             findings.push(self.unanalyzable(file, FindingKind::SubjectParseFailure,
-                "load did not identify one file relative to the app or spec. Use require_relative to identify the test subject",
+                "load could not resolve the exact filename from the load path or app root. Use require_relative to identify the test subject",
             ));
             return;
         }

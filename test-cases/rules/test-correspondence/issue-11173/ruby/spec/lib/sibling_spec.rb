@@ -1,1 +1,1 @@
-load('../../lib/sibling.rb')
+load "../../lib/sibling.rb" # Fails from the app root.

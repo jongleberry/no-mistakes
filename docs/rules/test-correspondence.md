@@ -18,9 +18,11 @@ invocation, such as `expose! { pub mod count; }`. A reference to
 `counter_kit::count::value()` leaves the subject uncertain because the macro
 can change the declaration. A plain `pub mod count;` establishes ownership.
 
-A Ruby spec can load its subject with `load "lib/basket.rb"`. A single file
-at the app root or relative to the spec proves which file was loaded.
-If the expected source exists but the load matches zero or multiple files,
+A Ruby spec can load its subject with `load "lib/basket.rb"`. RSpec searches
+`lib`, then `spec`, then the configured app root for the exact filename and
+uses the first match. Paths starting with `./` or `../` start at the app root,
+so `load "../../lib/sibling.rb"` in `spec/lib/sibling_spec.rb` can fail even
+when `lib/sibling.rb` exists. If the expected source exists but lookup fails,
 the subject remains uncertain. If the expected source is absent, the check
 reports the missing location once, even when the spec loads a gem file.
 

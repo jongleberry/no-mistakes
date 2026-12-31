@@ -126,9 +126,24 @@ fn record_macro_module_users(
     }
     for (file, owner, parsed) in files {
         let Some(parsed) = parsed else { continue };
+        let Some(package) = resolver.packages.get(*owner) else {
+            continue;
+        };
+        let library = package.library_name.as_str();
+        let aliases: crate::fx::FxHashSet<_> = parsed
+            .bindings
+            .iter()
+            .filter_map(|binding| {
+                matches!(binding.path.segments.as_slice(), [name] if name == library)
+                    .then_some((&binding.path.scope, &binding.name))
+            })
+            .collect();
         if paths(parsed).any(|path| {
-            matches!(path.segments.as_slice(),
-            [lib, module, ..] if modules.contains(&(*owner, lib.as_str(), module.as_str())))
+            let [lib, module, ..] = path.segments.as_slice() else {
+                return false;
+            };
+            (lib == library || (!path.absolute && aliases.contains(&(&path.scope, lib))))
+                && modules.contains(&(*owner, library, module.as_str()))
         }) {
             facts.macro_module_users.insert((*file).clone());
         }

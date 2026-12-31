@@ -35,7 +35,7 @@ impl Reader<'_> {
                 }
             }
             "django.test.runner.DiscoverRunner" | "django.test.utils.get_runner" => {
-                facts.runner = true
+                facts.runner = true;
             }
             _ => {}
         }

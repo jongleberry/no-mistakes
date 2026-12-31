@@ -3,7 +3,7 @@ use super::{
     ImpactReason, Path, PreparedTestPlanRequest, SelectedTest, TestFramework, TestPlan, ValueEnum,
     Warning,
 };
-use no_mistakes_core::tests::configured_plan::finalize::attach_command_warnings;
+use crate::configured_plan::finalize::attach_command_warnings;
 pub fn apply(
     prepared: &PreparedTestPlanRequest,
     input: &ChangesInput,

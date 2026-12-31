@@ -9,7 +9,8 @@ use std::path::{Path, PathBuf};
 
 // A setup project can have downstream projects of its own. Follow only
 // dependency names from the same config, even when package names repeat.
-pub(in crate::tests) fn candidates<'a, 'g>(
+#[doc(hidden)]
+pub fn candidates<'a, 'g>(
     root: &Path,
     graph: &'g DepGraph,
     discovered: &DiscoveredTests,
@@ -151,7 +152,7 @@ pub(in crate::tests) fn candidates<'a, 'g>(
 type Key<'a> = (Option<&'a str>, Option<&'a str>);
 type Seed<'a> = (Option<&'a str>, Option<&'a str>, bool);
 
-pub(super) fn expand_dependents<'a>(
+pub fn expand_dependents<'a>(
     index: &super::ProjectConsumers<'a>,
     file: &'a PathBuf,
     origins: &BTreeSet<Key<'a>>,

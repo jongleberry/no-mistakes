@@ -4,16 +4,16 @@ use crate::tests::{SelectedTest, TestPlan, TestPlanGroupResult};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-pub(super) struct FallbackRequest<'a> {
-    pub(super) group_type: &'a str,
-    pub(super) via: &'a str,
-    pub(super) changed_file: Option<&'a PathBuf>,
-    pub(super) limit: usize,
-    pub(super) has_limit: bool,
-    pub(super) reason: String,
+pub struct FallbackRequest<'a> {
+    pub group_type: &'a str,
+    pub via: &'a str,
+    pub changed_file: Option<&'a PathBuf>,
+    pub limit: usize,
+    pub has_limit: bool,
+    pub reason: String,
 }
 
-pub(super) fn fallback_plan(
+pub fn fallback_plan(
     root: &Path,
     all_tests: &[PathBuf],
     request: FallbackRequest<'_>,

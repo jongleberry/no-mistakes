@@ -6,7 +6,7 @@ use crate::tests::configured_plan::vitest_setup_groups::{
     VitestSetupFallbackInputs, VitestSetupSelection,
 };
 
-pub(in crate::tests::configured_plan) fn apply_selection(
+pub fn apply_selection(
     inputs: &VitestSetupFallbackInputs<'_>,
     selection_state: VitestSetupSelection<'_>,
     diagnostics: &mut Vec<Warning>,

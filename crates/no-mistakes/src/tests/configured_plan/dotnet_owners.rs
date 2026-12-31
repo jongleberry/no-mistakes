@@ -5,16 +5,16 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 #[derive(Default)]
-pub(super) struct Owners {
-    pub(super) direct: HashSet<String>,
-    pub(super) full_suite: bool,
-    pub(super) projects: BTreeSet<PathBuf>,
+pub struct Owners {
+    pub direct: HashSet<String>,
+    pub full_suite: bool,
+    pub projects: BTreeSet<PathBuf>,
 }
 
 /// A linked source has one graph node even when several projects compile it.
 /// Attribute each dependency edge to the owners whose prepared project scope
 /// supplied it. Direct edits and other reasons still need every owner.
-pub(super) fn narrow_linked_targets(
+pub fn narrow_linked_targets(
     root: &Path,
     facts: &DotnetFactMap,
     owners: &Owners,

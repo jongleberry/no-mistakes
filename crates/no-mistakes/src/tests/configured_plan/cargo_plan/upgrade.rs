@@ -6,7 +6,7 @@ use no_mistakes::fx::PathSet;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-pub(in crate::tests::configured_plan) fn cargo_upgrade_fallback_targets(
+pub fn cargo_upgrade_fallback_targets(
     root: &Path,
     facts: &RustTestFacts,
     view: &CargoPlanView,

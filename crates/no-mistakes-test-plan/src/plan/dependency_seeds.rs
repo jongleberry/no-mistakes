@@ -8,7 +8,7 @@ use no_mistakes_core::tests::configured_plan::lockfile_seeds::{
     native_unreached::{self, untraceable_package_importer_warning},
     walks::{package_starts, Walks},
 };
-use no_mistakes_core::tests::configured_plan::native_semantic_seeds::NativeSemanticSeedResult;
+use crate::configured_plan::native_semantic_seeds::NativeSemanticSeedResult;
 use no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest;
 use no_mistakes_core::tests::{push_unique_warnings, untraceable_package_dependency_warning};
 use std::collections::{BTreeSet, HashMap, HashSet};

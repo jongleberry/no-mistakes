@@ -49,7 +49,7 @@ impl PreparedTestPlanRequest {
         files.dedup();
         files
     }
-    pub(crate) fn config_path(&self) -> Option<&Path> {
+    pub fn config_path(&self) -> Option<&Path> {
         self.config_path.as_deref()
     }
     pub fn plan_inventory(&self) -> PlanInventory {
@@ -69,7 +69,7 @@ impl PreparedTestPlanRequest {
         self.prepared_graph()
             .map(|prepared| (&prepared.graph, &prepared.json_assets))
     }
-    pub(crate) fn server_route_closures(
+    pub fn server_route_closures(
         &self,
     ) -> Option<&crate::fx::FxHashMap<String, crate::fx::PathSet>> {
         self.graph

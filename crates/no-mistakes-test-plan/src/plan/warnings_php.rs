@@ -1,5 +1,5 @@
 use no_mistakes_core::codebase::dependencies::graph::{EdgeKind, NodeId};
-use no_mistakes_core::tests::configured_plan::{
+use crate::configured_plan::{
     compile_globset, environment::configured_environment,
 };
 use no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest;

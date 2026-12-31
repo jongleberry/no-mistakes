@@ -198,7 +198,7 @@ include!("linked_inputs_resource.rs");
 include!("linked_inputs_scope.rs");
 
 mod linked_patterns;
-pub(crate) use linked_patterns::LinkedPatterns;
+pub use linked_patterns::LinkedPatterns;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "linked_inputs_tests.rs"]

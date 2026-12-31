@@ -12,9 +12,9 @@ use std::path::{Path, PathBuf};
 
 mod apply;
 mod diagnostics;
-pub(super) mod scope;
-pub(super) use apply::apply_selection;
-pub(super) use diagnostics::framework_warnings;
+pub mod scope;
+pub use apply::apply_selection;
+pub use diagnostics::framework_warnings;
 #[cfg(any(test, feature = "test-support"))]
 pub use diagnostics::warnings;
 pub use diagnostics::warnings_for_framework;

@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 mod proof;
 
-pub(super) struct Traced {
+pub struct Traced {
     pub(super) files: HashSet<String>,
     /// Changed files that a binary of their package uses, while none of that
     /// package's integration tests was traced, not counting one that mounts the file.
@@ -20,7 +20,7 @@ pub(super) struct Traced {
     pub(super) other_binaries: BTreeMap<PathBuf, BTreeSet<PathBuf>>,
 }
 
-pub(super) fn collect_traced_changed_files<'a>(
+pub fn collect_traced_changed_files<'a>(
     root: &Path,
     view: &CargoPlanView,
     selected_map: &mut BTreeMap<PathBuf, SelectedTest>,

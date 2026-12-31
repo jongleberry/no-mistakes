@@ -5,7 +5,7 @@ use globset::GlobSet;
 use no_mistakes_core::codebase::ts_source::SourceStore;
 use no_mistakes_core::config::v2::schema::NoMistakesConfig;
 use no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest;
-use no_mistakes_core::tests::task_inputs::{CompiledTaskInputs, TaskInputView};
+use crate::task_inputs::{CompiledTaskInputs, TaskInputView};
 use no_mistakes_core::tests::Warning;
 use std::collections::BTreeSet;
 use std::path::Path;

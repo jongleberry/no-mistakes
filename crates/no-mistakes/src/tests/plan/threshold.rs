@@ -110,7 +110,7 @@ impl TestPlan {
     }
 }
 
-pub(in crate::tests) fn discover_slice(
+pub fn discover_slice(
     prepared: &PreparedTestPlanRequest,
     args: &PlanArgs,
     tests: &[std::path::PathBuf],

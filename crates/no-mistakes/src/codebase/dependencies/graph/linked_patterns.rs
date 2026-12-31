@@ -11,13 +11,13 @@ use std::path::{Path, PathBuf};
 /// state tuple, including exclusions. Hidden aliases can fail the final
 /// dot-segment check even when the matchers agree. Repeating a link can
 /// satisfy back/back/*, while a globstar cannot grow the queue forever.
-pub(crate) struct LinkedPatterns<'a> {
+pub struct LinkedPatterns<'a> {
     links: &'a LinkedInputs,
     prefixes: Vec<(&'a Path, PathBuf)>,
 }
 
 impl<'a> LinkedPatterns<'a> {
-    pub(crate) fn new(
+    pub fn new(
         links: &'a LinkedInputs,
         base: &Path,
         absolute: bool,
@@ -115,7 +115,7 @@ impl<'a> LinkedPatterns<'a> {
         Ok(result)
     }
 
-    pub(crate) fn root(&self) -> &Path {
+    pub fn root(&self) -> &Path {
         &self.links.root
     }
 
@@ -123,7 +123,7 @@ impl<'a> LinkedPatterns<'a> {
         &self.prefixes
     }
 
-    pub(crate) fn any(&self, path: &Path, accepts: impl Fn(&Path) -> bool) -> bool {
+    pub fn any(&self, path: &Path, accepts: impl Fn(&Path) -> bool) -> bool {
         self.prefixes.iter().any(|(target, prefix)| {
             let Ok(rest) = path.strip_prefix(target) else {
                 return false;

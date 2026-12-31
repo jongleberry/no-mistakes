@@ -2,7 +2,7 @@ use super::{ConfigProject, Path};
 use crate::tests::TestFramework;
 use no_mistakes_testing_engine::vitest_project_merge::ModuleExtensions;
 
-pub(super) fn candidate(framework: TestFramework, project: &ConfigProject, changed: &Path) -> bool {
+pub fn candidate(framework: TestFramework, project: &ConfigProject, changed: &Path) -> bool {
     // Vitest loaders can import any asset. Jest can narrow only with known extensions.
     if framework != TestFramework::Jest {
         return true;
@@ -10,7 +10,7 @@ pub(super) fn candidate(framework: TestFramework, project: &ConfigProject, chang
     is_module(project, changed)
 }
 
-pub(in crate::tests::configured_plan) fn is_module(
+pub fn is_module(
     project: &ConfigProject,
     changed: &Path,
 ) -> bool {

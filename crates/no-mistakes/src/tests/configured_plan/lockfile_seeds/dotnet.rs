@@ -3,7 +3,7 @@ use super::{
     via_details_from_edges, DepGraph, HashSet, ImpactReason, NodeId, Path, PathBuf, SelectedTest,
 };
 
-pub(in crate::tests::configured_plan) fn dotnet_dependency_seed_candidates(
+pub fn dotnet_dependency_seed_candidates(
     root: &Path,
     artifacts: &[crate::tests::dotnet_dependency_changes::DotnetDependencyArtifact],
     facts: Option<&no_mistakes::codebase::dotnet::DotnetFactMap>,
@@ -85,7 +85,7 @@ fn lockfile_seed_roots(
 #[path = "../lockfile_seeds_dotnet_semantic_seed_tests.rs"]
 mod dotnet_semantic_seed_tests;
 
-pub(in crate::tests::configured_plan) fn central_package_seed_roots(
+pub fn central_package_seed_roots(
     root: &Path,
     props: &Path,
     packages: &std::collections::BTreeSet<String>,

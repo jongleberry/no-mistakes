@@ -8,12 +8,12 @@ use std::path::{Path, PathBuf};
 mod rules;
 use rules::{language_rule, matches_rule};
 
-pub(super) fn is_native_framework(framework: TestFramework) -> bool {
+pub fn is_native_framework(framework: TestFramework) -> bool {
     matches!(framework, TestFramework::Dotnet | TestFramework::Swift)
         || language_rule(framework).is_some()
 }
 
-pub(super) fn is_language_native_change(
+pub fn is_language_native_change(
     framework: TestFramework,
     root: &Path,
     config: &NoMistakesConfig,
@@ -33,7 +33,7 @@ pub(super) fn is_language_native_change(
     )
 }
 
-pub(super) fn is_linked_language_native_change(
+pub fn is_linked_language_native_change(
     framework: TestFramework,
     root: &Path,
     config: &NoMistakesConfig,
@@ -53,7 +53,7 @@ pub(super) fn is_linked_language_native_change(
     })
 }
 
-pub(super) fn owning_roots(
+pub fn owning_roots(
     framework: TestFramework,
     root: &Path,
     config: &NoMistakesConfig,
@@ -70,7 +70,7 @@ pub(super) fn owning_roots(
     owners
 }
 
-pub(super) fn language_fallback_tests(
+pub fn language_fallback_tests(
     framework: TestFramework,
     root: &Path,
     config: &NoMistakesConfig,
@@ -109,7 +109,7 @@ pub(super) fn language_fallback_tests(
         .collect()
 }
 
-pub(super) fn owning_root(
+pub fn owning_root(
     framework: TestFramework,
     root: &Path,
     config: &NoMistakesConfig,

@@ -7,7 +7,7 @@ use no_mistakes::fx::{fx_set, PathSet};
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
-pub(super) struct CargoTriggerContext<'a> {
+pub struct CargoTriggerContext<'a> {
     pub(super) root: &'a Path,
     pub(super) facts: &'a RustTestFacts,
     pub(super) graph: &'a DepGraph,
@@ -21,10 +21,10 @@ pub(super) struct CargoTriggerContext<'a> {
 
 mod helpers;
 mod scope;
-pub(super) use helpers::record_pkg_trigger;
+pub use helpers::record_pkg_trigger;
 use helpers::{is_unjudgeable_file, requires_crate_rebuild};
 
-pub(super) fn classify_cargo_trigger(
+pub fn classify_cargo_trigger(
     ctx: &CargoTriggerContext<'_>,
     path: &Path,
     real_path: &Path,
@@ -121,7 +121,7 @@ pub(super) fn classify_cargo_trigger(
     false
 }
 
-pub(super) fn owner_pkg_dir(
+pub fn owner_pkg_dir(
     facts: &RustTestFacts,
     view: &CargoPlanView,
     path: &Path,
@@ -135,7 +135,7 @@ pub(super) fn owner_pkg_dir(
     (view.configured_packages.is_empty() || view.configured_packages.contains(&dir)).then_some(dir)
 }
 
-pub(super) fn test_belongs_to_packages(
+pub fn test_belongs_to_packages(
     facts: &RustTestFacts,
     view: &CargoPlanView,
     path: &Path,
@@ -148,7 +148,7 @@ pub(super) fn test_belongs_to_packages(
             .is_some_and(|targets| targets.iter().any(|t| packages.contains(&t.package_dir)))
 }
 
-pub(super) fn tests_or_entries_in_packages(
+pub fn tests_or_entries_in_packages(
     facts: &RustTestFacts,
     view: &CargoPlanView,
     packages: &PathSet,

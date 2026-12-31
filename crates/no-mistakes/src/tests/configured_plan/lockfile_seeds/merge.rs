@@ -1,7 +1,7 @@
 use super::{merge_selected, BTreeMap, HashSet, Path, PathBuf, SelectedTest};
 
 // A graph path covers all owners. Two possible project paths cover their union.
-pub(super) fn merge_seed(existing: &mut SelectedTest, seed: &SelectedTest) {
+pub fn merge_seed(existing: &mut SelectedTest, seed: &SelectedTest) {
     let all_owners = existing.targets.is_empty() || seed.targets.is_empty();
     merge_selected(existing, seed);
     if all_owners {
@@ -9,7 +9,7 @@ pub(super) fn merge_seed(existing: &mut SelectedTest, seed: &SelectedTest) {
     }
 }
 
-pub(in crate::tests::configured_plan) fn merge_lockfile_seed_candidates(
+pub fn merge_lockfile_seed_candidates(
     root: &Path,
     seeds: &[SelectedTest],
     candidates: &mut Vec<SelectedTest>,
@@ -41,7 +41,7 @@ pub(in crate::tests::configured_plan) fn merge_lockfile_seed_candidates(
 }
 
 // During collection the entire batch is deduplicated once, in insertion order.
-pub(super) fn append_seed(existing: &mut SelectedTest, seed: &mut SelectedTest) {
+pub fn append_seed(existing: &mut SelectedTest, seed: &mut SelectedTest) {
     let all_owners = existing.targets.is_empty() || seed.targets.is_empty();
     existing.append_evidence(seed);
     if all_owners {

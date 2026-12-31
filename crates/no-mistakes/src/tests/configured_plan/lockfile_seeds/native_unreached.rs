@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 /// Find non-test files referencing any native lockfile module node that no
 /// reached test depends on.
-pub(in crate::tests) fn unreached_native_importers(
+pub fn unreached_native_importers(
     root: &Path,
     graph: &DepGraph,
     native_nodes: &BTreeSet<NodeId>,

@@ -48,7 +48,7 @@ fn generate_plan_with_prepared_inner(
     prepared: &no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
     include_glob: &GlobMatcher,
     cargo_view: &mut Option<no_mistakes_core::tests::configured_plan::CargoPlanView>,
-    timing: Option<&mut no_mistakes_core::tests::timing::TimingTracker>,
+    timing: Option<&mut crate::timing::TimingTracker>,
 ) -> Result<TestPlan> {
     let root = &prepared.root;
     let collected = &prepared.collected;
@@ -83,7 +83,7 @@ fn generate_plan_with_prepared_inner(
             seed_files.extend(all_test_files.iter().cloned());
             threshold::discover_union(prepared, include_glob, &seed_files);
             let native_semantic_seeds =
-                no_mistakes_core::tests::configured_plan::native_semantic_seeds::native_semantic_seed_candidates(
+                crate::configured_plan::native_semantic_seeds::native_semantic_seed_candidates(
                     root, prepared, graph, &seed_files, None,
                 );
             let mut selected_map: HashMap<PathBuf, SelectedTest> = HashMap::new();

@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 /// The changed Go files that a program uses while no test outside their own
 /// package and the program's was found, each with the folders of those programs.
-pub(super) fn changes_without_outside_test(
+pub fn changes_without_outside_test(
     scope: NativeFallbackScope<'_>,
     changed_files: &[PathBuf],
 ) -> BTreeMap<PathBuf, BTreeSet<PathBuf>> {
@@ -92,7 +92,7 @@ fn programs(graph: &DepGraph, changed: &Path, tests: &HashSet<&Path>) -> BTreeSe
     programs
 }
 
-pub(super) fn cause(
+pub fn cause(
     root: &Path,
     triggers: &BTreeMap<PathBuf, BTreeSet<PathBuf>>,
     files: crate::tests::WarningFiles,

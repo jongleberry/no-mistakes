@@ -33,7 +33,7 @@ pub fn warnings_for_framework(
     warnings
 }
 
-pub(in crate::tests::configured_plan) fn framework_warnings(
+pub fn framework_warnings(
     framework: TestFramework,
     root: &Path,
     projects: Option<&[ConfigProject]>,
@@ -48,7 +48,7 @@ pub(in crate::tests::configured_plan) fn framework_warnings(
     }
 }
 
-pub(super) fn runner(framework: TestFramework) -> (&'static str, &'static str) {
+pub fn runner(framework: TestFramework) -> (&'static str, &'static str) {
     match framework {
         TestFramework::Playwright => ("Playwright", "playwright"),
         TestFramework::Jest => ("Jest", "jest"),
@@ -101,7 +101,7 @@ fn warning(
     }
 }
 
-pub(super) fn fallback_warning(
+pub fn fallback_warning(
     framework: TestFramework,
     root: &Path,
     setup: &VitestSetupDependency,

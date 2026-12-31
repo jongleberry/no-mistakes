@@ -14,7 +14,7 @@ mod keys;
 mod selection;
 pub mod uses;
 use keys::ChangedKey;
-pub(super) use selection::JsonAssetSelection;
+pub use selection::JsonAssetSelection;
 
 #[derive(Default)]
 pub(super) struct JsonAssetChanges {

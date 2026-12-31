@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 impl CargoTriggerContext<'_> {
     // A virtual manifest inherits a directory owner, but declares no package.
-    pub(super) fn nested_workspace(&self, path: &Path, owner: Option<&Path>) -> bool {
+    pub fn nested_workspace(&self, path: &Path, owner: Option<&Path>) -> bool {
         !self.view.workspace_config_fallback
             && self
                 .facts
@@ -47,7 +47,7 @@ impl CargoTriggerContext<'_> {
     }
 
     /// The package and whole-suite reasons for a Rust file with no proven test.
-    pub(super) fn untraced(&self, path: &Path, rel: &str) -> (String, String) {
+    pub fn untraced(&self, path: &Path, rel: &str) -> (String, String) {
         let global = format!("`{rel}` did not trace to a configured Cargo package");
         let reason = if self.binary.contains(rel) {
             "is used by a binary, and no integration test of its package was traced"
@@ -62,11 +62,11 @@ impl CargoTriggerContext<'_> {
     }
 
     /// What Cargo cannot judge about a file.
-    pub(super) fn unjudgeable(&self, path: &Path, rel: &str) -> String {
+    pub fn unjudgeable(&self, path: &Path, rel: &str) -> String {
         format!("`{rel}` {}", self.why(path))
     }
 
-    pub(super) fn untraced_fixture(&self, match_rel: &str, real_rel: &str) -> bool {
+    pub fn untraced_fixture(&self, match_rel: &str, real_rel: &str) -> bool {
         match_rel
             .split('/')
             .any(|segment| matches!(segment, "test-cases" | "fixtures"))
@@ -74,7 +74,7 @@ impl CargoTriggerContext<'_> {
     }
 
     // A test may spawn an unlisted binary even when all its macros are understood.
-    pub(super) fn changed_unlisted_source(&self, path: &Path, listed: Option<&Path>) -> bool {
+    pub fn changed_unlisted_source(&self, path: &Path, listed: Option<&Path>) -> bool {
         listed.is_none()
             && path.extension().is_some_and(|ext| ext == "rs")
             && self.facts.owner(path).is_some()
@@ -86,7 +86,7 @@ impl CargoTriggerContext<'_> {
     /// binaries without depending on them, so they do not bound a changed file
     /// when one of them has a binary. Returns the reason when the dependents do
     /// not bound the file, so the whole suite is selected.
-    pub(super) fn unlisted_trigger(
+    pub fn unlisted_trigger(
         &self,
         path: &Path,
         rel: &str,

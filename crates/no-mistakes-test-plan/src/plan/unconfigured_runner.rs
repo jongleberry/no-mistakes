@@ -1,4 +1,4 @@
-use no_mistakes_core::tests::configured_plan::{
+use crate::configured_plan::{
     discover_framework_tests_for_runner_presence, framework_name,
 };
 use no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest;

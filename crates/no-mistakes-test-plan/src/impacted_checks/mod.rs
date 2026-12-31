@@ -19,7 +19,8 @@ mod render;
 mod types;
 pub use generate::generate_impacted_checks;
 pub use generate::generate_impacted_checks_with_timing;
-pub use no_mistakes_core::tests::{timing, ImpactedChecksArgs};
+pub use crate::timing;
+pub use no_mistakes_core::tests::ImpactedChecksArgs;
 use render::render;
 pub use types::{
     CheckCommand, CheckKind, ImpactedChecksEmptyResult, ImpactedChecksReport, ImpactedChecksSkill,

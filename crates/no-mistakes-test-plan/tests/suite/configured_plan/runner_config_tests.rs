@@ -1,6 +1,6 @@
 use super::tests::vitest_setup_args;
 use no_mistakes_core::codebase::test_discovery::DiscoveredTests;
-use no_mistakes_core::tests::configured_plan::runner_config::candidates;
+use no_mistakes_test_plan::configured_plan::runner_config::candidates;
 use no_mistakes_core::tests::TestFramework;
 use std::path::PathBuf;
 

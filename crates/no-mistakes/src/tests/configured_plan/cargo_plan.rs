@@ -5,7 +5,7 @@ use super::cargo_plan_entries::fallback_candidates_for_tests;
 use super::cargo_plan_targets::CargoPlanView;
 use super::native_fallback::untraced_deleted_file_warning;
 mod binaries;
-pub(super) mod deleted;
+pub mod deleted;
 mod traces;
 mod upgrade;
 use crate::tests::{SelectedTest, TestFramework, Warning};
@@ -15,32 +15,32 @@ use no_mistakes::fx::PathSet;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use traces::collect_traced_changed_files;
-pub(super) use upgrade::cargo_upgrade_fallback_targets;
+pub use upgrade::cargo_upgrade_fallback_targets;
 
-pub(super) struct CargoFallbackInputs<'a> {
-    pub(super) root: &'a Path,
-    pub(super) runner: CargoTestRunner,
-    pub(super) graph: &'a DepGraph,
-    pub(super) view: &'a CargoPlanView,
-    pub(super) changed_files: &'a [PathBuf],
-    pub(super) deleted_files: &'a [PathBuf],
-    pub(super) selected_map: &'a mut BTreeMap<PathBuf, SelectedTest>,
-    pub(super) dependencies: Vec<SelectedTest>,
-    pub(super) links: Option<&'a no_mistakes::codebase::dependencies::graph::LinkedInputs>,
+pub struct CargoFallbackInputs<'a> {
+    pub root: &'a Path,
+    pub runner: CargoTestRunner,
+    pub graph: &'a DepGraph,
+    pub view: &'a CargoPlanView,
+    pub changed_files: &'a [PathBuf],
+    pub deleted_files: &'a [PathBuf],
+    pub selected_map: &'a mut BTreeMap<PathBuf, SelectedTest>,
+    pub dependencies: Vec<SelectedTest>,
+    pub links: Option<&'a no_mistakes::codebase::dependencies::graph::LinkedInputs>,
 }
 
-pub(super) struct CargoFallbackPlan {
-    pub(super) reason: String,
-    pub(super) candidates: Vec<SelectedTest>,
-    pub(super) affected_packages: Option<PathSet>,
+pub struct CargoFallbackPlan {
+    pub reason: String,
+    pub candidates: Vec<SelectedTest>,
+    pub affected_packages: Option<PathSet>,
 }
 
-pub(super) struct CargoFallbackResult {
-    pub(super) plan: Option<CargoFallbackPlan>,
-    pub(super) warnings: Vec<Warning>,
+pub struct CargoFallbackResult {
+    pub plan: Option<CargoFallbackPlan>,
+    pub warnings: Vec<Warning>,
 }
 
-pub(super) fn cargo_fallback_selection(inputs: CargoFallbackInputs<'_>) -> CargoFallbackResult {
+pub fn cargo_fallback_selection(inputs: CargoFallbackInputs<'_>) -> CargoFallbackResult {
     let CargoFallbackInputs {
         root,
         runner,

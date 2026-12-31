@@ -108,7 +108,7 @@ pub fn storage_consumers<'a>(
 
 /// A consumer can itself be a prerequisite under a different identity.
 /// Follow proven continuations too, but leave their reasons to graph traversal.
-pub(super) fn expand_shared<'a>(
+pub fn expand_shared<'a>(
     graph: &'a DepGraph,
     index: &super::ProjectConsumers<'a>,
     direct: impl Iterator<Item = &'a PathBuf>,

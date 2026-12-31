@@ -13,7 +13,7 @@ use anyhow::Result;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-pub(crate) fn for_plan(
+pub fn for_plan(
     root: &Path,
     config: &NoMistakesConfig,
     graph: &DepGraph,

@@ -158,7 +158,7 @@ impl VitestSetupProject {
 }
 
 impl DepGraph {
-    pub(crate) fn unknown_manual_mocks(&self, changed: &[PathBuf]) -> Vec<(&Path, u32, bool)> {
+    pub fn unknown_manual_mocks(&self, changed: &[PathBuf]) -> Vec<(&Path, u32, bool)> {
         let mut calls = Vec::new();
         let relevant = std::cell::OnceCell::new();
         for (file, targets) in &self.import_targets {

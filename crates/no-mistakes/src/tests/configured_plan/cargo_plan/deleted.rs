@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 
 /// Combines diff-reported deletions with explicitly named manual paths that
 /// are missing on disk yet still known to Git (excluding misspelled/unknown paths).
-pub(in crate::tests::configured_plan) fn cargo_deleted_files(
+pub fn cargo_deleted_files(
     collected: &ChangedFiles,
     existing_changed: &[PathBuf],
     root: &Path,
@@ -48,7 +48,7 @@ pub(in crate::tests::configured_plan) fn cargo_deleted_files(
 /// manifest-relative fixture paths, querying canonical `DepGraph` edges and
 /// bounding unlisted readers by their configured transitive dependents and
 /// workspace binaries.
-pub(in crate::tests::configured_plan) fn classify_deleted_include(
+pub fn classify_deleted_include(
     ctx: &CargoTriggerContext<'_>,
     path: &Path,
     rel: &str,
@@ -114,7 +114,7 @@ fn has_binary_in(graph: &WorkspaceDepGraph, deps: &[PathBuf]) -> bool {
 
 /// Cargo dependencies do not expose a package's `tests/` directory.
 /// Other crates can still mount these files with `#[path]` or `include!`.
-pub(in crate::tests::configured_plan) fn deleted_rs_self_only(
+pub fn deleted_rs_self_only(
     owner: Option<&Path>,
     path: &Path,
 ) -> bool {

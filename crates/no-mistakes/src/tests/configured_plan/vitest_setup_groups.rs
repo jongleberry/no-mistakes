@@ -5,33 +5,33 @@ use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Copy)]
-pub(super) struct VitestSetupFallbackInputs<'a> {
-    pub(super) framework: TestFramework,
-    pub(super) root: &'a Path,
-    pub(super) changed_files: &'a [PathBuf],
-    pub(super) deleted_files: &'a [PathBuf],
-    pub(super) projects: Option<&'a [ConfigProject]>,
-    pub(super) discovered: &'a DiscoveredTests,
-    pub(super) has_global_limit: bool,
-    pub(super) all_test_count: usize,
+pub struct VitestSetupFallbackInputs<'a> {
+    pub framework: TestFramework,
+    pub root: &'a Path,
+    pub changed_files: &'a [PathBuf],
+    pub deleted_files: &'a [PathBuf],
+    pub projects: Option<&'a [ConfigProject]>,
+    pub discovered: &'a DiscoveredTests,
+    pub has_global_limit: bool,
+    pub all_test_count: usize,
 }
 
-pub(super) struct VitestSetupSelection<'a> {
-    pub(super) counted: &'a HashSet<String>,
-    pub(super) used: &'a mut HashSet<String>,
-    pub(super) selected_map: &'a mut BTreeMap<PathBuf, SelectedTest>,
-    pub(super) group_results: &'a mut Vec<TestPlanGroupResult>,
-    pub(super) fallback_reasons: &'a mut Vec<String>,
+pub struct VitestSetupSelection<'a> {
+    pub counted: &'a HashSet<String>,
+    pub used: &'a mut HashSet<String>,
+    pub selected_map: &'a mut BTreeMap<PathBuf, SelectedTest>,
+    pub group_results: &'a mut Vec<TestPlanGroupResult>,
+    pub fallback_reasons: &'a mut Vec<String>,
 }
 
-pub(super) struct VitestSetupFallback<'a> {
+pub struct VitestSetupFallback<'a> {
     inputs: VitestSetupFallbackInputs<'a>,
     checked_dependency_group: bool,
-    pub(super) diagnostics: Vec<Warning>,
+    pub diagnostics: Vec<Warning>,
 }
 
 impl<'a> VitestSetupFallback<'a> {
-    pub(super) fn new(inputs: VitestSetupFallbackInputs<'a>) -> Self {
+    pub fn new(inputs: VitestSetupFallbackInputs<'a>) -> Self {
         Self {
             inputs,
             checked_dependency_group: false,
@@ -39,7 +39,7 @@ impl<'a> VitestSetupFallback<'a> {
         }
     }
 
-    pub(super) fn apply_dependency_group(
+    pub fn apply_dependency_group(
         &mut self,
         selection: VitestSetupSelection<'_>,
         result_index: usize,
@@ -55,11 +55,11 @@ impl<'a> VitestSetupFallback<'a> {
         .unwrap_or_default()
     }
 
-    pub(super) fn checked_dependency_group(&self) -> bool {
+    pub fn checked_dependency_group(&self) -> bool {
         self.checked_dependency_group
     }
 
-    pub(super) fn into_lockfile_diagnostics(self, used: &HashSet<String>) -> Vec<Warning> {
+    pub fn into_lockfile_diagnostics(self, used: &HashSet<String>) -> Vec<Warning> {
         if self.checked_dependency_group
             || !matches!(
                 self.inputs.framework,
@@ -80,7 +80,7 @@ impl<'a> VitestSetupFallback<'a> {
         .map_or_else(Vec::new, |fallback| fallback.diagnostics)
     }
 
-    pub(super) fn apply_without_dependency_group(
+    pub fn apply_without_dependency_group(
         &mut self,
         selection: VitestSetupSelection<'_>,
         remaining_global: usize,

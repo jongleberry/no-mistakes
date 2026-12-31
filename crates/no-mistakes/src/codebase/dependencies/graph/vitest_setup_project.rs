@@ -9,7 +9,7 @@ pub struct PlaywrightSetup {
 pub struct VitestSetupProject {
     pub(crate) playwright_setup: Option<PlaywrightSetup>,
     pub(crate) runner: crate::codebase::test_discovery::TestRunner,
-    pub(crate) config: Option<String>,
+    pub config: Option<String>,
     pub(crate) scope: Option<String>,
     pub(crate) filter: crate::codebase::testing_analysis::project_filter::ProjectTestFilter,
     /// Visible glob matches, linked tests matched by their written paths,
@@ -19,10 +19,10 @@ pub struct VitestSetupProject {
     pub tests: Vec<PathBuf>,
     /// Tests this project could own because its `root` or `testDir` was unreadable.
     /// For Playwright, other projects can also match these tests.
-    pub(crate) any_folder_tests: std::collections::BTreeSet<PathBuf>,
+    pub any_folder_tests: std::collections::BTreeSet<PathBuf>,
     pub(crate) setups: Vec<(PathBuf, VitestSetupField)>,
     pub(crate) storage_state: Option<Vec<StorageState>>,
-    pub(crate) runner_project: Option<String>,
+    pub runner_project: Option<String>,
     pub(crate) needs_confirmation: bool,
     pub(crate) module_name_mapper: Vec<crate::integration_tests::test_config::jest::mapper::BoundMapper>,
     pub(crate) linked_tests: BTreeMap<PathBuf, (String, Vec<PathBuf>)>,
@@ -47,7 +47,7 @@ impl VitestSetupProject {
 }
 
 pub struct StorageState {
-    pub(crate) project: Option<String>,
+    pub project: Option<String>,
     pub file: PathBuf,
     pub certain: bool,
     // A configured plan can suppress the graph edge without weakening the evidence.
@@ -141,7 +141,7 @@ impl DepGraph {
         })
     }
 
-    pub(crate) fn unconfirmed_playwright_tests<'a>(&'a self, project: &'a VitestSetupProject) -> impl Iterator<Item = &'a PathBuf> {
+    pub fn unconfirmed_playwright_tests<'a>(&'a self, project: &'a VitestSetupProject) -> impl Iterator<Item = &'a PathBuf> {
         project.tests.iter().filter(move |test| {
             let relative = crate::codebase::ts_source::relative_slash_path(&self.root, test);
             if project.matches_setup(&relative) {

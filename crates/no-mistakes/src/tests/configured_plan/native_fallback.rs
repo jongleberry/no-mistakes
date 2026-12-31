@@ -1,5 +1,5 @@
-use super::environment::framework_name;
 use super::relative_path;
+use crate::tests::plan_config::framework_name;
 use crate::tests::configured_plan_candidates::{
     group_candidates, merge_selected, selected_from_paths, CandidateContext,
 };
@@ -17,35 +17,35 @@ use dotnet::{
     project_is_test as dotnet_project_is_test,
 };
 mod path;
-pub(super) use path::normalize_config_path;
+pub use path::normalize_config_path;
 
 #[derive(Clone, Copy)]
-pub(super) struct NativeFallbackScope<'a> {
-    pub(super) framework: TestFramework,
-    pub(super) root: &'a Path,
-    pub(super) config: &'a NoMistakesConfig,
-    pub(super) all_tests: &'a [PathBuf],
-    pub(super) discovered: &'a DiscoveredTests,
-    pub(super) dotnet_facts: Option<&'a no_mistakes::codebase::dotnet::DotnetFactMap>,
-    pub(super) allow_full_suite_fallback: bool,
-    pub(super) unknown_users: Option<UnknownUsers<'a>>,
-    pub(super) graph: Option<&'a DepGraph>,
-    pub(super) sources: &'a no_mistakes::codebase::ts_source::SourceStore,
-    pub(super) links: Option<&'a no_mistakes::codebase::dependencies::graph::LinkedInputs>,
+pub struct NativeFallbackScope<'a> {
+    pub framework: TestFramework,
+    pub root: &'a Path,
+    pub config: &'a NoMistakesConfig,
+    pub all_tests: &'a [PathBuf],
+    pub discovered: &'a DiscoveredTests,
+    pub dotnet_facts: Option<&'a no_mistakes::codebase::dotnet::DotnetFactMap>,
+    pub allow_full_suite_fallback: bool,
+    pub unknown_users: Option<UnknownUsers<'a>>,
+    pub graph: Option<&'a DepGraph>,
+    pub sources: &'a no_mistakes::codebase::ts_source::SourceStore,
+    pub links: Option<&'a no_mistakes::codebase::dependencies::graph::LinkedInputs>,
 }
 
-pub(super) struct NativeFallbackSelectionInputs<'a> {
-    pub(super) warning_files: crate::tests::WarningFiles,
-    pub(super) scope: NativeFallbackScope<'a>,
-    pub(super) changed_files: &'a [PathBuf],
-    pub(super) deleted_files: &'a [PathBuf],
-    pub(super) selected_map: &'a BTreeMap<PathBuf, SelectedTest>,
-    pub(super) extra_traced_changed_files: &'a HashSet<String>,
-    pub(super) owners: &'a mut super::dotnet_owners::Owners,
-    pub(super) used: &'a HashSet<String>,
+pub struct NativeFallbackSelectionInputs<'a> {
+    pub warning_files: crate::tests::WarningFiles,
+    pub scope: NativeFallbackScope<'a>,
+    pub changed_files: &'a [PathBuf],
+    pub deleted_files: &'a [PathBuf],
+    pub selected_map: &'a BTreeMap<PathBuf, SelectedTest>,
+    pub extra_traced_changed_files: &'a HashSet<String>,
+    pub owners: &'a mut super::dotnet_owners::Owners,
+    pub used: &'a HashSet<String>,
 }
 
-pub(super) fn native_dependency_candidates(
+pub fn native_dependency_candidates(
     framework: TestFramework,
     context: CandidateContext<'_>,
 ) -> Vec<SelectedTest> {
@@ -63,12 +63,12 @@ pub(super) fn native_dependency_candidates(
     )
 }
 
-pub(super) struct NativeFallbackResult {
-    pub(super) fallback: Option<(String, Vec<SelectedTest>)>,
-    pub(super) warnings: Vec<Warning>,
+pub struct NativeFallbackResult {
+    pub fallback: Option<(String, Vec<SelectedTest>)>,
+    pub warnings: Vec<Warning>,
 }
 
-pub(super) fn native_fallback_selection(
+pub fn native_fallback_selection(
     inputs: NativeFallbackSelectionInputs<'_>,
 ) -> NativeFallbackResult {
     let NativeFallbackSelectionInputs {
@@ -179,13 +179,14 @@ mod unknown_users;
 use by_module::ModuleTests;
 use scope::is_native_source_or_project_change;
 use scope::scoped_tests;
-pub(super) use scope::untraced_deleted_file_warning;
-pub(super) use crate::tests::plan_config::UNTRACED_DELETED_FILE_WARNING;
+pub use scope::untraced_deleted_file_warning;
+#[cfg(test)]
+pub use crate::tests::plan_config::UNTRACED_DELETED_FILE_WARNING;
 use scope::untraced_native_changes;
 use targets::{dotnet_fallback_tests, swift_manifest_fallback_tests, tests_with_target_configs};
-pub(super) use unknown_users::UnknownUsers;
+pub use unknown_users::UnknownUsers;
 
-pub(super) fn slash_path(path: &str) -> String {
+pub fn slash_path(path: &str) -> String {
     no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(path))
 }
 

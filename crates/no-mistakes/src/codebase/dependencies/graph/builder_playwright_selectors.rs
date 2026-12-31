@@ -65,7 +65,7 @@ impl DepGraph {
     }
 
     /// What Playwright specs open, and the navigations the graph cannot link.
-    pub(crate) fn playwright_navigations(
+    pub fn playwright_navigations(
         &self,
     ) -> &crate::codebase::playwright_hooks::PlaywrightNavigations {
         &self.playwright_navigations

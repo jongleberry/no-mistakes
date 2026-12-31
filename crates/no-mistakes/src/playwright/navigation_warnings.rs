@@ -13,7 +13,7 @@ const NAMED_SPECS: usize = 3;
 /// that the plan leaves out a spec. That needs a changed file that some page the
 /// navigation can open uses. Also report unresolved suite settings in every
 /// discovered spec, independent of selection and changed files.
-pub(crate) fn for_selection(
+pub fn for_selection(
     root: &Path,
     graph: &DepGraph,
     changed_files: &[PathBuf],
@@ -97,7 +97,7 @@ fn warning(file: String, line: Option<u32>, specs: &BTreeSet<String>) -> Warning
 
 /// A limit gives no evidence for any particular route edge. Keep the test
 /// independently of graph reachability, with its configured runner targets.
-pub(crate) fn limited_candidates(
+pub fn limited_candidates(
     root: &Path,
     graph: &DepGraph,
     discovered: &DiscoveredTests,

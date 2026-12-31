@@ -5,7 +5,7 @@ use super::{
 };
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
-pub(super) fn scoped_tests(
+pub fn scoped_tests(
     scope: NativeFallbackScope<'_>,
     trigger_file: &Path,
     owners: &mut super::super::dotnet_owners::Owners,
@@ -62,7 +62,7 @@ pub(super) fn scoped_tests(
     }
 }
 
-pub(super) fn is_native_source_or_project_change(
+pub fn is_native_source_or_project_change(
     framework: TestFramework,
     root: &Path,
     config: &NoMistakesConfig,
@@ -113,7 +113,7 @@ fn is_dotnet_global_configuration(rel: &str) -> bool {
     )
 }
 
-pub(super) fn untraced_native_changes(
+pub fn untraced_native_changes(
     scope: NativeFallbackScope<'_>,
     changed_and_deleted: [&[PathBuf]; 2],
     selected_map: &BTreeMap<PathBuf, super::SelectedTest>,
@@ -172,7 +172,7 @@ pub(super) fn untraced_native_changes(
 
 use crate::tests::plan_config::UNTRACED_DELETED_FILE_WARNING;
 
-pub(in super::super) fn untraced_deleted_file_warning(
+pub fn untraced_deleted_file_warning(
     framework: TestFramework,
     root: &Path,
     path: &Path,
@@ -187,7 +187,7 @@ pub(in super::super) fn untraced_deleted_file_warning(
     }
 }
 
-pub(super) fn untraced_deleted_warnings(
+pub fn untraced_deleted_warnings(
     framework: TestFramework,
     root: &Path,
     untraced: &BTreeMap<PathBuf, BTreeSet<PathBuf>>,

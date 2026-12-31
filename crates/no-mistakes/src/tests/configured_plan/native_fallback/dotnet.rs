@@ -4,7 +4,7 @@ use no_mistakes::config::v2::schema::NoMistakesConfig;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::{Path, PathBuf};
 
-pub(super) fn is_configured_solution(root: &Path, config: &NoMistakesConfig, rel: &str) -> bool {
+pub fn is_configured_solution(root: &Path, config: &NoMistakesConfig, rel: &str) -> bool {
     no_mistakes::codebase::dotnet::is_solution_path(rel)
         && config.tests.dotnet.solutions.iter().any(|solution| {
             slash_path(&relative_path(
@@ -14,13 +14,13 @@ pub(super) fn is_configured_solution(root: &Path, config: &NoMistakesConfig, rel
         })
 }
 
-pub(super) fn is_test_path(rel: &str) -> bool {
+pub fn is_test_path(rel: &str) -> bool {
     slash_path(rel).split('/').any(|part| {
         part == "Tests" || part == "tests" || part.ends_with(".Tests") || part.ends_with(".Test")
     })
 }
 
-pub(super) fn explicit_test_projects(root: &Path, config: &NoMistakesConfig) -> BTreeSet<PathBuf> {
+pub fn explicit_test_projects(root: &Path, config: &NoMistakesConfig) -> BTreeSet<PathBuf> {
     let root = no_mistakes::codebase::ts_resolver::normalize_path(root);
     config
         .tests
@@ -37,7 +37,7 @@ pub(super) fn explicit_test_projects(root: &Path, config: &NoMistakesConfig) -> 
         .collect()
 }
 
-pub(super) fn project_is_test(
+pub fn project_is_test(
     facts: &no_mistakes::codebase::dotnet::DotnetProjectFacts,
     explicit_test_projects: &BTreeSet<PathBuf>,
 ) -> bool {
@@ -49,12 +49,12 @@ fn project_config(root: &Path, project_path: &Path) -> String {
 }
 
 #[derive(Default)]
-pub(super) struct ScopedTests {
+pub struct ScopedTests {
     pub(super) files: Vec<PathBuf>,
     pub(super) projects: BTreeSet<PathBuf>,
 }
 
-pub(super) fn project_fallback_tests(
+pub fn project_fallback_tests(
     root: &Path,
     config: &NoMistakesConfig,
     trigger_file: &Path,
@@ -104,7 +104,7 @@ pub(super) fn project_fallback_tests(
     tests_with_target_configs(root, all_tests, discovered, test_project_configs)
 }
 
-pub(super) fn solution_fallback_tests(
+pub fn solution_fallback_tests(
     root: &Path,
     trigger_file: &Path,
     all_tests: &[PathBuf],
@@ -132,7 +132,7 @@ pub(super) fn solution_fallback_tests(
 }
 
 #[cfg(test)]
-pub(super) fn parse_solution_projects(
+pub fn parse_solution_projects(
     root: &Path,
     solution_dir: &Path,
     source: &str,
@@ -148,7 +148,7 @@ pub(super) fn parse_solution_projects(
 /// MSBuild's current Compile items cannot prove ownership of a removed file.
 /// Seed every enclosing project, keeping the original path for attribution.
 /// Explicit global fallback still covers linked files outside those projects.
-pub(super) fn add_deleted_owners(
+pub fn add_deleted_owners(
     scope: super::NativeFallbackScope<'_>,
     deleted: &[PathBuf],
     triggers: &mut BTreeMap<PathBuf, BTreeSet<PathBuf>>,

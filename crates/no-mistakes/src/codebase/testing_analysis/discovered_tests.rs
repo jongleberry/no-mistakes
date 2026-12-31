@@ -28,7 +28,7 @@ pub struct DiscoveryProjectWarning {
 }
 
 #[derive(Debug, Clone)]
-pub(crate) struct AdditionalConfig {
+pub struct AdditionalConfig {
     pub command: String,
     pub project: Option<String>,
     pub path: String,
@@ -39,7 +39,7 @@ pub struct DiscoveredTests {
     pub tests: Vec<PathBuf>,
     pub targets_by_path: BTreeMap<PathBuf, Vec<TestExecutionTarget>>,
     pub used_fallback: bool,
-    pub(crate) additional_configs: BTreeMap<PathBuf, Vec<AdditionalConfig>>,
+    pub additional_configs: BTreeMap<PathBuf, Vec<AdditionalConfig>>,
     /// Files a test glob matched by folder although they hold no tests. They
     /// are not in `tests`: a change to one is planned as a source change.
     #[doc(hidden)]
@@ -57,18 +57,18 @@ pub struct DiscoveredTests {
     pub command_warnings: BTreeMap<PathBuf, DiscoveryProjectWarning>,
     // A plan may synthesize targets absent from the catalog. Preserve the
     // compiled scope that filtered it so those targets obey the same rules.
-    pub(crate) scope: Option<std::sync::Arc<DiscoveryScope>>,
+    pub scope: Option<std::sync::Arc<DiscoveryScope>>,
 }
 
 #[derive(Debug)]
-pub(crate) struct DiscoveryScope {
-    pub(crate) include: Option<globset::GlobSet>,
-    pub(crate) exclude: Option<globset::GlobSet>,
-    pub(crate) requested: crate::codebase::rules::path_filter::GlobMatcher,
+pub struct DiscoveryScope {
+    pub include: Option<globset::GlobSet>,
+    pub exclude: Option<globset::GlobSet>,
+    pub requested: crate::codebase::rules::path_filter::GlobMatcher,
 }
 
 impl DiscoveryScope {
-    pub(crate) fn allows(&self, relative: &str) -> bool {
+    pub fn allows(&self, relative: &str) -> bool {
         self.include
             .as_ref()
             .is_none_or(|set| set.is_match(relative))
@@ -87,7 +87,7 @@ impl DiscoveredTests {
         self.project_count > 0
     }
 
-    pub(crate) fn allows_fallback(&self, relative: &str) -> bool {
+    pub fn allows_fallback(&self, relative: &str) -> bool {
         self.scope
             .as_ref()
             .is_none_or(|scope| scope.allows(relative))

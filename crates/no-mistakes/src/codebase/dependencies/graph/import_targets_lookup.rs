@@ -159,7 +159,7 @@ impl DepGraph {
     }
 
     // Losing the last main can turn a baseUrl import into an external module.
-    pub(crate) fn import_resolutions(
+    pub fn import_resolutions(
         &self,
         include_external: bool,
     ) -> impl Iterator<

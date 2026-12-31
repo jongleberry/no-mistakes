@@ -6,7 +6,7 @@ use no_mistakes::fx::{FxHashMap, PathSet};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 
-pub(super) struct Proof<'a> {
+pub struct Proof<'a> {
     facts: &'a RustTestFacts,
     graph: &'a DepGraph,
     view: &'a CargoPlanView,
@@ -19,7 +19,7 @@ pub(super) struct Proof<'a> {
 }
 
 impl<'a> Proof<'a> {
-    pub(super) fn new(
+    pub fn new(
         facts: &'a RustTestFacts,
         graph: &'a DepGraph,
         view: &'a CargoPlanView,
@@ -35,7 +35,7 @@ impl<'a> Proof<'a> {
     }
 
     /// Whether selecting `test` shows that the users of `changed` were found.
-    pub(super) fn proves(&mut self, test: &Path, changed: &Path) -> bool {
+    pub fn proves(&mut self, test: &Path, changed: &Path) -> bool {
         let facts = self.facts;
         if facts.proves_nothing(test) || facts.stands_in(changed) {
             return false;
@@ -58,13 +58,13 @@ impl<'a> Proof<'a> {
 
     /// Whether only links that add tests lead from `changed` to `test`. Such a
     /// test is selected, and must not be a reason to leave others out.
-    pub(super) fn guesses(&mut self, test: &Path, changed: &Path) -> bool {
+    pub fn guesses(&mut self, test: &Path, changed: &Path) -> bool {
         let (all, named) = self.reach(changed);
         all.contains(test) && !named.contains(test)
     }
 
     /// Every file that uses `changed`, through any link.
-    pub(super) fn users(&mut self, changed: &Path) -> &PathSet {
+    pub fn users(&mut self, changed: &Path) -> &PathSet {
         &self.reach(changed).0
     }
 
@@ -133,7 +133,7 @@ fn dependents(
 /// the packages whose binary uses `changed` while none of their integration
 /// tests is in `reached`, the tests that more than a guess leads to. A test that
 /// mounts `changed` does not count: it runs its own copy.
-pub(super) fn untested_binaries(
+pub fn untested_binaries(
     facts: &RustTestFacts,
     users: &PathSet,
     changed: &Path,

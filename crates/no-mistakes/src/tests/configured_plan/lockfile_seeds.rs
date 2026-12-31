@@ -18,19 +18,19 @@ use std::path::{Path, PathBuf};
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
 
-pub(super) struct LockfileSeedResult {
-    pub(super) candidates: Vec<SelectedTest>,
+pub struct LockfileSeedResult {
+    pub candidates: Vec<SelectedTest>,
     /// Changed dependencies with no path to a test, including tooling like
     /// `typescript`, or with matching files in `unreached_files` even when
     /// other matching files reach tests.
-    pub(super) untraceable_dependencies: Vec<UntraceableLockfileDependency>,
+    pub untraceable_dependencies: Vec<UntraceableLockfileDependency>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub(super) struct UntraceableLockfileDependency {
-    pub(super) package_name: String,
-    pub(super) lockfile: String,
-    pub(super) unreached_files: Vec<String>,
+pub struct UntraceableLockfileDependency {
+    pub package_name: String,
+    pub lockfile: String,
+    pub unreached_files: Vec<String>,
 }
 
 #[doc(hidden)]
@@ -72,7 +72,7 @@ pub fn first_untraceable_lockfile_dependency(
         })
 }
 
-pub(super) fn lockfile_seed_candidates(
+pub fn lockfile_seed_candidates(
     lockfile_changed_packages: &[crate::tests::prepared_plan::LockfileChangedPackage],
     workspace_map: &WorkspaceMap,
     graph: &DepGraph,
@@ -170,19 +170,19 @@ use insert::trace_start;
 
 #[path = "lockfile_seeds/dotnet.rs"]
 mod dotnet;
-pub(super) use dotnet::dotnet_dependency_seed_candidates;
+pub use dotnet::dotnet_dependency_seed_candidates;
 
 #[path = "lockfile_seeds/swift.rs"]
 mod swift;
-pub(super) use swift::{swift_manifest_seed_candidates, swift_resolved_seed_candidates};
+pub use swift::{swift_manifest_seed_candidates, swift_resolved_seed_candidates};
 
 #[path = "lockfile_seeds/merge.rs"]
 mod merge;
-pub(super) use merge::merge_lockfile_seed_candidates;
+pub use merge::merge_lockfile_seed_candidates;
 
 #[path = "lockfile_seeds/apply.rs"]
 mod apply;
-pub(super) use apply::{apply_lockfile_seeds, LockfileSeedApplication, LockfileSeedSelection};
+pub use apply::{apply_lockfile_seeds, LockfileSeedApplication, LockfileSeedSelection};
 
 #[path = "lockfile_seeds/native_unreached.rs"]
 pub mod native_unreached;

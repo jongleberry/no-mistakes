@@ -8,7 +8,7 @@ use std::path::Path;
 pub fn generate_plan_with_prepared(
     args: &PlanArgs,
     prepared: &no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
-    timing: Option<&mut no_mistakes_core::tests::timing::TimingTracker>,
+    timing: Option<&mut crate::timing::TimingTracker>,
 ) -> Result<TestPlan> {
     let include_glob = if args.framework.is_none() || args.direct_test_owner {
         &args.include_glob[..]
@@ -121,7 +121,7 @@ fn retain_include_glob(plan: &mut TestPlan, matcher: &GlobMatcher) {
 
 // Include the framework because impacted-checks deduplicates warnings across plans.
 fn warn_about_truncation(plan: &mut TestPlan, framework: TestFramework) {
-    let name = no_mistakes_core::tests::configured_plan::framework_name(framework);
+    let name = crate::configured_plan::framework_name(framework);
     for (index, group) in plan.groups.iter().enumerate() {
         if let Some(cut) = &group.truncation {
             plan.warnings.push(Warning {

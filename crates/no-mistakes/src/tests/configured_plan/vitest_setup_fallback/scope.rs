@@ -3,8 +3,8 @@ use super::{
 };
 use no_mistakes::codebase::test_discovery::{self, compile_any_folder_filter, TestRunner};
 
-pub(in crate::tests::configured_plan) mod extensions;
-pub(super) fn resolved_config_trigger_paths(
+pub mod extensions;
+pub fn resolved_config_trigger_paths(
     setup: &VitestSetupDependency,
     changed_files: &[PathBuf],
     deleted_files: &[PathBuf],
@@ -26,7 +26,7 @@ pub(super) fn resolved_config_trigger_paths(
         .collect()
 }
 
-pub(super) fn deleted_transitive_trigger_paths(
+pub fn deleted_transitive_trigger_paths(
     setup: &VitestSetupDependency,
     deleted_files: &[PathBuf],
 ) -> Vec<PathBuf> {
@@ -42,11 +42,11 @@ pub(super) fn deleted_transitive_trigger_paths(
         .collect()
 }
 
-pub(super) fn is_unsafe(setup: &VitestSetupDependency) -> bool {
+pub fn is_unsafe(setup: &VitestSetupDependency) -> bool {
     !setup.config_extends_provenance && (setup.specifier.is_none() || setup.resolved_path.is_none())
 }
 
-pub(super) fn trigger_paths(
+pub fn trigger_paths(
     framework: crate::tests::TestFramework,
     root: &Path,
     project: &ConfigProject,
@@ -88,7 +88,7 @@ pub(super) fn trigger_paths(
     triggered.into_iter().collect()
 }
 
-pub(super) fn owner_tests(
+pub fn owner_tests(
     root: &Path,
     project: &ConfigProject,
     discovered: &DiscoveredTests,
@@ -158,14 +158,14 @@ fn unnamed_project_owns_target(
     })
 }
 
-pub(super) fn owner_is_known(project: &ConfigProject) -> bool {
+pub fn owner_is_known(project: &ConfigProject) -> bool {
     project.config.is_some()
         || project.runner_project_arg.is_some()
         || project.policy_name.is_some()
         || project.scope.is_some()
 }
 
-pub(super) fn config_path(
+pub fn config_path(
     root: &Path,
     project: &ConfigProject,
     setup: &VitestSetupDependency,
@@ -185,7 +185,7 @@ fn config_absolute_path(
         .unwrap_or_else(|| normalize(&setup.declaration_path))
 }
 
-pub(super) fn project_name(project: &ConfigProject) -> &str {
+pub fn project_name(project: &ConfigProject) -> &str {
     project
         .runner_project_arg
         .as_deref()

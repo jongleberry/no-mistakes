@@ -8,15 +8,15 @@ use std::path::{Path, PathBuf};
 /// Where the graph is known to miss tests. A test traced through such a file
 /// does not prove that every affected test was found.
 #[derive(Clone, Copy)]
-pub(in crate::tests::configured_plan) struct UnknownUsers<'a> {
-    pub(in crate::tests::configured_plan) graph: &'a DepGraph,
-    pub(in crate::tests::configured_plan) sources: &'a SourceStore,
+pub struct UnknownUsers<'a> {
+    pub graph: &'a DepGraph,
+    pub sources: &'a SourceStore,
 }
 
 impl UnknownUsers<'_> {
     /// The files whose users are not all known among `changed` and the files
     /// that use it. Each can lie in another package than `changed`.
-    pub(super) fn reached_by(self, changed: &Path) -> BTreeSet<PathBuf> {
+    pub fn reached_by(self, changed: &Path) -> BTreeSet<PathBuf> {
         let mut reached = BTreeSet::new();
         let unknown = match self.sources.unknown_fixture_users() {
             Some(unknown) if !unknown.is_empty() => unknown,
@@ -40,7 +40,7 @@ impl UnknownUsers<'_> {
     }
 }
 
-pub(super) fn cause(
+pub fn cause(
     root: &Path,
     triggers: &BTreeMap<PathBuf, BTreeSet<PathBuf>>,
     files: crate::tests::WarningFiles,
@@ -54,7 +54,7 @@ pub(super) fn cause(
 }
 
 /// Index the borrowed test paths once for all changes in this selection.
-pub(super) fn supplemental_only(
+pub fn supplemental_only(
     scope: super::NativeFallbackScope<'_>,
 ) -> impl Fn(&Path) -> bool + '_ {
     use crate::tests::TestFramework;

@@ -1,6 +1,6 @@
 use super::{DepGraph, NoMistakesConfig, Path, PathSet};
 
-pub(super) fn configured_package_dirs(
+pub fn configured_package_dirs(
     root: &Path,
     config: &NoMistakesConfig,
     graph: &DepGraph,

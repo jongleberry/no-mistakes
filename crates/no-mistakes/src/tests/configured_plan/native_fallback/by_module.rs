@@ -13,7 +13,7 @@ enum Module {
 }
 
 /// The fallback tests of each module, looked up once per plan.
-pub(super) struct ModuleTests<'a, F> {
+pub struct ModuleTests<'a, F> {
     scope: NativeFallbackScope<'a>,
     look_up: F,
     found: BTreeMap<Module, Vec<PathBuf>>,
@@ -21,7 +21,7 @@ pub(super) struct ModuleTests<'a, F> {
 }
 
 impl<'a, F: FnMut(&Path) -> Vec<PathBuf>> ModuleTests<'a, F> {
-    pub(super) fn new(scope: NativeFallbackScope<'a>, look_up: F) -> Self {
+    pub fn new(scope: NativeFallbackScope<'a>, look_up: F) -> Self {
         Self {
             scope,
             look_up,
@@ -36,7 +36,7 @@ impl<'a, F: FnMut(&Path) -> Vec<PathBuf>> ModuleTests<'a, F> {
     /// about other modules, so only `changed` can ask for the full suite. For
     /// other languages (such as Python unknown-user files), an `extra` file in
     /// a module without tests also triggers the full suite when allowed.
-    pub(super) fn of(&mut self, changed: &Path, extra: &BTreeSet<PathBuf>) -> Cow<'_, [PathBuf]> {
+    pub fn of(&mut self, changed: &Path, extra: &BTreeSet<PathBuf>) -> Cow<'_, [PathBuf]> {
         let own = self.find(changed);
         if self.scope.allow_full_suite_fallback && self.found[&own].is_empty() {
             self.full_suite = true;

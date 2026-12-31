@@ -1,0 +1,2 @@
+import "./dynamic";
+test("dynamic", () => {});

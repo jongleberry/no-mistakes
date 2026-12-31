@@ -20,11 +20,22 @@ fn custom_php_skips_trees_only_when_abstract_is_impossible() {
         (label, false, true),
     ] {
         assert_eq!(
-            role(path, &sources, TestRunner::Php, &custom) == Role::Support,
+            role(path, &sources, TestRunner::Php, &custom, true) == Role::Support,
             support,
             "{path:?}"
         );
         assert!(sources.existing_queue_tree(path).is_none(), "{path:?}");
         assert_eq!(sources.has_php_discovery_facts(path), parsed, "{path:?}");
+    }
+
+    let fresh = SourceStore::new(Arc::new(FileInventory::from_paths(&paths)));
+    for (path, support) in [(price, false), (base, true), (label, false)] {
+        assert_eq!(
+            role(path, &fresh, TestRunner::Php, &custom, false) == Role::Support,
+            support,
+            "{path:?}"
+        );
+        assert!(fresh.existing_queue_tree(path).is_none(), "{path:?}");
+        assert!(!fresh.has_php_discovery_facts(path), "{path:?}");
     }
 }

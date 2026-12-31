@@ -84,6 +84,25 @@ pub fn discover_tests_from_prepared_projects(
     tsconfig: &crate::codebase::ts_resolver::TsConfig,
     sources: Option<&crate::codebase::ts_source::SourceStore>,
 ) -> Result<DiscoveredTests> {
+    discover_tests_from_prepared_projects_with_lang_facts(
+        root, config, runner, prepared, visible_paths, tsconfig, sources, true,
+    )
+}
+
+#[expect(
+    clippy::too_many_arguments,
+    reason = "internal helper matching discover_tests_from_prepared_projects plus retain_lang_facts"
+)]
+fn discover_tests_from_prepared_projects_with_lang_facts(
+    root: &Path,
+    config: &NoMistakesConfig,
+    runner: TestRunner,
+    prepared: &PreparedTestProjects,
+    visible_paths: &[PathBuf],
+    tsconfig: &crate::codebase::ts_resolver::TsConfig,
+    sources: Option<&crate::codebase::ts_source::SourceStore>,
+    retain_lang_facts: bool,
+) -> Result<DiscoveredTests> {
     if runner == TestRunner::Cargo {
         return Ok(prepared.cargo_targets.as_ref().map(|catalog| catalog.discover(root, prepared.discovery_files()))
             .unwrap_or_default());
@@ -94,7 +113,8 @@ pub fn discover_tests_from_prepared_projects(
         DiscoveryRequest::new(root, config, runner, visible_paths, tsconfig)
             .with_swift_facts(prepared.swift_facts.as_ref())
             .with_sources(sources)
-            .with_linked_tests((!prepared.linked_discovery_tests.is_empty()).then_some(&prepared.linked_discovery_tests)),
+            .with_linked_tests((!prepared.linked_discovery_tests.is_empty()).then_some(&prepared.linked_discovery_tests))
+            .with_lang_facts(retain_lang_facts),
         projects,
         match runner {
             TestRunner::Vitest => Some(TestRunner::Playwright),

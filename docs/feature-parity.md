@@ -2259,6 +2259,11 @@ The CLI and Node check API share PostgreSQL migration and external catalog evide
 
 ## Bun test projects
 
+Bun test plans and impacted checks respect literal paths and whole
+`**` segments in `test.pathIgnorePatterns` so a
+browser suite can share source modules with unit tests without acquiring
+Bun commands.
+
 Both the CLI and Node checks can target named Bun and Vitest projects for
 [`integration-test-no-mocks`](rules/integration-test-no-mocks.md) and
 [`test-no-unmocked-dynamic-imports`](rules/test-no-unmocked-dynamic-imports.md).

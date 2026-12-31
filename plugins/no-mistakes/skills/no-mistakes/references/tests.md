@@ -1150,7 +1150,12 @@ tests:
 Run `no-mistakes tests plan bun --root . --changed-file src/value.js --format commands`
 or substitute `node`. The Bun config's `[test]` table supplies `root`, `preload`,
 `include` and `exclude`. Without an include, the configured Bun scope uses test
-and spec suffixes. Node requires project includes. Use the same framework
+and spec suffixes. Use `[test]` setting `pathIgnorePatterns = ["**/browser/**"]`
+to keep browser specs out of Bun plans and impacted checks. Patterns match from
+the command working directory even when `root` narrows discovery. Use literal
+path segments or whole `**` segments without a leading `./`. Other globs
+stay eligible so a broad match cannot drop runnable tests.
+Node requires project includes. Use the same framework
 names with `testsPlan({ root, framework, changedFiles })`.
 
 Set `compilerOptions.customConditions` in the importing project's tsconfig

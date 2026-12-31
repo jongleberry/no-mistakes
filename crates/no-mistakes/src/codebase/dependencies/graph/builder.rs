@@ -7,6 +7,7 @@ pub struct DepGraph {
     dotnet_solution_errors: Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>,
     dotnet_project_diagnostics: Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>,
     supplemental_references: FxHashSet<Edge>, // Only evidenced by parsed correspondence references.
+    test_plan_queue_edges: FxHashSet<Edge>,
     edges: EdgeIndex<NodeId, EdgeKind>, // Vitest setup edges stay compact until requested.
     edge_roles: EdgeRoles,
     /// Per-file callable roots stored contiguously to avoid per-file Vec allocations.

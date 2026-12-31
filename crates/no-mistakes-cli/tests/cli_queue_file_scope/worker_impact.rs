@@ -1,0 +1,196 @@
+use super::{planned_tests, run, saved};
+use serde_json::Value;
+use std::path::Path;
+use std::process::Command;
+
+fn fixture() -> std::path::PathBuf {
+    saved("glide-worker-impact")
+}
+
+fn plan(root: &Path, runner: &str, changed: &str) -> Value {
+    run(
+        root,
+        &[
+            "tests",
+            "plan",
+            runner,
+            "--full-suite-threshold=off",
+            "--changed-file",
+            changed,
+        ],
+    )
+}
+
+fn diff_plan(root: &Path, diff: &str) -> Value {
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["--lock-timeout", "0", "tests", "plan", "vitest"])
+        .args(["--full-suite-threshold=off", "--root"])
+        .arg(root)
+        .args(["--diff-stdin", "--format", "json"])
+        .stdin(std::fs::File::open(root.join(diff)).unwrap())
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "diff={diff} stderr={}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    serde_json::from_slice(&output.stdout).unwrap()
+}
+
+fn assert_vitest_plan(changed: &str, expected: &[&str]) {
+    for runner in ["vitest", "jest", "bun"] {
+        let report = plan(&fixture(), runner, changed);
+        assert_eq!(report["fallback_triggered"], false, "{runner} {report}");
+        assert_eq!(planned_tests(&report), expected, "{runner} {changed}");
+    }
+}
+
+#[test]
+fn glide_worker_impact_selects_enqueue_tests_precisely() {
+    assert_vitest_plan(
+        "src/own-worker.ts",
+        &[
+            "src/add.test.ts",
+            "src/bulk.test.ts",
+            "src/flow.test.ts",
+            "src/scheduler.test.ts",
+            "src/wait.test.ts",
+        ],
+    );
+    assert_vitest_plan("src/beta-worker.ts", &["src/beta.test.ts"]);
+
+    let report = plan(&fixture(), "vitest", "src/own-worker.ts");
+    let reason = report["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .flat_map(|test| test["reasons"].as_array().unwrap())
+        .find(|reason| reason["via"].as_array().unwrap()[0] == "queue")
+        .unwrap_or_else(|| panic!("missing queue reason: {report}"));
+    assert!(
+        reason["path"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|node| node.as_str().unwrap().contains("#alpha:")),
+        "{reason}"
+    );
+}
+
+#[test]
+fn glide_processor_files_and_dependencies_select_their_enqueue_tests() {
+    for (changed, expected) in [
+        ("src/imported-worker.ts", &["src/imported.test.ts"][..]),
+        ("src/imported-processor.ts", &["src/imported.test.ts"][..]),
+        ("src/processor-helper.ts", &["src/imported.test.ts"][..]),
+        ("src/path-worker.ts", &["src/path.test.ts"][..]),
+        ("src/path-processor.ts", &["src/path.test.ts"][..]),
+    ] {
+        assert_vitest_plan(changed, expected);
+    }
+}
+
+#[test]
+fn glide_worker_impact_reaches_a_playwright_test_through_an_http_handler() {
+    let report = plan(&fixture(), "playwright", "src/own-worker.ts");
+    assert_eq!(planned_tests(&report), ["e2e/enqueue.spec.ts"], "{report}");
+    let reasons = report["selected_tests"][0]["reasons"].as_array().unwrap();
+    assert!(
+        reasons.iter().any(|reason| reason["via"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|via| via == "queue")),
+        "{report}"
+    );
+}
+
+#[test]
+fn glide_worker_impact_enters_impacted_checks_test_selection() {
+    let report = run(
+        &fixture(),
+        &["impacted-checks", "src/own-worker.ts", "--timeout", "0"],
+    );
+    let files: Vec<&str> = report["checks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|check| check["kind"] == "test")
+        .flat_map(|check| check["files"].as_array().unwrap().iter())
+        .map(|file| file.as_str().unwrap())
+        .collect();
+    assert!(files.contains(&"e2e/enqueue.spec.ts"), "{report}");
+    assert!(files.contains(&"src/add.test.ts"), "{report}");
+    assert!(
+        !report["checks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|check| check["kind"] == "generic"),
+        "{report}"
+    );
+}
+
+#[test]
+fn bullmq_worker_impact_remains_unselected_without_queue_configuration() {
+    let report = plan(&fixture(), "vitest", "src/bullmq-worker.ts");
+    assert_eq!(planned_tests(&report), Vec::<&str>::new(), "{report}");
+}
+
+#[test]
+fn removed_dispatch_in_a_diff_keeps_the_removed_jobs_tests() {
+    let report = diff_plan(&fixture(), "dispatch-worker.diff");
+    assert_eq!(planned_tests(&report), ["src/legacy.test.ts"], "{report}");
+}
+
+#[test]
+fn deleted_worker_diff_keeps_its_enqueue_tests() {
+    let copy = crate::saved_fixture::materialize_path(&fixture());
+    std::fs::remove_file(copy.path().join("src/deleted-worker.ts")).unwrap();
+    let report = diff_plan(copy.path(), "deleted-worker.diff");
+    assert_eq!(planned_tests(&report), ["src/deleted.test.ts"], "{report}");
+}
+
+#[test]
+fn renamed_worker_diff_uses_the_new_worker_file() {
+    let report = diff_plan(&fixture(), "rename-worker.diff");
+    assert_eq!(planned_tests(&report), ["src/renamed.test.ts"], "{report}");
+}
+
+#[test]
+fn deleted_worker_base_head_diff_keeps_its_enqueue_tests() {
+    let copy = crate::saved_fixture::materialize_path(&fixture());
+    let root = copy.path();
+    let git = |args: &[&str]| {
+        let output = Command::new("git")
+            .args(args)
+            .current_dir(root)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{args:?} {output:?}");
+    };
+    git(&["init", "-q", "-b", "main"]);
+    git(&["config", "user.email", "test@test.com"]);
+    git(&["config", "user.name", "Test"]);
+    git(&["add", "-A"]);
+    git(&["commit", "-q", "-m", "initial"]);
+    std::fs::remove_file(root.join("src/deleted-worker.ts")).unwrap();
+    git(&["add", "-A"]);
+    git(&["commit", "-q", "-m", "delete worker"]);
+
+    let report = run(
+        root,
+        &[
+            "tests",
+            "plan",
+            "vitest",
+            "--full-suite-threshold=off",
+            "--base",
+            "HEAD~1",
+            "--head",
+            "HEAD",
+        ],
+    );
+    assert_eq!(planned_tests(&report), ["src/deleted.test.ts"], "{report}");
+}

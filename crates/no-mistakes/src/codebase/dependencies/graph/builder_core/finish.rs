@@ -1,6 +1,7 @@
 {
         let builder_core_components::EdgeBuildState {
             supplemental_references,
+            test_plan_queue_edges,
             mut forward,
             selector_import_sites,
             resource_edge_details,
@@ -164,6 +165,7 @@
                 .collect(),
             native_syntax_gaps,
             supplemental_references,
+            test_plan_queue_edges,
             parse_errors: fact_diagnostics.parse_errors,
             component_scripts: fact_diagnostics.component_scripts,
             component_resource_gaps: fact_diagnostics.component_resource_gaps,

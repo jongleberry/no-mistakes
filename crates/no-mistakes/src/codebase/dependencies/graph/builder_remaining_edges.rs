@@ -36,6 +36,7 @@ fn collect_remaining_edges(
 ) -> Result<Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>> {
     let EdgeMaps {
         supplemental_references,
+        test_plan_queue_edges,
         forward,
         resource_edge_details,
         selector_import_sites,
@@ -143,6 +144,7 @@ fn collect_remaining_edges(
     let fact_domain = collect_fact_domain_remaining_edges(edge_inputs, facts, resolver, session)?;
     merge_fact_domain_remaining_edges(
         forward,
+        test_plan_queue_edges,
         resource_edge_details,
         resource_diagnostics,
         selector_import_sites,

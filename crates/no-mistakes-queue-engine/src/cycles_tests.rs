@@ -48,6 +48,7 @@ fn cycle_edges_skip_a_missing_worker_and_an_unresolved_worker_queue() {
     let workers = vec![InternalWorker {
         check: Default::default(),
         site: WorkerSite {
+            library: None,
             file,
             line: 2,
             queue_name: None,
@@ -105,6 +106,7 @@ fn cycle_walk_visits_a_queue_that_does_not_enqueue() {
     let workers = vec![InternalWorker {
         check: Default::default(),
         site: WorkerSite {
+            library: None,
             file,
             line: 2,
             queue_name: Some("side".to_string()),

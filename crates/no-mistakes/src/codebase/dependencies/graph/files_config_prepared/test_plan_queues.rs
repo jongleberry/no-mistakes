@@ -1,0 +1,36 @@
+impl PreparedGraphConfig {
+    /// Test plans keep every configured queue projection unchanged. Without
+    /// project queue configuration they add only glide-mq's TypeScript and
+    /// JavaScript edges, matching the worker-impact contract without widening
+    /// BullMQ or the non-JavaScript queue projections.
+    #[doc(hidden)]
+    pub fn with_test_plan_queue_edges(mut self) -> Self {
+        if let Some(options) = self.options.as_mut() {
+            options.plan_project_queues = true;
+            options.plan_project_queue_library = (!options.project_queues_configured)
+                .then_some(no_mistakes_queue_engine::extract_model::QueueLibrary::GlideMq);
+            options.queue_file_scope = Default::default();
+        }
+        self
+    }
+
+    /// Removed-side queue facts reconstructed from the request's unified diffs.
+    /// Test planning uses them to retain enqueue tests for worker dispatch that
+    /// no longer exists in the checkout.
+    #[doc(hidden)]
+    pub fn set_queue_diff_facts(
+        &mut self,
+        facts: HashMap<PathBuf, no_mistakes_queue_engine::extract::FileFacts>,
+    ) {
+        if let Some(options) = self.options.as_mut() {
+            options.queue_diff_facts = facts;
+        }
+    }
+
+    #[doc(hidden)]
+    pub fn has_queue_diff_facts(&self, path: &Path) -> bool {
+        self.options
+            .as_ref()
+            .is_some_and(|options| options.queue_diff_facts.contains_key(path))
+    }
+}

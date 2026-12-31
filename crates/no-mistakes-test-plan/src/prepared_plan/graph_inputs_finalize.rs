@@ -53,6 +53,7 @@ pub(super) fn prepare_test_projects(
 
 pub(super) struct FinalizeGraphInputs<'a> {
     pub(super) runner_context: no_mistakes_core::codebase::ts_source::facts::TsFactContext,
+    pub(super) collected: &'a crate::changed_files::ChangedFiles,
     pub(super) root: &'a Path,
     pub(super) args: &'a PlanArgs,
     pub(super) tsconfig: &'a TsConfig,
@@ -90,6 +91,7 @@ pub(super) fn finalize_resolver_and_config(
         preliminary_tsconfig_catalog,
         mut tsconfig_candidate_roots,
         runner_context,
+        collected,
         mut prepared_test_projects,
         graph_plan,
         codebase_config,
@@ -126,7 +128,7 @@ pub(super) fn finalize_resolver_and_config(
             root_visible_paths,
             prepared_test_projects.project_filters(),
         );
-    let prepared_graph_config =
+    let mut prepared_graph_config =
         no_mistakes_core::codebase::dependencies::graph::prepare_graph_config_with_test_filter(
             root,
             graph_plan,
@@ -135,7 +137,8 @@ pub(super) fn finalize_resolver_and_config(
             visible_paths,
             test_filter.clone(),
         )?
-        .with_all_queue_edges();
+        .with_test_plan_queue_edges();
+    super::queue_diff_facts::apply(collected, sources, config, &mut prepared_graph_config);
     prepared_test_projects.reresolve_vitest_setups(
         root,
         &tsconfig_catalog,

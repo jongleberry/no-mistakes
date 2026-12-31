@@ -2,7 +2,7 @@
 use super::QueueVisitor;
 use crate::class_worker::{class_worker, is_processor, ClassWorker, PROCESSOR_PACKAGE};
 use crate::extract_helpers::literal_or_import;
-use crate::extract_model::{ProcessorModule, WorkerSite};
+use crate::extract_model::{ProcessorModule, QueueLibrary, WorkerSite};
 use crate::source::line_number;
 use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
 use oxc_ast::ast::{
@@ -53,8 +53,14 @@ impl<'a> QueueVisitor<'a> {
                 process,
             }) => {
                 let name = self.decorator_queue_name(arguments);
-                let index =
-                    self.push_worker(decorator.span.start, name, None, process.is_some(), true);
+                let index = self.push_worker(
+                    decorator.span.start,
+                    name,
+                    None,
+                    process.is_some(),
+                    true,
+                    None,
+                );
                 if let Some(process) = process {
                     let span = process.span;
                     self.processor_spans
@@ -82,7 +88,8 @@ impl<'a> QueueVisitor<'a> {
             .get(1)
             .map(|arg| self.processor_module(arg, start))
             .unwrap_or((None, false));
-        let index = self.push_worker(start, name, specifier, local_processor, class);
+        let library = self.worker_constructor_library(callee);
+        let index = self.push_worker(start, name, specifier, local_processor, class, library);
         if let Some(arg) = arguments.get(1) {
             self.note_constructor_rate_limit_processor(callee, arg, index);
             let span: Span = arg.span();
@@ -97,9 +104,11 @@ impl<'a> QueueVisitor<'a> {
         processor_specifier: Option<ProcessorModule>,
         local_processor: bool,
         class_worker: bool,
+        library: Option<QueueLibrary>,
     ) -> usize {
         self.facts.workers.push(WorkerSite {
             file: self.path.to_path_buf(),
+            library,
             line: line_number(self.source, start),
             queue_name,
             queue_name_import,
@@ -118,6 +127,26 @@ impl<'a> QueueVisitor<'a> {
         let index = self.facts.workers.len() - 1;
         self.worker_rate_limit.note_worker_span(start, index);
         index
+    }
+
+    fn worker_constructor_library(&self, callee: &Expression<'a>) -> Option<QueueLibrary> {
+        if let Some((source, _)) = self.requires.resolve(callee) {
+            return QueueLibrary::source(&source);
+        }
+        if let Some(source) = self.namespace_queue_source(callee) {
+            return QueueLibrary::source(source);
+        }
+        let Expression::Identifier(id) = callee.get_inner_expression() else {
+            return None;
+        };
+        self.facts
+            .imports
+            .iter()
+            .find(|import| {
+                import.local == id.name.as_str()
+                    && matches!(import.imported.as_str(), "Worker" | "TestWorker")
+            })
+            .and_then(|import| QueueLibrary::source(&import.source))
     }
 
     /// `@Processor("q")` or `@Processor({ name: "q" })`.

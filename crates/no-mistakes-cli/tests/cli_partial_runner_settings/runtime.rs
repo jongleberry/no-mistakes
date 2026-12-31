@@ -227,3 +227,51 @@ fn require_resolve_mapper_uses_require_export_condition() {
     );
     assert_eq!(esm_tests, serde_json::json!([]), "{esm_tests}");
 }
+
+#[test]
+fn runtime_include_survives_extends_and_named_projects() {
+    for case in ["runtime-extends", "runtime-named"] {
+        let tests = plan("vitest", case, "source.js", "include");
+        let paths: Vec<_> = tests
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|t| t["test_file"].as_str().unwrap())
+            .collect();
+        assert_eq!(
+            paths,
+            ["added/case.check.js", "known/case.test.js"],
+            "{case} {tests}"
+        );
+    }
+}
+
+#[test]
+fn const_bound_non_string_include_remains_a_config_error() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/partial-vitest-runtime-include");
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args([
+            "tests",
+            "plan",
+            "vitest",
+            "--root",
+            root.to_str().unwrap(),
+            "--config",
+            "invalid-const.yml",
+            "--changed-file",
+            "source.js",
+            "--format",
+            "json",
+        ])
+        .output()
+        .unwrap();
+    assert!(!output.status.success(), "{output:?}");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        stderr.contains("expected string literal array entries for include")
+            || stdout.contains("expected string literal array entries for include"),
+        "stdout={stdout}\nstderr={stderr}"
+    );
+}

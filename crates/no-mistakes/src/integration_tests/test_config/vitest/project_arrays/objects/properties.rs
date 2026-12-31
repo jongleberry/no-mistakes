@@ -102,8 +102,8 @@ fn read_patterns(
         if ctx.test_scope != TestScope::Suite && list.values.is_empty() && !unread {
             anyhow::bail!("expected string literal or string array for include");
         }
-        options.runtime_include = list.unread_spread;
-        options.unread_include = unread;
+        options.include_gap =
+            super::super::super::options::IncludeGap::from_list(unread, list.unread_spread);
         options.include_sources = vec![sources::of_include(value, ctx)];
         options.include = Some(list.values);
     } else {
@@ -169,7 +169,7 @@ fn merge_suite(options: &mut Options, key: &str, value: &Expression<'_>, ctx: &m
     suite.unresolved = (nested.incomplete_projects
         || nested.hidden_fields
         || nested.unread_exclude
-        || nested.unread_include
+        || nested.include_gap.unread
         || nested.unresolved_entry)
         .then(|| ctx.path.to_owned());
     suite.enabled = nested

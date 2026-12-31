@@ -8,13 +8,13 @@ impl Options {
     pub(in crate::integration_tests::test_config::vitest) fn any_folder(&self) -> AnyFolder {
         if !self.unread_root && !self.can_hide_root() {
             return AnyFolder {
-                runtime_include: self.runtime_include,
+                runtime_include: self.include_gap.runtime,
                 ..Default::default()
             };
         }
         let replaced = self.hidden_fields && self.replaced_fields;
         let mut include = self.include.clone().unwrap_or_default();
-        if self.unread_include || replaced || self.include.is_none() {
+        if self.include_gap.unread || replaced || self.include.is_none() {
             include.extend(default_include());
         }
         let mut include = patterns::expand(&include)
@@ -28,7 +28,7 @@ impl Options {
         let exclude = self.exclude.iter().flatten();
         let exclude = exclude.filter(|pattern| pattern.starts_with("**/"));
         AnyFolder {
-            runtime_include: self.runtime_include,
+            runtime_include: self.include_gap.runtime,
             include,
             exclude: patterns::expand(exclude),
         }

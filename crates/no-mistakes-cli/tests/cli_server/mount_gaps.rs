@@ -354,8 +354,8 @@ pub(super) fn assert_mount_warning(report: &Value, file: &str, line: u64) {
     let warnings = omitted_warnings(report)
         .into_iter()
         .filter(|warning| warning["file"] == file && warning["line"] == line)
-        .collect::<Vec<_>>();
-    assert_eq!(warnings.len(), 1, "{report}");
+        .count();
+    assert_eq!(warnings, 1, "{report}");
 }
 
 pub(super) fn assert_query_gap(fixture: &str, command: &str, handler: &str, file: &str, line: u64) {

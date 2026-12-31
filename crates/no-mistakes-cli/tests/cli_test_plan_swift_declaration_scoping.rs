@@ -152,3 +152,31 @@ fn swift_extensions_of_file_local_types_do_not_export_the_type_or_members() {
         );
     }
 }
+
+#[test]
+fn swift_private_alias_extensions_keep_consumers_of_the_visible_type() {
+    let file = "packages/kit/Tests/KitTests/AliasHelpers.swift";
+    let plan = plan_swift(&fixture_root(), file);
+    assert_eq!(plan["fallback_triggered"], false);
+    assert!(selected_files(&plan).contains(&"packages/kit/Tests/KitTests/AliasConsumerTests.swift"));
+    let names = symbol_names(file);
+    // Alias resolution is conservative even for a file-local underlying type.
+    for member in ["describeAlias", "localAliasMethod"] {
+        assert!(
+            names.iter().any(|name| name == member),
+            "{member}: {names:?}"
+        );
+    }
+}
+
+#[test]
+fn swift_conditional_and_qualified_extensions_keep_visible_members() {
+    let names = symbol_names("packages/kit/Tests/KitTests/ConditionalHelpers.swift");
+    assert!(!names.iter().any(|name| name == "stillHidden"), "{names:?}");
+    for member in ["nestedLabel", "aliasLabel", "conditionalLabel"] {
+        assert!(
+            names.iter().any(|name| name == member),
+            "{member}: {names:?}"
+        );
+    }
+}

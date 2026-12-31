@@ -1428,12 +1428,12 @@ it does not mean the referenced object is frozen or its members cannot change.
 one package. A reference edge that trusted the name alone would report a
 dependency between packages that never see each other.
 
-Swift files can each have a private type named `LocalStub`. An unannotated
-`extension LocalStub` in the same file as a top-level `private` or
-`fileprivate` declaration keeps that type and its members local, even when
-the extension comes first. A call to `reset()` on a different stub therefore
-creates no `swift-ref` edge to that extension. Extensions of visible types
-still link their consumers
+Swift files can each have a private type named `LocalStub`. When a file
+unconditionally declares that top-level type as `private` or `fileprivate`,
+`extension LocalStub` stays local even if the extension comes first.
+A private type alias can still extend a visible type. Swift test plans
+therefore keep potential consumers of extensions through aliases, qualified
+names, and types whose visibility depends on conditional compilation
 (`swift-declaration-scoping`).
 
 A literal Ruby `load` creates a `ruby-require` edge when the exact filename

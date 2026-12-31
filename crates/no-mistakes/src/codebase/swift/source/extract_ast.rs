@@ -9,23 +9,15 @@ use tree_sitter::Node;
 /// declarations are skipped.
 pub(super) fn extract_ast_declarations(root: Node<'_>, source: &str) -> DeclarationRecords {
     let mut items = Vec::new();
-    // Extensions can precede their type. Only declarations restrict the
-    // type itself, so a private extension never hides a visible type.
+    let hidden = unconditional_private_types(root, source);
     let mut cursor = root.walk();
-    let hidden: FxHashSet<_> = root
-        .named_children(&mut cursor)
-        .filter(|node| {
-            matches!(
-                node.kind(),
-                "class_declaration" | "protocol_declaration" | "typealias_declaration"
-            )
-        })
-        .filter(|node| !is_extension(*node) && !is_visible(*node, source, true))
-        .filter_map(|node| type_decl_name(node, source).map(|(name, _)| name))
-        .collect();
     let visible = root.named_children(&mut cursor).filter(|node| {
+        // Match the entire name. Outer.Inner may alias a visible type even
+        // when Outer is private, so its first identifier is not sufficient.
         !is_extension(*node)
-            || !type_decl_name(*node, source).is_some_and(|(name, _)| hidden.contains(&name))
+            || !node
+                .child_by_field_name("name")
+                .is_some_and(|name| hidden.contains(source[name.byte_range()].trim_matches('`')))
     });
     walk_declarations(visible, source, true, &mut items);
     declaration_records(source, items)

@@ -96,8 +96,11 @@ await navigateTo(page, "/settings"); // only when tests.playwright.navigationHel
 ```
 
 For configured navigation helpers, Playwright plans evaluate arguments at the
-call site. The first argument that yields a path starting with `/` or an HTTP
-or HTTPS URL supplies the destination, even when a label precedes it.
+call site. For a helper name without an index, the first argument that yields
+a path starting with `/` or an HTTP or HTTPS URL supplies the destination,
+even when a label precedes it. With `name[index]`, only the argument at that
+zero-based index supplies the destination. For example, `visit[1]` selects
+`/settings` in `visit("/label", "/settings")`.
 
 Absolute URLs count only when they match a literal Playwright `baseURL`.
 Negative `.not.toHaveURL(...)` assertions are ignored. Conditional and skipped

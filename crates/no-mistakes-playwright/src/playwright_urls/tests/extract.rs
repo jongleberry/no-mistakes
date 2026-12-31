@@ -369,3 +369,11 @@ fn unresolved_fixture_preserves_standalone_test_and_hook_scope() {
         ]
     );
 }
+
+#[test]
+fn indexed_helper_literals_respect_receivers_and_spreads() {
+    let src = fixture_source(&["ast-snippets", "playwright-urls", "indexed-helper.ts"]);
+    let helpers = ["visit", "router.visit[1]", "visit[0]", "router.goto[1]"].map(str::to_owned);
+    let urls = extract_playwright_url_literals_with_helpers(&src, &helpers);
+    assert_eq!(urls, vec!["/first", "/goto", "/second"]);
+}

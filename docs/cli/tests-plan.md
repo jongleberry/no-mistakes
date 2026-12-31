@@ -626,10 +626,13 @@ Rust examples, including examples from Markdown loaded by a literal
 target on the root's file-keyed `selected_tests` entry, while
 `execution_targets` still has a separate doctest command. Libraries with
 `doctest = false` have no such target. A computed doc path produces a warning
-because the planner cannot tell which edits affect that documentation. Doctest
-selection is added after file limits and grouping, so `--limit-files` does not
-bound the number of affected libraries whose documentation is selected, and a
-doctest addition is not reported separately in `groups` or truncation.
+because the planner cannot tell which edits affect that documentation. When
+workspace feature unification activates non-default features for the package,
+the doctest command passes them so examples behind those gates still run.
+Doctest selection is added after file limits and grouping, so `--limit-files`
+does not bound the number of affected libraries whose documentation is
+selected, and a doctest addition is not reported separately in `groups` or
+truncation.
 
 A source file's own inline tests say nothing about the tests of its users, and
 in a package with integration tests neither do its other unit tests. Integration

@@ -9,6 +9,7 @@ use no_mistakes::fx::PathSet;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+mod features;
 mod reach;
 
 impl crate::tests::SelectedTest {
@@ -16,8 +17,7 @@ impl crate::tests::SelectedTest {
     pub fn is_cargo_doctest_only(&self) -> bool {
         !self.targets.is_empty()
             && self.targets.iter().all(|target| {
-                target.runner == "cargo"
-                    && target.runner_args.get(4).is_some_and(|arg| arg == "--doc")
+                target.runner == "cargo" && target.runner_args.iter().any(|arg| arg == "--doc")
             })
     }
 }
@@ -45,6 +45,7 @@ fn selection(
 ) -> Option<(PathBuf, SelectedTest)> {
     let meta = facts.workspace_deps.packages.get(dir)?;
     let library = facts.doctests.roots.get(dir)?;
+    let features = features::active(meta);
     let target = build_cargo_target_entry(
         root,
         CargoTestRunner::CargoTest,
@@ -54,6 +55,7 @@ fn selection(
             manifest_path: &meta.manifest_path,
             flag: Some("--doc"),
             target_name: "",
+            features: &features,
             exact_tests: &[],
             module_path: None,
         },

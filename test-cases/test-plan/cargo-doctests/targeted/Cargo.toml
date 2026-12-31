@@ -2,3 +2,9 @@
 name = "targeted"
 version = "0.1.0"
 edition = "2021"
+
+[features]
+extra = []
+
+[dev-dependencies]
+targeted = { path = ".", features = ["extra"] }

@@ -51,12 +51,24 @@ fn plan_in(fixture: &PathBuf, change: &str, extra: &[&str]) -> Value {
     serde_json::from_str(&stdout(&output)).unwrap()
 }
 
+fn cargo_flag(target: &Value) -> Option<String> {
+    let args = target["runner_args"].as_array()?;
+    ["--doc", "--lib", "--test", "--bin", "--example", "--bench"]
+        .iter()
+        .find(|flag| args.iter().any(|arg| arg.as_str() == Some(**flag)))
+        .map(|flag| (*flag).to_string())
+}
+
+fn is_doc(target: &Value) -> bool {
+    cargo_flag(target).as_deref() == Some("--doc")
+}
+
 fn doc_projects(result: &Value) -> Vec<String> {
     result["execution_targets"]
         .as_array()
         .unwrap()
         .iter()
-        .filter(|target| target["runner_args"][4] == "--doc")
+        .filter(|target| is_doc(target))
         .map(|target| target["project"].as_str().unwrap().to_string())
         .collect()
 }
@@ -75,7 +87,7 @@ fn target_flags(test: &Value) -> Vec<String> {
         .as_array()
         .unwrap()
         .iter()
-        .map(|target| target["runner_args"][4].as_str().unwrap().to_string())
+        .filter_map(cargo_flag)
         .collect();
     flags.sort();
     flags
@@ -213,6 +225,31 @@ fn conservative_and_extended_doctest_forms_select_their_libraries() {
     }
     let ignored = plan("prose/src/lib.rs", &[]);
     assert!(doc_projects(&ignored).is_empty(), "{ignored}");
+}
+
+#[test]
+fn active_workspace_features_reach_the_doctest_command() {
+    let result = plan("targeted/src/extra.rs", &[]);
+    let docs: Vec<_> = result["execution_targets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|target| is_doc(target))
+        .collect();
+    assert_eq!(docs.len(), 1, "{result}");
+    assert_eq!(docs[0]["project"], "targeted");
+    assert_eq!(
+        docs[0]["runner_args"],
+        json!([
+            "--manifest-path",
+            "targeted/Cargo.toml",
+            "-p",
+            "targeted",
+            "--features",
+            "extra",
+            "--doc"
+        ])
+    );
 }
 
 #[test]

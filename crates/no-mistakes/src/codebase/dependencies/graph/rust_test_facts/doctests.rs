@@ -85,7 +85,7 @@ pub(super) fn libraries(
                 modules
                     .child_file_links(file)
                     .iter()
-                    .filter_map(|(_, _, child, test)| (!test).then_some(*child)),
+                    .filter_map(|(_, _, child, test, _)| (!test).then_some(*child)),
             );
             pending.extend(
                 modules

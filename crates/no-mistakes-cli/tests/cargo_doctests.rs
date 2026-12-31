@@ -3,6 +3,18 @@ use crate::common::{run, stdout};
 use serde_json::{json, Value};
 use std::path::PathBuf;
 
+fn cargo_flag(target: &Value) -> Option<&str> {
+    let args = target["runner_args"].as_array()?;
+    ["--doc", "--lib", "--test", "--bin", "--example", "--bench"]
+        .iter()
+        .copied()
+        .find(|flag| args.iter().any(|arg| arg.as_str() == Some(*flag)))
+}
+
+fn is_doc(target: &Value) -> bool {
+    cargo_flag(target) == Some("--doc")
+}
+
 fn plan(change: &str, nextest: bool) -> Value {
     plan_in("cargo-doctests", change, nextest)
 }
@@ -51,7 +63,7 @@ fn included_markdown_merges_library_and_doctest_entries() {
             .as_array()
             .unwrap()
             .iter()
-            .map(|target| target["runner_args"][4].as_str().unwrap())
+            .filter_map(cargo_flag)
             .collect();
         flags.sort();
         assert_eq!(flags, ["--doc", "--lib"]);
@@ -68,13 +80,13 @@ fn included_markdown_merges_library_and_doctest_entries() {
         };
         assert!(commands.iter().any(|t| t["project"] == "quill"
             && t["base_command"] == ordinary
-            && t["runner_args"][4] == "--lib"));
+            && cargo_flag(t) == Some("--lib")));
         let docs: Vec<_> = commands
             .iter()
-            .filter(|t| t["runner_args"][4] == "--doc")
+            .filter(|t| is_doc(t))
             .map(|t| {
                 assert_eq!(t["base_command"], json!(["cargo", "test"]));
-                assert_eq!(t["runner_args"].as_array().unwrap().len(), 5);
+                assert_eq!(t["runner_args"].as_array().unwrap().last(), Some(&json!("--doc")));
                 t["project"].as_str().unwrap()
             })
             .collect();
@@ -89,7 +101,7 @@ fn module_change_selects_only_its_library_and_warns_about_computed_docs() {
         .as_array()
         .unwrap()
         .iter()
-        .filter(|t| t["runner_args"][4] == "--doc")
+        .filter(|t| is_doc(t))
         .collect();
     assert_eq!(docs.len(), 1);
     assert_eq!(docs[0]["test_files"], json!(["reader/src/lib.rs"]));
@@ -117,7 +129,7 @@ fn conditional_docs_follow_doctest_build_conditions() {
             .as_array()
             .into_iter()
             .flatten()
-            .filter(|target| target["runner_args"][4] == "--doc")
+            .filter(|target| is_doc(target))
             .collect();
         assert_eq!(docs.len(), usize::from(expected), "{path}: {result}");
         if expected {

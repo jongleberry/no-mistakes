@@ -79,7 +79,7 @@ fn module_scope_lazy_reads_keep_origin_work_linear_without_parameter_cache_entri
     let sites = graph.call_sites_in_file(&root.join("src/many-lazy-reads.mts"));
     assert_eq!(sites.len(), 128);
     assert!(sites.iter().all(|site| {
-        site.source_callee == "options.client.get"
+        site.source_callee.as_ref() == "options.client.get"
             && matches!(site.target, ResolvedCallTarget::Unknown)
     }));
     assert_eq!(benchmark_probe_parameter_agreements(), 0);

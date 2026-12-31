@@ -7,8 +7,8 @@ const EMPTY: u32 = u32::MAX;
 /// without storing a second copy of the `Node` values.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct NodeIdTable {
-    slots: Vec<u32>,
-    len: usize,
+    pub(super) slots: Vec<u32>,
+    pub(super) len: usize,
 }
 
 impl NodeIdTable {
@@ -78,16 +78,6 @@ impl NodeIdTable {
             next[idx] = slot;
         }
         self.slots = next;
-    }
-
-    #[cfg(test)]
-    pub(crate) fn len(&self) -> usize {
-        self.len
-    }
-
-    #[cfg(test)]
-    pub(crate) fn slots_len(&self) -> usize {
-        self.slots.len()
     }
 }
 

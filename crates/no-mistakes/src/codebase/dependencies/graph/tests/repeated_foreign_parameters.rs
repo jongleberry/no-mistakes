@@ -65,7 +65,9 @@ fn repeated_foreign_default_agreement_is_cached_once_for_all_reads() {
     let sites = graph.call_sites_in_file(&root.join("src/entry.mts"));
     let reads: Vec<_> = sites
         .iter()
-        .filter(|site| site.source_callee == "outside" || site.source_callee.starts_with("method"))
+        .filter(|site| {
+            site.source_callee.as_ref() == "outside" || site.source_callee.starts_with("method")
+        })
         .collect();
     assert_eq!(reads.len(), 129);
     assert!(reads

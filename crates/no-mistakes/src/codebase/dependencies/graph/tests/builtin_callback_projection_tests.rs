@@ -291,21 +291,21 @@ fn storage_callback_worklist_only_clones_reached_callable_bodies() {
     );
     assert!(expected < graph.resolved_call_sites().len());
     assert!(graph.assertion_call_sites().iter().any(|site| {
-        site.caller.as_deref() == Some("directBridge") && site.source_callee == "fn"
+        site.caller.as_deref() == Some("directBridge") && site.source_callee.as_ref() == "fn"
             && site.target_nodes().any(|target| matches!(target, NodeId::Symbol { symbol, .. } if symbol.as_ref() == "owner"))
     }));
     assert!(graph.assertion_call_sites().iter().any(|site| {
-        site.caller.as_deref() == Some("delegate") && site.source_callee == "next"
+        site.caller.as_deref() == Some("delegate") && site.source_callee.as_ref() == "next"
             && site.target_nodes().any(|target| matches!(target, NodeId::Symbol { symbol, .. } if symbol.as_ref() == "bridge"))
     }));
     assert!(!graph.assertion_call_sites().iter().any(|site| {
         site.caller.as_deref() == Some("bridge")
-            && site.source_callee == "fn"
+            && site.source_callee.as_ref() == "fn"
             && site.target_node.is_some()
     }));
     assert!(!graph.assertion_call_sites().iter().any(|site| {
         site.caller.as_deref() == Some("missingBridge")
-            && site.source_callee == "fn"
+            && site.source_callee.as_ref() == "fn"
             && site.target_node.is_some()
     }));
 }

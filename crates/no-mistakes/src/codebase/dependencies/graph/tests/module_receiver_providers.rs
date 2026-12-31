@@ -119,7 +119,7 @@ fn module_provider_preparation_and_activation_do_not_replay_per_read() {
         let sites: Vec<_> = graph
             .call_sites_in_file(&root.join("src/entry.mts"))
             .iter()
-            .filter(|site| site.source_callee == "replica.get")
+            .filter(|site| site.source_callee.as_ref() == "replica.get")
             .collect();
         assert_eq!(sites.len(), reads);
         assert!(sites

@@ -71,7 +71,14 @@
         callable_nodes.retain(|node| matches!(node, NodeId::Symbol { .. }));
         callable_nodes.sort();
         callable_nodes.dedup();
-        let (callable_nodes, callable_nodes_by_file, import_targets) = include!("compact.rs");
+        let (callable_nodes, callable_nodes_by_file, import_targets) =
+            builder_core_compact::finalize_graph_storage(
+                callable_nodes,
+                &mut resolved_call_sites,
+                &mut callable_export_resolutions,
+                &mut call_execution,
+                import_targets,
+            );
         let mut call_sites_by_file = index_sorted_call_sites_by_file(&resolved_call_sites);
         call_sites_by_file.shrink_to_fit();
         let rust_names = rust_test_facts::rust_names(&edge_inputs, &session);

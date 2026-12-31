@@ -99,7 +99,7 @@ fn repeated_binding_acquisition_work_is_shared_across_physical_reads() {
         let calls = sites
             .iter()
             .filter(|site| {
-                site.source_callee == "fn" && site.caller.as_deref() == Some("run/consume")
+                site.source_callee.as_ref() == "fn" && site.caller.as_deref() == Some("run/consume")
             })
             .collect::<Vec<_>>();
         assert_eq!(calls.len(), expected);

@@ -158,7 +158,7 @@ fn exported_receiver_acquisitions_keep_physical_incoming_sources() {
         let site = graph
             .call_sites_in_file(&path)
             .iter()
-            .find(|site| site.source_callee == acquire)
+            .find(|site| site.source_callee.as_ref() == acquire)
             .unwrap();
         let NodeId::Symbol {
             callable_id: Some(owner),

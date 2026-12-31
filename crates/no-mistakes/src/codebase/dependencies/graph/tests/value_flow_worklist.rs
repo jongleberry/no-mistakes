@@ -151,7 +151,7 @@ fn fan_in_origins_remain_shared_across_receiver_fan_out() {
         let calls = graph.call_sites_in_file(&root.join("src/entry.mts"));
         let sinks = calls
             .iter()
-            .filter(|call| call.source_callee == "client.get")
+            .filter(|call| call.source_callee.as_ref() == "client.get")
             .collect::<Vec<_>>();
         assert_eq!(sinks.len(), receivers);
         assert!(sinks

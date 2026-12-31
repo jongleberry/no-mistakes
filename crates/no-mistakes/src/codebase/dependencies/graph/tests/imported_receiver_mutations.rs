@@ -317,7 +317,7 @@ fn lazy_imported_receiver_sites_share_one_agreement_and_context_dag() {
         assert_eq!(sites.len(), 129);
         let receivers = sites
             .iter()
-            .filter(|site| site.source_callee == callee)
+            .filter(|site| site.source_callee.as_ref() == callee)
             .collect::<Vec<_>>();
         assert_eq!(receivers.len(), 128);
         assert!(receivers
@@ -409,7 +409,7 @@ fn live_parameter_alias_sites_keep_shared_origin_work_linear() {
     let sites = graph.call_sites_in_file(&root.join("src/entry.mts"));
     let aliases = sites
         .iter()
-        .filter(|site| site.source_callee == "alias.get")
+        .filter(|site| site.source_callee.as_ref() == "alias.get")
         .collect::<Vec<_>>();
     assert_eq!(aliases.len(), 128);
     assert!(aliases

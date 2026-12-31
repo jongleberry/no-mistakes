@@ -5,6 +5,16 @@ use std::cmp::Ordering;
 use std::collections::HashSet;
 use std::hash::Hash;
 
+impl super::node_table::NodeIdTable {
+    pub(crate) fn len(&self) -> usize {
+        self.len
+    }
+
+    pub(crate) fn slots_len(&self) -> usize {
+        self.slots.len()
+    }
+}
+
 impl<Node, Kind> EdgeIndex<Node, Kind>
 where
     Node: Clone + Eq + Hash + Ord,

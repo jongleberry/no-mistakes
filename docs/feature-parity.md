@@ -43,12 +43,14 @@ the same graph in CLI and Node requests. Bun tests also follow literal
 `Bun.file` reads and local module scripts in HTML pages imported as routes.
 
 CLI and Node `dead-exports` treat configured runtime consumers the same way:
-Next.js route handlers, Vite and Vitest config defaults, Angular
-`fileReplacements` targets, Angular `server` / `:server` / `:webpack-server`
-`main` defaults and `ssr.entry` `reqHandler` exports, VS Code extension
-`activate` and `deactivate` hooks, and Go test functions keep a zero-importer
-row out of the dead set with a typed reason. A possible WXT background default
-also stays out of the dead set, marked uncertain.
+Next.js route handlers, TanStack Router route exports and Start entrypoints,
+Vite and Vitest config defaults, Angular `server`, `:server` and
+`:webpack-server` `main` defaults and `ssr.entry` `reqHandler` exports, VS Code
+extension `activate` and `deactivate` hooks, and Go test functions keep a
+zero-importer row out of the dead set with a typed reason. A possible WXT
+background default also stays out of the dead set, marked uncertain. An Angular
+`fileReplacements` target counts the importers of the matching export in the
+file it replaces.
 
 | Framework | Consumers recognized by both CLI `dead-exports` and Node `deadExports()`                 | Reason                            |
 | --------- | ---------------------------------------------------------------------------------------- | --------------------------------- |
@@ -1383,7 +1385,7 @@ Sidekiq extractors.
 
 | Feature          | TS/JS reference     | Rails equivalent                                                                                          |
 | ---------------- | ------------------- | --------------------------------------------------------------------------------------------------------- |
-| Module graph     | `import`            | `require`, `require_relative`, literal `autoload` paths, `ActiveSupport::Autoload` default paths, and Zeitwerk constant references in configured apps |
+| Module graph     | `import`            | `require`, `require_relative`, unique literal `load` paths (including `.rake` files), literal `autoload` paths, `ActiveSupport::Autoload` default paths, and Zeitwerk constant references in configured apps |
 | Package identity | workspace packages  | configured engine/app roots and `Gemfile` path gems                                                       |
 | Tests            | `tests plan vitest` | `tests plan rails` over Minitest / RSpec files                                                            |
 | HTTP routes      | `server routes`     | configured `config/routes.rb` (and engine routes) → controller#action, including bare `resources :name`   |

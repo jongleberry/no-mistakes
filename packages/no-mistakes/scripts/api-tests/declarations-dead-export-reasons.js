@@ -1,0 +1,26 @@
+const { assert, test, readFileSync, join, packageRoot } = require("./context");
+
+test("dead export reasons are named and optional", () => {
+  const source = readFileSync(join(packageRoot, "query-types.d.ts"), "utf8");
+  assert.match(source, /export type DeadExportReason =/);
+  for (const reason of [
+    "next-page",
+    "next-config",
+    "next-route",
+    "tanstack-route",
+    "tanstack-start-entry",
+    "sveltekit-route",
+    "astro-endpoint",
+    "astro-content",
+    "vite-config",
+    "vitest-config",
+    "angular-file-replacement",
+    "angular-server",
+    "go-interface",
+    "go-test",
+    "csharp-extension",
+  ]) {
+    assert.match(source, new RegExp(`\\| "${reason}"`));
+  }
+  assert.match(source, /reason\?: DeadExportReason;/);
+});

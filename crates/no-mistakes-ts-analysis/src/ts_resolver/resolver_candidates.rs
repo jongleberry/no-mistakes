@@ -128,6 +128,9 @@ impl ScopedImportResolver<'_> {
                         visit(candidate);
                         false
                     });
+                    if import_kind == ImportKind::RequireResolve && specifier.starts_with('.') {
+                        continue;
+                    }
                 }
                 let resolved =
                     resolver.resolve_matching(specifier, importer, &mut |candidate, kind| {
@@ -148,6 +151,12 @@ impl ScopedImportResolver<'_> {
                 };
                 if let Some(target) = target {
                     let load = workspace_import_kind(self, workspace, importer, import_kind).into();
+                    if let Some(suffixes) = resolver.module_suffixes.as_deref() {
+                        resolver.visit_workspace_suffixes(
+                            (specifier, importer, import_kind), workspace, visible_files,
+                            conditions, suffixes, &mut visit,
+                        );
+                    }
                     workspace.visit_candidates_before_target(
                         specifier, (importer, conditions), target, visible_files, load, &mut visit,
                     );

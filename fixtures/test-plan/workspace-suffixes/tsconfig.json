@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "moduleSuffixes": [".ios", ""],
+    "allowJs": true,
+    "noEmit": true
+  },
+  "include": ["src"]
+}

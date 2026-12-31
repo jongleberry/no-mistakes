@@ -50,16 +50,17 @@ impl GraphFiles {
         }
     }
 
-    /// Try replacements in Jest order, including eligible skipped files before
-    /// moving on to the next replacement. Only the winning path joins the graph.
-    pub(crate) fn jest_mapped_target(
+    /// Jest tries replacements in order, including eligible skipped files, and
+    /// keeps the first match. Vitest returns every target its conditions allow.
+    pub(crate) fn runner_targets(
         &self,
+        source: &Path,
         mapper: &BoundMapper,
         specifier: &str,
         load: ImportKind,
         session: &crate::codebase::analysis_session::AnalysisSession,
-    ) -> Option<PathBuf> {
-        mapper.resolve_visible(specifier, std::iter::once(load), |path| {
+    ) -> Vec<PathBuf> {
+        mapper.project_targets(source, specifier, load, |path| {
             self.visible_path(path).is_some()
                 || (path_has_admittable_dir(self.skipped_root(), path, self.candidate_dir_mask())
                     && self.get_or_init_tiers(session).contains_reachable(path))
@@ -126,9 +127,9 @@ fn skipped_targets(
                 path,
                 kind,
             );
-            targets.extend(jest.iter().filter_map(|mapper| {
+            targets.extend(jest.iter().flat_map(|mapper| {
                 graph_files
-                    .jest_mapped_target(mapper, specifier, load, probe.session)
+                    .runner_targets(path, mapper, specifier, load, probe.session).into_iter()
                     .filter(|target| !graph_files.contains_visible(target))
             }));
         }

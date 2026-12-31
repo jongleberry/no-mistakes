@@ -93,6 +93,7 @@ fn project_for(
         unproven_include: Vec::new(),
         any_folder: Default::default(),
         matcher_warnings: Vec::new(),
+        vitest_conditions: Default::default(),
         runtime_aliases: Default::default(),
         additional_suites: if runner == TestRunner::Rails {
             rails::prefix_suites(root, &package_root, rails_roots)

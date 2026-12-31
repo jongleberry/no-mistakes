@@ -20,6 +20,7 @@ pub enum TsConfigDiagnosticKind {
     InvalidExtends,
     InvalidReference,
     UnresolvedPlaywrightProjects,
+    PlaywrightNavigationLimit,
     SourceParseError,
     UnanalyzableGoSource,
     UnreadableSource,

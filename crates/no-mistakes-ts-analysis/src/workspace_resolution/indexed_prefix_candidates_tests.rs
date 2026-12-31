@@ -148,3 +148,33 @@ fn imports_prefix_paths_resolve_redirects_and_skip_unmatched_or_external_entries
         )
         .is_empty());
 }
+
+#[test]
+fn vitest_projection_skips_ordinary_workspace_targets() {
+    let package = load_package(&fixture_dir("ordinary"));
+    let map = IndexedWorkspaceMap::from_packages(vec![package]);
+    assert!(map.vitest_resolver(&[], false, false).is_none());
+    assert!(map.vitest_resolver(&[], true, false).is_some());
+    assert!(map.vitest_resolver(&[], false, false).is_none());
+}
+
+#[test]
+fn vitest_projection_leaves_an_ordinary_exact_match_to_the_graph() {
+    let dir = fixture_dir("mixed");
+    let map = IndexedWorkspaceMap::from_packages(vec![load_package(&dir)]);
+    let resolver = map
+        .vitest_resolver(&["worker".into()], false, false)
+        .unwrap();
+    let source = dir.join("consumer.test.js");
+    assert_eq!(
+        resolver.targets(&source, "mixed/parser", false, |_| true),
+        [dir.join("parser.js")]
+    );
+    assert_eq!(
+        resolver.targets(&source, "mixed/parser", true, |_| true),
+        [dir.join("parser.cjs")]
+    );
+    assert!(resolver
+        .targets(&source, "mixed/dual", false, |_| true)
+        .is_empty());
+}

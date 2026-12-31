@@ -1,6 +1,7 @@
 const { assert, test, readFileSync, join, packageRoot } = require("./context");
 const { repositoryRoot, assertFixturesCompile } = require("./context");
 require("./declarations-mock-rules");
+require("./declarations-dead-export-reasons");
 const packageFile = (name) => readFileSync(join(packageRoot, name), "utf8");
 test("related remains declared as a deprecated alias for dependents", () => {
   const declarations = packageFile("index.d.ts");

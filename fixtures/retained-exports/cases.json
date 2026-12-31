@@ -86,7 +86,6 @@
   ["kit3", "src/params.ts", "helper", null, 0, false],
   ["kit3", "src/params/index.js", "params", "sveltekit-route", 0, false],
   ["kit3", "src/lib/params.ts", "params", null, 0, false],
-  ["kit", "src/params.ts", "params", null, 0, false],
   ["sky", "src/pages/[id].ts", "getStaticPaths", "astro-endpoint", 0, false],
   ["sky", "src/pages/[id].ts", "ALL", "astro-endpoint", 0, false],
   ["sky", "src/pages/[id].ts", "prerender", "astro-endpoint", 0, false],

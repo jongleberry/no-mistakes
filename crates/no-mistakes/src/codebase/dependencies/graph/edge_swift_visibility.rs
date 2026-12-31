@@ -103,6 +103,19 @@ fn swift_dependency_roots(
                     roots.push(package.package_root.clone());
                 } else {
                     roots.extend(member.roots.iter().cloned());
+                    // Xcode roots cover synchronized folders only. An explicit
+                    // Sources entry can live outside all of those folders.
+                    if package.xcode.is_some() {
+                        roots.extend(
+                            member
+                                .members
+                                .iter()
+                                .filter(|path| {
+                                    !member.roots.iter().any(|root| path.starts_with(root))
+                                })
+                                .cloned(),
+                        );
+                    }
                 }
             }
         }

@@ -102,6 +102,8 @@ fn swift_dependency_packages<'a>(
     })
     .filter(|package| {
         explicit_identity.is_some()
+            // An unread product name cannot rule out an unqualified dependency.
+            || package.has_unread_products
             || package.products.contains_key(dependency)
             || package.targets.contains_key(dependency)
     })

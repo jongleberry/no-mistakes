@@ -132,7 +132,7 @@ fn swift_name_files(
         if file.path == declaration || !file.references.iter().any(|item| item == name) {
             continue;
         }
-        // The linked map already applied the shared Swift scope to this pair.
+        // Linked pairs passed the shared Swift scope or are helper pairs within one test target.
         sources.insert(file.path.clone());
     }
     sources

@@ -160,6 +160,7 @@ pub fn discover_source_files_from_visible(
         .collect()
 }
 
+include!("discovery/skip_components.rs");
 include!("discovery/helpers.rs");
 include!("discovery/path_entry.rs");
 include!("discovery/ignore_walk.rs");

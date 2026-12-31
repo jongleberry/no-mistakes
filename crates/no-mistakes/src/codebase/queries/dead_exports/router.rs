@@ -1,9 +1,11 @@
 use super::super::{reverse::ReverseAnalysis, shared::Target};
 mod framework;
 use crate::codebase::ts_resolver::normalize_path;
-use crate::codebase::ts_source::facts::router::{Config, Flat};
+use crate::codebase::ts_source::facts::router::{Config, Directory, Flat};
 use crate::codebase::ts_symbols::Export;
 use std::path::{Path, PathBuf};
+
+const ROUTE_EXTENSIONS: &[&str] = &["js", "jsx", "ts", "tsx", "md", "mdx"];
 
 #[derive(Clone, Copy)]
 enum Module {
@@ -11,6 +13,8 @@ enum Module {
     Route,
     Server,
     Possible,
+    PossibleRoot,
+    PossibleServer,
 }
 
 pub(super) struct Consumer {
@@ -27,11 +31,11 @@ impl Consumer {
         }
         let name = export.name.as_str();
         let default = super::next::is_default_value(export);
+        let server = default
+            || matches!(name, "handleDataRequest" | "handleError" | "streamTimeout")
+            || (!self.remix && name == "unstable_instrumentations");
         if matches!(self.module, Module::Server) {
-            return (default
-                || matches!(name, "handleDataRequest" | "handleError" | "streamTimeout")
-                || (!self.remix && name == "unstable_instrumentations"))
-                .then_some("react-router-server-entry");
+            return server.then_some("react-router-server-entry");
         }
         let route = default
             || matches!(
@@ -53,6 +57,8 @@ impl Consumer {
             Module::Root if route || name == "Layout" => Some("react-router-root"),
             Module::Route if route => Some("react-router-route"),
             Module::Possible if route => Some("react-router-unknown"),
+            Module::PossibleRoot if route || name == "Layout" => Some("react-router-unknown"),
+            Module::PossibleServer if server => Some("react-router-unknown"),
             _ => None,
         }
     }
@@ -60,7 +66,7 @@ impl Consumer {
 
 fn module(target: &Target, base: &Path, stem: &str) -> Option<PathBuf> {
     let extensions: &[&str] = if matches!(stem, "route" | "index") {
-        &["js", "jsx", "ts", "tsx", "md", "mdx"]
+        ROUTE_EXTENSIONS
     } else {
         &["js", "jsx", "ts", "tsx", "mjs", "mts"]
     };
@@ -79,15 +85,31 @@ pub(super) fn select(target: &Target, analysis: &ReverseAnalysis) -> Option<Cons
     } = framework::detect(target, analysis)?;
     let read = |p: &Path| analysis.facts.get(p)?.router.as_deref();
     let settings = config.as_deref().and_then(read);
-    let app = normalize_path(
-        &base.join(
-            settings
-                .and_then(|c| c.directory.as_deref())
-                .unwrap_or("app"),
-        ),
-    );
-    let routes = module(target, &app, "routes");
     let consumer = |module| Some(Consumer { module, remix });
+    let dir = match (config.as_deref(), settings) {
+        (Some(_), None) => Directory::Unknown,
+        (_, Some(c)) => c.directory.clone(),
+        (None, None) => Directory::Default,
+    };
+    let app = match dir {
+        Directory::Default => normalize_path(&base.join("app")),
+        Directory::Known(dir) => normalize_path(&base.join(dir)),
+        Directory::Unknown => {
+            if config.as_ref() == Some(file) || !file.starts_with(&base) {
+                return None;
+            }
+            return match file.file_stem().and_then(|s| s.to_str()) {
+                Some("entry.client") => None,
+                Some("root") => consumer(Module::PossibleRoot),
+                Some("entry.server") => consumer(Module::PossibleServer),
+                _ => consumer(Module::Possible),
+            };
+        }
+    };
+    let use_routes_file = !remix || settings.is_some_and(|c| c.route_config);
+    let routes = use_routes_file
+        .then(|| module(target, &app, "routes"))
+        .flatten();
     if !remix && routes.is_none() {
         return None;
     }
@@ -105,8 +127,8 @@ pub(super) fn select(target: &Target, analysis: &ReverseAnalysis) -> Option<Cons
         flat: vec![Flat::default()],
         ..Default::default()
     };
-    let plan = if let Some(path) = routes {
-        read(&path)
+    let plan = if use_routes_file {
+        routes.as_deref().and_then(read)
     } else {
         settings.or_else(|| config.is_none().then_some(&implicit))
     };
@@ -123,9 +145,9 @@ pub(super) fn select(target: &Target, analysis: &ReverseAnalysis) -> Option<Cons
     {
         return consumer(Module::Route);
     }
-    let mut unknown = plan.incomplete;
+    let mut unknown = plan.incomplete || settings.is_some_and(|c| c.incomplete);
     for flat in &plan.flat {
-        match matches_flat(target, &app, flat) {
+        match framework::matches_flat(target, &app, flat) {
             Some(true) => return consumer(Module::Route),
             None => unknown = true,
             _ => {}
@@ -136,39 +158,4 @@ pub(super) fn select(target: &Target, analysis: &ReverseAnalysis) -> Option<Cons
     } else {
         None
     }
-}
-
-fn matches_flat(target: &Target, app: &Path, flat: &Flat) -> Option<bool> {
-    let root = normalize_path(&app.join(flat.root.as_deref().unwrap_or("routes")));
-    let file = &target.abs_file;
-    let Ok(rel) = file.strip_prefix(&root) else {
-        return Some(false);
-    };
-    let entry = match rel.components().count() {
-        1 => file.as_path(),
-        2 => {
-            let dir = file.parent()?;
-            let selected = module(target, dir, "route").or_else(|| module(target, dir, "index"));
-            if selected.as_ref() != Some(file) {
-                return Some(false);
-            }
-            dir
-        }
-        _ => return Some(false),
-    };
-    if entry.file_name()?.as_encoded_bytes().starts_with(b".") {
-        return Some(false);
-    }
-    // fs-routes checks the immediate directory entry relative to the app.
-    let path = entry.strip_prefix(app).ok()?;
-    for pattern in &flat.ignored {
-        let glob = globset::GlobBuilder::new(pattern)
-            .literal_separator(true)
-            .build()
-            .ok()?;
-        if glob.compile_matcher().is_match(path) {
-            return Some(false);
-        }
-    }
-    Some(true)
 }

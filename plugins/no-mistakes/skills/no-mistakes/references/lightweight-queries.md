@@ -114,12 +114,18 @@ or an ancestor manifest within the repository, a `react-router.config` file,
 or an import from `@react-router/dev/routes` in the route list. For Remix,
 look for `@remix-run/dev` or for `@remix-run/react` with a Remix config or
 an active Remix plugin in the exported Vite plugins array.
-Check `appDirectory` in `react-router.config.ts` (default `app`). Follow the default
-export of `routes.ts` through `route`, `index`, `layout`, `prefix` and
-`flatRoutes`. Check `rootDirectory` and app-relative `ignoredRouteFiles` globs
-for flat routes. Remix uses file routes by default. A flat route folder
-selects `route` before `index` and skips colocated helpers. For
-`react-router-unknown`, inspect custom factories before deleting exports.
+Check `appDirectory` in `react-router.config.ts` or Remix Vite plugin options
+(default `app`). When `appDirectory` cannot be read, possible framework exports
+under the package stay uncertain. Follow the default export of `routes.ts`
+(for Remix, only when `future.v3_routeConfig` is true) through `route`,
+`index`, `layout`, `prefix` and `flatRoutes`. Check `rootDirectory` and
+app-relative `ignoredRouteFiles` globs for flat routes. Remix uses file
+routes by default and reads `appDirectory`, `ignoredRouteFiles`, `routes`,
+`presets` and `future.v3_routeConfig` from `remix.config` or the Remix Vite
+plugin. A flat route folder selects `route` before `index` and skips colocated
+helpers; direct files use the same route extension list. For
+`react-router-unknown`, inspect custom factories, presets, spreads or mutated
+route arrays before deleting exports.
 Only the root consumes `Layout`. The client entry runs for side effects.
 
 Yes/no on whether anything still imports the given exports (all exports if no

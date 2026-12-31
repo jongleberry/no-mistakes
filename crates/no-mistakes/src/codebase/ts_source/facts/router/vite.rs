@@ -1,8 +1,12 @@
 use oxc_ast::ast::{Expression, ImportDeclarationSpecifier, ObjectPropertyKind, Program};
 
 // Only a plugin call in the exported plugins array activates Remix.
-pub(super) fn remix(program: &Program<'_>, default: &Expression<'_>) -> Option<bool> {
-    let config = match default.get_inner_expression() {
+pub(super) fn remix(
+    program: &Program<'_>,
+    default: &Expression<'_>,
+    config: &mut super::Config,
+) -> Option<()> {
+    let object = match default.get_inner_expression() {
         Expression::CallExpression(call) if call.callee.is_specific_id("defineConfig") => call
             .arguments
             .first()?
@@ -10,7 +14,7 @@ pub(super) fn remix(program: &Program<'_>, default: &Expression<'_>) -> Option<b
             .get_inner_expression(),
         expr => expr,
     };
-    let Expression::ObjectExpression(obj) = config else {
+    let Expression::ObjectExpression(obj) = object else {
         return None;
     };
     let plugins = obj.properties.iter().find_map(|prop| {
@@ -36,16 +40,39 @@ pub(super) fn remix(program: &Program<'_>, default: &Expression<'_>) -> Option<b
             if s.imported.name() != "vitePlugin" || s.import_kind.is_type() {
                 continue;
             }
-            if items
+            let call = items
                 .elements
                 .iter()
                 .filter_map(|e| e.as_expression())
-                .any(|expr| {
-                    matches!(expr.get_inner_expression(), Expression::CallExpression(call)
-                    if call.callee.is_specific_id(s.local.name.as_str()))
-                })
-            {
-                return Some(true);
+                .find_map(|expr| match expr.get_inner_expression() {
+                    Expression::CallExpression(call)
+                        if call.callee.is_specific_id(s.local.name.as_str()) =>
+                    {
+                        Some(call)
+                    }
+                    _ => None,
+                });
+            if let Some(call) = call {
+                config.remix_plugin = true;
+                match call.arguments.first() {
+                    None => config.flat.push(super::Flat::default()),
+                    Some(arg) => match arg.as_expression() {
+                        Some(expr) => {
+                            let mut flat = super::Flat::default();
+                            super::options::parse_config(
+                                expr.get_inner_expression(),
+                                &mut flat,
+                                config,
+                            );
+                            config.flat.push(flat);
+                        }
+                        None => {
+                            config.directory = super::Directory::Unknown;
+                            config.incomplete = true;
+                        }
+                    },
+                }
+                return Some(());
             }
         }
     }

@@ -1,6 +1,8 @@
 use super::super::super::{reverse::ReverseAnalysis, shared::Target};
-use super::module;
+use super::{module, ROUTE_EXTENSIONS};
 use crate::codebase::package_deps::{dependency_entries_from_source_store, ALL_DEPENDENCY_FIELDS};
+use crate::codebase::ts_resolver::normalize_path;
+use crate::codebase::ts_source::facts::router::Flat;
 use std::path::{Path, PathBuf};
 
 pub(super) struct App {
@@ -28,16 +30,19 @@ pub(super) fn detect(target: &Target, analysis: &ReverseAnalysis) -> Option<App>
     };
     let own = dependencies(&manifest);
     let has = |name: &str| own.iter().any(|dep| dep.name == name);
+    let vite_config = module(target, &base, "vite.config").filter(|path| {
+        analysis
+            .facts
+            .get(path)
+            .and_then(|f| f.router.as_ref())
+            .is_some_and(|c| c.remix_plugin)
+    });
     let remix = has("@remix-run/dev")
-        || (has("@remix-run/react")
-            && (remix_config.is_some()
-                || module(target, &base, "vite.config")
-                    .and_then(|path| analysis.facts.get(&path)?.router.as_ref())
-                    .is_some_and(|c| c.remix_plugin)));
+        || (has("@remix-run/react") && (remix_config.is_some() || vite_config.is_some()));
     if remix && config.is_none() && !has("@react-router/dev") {
         return Some(App {
             base,
-            config: remix_config,
+            config: remix_config.or(vite_config),
             remix: true,
         });
     }
@@ -63,4 +68,48 @@ pub(super) fn detect(target: &Target, analysis: &ReverseAnalysis) -> Option<App>
         config,
         remix: false,
     })
+}
+
+pub(super) fn matches_flat(target: &Target, app: &Path, flat: &Flat) -> Option<bool> {
+    let root = normalize_path(&app.join(flat.root.as_deref().unwrap_or("routes")));
+    let file = &target.abs_file;
+    let Ok(rel) = file.strip_prefix(&root) else {
+        return Some(false);
+    };
+    let entry = match rel.components().count() {
+        1 => {
+            if !file
+                .extension()
+                .and_then(|e| e.to_str())
+                .is_some_and(|e| ROUTE_EXTENSIONS.contains(&e))
+            {
+                return Some(false);
+            }
+            file.as_path()
+        }
+        2 => {
+            let dir = file.parent()?;
+            let selected = module(target, dir, "route").or_else(|| module(target, dir, "index"));
+            if selected.as_ref() != Some(file) {
+                return Some(false);
+            }
+            dir
+        }
+        _ => return Some(false),
+    };
+    if entry.file_name()?.as_encoded_bytes().starts_with(b".") {
+        return Some(false);
+    }
+    // fs-routes checks the immediate directory entry relative to the app.
+    let path = entry.strip_prefix(app).ok()?;
+    for pattern in &flat.ignored {
+        let glob = globset::GlobBuilder::new(pattern)
+            .literal_separator(true)
+            .build()
+            .ok()?;
+        if glob.compile_matcher().is_match(path) {
+            return Some(false);
+        }
+    }
+    Some(true)
 }

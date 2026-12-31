@@ -18,12 +18,24 @@ fn registered_router_files() {
         "web/posts/article.ts",
         "configured/site/routes/visible.ts",
         "dynamic/app/known.ts",
+        "remix-vite-options/web/routes/login.tsx",
+        "remix-vite-routes/web/root.tsx",
+        "spread-dir/web/root.tsx",
+        "spread-dir/web/routes/login.tsx",
+        "pushed-routes/app/views/layout.tsx",
+        "remix-helper-routes/app/routes/login.tsx",
+        "remix-route-config/app/views/login.tsx",
     ] {
         let result = report(file);
         assert!(!result.any_dead, "{file}");
         assert!(!result.results.is_empty());
         for row in result.results {
-            assert_eq!(row.reason, Some("react-router-route"), "{file}");
+            let expected = if file.ends_with("root.tsx") {
+                "react-router-root"
+            } else {
+                "react-router-route"
+            };
+            assert_eq!(row.reason, Some(expected), "{file}");
             assert_eq!(row.importer_count, 0);
             assert!(!row.referenced && !row.uncertain);
         }
@@ -40,8 +52,11 @@ fn router_excludes_unregistered_modules() {
         "web/routes/account/index.tsx",
         "web/routes/folder/nested/route.ts",
         "web/routes/login.test.ts",
+        "web/routes/helper.mts",
         "web/routes/.hidden.ts",
         "web/entry.client.tsx",
+        "remix-vite-options/web/routes/login.test.ts",
+        "remix-route-config/app/routes/unregistered.tsx",
     ] {
         assert!(report(file).any_dead, "{file}");
     }
@@ -71,6 +86,31 @@ fn router_distinguishes_contracts() {
             "react-router-unknown",
             &["helper"],
         ),
+        (
+            "remix-vite-routes/web/custom/page.tsx",
+            "react-router-unknown",
+            &["helper"],
+        ),
+        (
+            "remix-vite-presets/web/routes/page.tsx",
+            "react-router-unknown",
+            &["helper"],
+        ),
+        (
+            "unknown-dir/web/routes/login.tsx",
+            "react-router-unknown",
+            &["helper"],
+        ),
+        (
+            "unknown-dir/web/root.tsx",
+            "react-router-unknown",
+            &["unused"],
+        ),
+        (
+            "unknown-dir/web/entry.server.tsx",
+            "react-router-unknown",
+            &["loader"],
+        ),
     ] {
         let result = report(file);
         assert!(result.any_dead, "{file}");
@@ -99,6 +139,20 @@ fn router_unknown_is_neither_dead_nor_confirmed() {
             "importerCount": 0, "referenced": false, "uncertain": true
         })
     );
+    for file in [
+        "pushed-routes/app/routes/login.tsx",
+        "pushed-routes/app/routes/nested.tsx",
+    ] {
+        let pushed = report(file);
+        assert!(!pushed.any_dead, "{file}");
+        assert_eq!(pushed.results.len(), 1, "{file}");
+        assert_eq!(
+            pushed.results[0].reason,
+            Some("react-router-unknown"),
+            "{file}"
+        );
+        assert!(pushed.results[0].uncertain, "{file}");
+    }
 }
 
 #[test]

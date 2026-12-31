@@ -279,6 +279,158 @@ fn graphql_conditional_dynamic_import_expands_under_asset_relationship() {
 }
 
 #[test]
+fn graphql_workspace_static_import_expands_in_both_modes() {
+    let fixture = crate::saved_fixture::materialize("test-plan", "graphql-workspace");
+    let root = fixture.path();
+    std::fs::remove_file(root.join("packages/app/src/require.ts")).unwrap();
+    std::fs::remove_file(root.join("packages/app/src/dynamic.ts")).unwrap();
+    let forward = report(root, &["dependencies", "packages/app/src/static.ts"]);
+    assert_eq!(
+        paths(&forward),
+        [
+            "packages/gql/src/fields.graphql",
+            "packages/gql/src/query.graphql"
+        ],
+        "{forward}"
+    );
+    let unfiltered = report(root, &["dependents", "packages/gql/src/fields.graphql"]);
+    assert_eq!(
+        paths(&unfiltered),
+        [
+            "packages/app/src/static.ts",
+            "packages/gql/src/query.graphql"
+        ],
+        "{unfiltered}"
+    );
+    assert!(
+        has_edge(&unfiltered, "packages/gql/src/query.graphql", 1, "asset"),
+        "{unfiltered}"
+    );
+    assert!(
+        has_edge(&unfiltered, "packages/app/src/static.ts", 2, "workspace"),
+        "{unfiltered}"
+    );
+    let asset_only = report(
+        root,
+        &[
+            "dependents",
+            "packages/gql/src/fields.graphql",
+            "--relationship",
+            "asset",
+        ],
+    );
+    assert_eq!(
+        paths(&asset_only),
+        ["packages/gql/src/query.graphql"],
+        "{asset_only}"
+    );
+    assert!(
+        has_edge(&asset_only, "packages/gql/src/query.graphql", 1, "asset"),
+        "{asset_only}"
+    );
+    assert_eq!(asset_only["diagnostics"], json!([]), "{asset_only}");
+}
+
+#[test]
+fn graphql_workspace_conditional_require_expands_in_both_modes() {
+    let fixture = crate::saved_fixture::materialize("test-plan", "graphql-workspace");
+    let root = fixture.path();
+    std::fs::remove_file(root.join("packages/app/src/static.ts")).unwrap();
+    std::fs::remove_file(root.join("packages/app/src/dynamic.ts")).unwrap();
+    let asset_only = report(
+        root,
+        &[
+            "dependents",
+            "packages/gql/src/fields.graphql",
+            "--relationship",
+            "asset",
+        ],
+    );
+    assert_eq!(
+        paths(&asset_only),
+        ["packages/gql/src/query.graphql"],
+        "{asset_only}"
+    );
+    assert!(
+        has_edge(&asset_only, "packages/gql/src/query.graphql", 1, "asset"),
+        "{asset_only}"
+    );
+    assert_eq!(asset_only["diagnostics"], json!([]), "{asset_only}");
+    let unfiltered = report(root, &["dependents", "packages/gql/src/fields.graphql"]);
+    assert_eq!(
+        paths(&unfiltered),
+        [
+            "packages/app/src/require.ts",
+            "packages/gql/src/query.graphql"
+        ],
+        "{unfiltered}"
+    );
+    assert!(
+        has_edge(&unfiltered, "packages/gql/src/query.graphql", 1, "asset"),
+        "{unfiltered}"
+    );
+    assert!(
+        has_edge(
+            &unfiltered,
+            "packages/app/src/require.ts",
+            2,
+            "conditional-require"
+        ),
+        "{unfiltered}"
+    );
+}
+
+#[test]
+fn graphql_workspace_conditional_dynamic_import_expands_in_both_modes() {
+    let fixture = crate::saved_fixture::materialize("test-plan", "graphql-workspace");
+    let root = fixture.path();
+    std::fs::remove_file(root.join("packages/app/src/static.ts")).unwrap();
+    std::fs::remove_file(root.join("packages/app/src/require.ts")).unwrap();
+    let asset_only = report(
+        root,
+        &[
+            "dependents",
+            "packages/gql/src/fields.graphql",
+            "--relationship",
+            "asset",
+        ],
+    );
+    assert_eq!(
+        paths(&asset_only),
+        ["packages/gql/src/query.graphql"],
+        "{asset_only}"
+    );
+    assert!(
+        has_edge(&asset_only, "packages/gql/src/query.graphql", 1, "asset"),
+        "{asset_only}"
+    );
+    assert_eq!(asset_only["diagnostics"], json!([]), "{asset_only}");
+    let unfiltered = report(root, &["dependents", "packages/gql/src/fields.graphql"]);
+    assert_eq!(
+        paths(&unfiltered),
+        [
+            "packages/app/src/dynamic.ts",
+            "packages/gql/src/query.graphql"
+        ],
+        "{unfiltered}"
+    );
+    assert!(
+        has_edge(&unfiltered, "packages/gql/src/query.graphql", 1, "asset"),
+        "{unfiltered}"
+    );
+    assert!(
+        unfiltered["files"].as_array().unwrap().iter().any(|row| {
+            row["path"] == "packages/app/src/dynamic.ts"
+                && row["depth"] == 2
+                && row["via"]
+                    .as_array()
+                    .is_some_and(|via| via.iter().any(|v| v == "conditional-dynamic-import"))
+        }),
+        "{unfiltered}"
+    );
+}
+
+#[test]
 fn graphql_deleted_fragment_keeps_its_tests() {
     let fixture = crate::saved_fixture::materialize("test-plan", "graphql-imports");
     let root = fixture.path();

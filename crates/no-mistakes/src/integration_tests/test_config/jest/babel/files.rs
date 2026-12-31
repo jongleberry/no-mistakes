@@ -49,8 +49,20 @@ fn read_options(
                 .then(|| read_options(ctx, &module, seen))
                 .flatten();
         };
+        let scope = super::super::ast::Scope::new(program, path, ctx.resolver, seen);
         Some(transforms::object_literal(
-            object, &bindings, source, path, 0,
+            object,
+            &bindings,
+            source,
+            path,
+            0,
+            &mut |expr| {
+                let (module, name) = scope.resolve_local_import_with_bindings(expr, &bindings)?;
+                if name != "default" || !module.starts_with(ctx.root) {
+                    return None;
+                }
+                read_options(ctx, &module, seen)
+            },
         ))
     })
     .ok()?

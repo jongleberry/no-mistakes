@@ -17,6 +17,10 @@ impl Unread {
     pub(super) fn mark(&self, options: &mut JestRawOptions) {
         let may_set = |name| self.key.is_none_or(|key| key == name);
         let at = Some((self.path.as_path(), self.line));
+        if may_set("transform") || may_set("preset") || may_set("transformIgnorePatterns") {
+            options.transforms.unknown = true;
+            options.transforms.ignore = None;
+        }
         if may_set("testMatch") {
             options.widen_for_plan = true;
             options.set_unread("testMatch", at);

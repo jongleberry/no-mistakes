@@ -6,7 +6,9 @@ use oxc_ast::ast::{BindingPattern, Expression, Program, Statement};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-pub(super) fn collect_imports(program: &Program<'_>) -> BTreeMap<String, imports::ImportBinding> {
+pub(in super::super::super) fn collect_imports(
+    program: &Program<'_>,
+) -> BTreeMap<String, imports::ImportBinding> {
     let mut map = BTreeMap::new();
     for statement in &program.body {
         match statement {

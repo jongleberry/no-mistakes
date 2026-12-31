@@ -16,7 +16,10 @@ use std::collections::{BTreeMap, BTreeSet};
 
 /// An assigned `rootDir` is only marked as unread: a plan keeps the folder that it has.
 const ROOT_DIR: &str = "rootDir";
-const KEYS: [&str; 8] = [
+const KEYS: [&str; 11] = [
+    "transform",
+    "preset",
+    "transformIgnorePatterns",
     "moduleNameMapper",
     "testMatch",
     "testRegex",
@@ -73,8 +76,11 @@ pub(super) fn apply(
         };
         if let Some(key) = option_key(member).filter(|key| *key != ROOT_DIR) {
             let value = shared::expression_value(&assignment.right, bindings);
-            // A mapper assignment replaces the entire ordered map, including an empty one.
-            if key == "moduleNameMapper" {
+            // These assignments replace the prior value, even for empty maps or lists.
+            if matches!(
+                key,
+                "moduleNameMapper" | "transform" | "preset" | "transformIgnorePatterns"
+            ) {
                 apply_property(key, value, bindings, source, scope, options)?;
                 applied.insert(assignment.span.start);
                 continue;

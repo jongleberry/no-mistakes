@@ -51,13 +51,21 @@ pub(super) fn record(
         .unwrap_or_else(|| vec![(r"\.[jt]sx?$".into(), Value::from("babel-jest"))]);
     // Add the conservative fallback only after real property overwrites.
     if transforms.unknown {
-        entries.insert(0, (".*".into(), Value::Null));
+        entries.push((".*".into(), Value::Null));
     }
     let mut configs = files::Configs::default();
     let rules = entries
         .iter()
         .filter_map(|(pattern, value)| {
-            let babel = transformer::Transformer::new(ctx, root, value, &mut configs);
+            let mut babel = transformer::Transformer::new(ctx, root, value, &mut configs);
+            // A known match must retain both its own inputs and the possible default.
+            if transforms.unknown && !value.is_null() {
+                let fallback = lookup::Babel::new(ctx, root, &Value::Null, &mut configs);
+                babel
+                    .get_or_insert_with(Default::default)
+                    .babel
+                    .push(fallback);
+            }
             Some((Regex::new(pattern).ok()?, babel))
         })
         .collect::<Vec<_>>();

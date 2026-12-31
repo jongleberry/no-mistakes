@@ -362,7 +362,21 @@ fn jest_babel_factory_and_spread_inputs() {
         "jest-babel-factories",
         &[
             ("custom.json", &["cjs/file.test.js", "esm/file.test.js"]),
-            ("own.json", &["built/file.test.js"]),
+            (
+                "own.json",
+                &[
+                    "assigned/file.test.js",
+                    "built/file.test.js",
+                    "fallback/file.test.js",
+                    "named/file.test.js",
+                ],
+            ),
+            ("assigned/wrapper.js", &["assigned/file.test.js"]),
+            ("assigned/preset.js", &["assigned/file.test.js"]),
+            ("fallback/wrapper.js", &["fallback/file.test.js"]),
+            ("fallback/babel.config.json", &["fallback/file.test.js"]),
+            ("spread/extra.js", spread),
+            ("spread/imported.js", spread),
             ("bare/babel.config.json", &["bare/file.test.js"]),
             ("dynamic/.babelrc", dynamic),
             ("babel.config.json", dynamic),

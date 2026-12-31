@@ -26,7 +26,8 @@ mod spreads;
 mod written;
 use display::extract_display_name;
 use projects::extract_projects;
-use spreads::Scope;
+pub(super) use spreads::collect_imports;
+pub(super) use spreads::Scope;
 
 mod program;
 pub(super) use program::parse_program_options;

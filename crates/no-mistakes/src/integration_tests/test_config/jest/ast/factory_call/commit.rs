@@ -75,6 +75,12 @@ pub(super) fn apply_fallback_args(
                     &mut BTreeSet::new(),
                     &mut arg_opts,
                 )?;
+                options
+                    .transforms
+                    .overlay(std::mem::take(&mut arg_opts.transforms));
+                // An opaque factory may replace the supplied table or ignore list.
+                options.transforms.unknown = true;
+                options.transforms.ignore = None;
                 options.add(arg_opts);
             }
         }

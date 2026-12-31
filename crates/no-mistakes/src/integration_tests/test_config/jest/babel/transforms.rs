@@ -10,7 +10,7 @@ pub(in super::super) struct Transforms {
     pub(in super::super) unknown: bool,
     pub(super) preset: Option<String>,
     pub(in super::super) entries: Option<Vec<(String, Value)>>,
-    pub(super) ignore: Option<Vec<String>>,
+    pub(in super::super) ignore: Option<Vec<String>>,
 }
 
 type Bindings<'a> = BTreeMap<String, &'a Expression<'a>>;
@@ -60,9 +60,13 @@ impl Transforms {
     ) {
         let read = |expr| literal(expr, bindings, source, path);
         match key {
-            "preset" => self.preset = read(value).as_str().map(str::to_owned),
+            "preset" => {
+                self.preset = read(value).as_str().map(str::to_owned);
+                self.unknown |= self.preset.is_none();
+            }
             "transformIgnorePatterns" => {
                 self.ignore = serde_json::from_value(read(value)).ok();
+                self.unknown |= self.ignore.is_none();
             }
             _ => {}
         }
@@ -75,7 +79,7 @@ pub(in super::super) fn literal<'a>(
     source: &str,
     path: &Path,
 ) -> Value {
-    nested(expr, bindings, source, path, 0)
+    nested(expr, bindings, source, path, 0, &mut |_| None)
 }
 
 fn nested<'a>(
@@ -84,6 +88,7 @@ fn nested<'a>(
     source: &str,
     path: &Path,
     depth: u8,
+    imported: &mut dyn FnMut(&Expression<'_>) -> Option<Value>,
 ) -> Value {
     if depth > 16 {
         return Value::Null;
@@ -102,16 +107,28 @@ fn nested<'a>(
     }
     match value {
         Expression::BooleanLiteral(flag) => Value::Bool(flag.value),
-        Expression::ArrayExpression(array) => Value::Array(
-            array
-                .elements
-                .iter()
-                .filter_map(|e| e.as_expression())
-                .map(|e| nested(e, bindings, source, path, depth + 1))
-                .collect(),
-        ),
+        Expression::ArrayExpression(array) => {
+            let mut items = Vec::new();
+            for element in &array.elements {
+                if let oxc_ast::ast::ArrayExpressionElement::SpreadElement(spread) = element {
+                    if let Value::Array(values) = nested(
+                        &spread.argument,
+                        bindings,
+                        source,
+                        path,
+                        depth + 1,
+                        imported,
+                    ) {
+                        items.extend(values);
+                    }
+                } else if let Some(expr) = element.as_expression() {
+                    items.push(nested(expr, bindings, source, path, depth + 1, imported));
+                }
+            }
+            Value::Array(items)
+        }
         Expression::ObjectExpression(object) => {
-            object_literal(object, bindings, source, path, depth)
+            object_literal(object, bindings, source, path, depth, imported)
         }
         _ => Value::Null,
     }
@@ -123,19 +140,23 @@ pub(super) fn object_literal<'a>(
     source: &str,
     path: &Path,
     depth: u8,
+    imported: &mut dyn FnMut(&Expression<'_>) -> Option<Value>,
 ) -> Value {
     let mut result = Map::new();
     for property in &object.properties {
         match property {
             ObjectPropertyKind::ObjectProperty(p) => {
                 if let Some(key) = shared::property_key_name(&p.key) {
-                    result.insert(key, nested(&p.value, bindings, source, path, depth + 1));
+                    result.insert(
+                        key,
+                        nested(&p.value, bindings, source, path, depth + 1, imported),
+                    );
                 }
             }
             ObjectPropertyKind::SpreadProperty(p) => {
-                if let Value::Object(fields) =
-                    nested(&p.argument, bindings, source, path, depth + 1)
-                {
+                if let Value::Object(fields) = imported(&p.argument).unwrap_or_else(|| {
+                    nested(&p.argument, bindings, source, path, depth + 1, imported)
+                }) {
                     result.extend(fields);
                 } else {
                     // Keep earlier paths alongside defaults. Wider search includes

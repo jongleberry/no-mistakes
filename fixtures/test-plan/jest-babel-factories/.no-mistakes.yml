@@ -8,3 +8,6 @@ tests:
       - dynamic/jest.config.js
       - esm/jest.config.js
       - spread/jest.config.js
+      - assigned/jest.config.js
+      - named/jest.config.js
+      - fallback/jest.config.js

@@ -4,9 +4,11 @@ use super::{
     files, lookup::Babel, read_request_source, with_program, MaterializeContext, Path, PathBuf,
     Value,
 };
-use oxc_ast::ast::{CallExpression, ExportFromDeclaration, ImportDeclaration};
+use crate::integration_tests::test_config::shared;
+use oxc_ast::ast::{CallExpression, ExportFromDeclaration, Expression, ImportDeclaration};
 use oxc_ast_visit::{walk, Visit};
 
+#[derive(Default)]
 pub(super) struct Transformer {
     pub(super) babel: Vec<Babel>,
     pub(super) module: Option<PathBuf>,
@@ -34,7 +36,15 @@ impl Transformer {
             .and_then(|source| {
                 with_program(&module, &source, |program, source| {
                     let mut reader = Wrapper {
-                        bindings:crate::integration_tests::test_config::shared::top_level_object_bindings(program),
+                        bindings: shared::top_level_object_bindings(program),
+                        factories: super::super::ast::collect_imports(program)
+                            .into_iter()
+                            .filter(|(_, binding)| {
+                                binding.source == "babel-jest"
+                                    && binding.imported == "createTransformer"
+                            })
+                            .map(|(name, _)| name)
+                            .collect(),
                         source,
                         path: &module,
                         loads: false,
@@ -62,6 +72,7 @@ struct Wrapper<'a> {
     bindings: std::collections::BTreeMap<String, &'a oxc_ast::ast::Expression<'a>>,
     source: &'a str,
     path: &'a Path,
+    factories: std::collections::BTreeSet<String>,
     loads: bool,
     options: Option<Value>,
 }
@@ -84,17 +95,20 @@ impl<'a> Visit<'a> for Wrapper<'a> {
         let first = node.arguments.first().and_then(|a| a.as_expression());
         if node.callee.is_specific_id("require") {
             self.loads |= first.is_some_and(|v| {
-                crate::integration_tests::test_config::shared::optional_string(v, self.source)
-                    .as_deref()
-                    == Some("babel-jest")
+                shared::optional_string(v, self.source).as_deref() == Some("babel-jest")
             });
         }
-        if let oxc_ast::ast::Expression::StaticMemberExpression(member) = &node.callee {
-            if member.property.name == "createTransformer" {
-                self.options = Some(first.map_or(Value::Null, |value| {
-                    super::transforms::literal(value, &self.bindings, self.source, self.path)
-                }));
+        let factory = match shared::expression_value(&node.callee, &self.bindings) {
+            Expression::StaticMemberExpression(member) => {
+                member.property.name == "createTransformer"
             }
+            Expression::Identifier(id) => self.factories.contains(id.name.as_str()),
+            _ => false,
+        };
+        if factory {
+            self.options = Some(first.map_or(Value::Null, |value| {
+                super::transforms::literal(value, &self.bindings, self.source, self.path)
+            }));
         }
         walk::walk_call_expression(self, node);
     }

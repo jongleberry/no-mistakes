@@ -1,4 +1,5 @@
 mod imports;
+pub(in super::super) use imports::collect_imports;
 
 use super::super::super::shared_project_arrays as project_imports;
 use super::{apply_object_properties, assign, assignments, json_merge, shared, JestRawOptions};
@@ -8,7 +9,7 @@ use oxc_ast::ast::{Expression, Program};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-pub(super) struct Scope<'a> {
+pub(in super::super) struct Scope<'a> {
     pub(super) callback: bool,
     pub(super) path: &'a Path,
     pub(super) program: &'a Program<'a>,
@@ -20,7 +21,7 @@ pub(super) struct Scope<'a> {
 }
 
 impl<'a> Scope<'a> {
-    pub(super) fn new(
+    pub(in super::super) fn new(
         program: &'a Program<'a>,
         path: &'a Path,
         resolver: &'a dyn ImportResolution,
@@ -73,7 +74,7 @@ impl<'a> Scope<'a> {
         )
     }
 
-    pub(super) fn resolve_local_import_with_bindings(
+    pub(in super::super) fn resolve_local_import_with_bindings(
         &self,
         expr: &Expression<'_>,
         bindings: &BTreeMap<String, &Expression<'_>>,

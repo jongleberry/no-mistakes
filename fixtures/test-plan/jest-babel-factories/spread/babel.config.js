@@ -1,8 +1,8 @@
+const plugins = ["./extra.js"];
 const common = {
   extends: "./base.json",
-  plugins: ["./plugin.js"],
-  presets: ["./preset.js"],
+  plugins: [...plugins, "./plugin.js"],
   env: { test: { plugins: ["./env.js"] } },
   overrides: [{ plugins: ["./override.js"] }],
 };
-module.exports = { ...common };
+module.exports = { ...common, ...require("./lib/common") };

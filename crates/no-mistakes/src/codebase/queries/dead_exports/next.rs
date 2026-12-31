@@ -19,12 +19,7 @@ pub(super) fn contract(target: &Target, export: &Export) -> Option<&'static str>
     if !applies {
         return None;
     }
-    let manifest = file
-        .ancestors()
-        .skip(1)
-        .take_while(|p| p.starts_with(&target.root))
-        .map(|dir| dir.join("package.json"))
-        .find(|path| target.visible_files().contains(path))?;
+    let manifest = manifest(target)?;
     let root = manifest.parent()?;
     if reason == "next-config" {
         if file.parent()? != root {
@@ -60,7 +55,17 @@ pub(super) fn contract(target: &Target, export: &Export) -> Option<&'static str>
         .then_some(reason)
 }
 
-fn is_route_method(export: &Export) -> bool {
+pub(super) fn manifest(target: &Target) -> Option<std::path::PathBuf> {
+    target
+        .abs_file
+        .ancestors()
+        .skip(1)
+        .take_while(|p| p.starts_with(&target.root))
+        .map(|dir| dir.join("package.json"))
+        .find(|path| target.visible_files().contains(path))
+}
+
+pub(super) fn is_route_method(export: &Export) -> bool {
     !export.is_type_only
         && matches!(
             export.name.as_str(),

@@ -83,6 +83,7 @@ impl<'a> Reader<'a> {
                     {
                         self.file.django.runs_tests = true;
                     }
+                    self.django_app_addition(call);
                     self.track_loop_call(call);
                     self.string_target(call);
                     self.fastapi_call(call);

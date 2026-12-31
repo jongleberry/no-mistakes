@@ -210,6 +210,9 @@ implementation. Python plans and `dependents` follow an imported
 `call_command("tally")` to `management/commands/tally.py` when a literal
 `INSTALLED_APPS` list or tuple identifies one owner. Aliases and calls
 through the management module count, as does `call_command(command_name="tally")`.
+The planner follows literal additions through `+=`, `append`, `extend` and
+`insert`. An unreadable addition keeps the list uncertain even if later
+additions are literal, so computed callers remain in scope.
 For an entry such as `shop.apps.ShopConfig`, the class's literal `name`
 identifies the app directory. An unmatched entry leaves ownership uncertain.
 

@@ -155,3 +155,37 @@ fn command_impact_unknown_app_config_keeps_possible_callers() {
     assert_eq!(result["fallback_triggered"], true, "{result}");
     assert!(selected(&result).contains(&"unresolved/test_computed.py"));
 }
+
+#[test]
+fn installed_app_additions_trace_literals_and_keep_computed_callers() {
+    let root = fixture("django-settings-impact");
+    let command = "added/shop/management/commands/tally.py";
+    let result = plan(&root, DEFAULT, command, &[]);
+    assert_eq!(result["fallback_triggered"], true, "{result}");
+    assert!(selected(&result).contains(&"added/test_computed.py"));
+    assert_eq!(
+        paths(&root, DEFAULT, "dependents", command),
+        ["added/test_direct.py", "added/test_literal.py"]
+    );
+    for app in ["billing", "reports", "stock"] {
+        let command = format!("added/{app}/management/commands/{app}.py");
+        assert_eq!(
+            paths(&root, DEFAULT, "dependents", &command),
+            ["added/test_literal.py"],
+            "{command}"
+        );
+    }
+}
+
+#[test]
+fn installed_app_additions_stay_unknown_after_an_unreadable_append() {
+    let root = fixture("django-settings-impact");
+    let command = "uncertain/shop/management/commands/tally.py";
+    let result = plan(&root, DEFAULT, command, &[]);
+    assert_eq!(result["fallback_triggered"], true, "{result}");
+    assert!(selected(&result).contains(&"uncertain/test_computed.py"));
+    assert_eq!(
+        paths(&root, DEFAULT, "dependents", command),
+        ["uncertain/test_direct.py"]
+    );
+}

@@ -19,6 +19,18 @@ pub(super) type LocalReturnMap = HashMap<(Option<String>, String), LocalReturn>;
 
 type DeclMap<'a> = HashMap<(Option<String>, String), (bool, Node<'a>, Node<'a>)>;
 
+pub(super) fn first_named_result(func: Node<'_>, source: &str) -> Option<String> {
+    let result = func.child_by_field_name("result")?;
+    if result.kind() != "parameter_list" {
+        return None;
+    }
+    let param = result
+        .named_children(&mut result.walk())
+        .find(|n| n.kind() == "parameter_declaration")?;
+    let name = source.get(param.child_by_field_name("name")?.byte_range())?;
+    (!name.is_empty() && name != "_").then(|| name.to_owned())
+}
+
 pub(super) fn result_returns_router(func: Node<'_>, source: &str) -> bool {
     let Some(result) = func.child_by_field_name("result") else {
         return false;

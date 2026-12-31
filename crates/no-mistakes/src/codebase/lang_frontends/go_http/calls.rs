@@ -94,10 +94,29 @@ pub(super) fn handle_call(
         .iter()
         .map(|arg| eval_receiver(*arg, source, env))
         .collect();
+    let arg_owners: Vec<_> = args
+        .iter()
+        .map(|arg| {
+            let raw_owner = super::constructors::router_owner(*arg, source, env);
+            super::mounted::resolve_owner(raw_owner, sink)
+        })
+        .collect();
     if !sink.inlining {
-        super::link::record_call(func, &states, source, env, line, sink);
+        if let Some(idx) = super::link::record_call(func, &states, false, source, env, line, sink) {
+            super::mounted::record_mounted_local_calls(idx, &arg_owners, sink);
+        }
     }
-    inline_helper(func, &states, None, source, helpers, depth, sink, out);
+    inline_helper(
+        func,
+        &states,
+        None,
+        &arg_owners,
+        source,
+        helpers,
+        depth,
+        sink,
+        out,
+    );
 }
 
 #[expect(
@@ -108,6 +127,7 @@ pub(super) fn inline_helper(
     func: Node<'_>,
     states: &[RouterState],
     owner: Option<String>,
+    arg_owners: &[Option<(String, Option<String>)>],
     source: &str,
     helpers: &HashMap<String, GoHelper<'_>>,
     depth: usize,
@@ -124,7 +144,7 @@ pub(super) fn inline_helper(
     let mut sub_env = helper.bind(states);
     if !sub_env
         .values()
-        .any(|s| s.prefix().is_some() || matches!(s, RouterState::Bound(_)))
+        .any(|s| s.prefix().is_some() || matches!(s, RouterState::Bound(_) | RouterState::Multi(_)))
         || sink
             .caller
             .as_ref()
@@ -134,9 +154,11 @@ pub(super) fn inline_helper(
         return;
     }
     sink.mounted.insert((None, name.to_owned()));
+    let scope = super::mounted_scope::enter_inline_scope(&helper.params, arg_owners, sink);
     let mut nested = Vec::new();
     let prev = std::mem::take(&mut sink.owners);
     let prev_inlining = std::mem::replace(&mut sink.inlining, true);
+    let prev_require_alias = std::mem::replace(&mut sink.require_owner_alias, true);
     visit_node(
         helper.body,
         source,
@@ -146,6 +168,8 @@ pub(super) fn inline_helper(
         sink,
         &mut nested,
     );
+    super::mounted_scope::exit_inline_scope(scope, sink);
+    sink.require_owner_alias = prev_require_alias;
     sink.inlining = prev_inlining;
     sink.restore_owners(prev, owner);
     sink.active.remove(&(None, name.to_owned()));

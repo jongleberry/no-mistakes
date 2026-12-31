@@ -102,12 +102,12 @@ include!("edge_swift_seeded.rs");
 
 struct ResourceOwner<'a> {
     members: Vec<&'a PathBuf>,
-    root: &'a Path,
+    root: Option<&'a Path>,
     excluded: &'a [PathBuf],
 }
 
-/// SwiftPM bundles these inputs for the target as a whole. A file need
-/// not mention the resource by name to depend on the resulting bundle.
+/// SwiftPM and Xcode bundle these inputs for the target as a whole. A file
+/// need not mention the resource by name to depend on the resulting bundle.
 fn collect_swift_resources(
     facts: &crate::codebase::swift::SwiftFactMap,
     candidates: &[PathBuf],
@@ -118,13 +118,11 @@ fn collect_swift_resources(
     for package in &facts.packages {
         for target in package.targets.values().filter(|t| !t.resources.is_empty()) {
             let members = swift_target_members(facts, package, target);
-            for root in &target.roots {
-                for resource in &target.resources {
-                    let path =
-                        no_mistakes_invocation::RepoPath::resolve_os_path(root, &resource.path);
+            for resource in &target.resources {
+                for_each_resource_path(target, resource, |path, root| {
                     // SwiftPM checks the directory itself before deciding whether to descend.
-                    if swift_resource_excluded(root, &path, &target.exclude) {
-                        continue;
+                    if root.is_some_and(|root| swift_resource_excluded(root, &path, &target.exclude)) {
+                        return;
                     }
                     owners.entry(path).or_default().push(ResourceOwner {
                         members: members.iter().copied().collect(),
@@ -135,7 +133,7 @@ fn collect_swift_resources(
                             &target.exclude
                         },
                     });
-                }
+                });
             }
         }
     }
@@ -148,7 +146,10 @@ fn collect_swift_resources(
             .filter_map(|path| owners.get(path))
             .flatten()
         {
-            if swift_resource_excluded(owner.root, file, owner.excluded) {
+            if owner
+                .root
+                .is_some_and(|root| swift_resource_excluded(root, file, owner.excluded))
+            {
                 continue;
             }
             for reader in &owner.members {
@@ -161,6 +162,21 @@ fn collect_swift_resources(
                 );
             }
         }
+    }
+}
+
+fn for_each_resource_path<'a>(
+    target: &'a crate::codebase::swift::SwiftTargetFacts,
+    resource: &crate::codebase::swift::SwiftResource,
+    mut visit: impl FnMut(PathBuf, Option<&'a std::path::Path>),
+) {
+    if let Some(path) = &resource.resolved_path {
+        visit(path.clone(), None);
+        return;
+    }
+    for root in &target.roots {
+        let path = no_mistakes_invocation::RepoPath::resolve_os_path(root, &resource.path);
+        visit(path, Some(root));
     }
 }
 

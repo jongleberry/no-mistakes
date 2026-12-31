@@ -49,6 +49,25 @@ fn test_plan_emits_xcodebuild_targets_and_warnings() {
 }
 
 #[test]
+fn xcode_resource_selects_owning_test_target() {
+    let root = fixture_root("swift-xcode-project");
+    for changed in [
+        "ios/Tests/AcmeAppTests/Assets.xcassets/demo.imageset/demo.png",
+        "ios/Tests/AcmeAppTests/testcert.pem",
+        "ios/Tests/AcmeAppTests/en.lproj/Localizable.strings",
+    ] {
+        let plan =
+            detailed_plan(&plan_args(&root, changed)).expect("generate xcode resource test plan");
+
+        assert_eq!(plan.selected_tests.len(), 1, "{changed}: {plan:?}");
+        assert_eq!(
+            plan.selected_tests[0].test_file,
+            "ios/Tests/AcmeAppTests/RouterTests.swift"
+        );
+    }
+}
+
+#[test]
 fn shared_swiftpm_and_xcode_file_selects_both_ownerships_in_plan() {
     let root = fixture_root("swift-xcode-shared-file");
     let shared = "Packages/CoreKit/Sources/CoreKit/Shared.swift";

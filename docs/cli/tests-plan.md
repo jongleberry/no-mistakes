@@ -521,10 +521,11 @@ named by a literal `.copy`, `.process` or `.embedInCode` path, including a
 file inside a declared directory, selects tests through the owning target.
 A target's `exclude` entries remove files and subdirectories from a
 `.process` directory. SwiftPM copies a `.copy` directory whole, so exclusions
-inside it do not remove individual files. These rules also apply to tracked
-deletions named individually or in a changed-file list. If one target alternative
-excludes a directory and another excludes a file inside it, both leave that file
-out of the bundle.
+inside it do not remove individual files. An Xcode target likewise bundles
+the files in its Resources build phase, including the contents of an asset
+catalog. These rules also apply to tracked deletions named individually or in
+a changed-file list. If one target alternative excludes a directory and another
+excludes a file inside it, both leave that file out of the bundle.
 
 A `Package.swift` is a program, and many packages build their targets with a
 small helper function. The plan reads such calls, so these modules select their

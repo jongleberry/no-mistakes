@@ -1,5 +1,6 @@
 pub mod pbxproj;
 mod pbxproj_groups;
+mod pbxproj_resources;
 mod pbxproj_sync;
 mod pbxproj_targets;
 pub mod resolve;

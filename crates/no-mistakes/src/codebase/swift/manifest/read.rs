@@ -123,6 +123,7 @@ fn resource_declaration(item: Node<'_>, source: &str) -> Option<SwiftResource> {
     super::written::is_literal(path, source).then(|| SwiftResource {
         path: source[path.byte_range()].trim_matches('"').into(),
         copies_whole: kind == "copy",
+        resolved_path: None,
     })
 }
 

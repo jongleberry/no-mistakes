@@ -47,6 +47,7 @@ impl SwiftPackageFacts {
 pub(crate) struct SwiftResource {
     pub path: String,
     pub copies_whole: bool,
+    pub resolved_path: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone, Default)]

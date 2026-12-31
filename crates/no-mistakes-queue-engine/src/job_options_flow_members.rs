@@ -56,19 +56,21 @@ impl<'node, 'ast> FlowMembers<'node, 'ast> {
     pub(super) fn job(self) -> Option<String> {
         self.job.value().and_then(static_string)
     }
-
     pub(crate) fn uncertain_identity(self) -> bool {
-        matches!(self.queue_name, Member::Possible(_)) || matches!(self.job, Member::Possible(_))
+        matches!(self.queue_name, Member::Possible(_)) || self.possible_job()
     }
-
+    pub(crate) fn possible_job(self) -> bool {
+        matches!(self.job, Member::Possible(_))
+    }
+    pub(crate) fn possible_children(self) -> bool {
+        matches!(self.children, Member::Possible(_))
+    }
     pub(crate) fn queue_expr(self) -> Option<&'node Expression<'ast>> {
         self.queue_name.value()
     }
-
     pub(crate) fn job_expr(self) -> Option<&'node Expression<'ast>> {
         self.job.value()
     }
-
     pub(crate) fn children(self) -> Option<&'node Expression<'ast>> {
         self.children.value()
     }

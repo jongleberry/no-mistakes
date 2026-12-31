@@ -26,6 +26,9 @@ pub(crate) fn note_call<'a>(visitor: &mut QueueVisitor<'a>, call: &CallExpressio
             binding
         }
         (_, Expression::Identifier(id)) => visitor.producer_binding(id.name.as_str(), at),
+        (_, other) if method == "upsertJobScheduler" && visitor.imported_factory_result(other) => {
+            ProducerBinding::Unknown
+        }
         (_, other) => match visitor.member_receiver(other, at) {
             Some(binding) => binding,
             None => {
@@ -61,7 +64,6 @@ pub(crate) fn note_call<'a>(visitor: &mut QueueVisitor<'a>, call: &CallExpressio
         }
         "add" => note_add(visitor, call, binding),
         "addBulk" => note_bulk(visitor, call, binding),
-        // Only `upsertJobScheduler` is left.
         _ => super::flow::note_scheduler(visitor, call, binding),
     }
 }

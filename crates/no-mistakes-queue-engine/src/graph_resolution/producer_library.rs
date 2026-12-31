@@ -46,10 +46,7 @@ pub(crate) fn binding_queue_library<R: ImportResolverFacade>(
             }
             imported_library(facts, resolver, remapper, path, name)
         }
-        ProducerBinding::Unknown
-        | ProducerBinding::Flow(_)
-        | ProducerBinding::PossibleFlow(_)
-        | ProducerBinding::QueueName(_) => None,
+        ProducerBinding::Unknown | ProducerBinding::Flow(_) | ProducerBinding::QueueName(_) => None,
     }
 }
 

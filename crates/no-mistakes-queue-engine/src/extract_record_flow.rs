@@ -7,7 +7,7 @@ use oxc_ast::ast::{Argument, CallExpression, Expression, ObjectExpression};
 use oxc_span::GetSpan;
 
 enum Step<'node, 'ast> {
-    Enter(&'node ObjectExpression<'ast>),
+    Enter(&'node ObjectExpression<'ast>, bool),
     Leave(u32),
 }
 
@@ -17,21 +17,26 @@ pub(crate) fn record_flow<'a>(
 ) {
     let (path, source, consts) = (visitor.path, visitor.source, &visitor.const_strings);
     let facts = &mut visitor.facts;
-    let Some(Argument::ObjectExpression(root)) = call.arguments.first() else {
+    let Some(Expression::ObjectExpression(root)) = call
+        .arguments
+        .first()
+        .and_then(Argument::as_expression)
+        .map(Expression::get_inner_expression)
+    else {
         return;
     };
     let first = facts.producers.len();
     let mut active = FxHashSet::default();
     let mut completed = FxHashSet::default();
-    let mut pending = vec![Step::Enter(root)];
+    let mut pending = vec![Step::Enter(root, false)];
     while let Some(step) = pending.pop() {
-        let object = match step {
+        let (object, inherited) = match step {
             Step::Leave(start) => {
                 active.remove(&start);
                 completed.insert(start);
                 continue;
             }
-            Step::Enter(object) => object,
+            Step::Enter(object, inherited) => (object, inherited),
         };
         let start = object.span.start;
         if completed.contains(&start) {
@@ -54,13 +59,11 @@ pub(crate) fn record_flow<'a>(
                     .as_expression()
                     .map(Expression::get_inner_expression)
                 {
-                    pending.push(Step::Enter(child));
+                    pending.push(Step::Enter(child, inherited || members.possible_children()));
                 }
             }
         }
-        let Some(queue) = members.queue_expr().and_then(|e| literal_expr(e, consts)) else {
-            continue;
-        };
+        let queue = members.queue_expr().and_then(|e| literal_expr(e, consts));
         let name = members.job_expr();
         let raw_job = name.map(|expr| span(source, expr.span()));
         let (job, job_import) = name
@@ -70,16 +73,13 @@ pub(crate) fn record_flow<'a>(
         facts.producers.push(ProducerSite {
             file: path.to_path_buf(),
             line: line_number(source, call.span.start),
-            binding: if members.uncertain_identity() {
-                ProducerBinding::PossibleFlow(queue)
-            } else {
-                ProducerBinding::Flow(queue)
-            },
+            binding: queue.map_or(ProducerBinding::Unknown, ProducerBinding::Flow),
             raw_job,
             job,
             job_import,
             worker_index: None,
             ordering_key: None,
+            possible: inherited || members.uncertain_identity(),
             self_dedup: false,
             priority,
         });

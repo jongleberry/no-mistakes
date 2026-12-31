@@ -13,13 +13,10 @@ pub struct PossibleSites {
 impl PossibleSites {
     // Keep the literal pair for traversal. Either key can change at runtime,
     // so the check pass sees an unresolved send and abstains on dead workers.
-    pub(super) fn take_flows(producers: &mut [InternalProducer]) -> Self {
+    pub(super) fn take_possible(producers: &mut [InternalProducer]) -> Self {
         let mut possible = Self::default();
         for producer in producers {
-            if matches!(
-                producer.site.binding,
-                crate::extract_model::ProducerBinding::PossibleFlow(_)
-            ) {
+            if producer.site.possible {
                 possible.producers.push(producer.clone());
                 producer.queue = None;
                 producer.site.job = None;

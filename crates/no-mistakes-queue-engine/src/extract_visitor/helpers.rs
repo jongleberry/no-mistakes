@@ -89,10 +89,24 @@ impl<'a> QueueVisitor<'a> {
         }
     }
 
+    pub(super) fn namespace_queue_source(&self, expr: &Expression<'_>) -> Option<&str> {
+        let Expression::StaticMemberExpression(member) = expr.get_inner_expression() else {
+            return None;
+        };
+        let Expression::Identifier(id) = member.object.get_inner_expression() else {
+            return None;
+        };
+        let source = self.namespace_imports.get(id.name.as_str())?;
+        (is_queue_package(source)
+            && crate::extract_helpers::is_queue_class(source, member.property.name.as_str()))
+        .then_some(source)
+    }
+
     pub fn is_queue_constructor(&self, expr: &Expression<'_>) -> bool {
         self.requires.resolve(expr).is_some_and(|(source, name)| {
             is_queue_package(&source) && crate::extract_helpers::is_queue_class(&source, &name)
-        }) || matches!(expr, Expression::Identifier(id) if self.queue_classes.contains(id.name.as_str()))
+        }) || self.namespace_queue_source(expr).is_some()
+            || matches!(expr, Expression::Identifier(id) if self.queue_classes.contains(id.name.as_str()))
     }
 
     pub fn is_worker_constructor(&self, expr: &Expression<'_>) -> bool {

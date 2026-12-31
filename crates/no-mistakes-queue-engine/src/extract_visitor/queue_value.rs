@@ -98,7 +98,8 @@ impl<'a> QueueVisitor<'a> {
                 })
                 .and_then(|import| QueueLibrary::source(&import.source))
         } else {
-            None
+            self.namespace_queue_source(&new_expr.callee)
+                .and_then(QueueLibrary::source)
         };
         if let Some(library) = library {
             self.facts

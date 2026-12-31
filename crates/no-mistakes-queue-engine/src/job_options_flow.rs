@@ -12,9 +12,9 @@ pub(crate) use members::read as read_flow_members;
 #[path = "job_options_flow_opts.rs"]
 mod opts;
 
-pub(super) fn note_scheduler(
-    visitor: &mut QueueVisitor<'_>,
-    call: &CallExpression<'_>,
+pub(super) fn note_scheduler<'a>(
+    visitor: &mut QueueVisitor<'a>,
+    call: &CallExpression<'a>,
     binding: ProducerBinding,
 ) {
     crate::extract_record::record_scheduler(visitor, call, &binding);

@@ -31,7 +31,9 @@ impl<'a> QueueVisitor<'a> {
             binding
         } else if let Expression::Identifier(object) = &member.object {
             self.producer_binding(object.name.as_str(), call.span.start)
-        } else if method == "add" && self.imported_factory_result(&member.object) {
+        } else if matches!(method, "add" | "addAndWait")
+            && self.imported_factory_result(&member.object)
+        {
             ProducerBinding::Unknown
         } else if let Some(binding) = self.member_receiver(&member.object, call.span.start) {
             binding
@@ -46,6 +48,9 @@ impl<'a> QueueVisitor<'a> {
             // A queue that only a flow field names is not judged for unmatched workers.
             if let ProducerBinding::Local(FIELD_ID..) = binding {
                 for producer in &self.facts.producers[recorded..] {
+                    if producer.possible {
+                        continue;
+                    }
                     if let ProducerBinding::Flow(queue) = &producer.binding {
                         let flows = &mut self.facts.class_fields.flow_queues;
                         *flows.entry(queue.clone()).or_default() += 1;
@@ -85,7 +90,7 @@ impl<'a> QueueVisitor<'a> {
 
     // An imported function can return a queue without being a configured
     // factory. Its export identity says nothing about the returned queue.
-    fn imported_factory_result(&self, receiver: &Expression<'_>) -> bool {
+    pub(crate) fn imported_factory_result(&self, receiver: &Expression<'_>) -> bool {
         let Expression::CallExpression(call) = receiver.get_inner_expression() else {
             return false;
         };

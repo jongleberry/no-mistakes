@@ -92,7 +92,6 @@ fn binding_name(binding: &ProducerBinding) -> Option<&str> {
         ProducerBinding::Named(name) => Some(name),
         ProducerBinding::Local(_)
         | ProducerBinding::Flow(_)
-        | ProducerBinding::PossibleFlow(_)
         | ProducerBinding::QueueName(_)
         | ProducerBinding::Unknown => None,
     }

@@ -112,9 +112,7 @@ fn queue_identity(path: &Path, site: &JobOptionSite, defaults: &DefaultsIndex) -
         Some(ProducerBinding::Local(decl)) => format!("local:{decl}"),
         Some(ProducerBinding::Flow(name)) => format!("flow:{name}"),
         Some(ProducerBinding::QueueName(name)) => format!("queue:{name}"),
-        Some(ProducerBinding::Unknown | ProducerBinding::PossibleFlow(_)) | None => {
-            return NotJudgedScope::PerCall
-        }
+        Some(ProducerBinding::Unknown) | None => return NotJudgedScope::PerCall,
     };
     NotJudgedScope::Queue(QueueIdentity::Unresolved(path.to_path_buf(), Some(binding)))
 }

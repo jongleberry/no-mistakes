@@ -51,6 +51,7 @@ pub struct ProducerSite {
     pub ordering_key: Option<OrderingKey>,
     /// The add reuses the active job's dedup id or job id. Judged after queue resolution.
     pub self_dedup: bool,
+    pub possible: bool,
     /// Static `priority` on this enqueue. `Dynamic` makes the queue abstain.
     pub priority: EnqueuePriority,
 }
@@ -61,7 +62,6 @@ pub enum ProducerBinding {
     Named(String),
     Local(u32),
     Flow(String),
-    PossibleFlow(String),
     QueueName(String),
 }
 

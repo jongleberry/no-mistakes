@@ -117,7 +117,7 @@ pub(crate) fn resolved_binding<R: ImportResolverFacade>(
                 queue_name: name.clone(),
             });
         }
-        ProducerBinding::Flow(queue_name) | ProducerBinding::PossibleFlow(queue_name) => {
+        ProducerBinding::Flow(queue_name) => {
             return Some(QueueKey {
                 queue_file: definitions
                     .get(queue_name)

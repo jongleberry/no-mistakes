@@ -1,7 +1,9 @@
 use crate::extract_helpers::literal_or_import;
 use crate::extract_model::{FileData, ProducerBinding, ProducerSite};
 use crate::source::line_number;
-use oxc_ast::ast::{Argument, ArrayExpressionElement, CallExpression, ObjectPropertyKind};
+use oxc_ast::ast::{
+    Argument, ArrayExpressionElement, CallExpression, Expression, ObjectPropertyKind,
+};
 use oxc_span::GetSpan;
 use std::{collections::HashMap, path::Path};
 
@@ -32,6 +34,7 @@ pub(super) fn record_enqueue(
             job_import,
             worker_index: None,
             ordering_key: None,
+            possible: false,
             self_dedup: false,
             priority,
         };
@@ -63,8 +66,9 @@ fn record_bulk(
     let mut opaque = false;
     for element in &array.elements {
         if let ArrayExpressionElement::ObjectExpression(object) = element {
-            if let Some(site) = job_object_site(binding, path, source, consts, facts, call, object)
-            {
+            if let Some(name) = effective_member(object, "name") {
+                let site =
+                    job_object_site(binding, path, source, consts, facts, call, (object, name));
                 facts.producers.push(site);
             } else {
                 opaque = true;
@@ -89,12 +93,11 @@ fn job_object_site(
     consts: &HashMap<String, String>,
     facts: &FileData,
     call: &CallExpression<'_>,
-    object: &oxc_ast::ast::ObjectExpression<'_>,
-) -> Option<ProducerSite> {
+    (object, name): (&oxc_ast::ast::ObjectExpression<'_>, &Expression<'_>),
+) -> ProducerSite {
     let priority = crate::extract_priority::from_job_object(object, &facts.const_numbers);
-    let name = effective_member(object, "name")?;
     let (job, job_import) = literal_or_import(name, consts, &facts.string_imports);
-    Some(ProducerSite {
+    ProducerSite {
         file: path.to_path_buf(),
         line: line_number(source, call.span.start),
         binding: binding.clone(),
@@ -103,9 +106,10 @@ fn job_object_site(
         job_import,
         worker_index: None,
         ordering_key: None,
+        possible: false,
         self_dedup: false,
         priority,
-    })
+    }
 }
 
 fn effective_member<'a, 'b>(
@@ -125,29 +129,38 @@ fn effective_member<'a, 'b>(
     None
 }
 
-pub(crate) fn record_scheduler(
-    visitor: &mut crate::extract_visitor::QueueVisitor<'_>,
-    call: &CallExpression<'_>,
+pub(crate) fn record_scheduler<'a>(
+    visitor: &mut crate::extract_visitor::QueueVisitor<'a>,
+    call: &CallExpression<'a>,
     binding: &ProducerBinding,
 ) {
     // A scheduler may be imported. Wait for library resolution before publishing it.
-    if let Some(Argument::ObjectExpression(template)) = call.arguments.get(2) {
-        let site = job_object_site(
-            binding,
-            visitor.path,
-            visitor.source,
-            &visitor.const_strings,
-            &visitor.facts,
-            call,
-            template,
-        );
-        if let Some(site) = site {
-            visitor
-                .workers
-                .own_glide(visitor.facts.glide_candidates.len());
-            visitor.facts.glide_candidates.push(site);
-        }
-    }
+    let Some(Expression::ObjectExpression(template)) = call
+        .arguments
+        .get(2)
+        .and_then(Argument::as_expression)
+        .map(Expression::get_inner_expression)
+    else {
+        return;
+    };
+    let members = crate::job_options::read_flow_members::<true>(template, &visitor.object_bindings);
+    let Some(name) = members.job_expr() else {
+        return;
+    };
+    let mut site = job_object_site(
+        binding,
+        visitor.path,
+        visitor.source,
+        &visitor.const_strings,
+        &visitor.facts,
+        call,
+        (template, name),
+    );
+    site.possible = members.possible_job();
+    visitor
+        .workers
+        .own_glide(visitor.facts.glide_candidates.len());
+    visitor.facts.glide_candidates.push(site);
 }
 
 fn span(source: &str, span: oxc_span::Span) -> String {

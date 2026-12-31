@@ -18,6 +18,8 @@ struct Test {
     preload: Option<StringOrList>,
     include: Option<StringOrList>,
     exclude: Option<StringOrList>,
+    #[serde(rename = "pathIgnorePatterns")]
+    path_ignore_patterns: Vec<String>,
 }
 
 pub(super) fn projects(input: ConfigProjectInput<'_>) -> anyhow::Result<Vec<ConfigProject>> {
@@ -66,6 +68,26 @@ pub(super) fn projects(input: ConfigProjectInput<'_>) -> anyhow::Result<Vec<Conf
         root,
         input.resolver,
     );
+    let mut exclude = prefix_globs(
+        root,
+        &directory,
+        &test.exclude.map(|paths| paths.values()).unwrap_or_default(),
+    );
+    // Bun matches from the command's working directory even with test.root.
+    // A matched directory also prunes its entire subtree.
+    for pattern in test.path_ignore_patterns {
+        // The shared runner matcher lets * cross separators and strips ./.
+        // Keep tests eligible when that could exclude more than Bun does.
+        if pattern.starts_with("./")
+            || pattern
+                .split('/')
+                .any(|part| part != "**" && part.contains(['*', '?', '[', '{', '\\', '!']))
+        {
+            continue;
+        }
+        exclude.push(format!("{pattern}/**"));
+        exclude.push(pattern);
+    }
     Ok(vec![ConfigProject {
         config: Some(input.raw.to_owned()),
         run_config: None,
@@ -74,11 +96,7 @@ pub(super) fn projects(input: ConfigProjectInput<'_>) -> anyhow::Result<Vec<Conf
         runner_project_arg: None,
         scope: Some(scope),
         include: prefix_globs(root, &directory, &include),
-        exclude: prefix_globs(
-            root,
-            &directory,
-            &test.exclude.map(|paths| paths.values()).unwrap_or_default(),
-        ),
+        exclude,
         jest: None,
         directory_fallback: None,
         declared_deadlines: Default::default(),

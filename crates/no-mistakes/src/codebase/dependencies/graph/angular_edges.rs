@@ -1,8 +1,10 @@
 //! `angular-file-replacement` edges and the build that declares each one.
 
-use super::{Edge, EdgeKind, EdgeMap, NodeId, PathInterner};
+use super::{Edge, EdgeKind, EdgeMap, GraphFiles, NodeId, PathInterner};
 use crate::codebase::angular_workspace::{AngularWorkspace, BuildVariant, VariantReplacements};
 use crate::fx::FxHashMap;
+mod scope;
+pub(crate) use scope::ReplacementScope;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -43,7 +45,21 @@ pub(crate) fn loads_module(kind: EdgeKind) -> bool {
 impl AngularGraphData {
     /// Keep the workspace and, when `emit` is set, derive one edge per importer
     /// of each replaced file. The original import edge is left as it is.
-    pub(super) fn collect(
+    /// Read the workspace from the request inventory and add its edges.
+    pub(in crate::codebase::dependencies::graph) fn build(
+        (root, files, sources): (&Path, &GraphFiles, &crate::codebase::ts_source::SourceStore),
+        forward: &mut EdgeMap,
+        interner: &PathInterner,
+        emit: bool,
+    ) -> Self {
+        let paths = files.resource_candidates().iter().chain(files.all());
+        let workspace = crate::codebase::angular_workspace::load(root, paths, sources);
+        let (data, edges) = Self::collect(workspace, forward, interner, emit);
+        super::merge_seeded_edges(forward, edges);
+        data
+    }
+
+    fn collect(
         workspace: AngularWorkspace,
         forward: &EdgeMap,
         interner: &PathInterner,
@@ -108,7 +124,10 @@ impl AngularGraphData {
         (data, edges)
     }
 
-    pub(super) fn set_configuration(&mut self, configuration: Option<String>) {
+    pub(in crate::codebase::dependencies::graph) fn set_configuration(
+        &mut self,
+        configuration: Option<String>,
+    ) {
         self.configuration = configuration;
     }
 

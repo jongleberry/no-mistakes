@@ -68,7 +68,7 @@ impl DepGraph {
             import_targets: fx_map(),
             visible_files: Default::default(),
             backend_route_files: crate::fx::fx_set(),
-            angular: AngularGraphData::default(),
+            angular: Default::default(),
             root_mock_boundaries: fx_map(),
         }
     }

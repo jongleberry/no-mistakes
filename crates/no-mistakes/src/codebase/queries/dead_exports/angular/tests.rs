@@ -141,7 +141,7 @@ fn angular_jsonc_comments_and_trailing_commas_keep_dead_exports_dead() {
     assert!(!unused.uncertain);
 
     assert_eq!(
-        crate::codebase::angular_workspace::parse_jsonc("// comment only\n"),
+        crate::codebase::angular_workspace::parse::parse_jsonc("// comment only\n"),
         Err("empty document".to_string())
     );
 }

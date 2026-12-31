@@ -92,7 +92,7 @@ impl SetupTraversal {
 pub(crate) struct EdgeRoleView<'a> {
     graph: &'a DepGraph,
     reverse: bool,
-    scope: ReplacementScope<'a>,
+    scope: angular_edges::ReplacementScope<'a>,
 }
 
 impl<'a> EdgeRoleView<'a> {
@@ -100,7 +100,7 @@ impl<'a> EdgeRoleView<'a> {
         Self {
             graph,
             reverse: false,
-            scope: ReplacementScope::All,
+            scope: angular_edges::ReplacementScope::All,
         }
     }
 
@@ -108,11 +108,11 @@ impl<'a> EdgeRoleView<'a> {
         Self {
             graph,
             reverse: true,
-            scope: ReplacementScope::All,
+            scope: angular_edges::ReplacementScope::All,
         }
     }
 
-    pub(crate) const fn scoped(self, scope: ReplacementScope<'a>) -> Self {
+    pub(crate) const fn scoped(self, scope: angular_edges::ReplacementScope<'a>) -> Self {
         Self { scope, ..self }
     }
 
@@ -124,9 +124,9 @@ impl<'a> EdgeRoleView<'a> {
         }
         let (importer, replacement) = if self.reverse { (neighbor, node) } else { (node, neighbor) };
         match self.scope {
-            ReplacementScope::All => true,
-            ReplacementScope::Without => false,
-            ReplacementScope::Only(variant) => match (importer.as_file(), replacement.as_file()) {
+            angular_edges::ReplacementScope::All => true,
+            angular_edges::ReplacementScope::Without => false,
+            angular_edges::ReplacementScope::Only(variant) => match (importer.as_file(), replacement.as_file()) {
                 (Some(importer), Some(replacement)) => self
                     .graph
                     .angular

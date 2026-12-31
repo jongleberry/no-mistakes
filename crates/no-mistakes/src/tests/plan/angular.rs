@@ -8,7 +8,7 @@
 
 use super::{DepGraph, EdgeKind, HashMap, HashSet, NodeId, Path, PathBuf};
 use crate::codebase::angular_workspace::{BuildChoice, BuildVariant};
-use crate::codebase::dependencies::graph::angular_loads_module;
+use crate::codebase::dependencies::graph::angular_edges::loads_module as angular_loads_module;
 use std::collections::VecDeque;
 
 type Parents = HashMap<NodeId, (NodeId, EdgeKind)>;

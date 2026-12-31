@@ -1,5 +1,7 @@
+// no-mistakes-disable-file test-correspondence: exercises the shared Angular workspace model through its saved fixtures
 use super::parse::{parse_jsonc, project_from_value};
-use super::{AngularWorkspace, BuildChoice, BuildVariant, Layer};
+use super::replacements::Layer;
+use super::{AngularWorkspace, BuildChoice, BuildVariant};
 use std::path::{Path, PathBuf};
 
 fn workspace(case: &str) -> AngularWorkspace {

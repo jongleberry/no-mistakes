@@ -23,11 +23,7 @@ use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
-mod angular_edges;
-pub(crate) use angular_edges::loads_module as angular_loads_module;
-pub(crate) use angular_edges::AngularGraphData;
-mod angular_scope;
-pub(crate) use angular_scope::ReplacementScope;
+pub(crate) mod angular_edges;
 mod component_loads;
 pub use component_loads::ComponentLoads;
 mod barrel_bfs;

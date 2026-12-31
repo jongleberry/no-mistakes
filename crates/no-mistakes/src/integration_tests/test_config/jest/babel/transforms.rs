@@ -111,35 +111,51 @@ fn nested<'a>(
                 .collect(),
         ),
         Expression::ObjectExpression(object) => {
-            let mut result = Map::new();
-            for property in &object.properties {
-                match property {
-                    ObjectPropertyKind::ObjectProperty(p) => {
-                        if let Some(key) = shared::property_key_name(&p.key) {
-                            result.insert(key, nested(&p.value, bindings, source, path, depth + 1));
-                        }
-                    }
-                    ObjectPropertyKind::SpreadProperty(p) => {
-                        if let Value::Object(fields) =
-                            nested(&p.argument, bindings, source, path, depth + 1)
-                        {
-                            result.extend(fields);
-                        } else {
-                            // Dynamic options cannot prove that the default lookup is disabled.
-                            // A later unknown spread can also leave an explicit path intact.
-                            if let Some(file) = result.get_mut("configFile") {
-                                if !file.is_array() {
-                                    *file = Value::Array(vec![file.take()]);
-                                }
-                            }
-                            result.remove("babelrc");
-                        }
-                    }
-                    _ => {}
-                }
-            }
-            Value::Object(result)
+            object_literal(object, bindings, source, path, depth)
         }
         _ => Value::Null,
     }
+}
+
+pub(super) fn object_literal<'a>(
+    object: &'a oxc_ast::ast::ObjectExpression<'a>,
+    bindings: &Bindings<'a>,
+    source: &str,
+    path: &Path,
+    depth: u8,
+) -> Value {
+    let mut result = Map::new();
+    for property in &object.properties {
+        match property {
+            ObjectPropertyKind::ObjectProperty(p) => {
+                if let Some(key) = shared::property_key_name(&p.key) {
+                    result.insert(key, nested(&p.value, bindings, source, path, depth + 1));
+                }
+            }
+            ObjectPropertyKind::SpreadProperty(p) => {
+                if let Value::Object(fields) =
+                    nested(&p.argument, bindings, source, path, depth + 1)
+                {
+                    result.extend(fields);
+                } else {
+                    // Keep earlier paths alongside defaults. Wider search includes
+                    // root-only and restricted relative lookups as well.
+                    for key in ["configFile", "root", "cwd"] {
+                        if let Some(file) = result.get_mut(key) {
+                            if file.is_string() {
+                                *file = Value::Array(vec![file.take()]);
+                            } else if !file.is_array() {
+                                *file = Value::Null;
+                            }
+                        }
+                    }
+                    result.insert("babelrc".into(), Value::Bool(true));
+                    result.insert("babelrcRoots".into(), Value::Bool(true));
+                    result.insert("rootMode".into(), Value::from("upward-optional"));
+                }
+            }
+            _ => {}
+        }
+    }
+    Value::Object(result)
 }

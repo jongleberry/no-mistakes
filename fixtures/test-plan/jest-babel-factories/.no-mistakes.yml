@@ -1,0 +1,10 @@
+version: 2
+tests:
+  jest:
+    configs:
+      - bare/jest.config.js
+      - built/jest.config.js
+      - cjs/jest.config.js
+      - dynamic/jest.config.js
+      - esm/jest.config.js
+      - spread/jest.config.js

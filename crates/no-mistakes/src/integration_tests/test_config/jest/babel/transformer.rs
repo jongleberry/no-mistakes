@@ -4,11 +4,11 @@ use super::{
     files, lookup::Babel, read_request_source, with_program, MaterializeContext, Path, PathBuf,
     Value,
 };
-use oxc_ast::ast::{CallExpression, ImportDeclaration};
+use oxc_ast::ast::{CallExpression, ExportFromDeclaration, ImportDeclaration};
 use oxc_ast_visit::{walk, Visit};
 
 pub(super) struct Transformer {
-    pub(super) babel: Option<Babel>,
+    pub(super) babel: Vec<Babel>,
     pub(super) module: Option<PathBuf>,
 }
 
@@ -22,7 +22,7 @@ impl Transformer {
         let name = value.as_str().or_else(|| value[0].as_str());
         if name.is_none_or(|s| s == "babel-jest" || s.contains("/babel-jest/")) {
             return Some(Self {
-                babel: Some(Babel::new(ctx, root, &value[1], configs)),
+                babel: lookups(ctx, root, &value[1], configs),
                 module: None,
             });
         }
@@ -38,7 +38,7 @@ impl Transformer {
                         source,
                         path: &module,
                         loads: false,
-                        options: Value::Null,
+                        options: None,
                     };
                     reader.visit_program(program);
                     (reader.loads, reader.options)
@@ -46,9 +46,11 @@ impl Transformer {
                 .ok()
             })
             .unwrap_or_default();
-        let babel = wrapper
-            .0
-            .then(|| Babel::new(ctx, root, &wrapper.1, configs));
+        let babel = if wrapper.0 {
+            lookups(ctx, root, wrapper.1.as_ref().unwrap_or(&value[1]), configs)
+        } else {
+            Vec::new()
+        };
         Some(Self {
             babel,
             module: Some(module),
@@ -61,10 +63,19 @@ struct Wrapper<'a> {
     source: &'a str,
     path: &'a Path,
     loads: bool,
-    options: Value,
+    options: Option<Value>,
 }
 
 impl<'a> Visit<'a> for Wrapper<'a> {
+    fn visit_export_from_declaration(&mut self, node: &ExportFromDeclaration<'a>) {
+        self.loads |= node.source.value == "babel-jest"
+            && node
+                .specifiers
+                .iter()
+                .any(|s| s.local.name() == "default" && s.exported.name() == "default");
+        walk::walk_export_from_declaration(self, node);
+    }
+
     fn visit_import_declaration(&mut self, node: &ImportDeclaration<'a>) {
         self.loads |= node.source.value == "babel-jest";
     }
@@ -80,12 +91,36 @@ impl<'a> Visit<'a> for Wrapper<'a> {
         }
         if let oxc_ast::ast::Expression::StaticMemberExpression(member) = &node.callee {
             if member.property.name == "createTransformer" {
-                if let Some(value) = first {
-                    self.options =
-                        super::transforms::literal(value, &self.bindings, self.source, self.path);
-                }
+                self.options = Some(first.map_or(Value::Null, |value| {
+                    super::transforms::literal(value, &self.bindings, self.source, self.path)
+                }));
             }
         }
         walk::walk_call_expression(self, node);
     }
+}
+
+// A spread may replace any subset of these three paths independently.
+// Expand at most eight combinations once per transform, never per file.
+fn lookups(
+    ctx: &MaterializeContext<'_>,
+    root: &Path,
+    options: &Value,
+    configs: &mut files::Configs,
+) -> Vec<Babel> {
+    let mut candidates = vec![options.clone()];
+    for key in ["cwd", "root", "configFile"] {
+        if let Some(previous) = options[key].as_array().and_then(|a| a.first()) {
+            for index in 0..candidates.len() {
+                let mut earlier = candidates[index].clone();
+                earlier[key] = previous.clone();
+                candidates[index][key] = Value::Null;
+                candidates.push(earlier);
+            }
+        }
+    }
+    candidates
+        .iter()
+        .map(|options| Babel::new(ctx, root, options, configs))
+        .collect()
 }

@@ -4,7 +4,6 @@ use super::{
     read_request_source, transforms, with_program, MaterializeContext, Path, PathBuf, Value,
 };
 use crate::integration_tests::{runner_config::cached_sources, test_config::shared};
-use oxc_ast::ast::ObjectPropertyKind;
 use std::collections::BTreeSet;
 
 /// Each directory may consult the same root or extended config.
@@ -50,18 +49,8 @@ fn read_options(
                 .then(|| read_options(ctx, &module, seen))
                 .flatten();
         };
-        Some(Value::Object(
-            object
-                .properties
-                .iter()
-                .filter_map(|p| {
-                    let ObjectPropertyKind::ObjectProperty(p) = p else {
-                        return None;
-                    };
-                    let key = shared::property_key_name(&p.key)?;
-                    Some((key, transforms::literal(&p.value, &bindings, source, path)))
-                })
-                .collect(),
+        Some(transforms::object_literal(
+            object, &bindings, source, path, 0,
         ))
     })
     .ok()?

@@ -353,3 +353,29 @@ fn jest_babel_inputs_stay_inside_project_roots_and_skip_preset_matcher_gaps() {
     assert!(!plan.fallback_triggered, "{plan:#?}");
     assert_eq!(plan.selected_tests.len(), 1);
 }
+
+#[test]
+fn jest_babel_factory_and_spread_inputs() {
+    let spread: &[&str] = &["spread/file.test.js"];
+    let dynamic: &[&str] = &["dynamic/file.test.js"];
+    assert_babel_inputs(
+        "jest-babel-factories",
+        &[
+            ("custom.json", &["cjs/file.test.js", "esm/file.test.js"]),
+            ("own.json", &["built/file.test.js"]),
+            ("bare/babel.config.json", &["bare/file.test.js"]),
+            ("dynamic/.babelrc", dynamic),
+            ("babel.config.json", dynamic),
+            ("old/root/babel.config.json", dynamic),
+            ("root/babel.config.json", dynamic),
+            ("old/explicit.json", dynamic),
+            ("explicit.json", dynamic),
+            ("spread/base.json", spread),
+            ("spread/plugin.js", spread),
+            ("spread/preset.js", spread),
+            ("spread/env.js", spread),
+            ("spread/override.js", spread),
+            ("unrelated.json", &[]),
+        ],
+    );
+}

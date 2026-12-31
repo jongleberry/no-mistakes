@@ -96,8 +96,11 @@ pub(super) fn record(
         let inputs = cache.entry((index, dir)).or_insert_with(|| {
             let mut inputs =
                 no_mistakes_testing_engine::vitest_project_merge::TransformInputs::default();
-            if let Some(config) = &babel.babel {
-                let paths = config.inputs(ctx, dir, &mut inputs, &mut configs);
+            if !babel.babel.is_empty() {
+                let mut paths = Vec::new();
+                for config in &babel.babel {
+                    paths.extend(config.inputs(ctx, dir, &mut inputs, &mut configs));
+                }
                 inputs.files = files::expand(ctx, paths, &mut configs)
                     .iter()
                     .map(|p| relative_slash_path(ctx.root, p))

@@ -1,0 +1,11 @@
+projects:
+  mail:
+    type: server
+    root: .
+    queues:
+      cluster: orders
+      enqueues: ["producer.ts"]
+      workers: ["consumer.ts"]
+rules:
+  - rule: no-cross-package-relative-imports
+    scope: repository

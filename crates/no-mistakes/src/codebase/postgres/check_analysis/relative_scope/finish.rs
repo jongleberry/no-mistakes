@@ -59,6 +59,4 @@ fn release_inputs(facts: &mut EmbeddedSqlFileFacts, vacant: &EmbeddedSqlFileFact
     facts.exported_const_records = Default::default();
     facts.imported_record_escapes = Vec::new();
     facts.pending_imported = Vec::new();
-    facts.lock_helper_summaries = Default::default();
-    facts.imported_lock_helpers = Vec::new();
 }

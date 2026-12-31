@@ -1,6 +1,7 @@
-/// `Topic` fields at brace depth 1 inside `Writer` or `ProducerMessage`.
-pub(super) fn go_outer_topic_spans(source: &str) -> Vec<(usize, usize)> {
-    let mut spans = Vec::new();
+/// `Topic` fields at brace depth 1 inside supported Go Kafka producer/consumer records.
+pub(super) fn go_outer_topic_spans(source: &str) -> (Vec<(usize, usize)>, Vec<(usize, usize)>) {
+    let mut produces = Vec::new();
+    let mut consumes = Vec::new();
     let mut i = 0;
     while i < source.len() {
         let ch = source[i..].chars().next().unwrap();
@@ -9,25 +10,38 @@ pub(super) fn go_outer_topic_spans(source: &str) -> Vec<(usize, usize)> {
             skip_go_string(source, &mut i, ch);
             continue;
         }
-        if let Some(brace) = go_record_brace(source, i) {
+        if let Some((brace, is_consume)) = go_record_brace(source, i) {
             i = brace + 1;
-            collect_depth_one_topics(source, &mut i, &mut spans);
+            let target = if is_consume {
+                &mut consumes
+            } else {
+                &mut produces
+            };
+            collect_depth_one_topics(source, &mut i, target);
             continue;
         }
         i += ch.len_utf8();
     }
-    spans
+    (produces, consumes)
 }
 
-fn go_record_brace(source: &str, i: usize) -> Option<usize> {
+fn go_record_brace(source: &str, i: usize) -> Option<(usize, bool)> {
     if !ident_start(source, i) {
         return None;
     }
     let rest = &source[i..];
-    let name_len = if rest.starts_with("ProducerMessage") {
-        "ProducerMessage".len()
+    let (name_len, is_consume) = if rest.starts_with("ProducerMessage") {
+        ("ProducerMessage".len(), false)
+    } else if rest.starts_with("WriterConfig") {
+        ("WriterConfig".len(), false)
     } else if rest.starts_with("Writer") {
-        "Writer".len()
+        ("Writer".len(), false)
+    } else if rest.starts_with("kafka.Message") {
+        ("kafka.Message".len(), false)
+    } else if rest.starts_with("kgo.Record") {
+        ("kgo.Record".len(), false)
+    } else if rest.starts_with("ReaderConfig") {
+        ("ReaderConfig".len(), true)
     } else {
         return None;
     };
@@ -36,7 +50,10 @@ fn go_record_brace(source: &str, i: usize) -> Option<usize> {
     if !trimmed.starts_with('{') {
         return None;
     }
-    Some(i + name_len + (after_name.len() - trimmed.len()))
+    Some((
+        i + name_len + (after_name.len() - trimmed.len()),
+        is_consume,
+    ))
 }
 
 fn collect_depth_one_topics(source: &str, i: &mut usize, spans: &mut Vec<(usize, usize)>) {

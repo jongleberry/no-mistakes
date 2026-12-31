@@ -14,8 +14,8 @@ pub(super) fn extend_topics(
 ) {
     match file {
         KafkaFile::Go => {
-            push_go_records(produces, source);
-            push_quoted_block(consumes, source, code, go_subscribe_re(), file);
+            push_go_records(produces, consumes, source);
+            super::kafka_go_consume::extend_consumes(consumes, source, code);
         }
         KafkaFile::Php => {
             push_group(produces, source, code, php_topic_re(), file.dollar_scope());
@@ -63,8 +63,14 @@ pub(super) fn extend_topics(
     }
 }
 
-fn push_go_records(values: &mut Vec<String>, source: &str) {
-    for (start, end) in go_outer_topic_spans(source) {
+fn push_go_records(produces: &mut Vec<String>, consumes: &mut Vec<String>, source: &str) {
+    let (prod_spans, cons_spans) = go_outer_topic_spans(source);
+    push_go_spans(produces, source, prod_spans);
+    push_go_spans(consumes, source, cons_spans);
+}
+
+fn push_go_spans(values: &mut Vec<String>, source: &str, spans: Vec<(usize, usize)>) {
+    for (start, end) in spans {
         let text = &source[start..end];
         if let Some(literal) = if source[..start].ends_with('`') {
             super::kafka_topic_text::complete_topic(source, start, end, text)
@@ -99,7 +105,7 @@ fn push_group(
     }
 }
 
-fn push_quoted_block(
+pub(super) fn push_quoted_block(
     values: &mut Vec<String>,
     source: &str,
     code: &str,
@@ -146,11 +152,6 @@ fn elixir_produce_re() -> &'static CodePattern {
             r#"\s*[^,\n]+,\s*["']([^"'\r\n]+)["']"#,
         )
     })
-}
-
-fn go_subscribe_re() -> &'static CodePattern {
-    static RE: OnceLock<CodePattern> = OnceLock::new();
-    RE.get_or_init(|| CodePattern::new(r"SubscribeTopics\(", r#"\s*\[\]string\s*\{([^}]*)\}"#))
 }
 
 fn ruby_subscribe_re() -> &'static CodePattern {

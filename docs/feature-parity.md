@@ -1248,7 +1248,14 @@ consumer.subscribe(["mail.welcome"])
 
 ```go
 _ = &Writer{Topic: "mail.welcome"}
+_ = WriterConfig{Topic: "mail.welcome"}
+_ = kafka.Message{Topic: "mail.welcome"}
+_ = &kgo.Record{Topic: "mail.welcome"}
 _ = ProducerMessage{Topic: "mail.welcome"}
+_ = ReaderConfig{Topic: "mail.welcome"}
+_ = ReaderConfig{GroupTopics: []string{"mail.welcome"}}
+_ = kgo.ConsumeTopics("mail.welcome")
+consumer.Subscribe("mail.welcome", nil)
 consumer.SubscribeTopics([]string{`mail.welcome`}, nil)
 ```
 

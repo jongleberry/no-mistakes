@@ -198,4 +198,4 @@ fn reverse_collection_diagnostics_match_cli_and_napi() {
     assert!(no_scan.get("incompleteFiles").is_none());
 }
 
-include!("tests/component_targets.rs");
+include!("tests_component_targets.rs");

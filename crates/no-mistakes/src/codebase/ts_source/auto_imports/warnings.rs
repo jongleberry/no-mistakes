@@ -1,4 +1,5 @@
 use super::SourceStore;
+use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
 use crate::codebase::ts_source::relative_slash_path;
 use crate::tests::Warning;
 use std::{
@@ -26,8 +27,6 @@ impl Warnings {
     }
 }
 
-use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
-
 impl SourceStore {
     pub(crate) fn auto_import_diagnostics<'a>(
         &'a self,
@@ -38,7 +37,10 @@ impl SourceStore {
             .map(move |warning| TsConfigDiagnostic {
                 kind: TsConfigDiagnosticKind::AutoImportDeclaration,
                 config: None,
-                file: Some(root.join(&warning.file)),
+                file: Some(no_mistakes_invocation::RepoPath::resolve_os_path(
+                    root,
+                    &warning.file,
+                )),
                 line: None,
                 detail: warning.message.clone(),
                 candidates: Vec::new(),

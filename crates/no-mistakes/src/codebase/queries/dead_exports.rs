@@ -146,7 +146,7 @@ fn compute_with_config(
     let mut diagnostics = analysis.diagnostics;
     for warning in target.sources.auto_import_warnings() {
         diagnostics.record_gap(
-            &target.root.join(&warning.file),
+            &no_mistakes_invocation::RepoPath::resolve_os_path(&target.root, &warning.file),
             &target.root,
             super::diagnostics::Reason::AutoImportDeclaration,
             warning.message.clone(),

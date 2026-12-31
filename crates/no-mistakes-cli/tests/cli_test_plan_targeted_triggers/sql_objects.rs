@@ -233,3 +233,47 @@ fn sql_rename_query_before_checkout_moves() {
     ));
     assert_eq!(report["warnings"], serde_json::json!([]), "{report}");
 }
+
+fn assert_sql_copy_warnings(diff: &str, expected: &[&str], reason: &str) {
+    let fixture = saved_fixture::materialize("test-plan", "sql-copies");
+    let root = fixture.path();
+    let patch = root.join(diff);
+    let report = json(&plan(
+        root,
+        "bun",
+        &["--diff", patch.to_str().unwrap(), "--json"],
+    ));
+    let warnings = report["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), expected.len(), "{report}");
+    for path in expected {
+        assert!(
+            warnings.iter().any(|warning| {
+                warning["file"] == *path && warning["message"].as_str().unwrap().contains(reason)
+            }),
+            "{report}"
+        );
+    }
+}
+
+#[test]
+fn sql_copy_view_warns_only_for_destination() {
+    assert_sql_copy_warnings("view.diff", &["sql/view.sql"], "SQL object definition");
+}
+
+#[test]
+fn sql_copy_parse_error_warns_only_for_destination() {
+    assert_sql_copy_warnings(
+        "broken.diff",
+        &["sql/broken.sql"],
+        "SQL file with a parse error",
+    );
+}
+
+#[test]
+fn sql_copy_preserves_source_edit_removing_a_view() {
+    assert_sql_copy_warnings(
+        "edited-source.diff",
+        &["sql/old.sql", "sql/view.sql"],
+        "SQL object definition",
+    );
+}

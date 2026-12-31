@@ -16,6 +16,16 @@ pub(super) fn emit_gaps(
     for (path, line, topic, reason, cluster) in pending_produces {
         let qname = cluster.as_deref().unwrap_or(DEFAULT_CLUSTER).to_string();
         let identity = topic_identity(cluster.as_deref(), &topic);
+        sites
+            .gaps
+            .possible
+            .producers
+            .push(super::super::language_producer(
+                root,
+                &path,
+                &topic,
+                cluster.as_deref(),
+            ));
         if !worker_topics.contains(&(qname.clone(), identity.clone())) {
             continue;
         }
@@ -28,7 +38,7 @@ pub(super) fn emit_gaps(
                 "Cannot determine whether the receiver of .send({topic:?}) is a Kafka client. unmatched-worker cannot be judged for topic `{identity}`."
             ),
             KafkaAbstainReason::TopicSpread => format!(
-                "A spread after `topic` in .send({{ topic: {topic:?}, ... }}) may override the topic. unmatched-worker cannot be judged for topic `{identity}`."
+                "A spread or computed key after `topic` in .send({{ topic: {topic:?}, ... }}) may override the topic. unmatched-worker cannot be judged for topic `{identity}`."
             ),
         };
         sites.gaps.push_note(Diagnostic {
@@ -42,6 +52,16 @@ pub(super) fn emit_gaps(
     for (path, line, topic, cluster) in pending_consumes {
         let qname = cluster.as_deref().unwrap_or(DEFAULT_CLUSTER).to_string();
         let identity = topic_identity(cluster.as_deref(), &topic);
+        sites
+            .gaps
+            .possible
+            .workers
+            .push(super::super::language_worker(
+                root,
+                &path,
+                &topic,
+                cluster.as_deref(),
+            ));
         if !producer_topics.contains(&(qname.clone(), identity.clone())) {
             continue;
         }
@@ -55,7 +75,7 @@ pub(super) fn emit_gaps(
             line,
             kind: DiagnosticKind::KafkaGap,
             message: format!(
-                "A spread after `topic`/`topics` in .subscribe() may override `{topic}`. unmatched-producer cannot be judged for topic `{identity}`."
+                "A spread or computed key after `topic`/`topics` in .subscribe() may override `{topic}`. unmatched-producer cannot be judged for topic `{identity}`."
             ),
         });
     }

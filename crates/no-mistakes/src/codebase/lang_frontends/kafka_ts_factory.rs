@@ -1,7 +1,7 @@
 use super::kafka_ts_bindings::{KafkaEnv, ReceiverStatus};
 use super::kafka_ts_frames::{referenced_symbol, unwrap_expr};
 use super::kafka_ts_imports::ImportedKind;
-use super::kafka_ts_topics::spread_cannot_set_keys;
+use super::kafka_ts_topics::may_override;
 use no_mistakes_ts_facts::syntax_helpers::{static_property_key_name, unwrap_ts_wrappers};
 use oxc_ast::ast::{CallExpression, Expression, ObjectPropertyKind};
 
@@ -53,9 +53,7 @@ impl KafkaEnv<'_> {
                         _ => ReceiverStatus::Unanalyzable,
                     };
                 }
-                ObjectPropertyKind::SpreadProperty(s)
-                    if !spread_cannot_set_keys(&s.argument, &["transport"]) =>
-                {
+                _ if may_override(prop, "transport") => {
                     status = ReceiverStatus::Unanalyzable;
                 }
                 _ => {}

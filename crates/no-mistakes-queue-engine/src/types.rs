@@ -89,9 +89,10 @@ pub enum DiagnosticKind {
     PolicyNote,
     /// Withholds unmatched findings and follows queues.unanalyzable in aggregate checks.
     MessengerGap,
-    /// Withholds `unmatched-worker` for a topic whose TS/JS `.send()` receiver
-    /// could not be classified as Kafka or non-Kafka; follows `queues.unanalyzable`
-    /// in aggregate checks.
+    /// A TS/JS send with an unknown receiver withholds `unmatched-worker`.
+    /// A spread or computed key that may override a topic withholds the same
+    /// finding for sends or `unmatched-producer` for subscriptions. Aggregate
+    /// checks follow `queues.unanalyzable`.
     KafkaGap,
     /// `CheckAbstention` of a policy with its own top-level `queues` key.
     PolicyAbstention,

@@ -230,3 +230,70 @@ fn typescript_unanalyzable_kafka_receivers_withhold_only_kafka_workers_and_keep_
     }
     assert!(!deps_text.contains("src/api/http-reply.ts"), "{deps_text}");
 }
+
+#[test]
+fn typescript_kafka_members_and_computed_keys_keep_possible_queue_edges() {
+    let root = fixture("test-cases/queue-ast-hop/kafka-ts-members/fixture");
+    let check = run(&root, &["queues", "check", "--include-diagnostics"]);
+    let report: serde_json::Value = serde_json::from_slice(&check.stdout).unwrap();
+    assert_eq!(report["findings"], serde_json::json!([]), "{report}");
+    let lines: Vec<_> = report["diagnostics"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|d| (d["file"].as_str().unwrap(), d["line"].as_u64().unwrap()))
+        .collect();
+    assert_eq!(
+        lines,
+        vec![
+            ("src/api/send.ts", 14),
+            ("src/api/send.ts", 15),
+            ("src/api/send.ts", 16),
+            ("src/api/send.ts", 18),
+            ("src/api/send.ts", 20),
+            ("src/work/listen.ts", 5),
+            ("src/work/listen.ts", 6),
+        ]
+    );
+    for args in [
+        &["queues", "edges"][..],
+        &[
+            "queues",
+            "related",
+            "src/api/send.ts",
+            "--direction",
+            "deps",
+        ],
+    ] {
+        let output = run(&root, args);
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let edges: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout).unwrap();
+        for name in [
+            "module",
+            "object",
+            "field",
+            "factory",
+            "send",
+            "subscribe",
+            "list",
+        ] {
+            let job = format!("default#orders.{name}");
+            assert!(
+                edges
+                    .iter()
+                    .any(|e| e["from"] == "src/api/send.ts" && e["to"] == job),
+                "{args:?} {job}: {edges:?}"
+            );
+            assert!(
+                edges
+                    .iter()
+                    .any(|e| e["from"] == job && e["to"] == "src/work/listen.ts"),
+                "{args:?} {job}: {edges:?}"
+            );
+        }
+    }
+}

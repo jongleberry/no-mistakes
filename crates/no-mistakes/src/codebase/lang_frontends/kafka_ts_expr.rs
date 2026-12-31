@@ -31,20 +31,14 @@ impl KafkaEnv<'_> {
         }
         match unwrap_expr(expr) {
             Expression::NewExpression(new_expr) => self.classify_ctor(&new_expr.callee),
-            Expression::CallExpression(call) => self.classify_call(call, frame),
+            Expression::CallExpression(call) => self.classify_call(call),
             Expression::Identifier(id) => self.classify_ident(id),
             Expression::StaticMemberExpression(m)
                 if matches!(unwrap_expr(&m.object), Expression::ThisExpression(_)) =>
             {
                 self.classify_this_field(frame, m.property.name.as_str())
             }
-            Expression::StaticMemberExpression(m) => {
-                if self.classify_expr(&m.object, frame) == ReceiverStatus::NotKafka {
-                    ReceiverStatus::NotKafka
-                } else {
-                    ReceiverStatus::Unanalyzable
-                }
-            }
+
             Expression::PrivateFieldExpression(m)
                 if matches!(unwrap_expr(&m.object), Expression::ThisExpression(_)) =>
             {
@@ -119,7 +113,7 @@ impl KafkaEnv<'_> {
         ReceiverStatus::Unanalyzable
     }
 
-    fn classify_call(&self, call: &CallExpression<'_>, frame: Option<Frame>) -> ReceiverStatus {
+    fn classify_call(&self, call: &CallExpression<'_>) -> ReceiverStatus {
         if let Some(status) = self.classify_factory_call(call) {
             return status;
         }
@@ -136,13 +130,7 @@ impl KafkaEnv<'_> {
             {
                 ReceiverStatus::NotKafka
             }
-            Expression::StaticMemberExpression(m) => {
-                if self.classify_expr(&m.object, frame) == ReceiverStatus::NotKafka {
-                    ReceiverStatus::NotKafka
-                } else {
-                    ReceiverStatus::Unanalyzable
-                }
-            }
+
             _ => ReceiverStatus::Unanalyzable,
         }
     }

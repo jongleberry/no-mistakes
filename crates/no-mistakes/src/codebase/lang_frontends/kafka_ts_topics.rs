@@ -15,7 +15,18 @@ pub(super) struct SubscribeTopics {
     pub abstain: Vec<String>,
 }
 
-pub(super) fn spread_cannot_set_keys(expr: &Expression<'_>, keys: &[&str]) -> bool {
+pub(super) fn may_override(prop: &ObjectPropertyKind<'_>, key: &str) -> bool {
+    let property = match prop {
+        ObjectPropertyKind::SpreadProperty(s) => {
+            return !spread_cannot_set_keys(&s.argument, &[key])
+        }
+        ObjectPropertyKind::ObjectProperty(p) => &p.key,
+        ObjectPropertyKind::MethodProperty(m) => &m.key,
+    };
+    property.is_computed() && static_property_key_name(property).is_none()
+}
+
+fn spread_cannot_set_keys(expr: &Expression<'_>, keys: &[&str]) -> bool {
     match unwrap_ts_wrappers(expr) {
         Expression::ObjectExpression(obj) => obj.properties.iter().all(|prop| match prop {
             ObjectPropertyKind::ObjectProperty(p) => {
@@ -59,13 +70,10 @@ pub(super) fn object_topic(obj: &ObjectExpression<'_>) -> ObjectTopic {
                     None => ObjectTopic::None,
                 };
             }
-            ObjectPropertyKind::SpreadProperty(s)
-                if !spread_cannot_set_keys(&s.argument, &["topic"]) =>
-            {
-                topic = match topic {
-                    ObjectTopic::Definite(t) | ObjectTopic::Abstain(t) => ObjectTopic::Abstain(t),
-                    ObjectTopic::None => ObjectTopic::None,
-                };
+            _ if may_override(prop, "topic") => {
+                if let ObjectTopic::Definite(t) = topic {
+                    topic = ObjectTopic::Abstain(t);
+                }
             }
             _ => {}
         }
@@ -80,40 +88,30 @@ pub(super) fn collect_subscribe_topics(arg: &Expression<'_>) -> SubscribeTopics 
             let mut single = ObjectTopic::None;
             let mut list: (Vec<String>, bool) = (Vec::new(), false);
             for prop in &obj.properties {
-                match prop {
-                    ObjectPropertyKind::ObjectProperty(p) => {
-                        match static_property_key_name(&p.key).as_deref() {
-                            Some("topic") => {
-                                single = match non_regex_topic(unwrap_ts_wrappers(&p.value)) {
-                                    Some(t) => ObjectTopic::Definite(t),
-                                    None => ObjectTopic::None,
-                                };
-                            }
-                            Some("topics") => {
-                                list = (Vec::new(), false);
-                                if let Expression::ArrayExpression(arr) =
-                                    unwrap_ts_wrappers(&p.value)
-                                {
-                                    collect_array_topics(arr, &mut list.0);
-                                }
-                            }
-                            _ => {}
-                        }
-                    }
-                    ObjectPropertyKind::SpreadProperty(s) => {
-                        if !spread_cannot_set_keys(&s.argument, &["topic"]) {
-                            single = match single {
-                                ObjectTopic::Definite(t) | ObjectTopic::Abstain(t) => {
-                                    ObjectTopic::Abstain(t)
-                                }
-                                ObjectTopic::None => ObjectTopic::None,
+                if let ObjectPropertyKind::ObjectProperty(p) = prop {
+                    match static_property_key_name(&p.key).as_deref() {
+                        Some("topic") => {
+                            single = match non_regex_topic(unwrap_ts_wrappers(&p.value)) {
+                                Some(t) => ObjectTopic::Definite(t),
+                                None => ObjectTopic::None,
                             };
                         }
-                        if !spread_cannot_set_keys(&s.argument, &["topics"]) {
-                            list.1 = true;
+                        Some("topics") => {
+                            list = (Vec::new(), false);
+                            if let Expression::ArrayExpression(arr) = unwrap_ts_wrappers(&p.value) {
+                                collect_array_topics(arr, &mut list.0);
+                            }
                         }
+                        _ => {}
                     }
-                    ObjectPropertyKind::MethodProperty(_) => {}
+                }
+                if may_override(prop, "topic") {
+                    if let ObjectTopic::Definite(t) = single {
+                        single = ObjectTopic::Abstain(t);
+                    }
+                }
+                if may_override(prop, "topics") {
+                    list.1 = true;
                 }
             }
             match single {

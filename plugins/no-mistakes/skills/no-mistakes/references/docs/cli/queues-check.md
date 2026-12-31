@@ -758,11 +758,11 @@ local classes with no Kafka base, object literals, `ClientTCP`, and
 When a positional `.send("...")` receiver cannot be proven either way
 (untyped parameter, `any`, `unknown`, inline object type, local interface,
 `this.client = client` from such a parameter, external base class, local
-re-export, imported instance or factory, or `ClientProxy` without a local
-`Transport.KAFKA` assignment), or a trailing spread may override `topic`,
+re-export, unresolved member or method result, imported instance or factory, or `ClientProxy` without a local
+`Transport.KAFKA` assignment), or a later spread or computed key may override `topic`,
 `topics`, or `transport`, the check emits a `KafkaGap` warning **only** when
 a Kafka worker on that queue consumes the topic (or a Kafka producer on that
-queue produces it for a trailing spread in `.subscribe()`). The gap withholds
+queue produces it for an uncertain `.subscribe()`). The gap withholds
 `unmatched-worker` (or `unmatched-producer`) **only** for that Kafka queue
 identity and never hides findings on unrelated queues such as BullMQ.
 
@@ -776,7 +776,7 @@ Static rewrites that clear the warning:
 - For HTTP replies, sockets, or local senders, type the receiver as a known
   non-Kafka type (for example `FastifyReply`, `Response`, `WebSocket`, or a
   local class).
-- Put `...spread` **before** an explicit `topic`, `topics`, or `transport`
+- Put spreads and computed keys **before** an explicit `topic`, `topics`, or `transport`
   property, or ensure the spread object cannot set that key.
 
 Use `--include-diagnostics` for structured diagnostics. Node `queueCheck()`

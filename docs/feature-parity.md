@@ -1219,7 +1219,7 @@ In TypeScript and JavaScript, `.send({ topic: "..." })` (including quoted
 `"topic"` keys, `topic` after nested objects, and static template-literal
 topics such as `` send({ topic: `orders` }) ``) and `.subscribe(...)` (`topic`,
 `topics: [...]`, and array forms, including quoted keys and topics after nested
-objects) are extracted unconditionally when no trailing spread can override the
+objects) are extracted unconditionally when no later spread or computed key can override the
 topic. A spread after `topic`, `topics`, or `transport` keeps the value when
 the spread clearly cannot set that key (for example `...(headers && { headers })`)
 and abstains otherwise. Positional `.send("...", ...)` is extracted when the
@@ -1232,15 +1232,14 @@ methods such as `onModuleInit`, parameters, local bindings, and widening
 a positional `.send("...")` receiver cannot be proven either way in the file
 (an untyped parameter, `any`, `unknown`, inline object type, local interface,
 `this.client = client` from such a parameter, a base class in another file, a
-local re-export, an imported instance or factory, or `ClientProxy` without a
-local `Transport.KAFKA` assignment), or a trailing spread may override `topic`,
+member or method result with no known type or value, a local re-export, an imported instance or factory, or `ClientProxy` without a
+local `Transport.KAFKA` assignment), or a later spread or computed key may override `topic`,
 `topics`, or `transport`, the scanner records an abstention diagnostic
 (`KafkaGap`) only when a matching Kafka worker on that queue consumes the topic
 (or a matching Kafka producer exists for `.subscribe()`), withholding only that
 Kafka queue's `unmatched-worker` or `unmatched-producer` finding and following
-`queues.unanalyzable` in aggregate `check`. Dependency graphs and test plans
-keep the possible edge for undecided receivers whenever a matching Kafka worker
-exists. Positional `.send("...")` on proven non-Kafka receivers (HTTP reply
+`queues.unanalyzable` in aggregate `check`. Dependency graphs, test plans, `queues edges`, and `queues related`
+keep possible edges for matching topics, including uncertain subscriptions. Positional `.send("...")` on proven non-Kafka receivers (HTTP reply
 chains like `reply.status(401).send(...)`, known non-Kafka imports like
 `express`/`fastify`/`ws`/`socket.io` and globals like `Response`/`WebSocket`,
 local classes with no Kafka base, object literals, `ClientTCP`, and

@@ -9,6 +9,7 @@ use std::path::Path;
 
 #[derive(Default)]
 pub(in crate::queue) struct Gaps {
+    pub(in crate::queue) possible: crate::queue::graph_build::PossibleSites,
     notes: Vec<Diagnostic>,
     blocked: BTreeSet<(String, String, String)>,
     blocked_queue_jobs: BTreeSet<(String, String, String, String)>,

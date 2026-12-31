@@ -1,0 +1,13 @@
+import { Queue, FlowProducer } from "glide-mq";
+const flow = new FlowProducer();
+const queue = new Queue("mail");
+const job = { name: "other" };
+delete job.name;
+flow.add({ queueName: "mail", name: "actual", ...job });
+queue.upsertJobScheduler("s", {}, { name: "fallback", ...job });
+const route = { queueName: "print" };
+delete route.queueName;
+flow.add({ queueName: "mail", name: "routed", ...route });
+const tree = { children: [{ queueName: "mail", name: "newer" }] };
+delete tree.children;
+flow.add({ queueName: "mail", name: "root", children: [{ queueName: "mail", name: "older" }], ...tree });

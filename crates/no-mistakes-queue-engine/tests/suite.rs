@@ -58,3 +58,6 @@ fn build_filter_rejects_an_invalid_glob() {
     let error = no_mistakes_queue_engine::graph_model::build_filter(&["[".to_string()]);
     assert!(error.is_err(), "{error:?}");
 }
+
+#[path = "queue_suite/glide_review.rs"]
+mod glide_review;

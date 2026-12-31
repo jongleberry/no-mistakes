@@ -25,7 +25,10 @@ impl<'a> QueueVisitor<'a> {
             walk::walk_variable_declarator(self, decl);
             return;
         };
-        if let Some(init) = &decl.init {
+        let declaration = decl.span.end.saturating_sub(1);
+        // Keep receiver identity for traversal. A reassigned string is not a constant.
+        let stable = self.binding_is_const || !self.object_bindings.is_mutated(declaration);
+        if let Some(init) = decl.init.as_ref().filter(|_| stable) {
             if let Some(value) = static_string(init) {
                 self.const_strings.insert(name.clone(), value);
             } else if self.binding_is_const {
@@ -49,7 +52,6 @@ impl<'a> QueueVisitor<'a> {
                 }
             }
         }
-        let declaration = decl.span.end.saturating_sub(1);
         if self.binding_is_const
             && decl
                 .init

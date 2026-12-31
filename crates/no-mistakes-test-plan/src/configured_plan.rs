@@ -80,6 +80,7 @@ pub struct ConfiguredPlanInputs<'a> {
     pub timing: Option<&'a mut crate::timing::TimingTracker>,
 }
 
+pub(crate) mod cargo_docs;
 mod coverage_support;
 pub mod dep_triggers;
 mod direct_test_owner;

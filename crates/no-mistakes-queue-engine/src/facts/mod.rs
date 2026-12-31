@@ -5,6 +5,8 @@ pub(crate) mod class_fields;
 pub use class_fields::{ClassFieldFacts, HeldNote, BOUND_DEFAULT};
 mod shared;
 pub use shared::FileFacts;
+mod enqueue_priority;
+pub use enqueue_priority::EnqueuePriority;
 mod factory_defaults;
 mod job_options;
 mod job_state;
@@ -51,7 +53,10 @@ pub struct ProducerSite {
     pub ordering_key: Option<OrderingKey>,
     /// The add reuses the active job's dedup id or job id. Judged after queue resolution.
     pub self_dedup: bool,
+    pub glide_only: bool,
     pub possible: bool,
+    /// Only the job name is uncertain. The queue stays certain for queue-wide checks.
+    pub job_possible: bool,
     /// Static `priority` on this enqueue. `Dynamic` makes the queue abstain.
     pub priority: EnqueuePriority,
 }
@@ -70,13 +75,6 @@ pub enum LocalQueue {
     Known(String),
     ImportedName(String),
     ImportedQueue(String),
-}
-
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum EnqueuePriority {
-    Unprioritized,
-    Prioritized(f64),
-    Dynamic,
 }
 
 #[derive(Debug, Clone)]
@@ -122,7 +120,6 @@ pub struct FileData {
     /// Local identifier referenced by `export default <ident>`.
     pub default_export_alias: Option<String>,
     pub producers: Vec<ProducerSite>,
-    pub glide_candidates: Vec<ProducerSite>,
     pub workers: Vec<WorkerSite>,
     /// Imported alternatives by worker index, resolved with the ordinary processor catalog.
     pub processor_alternatives: HashMap<usize, Vec<ProcessorModule>>,

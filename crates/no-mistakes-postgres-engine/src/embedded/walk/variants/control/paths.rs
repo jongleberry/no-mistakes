@@ -1,46 +1,37 @@
 use super::{ScopeVisitor, Snapshot};
 
-/// Keep prior alternatives only on branch paths that can actually reach them.
-/// Unchanged values gain no new choices, so unrelated branches do not consume
-/// the version budget of a later SQL call.
-pub(super) fn restrict(snapshot: &Snapshot, paths: &[Vec<(u64, u32)>]) -> Snapshot {
-    // Empty execution paths already disable recovery in the arm. Keep its
-    // entry bindings so merely visiting an unreachable arm does not look
-    // like a mutation of every binding; actual writes still change their own.
-    if paths.is_empty() {
-        return snapshot.clone();
-    }
-    let scopes = snapshot
-        .scopes
-        .iter()
-        .map(|scope| {
-            scope
-                .iter()
-                .map(|(name, values)| {
-                    let values = values.as_ref().map(|values| {
-                        values
-                            .iter()
-                            .filter(|value| {
-                                paths.iter().any(|path| {
-                                    !value.choices.iter().any(|(id, arm)| {
-                                        path.iter()
-                                            .any(|(other, choice)| id == other && arm != choice)
-                                    })
-                                })
-                            })
-                            .cloned()
-                            .collect()
-                    });
-                    (name.clone(), values)
-                })
-                .collect()
+use super::Recovered;
+
+// An unreachable arm retains its entry state so only actual writes count as changes.
+fn compatible(value: &Recovered, paths: &[Vec<(u64, u32)>]) -> bool {
+    paths.is_empty()
+        || value.choices.is_empty()
+        || paths.iter().any(|path| {
+            !value.choices.iter().any(|(id, arm)| {
+                path.iter()
+                    .any(|(other, choice)| id == other && arm != choice)
+            })
         })
-        .collect();
-    Snapshot {
-        scopes,
-        outputs: snapshot.outputs.clone(),
-        given: snapshot.given.clone(),
+}
+
+pub(super) fn reachable(values: &[Recovered], paths: &[Vec<(u64, u32)>]) -> Vec<Recovered> {
+    values
+        .iter()
+        .filter(|value| compatible(value, paths))
+        .cloned()
+        .collect()
+}
+
+// The omitted arm of a logical expression owns the last use of the entry snapshot.
+pub(super) fn restrict(mut snapshot: Snapshot, paths: &[Vec<(u64, u32)>]) -> Snapshot {
+    for values in snapshot
+        .scopes
+        .iter_mut()
+        .flat_map(|scope| scope.values_mut())
+    {
+        values.retain(|value| compatible(value, paths));
     }
+    snapshot
 }
 
 pub(super) fn taken(left: &[Vec<(u64, u32)>], right: &[Vec<(u64, u32)>]) -> Option<bool> {
@@ -87,15 +78,13 @@ pub(in crate::embedded::walk::variants) fn changed_paths(
         .map(|(scope, other)| {
             scope
                 .iter()
-                .map(|(name, values)| {
+                .filter_map(|(name, values)| {
                     let values = if Some(values) == other.get(name) {
                         values.clone()
                     } else {
-                        values
-                            .clone()
-                            .and_then(|values| visitor.with_variant_paths(values))
+                        visitor.with_variant_paths(values.clone())?
                     };
-                    (name.clone(), values)
+                    Some((name.clone(), values))
                 })
                 .collect()
         })

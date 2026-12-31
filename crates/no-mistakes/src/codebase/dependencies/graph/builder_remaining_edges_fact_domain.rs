@@ -154,7 +154,6 @@ fn collect_route_edges_for_plan(
         &edge_inputs.interner,
     )
 }
-
 fn collect_queue_edges_for_plan(
     edge_inputs: &GraphEdgeBuildInputs<'_>,
     facts: Option<&dyn TsFactLookup>,
@@ -164,7 +163,7 @@ fn collect_queue_edges_for_plan(
     if !edge_inputs.plan.queues {
         return Vec::new();
     }
-    collect_queue_edges(
+    let mut edges = collect_queue_edges(
         edge_inputs.root,
         resolver,
         edge_inputs.graph_files,
@@ -172,7 +171,9 @@ fn collect_queue_edges_for_plan(
         edge_inputs.config_options,
         &edge_inputs.interner,
         &graph_edge_sources(session, edge_inputs),
-    )
+    );
+    append_project_queue_edges(edge_inputs, facts, resolver, &mut edges);
+    edges
 }
 
 fn collect_react_edges_for_plan(

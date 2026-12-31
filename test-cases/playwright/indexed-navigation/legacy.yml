@@ -1,0 +1,4 @@
+tests:
+  playwright:
+    configs: playwright.config.mts
+    navigationHelpers: ['visit', 'router.open']

@@ -119,10 +119,11 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
                     root, all_tests, has_global_limit.then_some(remaining_global),
                     fallback.candidates, &mut used, &mut selected_map, &mut group_results,
                 );
-                cargo_upgrade_fallback_targets(
-                    root, graph.rust_test_facts(), view,
-                    fallback.affected_packages.as_ref(), &mut selected_map,
-                );
+                let facts = graph.rust_test_facts();
+                cargo_upgrade_fallback_targets(root, facts, view,
+                    fallback.affected_packages.as_ref(), &mut selected_map);
+                cargo_docs::append_fallback(root, facts, view, fallback.affected_packages.as_ref(),
+                    changed_files.first().or(deleted_files.first()), &mut selected_map);
                 fallback_reasons.push(fallback.reason);
             }
         } else if !all_tests.is_empty() || !deleted_files.is_empty() {

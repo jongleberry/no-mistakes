@@ -186,3 +186,13 @@ pub struct Warning {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub line: Option<u32>,
 }
+
+impl SelectedTest {
+    #[doc(hidden)]
+    pub fn is_cargo_doctest_only(&self) -> bool {
+        !self.targets.is_empty()
+            && self.targets.iter().all(|target| {
+                target.runner == "cargo" && target.runner_args.iter().any(|arg| arg == "--doc")
+            })
+    }
+}

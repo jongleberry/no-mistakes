@@ -31,12 +31,15 @@ pub(super) fn note_dedup_argument<'a>(
     job: Option<String>,
     recorded: usize,
 ) {
-    crate::extract_debounce::check_options_expr(
-        visitor,
-        expr,
-        line_number(visitor.source, call.span.start),
-        job.clone(),
-    );
+    // Local notes bypass the library filter applied to Glide-only producers.
+    if !visitor.facts.producers[recorded].glide_only {
+        crate::extract_debounce::check_options_expr(
+            visitor,
+            expr,
+            line_number(visitor.source, call.span.start),
+            job.clone(),
+        );
+    }
     // Shared dispatch does not identify the source queue for a self-enqueue.
     if visitor.job_frames.is_empty() || visitor.workers.shared_processor() {
         return;

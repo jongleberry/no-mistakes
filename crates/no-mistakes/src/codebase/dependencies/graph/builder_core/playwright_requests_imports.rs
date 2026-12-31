@@ -113,7 +113,7 @@ pub(crate) fn load_playwright_projects_for_server(
     config: Option<&crate::config::v2::NoMistakesConfig>,
     tsconfig: &crate::codebase::ts_resolver::TsConfig,
     session: &crate::codebase::analysis_session::AnalysisSession,
-) -> Vec<crate::playwright::analysis::context::TestProjectDiscovery> {
+) -> super::projects::RequestProjects {
     let snapshot = session.visible_paths(root);
     let visible_paths = snapshot.paths_for(root);
     let sources = snapshot.source_store_for(root);
@@ -123,9 +123,9 @@ pub(crate) fn load_playwright_projects_for_server(
         &visible_paths,
     );
     if configs.is_empty() {
-        return Vec::new();
+        return Default::default();
     }
-    super::load_playwright_projects_from_specs(
+    super::projects::load_playwright_projects_from_specs(
         root,
         &[(configs.as_slice(), None)],
         tsconfig,
@@ -134,17 +134,18 @@ pub(crate) fn load_playwright_projects_for_server(
     )
 }
 
+type RequestWarning = (u32, Option<std::sync::Arc<str>>);
+
 pub(crate) fn resolved_playwright_route_refs(
     root: &Path,
     path: &Path,
     file_facts: &TsFileFacts,
     facts: &dyn TsFactLookup,
     resolver: &dyn ImportResolution,
-    projects: &[crate::playwright::analysis::context::TestProjectDiscovery],
-) -> (Vec<String>, Vec<u32>) {
+    projects: &super::projects::RequestProjects,
+) -> (Vec<String>, Vec<RequestWarning>) {
     let mut warnings = Vec::new();
-    let applicable = urls::applicable_projects(root, path, projects);
-    let base = urls::base_urls_for(&applicable);
+    let base = projects.base_urls(root, path);
     let mut cache: FxHashMap<(String, String), Fixture> = FxHashMap::default();
     let mut out = Vec::new();
     for call in &file_facts.playwright_routes.requests {
@@ -157,11 +158,11 @@ pub(crate) fn resolved_playwright_route_refs(
         match fixture.resolve(&call.target, &base) {
             urls::TargetResolution::Refs { patterns, warn } => {
                 if warn {
-                    warnings.push(call.line);
+                    warnings.push((call.line, base.failure.clone()));
                 }
                 out.extend(patterns);
             }
-            urls::TargetResolution::Warn => warnings.push(call.line),
+            urls::TargetResolution::Warn => warnings.push((call.line, None)),
             urls::TargetResolution::Silent => {}
         }
     }

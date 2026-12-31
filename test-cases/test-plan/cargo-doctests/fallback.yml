@@ -1,0 +1,5 @@
+testPlan:
+  cargo:
+    environments:
+      pre-push:
+        unaccountedChangedFilesFallback: true

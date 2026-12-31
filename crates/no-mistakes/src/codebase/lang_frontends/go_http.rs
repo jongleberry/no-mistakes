@@ -17,6 +17,10 @@ mod link;
 mod mount;
 #[path = "go_http/mount_call.rs"]
 mod mount_call;
+#[path = "go_http/mounted.rs"]
+mod mounted;
+#[path = "go_http/mounted_scope.rs"]
+mod mounted_scope;
 #[path = "go_http/returns.rs"]
 mod returns;
 #[path = "go_http/route_calls.rs"]

@@ -15,17 +15,7 @@ fn swift_shared_visibility_declaration_is_in_secondary_product_target() {
 
 fn assert_shared_reference(src: &str, primary: &str, dst: &str, owner: &str, name: &str) {
     let root = plan_fixture_root("swift-shared-visibility");
-    let snapshot = VisiblePathSnapshot::new(&root);
-    let files = discover_files_from_visible(&root, &[], &snapshot.paths_for(&root));
-    let options = graph_config_options_with_config(&root, None).expect("fixture config");
-    let facts = crate::codebase::swift::collect_swift_facts_with_config(
-        &root,
-        &files,
-        &options.swift_packages,
-        None,
-        &options.swift_xcode,
-        None,
-    );
+    let (files, options, facts) = fixture_facts(&root);
     let from = RepoPath::resolve_os_path(&root, &format!("packages/mobile/{src}/Consumer.swift"));
     let to = RepoPath::resolve_os_path(&root, &format!("packages/ui/{dst}/Value.swift"));
     assert_eq!(facts.files[&from].target.as_deref(), Some(primary));
@@ -77,81 +67,28 @@ fn assert_shared_reference(src: &str, primary: &str, dst: &str, owner: &str, nam
     }
 }
 
-#[test]
-fn swift_visibility_mixed_xcode_sources_keep_import_and_reference_edges() {
-    let root = super::swift_fixture_roots::analysis_fixture_root("swift-xcode-mixed-members");
-    let snapshot = VisiblePathSnapshot::new(&root);
-    let files = discover_files_from_visible(&root, &[], &snapshot.paths_for(&root));
-    let options = graph_config_options_with_config(&root, None).expect("fixture config");
+#[path = "xcode_visibility.rs"]
+mod xcode_visibility_tests;
+
+fn fixture_facts(root: &Path) -> (Vec<PathBuf>, GraphConfigOptions, crate::codebase::swift::SwiftFactMap) {
+    let snapshot = VisiblePathSnapshot::new(root);
+    let files = discover_files_from_visible(root, &[], &snapshot.paths_for(root));
+    let options = graph_config_options_with_config(root, None).expect("fixture config");
     let facts = crate::codebase::swift::collect_swift_facts_with_config(
-        &root,
+        root,
         &files,
         &options.swift_packages,
         None,
         &options.swift_xcode,
         None,
     );
-    let source = RepoPath::resolve_os_path(&root, "Client/AppSources/App.swift");
-    let explicit = RepoPath::resolve_os_path(&root, "Library/CoreSources/Engine.swift");
-    let synced = RepoPath::resolve_os_path(&root, "Library/Synced/Model.swift");
-    let library = facts
-        .packages
-        .iter()
-        .find_map(|p| p.targets.get("CoreLib"))
-        .unwrap();
-    assert!(library.members.contains(&explicit));
-    assert!(library.members.contains(&synced));
-    assert!(library.roots.iter().any(|r| synced.starts_with(r)));
-    assert!(!library.roots.iter().any(|r| explicit.starts_with(r)));
-
-    let interner = PathInterner::new();
-    let scope = SwiftScope::new(&facts);
-    let mut full = Vec::new();
-    collect_scoped_swift_imports(&facts, &mut full, &interner, &scope, || {});
-    collect_scoped_swift_references(&facts, &mut full, &interner, &scope);
-    let mut seeded = Vec::new();
-    collect_swift_seeded_edges(
-        &root,
-        &facts,
-        &files,
-        &options,
-        &SwiftReverseSeeds {
-            inputs: vec![explicit.clone(), synced.clone()],
-            expansion: Vec::new(),
-        },
-        &mut seeded,
-        &interner,
-    );
-    for (builder, edges) in [("full", full), ("seeded", seeded)] {
-        for (file, kind) in [
-            (&synced, EdgeKind::SwiftImport),
-            (&explicit, EdgeKind::SwiftImport),
-            (&explicit, EdgeKind::SwiftReference),
-        ] {
-            let edge = (
-                NodeId::file_in(&interner, &source),
-                NodeId::file_in(&interner, file),
-                kind,
-            );
-            assert!(edges.contains(&edge), "{builder} {kind:?} to {file:?}");
-        }
-    }
+    (files, options, facts)
 }
 
 #[test]
 fn swift_visibility_unqualified_product_with_unread_name_keeps_local_package_open() {
     let root = plan_fixture_root("swift-shared-visibility");
-    let snapshot = VisiblePathSnapshot::new(&root);
-    let files = discover_files_from_visible(&root, &[], &snapshot.paths_for(&root));
-    let options = graph_config_options_with_config(&root, None).expect("fixture config");
-    let mut facts = crate::codebase::swift::collect_swift_facts_with_config(
-        &root,
-        &files,
-        &options.swift_packages,
-        None,
-        &options.swift_xcode,
-        None,
-    );
+    let (_, _, mut facts) = fixture_facts(&root);
     for pkg in &mut facts.packages {
         if let Some(target) = pkg.targets.get_mut("Extended") {
             assert!(target.product_packages.remove("PublicUI").is_some());

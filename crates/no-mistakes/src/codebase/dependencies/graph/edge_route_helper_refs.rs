@@ -3,13 +3,16 @@ fn route_scan_files(
     opts: &crate::codebase::config::RouteOptions,
     graph_files: &GraphFiles,
 ) -> Vec<PathBuf> {
-    let scan_globs: Vec<&str> = if opts.scan_patterns.is_empty() {
-        vec!["**/*.tsx", "**/*.ts", "**/*.mts"]
-    } else {
-        opts.scan_patterns.iter().map(String::as_str).collect()
-    };
+    if opts.scan_patterns.is_empty() {
+        return graph_files
+            .all()
+            .iter()
+            .filter(|path| path.starts_with(root) && crate::codebase::dependencies::extract::is_indexable(path))
+            .cloned()
+            .collect();
+    }
     let mut scan_gb = globset::GlobSetBuilder::new();
-    for glob in scan_globs.into_iter().filter_map(|g| Glob::new(g).ok()) {
+    for glob in opts.scan_patterns.iter().filter_map(|g| Glob::new(g).ok()) {
         scan_gb.add(glob);
     }
     let scan_patterns = scan_gb

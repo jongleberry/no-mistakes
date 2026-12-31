@@ -38,38 +38,55 @@ pub(super) fn handle_net_http(
         return;
     };
     let implicit_head = method == "GET";
-    if let Some(suffix) = receiver.net_http_tainted_suffix() {
-        let route = NativeRouteFact {
-            method,
-            path: join_if(suffix, &pat),
-            handler: h,
-            line,
-            implicit_head,
-        };
-        let message =
-            format!("Cannot resolve Go router prefix on line {line}. Keeping the unmounted route.");
-        sink.local_gaps.push(GoLocalGap {
-            line,
-            message,
-            routes: vec![route.clone()],
-        });
-        out.push(route);
-        return sink.owners.push((owner, None));
+    let mut recorded = false;
+    for branch in receiver.branches() {
+        if let Some(suffix) = branch.net_http_tainted_suffix() {
+            let route = NativeRouteFact {
+                method: method.clone(),
+                path: join_if(suffix, &pat),
+                handler: h.clone(),
+                line,
+                implicit_head,
+            };
+            sink.local_gaps.push(GoLocalGap {
+                line,
+                message: format!(
+                    "Cannot resolve Go router prefix on line {line}. Keeping the unmounted route."
+                ),
+                routes: vec![route.clone()],
+            });
+            out.push(route);
+            sink.owners.push((owner.clone(), None));
+            recorded = true;
+        } else if let Some(base) = branch.prefix().filter(|_| {
+            matches!(
+                branch.concrete(),
+                RouterState::Prefix(_) | RouterState::Returned(_, ReturnedKind::Known(_))
+            )
+        }) {
+            out.push(NativeRouteFact {
+                method: method.clone(),
+                path: join_if(base, &pat),
+                handler: h.clone(),
+                line,
+                implicit_head,
+            });
+            sink.owners.push((owner.clone(), branch.slot()));
+            recorded = true;
+        }
     }
-    if let Some(base) = receiver.prefix().filter(|_| {
-        matches!(
-            receiver.concrete(),
-            RouterState::Prefix(_) | RouterState::Returned(_, ReturnedKind::Known(_))
-        )
-    }) {
-        out.push(NativeRouteFact {
-            method,
-            path: join_if(base, &pat),
-            handler: h,
-            line,
-            implicit_head,
-        });
-        sink.owners.push((owner, receiver.slot()));
+    if recorded {
+        super::mounted::save_mounted_local(
+            owner.as_deref(),
+            NativeRouteFact {
+                method,
+                path: pat,
+                handler: h,
+                line,
+                implicit_head,
+            },
+            sink,
+        );
     }
 }
 
@@ -95,48 +112,68 @@ pub(super) fn handle_verb(
     ) else {
         return;
     };
-    if let Some(suffix) = state.tainted_suffix() {
-        let routes = if raw.starts_with('/') || (!suffix.is_empty() && raw.is_empty()) {
+    let mut save_raw = false;
+    for branch in state.branches() {
+        if let Some(suffix) = branch.tainted_suffix() {
+            let routes = if raw.starts_with('/') || (!suffix.is_empty() && raw.is_empty()) {
+                let route = NativeRouteFact {
+                    method: method.to_string(),
+                    path: join_if(suffix, &raw),
+                    handler: h.clone(),
+                    line,
+                    implicit_head: false,
+                };
+                out.push(route.clone());
+                sink.owners.push((owner.clone(), None));
+                save_raw |= raw.starts_with('/');
+                vec![route]
+            } else {
+                Vec::new()
+            };
+            sink.local_gaps.push(GoLocalGap {
+                line,
+                message: format!(
+                    "Cannot resolve Go router prefix on line {line}. Keeping the unmounted route."
+                ),
+                routes,
+            });
+            continue;
+        }
+        let Some(base) = branch.prefix() else {
+            continue;
+        };
+        let pending = raw.is_empty() && branch.pending_root();
+        let known = matches!(branch.concrete(), RouterState::Prefix(p) if !p.is_empty());
+        if raw.starts_with('/') || pending || (known && raw.is_empty()) {
             let route = NativeRouteFact {
                 method: method.to_string(),
-                path: join_if(suffix, &raw),
-                handler: h,
+                path: join_if(base, &raw),
+                handler: h.clone(),
                 line,
                 implicit_head: false,
             };
-            out.push(route.clone());
-            sink.owners.push((owner, None));
-            vec![route]
-        } else {
-            Vec::new()
-        };
-        sink.local_gaps.push(GoLocalGap {
-            line,
-            message: format!(
-                "Cannot resolve Go router prefix on line {line}. Keeping the unmounted route."
-            ),
-            routes,
-        });
-        return;
+            if pending {
+                sink.pending_roots.insert(route.clone());
+            }
+            out.push(route);
+            sink.owners.push((owner.clone(), branch.slot()));
+            save_raw |= raw.starts_with('/');
+            if matches!(branch, RouterState::UnknownParameter) {
+                sink.gaps.push(line);
+            }
+        }
     }
-    let Some(base) = state.prefix() else { return };
-    let pending = raw.is_empty() && state.pending_root();
-    let known = matches!(state.concrete(), RouterState::Prefix(p) if !p.is_empty());
-    if raw.starts_with('/') || pending || (known && raw.is_empty()) {
-        let route = NativeRouteFact {
-            method: method.to_string(),
-            path: join_if(base, &raw),
-            handler: h,
-            line,
-            implicit_head: false,
-        };
-        if pending {
-            sink.pending_roots.insert(route.clone());
-        }
-        out.push(route);
-        sink.owners.push((owner, state.slot()));
-        if matches!(state, RouterState::UnknownParameter) {
-            sink.gaps.push(line);
-        }
+    if save_raw {
+        super::mounted::save_mounted_local(
+            owner.as_deref(),
+            NativeRouteFact {
+                method: method.to_string(),
+                path: raw,
+                handler: h,
+                line,
+                implicit_head: false,
+            },
+            sink,
+        );
     }
 }

@@ -218,3 +218,105 @@ fn playwright_request_warns_on_relative_url_when_base_url_is_unreadable() {
         plan.warnings
     );
 }
+
+#[test]
+fn playwright_request_default_scan_includes_javascript_and_commonjs() {
+    let plan = run_fixture_plan("playwright-request-extensions", "src/routes/api/items.ts");
+    assert!(!plan.fallback_triggered, "{plan:?}");
+    let mut selected = selected_files(&plan);
+    selected.sort_unstable();
+    assert_eq!(
+        selected,
+        [
+            "e2e/fetch.spec.js",
+            "e2e/items.spec.cjs",
+            "e2e/items.spec.cts",
+            "e2e/items.spec.js",
+            "e2e/items.spec.jsx",
+            "e2e/items.spec.mjs",
+        ],
+        "{plan:?}"
+    );
+}
+
+#[test]
+fn playwright_request_failed_config_names_config_at_request_line() {
+    let plan = run_fixture_plan(
+        "playwright-request-failed-config",
+        "src/routes/api/items.ts",
+    );
+    assert!(selected_files(&plan).is_empty(), "{plan:?}");
+    assert_eq!(
+        unreachable_warnings(&plan),
+        [("e2e/items.spec.ts", Some(4))]
+    );
+    assert!(plan.warnings.iter().any(|warning| {
+        warning.file == "e2e/items.spec.ts"
+            && warning.message.contains("playwright.config.ts")
+            && warning.message.contains("baseURL")
+    }));
+}
+
+#[test]
+fn playwright_request_mixed_ownership_warns_only_for_the_affected_origin() {
+    let plan = run_fixture_plan("playwright-request-mixed", "src/routes/api/items.ts");
+    assert!(selected_files(&plan).is_empty(), "{plan:?}");
+    let mut warnings: Vec<_> = plan
+        .warnings
+        .iter()
+        .filter(|w| w.r#type == "playwright-backend-unreachable" && w.line.is_some())
+        .map(|w| (w.file.as_str(), w.line, w.message.as_str()))
+        .collect();
+    warnings.sort_unstable();
+    let dynamic =
+        "Cannot link this Playwright request to a backend route. Pass a static root-relative path.";
+    assert_eq!(warnings, [
+        ("broken/dynamic.spec.ts", Some(4), dynamic),
+        ("broken/relative.spec.ts", Some(4), "Cannot read Playwright baseURL from playwright.broken.config.ts. Check the config and its projects."),
+        ("readable/dynamic.spec.ts", Some(4), dynamic),
+        ("readable/dynamic.spec.ts", Some(8), "Cannot resolve Playwright request. Check the static path and which project owns this file. The baseURL may be unreadable in playwright.broken.config.ts."),
+    ]);
+}
+
+#[test]
+fn playwright_unresolved_projects_can_override_root_scope() {
+    let plan = run_fixture_plan("playwright-request-overrides", "src/routes/api/items.ts");
+    assert_eq!(selected_files(&plan), ["sibling/items.spec.ts"]);
+    assert_eq!(
+        unreachable_warnings(&plan),
+        [
+            ("e2e/ignored.spec.ts", Some(4)),
+            ("e2e/items.test.ts", Some(4)),
+            ("other/items.spec.ts", Some(4)),
+            ("sibling/items.spec.ts", Some(4)),
+        ],
+        "{:?}",
+        plan.warnings
+    );
+    for warning in plan
+        .warnings
+        .iter()
+        .filter(|w| w.r#type == "playwright-backend-unreachable")
+    {
+        assert!(warning.message.contains("playwright.broken.config.ts"));
+        assert!(warning.message.contains("static path"));
+        assert!(!warning.message.contains("playwright.config.ts"));
+    }
+}
+
+#[test]
+fn playwright_readable_projects_alone_do_not_warn_about_other_specs() {
+    let root = fixture_root().with_file_name("playwright-request-overrides");
+    let config = no_mistakes_core::config::resolve(&root, std::path::Path::new("readable.yml"));
+    let mut args = vitest_setup_args(root, vec!["src/routes/api/items.ts".into()]);
+    args.config = Some(config);
+    args.framework = Some(TestFramework::Playwright);
+    let plan = no_mistakes_test_plan::plan::detailed_plan(&args).unwrap();
+    assert!(!plan.fallback_triggered, "{plan:?}");
+    assert_eq!(selected_files(&plan), ["sibling/items.spec.ts"]);
+    assert!(
+        unreachable_warnings(&plan).is_empty(),
+        "{:?}",
+        plan.warnings
+    );
+}

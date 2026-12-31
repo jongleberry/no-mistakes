@@ -19,7 +19,7 @@ fn array(value: &Expression<'_>, ctx: &Ctx<'_, '_>) -> Option<u32> {
     for _ in 0..=ctx.bindings.len() {
         match value {
             Expression::Identifier(id) => {
-                value = unwrap_ts_wrappers(ctx.bindings.get(id.name.as_str())?)
+                value = unwrap_ts_wrappers(ctx.bindings.get(id.name.as_str())?);
             }
             Expression::ArrayExpression(list) => return Some(list.span.start),
             _ => break,

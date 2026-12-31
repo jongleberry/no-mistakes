@@ -114,7 +114,7 @@ pub(super) fn apply(
         plan.selected_tests
             .sort_by(|a, b| a.test_file.cmp(&b.test_file));
     }
-    attach_command_warnings(plan, &prepared.root, &discovered);
+    attach_command_warnings(plan, &prepared.root, discovered);
     added.sort();
     plan.groups.push(TestPlanGroupResult {
         r#type: "unaccounted".into(),

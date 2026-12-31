@@ -101,7 +101,15 @@ pub(crate) fn record_flow<'a>(
         let possible = inherited || members.possible_children();
         // A shared array may be spread into many parents. Expand its elements
         // at most once per certainty, regardless of the number of paths.
-        if !expanded.insert((children.span().start, possible)) {
+        // Re-entering an array on the active path is a cycle, even when
+        // different object spreads supplied it. Check before deduplication.
+        let child_start = children.span().start;
+        if !active.insert(child_start) {
+            facts.producers.truncate(first);
+            return;
+        }
+        pending.push(Step::Leave(child_start));
+        if !expanded.insert((child_start, possible)) {
             continue;
         }
         let Expression::ArrayExpression(array) = children else {

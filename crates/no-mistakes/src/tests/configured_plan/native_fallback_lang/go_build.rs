@@ -36,14 +36,7 @@ pub(super) fn classify(
     diff_path: Option<&Path>,
 ) -> GoBuildFallback {
     let path = no_mistakes::config::resolve(root, Path::new(rel));
-    let owned = history.go_module_boundaries.map_or_else(
-        || {
-            let visible = sources.inventory().paths();
-            GoModuleBoundaries::from_sources(root, &config.tests.go.modules, &visible, sources)
-                .contains(&path)
-        },
-        |boundaries| boundaries.contains(&path),
-    );
+    let owned = is_owned_by_configured_module(root, config, &path, sources, history, diff_path);
     if !owned {
         return GoBuildFallback::Skip;
     }
@@ -94,6 +87,48 @@ fn find_diff<'a>(
     diff_files
         .iter()
         .find(|df| normalize_path(&df.path) == fallback)
+}
+
+fn is_owned_by_configured_module(
+    root: &Path,
+    config: &NoMistakesConfig,
+    path: &Path,
+    sources: &SourceStore,
+    history: ChangeHistory<'_>,
+    diff_path: Option<&Path>,
+) -> bool {
+    let allow =
+        |manifest_dir: &Path| is_newly_added_manifest(manifest_dir, path, history, diff_path);
+    match history.go_module_boundaries {
+        Some(boundaries) => boundaries.contains_with_override(path, allow),
+        None => {
+            let visible = sources.inventory().paths();
+            GoModuleBoundaries::from_sources(root, &config.tests.go.modules, &visible, sources)
+                .contains_with_override(path, allow)
+        }
+    }
+}
+
+fn is_newly_added_manifest(
+    manifest_dir: &Path,
+    changed_path: &Path,
+    history: ChangeHistory<'_>,
+    diff_path: Option<&Path>,
+) -> bool {
+    let manifest_path = manifest_dir.join("go.mod");
+    if let Some(revisions) = history.revisions.filter(|rev| rev.base_name().is_some()) {
+        return !matches!(
+            revisions.read_base_state(&manifest_path),
+            RevisionRead::Present(_)
+        );
+    }
+    let fallback = diff_path.filter(|_| normalize_path(changed_path) == manifest_path);
+    find_diff(history.diff_files, &manifest_path, fallback).is_some_and(|diff| {
+        matches!(
+            diff.status,
+            DiffFileStatus::Added | DiffFileStatus::Renamed | DiffFileStatus::Copied
+        )
+    })
 }
 
 fn classify_from_diff(

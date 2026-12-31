@@ -1,36 +1,36 @@
 //! Go module boundary ownership for configured module roots.
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::SourceStore;
-use crate::fx::{FxHashMap, PathSet};
-use no_mistakes_invocation::RepoPath;
-use std::collections::BTreeSet;
+use crate::config::v2::GoWorkFile;
+use crate::fx::PathSet;
 use std::path::{Path, PathBuf};
 
 #[path = "go_module_deps.rs"]
 mod deps;
 
 /// Precomputed `go.mod` directories, configured module roots, root `go.work`
-/// `use` entries, and parent local `replace` targets for one request.
+/// `use` entries, and local `replace` targets collected for one request.
 #[derive(Clone, Debug, Default)]
 pub struct GoModuleBoundaries {
     manifests: PathSet,
     configured_roots: PathSet,
     go_work_uses: PathSet,
+    local_replaces: PathSet,
     unreadable_go_work: bool,
-    parent_replaces: FxHashMap<PathBuf, PathSet>,
-    unreadable_parent_manifests: PathSet,
+    unreadable_replaces: bool,
 }
 
 impl GoModuleBoundaries {
     /// Scans `visible_paths` once for `go.mod` parent directories, normalizes
-    /// `modules`, and records root `go.work` `use` entries and parent `go.mod`
-    /// local `replace` targets so nested modules a parent can depend on retain fallback.
+    /// `modules`, and collects `go.work` `use` entries and local `replace`
+    /// targets from root `go.work`, every configured module's `go.mod`, and
+    /// every `use` module's `go.mod`.
     pub fn new(
         root: &Path,
         modules: &[String],
         visible_paths: &[PathBuf],
         sources: Option<&SourceStore>,
-        go_work: Option<&Result<BTreeSet<RepoPath>, String>>,
+        go_work: Option<&Result<GoWorkFile, String>>,
     ) -> Self {
         let norm_root = normalize_path(root);
         let manifests: PathSet = visible_paths
@@ -42,16 +42,23 @@ impl GoModuleBoundaries {
             .iter()
             .map(|entry| normalize_path(&crate::config::resolve(root, Path::new(entry))))
             .collect();
-        let (go_work_uses, unreadable_go_work) = deps::read_go_work_uses(root, go_work);
-        let (parent_replaces, unreadable_parent_manifests) =
-            deps::collect_parent_replaces(&norm_root, &configured_roots, &manifests, sources);
+        let gw = deps::read_go_work_info(root, go_work);
+        let (local_replaces, unreadable_replaces) = deps::collect_local_replaces(
+            &norm_root,
+            &configured_roots,
+            &gw.uses,
+            &manifests,
+            sources,
+            gw.local_replaces,
+            gw.unreadable_replace,
+        );
         Self {
             manifests,
             configured_roots,
-            go_work_uses,
-            unreadable_go_work,
-            parent_replaces,
-            unreadable_parent_manifests,
+            go_work_uses: gw.uses,
+            local_replaces,
+            unreadable_go_work: gw.unreadable_go_work,
+            unreadable_replaces,
         }
     }
 
@@ -74,40 +81,50 @@ impl GoModuleBoundaries {
     }
 
     /// Whether `path` lies inside a configured module without crossing an
-    /// unrelated nested `go.mod`. A nested module stays in scope when root
-    /// `go.work` lists it or a configured ancestor `go.mod` replaces into it.
+    /// unrelated nested `go.mod`.
     pub fn contains(&self, path: &Path) -> bool {
+        self.contains_with_override(path, |_| false)
+    }
+
+    /// Like [`Self::contains`], allowing `allow_manifest(dir)` to keep a nested
+    /// `go.mod` directory (e.g. newly added or renamed) owned by an enclosing module.
+    pub fn contains_with_override(
+        &self,
+        path: &Path,
+        mut allow_manifest: impl FnMut(&Path) -> bool,
+    ) -> bool {
         let normalized = normalize_path(path);
         for dir in normalized.ancestors().skip(1) {
             if self.configured_roots.contains(dir) {
                 return true;
             }
             if self.manifests.contains(dir) {
-                return self.parent_can_depend_on(dir);
+                if self.parent_can_depend_on(dir) {
+                    return true;
+                }
+                if !allow_manifest(dir) {
+                    return false;
+                }
             }
         }
         false
     }
 
-    fn parent_can_depend_on(&self, nested_module: &Path) -> bool {
-        let mut parents = nested_module
-            .ancestors()
+    /// Whether `dir` has a strictly enclosing configured module root.
+    pub fn has_configured_ancestor(&self, dir: &Path) -> bool {
+        dir.ancestors()
             .skip(1)
-            .filter(|ancestor| self.configured_roots.contains(*ancestor))
-            .peekable();
-        if parents.peek().is_none() {
+            .any(|ancestor| self.configured_roots.contains(ancestor))
+    }
+
+    fn parent_can_depend_on(&self, nested_module: &Path) -> bool {
+        if !self.has_configured_ancestor(nested_module) {
             return false;
         }
-        if self.unreadable_go_work || self.go_work_uses.contains(nested_module) {
-            return true;
-        }
-        parents.any(|parent| {
-            self.unreadable_parent_manifests.contains(parent)
-                || self
-                    .parent_replaces
-                    .get(parent)
-                    .is_some_and(|targets| targets.contains(nested_module))
-        })
+        self.unreadable_go_work
+            || self.unreadable_replaces
+            || self.go_work_uses.contains(nested_module)
+            || self.local_replaces.contains(nested_module)
     }
 
     /// Returns the deepest ancestor of `normalized_path` that contains a `go.mod`.
@@ -118,8 +135,11 @@ impl GoModuleBoundaries {
             .find(|dir| self.manifests.contains(*dir))
     }
 
-    /// Whether `normalized_path` belongs to `project_root` without crossing a nested `go.mod`.
+    /// Whether `normalized_path` belongs to `project_root` without crossing an
+    /// unrelated nested `go.mod`. Modules listed in root `go.work` stay visible
+    /// to the enclosing project even when `tests.go.workspace` is off.
     pub fn owns_normalized_project(
+        &self,
         normalized_path: &Path,
         nearest_manifest: Option<&Path>,
         project_root: &Path,
@@ -127,7 +147,11 @@ impl GoModuleBoundaries {
         normalized_path
             .parent()
             .is_some_and(|parent| parent.starts_with(project_root))
-            && nearest_manifest.is_none_or(|manifest| project_root.starts_with(manifest))
+            && nearest_manifest.is_none_or(|manifest| {
+                project_root.starts_with(manifest)
+                    || self.unreadable_go_work
+                    || self.go_work_uses.contains(manifest)
+            })
     }
 }
 

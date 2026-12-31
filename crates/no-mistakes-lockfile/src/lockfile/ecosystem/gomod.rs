@@ -2,6 +2,7 @@ use super::super::{ResolutionKind, ResolvedPackage};
 
 #[path = "gomod_replace.rs"]
 mod replace;
+pub use replace::GoModLocalReplaces;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct GoModError;
@@ -21,15 +22,17 @@ pub(crate) fn parse_checked(content: &str) -> Result<Vec<ResolvedPackage>, GoMod
     parse_internal(content, None)
 }
 
-pub(crate) fn parse_local_replaces_checked(content: &str) -> Result<Vec<String>, GoModError> {
-    let mut local_replaces = Vec::new();
+pub(crate) fn parse_local_replaces_checked(
+    content: &str,
+) -> Result<GoModLocalReplaces, GoModError> {
+    let mut local_replaces = GoModLocalReplaces::default();
     parse_internal(content, Some(&mut local_replaces))?;
     Ok(local_replaces)
 }
 
 fn parse_internal(
     content: &str,
-    mut local_replaces: Option<&mut Vec<String>>,
+    mut local_replaces: Option<&mut GoModLocalReplaces>,
 ) -> Result<Vec<ResolvedPackage>, GoModError> {
     let mut out = Vec::new();
     let mut block = None;
@@ -74,13 +77,13 @@ fn read_block_entry(
     block: &mut Block,
     line: &str,
     out: &mut Vec<ResolvedPackage>,
-    local_replaces: Option<&mut Vec<String>>,
+    local_replaces: Option<&mut GoModLocalReplaces>,
 ) -> Result<(), GoModError> {
     match block {
         Block::Module(seen) if !*seen && has_one_token(line) => *seen = true,
         Block::Module(_) => return Err(GoModError),
         Block::Requirements => push_require(line, out)?,
-        Block::Replacements => record_replacement(line, local_replaces)?,
+        Block::Replacements => replace::record_replacement(line, local_replaces)?,
         Block::Other => {}
     }
     Ok(())
@@ -90,7 +93,7 @@ fn read_directive(
     line: &str,
     saw_module: &mut bool,
     out: &mut Vec<ResolvedPackage>,
-    local_replaces: Option<&mut Vec<String>>,
+    local_replaces: Option<&mut GoModLocalReplaces>,
 ) -> Result<Option<Block>, GoModError> {
     let end = line.find(|ch: char| ch.is_whitespace() || ch == '(');
     let (directive, rest) = line.split_at(end.unwrap_or(line.len()));
@@ -103,7 +106,7 @@ fn read_directive(
         "require" if rest == "(" => return Ok(Some(Block::Requirements)),
         "require" => push_require(rest, out)?,
         "replace" if rest == "(" => return Ok(Some(Block::Replacements)),
-        "replace" => record_replacement(rest, local_replaces)?,
+        "replace" => replace::record_replacement(rest, local_replaces)?,
         "exclude" | "retract" | "godebug" | "tool" | "ignore" if rest == "(" => {
             return Ok(Some(Block::Other));
         }
@@ -111,18 +114,6 @@ fn read_directive(
         _ => return Err(GoModError),
     }
     Ok(None)
-}
-
-fn record_replacement(
-    line: &str,
-    local_replaces: Option<&mut Vec<String>>,
-) -> Result<(), GoModError> {
-    if let Some(target) = replace::parse_replacement(line)? {
-        if let Some(targets) = local_replaces {
-            targets.push(target);
-        }
-    }
-    Ok(())
 }
 
 fn inline_empty_block(rest: &str) -> bool {

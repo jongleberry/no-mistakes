@@ -1,15 +1,15 @@
-use super::super::parse_local_replaces_checked;
-use super::parse_replacement;
+use super::super::{parse_checked, parse_local_replaces_checked};
+use super::{parse_replacement, GoModLocalReplaces, ParsedReplacement};
 
 #[test]
 fn parses_single_and_block_local_replaces() {
     assert_eq!(
         parse_replacement("example.com/sdk => ./sdk").unwrap(),
-        Some("./sdk".to_string())
+        ParsedReplacement::Local("./sdk".to_string())
     );
     assert_eq!(
         parse_replacement("example.com/remote => example.com/other v1.2.3").unwrap(),
-        None
+        ParsedReplacement::Remote
     );
 
     let content = "\
@@ -32,15 +32,76 @@ replace (
 ";
     assert_eq!(
         parse_local_replaces_checked(content).unwrap(),
-        vec![
-            "./sdk",
-            "./dir with spaces/pkg",
-            "./raw//pkg",
-            "./nested/mod",
-            "../shared",
-            ".",
-            "/opt/local/mod",
-        ]
+        GoModLocalReplaces {
+            targets: vec![
+                "./sdk".into(),
+                "./dir with spaces/pkg".into(),
+                "./raw//pkg".into(),
+                "./nested/mod".into(),
+                "../shared".into(),
+                ".".into(),
+                "/opt/local/mod".into(),
+            ],
+            has_unreadable_replace: false,
+        }
+    );
+}
+
+#[test]
+fn decodes_go_string_escapes_in_replace_targets() {
+    for raw in [
+        r#""\x2e/sdk""#,
+        r#""\056/sdk""#,
+        r#""\u002e/sdk""#,
+        r#""\U0000002e/sdk""#,
+    ] {
+        let line = format!("example.com/sdk => {raw}");
+        assert_eq!(
+            parse_replacement(&line).unwrap(),
+            ParsedReplacement::Local("./sdk".to_string()),
+            "{raw}"
+        );
+    }
+
+    let content = "\
+module example.com/root
+go 1.22
+replace (
+\texample.com/hex => \"\\x2e/sdk\"
+\texample.com/oct => \"\\056/oct\"
+)
+";
+    assert_eq!(
+        parse_local_replaces_checked(content).unwrap(),
+        GoModLocalReplaces {
+            targets: vec!["./sdk".into(), "./oct".into()],
+            has_unreadable_replace: false,
+        }
+    );
+}
+
+#[test]
+fn undecodable_replace_escape_does_not_reject_go_mod() {
+    assert_eq!(
+        parse_replacement(r#"example.com/bad => "\xff/sdk""#).unwrap(),
+        ParsedReplacement::UnreadableLocal
+    );
+    let content = "\
+module example.com/root
+go 1.22
+require example.com/dep v1.0.0
+replace example.com/bad => \"\\xff/sdk\"
+replace example.com/sdk => ./sdk
+";
+    let packages = parse_checked(content).unwrap();
+    assert_eq!(packages.len(), 1);
+    assert_eq!(packages[0].name, "example.com/dep");
+    assert_eq!(
+        parse_local_replaces_checked(content).unwrap(),
+        GoModLocalReplaces {
+            targets: vec!["./sdk".into()],
+            has_unreadable_replace: true,
+        }
     );
 }
 
@@ -67,5 +128,8 @@ go 1.22
 replace ()
 replace example.com/a => example.com/b v1.0.0
 ";
-    assert!(parse_local_replaces_checked(content).unwrap().is_empty());
+    assert_eq!(
+        parse_local_replaces_checked(content).unwrap(),
+        GoModLocalReplaces::default()
+    );
 }

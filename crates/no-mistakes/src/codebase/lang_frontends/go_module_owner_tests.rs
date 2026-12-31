@@ -110,3 +110,100 @@ fn invalid_go_work_in_from_sources_keeps_nested_module_conservative() {
 
     assert!(boundaries.contains(&root.join("app/cart/cart.go")));
 }
+
+#[test]
+fn go_work_replace_use_module_replace_and_sibling_replace_keep_fallback() {
+    let gw_replace = fixture_dir("go-nested-module-gowork-replace");
+    let visible = vec![
+        gw_replace.join("go.mod"),
+        gw_replace.join("go.work"),
+        gw_replace.join("sdk/go.mod"),
+        gw_replace.join("tools/go.mod"),
+    ];
+    let boundaries = GoModuleBoundaries::from_sources(
+        &gw_replace,
+        &[".".into()],
+        &visible,
+        &store_for(&visible),
+    );
+    assert!(boundaries.contains(&gw_replace.join("sdk/sub/sub.go")));
+    assert!(!boundaries.contains(&gw_replace.join("tools/gen/gen.go")));
+
+    let use_replace = fixture_dir("go-nested-module-use-replace");
+    let visible = vec![
+        use_replace.join("go.mod"),
+        use_replace.join("go.work"),
+        use_replace.join("sdk/go.mod"),
+        use_replace.join("tools/go.mod"),
+        use_replace.join("other/go.mod"),
+    ];
+    let boundaries = GoModuleBoundaries::from_sources(
+        &use_replace,
+        &[".".into()],
+        &visible,
+        &store_for(&visible),
+    );
+    assert!(boundaries.contains(&use_replace.join("tools/gen/gen.go")));
+    assert!(!boundaries.contains(&use_replace.join("other/misc/misc.go")));
+
+    let sibling = fixture_dir("go-nested-module-sibling-replace");
+    let visible = vec![
+        sibling.join("a/go.mod"),
+        sibling.join("a/sdk/go.mod"),
+        sibling.join("a/other/go.mod"),
+        sibling.join("b/go.mod"),
+    ];
+    let boundaries = GoModuleBoundaries::from_sources(
+        &sibling,
+        &["a".into(), "b".into()],
+        &visible,
+        &store_for(&visible),
+    );
+    assert!(boundaries.contains(&sibling.join("a/sdk/sub/sub.go")));
+    assert!(!boundaries.contains(&sibling.join("a/other/misc/misc.go")));
+}
+
+#[test]
+fn owns_normalized_project_keeps_go_work_use_modules_only() {
+    let root = fixture_dir("go-nested-module-gowork-no-root-mod");
+    let visible = vec![
+        root.join("go.work"),
+        root.join("app/go.mod"),
+        root.join("sdk/go.mod"),
+        root.join("tools/go.mod"),
+    ];
+    let boundaries =
+        GoModuleBoundaries::from_sources(&root, &[".".into()], &visible, &store_for(&visible));
+    let norm_root = crate::codebase::ts_resolver::normalize_path(&root);
+    let sdk_test = norm_root.join("sdk/sub/sub_test.go");
+    let tools_test = norm_root.join("tools/gen/gen_test.go");
+    assert!(boundaries.owns_normalized_project(
+        &sdk_test,
+        boundaries.nearest_manifest(&sdk_test),
+        &norm_root
+    ));
+    assert!(!boundaries.owns_normalized_project(
+        &tools_test,
+        boundaries.nearest_manifest(&tools_test),
+        &norm_root
+    ));
+}
+
+#[test]
+fn unreadable_replace_in_go_work_keeps_nested_modules_conservative() {
+    let root = fixture_dir("go-nested-module-replace");
+    let visible = vec![root.join("go.mod"), root.join("tools/go.mod")];
+    let gw = Ok(crate::config::v2::GoWorkFile {
+        uses: Default::default(),
+        local_replaces: Vec::new(),
+        has_unreadable_replace: true,
+    });
+    let boundaries = GoModuleBoundaries::new(
+        &root,
+        &[".".into()],
+        &visible,
+        Some(&store_for(&visible)),
+        Some(&gw),
+    );
+    assert!(boundaries.contains(&root.join("tools/gen/gen.go")));
+}

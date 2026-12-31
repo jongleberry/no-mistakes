@@ -19,13 +19,25 @@ impl<'a> ProjectScope<'a> {
         }
         let boundaries = match request.go_module_boundaries {
             Some(existing) => Cow::Borrowed(existing),
-            None => Cow::Owned(GoModuleBoundaries::new(
-                request.root,
-                &request.config.tests.go.modules,
-                request.visible_paths,
-                None,
-                None,
-            )),
+            None => {
+                let owned = request.sources.is_none().then(|| {
+                    crate::codebase::ts_source::VisiblePathSnapshot::from_paths(
+                        request.root,
+                        request.visible_paths,
+                    )
+                    .source_store_for(request.root)
+                });
+                let store = request
+                    .sources
+                    .or(owned.as_deref())
+                    .expect("source store available");
+                Cow::Owned(GoModuleBoundaries::from_sources(
+                    request.root,
+                    &request.config.tests.go.modules,
+                    request.visible_paths,
+                    store,
+                ))
+            }
         };
         let roots = projects
             .iter()
@@ -57,11 +69,11 @@ impl<'a> ProjectScope<'a> {
         file: Option<&(PathBuf, Option<PathBuf>)>,
         idx: usize,
     ) -> bool {
-        let (Some((_, roots)), Some((norm, nearest))) = (self.state.as_ref(), file) else {
+        let (Some((boundaries, roots)), Some((norm, nearest))) = (self.state.as_ref(), file) else {
             return true;
         };
-        roots[idx].as_deref().is_none_or(|root| {
-            GoModuleBoundaries::owns_normalized_project(norm, nearest.as_deref(), root)
-        })
+        roots[idx]
+            .as_deref()
+            .is_none_or(|root| boundaries.owns_normalized_project(norm, nearest.as_deref(), root))
     }
 }

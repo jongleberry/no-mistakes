@@ -1,3 +1,4 @@
+pub use gomod::GoModLocalReplaces;
 pub use toml_lock::{parse_cargo_dependencies, CargoDependencies, CargoRecord, CargoUnusedPatch};
 pub(super) mod composer;
 mod gemfile;

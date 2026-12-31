@@ -182,3 +182,89 @@ fn private_signature_impact_only_reaches_sibling_parts() {
         );
     }
 }
+
+fn assert_visible_names(names: &[&str]) {
+    let fixture = saved_fixture::materialize("test-plan", "dotnet-collisions");
+    for name in names {
+        let output = run(&[
+            "symbols",
+            "--root",
+            fixture.path().to_str().unwrap(),
+            "Specs/Names.cs",
+            "--mode",
+            "signature-impact",
+            "--symbol",
+            name,
+            "--json",
+        ]);
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+        assert!(
+            report["testCallers"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|caller| caller["file"] == "Specs/UsesNames.cs"),
+            "{name}: {report}"
+        );
+    }
+}
+
+#[test]
+fn visible_names_win_across_kinds_in_either_order() {
+    assert_visible_names(&["Item", "Earlier", "Value", "EarlierValue"]);
+}
+
+#[test]
+fn visible_names_win_across_member_and_type_categories() {
+    assert_visible_names(&["Product", "Fetch"]);
+}
+
+#[test]
+fn linked_compilation_keeps_call_site_and_global_extension_import() {
+    let fixture = saved_fixture::materialize("test-plan", "dotnet-collisions");
+    let output = run(&[
+        "call-sites",
+        "Lib/Shared.cs",
+        "LinkedRead",
+        "--root",
+        fixture.path().to_str().unwrap(),
+        "--json",
+    ]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(report["callSites"][0]["file"], "Specs/LinkedCaller.cs");
+    let output = run(&[
+        "symbols",
+        "Lib/Shared.cs",
+        "--mode",
+        "signature-impact",
+        "--symbol",
+        "LinkedLength",
+        "--root",
+        fixture.path().to_str().unwrap(),
+        "--json",
+    ]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert!(
+        report["testCallers"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|caller| caller["file"] == "Specs/ExtensionCaller.cs"),
+        "{report}"
+    );
+}

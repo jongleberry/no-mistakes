@@ -104,8 +104,8 @@ impl<'a> Index<'a> {
         let mut global_statics = HashMap::<_, BTreeSet<(&str, bool)>>::new();
         let mut instances: FxHashMap<_, Vec<_>> = fx_map();
         for file in facts.files.values() {
-            owners.add(file);
-            if let Some(project) = &file.project {
+            owners.add(facts, file);
+            for project in file.compilations(facts) {
                 globals.entry(project).or_default().extend(
                     file.invocations
                         .namespace_usings
@@ -170,10 +170,10 @@ impl Index<'_> {
         receiver.is_some_and(|ty| {
             self.candidates(ty).any(|(owner, d)| {
                 matches!(&call.kind, CSharpCallKind::Member { member, .. } if *member == d.name)
-                    && owner.project.as_ref().is_some_and(|p| allowed.contains(p))
+                    && owner.compilations(facts).any(|p| allowed.contains(p))
                     && d.shape.fits(call.arguments.len())
                     && bindings.arguments_match(call, d)
-                    && accessible_from(owner.project == file.project, d, call) == Some(true)
+                    && accessible_from(owner.shares_compilation(facts, file), d, call) == Some(true)
             })
         })
     }

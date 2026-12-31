@@ -162,9 +162,8 @@ impl FileResolveCtx<'_> {
         !local(self.file)
             && !local(other)
             && other
-                .project
-                .as_ref()
-                .is_some_and(|p| self.allowed_projects.contains(p))
+                .compilations(self.facts)
+                .any(|p| self.allowed_projects.contains(p))
     }
 
     pub(super) fn repo_target(&self, target_file: &Path, scope: &str) -> TargetPair {

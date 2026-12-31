@@ -14,11 +14,11 @@ pub(super) struct Owners<'a> {
 }
 
 impl<'a> Owners<'a> {
-    pub(super) fn add(&mut self, file: &'a DotnetFileFacts) {
+    pub(super) fn add(&mut self, facts: &'a DotnetFactMap, file: &'a DotnetFileFacts) {
         for name in &file.invocations.type_decls {
             self.types.entry(name).or_default().push(file);
         }
-        if let Some(project) = &file.project {
+        for project in file.compilations(facts) {
             for alias in file
                 .invocations
                 .using_aliases
@@ -35,6 +35,7 @@ impl<'a> Owners<'a> {
 
     fn find(
         &self,
+        facts: &DotnetFactMap,
         fq: &str,
         file: &DotnetFileFacts,
         allowed: &BTreeSet<PathBuf>,
@@ -44,7 +45,7 @@ impl<'a> Owners<'a> {
             .iter()
             .any(|other| {
                 other.path == file.path
-                    || (other.project.as_ref().is_some_and(|p| allowed.contains(p))
+                    || (other.compilations(facts).any(|p| allowed.contains(p))
                         && !other.invocations.file_local_types.iter().any(|t| t == fq))
             })
             .then_some(name)
@@ -61,25 +62,24 @@ impl<'a> Index<'a> {
         allowed: &BTreeSet<PathBuf>,
     ) -> Option<&'a str> {
         let ns = call.namespace.as_deref();
-        let find = |fq: &str| self.owners.find(fq, file, allowed);
+        let find = |fq: &str| self.owners.find(facts, fq, file, allowed);
         if matches!(&call.kind, CSharpCallKind::Member { is_this: true, receiver_chain, .. } if receiver_chain.is_empty())
         {
             return find(&qualified(ns, ty));
         }
-        let project = file.project.as_ref()?;
+        let projects = || file.compilations(facts);
         // A visible alias can point outside this repository. Never substitute
         // an unrelated imported type for the alias.
         let head = ty.split('.').next()?;
-        if self
-            .owners
-            .aliases
-            .get(project)
-            .is_some_and(|set| set.contains(head))
-            || file.invocations.using_aliases.iter().any(|alias| {
-                alias.alias == head
-                    && namespace_visible(alias.enclosing_namespace.as_deref(), alias.is_global, ns)
-            })
-        {
+        if projects().any(|project| {
+            self.owners
+                .aliases
+                .get(project)
+                .is_some_and(|set| set.contains(head))
+        }) || file.invocations.using_aliases.iter().any(|alias| {
+            alias.alias == head
+                && namespace_visible(alias.enclosing_namespace.as_deref(), alias.is_global, ns)
+        }) {
             return None;
         }
         // Walk the containing type chain first, then its namespace parents.
@@ -100,20 +100,16 @@ impl<'a> Index<'a> {
             .iter()
             .filter(|u| namespace_visible(u.enclosing_namespace.as_deref(), u.is_global, ns))
             .map(|u| (u.namespace.as_str(), u.conditional));
-        let global = self
-            .globals
-            .get(project)
-            .into_iter()
-            .flatten()
-            .copied()
-            .chain(
-                facts
-                    .projects
-                    .get(project)?
-                    .usings
-                    .iter()
-                    .map(|name| (name.as_str(), false)),
-            );
+        let global = projects().flat_map(|project| {
+            let imports = self.globals.get(project).into_iter().flatten().copied();
+            let implicit = facts
+                .projects
+                .get(project)
+                .into_iter()
+                .flat_map(|p| &p.usings)
+                .map(|name| (name.as_str(), false));
+            imports.chain(implicit)
+        });
         let mut resolved = None;
         for (import, conditional) in local.chain(global) {
             if let Some(candidate) = find(&qualified(Some(import), ty)) {
@@ -140,14 +136,26 @@ impl Index<'_> {
         if namespace_visible(ns, false, call_ns) {
             return Some(true);
         }
-        let proj = file.project.as_ref();
-        let proj_facts = proj.and_then(|p| facts.projects.get(p));
-        let globals = proj.and_then(|p| self.globals.get(p));
-        let global_statics = proj.and_then(|p| self.global_statics.get(p));
+        let imported = |name: &str, cond: bool, static_using: bool| {
+            let imports = if static_using {
+                &self.global_statics
+            } else {
+                &self.globals
+            };
+            file.compilations(facts).any(|p| {
+                (!cond
+                    && facts
+                        .projects
+                        .get(p)
+                        .is_some_and(|proj| proj.usings.contains(name)))
+                    || imports
+                        .get(p)
+                        .is_some_and(|set| set.contains(&(name, cond)))
+            })
+        };
         let ns_match = |cond: bool| {
             ns.is_some_and(|ns| {
-                (!cond && proj_facts.is_some_and(|p| p.usings.contains(ns)))
-                    || globals.is_some_and(|s| s.contains(&(ns, cond)))
+                imported(ns, cond, false)
                     || file.invocations.namespace_usings.iter().any(|u| {
                         u.conditional == cond
                             && u.namespace == ns
@@ -161,8 +169,7 @@ impl Index<'_> {
         };
         let static_match = |cond: bool| {
             owner_fq.is_some_and(|fq| {
-                (!cond && proj_facts.is_some_and(|p| p.usings.contains(fq)))
-                    || global_statics.is_some_and(|s| s.contains(&(fq, cond)))
+                imported(fq, cond, true)
                     || file.invocations.static_usings.iter().any(|u| {
                         u.conditional == cond
                             && super::static_target_matches(

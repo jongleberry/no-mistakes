@@ -76,7 +76,7 @@ pub(crate) fn extension_usage(
                 {
                     continue;
                 }
-                let access = accessible_from(owner.project == file.project, d, call);
+                let access = accessible_from(owner.shares_compilation(facts, file), d, call);
                 if access == Some(false) {
                     continue;
                 }

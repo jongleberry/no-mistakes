@@ -35,8 +35,9 @@ impl Visibility {
             &mut self.members
         };
         if let Some(owner) = owner {
-            // A visible declaration with the same simple name wins, regardless
-            // of which declaration the tree walk encounters first.
+            // Records distinguish kinds, but visibility groups all types together
+            // and all members together. A prior name missing from this category's
+            // private index has a visible declaration. Later visible names remove it.
             if !already_recorded || index.contains_key(name) {
                 let parts = index.entry(name.to_owned()).or_default();
                 if self.parts.contains_key(&owner) {

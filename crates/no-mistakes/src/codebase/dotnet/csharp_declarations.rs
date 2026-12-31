@@ -113,6 +113,10 @@ fn classify_declaration(
     }
 }
 
+pub(super) fn is_type_kind(kind: &str) -> bool {
+    matches!(kind, "class" | "struct" | "interface" | "enum" | "delegate")
+}
+
 fn record_named(
     node: Node<'_>,
     source: &str,
@@ -140,7 +144,12 @@ fn record_named(
         name,
         priority == 0,
         hidden,
-        hidden.is_some() && sink.records.contains_key(&key),
+        hidden.is_some()
+            && sink
+                .records
+                .range((name.to_owned(), "")..)
+                .take_while(|((other, _), _)| other == name)
+                .any(|((_, kind), _)| is_type_kind(kind) == (priority == 0)),
     );
     sink.records
         .entry(key)

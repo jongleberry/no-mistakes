@@ -20,8 +20,7 @@ pub(super) fn index_file(facts: &mut DotnetFactMap, file: DotnetFileFacts) {
     let kinds = &file.declaration_kinds;
     for (index, declaration) in file.declarations.iter().enumerate() {
         let kind = kinds.get(index).copied().unwrap_or("declaration");
-        let is_type = kinds.is_empty()
-            || matches!(kind, "class" | "struct" | "interface" | "enum" | "delegate");
+        let is_type = kinds.is_empty() || super::csharp_declarations::is_type_kind(kind);
         let private = if is_type {
             &file.visibility.types
         } else {
@@ -69,6 +68,14 @@ impl DotnetFactMap {
         declaration: &std::path::Path,
         name: &str,
     ) -> Option<BTreeSet<PathBuf>> {
+        // A visible namesake in either category needs ordinary global lookup.
+        if self
+            .symbol_declarations
+            .get(name)
+            .is_some_and(|paths| paths.contains(declaration))
+        {
+            return None;
+        }
         let source = self.files.get(declaration)?;
         let types = source.visibility.types.get(name);
         let parts = types.or_else(|| source.visibility.members.get(name))?;

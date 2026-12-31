@@ -7,6 +7,7 @@ use std::path::Path;
 pub(crate) struct Topics {
     pub produces: Vec<String>,
     pub consumes: Vec<String>,
+    pub consumer_lines: std::collections::BTreeMap<String, usize>,
     pub unresolved: Vec<(usize, String)>,
 }
 

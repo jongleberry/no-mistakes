@@ -1,14 +1,15 @@
 use super::pbxproj_groups::{dict_entry, str_array_field, str_field};
 use super::pbxproj_targets::TargetBuildContext;
-use crate::codebase::swift::SwiftResource;
+use crate::codebase::swift::{SwiftResource, SwiftResourcePath};
 use apple_plist::Dictionary;
-use std::path::Path;
+use std::collections::BTreeSet;
+use std::path::PathBuf;
 
 pub(super) fn collect_resources(
     ctx: &TargetBuildContext<'_>,
     target_obj: &Dictionary,
 ) -> Vec<SwiftResource> {
-    let mut resources = Vec::new();
+    let mut paths = BTreeSet::<PathBuf>::new();
     for phase_id in str_array_field(target_obj, "buildPhases") {
         let Some(phase) = dict_entry(ctx.objects, phase_id) else {
             continue;
@@ -23,23 +24,17 @@ pub(super) fn collect_resources(
                 continue;
             };
             if let Some(path) = ctx.file_paths.get(file_ref_id) {
-                push_resource(&mut resources, path);
+                paths.insert(path.clone());
             } else if let Some(variants) = ctx.variant_groups.get(file_ref_id) {
-                for path in variants {
-                    push_resource(&mut resources, path);
-                }
+                paths.extend(variants.iter().cloned());
             }
         }
     }
-    resources.sort_by(|a, b| a.path.cmp(&b.path));
-    resources.dedup_by(|a, b| a.path == b.path);
-    resources
-}
-
-fn push_resource(resources: &mut Vec<SwiftResource>, path: &Path) {
-    resources.push(SwiftResource {
-        path: path.to_string_lossy().into_owned(),
-        copies_whole: true,
-        resolved_path: Some(path.to_path_buf()),
-    });
+    paths
+        .into_iter()
+        .map(|path| SwiftResource {
+            path: SwiftResourcePath::Resolved(path),
+            copies_whole: true,
+        })
+        .collect()
 }

@@ -170,13 +170,14 @@ fn for_each_resource_path<'a>(
     resource: &crate::codebase::swift::SwiftResource,
     mut visit: impl FnMut(PathBuf, Option<&'a std::path::Path>),
 ) {
-    if let Some(path) = &resource.resolved_path {
-        visit(path.clone(), None);
-        return;
-    }
-    for root in &target.roots {
-        let path = no_mistakes_invocation::RepoPath::resolve_os_path(root, &resource.path);
-        visit(path, Some(root));
+    match &resource.path {
+        crate::codebase::swift::SwiftResourcePath::Resolved(path) => visit(path.clone(), None),
+        crate::codebase::swift::SwiftResourcePath::Declared(declared) => {
+            for root in &target.roots {
+                let path = no_mistakes_invocation::RepoPath::resolve_os_path(root, declared);
+                visit(path, Some(root));
+            }
+        }
     }
 }
 

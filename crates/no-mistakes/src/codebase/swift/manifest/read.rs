@@ -1,4 +1,4 @@
-use super::super::types::SwiftResource;
+use super::super::types::{SwiftResource, SwiftResourcePath};
 use super::super::SwiftTargetFacts;
 use super::arguments::{has_value, literal_argument, literal_name, source_paths};
 use super::dependencies::Dependencies;
@@ -121,9 +121,8 @@ fn resource_declaration(item: Node<'_>, source: &str) -> Option<SwiftResource> {
         return None;
     };
     super::written::is_literal(path, source).then(|| SwiftResource {
-        path: source[path.byte_range()].trim_matches('"').into(),
+        path: SwiftResourcePath::Declared(source[path.byte_range()].trim_matches('"').into()),
         copies_whole: kind == "copy",
-        resolved_path: None,
     })
 }
 

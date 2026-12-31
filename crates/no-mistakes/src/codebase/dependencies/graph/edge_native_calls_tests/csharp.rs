@@ -200,3 +200,6 @@ fn linked_internal_call_resolves_in_the_test_compilation() {
         sites_in_caller(&graph, &caller, "LinkedCaller.CheckLinked")
     );
 }
+
+#[path = "linked_compilations.rs"]
+mod linked_compilations;

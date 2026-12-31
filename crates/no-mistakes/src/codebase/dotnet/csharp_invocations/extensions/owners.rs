@@ -1,7 +1,7 @@
 //! An instance method can exclude a possible extension only after lookup
 //! identifies its owner. Types without the method participate in lookup too.
 use super::super::resolve_helpers::namespace_visible;
-use super::{CSharpCallKind, CSharpInvocation, DotnetFileFacts, Index};
+use super::{CSharpCallKind, CSharpInvocation, Compilation, DotnetFileFacts, Index};
 use crate::codebase::dotnet::DotnetFactMap;
 use crate::fx::FxHashMap;
 use std::collections::BTreeSet;
@@ -56,30 +56,32 @@ impl<'a> Index<'a> {
     pub(super) fn receiver_owner(
         &self,
         facts: &DotnetFactMap,
-        file: &DotnetFileFacts,
+        source: Compilation<'_>,
         call: &CSharpInvocation,
         ty: &str,
         allowed: &BTreeSet<PathBuf>,
     ) -> Option<&'a str> {
+        let file = source.file;
         let ns = call.namespace.as_deref();
         let find = |fq: &str| self.owners.find(facts, fq, file, allowed);
         if matches!(&call.kind, CSharpCallKind::Member { is_this: true, receiver_chain, .. } if receiver_chain.is_empty())
         {
             return find(&qualified(ns, ty));
         }
-        let projects = || file.compilations(facts);
+        let project = source.project?;
         // A visible alias can point outside this repository. Never substitute
         // an unrelated imported type for the alias.
         let head = ty.split('.').next()?;
-        if projects().any(|project| {
-            self.owners
-                .aliases
-                .get(project)
-                .is_some_and(|set| set.contains(head))
-        }) || file.invocations.using_aliases.iter().any(|alias| {
-            alias.alias == head
-                && namespace_visible(alias.enclosing_namespace.as_deref(), alias.is_global, ns)
-        }) {
+        if self
+            .owners
+            .aliases
+            .get(project)
+            .is_some_and(|set| set.contains(head))
+            || file.invocations.using_aliases.iter().any(|alias| {
+                alias.alias == head
+                    && namespace_visible(alias.enclosing_namespace.as_deref(), alias.is_global, ns)
+            })
+        {
             return None;
         }
         // Walk the containing type chain first, then its namespace parents.
@@ -100,18 +102,15 @@ impl<'a> Index<'a> {
             .iter()
             .filter(|u| namespace_visible(u.enclosing_namespace.as_deref(), u.is_global, ns))
             .map(|u| (u.namespace.as_str(), u.conditional));
-        let global = projects().flat_map(|project| {
-            let imports = self.globals.get(project).into_iter().flatten().copied();
-            let implicit = facts
-                .projects
-                .get(project)
-                .into_iter()
-                .flat_map(|p| &p.usings)
-                .map(|name| (name.as_str(), false));
-            imports.chain(implicit)
-        });
+        let imports = self.globals.get(project).into_iter().flatten().copied();
+        let implicit = facts
+            .projects
+            .get(project)?
+            .usings
+            .iter()
+            .map(|name| (name.as_str(), false));
         let mut resolved = None;
-        for (import, conditional) in local.chain(global) {
+        for (import, conditional) in local.chain(imports).chain(implicit) {
             if let Some(candidate) = find(&qualified(Some(import), ty)) {
                 if conditional || resolved.is_some_and(|other| other != candidate) {
                     return None;
@@ -127,11 +126,12 @@ impl Index<'_> {
     pub(super) fn visible_in(
         &self,
         facts: &DotnetFactMap,
-        file: &DotnetFileFacts,
+        source: Compilation<'_>,
         ns: Option<&str>,
         owner_fq: Option<&str>,
         call: &CSharpInvocation,
     ) -> Option<bool> {
+        let file = source.file;
         let call_ns = call.namespace.as_deref();
         if namespace_visible(ns, false, call_ns) {
             return Some(true);
@@ -142,7 +142,7 @@ impl Index<'_> {
             } else {
                 &self.globals
             };
-            file.compilations(facts).any(|p| {
+            source.project.is_some_and(|p| {
                 (!cond
                     && facts
                         .projects

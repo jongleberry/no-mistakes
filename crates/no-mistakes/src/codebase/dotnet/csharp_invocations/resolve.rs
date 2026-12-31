@@ -1,9 +1,8 @@
-use super::resolve_helpers::{split_ns_export, TargetPair};
 use super::types::CSharpLocalBinding;
 use crate::codebase::analysis_session::PathInterner;
 use crate::codebase::dependencies::extract::InvocationKind;
 use crate::codebase::dependencies::graph::{
-    dotnet_file_scope, CallTraversal, Edge, NodeId, ResolvedCallSite, ResolvedCallTarget,
+    CallTraversal, Edge, NodeId, ResolvedCallSite, ResolvedCallTarget,
 };
 use crate::codebase::dotnet::{DotnetFactMap, DotnetFileFacts};
 use crate::codebase::lang_frontends::native_syntax_gaps::{
@@ -62,7 +61,10 @@ pub(crate) fn resolve_dotnet_invocations(
                 .push(path.clone());
         }
     }
-    let (mut edges, mut callable_nodes, mut call_sites) = (Vec::new(), Vec::new(), Vec::new());
+    let mut globals = fx_map();
+    let empty = super::imports::Imports::default();
+    let (mut edges, mut callable_nodes, mut call_sites) =
+        (Vec::new(), Vec::new(), Vec::<ResolvedCallSite>::new());
     for (file_path, file) in &facts.files {
         for decl in &file.invocations.decls {
             callable_nodes.push(NodeId::symbol_in(
@@ -71,58 +73,80 @@ pub(crate) fn resolve_dotnet_invocations(
                 &decl.canonical_scope,
             ));
         }
-        let allowed_projects = dotnet_file_scope(facts, file);
-        let failure = allowed_projects
-            .iter()
-            .find_map(|project| failures.get(project).copied());
-        files.insert(file_path.clone(), failure.cloned());
         let locals_index = ScopedBindingIndex::build(&file.invocations.locals, |b| {
             Some((b.block_id, b.name.as_str()))
         });
-        let ctx = FileResolveCtx {
-            facts,
-            file,
-            allowed_projects: &allowed_projects,
-            decls_by_fq: &decls_by_fq,
-            types_by_fq: &types_by_fq,
-            locals_index: &locals_index,
-        };
-        for inv in &file.invocations.invocations {
-            let result = if inv.in_error_node {
-                Err("syntax recovery overlaps the call")
-            } else if inv.conditional {
-                Err("call depends on build symbols")
-            } else {
-                ctx.resolve(inv)
-            };
-            let (target, repo_target) = result.unwrap_or_else(|reason| {
-                unknowns.entry(file_path.clone()).or_default().insert(
-                    (
-                        inv.start_byte as u32,
-                        inv.invocation_kind,
-                        inv.source_callee.len(),
-                    ),
-                    reason,
-                );
-                (ResolvedCallTarget::Unknown, None)
+        let start = call_sites.len();
+        let mut failure = None;
+        for source in file.contexts(facts) {
+            let allowed_projects = source.scope(facts);
+            failure = failure.or_else(|| {
+                allowed_projects
+                    .iter()
+                    .find_map(|project| failures.get(project).copied())
             });
-            push_native_call_site(
-                NativeCallSiteInput {
-                    file: file_path,
-                    caller: inv.caller_scope.clone(),
-                    line: inv.line,
-                    offset: inv.start_byte as u32,
-                    invocation: inv.invocation_kind,
-                    source_callee: inv.source_callee.clone(),
-                    target,
-                    repo_target,
-                },
-                traversal,
-                interner,
-                &mut edges,
-                &mut call_sites,
-            );
+            let imports = match source.project {
+                Some(project) if source.linked => &*globals
+                    .entry(project)
+                    .or_insert_with(|| super::imports::Imports::collect(facts, project)),
+                _ => &empty,
+            };
+            let ctx = FileResolveCtx {
+                source,
+                imports,
+                facts,
+                file,
+                allowed_projects: &allowed_projects,
+                decls_by_fq: &decls_by_fq,
+                types_by_fq: &types_by_fq,
+                locals_index: &locals_index,
+            };
+            for (index, inv) in file.invocations.invocations.iter().enumerate() {
+                let result = if inv.in_error_node {
+                    Err("syntax recovery overlaps the call")
+                } else if inv.conditional {
+                    Err("call depends on build symbols")
+                } else {
+                    ctx.resolve(inv)
+                };
+                let (target, repo_target) = result.unwrap_or_else(|reason| {
+                    unknowns.entry(file_path.clone()).or_default().insert(
+                        (
+                            inv.start_byte as u32,
+                            inv.invocation_kind,
+                            inv.source_callee.len(),
+                        ),
+                        reason,
+                    );
+                    (ResolvedCallTarget::Unknown, None)
+                });
+                let slot = start + index;
+                if slot < call_sites.len() && call_sites[slot].target == target {
+                    continue;
+                }
+                push_native_call_site(
+                    NativeCallSiteInput {
+                        file: file_path,
+                        caller: inv.caller_scope.clone(),
+                        line: inv.line,
+                        offset: inv.start_byte as u32,
+                        invocation: inv.invocation_kind,
+                        source_callee: inv.source_callee.clone(),
+                        target,
+                        repo_target,
+                    },
+                    traversal,
+                    interner,
+                    &mut edges,
+                    &mut call_sites,
+                );
+                if slot + 1 < call_sites.len() {
+                    let other = call_sites.pop().expect("just pushed");
+                    call_sites[slot].merge_compilation(&other);
+                }
+            }
         }
+        files.insert(file_path.clone(), failure.cloned());
     }
     CSharpInvocationOutput {
         files,
@@ -134,6 +158,8 @@ pub(crate) fn resolve_dotnet_invocations(
 }
 
 pub(super) struct FileResolveCtx<'a> {
+    pub(super) source: super::compilations::Compilation<'a>,
+    pub(super) imports: &'a super::imports::Imports<'a>,
     pub(super) facts: &'a DotnetFactMap,
     pub(super) file: &'a DotnetFileFacts,
     pub(super) allowed_projects: &'a BTreeSet<PathBuf>,
@@ -164,29 +190,5 @@ impl FileResolveCtx<'_> {
             && other
                 .compilations(self.facts)
                 .any(|p| self.allowed_projects.contains(p))
-    }
-
-    pub(super) fn repo_target(&self, target_file: &Path, scope: &str) -> TargetPair {
-        let pair = (target_file.to_path_buf(), scope.to_string());
-        if target_file == self.file.path.as_path() {
-            (
-                ResolvedCallTarget::RepositoryFunction {
-                    file: target_file.to_path_buf(),
-                    scope: scope.to_string(),
-                },
-                Some(pair),
-            )
-        } else {
-            let (specifier, export_path) = split_ns_export(scope);
-            (
-                ResolvedCallTarget::ModuleExport {
-                    specifier,
-                    export_path,
-                    repository_target: Some(pair.clone()),
-                    callable_id: None,
-                },
-                Some(pair),
-            )
-        }
     }
 }

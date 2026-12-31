@@ -80,7 +80,7 @@ impl InputScope {
     }
 }
 
-fn complete_scope(facts: &DotnetFactMap, owner: &Path) -> Option<BTreeSet<PathBuf>> {
+pub(super) fn complete_scope(facts: &DotnetFactMap, owner: &Path) -> Option<BTreeSet<PathBuf>> {
     let scope = dotnet_project_scope(facts, owner);
     for path in &scope {
         let project = facts.projects.get(path)?;

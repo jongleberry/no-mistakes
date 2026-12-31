@@ -1,5 +1,5 @@
+use super::dotnet_inputs::complete_scope;
 use super::{EdgeKind, NodeId, Path, PathParents};
-use crate::codebase::dependencies::graph::dotnet_project_scope;
 use crate::codebase::dotnet::DotnetFactMap;
 use std::collections::BTreeSet;
 
@@ -21,14 +21,7 @@ impl<'a> Scope<'a> {
         file.project.as_ref()?;
         if !facts.failed_projects.is_empty()
             || facts.projects.values().any(|p| {
-                p.xml_error.is_some()
-                    || !p.import_xml_errors.is_empty()
-                    || !p.unresolved_project_references.is_empty()
-                    || p.uncertain_removed_files.contains(changed)
-                    || p.speculative_files.contains(changed)
-                    || p.project_references
-                        .iter()
-                        .any(|r| !facts.projects.contains_key(r))
+                p.uncertain_removed_files.contains(changed) || p.speculative_files.contains(changed)
             })
         {
             return None;
@@ -37,11 +30,14 @@ impl<'a> Scope<'a> {
             .projects
             .keys()
             .filter(|owner| {
-                dotnet_project_scope(facts, owner).iter().any(|p| {
-                    facts
-                        .files_by_project
-                        .get(p)
-                        .is_some_and(|files| files.contains(changed))
+                // A conditional or missing reference may make this owner a consumer.
+                complete_scope(facts, owner).is_none_or(|scope| {
+                    scope.iter().any(|p| {
+                        facts
+                            .files_by_project
+                            .get(p)
+                            .is_some_and(|files| files.contains(changed))
+                    })
                 })
             })
             .map(|p| p.as_path())

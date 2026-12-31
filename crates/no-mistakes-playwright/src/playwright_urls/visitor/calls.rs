@@ -26,9 +26,9 @@ impl<'a> UrlVisitor<'a, '_> {
             .filter(|_| !self.navigation_helpers.is_empty())
             .and_then(|path| navigation_helper(&path.join("."), self.navigation_helpers));
         let goto = callee_is_member_named(&call.callee, "goto");
-        if let Some(h) =
-            helper.filter(|h| h.destination.is_some() && (!goto || self.page_owner(call).is_none()))
-        {
+        if let Some(h) = helper.filter(|h| {
+            h.destination.is_some() && (!goto || !self.native_pages.opens(call, self.scope))
+        }) {
             self.helper_urls(call, h);
         } else if goto {
             self.collect_goto_urls(call);

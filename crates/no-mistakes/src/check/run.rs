@@ -50,17 +50,3 @@ pub(super) fn run_selected_checks(
         ),
     }
 }
-
-pub(super) fn has_failures(results: &check_runner::CheckResults) -> bool {
-    results.has_blocking_incomplete()
-        || !results.react.is_empty()
-        || !results.queues.is_empty()
-        || !results.rules.is_empty()
-        || !results.integration.is_empty()
-        || !results.codebase.is_empty()
-        || results.warnings.len() > results.analysis_warning_count
-        || results
-            .baseline_ratchet
-            .as_ref()
-            .is_some_and(|report| report.has_failures())
-}

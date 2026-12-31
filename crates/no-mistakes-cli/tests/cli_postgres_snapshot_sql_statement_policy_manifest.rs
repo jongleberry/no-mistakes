@@ -1,4 +1,5 @@
-use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
+use super::check_json_batch::assert_saved_fixture_batched_report;
+use super::check_json_snapshot::rules_path;
 
 pub(super) const RULE: &str = no_mistakes::codebase::rules::postgres_sql_statement_policy::RULE_ID;
 
@@ -157,11 +158,9 @@ fn postgres_sql_statement_policy_scenario_manifests() {
         "both",
         "shared",
     ];
-    let reports = assert_saved_fixture_report(
+    let reports = assert_saved_fixture_batched_report(
         "postgres_sql_statement_policy_scenario_manifests",
         &cases.map(|name| (name, root.clone(), root.join(format!("{name}.yml")))),
-        &[],
-        &[],
     );
     assert_eq!(reports["scan-array-target"]["exitCode"], 1);
     assert_eq!(reports["scan-default-row"]["exitCode"], 1);

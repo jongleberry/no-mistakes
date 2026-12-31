@@ -4,6 +4,10 @@ use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
+type Output = (Option<i32>, String, String);
+type CaseOutputs = (Output, Vec<Output>);
+type SharedCaseOutputs = Vec<Mutex<Option<CaseOutputs>>>;
+
 /// Twins of `utf8` that differ only in the encoding of some files.
 const TWINS: &[&str] = &[
     "utf8-bom",
@@ -14,7 +18,7 @@ const TWINS: &[&str] = &[
     "utf16-source",
 ];
 
-fn run(fixture: &str, without_sdk: bool, args: &[&str]) -> (Option<i32>, String, String) {
+fn run(fixture: &str, without_sdk: bool, args: &[&str]) -> Output {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/dotnet-encoding")
         .join(fixture);
@@ -51,9 +55,8 @@ fn dotnet_files_in_other_encodings_match_their_utf8_twins() {
         if !without_sdk && Command::new("dotnet").arg("--version").output().is_err() {
             continue;
         }
-        type Output = (Option<i32>, String, String);
         let next_case = AtomicUsize::new(0);
-        let outputs: Vec<Mutex<Option<(Output, Vec<Output>)>>> =
+        let outputs: SharedCaseOutputs =
             (0..cases.len()).map(|_| Mutex::new(None)).collect();
         let workers = std::thread::available_parallelism()
             .map_or(2, usize::from)

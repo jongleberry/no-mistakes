@@ -8,15 +8,19 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{
     collections::BTreeMap,
-    io::{Read, Write},
+    io::{ErrorKind, Read, Write},
     path::{Path, PathBuf},
-    process::{Command, Stdio},
+    process::{Child, ChildStderr, Command, ExitStatus, Output, Stdio},
     sync::mpsc,
+    thread::{self, JoinHandle},
+    time::Duration,
 };
 
 const BATCH_ENV: &str = "NO_MISTAKES_CHECK_JSON_BATCH";
 const BATCH_BEGIN: &str = "NO_MISTAKES_CHECK_JSON_BATCH_BEGIN:";
 const BATCH_END: &str = "NO_MISTAKES_CHECK_JSON_BATCH_END";
+const CASE_BEGIN: &str = "NO_MISTAKES_CHECK_JSON_BATCH_CASE_BEGIN:";
+const CASE_END: &str = "NO_MISTAKES_CHECK_JSON_BATCH_CASE_END:";
 const WORKER_TEST: &str = "check_json_snapshot_batch_worker";
 
 #[derive(Serialize, Deserialize)]
@@ -56,35 +60,20 @@ pub(crate) fn batch_worker_impl() {
         request
             .cases
             .iter()
-            .map(|case| BatchResult {
-                label: case.label.clone(),
-                output: run_in_process_bounded(case),
+            .map(|case| {
+                eprintln!("{CASE_BEGIN}{}", case.label);
+                let output = run_in_process(case);
+                eprintln!("{CASE_END}{}", case.label);
+                BatchResult {
+                    label: case.label.clone(),
+                    output,
+                }
             })
             .collect::<Vec<_>>()
     })
     .expect("spawn snapshot batch analysis thread");
     let payload = serde_json::to_string(&results).expect("snapshot batch result JSON");
     println!("{BATCH_BEGIN}{}\n{payload}\n{BATCH_END}", payload.len());
-}
-
-fn run_in_process_bounded(case: &BatchCase) -> Value {
-    let (done, wait) = mpsc::channel();
-    let label = case.label.clone();
-    let timeout = no_mistakes_invocation::InvocationOptions::default()
-        .timeout
-        .unwrap();
-    std::thread::spawn(move || {
-        if let Err(mpsc::RecvTimeoutError::Timeout) = wait.recv_timeout(timeout) {
-            eprintln!(
-                "batched snapshot case {label} hit the {}-second check deadline",
-                timeout.as_secs()
-            );
-            std::process::exit(124);
-        }
-    });
-    let output = run_in_process(case);
-    let _ = done.send(());
-    output
 }
 
 fn run_in_process(case: &BatchCase) -> Value {
@@ -146,11 +135,12 @@ fn run_batched(cases: &[(&str, PathBuf, PathBuf)]) -> BTreeMap<(String, usize), 
             children.push((jobs, spawn_batch(jobs, shard_cases)));
         }
     }
+    let timeout = no_mistakes_invocation::InvocationOptions::default()
+        .timeout
+        .unwrap();
     let mut outputs = BTreeMap::new();
     for (jobs, child) in children {
-        let output = child
-            .wait_with_output()
-            .expect("wait for snapshot batch worker");
+        let output = wait_batch(child, jobs, timeout);
         let stdout = String::from_utf8_lossy(&output.stdout);
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
@@ -163,6 +153,101 @@ fn run_batched(cases: &[(&str, PathBuf, PathBuf)]) -> BTreeMap<(String, usize), 
         }
     }
     outputs
+}
+
+fn pipe_reader(mut pipe: impl Read + Send + 'static) -> JoinHandle<Vec<u8>> {
+    thread::spawn(move || {
+        let mut bytes = Vec::new();
+        pipe.read_to_end(&mut bytes)
+            .expect("read snapshot batch stdout");
+        bytes
+    })
+}
+
+fn scan_stderr_chunk(pending: &mut String, chunk: &[u8], progress: &mpsc::Sender<String>) {
+    pending.push_str(&String::from_utf8_lossy(chunk));
+    while let Some(end) = pending.find('\n') {
+        let line: String = pending.drain(..=end).collect();
+        let line = line.trim_end_matches('\n').trim_end_matches('\r');
+        if line.starts_with(CASE_BEGIN) || line.starts_with(CASE_END) {
+            let _ = progress.send(line.to_string());
+        }
+    }
+}
+
+fn stderr_reader(mut pipe: ChildStderr, progress: mpsc::Sender<String>) -> JoinHandle<Vec<u8>> {
+    thread::spawn(move || {
+        let mut bytes = Vec::new();
+        let mut pending = String::new();
+        let mut buffer = [0; 8192];
+        loop {
+            match pipe.read(&mut buffer) {
+                Ok(0) => break,
+                Ok(count) => {
+                    let chunk = &buffer[..count];
+                    bytes.extend_from_slice(chunk);
+                    scan_stderr_chunk(&mut pending, chunk, &progress);
+                }
+                Err(error) if error.kind() == ErrorKind::Interrupted => {}
+                Err(error) => panic!("read snapshot batch stderr: {error}"),
+            }
+        }
+        bytes
+    })
+}
+
+fn finish_batch(
+    status: ExitStatus,
+    stdout: JoinHandle<Vec<u8>>,
+    stderr: JoinHandle<Vec<u8>>,
+) -> Output {
+    Output {
+        status,
+        stdout: stdout.join().expect("join snapshot batch stdout reader"),
+        stderr: stderr.join().expect("join snapshot batch stderr reader"),
+    }
+}
+
+fn wait_batch(mut child: Child, jobs: usize, timeout: Duration) -> Output {
+    let stdout = pipe_reader(child.stdout.take().expect("snapshot batch stdout"));
+    let (progress, case_events) = mpsc::channel();
+    let stderr = stderr_reader(
+        child.stderr.take().expect("snapshot batch stderr"),
+        progress,
+    );
+    let mut current_case: Option<String> = None;
+    let status = loop {
+        match case_events.recv_timeout(timeout) {
+            Ok(line) => {
+                if let Some(label) = line.strip_prefix(CASE_BEGIN) {
+                    current_case = Some(label.to_string());
+                } else if line.starts_with(CASE_END) {
+                    current_case = None;
+                }
+            }
+            Err(mpsc::RecvTimeoutError::Timeout) => {
+                if let Some(status) = child.try_wait().expect("wait for snapshot batch worker") {
+                    break status;
+                }
+                let case = current_case
+                    .clone()
+                    .unwrap_or_else(|| "before the first case".to_string());
+                let _ = child.kill();
+                let status = child.wait().expect("reap killed snapshot batch worker");
+                let output = finish_batch(status, stdout, stderr);
+                let batch_stdout = String::from_utf8_lossy(&output.stdout);
+                let batch_stderr = String::from_utf8_lossy(&output.stderr);
+                panic!(
+                    "snapshot batch worker timed out at --jobs {jobs} while running case {case}; killed the worker after the {}-second check deadline\nstdout: {batch_stdout}\nstderr: {batch_stderr}",
+                    timeout.as_secs()
+                );
+            }
+            Err(mpsc::RecvTimeoutError::Disconnected) => {
+                break child.wait().expect("wait for snapshot batch worker");
+            }
+        }
+    };
+    finish_batch(status, stdout, stderr)
 }
 
 fn spawn_batch(jobs: usize, cases: Vec<BatchCase>) -> std::process::Child {
@@ -207,7 +292,7 @@ fn parse_batch_results(stdout: &str, jobs: usize, stderr: &str) -> Vec<BatchResu
     let payload_start = length_end + 1;
     let payload_end = payload_start + length;
     assert!(
-        stdout.len() >= payload_end + BATCH_END.len() + 1,
+        stdout.len() > payload_end + BATCH_END.len(),
         "snapshot batch worker truncated payload at --jobs {jobs}\nstdout: {stdout}"
     );
     serde_json::from_str(&stdout[payload_start..payload_end]).expect("snapshot batch result JSON")

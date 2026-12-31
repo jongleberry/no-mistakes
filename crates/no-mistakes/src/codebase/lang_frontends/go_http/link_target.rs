@@ -1,33 +1,63 @@
-type HelperIndex = HashMap<(PathBuf, String, String), Option<HelperKey>>;
+type Candidate<'a> = (&'a Path, &'a GoExportedHelper);
+type HelperIndex<'a> = HashMap<(PathBuf, String, String), Vec<Candidate<'a>>>;
 
-fn resolve_target(
+fn helper_candidates<'a>(
     caller: &Path,
     call: &GoHelperCall,
-    summaries: &BTreeMap<PathBuf, GoFileHttpSummary>,
-    by_dir_pkg: &HelperIndex,
+    summaries: &'a BTreeMap<PathBuf, GoFileHttpSummary>,
+    by_dir_pkg: &HelperIndex<'a>,
     facts: &LangFactMap,
-) -> Option<HelperKey> {
+) -> Option<Vec<Candidate<'a>>> {
     let caller_sum = summaries.get(caller)?;
     if let Some(alias) = &call.callee_pkg {
         let import_path = caller_sum.imports.get(alias)?;
         let files = facts.files_by_module.get(import_path)?;
-        let mut candidates = files.iter().filter(|file| {
-            summaries
-                .get(*file)
-                .is_some_and(|sum| sum.helpers.iter().any(|h| h.name == call.callee_name))
-        });
-        let file = candidates.next()?;
-        return candidates
-            .next()
-            .is_none()
-            .then(|| (file.clone(), call.callee_name.clone()));
+        return Some(
+            files
+                .iter()
+                .filter_map(|file| {
+                    let (path, summary) = summaries.get_key_value(file)?;
+                    let helper = summary
+                        .helpers
+                        .iter()
+                        .find(|h| h.name == call.callee_name)?;
+                    Some((path.as_path(), helper))
+                })
+                .collect(),
+        );
     }
     let dir = caller.parent()?.to_path_buf();
-    let pkg = caller_sum.package_name.as_deref()?;
+    let pkg = caller_sum.package_name.as_ref()?;
     by_dir_pkg
-        .get(&(dir, pkg.to_owned(), call.callee_name.clone()))
+        .get(&(dir, pkg.clone(), call.callee_name.clone()))
         .cloned()
-        .flatten()
+}
+
+fn record_unresolved_call(
+    facts: &mut LangFactMap,
+    gaps: &mut Gaps,
+    caller: &Path,
+    call: &GoHelperCall,
+    candidates: &[Candidate<'_>],
+) {
+    let name = match &call.callee_pkg {
+        Some(pkg) => format!("{pkg}.{}", call.callee_name),
+        None => call.callee_name.clone(),
+    };
+    let gap = (
+        caller.to_owned(),
+        call.line,
+        format!(
+            "Cannot resolve Go route registration call `{name}` on line {}. Mounted route prefixes may be missing.",
+            call.line
+        ),
+    );
+    for &(path, helper) in candidates {
+        for routes in helper.routes.values() {
+            record_handlers(facts, std::slice::from_ref(&gap), path, routes);
+        }
+    }
+    gaps.push(gap);
 }
 
 // An implicit import binds the package clause, even for a versioned path.

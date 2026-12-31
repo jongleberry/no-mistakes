@@ -362,3 +362,36 @@ fn mount_calls_exclude_methods_named_like_package_functions() {
     );
     assert!(!warnings.contains("Go route registration"), "{warnings}");
 }
+
+#[test]
+fn mount_calls_warn_for_forwarded_groups_at_ambiguous_helpers() {
+    let (_, warnings) = routes("go-ambiguous");
+    for line in [15, 16] {
+        assert!(warnings.contains(&format!("app.go:{line}")), "{warnings}");
+    }
+}
+
+#[test]
+fn mount_calls_report_ambiguous_sites_for_each_changed_candidate() {
+    for (dir, lines) in [("", [9, 15]), ("sub/", [10, 16])] {
+        for platform in ["darwin", "linux"] {
+            let changed = format!("{dir}routes_{platform}.go");
+            let report = plan("go-ambiguous", "go", &changed);
+            let sites: Vec<_> = report["warnings"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|w| w["type"] == "omitted-server-route" && w["file"] == "app.go")
+                .map(|w| w["line"].as_u64().unwrap())
+                .collect();
+            assert_eq!(sites, lines, "{changed}: {report}");
+        }
+    }
+}
+
+#[test]
+fn mount_calls_prefer_local_fastapi_routers_despite_conditional_star_imports() {
+    let (paths, warnings) = routes("fastapi-local-star");
+    assert_eq!(paths, ["/v1/shop/bins"]);
+    assert!(!warnings.contains("FastAPI"), "{warnings}");
+}

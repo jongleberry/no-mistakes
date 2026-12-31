@@ -14,11 +14,11 @@ fn resolve_fastapi_ref<'a>(
                 let (module, object) = qualified.rsplit_once('.')?;
                 let provider = imported_file(facts, modules, names, source, module)?;
                 let (owner, visible) = visible_provider(modules, names, provider, object)?;
-                if visible.uncertain.contains(object) || visible.uncertain.contains("*") {
-                    return None;
-                }
                 if visible.fastapi.routers.contains_key(object) {
                     return Some((owner.clone(), object.to_owned()));
+                }
+                if visible.uncertain.contains(object) || visible.uncertain.contains("*") {
+                    return None;
                 }
                 // Resolve each re-export in the module that bound it.
                 if !seen.insert((owner, object))

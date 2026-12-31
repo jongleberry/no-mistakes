@@ -140,20 +140,33 @@ pub(crate) fn record_flow<'a>(
             }
             visited.insert(start, (inherited, first_site..facts.producers.len()));
         }
-        if members.unknown_children() && first_visit {
-            pending.push(Step::Unknown);
+        schedule_children(
+            &mut pending,
+            members.child_exprs(),
+            members.unknown_children(),
+            inherited,
+            first_visit,
+        );
+    }
+}
+
+fn schedule_children<'node, 'ast>(
+    pending: &mut Vec<Step<'node, 'ast>>,
+    candidates: &[&'node Expression<'ast>],
+    uncertain: bool,
+    inherited: bool,
+    first_visit: bool,
+) {
+    if uncertain && first_visit {
+        pending.push(Step::Unknown);
+    }
+    for candidate in candidates.iter().rev() {
+        let children = candidate.get_inner_expression();
+        // The unresolved site above already covers opaque alternatives.
+        if uncertain && !matches!(children, Expression::ArrayExpression(_)) {
+            continue;
         }
-        for children in members.child_exprs().iter().rev() {
-            let children = children.get_inner_expression();
-            // The unresolved site above already covers opaque alternatives.
-            if members.unknown_children() && !matches!(children, Expression::ArrayExpression(_)) {
-                continue;
-            }
-            pending.push(Step::Children(
-                children,
-                inherited || members.unknown_children(),
-            ));
-        }
+        pending.push(Step::Children(children, inherited || uncertain));
     }
 }
 

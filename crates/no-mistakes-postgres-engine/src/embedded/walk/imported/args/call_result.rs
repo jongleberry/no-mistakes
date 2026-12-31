@@ -7,7 +7,8 @@ use oxc_ast::ast::{CallExpression, Expression};
 
 /// The result of a direct call of an imported function. The exporting module
 /// is the only place that can read the function's return, so the projection
-/// settles this marker; other calls keep their fail-closed reading.
+/// settles this marker. A qualifying `.includes("…")` call instead yields
+/// an opaque condition. Other calls keep their fail-closed reading.
 pub(super) fn value(visitor: &ScopeVisitor<'_>, call: &CallExpression<'_>) -> Option<SiteArg> {
     if membership(visitor, call) {
         return Some(SiteArg::Hidden);

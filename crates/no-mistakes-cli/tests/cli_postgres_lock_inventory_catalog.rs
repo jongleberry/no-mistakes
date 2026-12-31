@@ -332,3 +332,16 @@ fn composed_reads_keep_conditional_locks_and_unknown_fragments() {
     assert!(gaps[3..].iter().all(|gap| gap["file"] == "safety.mts"));
     insta::assert_snapshot!("composed_reads", String::from_utf8(output.stdout).unwrap());
 }
+
+#[test]
+fn projected_arguments_keep_possible_locks() {
+    let repo = saved_fixture::materialize("postgres-lock-inventory", "projected-arguments");
+    let output = inventory(repo.path(), "4").output().unwrap();
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    insta::assert_snapshot!(
+        "projected_arguments",
+        String::from_utf8(output.stdout).unwrap()
+    );
+    assert_eq!(report["unanalyzed"], serde_json::json!([]));
+    assert_eq!(report["sites"].as_array().unwrap().len(), 3);
+}

@@ -15,15 +15,19 @@ pub(super) fn candidate(
         return framework != TestFramework::Jest || is_module(project, changed);
     }
 
-    // An unread list mutation has no individual expression to trace. It can
-    // append a relative module outside the owner, even when the initial list
-    // was empty. Keep ordinary expressions on their existing helper paths.
+    // A computed setup can escape the config directory. Inside a shared
+    // config tree, keep expression dependencies scoped to their project
+    // and traced helpers. An unread list write has no expression to trace.
     framework == TestFramework::Vitest
         && matches!(
             setup.field,
             VitestSetupField::SetupFiles | VitestSetupField::GlobalSetup
         )
-        && setup.dynamic_expression.is_none()
+        && (setup.dynamic_expression.is_none()
+            || !setup
+                .declaration_path
+                .parent()
+                .is_some_and(|dir| changed.starts_with(dir)))
         && oxc_span::SourceType::from_path(changed)
             .is_ok_and(|source| !source.is_typescript_definition())
 }

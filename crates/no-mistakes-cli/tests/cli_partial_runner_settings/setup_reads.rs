@@ -125,9 +125,11 @@ fn external_setup(field: &str) {
 #[test]
 fn external_setup_files_select_only_the_owner() {
     external_setup("setupFiles");
+    external_setup("direct-setupFiles");
 }
 
 #[test]
 fn external_global_setup_selects_only_the_owner() {
     external_setup("globalSetup");
+    external_setup("direct-globalSetup");
 }

@@ -65,6 +65,7 @@ fn chi_subrouters_preserve_groups_routes_mounts_methods_and_comments() {
     let (rows, warnings) = routes("chi-subrouters");
     let mut expected = vec![
         ("DELETE", "/jobs"),
+        ("GET", "/a/s/commented"),
         ("GET", "/a/s/ping"),
         ("GET", "/admin/nested/audit"),
         ("GET", "/admin/users"),
@@ -320,5 +321,100 @@ fn returned_router_split_file_keeps_routes_and_warns_only_when_router_imported()
             !warnings.contains(unexpected),
             "unexpected warning {unexpected}: {warnings}"
         );
+    }
+}
+
+#[test]
+fn gorilla_methods_partial_keeps_wildcard_and_warns() {
+    let (rows, warnings) = routes("go-gorilla-methods-partial");
+    let expected = [
+        ("*", "/api/mixed"),
+        ("*", "/items"),
+        ("*", "/variadic"),
+        ("GET", "/exact"),
+        ("POST", "/exact"),
+    ]
+    .map(|(m, p)| (m.to_owned(), p.to_owned()))
+    .to_vec();
+    assert_eq!(rows, expected);
+    for site in ["app.go:11", "app.go:12", "app.go:14"] {
+        assert!(warnings.contains(site), "missing {site}: {warnings}");
+    }
+    assert!(!warnings.contains("app.go:15"), "unexpected: {warnings}");
+}
+
+#[test]
+fn chi_multi_mount_keeps_every_prefix_and_clears_on_reassign() {
+    let (rows, warnings) = routes("go-chi-multi-mount");
+    let expected = [
+        ("GET", "/a/ext"),
+        ("GET", "/a/helper"),
+        ("GET", "/a/ping"),
+        ("GET", "/a/sub/leaf"),
+        ("GET", "/b/ext"),
+        ("GET", "/b/helper"),
+        ("GET", "/b/ping"),
+        ("GET", "/b/sub/leaf"),
+        ("GET", "/m1/final"),
+        ("GET", "/m1/step"),
+        ("GET", "/m2/final"),
+        ("GET", "/m2/step"),
+        ("GET", "/ok/status"),
+        ("GET", "/second/only"),
+        ("GET", "/status"),
+        ("POST", "/a/events"),
+        ("POST", "/b/events"),
+    ]
+    .map(|(m, p)| (m.to_owned(), p.to_owned()))
+    .to_vec();
+    assert_eq!(rows, expected);
+    for site in ["app.go:30", "app.go:31"] {
+        assert!(warnings.contains(site), "missing {site}: {warnings}");
+    }
+    assert!(!warnings.contains("app.go:13"), "unexpected: {warnings}");
+    assert!(!warnings.contains("app.go:37"), "unexpected: {warnings}");
+}
+
+#[test]
+fn chi_route_callback_warns_only_for_unresolvable_callbacks() {
+    let (rows, warnings) = routes("go-chi-route-callback");
+    let expected = [
+        ("GET", "/direct/ok"),
+        ("GET", "/items"),
+        ("GET", "/named/known"),
+    ]
+    .map(|(m, p)| (m.to_owned(), p.to_owned()))
+    .to_vec();
+    assert_eq!(rows, expected);
+    for site in ["app.go:11", "app.go:12", "app.go:13"] {
+        assert!(warnings.contains(site), "missing {site}: {warnings}");
+    }
+    for quiet in ["app.go:15", "app.go:18", "app.go:19"] {
+        assert!(!warnings.contains(quiet), "unexpected {quiet}: {warnings}");
+    }
+}
+
+#[test]
+fn chi_named_return_bare_return_preserves_mount_prefixes() {
+    let (rows, warnings) = routes("go-chi-named-return");
+    let expected = [
+        ("GET", "/admin/users"),
+        ("GET", "/explicit/plain"),
+        ("GET", "/extra"),
+        ("GET", "/gin-ok"),
+        ("GET", "/rbac/roles"),
+    ]
+    .map(|(m, p)| (m.to_owned(), p.to_owned()))
+    .to_vec();
+    assert_eq!(rows, expected);
+    assert!(warnings.contains("app.go:15"), "missing: {warnings}");
+    for quiet in [
+        "app.go:12",
+        "app.go:14",
+        "app.go:16",
+        "app.go:19",
+        "app.go:22",
+    ] {
+        assert!(!warnings.contains(quiet), "unexpected {quiet}: {warnings}");
     }
 }

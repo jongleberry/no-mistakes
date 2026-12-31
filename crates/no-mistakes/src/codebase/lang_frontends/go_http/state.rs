@@ -3,22 +3,23 @@ use crate::codebase::lang_frontends::http_evidence::join_route_prefix;
 
 impl RouterState {
     pub(super) fn is_router(&self) -> bool {
-        matches!(
-            self.concrete(),
+        match self.concrete() {
+            Self::Multi(items) => items.iter().any(Self::is_router),
             Self::Prefix(_)
-                | Self::PartialGroup(_)
-                | Self::UnknownParameter
-                | Self::Tainted(_)
-                | Self::Returned(_, ReturnedKind::Known(_) | ReturnedKind::UnknownFramework)
-        )
+            | Self::PartialGroup(_)
+            | Self::UnknownParameter
+            | Self::Tainted(_)
+            | Self::Returned(_, ReturnedKind::Known(_) | ReturnedKind::UnknownFramework) => true,
+            _ => false,
+        }
     }
 
     pub(super) fn is_net_http_router(&self) -> bool {
-        self.is_router()
-            || matches!(
-                self.concrete(),
-                Self::Returned(_, ReturnedKind::UnknownNetHttp)
-            )
+        match self.concrete() {
+            Self::Multi(items) => items.iter().any(Self::is_net_http_router),
+            Self::Returned(_, ReturnedKind::UnknownNetHttp) => true,
+            _ => self.is_router(),
+        }
     }
 
     // An empty path on a parameter only identifies a route once the caller
@@ -34,6 +35,7 @@ impl RouterState {
             }
             Self::PartialGroup(base) => Self::PartialGroup(join_route_prefix(&base, segment)),
             Self::Parameter(i, base) => Self::Parameter(i, Box::new(base.nested(segment))),
+            Self::Multi(items) => Self::Multi(items.into_iter().map(|s| s.nested(segment)).collect()),
             Self::UnknownParameter => Self::UnknownParameter,
             Self::Tainted(base) => Self::Tainted(join_route_prefix(&base, segment)),
             Self::Returned(_, ReturnedKind::UnknownFramework | ReturnedKind::UnknownNetHttp) => {
@@ -91,5 +93,22 @@ impl RouterState {
             Self::Returned(r, _) => Some(r),
             _ => None,
         }
+    }
+
+    pub(super) fn branches(&self) -> Vec<Self> {
+        match self {
+            Self::Multi(items) => items.clone(),
+            other => vec![other.clone()],
+        }
+    }
+
+    pub(super) fn combine(self, other: Self) -> Self {
+        let mut items = self.branches();
+        for branch in other.branches() {
+            if !items.contains(&branch) {
+                items.push(branch);
+            }
+        }
+        Self::Multi(items)
     }
 }

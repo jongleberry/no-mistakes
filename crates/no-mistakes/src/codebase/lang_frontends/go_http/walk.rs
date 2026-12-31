@@ -43,8 +43,11 @@ pub(super) fn extract_with_summary(
             let mut env = seed_params(child, source);
             super::fields::seed(child, source, &fields, &mut env);
             sink.var_types = super::fields::seed_var_types(child, source);
+            let named_result = returns_router
+                .then(|| super::returns::first_named_result(child, source))
+                .flatten();
             sink.returned_vars = if returns_router {
-                super::mount_call::returned_identifiers(body, source)
+                super::mount_call::returned_identifiers(body, source, named_result.as_deref())
             } else {
                 HashSet::new()
             };
@@ -57,7 +60,12 @@ pub(super) fn extract_with_summary(
             visit_node(body, source, &helpers, &mut env, 0, &mut sink, &mut routes);
             sink.caller = None;
             let unknown_return = returns_router
-                && super::mount_call::has_unknown_return(body, source, &sink.tracked_returns);
+                && super::mount_call::has_unknown_return(
+                    body,
+                    source,
+                    &sink.tracked_returns,
+                    named_result.as_deref(),
+                );
             let owners = std::mem::replace(&mut sink.owners, prev_owners);
             groups.push((export_key, routes, owners, unknown_return));
         } else {
@@ -137,6 +145,8 @@ fn visit_node_scoped(
                 for (name, binding) in assignment_bindings(left, right, source, env, sink) {
                     if node.kind() == "short_var_declaration" {
                         locals.insert(name.clone());
+                    } else {
+                        sink.mounted_locals.remove(&name);
                     }
                     env.insert(name, binding);
                 }

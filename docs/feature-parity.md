@@ -677,7 +677,7 @@ per-language surface when those stacks are configured.
 | Swift                   | `swift-import`, `swift-ref`, `swift-package`   | `tests plan swift`, semantic `Package.swift` / `Package.resolved` impact, opt-in Xcode `.xcodeproj` / `.xcworkspace` / `.xctestplan` (`xcodebuild test`) | opt-in Vapor/Hummingbird routes (`projects.*.routes`); client `http` edges | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 + HTTP + test lint)  |
 | .NET / C#               | `dotnet-using`, `dotnet-ref`, `dotnet-project` | `tests plan dotnet`, semantic project / central NuGet / lock impact      | ASP.NET minimal APIs (`MapGroup`, helpers) + `[Route]`/`[HttpGet]` AST + `HttpClient` AST | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 + HTTP + test lint)  |
 | Python, Django, Celery  | `python-import`, `python-ref`, `resource`      | `tests plan python`                                                      | Django `path`, literal `re_path`, `include` and REST framework routers, Flask, FastAPI                                                          | Celery `.delay(` / `@shared_task`                                                 | shipped (v1 extractors + plan)   |
-| Go, Asynq               | `go-import`, `go-ref`, `go-implements`, `resource` | `tests plan go`                                                          | net/http (incl. Go 1.22 verbs), Chi `.Route`/`.Mount`, Gin (including interfaces and inline handlers), Echo, Fiber AST + `net/http` client AST | Asynq `NewTask` / `HandleFunc`; Kafka static topics                               | shipped (v1 + HTTP + test lint)  |
+| Go, Asynq               | `go-import`, `go-ref`, `go-implements`, `resource` | `tests plan go`                                                          | net/http (incl. Go 1.22 verbs), Chi `.Route`/`.Mount`, Gorilla mux, Gin (including interfaces and inline handlers), Echo, Fiber AST + `net/http` client AST | Asynq `NewTask` / `HandleFunc`; Kafka static topics                               | shipped (v1 + HTTP + test lint)  |
 | Kafka                   | n/a                                            | n/a                                                                      | n/a                                                                                     | static topic produce/consume                                                      | shipped (v1 extractors)          |
 | Rust                    | `rust-use`, `rust-mod`, `rust-package`          | `tests plan cargo`                                                       | Axum `.nest`/`.merge`, Actix `web::scope`, Rocket `.mount` AST + `reqwest` AST          | declined: no Rust job facts; Kafka static topics                                  | shipped (v1 + HTTP + test lint)  |
 | Ruby on Rails           | `ruby-require`, `ruby-ref`                     | `tests plan rails`                                                       | `routes.rb` `to:` / `resources`                                                         | Active Job `perform_later`, Sidekiq `perform_async`; Kafka static topics          | shipped (v1 extractors + plan)   |
@@ -1181,7 +1181,7 @@ cut unless they are needed to resolve a static import or route.
 ## Go, Asynq, HTTP
 
 Go support is the language frontend. Asynq is the queue extractor. Configured
-`net/http`, Chi, Gin, Echo, and Fiber string-literal registrations emit
+`net/http`, Chi, Gorilla mux, Gin, Echo, and Fiber string-literal registrations emit
 `RouteRef` edges.
 
 | Feature          | TS/JS reference     | Go equivalent                                                                             |
@@ -1191,7 +1191,7 @@ Go support is the language frontend. Asynq is the queue extractor. Configured
 | Package identity | workspace packages  | `go.mod` module path plus configured package directories                                  |
 | Symbols          | named exports       | exported (`Uppercase`) funcs/types and references                                         |
 | Tests            | `tests plan vitest` | `tests plan go` → `go test` in owning packages                                            |
-| HTTP routes      | `server routes`     | configured `net/http`, Chi, Gin, Echo, or Fiber registrations                             |
+| HTTP routes      | `server routes`     | configured `net/http`, Chi, Gorilla mux, Gin, Echo, or Fiber registrations                |
 | HTTP clients     | `fetch` `http` edge | `http.Get` / `http.NewRequest` static literals; computed URLs are non-edges               |
 | Queues           | BullMQ job name     | Asynq `NewTask("mail:welcome", …)` / `HandleFunc("mail:welcome", …)`; Kafka static topics |
 | Lockfile         | npm-family          | `go.mod` require directives (`lockfile diff`; not `go.sum`)                               |

@@ -111,6 +111,25 @@ fn mount_call_ref(
     if !sink.inlining {
         super::link::record_mount_call(&call_ref, child.clone(), sink);
     }
+    for branch in child.branches() {
+        mount_call_ref_branch(&call_ref, branch, owner.clone(), source, helpers, depth, sink, out);
+    }
+}
+
+#[expect(
+    clippy::too_many_arguments,
+    reason = "Propagates shared Go route walker state"
+)]
+fn mount_call_ref_branch(
+    call_ref: &RouterCallRef,
+    child: RouterState,
+    owner: Option<String>,
+    source: &str,
+    helpers: &HashMap<String, GoHelper<'_>>,
+    depth: usize,
+    sink: &mut WalkSink,
+    out: &mut Vec<NativeRouteFact>,
+) {
     let Some(full_prefix) = child.prefix() else {
         return;
     };

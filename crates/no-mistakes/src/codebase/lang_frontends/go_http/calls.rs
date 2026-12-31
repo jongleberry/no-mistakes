@@ -124,7 +124,7 @@ pub(super) fn inline_helper(
     let mut sub_env = helper.bind(states);
     if !sub_env
         .values()
-        .any(|s| s.prefix().is_some() || matches!(s, RouterState::Bound(_)))
+        .any(|s| s.prefix().is_some() || matches!(s, RouterState::Bound(_) | RouterState::Multi(_)))
         || sink
             .caller
             .as_ref()

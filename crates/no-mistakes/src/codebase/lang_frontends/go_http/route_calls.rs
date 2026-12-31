@@ -27,7 +27,7 @@ pub(super) fn handle_route(
     if !parent.is_router() {
         return;
     }
-    let Some(cb) = args.get(1) else {
+    let Some(cb) = args.get(1).and_then(|n| super::mount_call::unwrap_parens(*n)) else {
         return;
     };
     let prefix = args.first().and_then(|a| string_literal(*a, source));
@@ -39,7 +39,7 @@ pub(super) fn handle_route(
     let gap_start = sink.local_gaps.len();
     let tainted_closure = child.tainted_suffix().is_some() && cb.kind() == "func_literal";
     dispatch_callback(
-        cb, child, owner, source, helpers, env, depth, sink, out, line,
+        &cb, child, owner, source, helpers, env, depth, sink, out, line,
     );
     if tainted_closure {
         sink.local_gaps.truncate(gap_start);
@@ -76,7 +76,7 @@ pub(super) fn handle_group_callback(
     if !parent.is_router() {
         return false;
     }
-    let cb = args[0];
+    let cb = super::mount_call::unwrap_parens(args[0]).unwrap_or(args[0]);
     if cb.kind() != "func_literal"
         && (!super::constructors::imports_chi(recv, source) || string_literal(cb, source).is_some())
     {
@@ -104,13 +104,15 @@ fn dispatch_callback(
     out: &mut Vec<NativeRouteFact>,
     line: usize,
 ) {
+    let cb = super::mount_call::unwrap_parens(*cb).unwrap_or(*cb);
     if cb.kind() == "func_literal" {
         if depth >= 4 {
             return;
         }
         let mut sub_env = env.clone();
-        sub_env.extend(seed_params(*cb, source));
-        let alias = first_param_name(*cb, source);
+        let closure_params = seed_params(cb, source);
+        sub_env.extend(closure_params.clone());
+        let alias = first_param_name(cb, source);
         if let Some(first_param) = alias.clone() {
             sub_env.insert(first_param.clone(), child);
             let target_owner = resolve_owner(owner, &sink.owner_aliases);
@@ -122,13 +124,31 @@ fn dispatch_callback(
         if alias.is_some() {
             sink.owner_aliases.pop();
         }
+        for (k, v) in sub_env {
+            if !closure_params.contains_key(&k) && env.get(&k) != Some(&v) {
+                env.insert(k, v);
+            }
+        }
+        return;
+    }
+    if cb.kind() == "nil" {
+        return;
+    }
+    if super::link::callee_target(cb, source, env).is_none() {
+        sink.local_gaps.push(GoLocalGap {
+            line,
+            message: format!(
+                "Cannot resolve Go route callback on line {line}. Mounted route prefixes may be missing."
+            ),
+            routes: Vec::new(),
+        });
         return;
     }
     if !sink.inlining {
-        super::link::record_call(*cb, std::slice::from_ref(&child), source, env, line, sink);
+        super::link::record_call(cb, std::slice::from_ref(&child), source, env, line, sink);
     }
     super::calls::inline_helper(
-        *cb,
+        cb,
         std::slice::from_ref(&child),
         owner,
         source,

@@ -2,6 +2,49 @@ use super::env::eval_receiver;
 
 include!("link_types.rs");
 
+pub(super) fn callee_target(
+    func: Node<'_>,
+    source: &str,
+    env: &HashMap<String, RouterState>,
+) -> Option<(Option<String>, String)> {
+    match func.kind() {
+        "identifier" => {
+            let name = source.get(func.byte_range())?;
+            (!name.is_empty()).then(|| (None, name.to_owned()))
+        }
+        "selector_expression" => {
+            let (op, field) = (
+                func.child_by_field_name("operand")?,
+                func.child_by_field_name("field")?,
+            );
+            let recv_state = eval_receiver(op, source, env);
+            if op.kind() != "identifier"
+                || recv_state.is_router()
+                || matches!(recv_state, RouterState::Inline(_))
+            {
+                return None;
+            }
+            let (pkg, name) = (
+                source.get(op.byte_range()).filter(|s| !s.is_empty())?,
+                source.get(field.byte_range()).filter(|s| !s.is_empty())?,
+            );
+            Some((Some(pkg.to_owned()), name.to_owned()))
+        }
+        _ => None,
+    }
+}
+
+pub(super) fn resolve_call_args(call: &GoHelperCall, slot: usize) -> Vec<RouterState> {
+    let raw = if slot == super::env::RETURN_SLOT {
+        call.mount_prefix
+            .clone()
+            .unwrap_or(RouterState::UnknownParameter)
+    } else {
+        super::env::argument(&call.arguments, slot)
+    };
+    raw.branches()
+}
+
 pub(super) fn record_call(
     func: Node<'_>,
     args: &[RouterState],
@@ -13,37 +56,8 @@ pub(super) fn record_call(
     if args.is_empty() {
         return;
     }
-    let (callee_pkg, callee_name) = match func.kind() {
-        "identifier" => {
-            let name = source.get(func.byte_range()).unwrap_or("");
-            if name.is_empty() {
-                return;
-            }
-            (None, name.to_owned())
-        }
-        "selector_expression" => {
-            let (Some(op), Some(field)) = (
-                func.child_by_field_name("operand"),
-                func.child_by_field_name("field"),
-            ) else {
-                return;
-            };
-            let recv_state = eval_receiver(op, source, env);
-            if op.kind() != "identifier"
-                || recv_state.is_router()
-                || matches!(recv_state, RouterState::Inline(_))
-            {
-                return;
-            }
-            let (Some(pkg), Some(name)) = (
-                source.get(op.byte_range()).filter(|s| !s.is_empty()),
-                source.get(field.byte_range()).filter(|s| !s.is_empty()),
-            ) else {
-                return;
-            };
-            (Some(pkg.to_owned()), name.to_owned())
-        }
-        _ => return,
+    let Some((callee_pkg, callee_name)) = callee_target(func, source, env) else {
+        return;
     };
     // Even an entirely opaque argument list can target a typed router helper
     // in another file. Only a resolved helper can turn that into a warning.
@@ -103,7 +117,7 @@ fn should_warn_unresolved_go(
         return false;
     }
     call.mount_prefix.is_some()
-        || call.arguments.iter().any(|arg| {
+        || call.arguments.iter().flat_map(RouterState::branches).any(|arg| {
             arg.tainted_suffix().is_some()
                 || matches!(arg, RouterState::UnknownParameter)
                 || arg.prefix().is_some_and(|seg| !seg.is_empty())

@@ -477,12 +477,15 @@ fn imported_constant_fragment_text_publishes_placeholders() {
     assert!(call_pieces.all(|fragment| {
         no_marker(&fragment.sql) && fragment.context_sql.as_deref().is_none_or(no_marker)
     }));
-    let mut object_fragments = embedded
+    let object_fragments = embedded
         .object_queries
         .values()
         .flat_map(|query| &query.arms)
         .flat_map(|arm| &arm.fragments)
-        .peekable();
-    assert!(object_fragments.peek().is_some());
-    assert!(object_fragments.all(|fragment| no_marker(&fragment.sql)));
+        .map(|fragment| fragment.sql.as_str())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        object_fragments,
+        ["SELECT id FROM members WHERE age_ms > sql_placeholder_1"]
+    );
 }

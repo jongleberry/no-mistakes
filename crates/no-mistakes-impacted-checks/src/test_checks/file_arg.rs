@@ -11,6 +11,14 @@ pub fn split_runner_file_arg(
     if matches!(runner, "dotnet" | "swift" | "cargo" | "java" | "kotlin") {
         return (args, None);
     }
+    if runner == "go" {
+        let package_arg = args
+            .last()
+            .is_some_and(|last| last == "." || last.starts_with("./"))
+            .then(|| args.pop())
+            .flatten();
+        return (args, package_arg);
+    }
     // Group encoded selectors without interpreting the runner's syntax.
     if matches!(runner, "node" | "jest" | "bun" | "vitest" | "playwright") {
         // Older Playwright targets put the filter after the project pairs.

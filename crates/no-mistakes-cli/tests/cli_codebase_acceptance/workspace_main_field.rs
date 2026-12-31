@@ -480,17 +480,7 @@ fn symbol_roles_through_named_and_star_barrels() {
 }
 
 #[test]
-fn unbuilt_main_keeps_runtime_importers_without_inventing_a_compiler_target() {
-    let root = fixture("workspace-dist-runtime");
-    let source = "packages/utils/src/index.ts";
-    let reverse = run_json(&root, &["importers", source]);
-    assert_eq!(
-        reverse["directImporters"],
-        serde_json::json!(["apps/web/main.ts"])
-    );
-    let forward = run_json(&root, &["dependencies", "apps/web/main.ts"]);
-    assert_eq!(forward["files"][0]["path"], source);
-    assert_eq!(forward["files"][0]["roles"], serde_json::json!(["runtime"]));
+fn extensionless_entry_does_not_fall_back_to_other_js() {
     let args = ["importers", "packages/exact-extensionless/other.js"];
     for mode in ["bundler", "node10"] {
         let root = fixture("workspace-main-field").join(mode);

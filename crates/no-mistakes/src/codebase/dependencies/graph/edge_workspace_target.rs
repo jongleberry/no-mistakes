@@ -10,7 +10,7 @@ fn additional_workspace_runtime<'a>(
         && !matches!(kind, ImportKind::Type | ImportKind::RequireResolve)
     {
         return found.workspace_path().filter(|entry| {
-            !is_declaration_path(entry) && workspace.has_missing_legacy_main(specifier)
+            !is_declaration_path(entry) && workspace.uses_unbuilt_legacy_entry(specifier, entry)
         });
     }
     found.additional_runtime_path(kind)

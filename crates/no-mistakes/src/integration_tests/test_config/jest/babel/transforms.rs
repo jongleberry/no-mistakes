@@ -79,7 +79,7 @@ impl Transforms {
                 );
             }
             ("transformIgnorePatterns", _) => {
-                self.ignore = serde_json::from_value(read(value)).ok()
+                self.ignore = serde_json::from_value(read(value)).ok();
             }
             _ => {}
         }

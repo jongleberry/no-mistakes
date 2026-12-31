@@ -128,7 +128,7 @@ fn apply_property(
     };
     match key {
         "transform" | "preset" | "transformIgnorePatterns" => {
-            options.transforms.read(key, value, bindings, source, path)
+            options.transforms.read(key, value, bindings, source, path);
         }
         "displayName" => options.display_name = extract_display_name(value, bindings, source),
         "rootDir" => {

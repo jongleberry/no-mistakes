@@ -75,14 +75,14 @@ pub(super) fn apply(
     }
 
     // Preserve the evidence that prompted fallback, including earlier scoped picks.
-    let picks = std::mem::take(&mut plan.selected_tests);
-    let (docs, ordinary): (Vec<_>, Vec<_>) = if cargo.is_some() {
-        picks.into_iter().partition(|test| test.is_cargo_doctest())
-    } else {
-        (Vec::new(), picks)
-    };
+    let mut ordinary = std::mem::take(&mut plan.selected_tests);
+    let mut docs = Vec::new();
     let discovered = match cargo {
-        Some(view) => view.unfiltered_discovered,
+        Some(view) => {
+            // Keep doctests out of the file-keyed map shared with their library.
+            docs = ordinary.extract_if(.., |t| t.is_cargo_doctest()).collect();
+            view.unfiltered_discovered
+        }
         None => discover_framework_tests_from_prepared(args, framework, prepared)?,
     };
     let mut selected = ordinary

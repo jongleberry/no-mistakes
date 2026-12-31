@@ -31,7 +31,7 @@ pub(super) fn may_have_facts(masked_source: &str) -> bool {
     SWIFT_HTTP_EVIDENCE
         .get_or_init(|| {
             Regex::new(
-                r"URL\s*\(\s*string\s*:|\bpath\s*:|\.\s*(?:post|delete|head|on|get|group|options|put|patch)\s*\??\s*\(",
+                r"URL\s*\(\s*string\s*:|(?-u:\b)path\s*:|\.\s*(?:post|delete|head|on|get|group|options|put|patch)\s*\??\s*\(",
             )
             .expect("valid Swift HTTP evidence regex")
         })

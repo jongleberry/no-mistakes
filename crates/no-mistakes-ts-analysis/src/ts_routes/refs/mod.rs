@@ -17,6 +17,12 @@ use std::path::Path;
 use std::rc::Rc;
 include!("types.rs");
 include!("import_bindings.rs");
+include!("playwright_bindings.rs");
+include!("playwright_param_bindings.rs");
+include!("playwright_hook_bindings.rs");
+include!("playwright_client.rs");
+include!("playwright_requests.rs");
+include!("playwright_exports.rs");
 include!("scope_bindings.rs");
 include!("shadowing.rs");
 include!("patterns.rs");
@@ -58,6 +64,12 @@ mod helper_facts_optional_tests;
 mod helper_facts_shapes_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod helper_facts_summary_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod playwright_bindings_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod playwright_request_forms_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod playwright_test_exports_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

@@ -151,3 +151,28 @@ fn go_kafka_fields_short_initializer() {
 fn go_kafka_fields_var_initializer() {
     assert_go_workers("var.go", &["default#orders.var"], &[]);
 }
+
+#[test]
+fn go_kafka_fields_review_method() {
+    assert_go_workers("methods/run.go", &[], &[7]);
+}
+
+#[test]
+fn go_kafka_fields_review_alias() {
+    assert_go_workers("alias.go", &[], &[8]);
+}
+
+#[test]
+fn go_kafka_fields_review_wrapper() {
+    assert_go_workers("wrapper.go", &[], &[8]);
+}
+
+#[test]
+fn go_kafka_fields_review_value() {
+    assert_go_workers("value.go", &["default#orders.value"], &[]);
+}
+
+#[test]
+fn go_kafka_fields_review_pointer() {
+    assert_go_workers("pointer.go", &["default#orders.pointer"], &[]);
+}

@@ -9,4 +9,9 @@ var writers = []kafka.WriterConfig{
 	{Topic: "orders.var"},
 	{Topic: "wrong.topic"},
 	{Topic: "orders.unknown"},
+	{Topic: "orders.method"},
+	{Topic: "orders.alias"},
+	{Topic: "orders.wrapper"},
+	{Topic: "orders.value"},
+	{Topic: "orders.pointer"},
 }

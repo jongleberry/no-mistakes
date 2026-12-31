@@ -107,7 +107,8 @@ impl Fields {
             let Some(ty) = field.child_by_field_name("type") else {
                 continue;
             };
-            let binding = receiver_type(ty, scope);
+            // Imported fields may be aliases or interfaces outside this package.
+            let binding = receiver_type(ty, scope, Binding::Unknown);
             for name in field.children_by_field_name("name", &mut field.walk()) {
                 members.insert(scope.text(name).to_owned(), binding);
             }

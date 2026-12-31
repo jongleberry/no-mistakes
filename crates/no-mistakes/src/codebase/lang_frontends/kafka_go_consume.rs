@@ -64,7 +64,7 @@ fn bind(node: Node<'_>, scope: &mut Scope<'_>) {
     let names = node.children_by_field_name("name", &mut cursor).chain(left);
     let ty = node
         .child_by_field_name("type")
-        .map(|n| receiver_type(n, scope));
+        .map(|n| receiver_type(n, scope, Binding::Other));
     let value = node
         .child_by_field_name("right")
         .or_else(|| node.child_by_field_name("value"));
@@ -80,7 +80,7 @@ fn bind(node: Node<'_>, scope: &mut Scope<'_>) {
     scope.bindings.extend(bindings);
 }
 
-pub(super) fn receiver_type(mut ty: Node<'_>, scope: &Scope<'_>) -> Binding {
+pub(super) fn receiver_type(mut ty: Node<'_>, scope: &Scope<'_>, unverified: Binding) -> Binding {
     if ty.kind() == "pointer_type" {
         let Some(inner) = ty.named_child(0) else {
             return Binding::Unknown;
@@ -96,20 +96,28 @@ pub(super) fn receiver_type(mut ty: Node<'_>, scope: &Scope<'_>) -> Binding {
     let Some(package) = ty.child_by_field_name("package") else {
         return Binding::Unknown;
     };
-    if scope.lookup(package) == Binding::Confluent
-        && ty
-            .child_by_field_name("name")
-            .is_some_and(|name| scope.text(name) == "Consumer")
-    {
-        Binding::Consumer
-    } else {
-        Binding::Other
+    let name = ty.child_by_field_name("name").map(|n| scope.text(n));
+    match (scope.lookup(package), name) {
+        (Binding::Confluent, Some("Consumer")) => Binding::Consumer,
+        (Binding::Nats, Some("Conn")) => Binding::Other,
+        _ => unverified,
     }
 }
 
 fn constructor(value: Node<'_>, scope: &Scope<'_>) -> Option<Binding> {
     if value.kind() == "identifier" {
         return Some(scope.lookup(value));
+    }
+    let literal = if value.kind() == "unary_expression"
+        && scope.text(value.child_by_field_name("operator")?) == "&"
+    {
+        value.child_by_field_name("operand")?
+    } else {
+        value
+    };
+    if literal.kind() == "composite_literal" {
+        let ty = literal.child_by_field_name("type")?;
+        return scope.fields?.binding(scope.text(ty));
     }
     let function = value.child_by_field_name("function")?;
     let operand = function.child_by_field_name("operand")?;

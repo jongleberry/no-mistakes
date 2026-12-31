@@ -11,6 +11,7 @@ const CONFLUENT: &str = "github.com/confluentinc/confluent-kafka-go/";
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Binding {
     Struct(usize),
+    Nats,
     Segment,
     Franz,
     Confluent,
@@ -69,6 +70,7 @@ impl<'a> Scope<'a> {
         };
         let path = self.text(path).trim_matches(['"', '`']);
         let (kind, default) = match path {
+            "github.com/nats-io/nats.go" => (Binding::Nats, "nats"),
             SEGMENT => (Binding::Segment, "kafka"),
             FRANZ => (Binding::Franz, "kgo"),
             _ if path.strip_prefix(CONFLUENT).is_some_and(confluent_path) => {

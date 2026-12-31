@@ -41,6 +41,7 @@ pub(in crate::production_exports_test_only) fn consumers(
                     let path = importer.as_file().expect("selector importers are files");
                     if let Some(facts) = alias {
                         match namespace::reads_alias(
+                            graph,
                             facts,
                             path,
                             &node,

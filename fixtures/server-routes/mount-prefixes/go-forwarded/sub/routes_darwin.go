@@ -4,12 +4,13 @@ package sub
 
 import "github.com/gin-gonic/gin"
 
-func Attach(group *gin.RouterGroup) {
-	relayDarwin(true, group)
+func Attach(groups ...*gin.RouterGroup) {
+	relayDarwin(true, groups...)
 }
 
-func relayDarwin(retry bool, group *gin.RouterGroup) {
-	register(group)
+func relayDarwin(retry bool, groups ...*gin.RouterGroup) {
+	group := groups[0]
+	forward(false, nil, group)
 	if retry && group.BasePath() == "/retry" {
 		Attach(group.Group("/nested"))
 	}

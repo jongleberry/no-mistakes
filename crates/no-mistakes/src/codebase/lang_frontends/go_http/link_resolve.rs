@@ -122,7 +122,7 @@ pub(crate) fn link_cross_file(
             }
             // A forwarded parameter may acquire its prefix at an outer call.
             let ambiguous_parameter =
-                candidates.len() > 1 && call.arguments.iter().any(|arg| arg.slot().is_some());
+                candidates.len() > 1 && call.arguments.iter().any(is_forwarded_router);
             if ambiguous_parameter || should_warn_unresolved_go(call, sum, facts) {
                 record_unresolved_call(
                     facts,

@@ -392,7 +392,15 @@ fn mount_calls_prefer_local_fastapi_routers_despite_conditional_star_imports() {
 fn mount_calls_report_forwarded_handlers() {
     let (paths, _) = routes("go-forwarded");
     assert_eq!(paths, ["/app/items", "/sub/items"]);
-    for (changed, lines) in [("shared.go", [9, 15]), ("sub/shared.go", [10, 16])] {
+    for (changed, lines) in [
+        ("routes_linux.go", [9, 15]),
+        ("routes_darwin.go", [9, 15]),
+        ("shared.go", [9, 15]),
+        ("sub/routes_linux.go", [10, 16]),
+        ("sub/routes_darwin.go", [10, 16]),
+        ("sub/relay.go", [10, 16]),
+        ("sub/shared.go", [10, 16]),
+    ] {
         assert_mount_sites("go-forwarded", changed, lines);
     }
 }

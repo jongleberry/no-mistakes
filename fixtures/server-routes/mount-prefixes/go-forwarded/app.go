@@ -11,7 +11,7 @@ func Register(app *gin.Engine) {
 	Wrap(app.Group("/v1"))
 }
 
-func Wrap(g *gin.RouterGroup) {
-	Attach(g)
-	sub.Attach(g)
+func Wrap(groups ...*gin.RouterGroup) {
+	Attach(groups[0])
+	sub.Attach(groups...)
 }

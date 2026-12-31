@@ -33,6 +33,58 @@ fn helper_candidates<'a>(
         .cloned()
 }
 
+fn is_forwarded_router(arg: &RouterState) -> bool {
+    matches!(arg, RouterState::Parameter(..) | RouterState::Variadic(_))
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Slots {
+    One(usize),
+    // None means any element of the spread could carry the prefix.
+    Spread {
+        leading: usize,
+        offset: Option<usize>,
+    },
+}
+
+impl Slots {
+    const ALL: Self = Self::Spread {
+        leading: 0,
+        offset: None,
+    };
+
+    fn contains(self, slot: usize) -> bool {
+        match self {
+            Self::One(i) => slot == i,
+            Self::Spread { leading, offset } => slot
+                .checked_sub(leading)
+                .is_some_and(|i| offset.is_none_or(|expected| i == expected)),
+        }
+    }
+
+    fn forward(self, index: usize, arg: &RouterState) -> Option<Self> {
+        match arg {
+            RouterState::Variadic(start) => {
+                // Invert env::argument. Consecutive spreads preserve the element
+                // offset, even when the fixed arguments change in a cycle.
+                let offset = match self {
+                    Self::One(i) => Some(i.checked_sub(*start)?),
+                    Self::Spread { offset, .. } => offset,
+                };
+                Some(Self::Spread {
+                    leading: index,
+                    offset,
+                })
+            }
+            RouterState::UnknownParameter => Some(Self::One(index)),
+            _ => arg
+                .slot()
+                .filter(|&i| self.contains(i))
+                .map(|_| Self::One(index)),
+        }
+    }
+}
+
 fn record_unresolved_call<'a>(
     facts: &mut LangFactMap,
     gaps: &mut Gaps,
@@ -58,7 +110,7 @@ fn record_unresolved_call<'a>(
     // proves a mount. A relay can pass the group at a different position.
     let mut pending: Vec<_> = candidates
         .into_iter()
-        .map(|target| (target, None))
+        .map(|target| (target, Slots::ALL))
         .collect();
     let mut seen = BTreeSet::new();
     while let Some(((path, helper), slot)) = pending.pop() {
@@ -66,7 +118,7 @@ fn record_unresolved_call<'a>(
             continue;
         }
         for (&index, routes) in &helper.routes {
-            if slot.is_none_or(|s| s == index) {
+            if slot.contains(index) {
                 record_handlers(facts, std::slice::from_ref(&gap), path, routes);
             }
         }
@@ -74,15 +126,25 @@ fn record_unresolved_call<'a>(
             if next.caller_helper.as_ref() != Some(&helper.name) {
                 continue;
             }
-            for (index, arg) in next.arguments.iter().enumerate() {
-                if arg
-                    .slot()
-                    .is_some_and(|source| slot.is_none_or(|s| s == source))
-                {
-                    let targets = helper_candidates(path, next, summaries, by_dir_pkg, facts)
-                        .unwrap_or_default();
-                    pending.extend(targets.into_iter().map(|target| (target, Some(index))));
-                }
+            let mut slots = next
+                .arguments
+                .iter()
+                .enumerate()
+                .filter_map(|(index, arg)| slot.forward(index, arg))
+                .peekable();
+            if slots.peek().is_none() {
+                continue;
+            }
+            if let Some(file) = facts.files.get_mut(caller) {
+                file.mount_relays
+                    .entry(call.line)
+                    .or_default()
+                    .insert(path.to_owned());
+            }
+            let targets =
+                helper_candidates(path, next, summaries, by_dir_pkg, facts).unwrap_or_default();
+            for forwarded in slots {
+                pending.extend(targets.iter().map(|&target| (target, forwarded)));
             }
         }
     }

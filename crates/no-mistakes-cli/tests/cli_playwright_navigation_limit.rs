@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: report_for runs the compiled CLI against a saved fixture.
 use super::report_for;
 
 #[test]
@@ -17,15 +18,8 @@ fn declared_optional_field_limit_keeps_only_the_affected_spec_for_other_routes()
         ],
     );
     let tests = plan["selected_tests"].as_array().unwrap();
-    assert!(
-        tests
-            .iter()
-            .any(|test| test["test_file"] == "limit.spec.ts"),
-        "{plan}"
-    );
-    assert!(!tests
-        .iter()
-        .any(|test| test["test_file"] == "recall/constructor.spec.ts"));
+    assert_eq!(tests.len(), 1, "{plan}");
+    assert_eq!(tests[0]["test_file"], "limit.spec.ts");
     assert!(
         plan["warnings"].as_array().unwrap().iter().any(|warning| {
             warning["type"] == "playwright-navigation-unresolved"

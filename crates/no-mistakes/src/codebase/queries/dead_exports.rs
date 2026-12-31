@@ -67,6 +67,7 @@ fn compute_with_config(
         args.tsconfig.as_deref(),
         config,
     )?;
+    language::reject_unsupported_component(&target)?;
     let v2_config = target.config(target.explicit_config.as_deref())?;
     let source = target
         .sources

@@ -1,3 +1,5 @@
+<!-- cspell:ignore prerender -->
+
 # `no-mistakes dead-exports`
 
 An export with no known consumers may be a removal candidate. The result
@@ -31,6 +33,30 @@ possible use. Neither case sets `anyDead` or contributes a name to paths output.
   `@tanstack/react-start` or `@tanstack/solid-start`, `getRouter` and
   `createRouter` from `src/router.*`, `startInstance` from `src/start.*`, and
   the default value export of `src/server.*` have reason `tanstack-start-entry`.
+- In a package declaring `@sveltejs/kit`, `sveltekit-route` covers framework
+  consumers under `src`. For example, removing a server `load` can leave a page
+  without its data. An unused helper beside it still counts as dead.
+  - Under `routes`, `+page`, `+page.server`, `+layout` and `+layout.server`
+    consume `load`, `prerender`, `ssr`, `csr`, `trailingSlash` and `config`.
+    Both page modules also consume `entries`. Only `+page.server` takes `actions`.
+  - `+server` consumes HTTP handlers, `fallback`, `prerender`, `trailingSlash`,
+    `config` and `entries`.
+  - `hooks.server` and `hooks.client` consume `handleError` and `init`.
+    Only `hooks.server` consumes `handle` and `handleFetch`. Universal `hooks`
+    consumes `reroute` and `transport`.
+  - Kit 2 also reads `handleValidationError` in `hooks.server` and `match` in
+    direct `params` modules with alphanumeric or underscore names. Kit 3
+    removed both and reads the `params` export of `src/params` or
+    `src/params/index` instead. Each export stays protected when the
+    dependency range permits its major or the version is unknown.
+- In a package declaring `astro`, `astro-endpoint` covers HTTP methods, `ALL`
+  and `prerender` in `src/pages` endpoints, plus `getStaticPaths` for dynamic
+  routes. Astro skips underscore-prefixed segments. The same reason protects
+  `onRequest` in the one middleware file Vite resolves: `src/middleware` with
+  `.mjs`, `.js`, `.mts` or `.ts`, in that order, then its directory index. The
+  `collections` export in `src/content.config` has reason `astro-content`.
+  Both frameworks use default source paths and `.js` or `.ts` modules.
+  Declaration files do not supply runtime handlers.
 - The default of the active Vite config of a configured `type: vitejs`
   project has reason `vite-config`. The default of a Vitest config selected
   by the configured test targets, directly or as a static project config, has

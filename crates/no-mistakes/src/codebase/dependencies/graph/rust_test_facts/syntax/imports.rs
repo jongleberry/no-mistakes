@@ -160,7 +160,8 @@ fn classify(tree: &syn::UseTree, root: Option<&syn::Ident>) -> Glob {
 
 pub(super) fn visit_block(parsed: &mut super::Parsed, block: &syn::Block) {
     let parent = parsed.block.replace(parsed.blocks.len());
-    let start = syn::spanned::Spanned::span(block).start();
+    // The brace span is the block span. Asking Spanned for it reprints every statement.
+    let start = block.brace_token.span.join().start();
     parsed.blocks.push(super::Block {
         start: (start.line, start.column),
         parent,

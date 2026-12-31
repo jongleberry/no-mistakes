@@ -204,3 +204,41 @@ fn angular_and_tanstack_coexist_in_one_repository() {
     assert_eq!(tsr_render.reason, Some("angular-server"));
     assert!(!tsr_render.uncertain);
 }
+
+#[test]
+fn tanstack_normalized_routes_directory_and_nonobject_config() {
+    let dot = dead_report(
+        "tanstack-router-normalized-dir/dot-segment",
+        "src/routes/home.tsx",
+    );
+    assert!(!dot.any_dead);
+    assert_eq!(find_row(&dot, "Route").reason, Some("tanstack-route"));
+
+    let dot_ignored = dead_report(
+        "tanstack-router-normalized-dir/dot-segment",
+        "src/routes/-components/card.tsx",
+    );
+    assert!(dot_ignored.any_dead);
+    assert!(find_row(&dot_ignored, "Route").dead());
+
+    let parent = dead_report(
+        "tanstack-router-normalized-dir/parent-segment",
+        "src/routes/home.tsx",
+    );
+    assert!(!parent.any_dead);
+    assert_eq!(find_row(&parent, "Route").reason, Some("tanstack-route"));
+
+    let parent_outside = dead_report(
+        "tanstack-router-normalized-dir/parent-segment",
+        "src/other/orphan.tsx",
+    );
+    assert!(parent_outside.any_dead);
+    assert!(find_row(&parent_outside, "Route").dead());
+
+    let nonobject = dead_report("tanstack-router-nonobject-config", "src/routes/home.tsx");
+    assert!(!nonobject.any_dead);
+    assert!(nonobject.diagnostics.is_partial());
+    let row = find_row(&nonobject, "Route");
+    assert!(row.uncertain);
+    assert!(row.reason.is_none());
+}

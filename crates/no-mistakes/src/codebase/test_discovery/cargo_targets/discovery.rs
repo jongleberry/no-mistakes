@@ -74,6 +74,7 @@ impl CargoTargets {
         DiscoveredTests {
             tests,
             targets_by_path,
+            project_count: self.packages.len(),
             ..Default::default()
         }
     }

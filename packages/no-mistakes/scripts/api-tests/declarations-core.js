@@ -18,10 +18,7 @@ test("related remains declared as a deprecated alias for dependents", () => {
 
 test("analyzeProject declarations mirror report-specific runtime requirements", () => {
   const traversalDeclarations = packageFile("traversal-types.d.ts");
-  const analyzeProjectDeclarations = readFileSync(
-    join(packageRoot, "analyze-project-types.d.ts"),
-    "utf8",
-  );
+  const analyzeProjectDeclarations = packageFile("analyze-project-types.d.ts");
   assert.match(
     traversalDeclarations,
     /export type SymbolsOptions = SymbolsListOptions \| SymbolsSignatureImpactOptions;/,

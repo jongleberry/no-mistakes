@@ -29,7 +29,7 @@ pub(super) struct TanstackContext {
     rel_str: String,
     has_router: bool,
     has_start: bool,
-    routes_dir: Result<String, (PathBuf, Reason, String)>,
+    routes_dir: Result<PathBuf, (PathBuf, Reason, String)>,
     route_export: bool,
 }
 
@@ -64,7 +64,7 @@ impl TanstackContext {
         let routes_dir = if route_export {
             read_routes_dir(target, &pkg_root)
         } else {
-            Ok("src/routes".to_string())
+            Ok(pkg_root.join("src").join("routes"))
         };
         let rel = target.abs_file.strip_prefix(&pkg_root).ok()?;
         let rel_str = no_mistakes_invocation::RepoPath::slash_portable_display(rel);
@@ -91,7 +91,7 @@ impl TanstackContext {
         }
         if self.has_router && export.name == "Route" && self.route_export {
             match &self.routes_dir {
-                Ok(routes_dir) if is_in_routes_dir(&self.rel_str, routes_dir) => {
+                Ok(routes_dir) if is_in_routes_dir(&target.abs_file, routes_dir) => {
                     return (Some("tanstack-route"), false);
                 }
                 Err((file, reason, message)) => {
@@ -105,10 +105,11 @@ impl TanstackContext {
     }
 }
 
-fn read_routes_dir(target: &Target, pkg_root: &Path) -> Result<String, (PathBuf, Reason, String)> {
+fn read_routes_dir(target: &Target, pkg_root: &Path) -> Result<PathBuf, (PathBuf, Reason, String)> {
+    let normalize = crate::codebase::ts_resolver::normalize_path;
     let config_path = pkg_root.join("tsr.config.json");
     if !target.visible_files().contains(&config_path) {
-        return Ok("src/routes".to_string());
+        return Ok(normalize(&pkg_root.join("src").join("routes")));
     }
     let fail = |reason, message| (config_path.clone(), reason, message);
     let text = target
@@ -121,8 +122,14 @@ fn read_routes_dir(target: &Target, pkg_root: &Path) -> Result<String, (PathBuf,
             format!("invalid tsr.config.json: {err}"),
         )
     })?;
-    let Some(raw) = value.get("routesDirectory") else {
-        return Ok("src/routes".to_string());
+    let Some(obj) = value.as_object() else {
+        return Err(fail(
+            Reason::ParseError,
+            "invalid tsr.config.json: expected a JSON object".to_string(),
+        ));
+    };
+    let Some(raw) = obj.get("routesDirectory") else {
+        return Ok(normalize(&pkg_root.join("src").join("routes")));
     };
     let Some(dir) = raw.as_str() else {
         return Err(fail(
@@ -130,12 +137,7 @@ fn read_routes_dir(target: &Target, pkg_root: &Path) -> Result<String, (PathBuf,
             "invalid tsr.config.json: routesDirectory must be a string".to_string(),
         ));
     };
-    let trimmed = dir.trim_start_matches("./").trim_end_matches('/');
-    Ok(if trimmed == "." {
-        String::new()
-    } else {
-        trimmed.to_string()
-    })
+    Ok(normalize(&pkg_root.join(dir)))
 }
 
 fn is_start_entry(rel: &str, export: &Export) -> bool {
@@ -149,16 +151,10 @@ fn is_start_entry(rel: &str, export: &Export) -> bool {
         })
 }
 
-fn is_in_routes_dir(rel: &str, routes_dir: &str) -> bool {
-    let prefix = if routes_dir.is_empty() {
-        rel
-    } else if let Some(rest) = rel
-        .strip_prefix(routes_dir)
-        .and_then(|s| s.strip_prefix('/'))
-    {
-        rest
-    } else {
-        return false;
-    };
-    !prefix.split('/').any(|segment| segment.starts_with('-'))
+fn is_in_routes_dir(abs_file: &Path, routes_dir: &Path) -> bool {
+    abs_file.strip_prefix(routes_dir).is_ok_and(|rest| {
+        !no_mistakes_invocation::RepoPath::slash_portable_display(rest)
+            .split('/')
+            .any(|segment| segment.starts_with('-'))
+    })
 }

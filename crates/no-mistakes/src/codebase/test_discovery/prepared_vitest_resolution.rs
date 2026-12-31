@@ -72,7 +72,6 @@ impl PreparedTestProjects {
         }) {
             return;
         }
-        use crate::codebase::dependencies::graph::LinkedVisible;
         use crate::codebase::ts_resolver::ScopedImportResolver;
         use std::sync::Arc;
         let visible = Arc::new(
@@ -83,12 +82,11 @@ impl PreparedTestProjects {
         );
         let links = sources.plan_links.get().cloned();
         let scoped = match &links {
+            // All setup imports share this frozen linked inventory, even when
+            // they select different tsconfigs.
             Some(inputs) => ScopedImportResolver::from_prepared_lookup(
                 catalog,
-                Arc::new(LinkedVisible {
-                    ordinary: visible.clone(),
-                    inputs: inputs.clone(),
-                }),
+                inputs.resolver_scope(visible.clone()),
             ),
             None => ScopedImportResolver::from_visible(catalog, visible.as_ref()),
         }

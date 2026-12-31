@@ -1,4 +1,6 @@
-use super::super::parse_swift_file_with_sources;
+use super::super::{parse_swift_file_with_sources, parse_tree};
+use super::extract_declarations;
+use crate::codebase::lang_frontends::declaration_lines::unzip_declaration_records;
 use std::path::{Path, PathBuf};
 
 fn fixture_dir() -> PathBuf {
@@ -6,21 +8,29 @@ fn fixture_dir() -> PathBuf {
         .join("../../fixtures/test-plan/swift-declaration-scoping/packages/kit/Sources/Kit")
 }
 
+fn extract_fixture(path: &Path) -> (Vec<String>, Vec<&'static str>) {
+    let source = std::fs::read_to_string(path).expect("Swift fixture file should read");
+    let declaration_mask = crate::codebase::rules::swift_declaration_mask(&source);
+    let tree = parse_tree(&source);
+    let (names, _, kinds) =
+        unzip_declaration_records(extract_declarations(&tree, &source, &declaration_mask));
+    (names, kinds)
+}
+
 fn decl_names(path: &Path) -> (Vec<String>, bool) {
+    let (names, _) = extract_fixture(path);
     let file = parse_swift_file_with_sources(path, Some(("Kit".into(), false)), None, false)
         .expect("Swift fixture file should parse");
-    (file.declarations, file.has_parse_error)
+    (names, file.has_parse_error)
 }
 
 fn kind_of(path: &Path, target: &str) -> &'static str {
-    let file = parse_swift_file_with_sources(path, Some(("Kit".into(), false)), None, false)
-        .expect("Swift fixture file should parse");
-    let idx = file
-        .declarations
+    let (names, kinds) = extract_fixture(path);
+    let idx = names
         .iter()
         .position(|name| name == target)
-        .unwrap_or_else(|| panic!("missing declaration `{target}` in {:?}", file.declarations));
-    file.declaration_kinds[idx]
+        .unwrap_or_else(|| panic!("missing declaration `{target}` in {names:?}"));
+    kinds[idx]
 }
 
 #[test]

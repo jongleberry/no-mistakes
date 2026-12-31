@@ -20,3 +20,4 @@ tests:
       - built/jest.config.js
       - assign/jest.config.js
       - prepend/jest.config.js
+      - package/jest.config.js

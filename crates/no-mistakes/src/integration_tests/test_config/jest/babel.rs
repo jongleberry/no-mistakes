@@ -29,7 +29,12 @@ pub(super) fn record(
 
     transforms.unknown |= transforms.unknown_preset;
     if let Some(name) = &transforms.preset {
-        if let Some((path, preset)) = preset(ctx, root, name) {
+        let name = super::mapper::expand_root_dir_in_value(name, root);
+        if let Some(path) = preset_path(ctx, root, &name) {
+            let preset = preset(ctx, &path, &name).unwrap_or_else(|| Transforms {
+                unknown: true,
+                ..Default::default()
+            });
             project.run_config = RunConfig::with_imported(
                 project.run_config.take(),
                 vec![relative_slash_path(ctx.root, &path)],
@@ -50,7 +55,11 @@ pub(super) fn record(
                 }
             }
         } else {
-            files::unread(&ctx.root.join(ctx.raw_config));
+            // A checkout may omit installed dependencies. Keep Babel candidates
+            // without marking unrelated queries partial for an absent package.
+            if name.starts_with('.') || Path::new(&name).is_absolute() {
+                files::unread(&ctx.root.join(ctx.raw_config));
+            }
             transforms.unknown = true;
         }
     }
@@ -135,11 +144,10 @@ pub(super) fn record(
     }
 }
 
-fn preset(ctx: &MaterializeContext<'_>, root: &Path, name: &str) -> Option<(PathBuf, Transforms)> {
-    let name = super::mapper::expand_root_dir_in_value(name, root);
+fn preset_path(ctx: &MaterializeContext<'_>, root: &Path, name: &str) -> Option<PathBuf> {
     let from = no_mistakes_invocation::RepoPath::resolve_os_path(root, "jest.config.js");
-    let path = if name.starts_with('.') || Path::new(&name).is_absolute() {
-        ctx.resolver.resolve(&name, &from)
+    if name.starts_with('.') || Path::new(name).is_absolute() {
+        ctx.resolver.resolve(name, &from)
     } else {
         ctx.resolver
             .resolve(&format!("{name}/jest-preset"), &from)
@@ -149,32 +157,35 @@ fn preset(ctx: &MaterializeContext<'_>, root: &Path, name: &str) -> Option<(Path
                         .take_while(|d| d.starts_with(ctx.root))
                         .map(|d| {
                             d.join("node_modules")
-                                .join(&name)
+                                .join(name)
                                 .join(format!("jest-preset.{ext}"))
                         })
                         .find(|p| p.is_file())
                 })
             })
-    }?;
-    let source = read_request_source(&path).ok()?;
+    }
+}
+
+fn preset(ctx: &MaterializeContext<'_>, path: &Path, name: &str) -> Option<Transforms> {
+    let source = read_request_source(path).ok()?;
     let parsed = if path.extension()? == "json" {
-        super::json::parse_json_options(&path, &source).ok()?
+        super::json::parse_json_options(path, &source).ok()?
     } else {
         use crate::integration_tests::{project_config::ConfigProjectInput, types::Framework};
         let input = ConfigProjectInput {
             root: ctx.root,
             framework: Framework::Jest,
-            raw: &name,
-            path: &path,
+            raw: name,
+            path,
             source: &source,
             config_dir: path.parent()?,
             resolver: ctx.resolver,
         };
-        with_program(&path, &source, |program, source| {
+        with_program(path, &source, |program, source| {
             // This read supplies transform options only. A dynamic matcher in
             // the preset must not introduce a project-discovery fallback.
             crate::integration_tests::runner_config::without_jest_gaps(|| {
-                super::ast::parse_program_options(program, source, &path, &input)
+                super::ast::parse_program_options(program, source, path, &input)
             })
         })
         .ok()?
@@ -182,5 +193,5 @@ fn preset(ctx: &MaterializeContext<'_>, root: &Path, name: &str) -> Option<(Path
     };
     let mut transforms = parsed.transforms;
     transforms.unknown |= parsed.partly_read;
-    Some((path, transforms))
+    Some(transforms)
 }

@@ -5,6 +5,7 @@ fn jest_babel_revision_presets() {
     assert_babel_inputs(
         "jest-babel-revision",
         &[
+            ("package/babel.config.js", &["package/file.test.js"]),
             ("missing/babel.config.js", &["missing/file.test.js"]),
             ("partial/babel.config.js", &["partial/file.test.js"]),
             ("invalid/babel.config.js", &["invalid/file.test.js"]),
@@ -63,8 +64,8 @@ fn jest_babel_revision_warnings() {
     for path in [
         "missing/jest.config.js",
         "partial/preset.js",
-        "invalid/jest.config.js",
-        "syntax/jest.config.js",
+        "invalid/preset.json",
+        "syntax/preset.js",
         "assign/babel.config.js",
         "prepend/babel.config.js",
         "shadow/babel.config.js",
@@ -75,6 +76,7 @@ fn jest_babel_revision_warnings() {
     ] {
         assert!(warned(path), "{path} {:?}", plan.warnings);
     }
+    assert!(!warned("package/jest.config.js"));
     assert!(!warned("branches/babel.config.js"));
     assert!(!warned("repeat/babel.config.js"));
 }

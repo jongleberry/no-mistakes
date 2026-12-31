@@ -99,7 +99,7 @@ fn seed_targets_for_import(
             targets.extend(
                 workspace
                     .linked_package_links_for_target(entry)
-                    .into_iter()
+                    .iter()
                     .filter(|link| is_graphql_document(link))
                     .cloned(),
             );

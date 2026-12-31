@@ -1211,10 +1211,15 @@ by the configured producer and consumer globs. It emits the existing
 `queue-enqueue` and `queue-worker` edges. For example, a Java producer calling
 `kafkaTemplate.send("mail.welcome", payload)` under an enqueue glob has a
 queue edge.
-In TypeScript and JavaScript, `.send(...)` matches only the `{ topic: "..." }`
-object form, so positional HTTP or WebSocket calls such as
-`reply.status(401).send("Authentication required")` and `socket.send("pong")`
-produce no queue findings.
+In TypeScript and JavaScript, `.send({ topic: "..." })` (the `kafkajs` object
+form) is extracted unconditionally, and positional `.send("...", ...)` is
+extracted when the parsed receiver is bound to a Kafka client (such as
+`ClientKafka` or `ClientKafkaProxy` imported from `@nestjs/microservices`,
+including constructor parameter properties, `@Inject` and class fields,
+parameters, and local bindings). Positional `.send("...")` on HTTP replies
+(`reply.status(401).send("Authentication required")`, `res.send("ok")`),
+sockets (`socket.send("pong")`), non-Kafka classes, shadowed bindings, and
+untraced receivers produces no queue findings.
 Rust record constructors and Ruby and Dart named producers decode supported
 string escapes. Static subscription literals in those languages use the same
 decoding when matching topics. Raw Rust and Dart literals preserve their

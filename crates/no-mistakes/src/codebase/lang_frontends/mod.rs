@@ -34,6 +34,12 @@ mod kafka_subscription;
 mod kafka_swift;
 mod kafka_swift_parse;
 mod kafka_topic_text;
+mod kafka_ts;
+mod kafka_ts_bindings;
+mod kafka_ts_collect;
+mod kafka_ts_frames;
+mod kafka_ts_imports;
+mod kafka_ts_topics;
 mod kotlin;
 pub(super) mod native_bases;
 pub(crate) mod native_syntax_gaps;
@@ -112,7 +118,7 @@ pub(crate) use http_evidence::{
 };
 pub(crate) use java::collect_java_facts;
 pub(crate) use jvm::{extract_jvm_symbols, JvmSymbols};
-pub(crate) use kafka::scan_file as scan_kafka_file;
+pub(crate) use kafka::scan_file_in_session as scan_kafka_file_in_session;
 pub use kafka::topic_identity;
 pub(crate) use kotlin::collect_kotlin_facts;
 pub(crate) use php::{

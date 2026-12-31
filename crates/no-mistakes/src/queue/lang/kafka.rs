@@ -3,10 +3,15 @@ use super::{
     InternalWorker, Path, PathBuf, QueueGlobMatchers,
 };
 
+#[expect(
+    clippy::too_many_arguments,
+    reason = "mirrors queue site collection inputs plus session for shared AST parsing"
+)]
 pub(super) fn extend_kafka(
     root: &Path,
     all_files: &[PathBuf],
     sources: &crate::codebase::ts_source::SourceStore,
+    session: &crate::codebase::analysis_session::AnalysisSession,
     globs: &QueueGlobMatchers,
     cli_filter: Option<&GlobSet>,
     producers: &mut Vec<InternalProducer>,
@@ -21,8 +26,11 @@ pub(super) fn extend_kafka(
         if enqueue.is_none() && worker.is_none() {
             continue;
         }
-        let Some((prod, cons)) = crate::codebase::lang_frontends::scan_kafka_file(path, sources)
-        else {
+        let Some((prod, cons)) = crate::codebase::lang_frontends::scan_kafka_file_in_session(
+            path,
+            sources,
+            Some(session),
+        ) else {
             continue;
         };
         if let Some(cluster) = enqueue {

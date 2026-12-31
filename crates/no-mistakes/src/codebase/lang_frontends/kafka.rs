@@ -62,6 +62,9 @@ pub(crate) fn extract_kafka_topics_for(
     match file {
         KafkaFile::CSharp => return super::kafka_csharp::extract(source),
         KafkaFile::Swift => return super::kafka_swift::extract(source),
+        KafkaFile::TypeScript => {
+            return super::kafka_ts::extract_from_source(source, Path::new("kafka.tsx"));
+        }
         _ => {}
     }
     // The Ruby grammar also ends block comments at longer names starting with "=end".
@@ -74,15 +77,10 @@ pub(crate) fn extract_kafka_topics_for(
         mut produces,
         consumes: parsed_consumes,
     } = prepare_source(source, file);
-    let produce_re = if matches!(file, KafkaFile::TypeScript) {
-        super::kafka_literals::kafka_object_produce_re()
-    } else {
-        super::kafka_literals::kafka_produce_re()
-    };
     produces.extend(extract_named(
         &source,
         &code,
-        produce_re,
+        super::kafka_literals::kafka_produce_re(),
         file.dollar_scope(),
     ));
     let mut consumes = extract_kafka_consumes(&source, &code, file.dollar_scope());
@@ -108,7 +106,7 @@ fn prepare_source(source: &str, file: KafkaFile) -> super::kafka_named_produce::
     let stripped = file.strip(source);
     let code = if matches!(
         file,
-        KafkaFile::Shared | KafkaFile::TypeScript | KafkaFile::Kotlin | KafkaFile::Elixir
+        KafkaFile::Shared | KafkaFile::Kotlin | KafkaFile::Elixir
     ) {
         stripped.clone()
     } else {
@@ -129,14 +127,19 @@ pub fn topic_identity(cluster: Option<&str>, topic: &str) -> String {
     }
 }
 
-pub(crate) fn scan_file(path: &Path, sources: &SourceStore) -> Option<(Vec<String>, Vec<String>)> {
-    let file = KafkaFile::from_path(path);
+pub(crate) fn scan_file_in_session(
+    path: &Path,
+    sources: &SourceStore,
+    session: Option<&crate::codebase::analysis_session::AnalysisSession>,
+) -> Option<(Vec<String>, Vec<String>)> {
     let source = SourceStore::read_any_encoding(Some(sources), path)
-        .map_err(|error| {
-            sources.record_unread_source(path, SourceLanguage::Queue, &error);
-        })
+        .map_err(|error| sources.record_unread_source(path, SourceLanguage::Queue, &error))
         .ok()?;
-    Some(extract_kafka_topics_for(&source, file))
+    let file = KafkaFile::from_path(path);
+    Some(match file {
+        KafkaFile::TypeScript => super::kafka_ts::extract_in_session(path, &source.into(), session),
+        _ => extract_kafka_topics_for(&source, file),
+    })
 }
 
 fn dedup(values: &mut Vec<String>) {

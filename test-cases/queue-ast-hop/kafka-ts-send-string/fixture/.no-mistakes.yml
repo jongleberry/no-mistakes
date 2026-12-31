@@ -3,6 +3,6 @@ projects:
     root: .
     queues:
       enqueues:
-        - "src/**/*.ts"
+        - "src/api/**/*.ts"
       workers:
-        - "src/**/*.ts"
+        - "src/work/**/*.ts"

@@ -42,10 +42,12 @@ projects:
     let globs = queue_globs_from_v2(&config);
     let mut producers = Vec::new();
     let mut workers = Vec::new();
+    let session = AnalysisSession::disabled();
     kafka::extend_kafka(
         &root,
         &[missing],
         &sources,
+        &session,
         &globs,
         None,
         &mut producers,
@@ -165,10 +167,12 @@ fn extend_kafka_skips_unmatched_and_filtered_paths() {
     let filter = builder.build().unwrap();
     let mut producers = Vec::new();
     let mut workers = Vec::new();
+    let session = AnalysisSession::disabled();
     kafka::extend_kafka(
         &root,
         &[root.join("consumer.ts"), root.join("producer.ts")],
         &sources,
+        &session,
         &globs,
         Some(&filter),
         &mut producers,

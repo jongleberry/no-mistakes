@@ -73,6 +73,7 @@ pub(super) fn language_queue_sites(
             root,
             &all_files,
             &sources,
+            session,
             &globs,
             cli_filter,
             &mut sites.producers,

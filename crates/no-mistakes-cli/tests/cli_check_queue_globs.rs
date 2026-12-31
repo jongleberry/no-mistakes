@@ -406,17 +406,78 @@ fn playwright_test_glob_that_does_not_compile_stops_every_reader() {
 #[test]
 fn typescript_positional_send_does_not_report_unmatched_kafka_producer() {
     let root = fixture("test-cases/queue-ast-hop/kafka-ts-send-string/fixture");
-    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+    let check_output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
         .args(["--lock-timeout", "0", "queues", "--root"])
         .arg(&root)
         .args(["--format", "json", "check"])
         .output()
         .unwrap();
     assert!(
-        output.status.success(),
+        check_output.status.success(),
         "{}",
-        String::from_utf8_lossy(&output.stderr)
+        String::from_utf8_lossy(&check_output.stderr)
     );
-    let findings: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let findings: serde_json::Value = serde_json::from_slice(&check_output.stdout).unwrap();
     assert_eq!(findings, serde_json::json!([]));
+
+    let edges_output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["--lock-timeout", "0", "queues", "--root"])
+        .arg(&root)
+        .args(["--format", "json", "edges"])
+        .output()
+        .unwrap();
+    assert!(
+        edges_output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&edges_output.stderr)
+    );
+    let edges: Vec<serde_json::Value> = serde_json::from_slice(&edges_output.stdout).unwrap();
+    let mut pairs: Vec<_> = edges
+        .iter()
+        .map(|edge| {
+            (
+                edge["kind"].as_str().unwrap(),
+                edge["from"].as_str().unwrap(),
+                edge["to"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    pairs.sort_unstable();
+    assert_eq!(
+        pairs,
+        vec![
+            (
+                "queue-enqueue",
+                "src/api/kafkajs-producer.ts",
+                "default#order.kafkajs"
+            ),
+            ("queue-enqueue", "src/api/mixed.ts", "default#order.mixed"),
+            (
+                "queue-enqueue",
+                "src/api/orders-ctor.ts",
+                "default#order.nest"
+            ),
+            (
+                "queue-enqueue",
+                "src/api/orders-inject.ts",
+                "default#order.injected"
+            ),
+            (
+                "queue-worker",
+                "default#order.injected",
+                "src/work/consumer.ts"
+            ),
+            (
+                "queue-worker",
+                "default#order.kafkajs",
+                "src/work/consumer.ts"
+            ),
+            (
+                "queue-worker",
+                "default#order.mixed",
+                "src/work/consumer.ts"
+            ),
+            ("queue-worker", "default#order.nest", "src/work/consumer.ts"),
+        ]
+    );
 }

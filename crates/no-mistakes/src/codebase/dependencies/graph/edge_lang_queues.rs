@@ -88,6 +88,7 @@ fn emit_kafka_edges(
     all_files: &[PathBuf],
     options: &GraphConfigOptions,
     sources: &crate::codebase::ts_source::SourceStore,
+    session: &crate::codebase::analysis_session::AnalysisSession,
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
 ) {
@@ -101,7 +102,7 @@ fn emit_kafka_edges(
         if enqueue.is_none() && worker.is_none() {
             continue;
         }
-        let Some((prod, cons)) = scan_kafka_file(path, sources) else {
+        let Some((prod, cons)) = scan_kafka_file_in_session(path, sources, Some(session)) else {
             continue;
         };
         if let Some(cluster) = enqueue {

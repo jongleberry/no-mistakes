@@ -132,7 +132,7 @@ impl RulePathFilter {
         let directory = normalize_os_path_cow(directory);
         let directory = directory.as_ref();
         if self.repository {
-            if let Some(dir) = overlapping_directory(&directory, &self.root) {
+            if let Some(dir) = overlapping_directory(directory, &self.root) {
                 let relative = relative_normalized_slash_path_cow(&self.root, dir);
                 if may_match_below(&self.include, &self.exclude, relative.as_ref(), None) {
                     return true;
@@ -140,7 +140,7 @@ impl RulePathFilter {
             }
         }
         self.projects.iter().any(|project| {
-            let Some(mut dir) = overlapping_directory(&directory, &project.root) else {
+            let Some(mut dir) = overlapping_directory(directory, &project.root) else {
                 return false;
             };
             if !self.allow_external_projects {

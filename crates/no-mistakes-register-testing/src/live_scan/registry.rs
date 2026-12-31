@@ -52,6 +52,10 @@ pub(super) fn collect_candidates<'a>(
     Candidates { entries }
 }
 
+#[expect(
+    clippy::too_many_arguments,
+    reason = "shared live-scan inputs and compute-once indexes, passed once"
+)]
 pub(super) fn apply<'a>(
     graph: &'a DepGraph,
     facts: &dyn TsFactLookup,

@@ -83,7 +83,7 @@ impl Sites {
     ) -> Vec<RuleFinding> {
         let mut found = Vec::new();
         let mut files = self.0.iter().collect::<Vec<_>>();
-        files.sort_by(|(left, _), (right, _)| left.cmp(right));
+        files.sort_by_key(|(left, _)| *left);
         for (file, sites) in files {
             let Some(ts) = facts.get_ts_facts(file) else {
                 continue;

@@ -46,7 +46,10 @@ pub(crate) fn binding_queue_library<R: ImportResolverFacade>(
             }
             imported_library(facts, resolver, remapper, path, name)
         }
-        ProducerBinding::Unknown | ProducerBinding::Flow(_) | ProducerBinding::QueueName(_) => None,
+        ProducerBinding::Unknown
+        | ProducerBinding::Flow(_)
+        | ProducerBinding::PossibleFlow(_)
+        | ProducerBinding::QueueName(_) => None,
     }
 }
 
@@ -56,7 +59,7 @@ pub(super) fn sites<'a, R: ImportResolverFacade>(
     remapper: &'a dyn crate::PathRemapper,
     path: &'a Path,
     file: &'a FileFacts,
-) -> impl Iterator<Item = (&'a ProducerSite, Option<QueueLibrary>)> + 'a {
+) -> impl Iterator<Item = (&'a ProducerSite, Option<QueueLibrary>, &'a ProducerBinding)> + 'a {
     let resolve = move |site: &'a ProducerSite| {
         let library = binding_queue_library(facts, resolver, remapper, path, file, &site.binding);
         (site, library)
@@ -65,6 +68,18 @@ pub(super) fn sites<'a, R: ImportResolverFacade>(
         .glide_candidates
         .iter()
         .map(resolve)
-        .filter(|(_, library)| *library == Some(QueueLibrary::GlideMq));
-    file.producers.iter().map(resolve).chain(glide)
+        .filter_map(|(site, library)| {
+            let binding = match library {
+                Some(QueueLibrary::GlideMq) => &site.binding,
+                Some(QueueLibrary::BullMq) => return None,
+                // Even a known queue name cannot prove a Glide-only method sends a job.
+                None => &ProducerBinding::Unknown,
+            };
+            Some((site, library, binding))
+        });
+    file.producers
+        .iter()
+        .map(resolve)
+        .map(|(site, library)| (site, library, &site.binding))
+        .chain(glide)
 }

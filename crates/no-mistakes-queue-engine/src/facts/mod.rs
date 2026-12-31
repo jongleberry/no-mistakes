@@ -16,6 +16,7 @@ pub mod usage;
 mod worker;
 mod worker_rate_limit;
 pub mod wrapper;
+pub use self::{ordering_key::OrderingKey, queue_library::QueueLibrary};
 pub use factory_defaults::{
     FactoryArgOptions, FactoryBodyDefaults, FactoryCallRef, FactoryDefaultsFacts, Passthrough,
     PassthroughKind,
@@ -24,8 +25,6 @@ pub use job_options::{
     JobOptionEvidence, JobOptionFinding, JobOptionSite, JobOptionSpread, QueueDefaultOptions,
     RequiredJobOptions, RetentionEvidence, RetentionValue, UnboundedRetentionPolicy,
 };
-pub use ordering_key::OrderingKey;
-pub use queue_library::QueueLibrary;
 pub use rate_limit::{RateLimitExport, RateLimitSite, RateLimitSiteKind};
 pub use worker::{ProcessorModule, SweepCall, WorkerSite};
 pub use worker_rate_limit::{ExportedWorkerBinding, WorkerRateLimitCall, WorkerRateLimitTarget};
@@ -62,6 +61,7 @@ pub enum ProducerBinding {
     Named(String),
     Local(u32),
     Flow(String),
+    PossibleFlow(String),
     QueueName(String),
 }
 

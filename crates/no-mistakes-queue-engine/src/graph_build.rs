@@ -40,8 +40,18 @@ pub fn build_report_and_relationships<S: TestScopeMatcher>(
     test_scope: &S,
     possible: &PossibleSites,
 ) -> (ProjectReport, Vec<RelationshipEdge>) {
+    let flows = PossibleSites::take_flows(&mut producers);
+    let flow_jobs = checks::index_producers(&flows.producers);
     let producer_index = checks::index_producers(&producers);
-    let worker_index = checks::index_workers(&workers, producer_index.keys(), facts);
+    let worker_index = checks::index_workers(
+        &workers,
+        producer_index.keys().chain(
+            flow_jobs
+                .keys()
+                .filter(|job| !producer_index.contains_key(*job)),
+        ),
+        facts,
+    );
     let wildcards = checks::wildcard_queues(&workers);
     let scoped_wildcards = checks::wildcard_queues(
         workers
@@ -95,6 +105,7 @@ pub fn build_report_and_relationships<S: TestScopeMatcher>(
     }
     possible.add_relationships(
         root,
+        flow_jobs,
         &producer_index,
         &worker_index,
         test_scope,

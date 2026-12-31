@@ -53,6 +53,7 @@ impl<'a> QueueVisitor<'a> {
                 }
             }
         } else {
+            let candidate = self.facts.glide_candidates.len();
             record_enqueue(
                 &binding,
                 method,
@@ -62,8 +63,12 @@ impl<'a> QueueVisitor<'a> {
                 &mut self.facts,
                 call,
             );
+            if method == "addAndWait" {
+                self.workers.own_glide(candidate);
+                return;
+            }
             // An unknown return value supports a diagnostic only.
-            if method == "addAndWait" || matches!(binding, ProducerBinding::Unknown) {
+            if matches!(binding, ProducerBinding::Unknown) {
                 return;
             }
             self.hold_imported_notes(&binding, |visitor| {

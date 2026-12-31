@@ -43,7 +43,10 @@ pub(super) fn imported_name<'a>(
             LocalQueue::ImportedQueue(name) => Some(name),
             _ => None,
         },
-        ProducerBinding::Flow(_) | ProducerBinding::QueueName(_) | ProducerBinding::Unknown => None,
+        ProducerBinding::Flow(_)
+        | ProducerBinding::PossibleFlow(_)
+        | ProducerBinding::QueueName(_)
+        | ProducerBinding::Unknown => None,
     }
 }
 

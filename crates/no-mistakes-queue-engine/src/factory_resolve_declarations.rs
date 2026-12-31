@@ -103,7 +103,7 @@ pub(crate) fn definition_files(
             }
             for producer in &file.producers {
                 match &producer.binding {
-                    ProducerBinding::Flow(name) => {
+                    ProducerBinding::Flow(name) | ProducerBinding::PossibleFlow(name) => {
                         out.entry(name.clone()).or_insert_with(|| (*path).clone());
                     }
                     ProducerBinding::QueueName(name) => {

@@ -10,6 +10,7 @@ enum Member<'node, 'ast> {
     #[default]
     Absent,
     Unknown,
+    Possible(&'node Expression<'ast>),
     Value(&'node Expression<'ast>),
 }
 
@@ -19,14 +20,16 @@ impl<'node, 'ast> Member<'node, 'ast> {
         // Option checks require proof, and absent keys become uncertain in both modes.
         match next {
             Self::Absent => {}
-            Self::Unknown if KEEP_LITERALS && matches!(self, Self::Value(_)) => {}
+            Self::Unknown if KEEP_LITERALS => {
+                *self = self.value().map_or(Self::Unknown, Self::Possible);
+            }
             _ => *self = next,
         }
     }
 
     fn value(self) -> Option<&'node Expression<'ast>> {
         match self {
-            Self::Value(value) => Some(value),
+            Self::Value(value) | Self::Possible(value) => Some(value),
             Self::Absent | Self::Unknown => None,
         }
     }
@@ -52,6 +55,10 @@ impl<'node, 'ast> FlowMembers<'node, 'ast> {
 
     pub(super) fn job(self) -> Option<String> {
         self.job.value().and_then(static_string)
+    }
+
+    pub(crate) fn uncertain_identity(self) -> bool {
+        matches!(self.queue_name, Member::Possible(_)) || matches!(self.job, Member::Possible(_))
     }
 
     pub(crate) fn queue_expr(self) -> Option<&'node Expression<'ast>> {

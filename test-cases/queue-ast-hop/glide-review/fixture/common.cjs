@@ -1,0 +1,13 @@
+const { Queue } = require("glide-mq");
+const { Queue: Mail } = require("glide-mq");
+const glide = require("glide-mq");
+const bull = require("bullmq");
+const a = new Queue("alpha");
+const b = new Mail("beta");
+const c = new glide.Queue("gamma");
+const other = new bull.Queue("other");
+a.addAndWait("first", {});
+b.addAndWait("second", {});
+c.upsertJobScheduler("timer", {}, { name: "third" });
+other.addAndWait("excluded", {});
+other.upsertJobScheduler("timer", {}, { name: "excluded" });

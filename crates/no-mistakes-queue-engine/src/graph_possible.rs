@@ -1,5 +1,5 @@
 use super::{
-    add_matched_job, checks, file_scope, HashMap, InternalProducer, InternalWorker, JobKey, Path,
+    add_matched_job, file_scope, HashMap, InternalProducer, InternalWorker, JobKey, Path,
     RelationshipEdge, TestScopeMatcher,
 };
 
@@ -11,15 +11,36 @@ pub struct PossibleSites {
 }
 
 impl PossibleSites {
-    pub(super) fn add_relationships(
-        &self,
+    // Keep the literal pair for traversal. Either key can change at runtime,
+    // so the check pass sees an unresolved send and abstains on dead workers.
+    pub(super) fn take_flows(producers: &mut [InternalProducer]) -> Self {
+        let mut possible = Self::default();
+        for producer in producers {
+            if matches!(
+                producer.site.binding,
+                crate::extract_model::ProducerBinding::PossibleFlow(_)
+            ) {
+                possible.producers.push(producer.clone());
+                producer.queue = None;
+                producer.site.job = None;
+                producer.site.worker_index = None;
+            }
+        }
+        possible
+    }
+
+    pub(super) fn add_relationships<'a>(
+        &'a self,
         root: &Path,
-        producers: &HashMap<JobKey, Vec<&InternalProducer>>,
+        mut candidates: HashMap<JobKey, Vec<&'a InternalProducer>>,
+        producers: &HashMap<JobKey, Vec<&'a InternalProducer>>,
         workers: &HashMap<JobKey, Vec<&InternalWorker>>,
         scope: &dyn TestScopeMatcher,
         edges: &mut Vec<RelationshipEdge>,
     ) {
-        let mut candidates = checks::index_producers(&self.producers);
+        for (job, producer) in self.producers.iter().filter_map(InternalProducer::job_key) {
+            candidates.entry(job).or_default().push(producer);
+        }
         let mut subscriptions = HashMap::<_, Vec<_>>::new();
         for (job, worker) in self.workers.iter().flat_map(InternalWorker::job_keys) {
             candidates.entry(job.clone()).or_default();

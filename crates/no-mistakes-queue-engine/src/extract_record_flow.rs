@@ -3,9 +3,7 @@ use crate::extract_helpers::{literal_expr, literal_or_import};
 use crate::extract_model::{ProducerBinding, ProducerSite};
 use crate::source::line_number;
 use no_mistakes_ts_facts::fx::FxHashSet;
-use oxc_ast::ast::{
-    Argument, ArrayExpressionElement, CallExpression, Expression, ObjectExpression,
-};
+use oxc_ast::ast::{Argument, CallExpression, Expression, ObjectExpression};
 use oxc_span::GetSpan;
 
 enum Step<'node, 'ast> {
@@ -48,9 +46,14 @@ pub(crate) fn record_flow<'a>(
         pending.push(Step::Leave(start));
         let members =
             crate::job_options::read_flow_members::<true>(object, &visitor.object_bindings);
-        if let Some(Expression::ArrayExpression(children)) = members.children() {
+        if let Some(Expression::ArrayExpression(children)) =
+            members.children().map(Expression::get_inner_expression)
+        {
             for element in children.elements.iter().rev() {
-                if let ArrayExpressionElement::ObjectExpression(child) = element {
+                if let Some(Expression::ObjectExpression(child)) = element
+                    .as_expression()
+                    .map(Expression::get_inner_expression)
+                {
                     pending.push(Step::Enter(child));
                 }
             }
@@ -67,7 +70,11 @@ pub(crate) fn record_flow<'a>(
         facts.producers.push(ProducerSite {
             file: path.to_path_buf(),
             line: line_number(source, call.span.start),
-            binding: ProducerBinding::Flow(queue),
+            binding: if members.uncertain_identity() {
+                ProducerBinding::PossibleFlow(queue)
+            } else {
+                ProducerBinding::Flow(queue)
+            },
             raw_job,
             job,
             job_import,

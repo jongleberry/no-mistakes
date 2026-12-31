@@ -141,7 +141,12 @@ pub(crate) fn record_scheduler(
             call,
             template,
         );
-        visitor.facts.glide_candidates.extend(site);
+        if let Some(site) = site {
+            visitor
+                .workers
+                .own_glide(visitor.facts.glide_candidates.len());
+            visitor.facts.glide_candidates.push(site);
+        }
     }
 }
 

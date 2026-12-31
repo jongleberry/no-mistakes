@@ -86,21 +86,24 @@ impl<'a> QueueVisitor<'a> {
         if !self.is_queue_constructor(&new_expr.callee) {
             return Bound::None;
         }
-        if let Expression::Identifier(id) = new_expr.callee.get_inner_expression() {
-            let library = self
-                .facts
+        let library = if let Some((source, _)) = self.requires.resolve(&new_expr.callee) {
+            QueueLibrary::source(&source)
+        } else if let Expression::Identifier(id) = new_expr.callee.get_inner_expression() {
+            self.facts
                 .imports
                 .iter()
                 .find(|import| {
                     import.local == id.name.as_str()
                         && crate::extract_helpers::is_queue_class(&import.source, &import.imported)
                 })
-                .and_then(|import| QueueLibrary::source(&import.source));
-            if let Some(library) = library {
-                self.facts
-                    .queue_declaration_libraries
-                    .insert(declaration, library);
-            }
+                .and_then(|import| QueueLibrary::source(&import.source))
+        } else {
+            None
+        };
+        if let Some(library) = library {
+            self.facts
+                .queue_declaration_libraries
+                .insert(declaration, library);
         }
         let (queue_name, queue_import) = new_expr
             .arguments

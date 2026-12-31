@@ -18,14 +18,14 @@ pub(crate) fn resolve_producers<R: ImportResolverFacade>(
     for (path, file) in facts.iter() {
         let local = local_queues(path, file, queue_defs, definitions, resolver, remapper);
         let sites = super::producer_library::sites(facts, resolver, remapper, path, file);
-        for (site, library) in sites {
+        for (site, library, binding) in sites {
             let queue = resolved_binding(
                 &local,
                 facts,
                 resolver,
                 remapper,
                 path,
-                &site.binding,
+                binding,
                 definitions,
             );
             if queue.is_none()
@@ -117,7 +117,7 @@ pub(crate) fn resolved_binding<R: ImportResolverFacade>(
                 queue_name: name.clone(),
             });
         }
-        ProducerBinding::Flow(queue_name) => {
+        ProducerBinding::Flow(queue_name) | ProducerBinding::PossibleFlow(queue_name) => {
             return Some(QueueKey {
                 queue_file: definitions
                     .get(queue_name)

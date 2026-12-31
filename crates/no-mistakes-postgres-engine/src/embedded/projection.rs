@@ -44,6 +44,8 @@ pub fn extract_with_scopes(
 #[doc(hidden)]
 #[derive(Clone, Copy, Default)]
 pub struct SqlProjectionDemand<'a> {
+    /// Shared only between passes of the same executor walk.
+    pub functions: Option<&'a std::cell::OnceCell<walk::resolve::functions::LocalFunctions>>,
     /// Module-level UTF-8 reads keyed by the initializer's start offset.
     pub file_queries: Option<&'a std::collections::HashMap<u32, std::sync::Arc<str>>>,
     pub head_calls_only: bool,

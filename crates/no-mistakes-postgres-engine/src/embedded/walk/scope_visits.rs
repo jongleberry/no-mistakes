@@ -11,7 +11,6 @@ impl<'a> ScopeVisitor<'a> {
         walk::walk_block_statement(self, block);
         self.pop_scope();
     }
-
     pub(super) fn walk_namespace_scope(&mut self, block: &ast::TSModuleBlock<'a>) {
         self.push_scope();
         self.shadow_namespace_types(block);
@@ -22,7 +21,6 @@ impl<'a> ScopeVisitor<'a> {
         self.var_scopes.pop();
         self.pop_scope();
     }
-
     pub(super) fn walk_catch_clause_scope(&mut self, clause: &oxc_ast::ast::CatchClause<'a>) {
         self.push_scope();
         if let Some(param) = &clause.param {
@@ -35,7 +33,6 @@ impl<'a> ScopeVisitor<'a> {
         self.caught_try = outer_try;
         self.pop_scope();
     }
-
     pub(super) fn walk_function_scope(&mut self, function: &ast::Function<'a>, flags: ScopeFlags) {
         // Expression names are private self-references, not externally callable keys.
         let declaration_name = (function.r#type != ast::FunctionType::FunctionExpression)
@@ -43,9 +40,11 @@ impl<'a> ScopeVisitor<'a> {
             .flatten()
             .map(|id| id.name.as_str());
         let mut writes = super::stable_binds::Writes::default();
-        super::stable_binds::parameter_effects(&mut writes, &function.params);
-        if let Some(body) = &function.body {
-            oxc_ast_visit::Visit::visit_function_body(&mut writes, body);
+        if !function.params.items.is_empty() || function.params.rest.is_some() {
+            super::stable_binds::parameter_effects(&mut writes, &function.params);
+            if let Some(body) = &function.body {
+                oxc_ast_visit::Visit::visit_function_body(&mut writes, body);
+            }
         }
         self.stable_primitives
             .extend(writes.parameters(&function.params, |ty| self.is_closed_relation_type(ty)));
@@ -92,7 +91,6 @@ impl<'a> ScopeVisitor<'a> {
         self.leave_function();
         self.pop_scope();
     }
-
     pub(super) fn walk_class_scope(&mut self, class: &oxc_ast::ast::Class<'a>) {
         let private_name = (class.r#type == oxc_ast::ast::ClassType::ClassExpression)
             .then_some(class.id.as_ref())
@@ -113,7 +111,6 @@ impl<'a> ScopeVisitor<'a> {
             self.pop_scope();
         }
     }
-
     pub(super) fn walk_static_block_scope(&mut self, block: &oxc_ast::ast::StaticBlock<'a>) {
         // Class static blocks are also independent var ownership boundaries.
         self.push_scope();
@@ -128,8 +125,10 @@ impl<'a> ScopeVisitor<'a> {
     }
     pub(super) fn walk_arrow_scope(&mut self, arrow: &ast::ArrowFunctionExpression<'a>) {
         let mut writes = super::stable_binds::Writes::default();
-        super::stable_binds::parameter_effects(&mut writes, &arrow.params);
-        oxc_ast_visit::Visit::visit_arrow_function_body(&mut writes, &arrow.body);
+        if !arrow.params.items.is_empty() || arrow.params.rest.is_some() {
+            super::stable_binds::parameter_effects(&mut writes, &arrow.params);
+            oxc_ast_visit::Visit::visit_arrow_function_body(&mut writes, &arrow.body);
+        }
         self.stable_primitives
             .extend(writes.parameters(&arrow.params, |ty| self.is_closed_relation_type(ty)));
         self.stable_parameter_fields
@@ -158,7 +157,6 @@ impl<'a> ScopeVisitor<'a> {
         self.leave_function();
         self.pop_scope();
     }
-
     pub(super) fn with_caught_effects(&mut self, walk: impl FnOnce(&mut Self)) {
         self.caught_effect_depth += 1;
         walk(self);

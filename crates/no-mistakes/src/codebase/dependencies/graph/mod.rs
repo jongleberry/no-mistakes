@@ -25,7 +25,7 @@ use std::sync::{Arc, OnceLock};
 
 mod angular_edges;
 pub(crate) use angular_edges::loads_module as angular_loads_module;
-pub(crate) use angular_edges::{AngularGraphData, ReplacementProvenance};
+pub(crate) use angular_edges::AngularGraphData;
 mod angular_scope;
 pub(crate) use angular_scope::ReplacementScope;
 mod component_loads;

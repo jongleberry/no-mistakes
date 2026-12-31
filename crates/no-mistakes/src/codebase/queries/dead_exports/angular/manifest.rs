@@ -1,7 +1,7 @@
 use super::super::super::diagnostics::Reason;
 use super::super::super::shared::Target;
-use super::AngularManifest;
 use super::targets::inspect_project;
+use super::AngularManifest;
 use crate::codebase::angular_workspace::{self, UnreadableKind};
 
 /// Derive the `dead-exports` view (`fileReplacements` targets, server

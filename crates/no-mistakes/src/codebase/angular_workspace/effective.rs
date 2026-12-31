@@ -1,5 +1,5 @@
 use super::model::{AngularTarget, AngularWorkspace, TargetKind};
-use super::replacements::{BuildVariant, Layer, declared_array, layer_value};
+use super::replacements::{declared_array, layer_value, BuildVariant, Layer};
 use serde_json::Value;
 use std::path::PathBuf;
 

@@ -2,8 +2,8 @@
 
 use super::angular::angular_runs;
 use super::{
-    DepGraph, HashMap, ImpactReason, NodeId, Path, PathBuf, SelectedTest, Warning,
-    impact_reason_label, path_confidence, relative_path, slash_node_name,
+    impact_reason_label, path_confidence, relative_path, slash_node_name, DepGraph, HashMap,
+    ImpactReason, NodeId, Path, PathBuf, SelectedTest, Warning,
 };
 use crate::codebase::angular_workspace::{BuildChoice, UnreadableKind};
 

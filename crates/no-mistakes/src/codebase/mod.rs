@@ -1,6 +1,7 @@
 #[doc(hidden)]
 pub mod analysis_dataset;
 pub mod analysis_session;
+pub(crate) mod angular_workspace;
 pub mod check_facts;
 pub mod ci_graph;
 pub mod ci_workflows;
@@ -8,7 +9,6 @@ pub mod command_lex;
 pub mod comment_only;
 pub mod config;
 pub mod dependencies;
-pub(crate) mod angular_workspace;
 pub(crate) mod dockerfile_document;
 pub mod dotnet;
 #[doc(hidden)]

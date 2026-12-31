@@ -90,86 +90,94 @@ pub fn trace_changed_files(context: TraceChangedContext<'_>, state: TraceChanged
             batches.extend(extra.iter().map(|run| (run.hits.clone(), &run.parents)));
 
             for (reachable_tests, path_parents) in batches {
-            for (test_node, edge_path) in reachable_tests {
-                let test_path = match &test_node {
-                    NodeId::File(p) => p.to_path_buf(),
-                    _ => continue,
-                };
-                if selected_map.len() > limit {
-                    let steps =
-                        std::iter::successors(path_parents.get(&test_node), |(parent, _)| {
-                            path_parents.get(parent)
+                for (test_node, edge_path) in reachable_tests {
+                    let test_path = match &test_node {
+                        NodeId::File(p) => p.to_path_buf(),
+                        _ => continue,
+                    };
+                    if selected_map.len() > limit {
+                        let steps =
+                            std::iter::successors(path_parents.get(&test_node), |(parent, _)| {
+                                path_parents.get(parent)
+                            });
+                        collect_path_warnings(
+                            graph,
+                            root,
+                            &test_node,
+                            steps,
+                            warnings,
+                            warnings_seen,
+                        );
+                        selected_map.entry(test_path.clone()).or_insert_with(|| {
+                            SelectedTest::without_reasons(relative_path(root, &test_path))
                         });
-                    collect_path_warnings(graph, root, &test_node, steps, warnings, warnings_seen);
-                    selected_map.entry(test_path.clone()).or_insert_with(|| {
-                        SelectedTest::without_reasons(relative_path(root, &test_path))
-                    });
-                    continue;
-                }
-                let rel_test = relative_path(root, &test_path);
+                        continue;
+                    }
+                    let rel_test = relative_path(root, &test_path);
 
-                // Compute confidence of the path
-                let path_conf = path_confidence(&edge_path);
+                    // Compute confidence of the path
+                    let path_conf = path_confidence(&edge_path);
 
-                // Reconstruct path node chain and collect warnings in a single pass
-                let mut node_chain = Vec::new();
-                let mut reverse_details = Vec::new();
-                let mut curr = test_node;
-                node_chain.push(slash_node_name(&curr, root));
+                    // Reconstruct path node chain and collect warnings in a single pass
+                    let mut node_chain = Vec::new();
+                    let mut reverse_details = Vec::new();
+                    let mut curr = test_node;
+                    node_chain.push(slash_node_name(&curr, root));
 
-                while let Some((parent, kind)) = path_parents.get(&curr) {
+                    while let Some((parent, kind)) = path_parents.get(&curr) {
+                        if let Some(file) = curr.as_file() {
+                            push_resource_diagnostics(graph, root, file, warnings, warnings_seen);
+                        }
+                        node_chain.push(slash_node_name(parent, root));
+                        reverse_details
+                            .push(resource_edge_detail(graph, &curr, parent, *kind, root));
+
+                        crate::tests::push_edge_warning(
+                            root,
+                            &curr,
+                            parent,
+                            *kind,
+                            warnings,
+                            warnings_seen,
+                        );
+                        curr = parent.clone();
+                    }
                     if let Some(file) = curr.as_file() {
                         push_resource_diagnostics(graph, root, file, warnings, warnings_seen);
                     }
-                    node_chain.push(slash_node_name(parent, root));
-                    reverse_details.push(resource_edge_detail(graph, &curr, parent, *kind, root));
+                    node_chain.reverse();
+                    reverse_details.reverse();
 
-                    crate::tests::push_edge_warning(
-                        root,
-                        &curr,
-                        parent,
-                        *kind,
-                        warnings,
-                        warnings_seen,
+                    let via_strings: Vec<String> = edge_path
+                        .iter()
+                        .map(|k| impact_reason_label(*k).to_string())
+                        .collect();
+
+                    let reason = ImpactReason::new(
+                        rel_changed.clone(),
+                        node_chain,
+                        via_strings,
+                        reverse_details,
                     );
-                    curr = parent.clone();
+
+                    let entry = selected_map
+                        .entry(test_path)
+                        .or_insert_with(|| SelectedTest {
+                            kind: None,
+                            native_scope: Default::default(),
+                            test_file: rel_test.clone(),
+                            confidence: path_conf,
+                            targets: Vec::new(),
+                            reasons: Vec::new(),
+                        });
+
+                    // Update confidence to the highest among paths
+                    if path_conf > entry.confidence {
+                        entry.confidence = path_conf;
+                    }
+
+                    entry.reasons.push(reason);
                 }
-                if let Some(file) = curr.as_file() {
-                    push_resource_diagnostics(graph, root, file, warnings, warnings_seen);
-                }
-                node_chain.reverse();
-                reverse_details.reverse();
-
-                let via_strings: Vec<String> = edge_path
-                    .iter()
-                    .map(|k| impact_reason_label(*k).to_string())
-                    .collect();
-
-                let reason = ImpactReason::new(
-                    rel_changed.clone(),
-                    node_chain,
-                    via_strings,
-                    reverse_details,
-                );
-
-                let entry = selected_map
-                    .entry(test_path)
-                    .or_insert_with(|| SelectedTest {
-                        kind: None,
-                        native_scope: Default::default(),
-                        test_file: rel_test.clone(),
-                        confidence: path_conf,
-                        targets: Vec::new(),
-                        reasons: Vec::new(),
-                    });
-
-                // Update confidence to the highest among paths
-                if path_conf > entry.confidence {
-                    entry.confidence = path_conf;
-                }
-
-                entry.reasons.push(reason);
-            }
             }
         }
     }
@@ -178,23 +186,4 @@ pub fn trace_changed_files(context: TraceChangedContext<'_>, state: TraceChanged
     }
 }
 
-/// Follow the same edges as a detailed reason without allocating display paths.
-pub(in crate::tests) fn collect_path_warnings<'a>(
-    graph: &DepGraph,
-    root: &Path,
-    mut current: &'a NodeId,
-    path: impl Iterator<Item = &'a (NodeId, super::EdgeKind)>,
-    warnings: &mut Vec<Warning>,
-    seen: &mut HashSet<WarningKey>,
-) {
-    for (parent, kind) in path {
-        if let Some(file) = current.as_file() {
-            push_resource_diagnostics(graph, root, file, warnings, seen);
-        }
-        crate::tests::push_edge_warning(root, current, parent, *kind, warnings, seen);
-        current = parent;
-    }
-    if let Some(file) = current.as_file() {
-        push_resource_diagnostics(graph, root, file, warnings, seen);
-    }
-}
+pub(in crate::tests) use super::trace_warnings::collect_path_warnings;

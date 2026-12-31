@@ -19,6 +19,7 @@ pub(super) fn candidate(
     // config tree, keep expression dependencies scoped to their project
     // and traced helpers. An unread list write has no expression to trace.
     framework == TestFramework::Vitest
+        && setup.conservative_specifiers.is_empty()
         && matches!(
             setup.field,
             VitestSetupField::SetupFiles | VitestSetupField::GlobalSetup

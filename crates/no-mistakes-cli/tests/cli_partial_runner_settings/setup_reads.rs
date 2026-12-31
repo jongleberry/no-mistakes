@@ -133,3 +133,16 @@ fn external_global_setup_selects_only_the_owner() {
     external_setup("globalSetup");
     external_setup("direct-globalSetup");
 }
+
+#[test]
+fn external_setup_url_keeps_only_its_target() {
+    let plan = |file| super::report("vitest", "external-setup", file, Some("anchored"));
+    let unrelated = plan("shared/other.ts");
+    assert_eq!(unrelated["fallback_triggered"], false, "{unrelated}");
+    assert_eq!(unrelated["selected_tests"], serde_json::json!([]));
+    let changed = plan("shared/setup.ts");
+    assert_eq!(
+        changed["selected_tests"][0]["test_file"],
+        "owner/owner.test.ts"
+    );
+}

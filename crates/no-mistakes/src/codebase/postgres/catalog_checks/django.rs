@@ -1,6 +1,7 @@
 //! Static migration replay and guidance for projects without replay.
 mod alter;
 mod ast;
+mod bindings;
 mod field;
 mod graph;
 mod model;
@@ -9,6 +10,8 @@ mod operations;
 mod pending;
 mod reader;
 mod scalar;
+mod selection;
+mod together;
 use super::{CatalogCheckInputs, Reports, RuleDef};
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::postgres_root_prefix;

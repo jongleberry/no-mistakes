@@ -28,3 +28,15 @@ python -B -m django sqlmigrate shop 0003_alter --settings=rename_settings >renam
 The Rust tests compare projected tables after each migration, then compare a
 cross-app dependent and a separate project with implicit keys. The intentionally
 incomplete inputs in `cases/` are outside Django's migration modules.
+
+The forms case uses a synthetic user model with a custom table name. Start with
+an empty PostgreSQL database. Django needs the existing unique constraint to
+generate the removal in the last step.
+
+```sh
+for pair in "audit 0001_member" "shop 0001_entry" "shop 0002_drop"; do
+  set -- $pair
+  python -B -m django sqlmigrate "$1" "$2" --settings=forms_settings >"sqlmigrate/$2.sql"
+  python -B -m django migrate "$1" "$2" --settings=forms_settings
+done
+```

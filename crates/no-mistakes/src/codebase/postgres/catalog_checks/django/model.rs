@@ -1,6 +1,6 @@
 // cspell:ignore rsplit
 use super::{
-    ast::{arg, call, flag, list, string},
+    ast::{arg, flag, list, string},
     field::{generated, q, Field},
 };
 use crate::config::v2::schema::ImplicitPrimaryKey;
@@ -9,7 +9,10 @@ use ruff_python_ast::{Expr, ExprCall};
 use std::collections::BTreeMap;
 
 #[derive(Default)]
-pub(super) struct Models(pub BTreeMap<String, Table>);
+pub(super) struct Models {
+    pub tables: BTreeMap<String, Table>,
+    pub bindings: super::bindings::Bindings,
+}
 
 #[derive(Default)]
 pub(super) struct Table {
@@ -17,6 +20,7 @@ pub(super) struct Table {
     pub id: String,
     pub fields: BTreeMap<String, Field>,
     pub custom: bool,
+    pub together: BTreeMap<Vec<String>, String>,
     pub joins: std::collections::BTreeSet<String>,
 }
 
@@ -30,7 +34,7 @@ pub(super) fn id(app: &str, name: &str) -> String {
 
 impl Models {
     pub fn get(&self, app: &str, name: &str) -> Result<&Table> {
-        self.0
+        self.tables
             .get(&id(app, name))
             .with_context(|| format!("unresolved model {name}"))
     }
@@ -63,6 +67,7 @@ impl Models {
                     "verbose_name"
                     | "verbose_name_plural"
                     | "ordering"
+                    | "default_permissions"
                     | "permissions"
                     | "abstract" => (),
                     other => anyhow::bail!("unsupported model option {other}"),
@@ -100,7 +105,7 @@ impl Models {
             sql.push(self.join(app, key, &table, (&name, n), v, &mut out.other)?);
             table.joins.insert(n.into());
         }
-        self.0.insert(id(app, &name), table);
+        self.tables.insert(id(app, &name), table);
         Ok(sql.join("; "))
     }
 
@@ -113,8 +118,8 @@ impl Models {
         expression: &Expr,
         out: &mut Vec<String>,
     ) -> Result<String> {
-        let (_, relation) = call(expression, "models")?;
-        let to = string(arg(relation, "to", 0)?)?;
+        let (_, relation) = self.bindings.field(expression)?;
+        let to = self.bindings.target(arg(relation, "to", 0)?)?;
         let other = if to == "self" || id(app, to) == table.id {
             table
         } else {
@@ -166,7 +171,7 @@ impl Table {
             let [n, v] = list(entry)? else {
                 anyhow::bail!("invalid field")
             };
-            let (_, c) = call(v, "models")?;
+            let (_, c) = models.bindings.field(v)?;
             if flag(c, "primary_key", false)? {
                 let name = string(n)?;
                 let pk = Field::parse(models, app, self, name, v)?;

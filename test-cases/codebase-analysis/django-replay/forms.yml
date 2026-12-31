@@ -1,0 +1,12 @@
+projects:
+  store:
+    root: .
+    postgres:
+      djangoSettingsPath: forms_settings.py
+      djangoMigrations:
+        audit:
+          include: ["accounts/0*.py"]
+        shop:
+          include: ["forms/0*.py"]
+rules:
+  - { rule: postgres-fk-index, projects: [store] }

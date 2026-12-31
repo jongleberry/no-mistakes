@@ -11,6 +11,10 @@ pub struct ProjectPostgresConfig {
     #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub django_migrations: std::collections::BTreeMap<String, DjangoApp>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub django_auth_user_model: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub django_settings_path: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub migration_order: Option<MigrationOrder>,
     pub sql_include: Vec<String>,
     pub schema_catalog_path: Option<String>,

@@ -27,7 +27,8 @@ fn replay_with_facts(
     config: &str,
 ) -> Result<(SchemaState, std::sync::Arc<Vec<super::SqlSchemaFileFacts>>), String> {
     let root = root();
-    let files = paths.iter().map(|p| root.join(p)).collect::<Vec<_>>();
+    let mut files = paths.iter().map(|p| root.join(p)).collect::<Vec<_>>();
+    files.push(root.join("forms_settings.py"));
     let mut config = load_v2_config(&root, Some(&root.join(config))).unwrap();
     let apps = &mut config
         .projects
@@ -40,8 +41,9 @@ fn replay_with_facts(
     let (audit, shop): (Vec<_>, Vec<_>) = paths
         .iter()
         .cloned()
-        .partition(|path| path.starts_with("audit/"));
+        .partition(|path| path.starts_with("audit/") || path.starts_with("accounts/"));
     apps.get_mut("shop").unwrap().include = shop;
+    apps.remove("audit");
     if !audit.is_empty() {
         let mut app = apps["shop"].clone();
         app.include = audit;
@@ -355,4 +357,62 @@ fn django_review_self_reference_uses_implicit_or_later_key() {
 fn django_review_computed_precision_is_incomplete() {
     let warning = replay(&["review/0001_computed.py".into()], ".no-mistakes.yml").unwrap_err();
     assert!(warning.contains("computed max_digits"), "{warning}");
+}
+
+#[test]
+fn django_forms_match_postgres_after_each_migration() {
+    let mut paths = Vec::new();
+    let mut expected = Vec::new();
+    for (app, name) in [
+        ("accounts", "0001_member"),
+        ("forms", "0001_entry"),
+        ("forms", "0002_drop"),
+    ] {
+        paths.push(format!("{app}/{name}.py"));
+        let sql = std::fs::read_to_string(root().join(format!("sqlmigrate/{name}.sql"))).unwrap();
+        expected.push(extract_migration_facts(&sql));
+        if paths.len() == 1 {
+            continue;
+        }
+        let reference = SchemaState::from_migration_files(&expected.iter().collect::<Vec<_>>());
+        let reference = static_projection(&reference, Some("public")).unwrap();
+        for config in ["forms.yml", "literal.yml"] {
+            let state = replay(&paths, config).unwrap();
+            let actual = static_projection(&state, Some("public")).unwrap();
+            for table in reference.tables() {
+                assert_eq!(actual.table(&table.name), Some(table), "{name} {config}");
+            }
+        }
+    }
+}
+
+#[test]
+fn django_forms_require_known_user_and_forward_noop() {
+    for (path, config, reason) in [
+        ("forms/0001_entry.py", "implicit.yml", "AUTH_USER_MODEL"),
+        ("forms/0001_entry.py", "literal.yml", "initial migration"),
+        (
+            "review/0001_shadow.py",
+            "implicit.yml",
+            "custom or computed field",
+        ),
+        (
+            "review/0001_custom.py",
+            "implicit.yml",
+            "missing django.db models import",
+        ),
+        (
+            "review/0001_page.py",
+            "literal.yml",
+            "unsupported swappable setting",
+        ),
+        (
+            "review/0001_reverse.py",
+            "implicit.yml",
+            "opaque database operation",
+        ),
+    ] {
+        let warning = replay(&[path.into()], config).unwrap_err();
+        assert!(warning.contains(reason), "{warning}");
+    }
 }

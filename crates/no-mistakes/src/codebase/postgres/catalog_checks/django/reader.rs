@@ -122,7 +122,7 @@ impl Reader {
         let generated = match self.generated.entry(rule.projects.clone()) {
             std::collections::btree_map::Entry::Occupied(e) => e.into_mut(),
             std::collections::btree_map::Entry::Vacant(e) => {
-                let ddl = graph::translate(input, &self.files, selected)?;
+                let ddl = graph::translate(input, &self.files, selected, &rule.projects)?;
                 let files = ddl
                     .into_iter()
                     .map(|(name, sql)| {

@@ -101,6 +101,21 @@ beside `djangoMigrations` to replay them as a baseline. Without an order the
 combined evidence is incomplete. No other order is supported. Literal
 `RunSQL` runs in place, including on branches that later merge.
 
+For `migrations.swappable_dependency(settings.AUTH_USER_MODEL)` and relations
+to that setting, put `djangoAuthUserModel: accounts.Member` or
+`djangoSettingsPath: settings.py` beside `djangoMigrations`. The settings path
+is project-relative and must be in the file inventory. Use one unconditional
+literal `AUTH_USER_MODEL` assignment. Include the target app's migration files
+with a single initial migration. Conflicting settings or missing model evidence
+leave the history incomplete. Other swappable settings remain unsupported.
+
+Import built-in field classes from `django.db.models`, `django.db.models.fields`
+or `django.db.models.fields.related` with optional aliases. A project subclass
+with a matching name is still a custom field. Use literal field groups in
+`AlterUniqueTogether` and `set()` to clear them. `AlterModelOptions` and a
+forward `migrations.RunPython.noop` produce no SQL. A reverse no-op alone
+does not establish what the forward callback does.
+
 For a foreign key exemption, put `# fk-index-allow` on the opening line of
 the declaring `CreateModel` or `AddField` operation. The directive applies
 to all foreign keys reported on that line.

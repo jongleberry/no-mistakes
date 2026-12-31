@@ -39,6 +39,16 @@ Replay supports these literal Django model fields on PostgreSQL.
 - Other scalar fields include `BinaryField`, `BooleanField`, `NullBooleanField`,
   `IPAddressField`, `GenericIPAddressField`, `JSONField` and `UUIDField`.
 
+Replay recognizes directly imported Django fields and tracks the constraint
+names created and removed by `AlterUniqueTogether`. Changes to model labels
+and permission metadata do not change the schema. For a swappable user model,
+the selected migrations must establish its table and primary key. A literal
+setting names the model but cannot establish either database fact on its own.
+
+A forward `RunPython.noop` leaves the schema unchanged. Other callbacks can
+execute arbitrary SQL, even when their apparent purpose is a data backfill.
+They make a history incomplete, including when the reverse operation is a no-op.
+
 Deferred objects point to the operation that declared them. A statement that
 references `Migration` after the class definition makes replay incomplete.
 

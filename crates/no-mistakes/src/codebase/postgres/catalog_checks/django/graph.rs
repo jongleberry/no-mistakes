@@ -1,89 +1,17 @@
 use super::super::CatalogCheckInputs;
 use super::ast::{call, list, migration, string};
+use super::bindings::Bindings;
 use super::model::Models;
 use super::pending::Generated;
-use crate::codebase::ts_source::relative_slash_path;
-use crate::config::v2::{postgres_project_pattern, schema::ImplicitPrimaryKey};
+use super::selection::File;
+pub(super) use super::selection::{select, Files};
 use anyhow::{ensure, Context, Result};
 use ruff_python_ast::ModModule;
 use ruff_text_size::Ranged;
 use std::{
     collections::{BTreeMap, BTreeSet},
-    path::PathBuf,
     sync::Arc,
 };
-
-pub(super) struct File {
-    pub(super) projects: BTreeSet<String>,
-    pub(super) path: PathBuf,
-    label: String,
-    key: Option<ImplicitPrimaryKey>,
-}
-
-pub(super) type Files = BTreeMap<String, File>;
-
-pub(super) fn select(input: &CatalogCheckInputs<'_>) -> Result<Files> {
-    let mut builder = globset::GlobSetBuilder::new();
-    let mut patterns = Vec::new();
-    for (project_name, project) in &input.config.projects {
-        let Some(pg) = &project.postgres else {
-            continue;
-        };
-        for (label, app) in &pg.django_migrations {
-            for pattern in &app.include {
-                let glob = postgres_project_pattern(project.root.as_deref(), pattern);
-                builder.add(
-                    globset::GlobBuilder::new(&glob)
-                        .literal_separator(true)
-                        .build()?,
-                );
-                patterns.push((
-                    project_name,
-                    label,
-                    app.implicit_primary_key,
-                    pattern,
-                    false,
-                ));
-            }
-        }
-    }
-    let mut files = Files::new();
-    if patterns.is_empty() {
-        return Ok(files);
-    }
-    let globs = builder.build()?;
-    let mut matches = Vec::new();
-    for path in input.sources.inventory().paths().iter() {
-        if !path.extension().is_some_and(|e| e == "py") || path.ends_with("__init__.py") {
-            continue;
-        }
-        let name = relative_slash_path(input.root, path);
-        globs.matches_into(&name, &mut matches);
-        for &index in &matches {
-            let (project, label, key, _, found) = &mut patterns[index];
-            *found = true;
-            let file = files.entry(name.clone()).or_insert_with(|| File {
-                projects: BTreeSet::new(),
-                path: path.to_owned(),
-                label: label.to_string(),
-                key: *key,
-            });
-            ensure!(
-                file.label == **label && file.key == *key,
-                "djangoMigrations: {name} assigned to both {} and {label} or conflicting key types",
-                file.label
-            );
-            file.projects.insert(project.to_string());
-        }
-    }
-    for (_, label, _, pattern, found) in patterns {
-        ensure!(
-            found,
-            "djangoMigrations.{label}: {pattern} matched no migration files"
-        );
-    }
-    Ok(files)
-}
 
 type Id = (String, String);
 struct Node<'a> {
@@ -92,9 +20,15 @@ struct Node<'a> {
     module: Arc<ModModule>,
     lines: Vec<usize>,
     deps: BTreeSet<Id>,
+    bindings: Bindings,
 }
 
-fn load<'a>(input: &CatalogCheckInputs<'_>, name: &'a str, file: &'a File) -> Result<Node<'a>> {
+fn load<'a>(
+    input: &CatalogCheckInputs<'_>,
+    name: &'a str,
+    file: &'a File,
+    user: Option<&str>,
+) -> Result<Node<'a>> {
     let path = &file.path;
     let source = input.sources.read_source_path(path)?;
     let module = input
@@ -105,8 +39,19 @@ fn load<'a>(input: &CatalogCheckInputs<'_>, name: &'a str, file: &'a File) -> Re
             anyhow::anyhow!("{error}")
         })?;
     let (dependencies, _) = migration(&module)?;
+    let bindings = Bindings::new(&module, user);
     let mut deps = BTreeSet::new();
     for d in dependencies {
+        if let Ok(("swappable_dependency", c)) = call(d, "migrations") {
+            let target = bindings.user(super::ast::arg(c, "value", 0)?)?;
+            let (app, _) = target
+                .split_once('.')
+                .context("expected app.model for AUTH_USER_MODEL")?;
+            if app != file.label {
+                deps.insert((app.into(), "__first__".into()));
+            }
+            continue;
+        }
         let [app, id] = list(d).context("swappable or computed dependency")? else {
             anyhow::bail!("invalid dependency")
         };
@@ -119,6 +64,7 @@ fn load<'a>(input: &CatalogCheckInputs<'_>, name: &'a str, file: &'a File) -> Re
         module,
         lines,
         deps,
+        bindings,
     })
 }
 
@@ -126,7 +72,9 @@ pub(super) fn translate(
     input: &CatalogCheckInputs<'_>,
     files: &Files,
     selected: &[String],
+    projects: &[String],
 ) -> Result<Vec<(String, Generated)>> {
+    let user = super::bindings::configured_user(input, projects)?;
     let mut nodes = BTreeMap::new();
     let mut children: BTreeMap<Id, Vec<Id>> = BTreeMap::new();
     let mut ready = BTreeSet::new();
@@ -140,22 +88,18 @@ pub(super) fn translate(
                 .context("migration name must be valid UTF-8")?
                 .to_owned(),
         );
-        let node = load(input, name, file).with_context(|| name.clone())?;
-        for parent in &node.deps {
-            children.entry(parent.clone()).or_default().push(id.clone());
-        }
-        if node.deps.is_empty() {
-            ready.insert(id.clone());
-        }
+        let node = load(input, name, file, user.as_deref()).with_context(|| name.clone())?;
         ensure!(
             nodes.insert(id, node).is_none(),
             "duplicate migration {name}"
         );
     }
+    connect(&mut nodes, &mut children, &mut ready)?;
     let mut models = Models::default();
     let mut output = Vec::new();
     while let Some(id) = ready.pop_first() {
         let node = nodes.remove(&id).context("missing migration node")?;
+        models.bindings = node.bindings;
         let mut sql = Generated::default();
         let mut deferred = super::pending::Pending::default();
 
@@ -192,4 +136,45 @@ pub(super) fn translate(
         )
     }
     Ok(output)
+}
+
+// Django resolves a swappable dependency against the target app's first migration.
+fn connect(
+    nodes: &mut BTreeMap<Id, Node<'_>>,
+    children: &mut BTreeMap<Id, Vec<Id>>,
+    ready: &mut BTreeSet<Id>,
+) -> Result<()> {
+    let mut roots: BTreeMap<String, Vec<Id>> = BTreeMap::new();
+    for (id, node) in nodes.iter() {
+        if !node.deps.iter().any(|parent| parent.0 == id.0) {
+            roots.entry(id.0.clone()).or_default().push(id.clone());
+        }
+    }
+    for (id, node) in nodes.iter_mut() {
+        let mut deps = BTreeSet::new();
+        for parent in &node.deps {
+            let resolved = if parent.1 == "__first__" {
+                let Some([root]) = roots.get(&parent.0).map(Vec::as_slice) else {
+                    anyhow::bail!(
+                        "{}: missing or ambiguous initial migration for {}",
+                        node.name,
+                        parent.0
+                    )
+                };
+                root
+            } else {
+                parent
+            };
+            deps.insert(resolved.clone());
+            children
+                .entry(resolved.clone())
+                .or_default()
+                .push(id.clone());
+        }
+        node.deps = deps;
+        if node.deps.is_empty() {
+            ready.insert(id.clone());
+        }
+    }
+    Ok(())
 }

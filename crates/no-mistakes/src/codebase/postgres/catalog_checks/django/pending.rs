@@ -57,7 +57,7 @@ impl Pending {
         let mut sql = Vec::new();
         for (owner, name, line) in self.fields {
             let table = models
-                .0
+                .tables
                 .get_mut(&owner)
                 .context("unresolved deferred table")?;
             let field = table
@@ -107,7 +107,7 @@ impl Models {
             },
             0,
         )?;
-        let mut table = self.0.remove(&id(app, old)).context("unknown model")?;
+        let mut table = self.tables.remove(&id(app, old)).context("unknown model")?;
         let t = q(&table.name);
         if kind == "DeleteModel" {
             out.change_model(&id(app, old), None)?;
@@ -120,6 +120,7 @@ impl Models {
             drops.push(format!("DROP TABLE {t} CASCADE"));
             return Ok(drops.join("; "));
         }
+        ensure!(table.together.is_empty(), "rename with unique_together");
         ensure!(table.joins.is_empty(), "rename with implicit join tables");
         let new = text("new_name", 1)?;
         out.change_model(&id(app, old), Some(&id(app, new)))?;
@@ -131,13 +132,13 @@ impl Models {
             format!("ALTER TABLE {t} RENAME TO {}", q(&table.name))
         };
         table.id = id(app, new);
-        self.0.insert(table.id.clone(), table);
+        self.tables.insert(table.id.clone(), table);
         self.retarget(&previous, Some(&self.get(app, new)?.name.clone()));
         Ok(result)
     }
 
     fn retarget(&mut self, old: &str, new: Option<&str>) {
-        for table in self.0.values_mut() {
+        for table in self.tables.values_mut() {
             for field in table.fields.values_mut() {
                 if let Some((target, column)) = &field.target {
                     if target == old {

@@ -99,6 +99,7 @@ pub(super) fn migration(module: &ModModule) -> Result<(&[Expr], &[Expr])> {
     }
     let ops = operations.context("missing operations")?;
     if !imported("models")
+        && !module.body.iter().any(super::bindings::field_import)
         && ops.iter().any(|op| {
             matches!(
                 call(op, "migrations"),

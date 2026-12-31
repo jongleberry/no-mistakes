@@ -32,6 +32,12 @@ impl Models {
                 );
                 return Ok(format!("{sql}\n"));
             }
+            "AlterUniqueTogether" => return self.alter_together(app, c),
+            "AlterModelOptions" => {
+                self.get(app, text("name", 0)?)?;
+                return Ok(String::new());
+            }
+            "RunPython" if super::together::forward_noop(c) => return Ok(String::new()),
             "CreateModel" => return self.create(app, key, c, out),
             "RenameModel" | "DeleteModel" => return self.change_model(app, kind, c, out),
             "RunPython" | "SeparateDatabaseAndState" => bail!("opaque database operation"),
@@ -87,7 +93,7 @@ impl Models {
                     v,
                     &mut out.other,
                 )?;
-                self.0
+                self.tables
                     .get_mut(&id(app, model))
                     .context("unknown model")?
                     .joins
@@ -98,7 +104,10 @@ impl Models {
         } else {
             None
         };
-        let table = self.0.get_mut(&id(app, model)).context("unknown model")?;
+        let table = self
+            .tables
+            .get_mut(&id(app, model))
+            .context("unknown model")?;
         if kind == "AddField" {
             let f = change.context("missing field")?;
             out.field(id(app, model), name, &f);
@@ -127,6 +136,15 @@ impl Models {
                 q(&format!("{}_{name}", table.name))
             ));
         }
+        ensure!(
+            kind == "AlterField"
+                || !table
+                    .together
+                    .keys()
+                    .flatten()
+                    .any(|col| table.fields.get(name).is_some_and(|f| f.col == *col)),
+            "field change with unique_together"
+        );
         let mut old = table.fields.remove(name).context("unknown field")?;
         let col = q(&old.col);
         match kind {

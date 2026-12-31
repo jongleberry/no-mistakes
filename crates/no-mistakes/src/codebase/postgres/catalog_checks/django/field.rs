@@ -1,10 +1,10 @@
 use super::scalar::scalar_type;
 use super::{
-    ast::{arg, call, flag, kw, string},
+    ast::{arg, flag, kw, string},
     model::{Models, Table},
 };
 use crate::config::v2::schema::ImplicitPrimaryKey;
-use anyhow::{ensure, Context, Result};
+use anyhow::{ensure, Result};
 use md5::{Digest, Md5};
 use ruff_python_ast::Expr;
 
@@ -73,7 +73,7 @@ impl Field {
     ) -> Result<Self> {
         if let Some(pk) = table.fields.get(name) {
             ensure!(
-                pk.pk && flag(call(expr, "models")?.1, "primary_key", false)?,
+                pk.pk && flag(models.bindings.field(expr)?.1, "primary_key", false)?,
                 "ambiguous id"
             );
             return Ok(pk.clone());
@@ -88,7 +88,7 @@ impl Field {
         name: &str,
         expr: &Expr,
     ) -> Result<Self> {
-        let (kind, c) = call(expr, "models")?;
+        let (kind, c) = models.bindings.field(expr)?;
         for k in [
             "through",
             "db_default",
@@ -110,7 +110,7 @@ impl Field {
         };
         let mut target = None;
         let ty = if fk {
-            let to = string(arg(c, "to", 0)?).context("swappable or computed model")?;
+            let to = models.bindings.target(arg(c, "to", 0)?)?;
             let other = if to == "self" || super::model::id(app, to) == table.id {
                 table
             } else {

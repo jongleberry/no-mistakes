@@ -1,19 +1,19 @@
-use crate::codebase::lang_frontends::kafka::{extract_kafka_topics_for, KafkaFile};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
-fn saved_go_kafka_client(name: &str) -> String {
+fn saved_go_kafka_client(name: &str) -> crate::codebase::lang_frontends::kafka::Topics {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/lang-frontends/go-kafka-clients/fixture")
         .join(name);
-    std::fs::read_to_string(&path).unwrap_or_else(|err| panic!("read {}: {err}", path.display()))
+    let sources =
+        crate::codebase::lang_frontends::test_support::store_for(std::slice::from_ref(&path));
+    crate::codebase::lang_frontends::scan_kafka_file(&path, &sources).unwrap()
 }
 
 #[test]
 fn go_kafka_extended_clients_and_negative_controls() {
-    let (sent, prod_reads) = extract_kafka_topics_for(
-        &saved_go_kafka_client("producer.go"),
-        KafkaFile::from_path(Path::new("producer.go")),
-    );
+    let scan = saved_go_kafka_client("producer.go");
+    assert!(scan.unresolved.is_empty());
+    let (sent, prod_reads) = (scan.produces, scan.consumes);
     assert_eq!(
         sent,
         [
@@ -25,10 +25,9 @@ fn go_kafka_extended_clients_and_negative_controls() {
         ]
     );
     assert!(prod_reads.is_empty());
-    let (cons_writes, received) = extract_kafka_topics_for(
-        &saved_go_kafka_client("consumer.go"),
-        KafkaFile::from_path(Path::new("consumer.go")),
-    );
+    let scan = saved_go_kafka_client("consumer.go");
+    assert!(scan.unresolved.is_empty());
+    let (cons_writes, received) = (scan.produces, scan.consumes);
     assert!(cons_writes.is_empty());
     assert_eq!(
         received,
@@ -40,16 +39,50 @@ fn go_kafka_extended_clients_and_negative_controls() {
             "orders.updated",
         ]
     );
-    let (aliased_sent, aliased_received) = extract_kafka_topics_for(
-        &saved_go_kafka_client("aliased.go"),
-        KafkaFile::from_path(Path::new("aliased.go")),
-    );
+    let scan = saved_go_kafka_client("aliased.go");
+    assert!(scan.unresolved.is_empty());
+    let (aliased_sent, aliased_received) = (scan.produces, scan.consumes);
     assert_eq!(aliased_sent, ["orders.aliased", "orders.franz"]);
     assert_eq!(aliased_received, ["orders.aliased", "orders.franz"]);
-    let (nats_sent, nats_received) = extract_kafka_topics_for(
-        &saved_go_kafka_client("nats.go"),
-        KafkaFile::from_path(Path::new("nats.go")),
-    );
+    let scan = saved_go_kafka_client("nats.go");
+    assert!(scan.unresolved.is_empty());
+    let (nats_sent, nats_received) = (scan.produces, scan.consumes);
     assert!(nats_sent.is_empty());
     assert!(nats_received.is_empty());
+}
+
+#[test]
+fn go_kafka_bridge_resolves_only_imported_clients() {
+    let scan = saved_go_kafka_client("bridge.go");
+    assert!(scan.produces.is_empty());
+    assert_eq!(scan.consumes, ["orders.direct", "orders.grouped"]);
+    assert_eq!(scan.unresolved, [17]);
+}
+
+#[test]
+fn go_kafka_bridge_warns_without_inventing_a_worker() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/lang-frontends/go-kafka-clients/fixture")
+        .canonicalize()
+        .unwrap();
+    let report = crate::queue::analyze_project(&root, None, &[]).unwrap();
+    assert!(
+        report
+            .diagnostics
+            .iter()
+            .any(|note| note.file == "bridge.go"
+                && note.line == 17
+                && note.message == "dynamic or unresolved queue worker"),
+        "{:?}",
+        report.diagnostics
+    );
+    let mut workers: Vec<_> = report
+        .edges
+        .iter()
+        .filter(|edge| edge.to == "bridge.go")
+        .map(|edge| edge.from.as_str())
+        .collect();
+    workers.sort_unstable();
+    assert_eq!(workers, ["default#orders.direct", "default#orders.grouped"]);
+    assert!(report.check.is_empty(), "{:?}", report.check);
 }

@@ -21,17 +21,24 @@ pub(super) fn extend_kafka(
         if enqueue.is_none() && worker.is_none() {
             continue;
         }
-        let Some((prod, cons)) = crate::codebase::lang_frontends::scan_kafka_file(path, sources)
-        else {
+        let Some(scan) = crate::codebase::lang_frontends::scan_kafka_file(path, sources) else {
             continue;
         };
         if let Some(cluster) = enqueue {
-            for topic in prod {
+            for topic in scan.produces {
                 producers.push(language_producer(root, path, &topic, cluster.as_deref()));
             }
         }
         if let Some(cluster) = worker {
-            for topic in cons {
+            for line in scan.unresolved {
+                let mut unresolved = language_worker(root, path, "", cluster.as_deref());
+                unresolved.queue = None;
+                unresolved.site.queue_name = None;
+                unresolved.site.jobs.clear();
+                unresolved.site.line = line;
+                workers.push(unresolved);
+            }
+            for topic in scan.consumes {
                 workers.push(language_worker(root, path, &topic, cluster.as_deref()));
             }
         }

@@ -1,3 +1,4 @@
+use super::kafka_literals::kafka_consume_re;
 use super::kafka_match::CodePattern;
 use super::kafka_topic_text::DollarScope;
 use super::source_text::SourceLanguage;
@@ -122,14 +123,30 @@ pub fn topic_identity(cluster: Option<&str>, topic: &str) -> String {
     }
 }
 
-pub(crate) fn scan_file(path: &Path, sources: &SourceStore) -> Option<(Vec<String>, Vec<String>)> {
+#[derive(Default)]
+pub(crate) struct Topics {
+    pub produces: Vec<String>,
+    pub consumes: Vec<String>,
+    pub unresolved: Vec<usize>,
+}
+
+pub(crate) fn scan_file(path: &Path, sources: &SourceStore) -> Option<Topics> {
     let file = KafkaFile::from_path(path);
     let source = SourceStore::read_any_encoding(Some(sources), path)
         .map_err(|error| {
             sources.record_unread_source(path, SourceLanguage::Queue, &error);
         })
         .ok()?;
-    Some(extract_kafka_topics_for(&source, file))
+    let mut topics = Topics::default();
+    if !matches!(file, KafkaFile::Go) || super::kafka_go_imports::legacy_candidate(&source) {
+        (topics.produces, topics.consumes) = extract_kafka_topics_for(&source, file);
+    }
+    if matches!(file, KafkaFile::Go) {
+        super::kafka_go_imports::extend(path, sources, &source, &mut topics);
+        dedup(&mut topics.produces);
+        dedup(&mut topics.consumes);
+    }
+    Some(topics)
 }
 
 fn dedup(values: &mut Vec<String>) {
@@ -146,8 +163,7 @@ fn extract_named(source: &str, code: &str, re: &CodePattern, scope: DollarScope)
             super::kafka_topic_text::closed_literal(source, start, end, matched.as_str(), scope)
         })
         .collect();
-    values.sort();
-    values.dedup();
+    dedup(&mut values);
     values
 }
 
@@ -168,19 +184,8 @@ fn extract_kafka_consumes(source: &str, code: &str, dollar_scope: DollarScope) -
             }
         }
     }
-    values.sort();
-    values.dedup();
+    dedup(&mut values);
     values
-}
-
-fn kafka_consume_re() -> &'static CodePattern {
-    static RE: OnceLock<CodePattern> = OnceLock::new();
-    RE.get_or_init(|| {
-        CodePattern::new(
-            r"subscribe\s*\(",
-            r#"\s*\{[^}]*topic\s*:\s*["']([^"'\r\n]+)["']"#,
-        )
-    })
 }
 
 fn kafka_consume_array_re() -> &'static CodePattern {

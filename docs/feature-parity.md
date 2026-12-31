@@ -1263,9 +1263,12 @@ In Go files, `WriterConfig`, `ReaderConfig`, `GroupTopics`, `kafka.Message`,
 `kgo.Record`, `kgo.ConsumeTopics`, and `Subscribe` require a matching client
 import (`github.com/segmentio/kafka-go`, `github.com/twmb/franz-go/pkg/kgo`,
 or `github.com/confluentinc/confluent-kafka-go/kafka` including versioned paths
-such as `/v2/kafka`). `Subscribe` applies only when `confluent-kafka-go` is
-imported, so NATS and MQTT subscriptions are ignored. Import aliases are
-followed for `kafka.Message`, `kgo.Record`, and `kgo.ConsumeTopics`.
+such as `/v2/kafka`). The qualifier must match the imported package or its
+alias. Only kafka-go's `ReaderConfig` contributes `GroupTopics`. A
+`Subscribe` worker requires a Confluent `Consumer` type or a binding from
+`NewConsumer`. A typed NATS connection in the same file contributes no
+Kafka worker. When a file imports Confluent and a literal subscription's
+receiver cannot be resolved, the queue report warns at the call site.
 `ProducerMessage`, `Writer`, and `SubscribeTopics` remain recognized without
 requiring an import.
 

@@ -1,80 +1,165 @@
-use super::kafka::KafkaFile;
-use super::kafka_go_imports::GoKafkaImports;
-use super::kafka_literals::push_quoted_block;
-use super::kafka_match::CodePattern;
-use super::kafka_topic_text::{bare_subscribe_literal, go_raw_topic, DollarScope};
-use std::sync::OnceLock;
+use super::kafka::Topics;
+use super::kafka_go_imports::{Binding, Scope};
+use super::kafka_topic_text::{go_raw_topic, static_topic, DollarScope};
+use tree_sitter::Node;
 
-pub(super) fn extend_consumes(
-    consumes: &mut Vec<String>,
-    source: &str,
-    code: &str,
-    imports: &GoKafkaImports<'_>,
-) {
-    push_quoted_block(consumes, source, code, go_subscribe_re(), KafkaFile::Go);
-    if imports.has_kafka_go {
-        push_quoted_block(consumes, source, code, go_group_topics_re(), KafkaFile::Go);
-    }
-    if !imports.kgo_aliases.is_empty() {
-        push_go_kgo_consume(consumes, source, code, &imports.kgo_aliases);
-    }
-    if imports.has_confluent {
-        push_go_single_subscribe(consumes, source, code);
+fn children(node: Node<'_>) -> impl Iterator<Item = Node<'_>> {
+    (0..node.named_child_count())
+        .filter_map(move |i| node.named_child(u32::try_from(i).ok()?))
+        .filter(|n| !n.is_extra())
+}
+
+fn inner(node: Node<'_>) -> Option<Node<'_>> {
+    if node.kind() == "literal_element" {
+        node.named_child(0)
+    } else {
+        Some(node)
     }
 }
 
-fn push_go_kgo_consume(values: &mut Vec<String>, source: &str, code: &str, aliases: &[&str]) {
-    for (_, cap) in go_kgo_consume_re().captures(source, code) {
-        let Some(alias) = cap.get(1).map(|m| m.as_str()) else {
-            continue;
-        };
-        if !aliases.contains(&alias) {
-            continue;
+fn topic(node: Node<'_>, scope: &Scope<'_>) -> Option<String> {
+    let node = inner(node)?;
+    match node.kind() {
+        "raw_string_literal" => go_raw_topic(scope.text(node)),
+        "interpreted_string_literal" => static_topic(scope.text(node), DollarScope::None),
+        _ => None,
+    }
+}
+
+fn subscription(node: Node<'_>, scope: &Scope<'_>) -> Option<String> {
+    topic(node, scope).filter(|t| !t.starts_with('^') && !t.contains('*'))
+}
+
+pub(super) fn visit(node: Node<'_>, scope: &mut Scope<'_>, topics: &mut Topics) {
+    match node.kind() {
+        "composite_literal" => {
+            record(node, scope, topics);
         }
-        let block = cap.get(2).map(|m| m.as_str()).unwrap_or("");
-        for element in block.split(',') {
-            if let Some(literal) = go_topic_element(element.trim()) {
-                values.push(literal);
+        "call_expression" => {
+            call(node, scope, topics);
+        }
+        "parameter_declaration" | "var_spec" | "short_var_declaration" | "range_clause" => {
+            bind(node, scope);
+        }
+        _ => {}
+    }
+}
+
+fn bind(node: Node<'_>, scope: &mut Scope<'_>) {
+    let mut cursor = node.walk();
+    let mut names = node
+        .children_by_field_name("name", &mut cursor)
+        .collect::<Vec<_>>();
+    if let Some(left) = node.child_by_field_name("left") {
+        names.extend(children(left));
+    }
+    let ty = node
+        .child_by_field_name("type")
+        .map(|n| receiver_type(n, scope));
+    let value = node
+        .child_by_field_name("right")
+        .or_else(|| node.child_by_field_name("value"));
+    for (index, name) in names.into_iter().enumerate() {
+        let kind = ty
+            .or_else(|| constructor(children(value?).nth(index)?, scope))
+            .unwrap_or(Binding::Unknown);
+        scope.bindings.push((scope.text(name), kind));
+    }
+}
+
+fn receiver_type(mut ty: Node<'_>, scope: &Scope<'_>) -> Binding {
+    if ty.kind() == "pointer_type" {
+        let Some(inner) = ty.named_child(0) else {
+            return Binding::Unknown;
+        };
+        ty = inner;
+    }
+    let Some(package) = ty.child_by_field_name("package") else {
+        return Binding::Unknown;
+    };
+    if scope.lookup(package) == Binding::Confluent
+        && ty
+            .child_by_field_name("name")
+            .is_some_and(|name| scope.text(name) == "Consumer")
+    {
+        Binding::Consumer
+    } else {
+        Binding::Other
+    }
+}
+
+fn constructor(value: Node<'_>, scope: &Scope<'_>) -> Option<Binding> {
+    if value.kind() == "identifier" {
+        return Some(scope.lookup(value));
+    }
+    let function = value.child_by_field_name("function")?;
+    let operand = function.child_by_field_name("operand")?;
+    let field = function.child_by_field_name("field")?;
+    match (scope.lookup(operand), scope.text(field)) {
+        (Binding::Confluent, "NewConsumer") => Some(Binding::Consumer),
+        _ => None,
+    }
+}
+
+fn call(node: Node<'_>, scope: &Scope<'_>, topics: &mut Topics) -> Option<()> {
+    let function = node.child_by_field_name("function")?;
+    let operand = function.child_by_field_name("operand")?;
+    let field = function.child_by_field_name("field")?;
+    let mut args = children(node.child_by_field_name("arguments")?);
+    match scope.text(field) {
+        "ConsumeTopics" if scope.lookup(operand) == Binding::Franz => {
+            topics
+                .consumes
+                .extend(args.filter_map(|n| subscription(n, scope)));
+        }
+        "Subscribe" if scope.confluent => {
+            let name = subscription(args.next()?, scope)?;
+            match scope.lookup(operand) {
+                Binding::Consumer => topics.consumes.push(name),
+                Binding::Other => {}
+                _ => topics.unresolved.push(node.start_position().row + 1),
             }
         }
+        _ => {}
     }
+    Some(())
 }
 
-fn push_go_single_subscribe(values: &mut Vec<String>, source: &str, code: &str) {
-    for (_, cap) in go_single_subscribe_re().captures(source, code) {
-        let Some(element) = cap.get(1).map(|m| m.as_str().trim()) else {
+fn record(node: Node<'_>, scope: &Scope<'_>, topics: &mut Topics) -> Option<()> {
+    let ty = node.child_by_field_name("type")?;
+    let package = scope.lookup(ty.child_by_field_name("package")?);
+    let reader = match (package, scope.text(ty.child_by_field_name("name")?)) {
+        (Binding::Segment, "ReaderConfig") => true,
+        (Binding::Segment, "WriterConfig" | "Message") | (Binding::Franz, "Record") => false,
+        _ => return None,
+    };
+    for item in children(node.child_by_field_name("body")?) {
+        let Some(key) = item.child_by_field_name("key") else {
             continue;
         };
-        if let Some(literal) = go_topic_element(element) {
-            values.push(literal);
+        let Some(value) = item.child_by_field_name("value").and_then(inner) else {
+            continue;
+        };
+        match scope.text(key) {
+            "Topic" if reader => topics.consumes.extend(topic(value, scope)),
+            "Topic" => topics.produces.extend(topic(value, scope)),
+            "GroupTopics" if reader => {
+                let Some(ty) = value.child_by_field_name("type") else {
+                    continue;
+                };
+                if ty.kind() == "slice_type"
+                    && ty
+                        .child_by_field_name("element")
+                        .is_some_and(|n| scope.text(n) == "string")
+                {
+                    topics.consumes.extend(
+                        children(value.child_by_field_name("body")?)
+                            .filter_map(|n| subscription(n, scope)),
+                    );
+                }
+            }
+            _ => {}
         }
     }
-}
-
-fn go_topic_element(element: &str) -> Option<String> {
-    if element.starts_with('`') {
-        go_raw_topic(element).filter(|t| !t.starts_with('^') && !t.contains('*'))
-    } else {
-        bare_subscribe_literal(element, DollarScope::None)
-    }
-}
-
-fn go_subscribe_re() -> &'static CodePattern {
-    static RE: OnceLock<CodePattern> = OnceLock::new();
-    RE.get_or_init(|| CodePattern::new(r"SubscribeTopics\(", r#"\s*\[\]string\s*\{([^}]*)\}"#))
-}
-
-fn go_group_topics_re() -> &'static CodePattern {
-    static RE: OnceLock<CodePattern> = OnceLock::new();
-    RE.get_or_init(|| CodePattern::new(r"\bGroupTopics\s*:\s*", r#"\s*\[\]string\s*\{([^}]*)\}"#))
-}
-
-fn go_kgo_consume_re() -> &'static CodePattern {
-    static RE: OnceLock<CodePattern> = OnceLock::new();
-    RE.get_or_init(|| CodePattern::new(r"\b([A-Za-z_]\w*)\.ConsumeTopics\(", r#"([^)]*)"#))
-}
-
-fn go_single_subscribe_re() -> &'static CodePattern {
-    static RE: OnceLock<CodePattern> = OnceLock::new();
-    RE.get_or_init(|| CodePattern::new(r"\bSubscribe\(", r#"\s*([^,)\r\n]+)"#))
+    Some(())
 }

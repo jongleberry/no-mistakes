@@ -1,8 +1,7 @@
 package kafkaclients
 
 import (
-	kafkago "github.com/segmentio/kafka-go"
-	franz "github.com/twmb/franz-go/pkg/kgo"
+	kafkago `github.com/segmentio/kafka-go`;franz "github.com/twmb/franz-go/pkg/kgo"
 )
 
 func Aliased() {

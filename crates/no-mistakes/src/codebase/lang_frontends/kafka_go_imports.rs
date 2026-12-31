@@ -1,83 +1,155 @@
-use regex::Regex;
-use std::sync::OnceLock;
+use super::kafka::Topics;
+use crate::codebase::ts_source::SourceStore;
+use std::path::Path;
+use tree_sitter::Node;
 
-const KAFKA_GO_PATH: &str = "github.com/segmentio/kafka-go";
-const FRANZ_GO_PATH: &str = "github.com/twmb/franz-go/pkg/kgo";
-const CONFLUENT_PREFIX: &str = "github.com/confluentinc/confluent-kafka-go";
+const SEGMENT: &str = "github.com/segmentio/kafka-go";
+const FRANZ: &str = "github.com/twmb/franz-go/pkg/kgo";
+const CONFLUENT: &str = "github.com/confluentinc/confluent-kafka-go/";
 
-#[derive(Default)]
-pub(super) struct GoKafkaImports<'a> {
-    pub(super) has_kafka_go: bool,
-    pub(super) kafka_go_aliases: Vec<&'a str>,
-    pub(super) kgo_aliases: Vec<&'a str>,
-    pub(super) has_confluent: bool,
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Binding {
+    Segment,
+    Franz,
+    Confluent,
+    Consumer,
+    Other,
+    Unknown,
 }
 
-impl<'a> GoKafkaImports<'a> {
-    pub(super) fn extract(source: &'a str, code: &str) -> Self {
-        let mut imports = Self::default();
-        for cap in go_import_block_re().captures_iter(code) {
-            if let Some(block) = cap.get(1) {
-                imports.record_entries(&source[block.start()..block.end()]);
+pub(super) struct Scope<'a> {
+    pub source: &'a str,
+    pub confluent: bool,
+    pub bindings: Vec<(&'a str, Binding)>,
+}
+
+impl<'a> Scope<'a> {
+    pub fn text(&self, node: Node<'_>) -> &'a str {
+        &self.source[node.byte_range()]
+    }
+
+    pub fn lookup(&self, node: Node<'_>) -> Binding {
+        self.bindings
+            .iter()
+            .rev()
+            .find(|(name, _)| *name == self.text(node))
+            .map_or(Binding::Unknown, |(_, kind)| *kind)
+    }
+
+    fn import(&mut self, spec: Node<'_>) {
+        let Some(path) = spec.child_by_field_name("path") else {
+            return;
+        };
+        let path = self.text(path).trim_matches(['"', '`']);
+        let (kind, default) = match path {
+            SEGMENT => (Binding::Segment, "kafka"),
+            FRANZ => (Binding::Franz, "kgo"),
+            _ if path.strip_prefix(CONFLUENT).is_some_and(confluent_path) => {
+                (Binding::Confluent, "kafka")
+            }
+            _ => return,
+        };
+        let name = spec
+            .child_by_field_name("name")
+            .map_or(default, |n| self.text(n));
+        if !matches!(name, "_" | ".") {
+            self.confluent |= kind == Binding::Confluent;
+            self.bindings.push((name, kind));
+        }
+    }
+}
+
+fn confluent_path(rest: &str) -> bool {
+    rest == "kafka"
+        || rest
+            .strip_prefix('v')
+            .and_then(|s| s.strip_suffix("/kafka"))
+            .is_some_and(|v| !v.is_empty() && v.bytes().all(|b| b.is_ascii_digit()))
+}
+
+// Preserve the pre-existing import-free forms without running the legacy
+// string and comment scanners on ordinary Go files.
+pub(super) fn legacy_candidate(source: &str) -> bool {
+    [
+        "Writer",
+        "ProducerMessage",
+        "SubscribeTopics",
+        "send",
+        "subscribe",
+    ]
+    .iter()
+    .any(|token| source.contains(token))
+}
+
+pub(super) fn extend(path: &Path, sources: &SourceStore, source: &str, topics: &mut Topics) {
+    // Cheap rejection before requesting a tree. Only import specs enable the walk.
+    if ![SEGMENT, FRANZ, CONFLUENT]
+        .iter()
+        .any(|prefix| source.contains(prefix))
+    {
+        return;
+    }
+    let Some(tree) = sources.go_tree(path, source) else {
+        return;
+    };
+    let root = tree.root_node();
+    let mut scope = Scope {
+        source,
+        confluent: false,
+        bindings: Vec::new(),
+    };
+    let mut cursor = root.walk();
+    for decl in root
+        .named_children(&mut cursor)
+        .filter(|n| n.kind() == "import_declaration")
+    {
+        let mut pending = vec![decl];
+        while let Some(node) = pending.pop() {
+            if node.kind() == "import_spec" {
+                scope.import(node);
+            } else {
+                pending.extend(node.named_children(&mut node.walk()));
             }
         }
-        for matched in go_single_import_re().find_iter(code) {
-            imports.record_entries(&source[matched.start()..matched.end()]);
-        }
-        imports
     }
-
-    fn record_entries(&mut self, slice: &'a str) {
-        for cap in go_import_spec_re().captures_iter(slice) {
-            let alias = cap.get(1).map(|m| m.as_str());
-            let Some(path) = cap.get(2).or_else(|| cap.get(3)).map(|m| m.as_str()) else {
-                continue;
-            };
-            let usable_alias = alias.filter(|name| *name != "_" && *name != ".");
-            if path == KAFKA_GO_PATH {
-                self.has_kafka_go = true;
-                push_unique(&mut self.kafka_go_aliases, usable_alias.unwrap_or("kafka"));
-            } else if path == FRANZ_GO_PATH {
-                push_unique(&mut self.kgo_aliases, usable_alias.unwrap_or("kgo"));
-            } else if is_confluent_path(path) {
-                self.has_confluent = true;
+    if scope.bindings.is_empty() {
+        return;
+    }
+    let mut cursor = root.walk();
+    let mut stack = Vec::new();
+    loop {
+        let node = cursor.node();
+        let start = scope.bindings.len();
+        super::kafka_go_consume::visit(node, &mut scope, topics);
+        let scoped = matches!(
+            node.kind(),
+            "function_declaration"
+                | "method_declaration"
+                | "func_literal"
+                | "block"
+                | "if_statement"
+                | "for_statement"
+                | "expression_switch_statement"
+                | "type_switch_statement"
+                | "expression_case"
+                | "type_case"
+                | "communication_case"
+                | "default_case"
+        );
+        stack.push(scoped.then_some(start));
+        if cursor.goto_first_child() {
+            continue;
+        }
+        loop {
+            if let Some(Some(len)) = stack.pop() {
+                scope.bindings.truncate(len);
+            }
+            if cursor.goto_next_sibling() {
+                break;
+            }
+            if !cursor.goto_parent() {
+                return;
             }
         }
     }
-}
-
-fn push_unique<'a>(aliases: &mut Vec<&'a str>, alias: &'a str) {
-    if !aliases.contains(&alias) {
-        aliases.push(alias);
-    }
-}
-
-fn is_confluent_path(path: &str) -> bool {
-    if path == format!("{CONFLUENT_PREFIX}/kafka") {
-        return true;
-    }
-    path.strip_prefix(&format!("{CONFLUENT_PREFIX}/v"))
-        .and_then(|rest| rest.strip_suffix("/kafka"))
-        .is_some_and(|version| !version.is_empty() && version.bytes().all(|b| b.is_ascii_digit()))
-}
-
-fn go_import_block_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r"(?s)\bimport\s*\((.*?)\)").expect("go import block"))
-}
-
-fn go_single_import_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r#"(?m)^\s*import\s+(?:(?:[A-Za-z_]\w*|\.)\s+)?(?:"[^"]*"|`[^`]*`)"#)
-            .expect("go single import")
-    })
-}
-
-fn go_import_spec_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r#"(?m)(?:^|\s)(?:([A-Za-z_]\w*|\.)\s+)?(?:"([^"]+)"|`([^`]+)`)"#)
-            .expect("go import spec")
-    })
 }

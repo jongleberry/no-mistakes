@@ -1,5 +1,4 @@
 use super::kafka::KafkaFile;
-use super::kafka_go_imports::GoKafkaImports;
 use super::kafka_go_record::go_outer_topic_spans;
 use super::kafka_match::CodePattern;
 use super::kafka_topic_text::{bare_subscribe_literal, closed_literal, go_raw_topic, DollarScope};
@@ -15,9 +14,8 @@ pub(super) fn extend_topics(
 ) {
     match file {
         KafkaFile::Go => {
-            let imports = GoKafkaImports::extract(source, code);
-            push_go_records(produces, consumes, source, &imports);
-            super::kafka_go_consume::extend_consumes(consumes, source, code, &imports);
+            push_go_records(produces, source);
+            push_quoted_block(consumes, source, code, go_subscribe_re(), file);
         }
         KafkaFile::Php => {
             push_group(produces, source, code, php_topic_re(), file.dollar_scope());
@@ -65,19 +63,8 @@ pub(super) fn extend_topics(
     }
 }
 
-fn push_go_records(
-    produces: &mut Vec<String>,
-    consumes: &mut Vec<String>,
-    source: &str,
-    imports: &GoKafkaImports<'_>,
-) {
-    let spans = go_outer_topic_spans(source, imports);
-    push_go_spans(produces, source, spans.produces);
-    push_go_spans(consumes, source, spans.consumes);
-}
-
-fn push_go_spans(values: &mut Vec<String>, source: &str, spans: Vec<(usize, usize)>) {
-    for (start, end) in spans {
+fn push_go_records(values: &mut Vec<String>, source: &str) {
+    for (start, end) in go_outer_topic_spans(source) {
         let text = &source[start..end];
         if let Some(literal) = if source[..start].ends_with('`') {
             super::kafka_topic_text::complete_topic(source, start, end, text)
@@ -112,7 +99,7 @@ fn push_group(
     }
 }
 
-pub(super) fn push_quoted_block(
+fn push_quoted_block(
     values: &mut Vec<String>,
     source: &str,
     code: &str,
@@ -161,6 +148,11 @@ fn elixir_produce_re() -> &'static CodePattern {
     })
 }
 
+fn go_subscribe_re() -> &'static CodePattern {
+    static RE: OnceLock<CodePattern> = OnceLock::new();
+    RE.get_or_init(|| CodePattern::new(r"SubscribeTopics\(", r#"\s*\[\]string\s*\{([^}]*)\}"#))
+}
+
 fn ruby_subscribe_re() -> &'static CodePattern {
     static RE: OnceLock<CodePattern> = OnceLock::new();
     RE.get_or_init(|| CodePattern::new(r"\bsubscribe\(", r#"\s*["']([^"'\r\n]+)["']"#))
@@ -192,6 +184,16 @@ pub(super) fn kafka_produce_re() -> &'static CodePattern {
         CodePattern::new(
             r"(?:\.|#)\s*send\s*\(",
             r#"\s*(?:\{[^}]*topic\s*:\s*["']([^"'\r\n]+)["']|["']([^"'\r\n]+)["'])"#,
+        )
+    })
+}
+
+pub(super) fn kafka_consume_re() -> &'static CodePattern {
+    static RE: OnceLock<CodePattern> = OnceLock::new();
+    RE.get_or_init(|| {
+        CodePattern::new(
+            r"subscribe\s*\(",
+            r#"\s*\{[^}]*topic\s*:\s*["']([^"'\r\n]+)["']"#,
         )
     })
 }

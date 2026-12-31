@@ -101,14 +101,14 @@ fn emit_kafka_edges(
         if enqueue.is_none() && worker.is_none() {
             continue;
         }
-        let Some((prod, cons)) = scan_kafka_file(path, sources) else {
+        let Some(scan) = scan_kafka_file(path, sources) else {
             continue;
         };
         if let Some(cluster) = enqueue {
-            produces.push((path.clone(), prod, cluster));
+            produces.push((path.clone(), scan.produces, cluster));
         }
         if let Some(cluster) = worker {
-            consumes.push((path.clone(), cons, cluster));
+            consumes.push((path.clone(), scan.consumes, cluster));
         }
     }
     let mut workers: std::collections::HashMap<String, std::collections::BTreeSet<PathBuf>> =

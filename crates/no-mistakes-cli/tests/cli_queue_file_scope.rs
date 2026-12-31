@@ -464,3 +464,33 @@ fn symfony_unknown_types_preserve_kafka_jobs_and_warn_for_external_handlers() {
         assert_eq!(known["findings"][0]["job"], "App.Missing", "{case}");
     }
 }
+
+#[test]
+fn commonjs_queue_planning() {
+    let root = saved("commonjs-planning");
+    let config = ".no-mistakes.yml";
+    let edges = run(&root, &["queues", "edges", "--config", config]);
+    assert_eq!(
+        edges,
+        json!([
+            {"from":"src/jobs.js#send","to":"src/processor.js","kind":"queue-worker"},
+            {"from":"src/send.js","to":"src/jobs.js#send","kind":"queue-enqueue"}
+        ])
+    );
+    for changed in ["src/worker.js", "src/processor.js"] {
+        let plan = run(
+            &root,
+            &[
+                "tests",
+                "plan",
+                "vitest",
+                "--config",
+                config,
+                "--changed-file",
+                changed,
+            ],
+        );
+        assert_eq!(plan["fallback_triggered"], false);
+        assert_eq!(planned_tests(&plan), ["src/send.test.js"]);
+    }
+}

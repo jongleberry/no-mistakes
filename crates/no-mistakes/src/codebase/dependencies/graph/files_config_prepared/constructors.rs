@@ -13,6 +13,7 @@ impl PreparedGraphConfig {
     #[doc(hidden)]
     pub fn with_all_queue_edges(mut self) -> Self {
         if let Some(options) = self.options.as_mut() {
+            options.plan_project_queues = options.project_queues_configured;
             options.queue_file_scope = Default::default();
         }
         self

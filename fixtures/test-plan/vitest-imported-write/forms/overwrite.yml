@@ -1,0 +1,3 @@
+tests:
+  vitest:
+    configs: overwrite.config.ts

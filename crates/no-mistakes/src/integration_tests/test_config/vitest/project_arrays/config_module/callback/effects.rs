@@ -13,6 +13,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 mod called;
 mod constants;
+pub(super) mod imported;
 pub(super) mod fields;
 mod returns;
 mod statements;
@@ -60,8 +61,8 @@ struct Effects<'a, 'c, 'r> {
     /// Look for names that the config spreads: only a write to a field that selects
     /// tests matters there.
     spreads: bool,
-    /// Inside the first value of a local. An imported function called there gives a
-    /// value; it is not taken to change its arguments.
+    /// Direct local helper calls are handled by the statement reader. Other imported
+    /// constructors in an initializer are assumed to read their arguments.
     initializer: bool,
     /// Local functions that were called, and whether their body changes anything.
     called: BTreeMap<String, bool>,

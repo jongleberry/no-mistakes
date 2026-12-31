@@ -125,6 +125,7 @@ pub(super) fn read_object(
         parsed => parsed?,
     };
     let mut projects = projects.unwrap_or_default();
+    scope.unstable.apply(object, ctx, &mut options);
     let was_incomplete = options.incomplete_projects;
     let parts = std::iter::once(&mut options).chain(&mut projects.options);
     settle(parts, scope.unstable, ctx);

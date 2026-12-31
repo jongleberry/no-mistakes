@@ -8,6 +8,7 @@ use std::collections::BTreeSet;
 #[derive(Clone, Default)]
 pub(in super::super) struct Unstable {
     pub(super) names: BTreeSet<String>,
+    pub(super) writes: Vec<effects::imported::Write>,
     /// The ones that a statement changes, so a value that was read is out of date.
     pub(super) changed: BTreeSet<String>,
     /// The ones that can hold a field that selects tests, although their first value
@@ -16,6 +17,16 @@ pub(in super::super) struct Unstable {
 }
 
 impl Unstable {
+    pub(in super::super) fn apply(
+        &self,
+        object: &ObjectExpression<'_>,
+        ctx: &Ctx<'_, '_>,
+        options: &mut crate::integration_tests::test_config::vitest::Options,
+    ) {
+        for write in &self.writes {
+            write.apply(object, ctx, options);
+        }
+    }
     pub(in super::super) fn of_module(program: &Program<'_>, ctx: &Ctx<'_, '_>) -> Self {
         effects::changed_by_module(program, ctx)
     }
@@ -77,6 +88,7 @@ impl Unstable {
 
     pub(super) fn extend(&mut self, other: Self) {
         self.names.extend(other.names);
+        self.writes.extend(other.writes);
         self.changed.extend(other.changed);
         self.spreads.extend(other.spreads);
     }

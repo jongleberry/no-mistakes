@@ -1,6 +1,6 @@
 //! The statements that run before the runner reads the config.
 use super::super::Unstable;
-use super::{constants, Ctx, Effects, Mentions};
+use super::{constants, imported, Ctx, Effects, Mentions};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     Declaration, Expression, Program, Statement, VariableDeclaration, VariableDeclarator,
@@ -10,44 +10,76 @@ use std::collections::{BTreeMap, BTreeSet};
 
 /// Names that a statement of the module changes, also in the first value of a variable:
 /// `const count = include.push('...')`.
-pub(in super::super) fn changed_by_module(program: &Program<'_>, ctx: &Ctx<'_, '_>) -> Unstable {
+pub(in super::super) fn changed_by_module<'a>(
+    program: &Program<'a>,
+    ctx: &Ctx<'a, '_>,
+) -> Unstable {
     let statements = program.body.iter().filter(|item| {
         declared_variables(item).is_some()
             || !(item.is_module_declaration() || item.is_declaration())
     });
     // A call of a function reads the names in its body, so its declaration changes none.
-    let names = |spreads| {
-        let mut effects = Effects {
-            mentions: Mentions {
-                names: BTreeSet::new(),
-                ctx,
-            },
-            spreads,
-            initializer: false,
-            called: BTreeMap::new(),
+    let mut writes = Vec::new();
+    let visitor = |spreads| Effects {
+        mentions: Mentions {
+            names: BTreeSet::new(),
+            ctx,
+        },
+        spreads,
+        initializer: false,
+        called: BTreeMap::new(),
+    };
+    let mut visitors = [visitor(false), visitor(true)];
+    let mut handled = |value: &Expression<'a>, visitors: &mut [Effects<'a, '_, '_>; 2]| {
+        let Expression::CallExpression(call) = unwrap_ts_wrappers(value) else {
+            return false;
         };
-        for statement in statements.clone() {
-            let Some(declared) = declared_variables(statement) else {
-                effects.visit_statement(statement);
-                continue;
-            };
+        match imported::inspect(call, ctx) {
+            None => return false,
+            Some(imported::Effect::Read) => {}
+            Some(imported::Effect::Write(write)) => writes.push(write),
+            Some(imported::Effect::Unknown) => {
+                for effects in visitors {
+                    effects.mentions.visit_arguments(&call.arguments);
+                }
+            }
+        }
+        true
+    };
+    for statement in statements {
+        if let Some(declared) = declared_variables(statement) {
             for variable in declared
                 .declarations
                 .iter()
                 .filter(|item| !holds_function(item))
             {
-                effects.visit_variable_declarator(variable);
+                if !variable
+                    .init
+                    .as_ref()
+                    .is_some_and(|value| handled(value, &mut visitors))
+                {
+                    for effects in &mut visitors {
+                        effects.visit_variable_declarator(variable);
+                    }
+                }
+            }
+        } else if !matches!(statement, Statement::ExpressionStatement(expr) if handled(&expr.expression, &mut visitors))
+        {
+            for effects in &mut visitors {
+                effects.visit_statement(statement);
             }
         }
+    }
+    let [changed, spreads] = visitors.map(|effects| {
         let mut names = effects.mentions.names;
         names.retain(|name| !constants::is_constant(name, ctx));
         names
-    };
-    let changed = names(false);
+    });
     Unstable {
         names: changed.clone(),
         changed,
-        spreads: names(true),
+        spreads,
+        writes,
     }
 }
 

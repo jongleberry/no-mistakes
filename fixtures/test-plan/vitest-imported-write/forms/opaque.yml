@@ -1,0 +1,3 @@
+tests:
+  vitest:
+    configs: opaque.config.ts

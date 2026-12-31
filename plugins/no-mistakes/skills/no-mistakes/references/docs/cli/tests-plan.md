@@ -24,6 +24,13 @@ such as `fixtures/` and build output, even with `filesystem.followBuildOutput`
 enabled. Directory membership alone cannot establish which omitted files the
 import graph would reach.
 
+An empty named-framework plan carries `unconfigured-test-runner` when the
+requested runner is not configured, another runner is, and planner discovery
+finds no tests that runner could plan for any change. The warning names the
+requested and configured runners. Configure the missing `tests.<runner>`
+section (`tests.rust` for Cargo) or rerun with a configured runner. Paths and commands output print the
+warning to stderr because those formats have no warning field.
+
 Run `git sparse-checkout disable` to restore the full tree. For paths marked
 manually, inspect `git ls-files -t` for `S` entries. For each absent path,
 run `git update-index --no-skip-worktree -- <path>` and `git restore -- <path>`.

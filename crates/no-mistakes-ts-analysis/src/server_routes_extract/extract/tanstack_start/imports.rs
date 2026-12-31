@@ -10,8 +10,7 @@ use std::collections::{HashMap, HashSet};
 pub(super) const TANSTACK_BINDING: &str = "TanStackStart";
 
 pub(super) fn put_tanstack_handler(
-    path: &std::path::Path,
-    source: &str,
+    file: (&std::path::Path, &str),
     key: &PropertyKey<'_>,
     offset: u32,
     normalized: &NormalizedTanstackPath,
@@ -19,12 +18,11 @@ pub(super) fn put_tanstack_handler(
     consts: &HashMap<&str, &Expression<'_>>,
     sites: &mut Vec<RouteSite>,
 ) -> Option<u32> {
+    let (path, source) = file;
     let Some(name) = super::support::static_key_name(key, consts) else {
         return Some(offset);
     };
-    let Some(verb) = tanstack_method(&name) else {
-        return None;
-    };
+    let verb = tanstack_method(&name)?;
     let method = method_name(verb);
     let site = RouteSite {
         file: path.to_path_buf(),

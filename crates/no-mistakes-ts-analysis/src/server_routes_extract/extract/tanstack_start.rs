@@ -152,8 +152,7 @@ impl ServerRouteVisitor<'_> {
         sites: &mut Vec<RouteSite>,
     ) {
         if let Some(warn_at) = put_tanstack_handler(
-            self.path,
-            self.source,
+            (self.path, self.source),
             key,
             offset,
             normalized,

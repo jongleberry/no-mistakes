@@ -201,7 +201,7 @@ fn per_item_metadata_is_explicit_demand_and_display_roots_remain_supported() {
     assert!(!facts.function_calls().is_empty());
     assert!(facts.per_item_calls.is_empty());
     let site = ResolvedCallSite {
-        file,
+        file: std::sync::Arc::from(file.as_path()),
         caller: Some("display".into()),
         caller_id: None,
         line: 1,
@@ -209,10 +209,7 @@ fn per_item_metadata_is_explicit_demand_and_display_roots_remain_supported() {
         invocation: no_mistakes_core::codebase::dependencies::extract::InvocationKind::Call,
         source_callee: "callee".into(),
         target: no_mistakes_core::codebase::dependencies::graph::ResolvedCallTarget::Unknown,
-        alternatives: Vec::new(),
-        returned_from: Vec::new(),
-        typed_from: Vec::new(),
-        returned_member_from: Vec::new(),
+        extras: None,
         target_node: None,
     };
     assert_eq!(source_node(&site), NodeId::symbol(&site.file, "display"));

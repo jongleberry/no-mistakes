@@ -27,7 +27,9 @@ fn call_site<'a>(graph: &'a DepGraph, file: &Path, callee: &str) -> &'a Resolved
     graph
         .resolved_call_sites()
         .iter()
-        .find(|site| site.file == file && site.source_callee == callee)
+        .find(|site| {
+            site.file.as_ref() == file && site.source_callee == std::sync::Arc::from(callee)
+        })
         .unwrap_or_else(|| panic!("no call site `{callee}` in {}", file.display()))
 }
 
@@ -66,12 +68,12 @@ fn calls_through_workspace_package_names_resolve_to_repository_callables() {
                 ResolvedCallTarget::ModuleExport {
                     specifier: found_specifier,
                     export_path,
-                    repository_target: Some((found_file, scope)),
+                    repository_target: Some(repo_target),
                     ..
-                } if found_specifier == specifier
-                    && export_path == export
-                    && found_file == &lib.join(file)
-                    && scope == export
+                } if found_specifier.as_ref() == specifier
+                    && export_path.as_ref() == export
+                    && repo_target.0.as_ref() == lib.join(file).as_path()
+                    && repo_target.1.as_ref() == export
             ),
             "{callee} must resolve to its workspace package source: {site:#?}"
         );
@@ -106,12 +108,12 @@ fn require_workspace_calls_resolve_to_the_require_entry() {
             ResolvedCallTarget::ModuleExport {
                 specifier,
                 export_path,
-                repository_target: Some((file, scope)),
+                repository_target: Some(repo_target),
                 ..
-            } if specifier == "@scope/lib"
-                && export_path == "libFn"
-                && file == &require_entry
-                && scope == "libFn"
+            } if specifier.as_ref() == "@scope/lib"
+                && export_path.as_ref() == "libFn"
+                && repo_target.0.as_ref() == require_entry.as_path()
+                && repo_target.1.as_ref() == "libFn"
         ),
         "a require() call must resolve through the require export branch: {site:#?}"
     );
@@ -136,7 +138,7 @@ fn bare_external_and_unknown_package_specifiers_stay_unresolved() {
                     export_path,
                     repository_target: None,
                     callable_id: None,
-                } if found_specifier == specifier && export_path == callee
+                } if found_specifier.as_ref() == specifier && export_path.as_ref() == callee
             ),
             "{callee} from {specifier} must stay an unresolved module export: {site:#?}"
         );
@@ -167,12 +169,12 @@ fn workspace_reexports_resolve_for_relative_importers_and_call_roots() {
             ResolvedCallTarget::ModuleExport {
                 specifier,
                 export_path,
-                repository_target: Some((file, scope)),
+                repository_target: Some(repo_target),
                 ..
-            } if specifier == "./reexport"
-                && export_path == "reexported"
-                && file == &index
-                && scope == "libFn"
+            } if specifier.as_ref() == "./reexport"
+                && export_path.as_ref() == "reexported"
+                && repo_target.0.as_ref() == index.as_path()
+                && repo_target.1.as_ref() == "libFn"
         ),
         "a relative import must follow the re-export through the workspace package: {site:#?}"
     );

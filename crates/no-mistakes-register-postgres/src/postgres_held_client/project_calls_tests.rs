@@ -42,28 +42,29 @@ fn make_site(
     target: ResolvedCallTarget,
     alternatives: Vec<ResolvedCallSite>,
 ) -> ResolvedCallSite {
-    ResolvedCallSite {
-        file: PathBuf::from("/repo/src/a.ts"),
+    let mut site = ResolvedCallSite {
+        file: Arc::from(std::path::Path::new("/repo/src/a.ts")),
         caller: None,
         caller_id: None,
         line: 1,
         offset,
         invocation: InvocationKind::Call,
-        source_callee: "fn".to_owned(),
+        source_callee: Arc::from("fn"),
         target,
-        alternatives,
-        returned_from: vec![],
-        typed_from: vec![],
-        returned_member_from: vec![],
+        extras: None,
         target_node: None,
+    };
+    if !alternatives.is_empty() {
+        site.extras.get_or_insert_with(Box::default).alternatives = alternatives;
     }
+    site
 }
 
 fn global_site(offset: u32, name: &str, alts: Vec<ResolvedCallSite>) -> ResolvedCallSite {
     make_site(
         offset,
         ResolvedCallTarget::Global {
-            name: name.to_owned(),
+            name: Arc::from(name),
         },
         alts,
     )
@@ -73,8 +74,8 @@ fn repo_site(offset: u32, file: PathBuf, scope: &str) -> ResolvedCallSite {
     make_site(
         offset,
         ResolvedCallTarget::RepositoryFunction {
-            file,
-            scope: scope.to_owned(),
+            file: Arc::from(file.as_path()),
+            scope: Arc::from(scope),
         },
         vec![],
     )
@@ -119,9 +120,12 @@ fn project_call_sites_handles_deferred_alternatives_and_callable_lookup_fallback
         make_site(
             30,
             ResolvedCallTarget::ModuleExport {
-                specifier: "./b".to_owned(),
-                export_path: "helper".to_owned(),
-                repository_target: Some((target.clone(), "helper".to_owned())),
+                specifier: Arc::from("./b"),
+                export_path: Arc::from("helper"),
+                repository_target: Some(Box::new((
+                    Arc::from(target.as_path()),
+                    Arc::from("helper"),
+                ))),
                 callable_id: None,
             },
             vec![],

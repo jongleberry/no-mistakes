@@ -52,7 +52,10 @@ fn native_callback_parameters_keep_all_known_callers_without_changing_calls() {
     let callback = graph
         .assertion_call_sites()
         .iter()
-        .find(|site| site.caller.as_deref() == Some("withOwner") && site.source_callee == "handler")
+        .find(|site| {
+            site.caller.as_deref() == Some("withOwner")
+                && site.source_callee == std::sync::Arc::from("handler")
+        })
         .unwrap();
     assert!(!callback.has_unknown_target(), "{callback:?}");
     let names: std::collections::BTreeSet<_> = callback
@@ -67,7 +70,8 @@ fn native_callback_parameters_keep_all_known_callers_without_changing_calls() {
         .assertion_call_sites()
         .iter()
         .find(|site| {
-            site.caller.as_deref() == Some("unresolved") && site.source_callee == "handler"
+            site.caller.as_deref() == Some("unresolved")
+                && site.source_callee == std::sync::Arc::from("handler")
         })
         .unwrap();
     assert!(unresolved.has_unknown_target(), "{unresolved:?}");

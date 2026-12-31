@@ -94,11 +94,11 @@ fn alias_and_multiple_candidate_roots_retain_exact_reaches() {
     assert_eq!(roots.len(), 3);
     let mut sinks = super::super::traces::SinkMap::new();
     for site in graph.resolved_call_sites() {
-        if matches!(site.source_callee.as_str(), "read" | "tx.query") {
+        if matches!(site.source_callee.as_ref(), "read" | "tx.query") {
             sinks
                 .entry(source_node(site))
                 .or_default()
-                .push((site, site.source_callee == "tx.query"));
+                .push((site, site.source_callee.as_ref() == "tx.query"));
         }
     }
     for excluded in [Vec::new(), expand("left"), expand("shared")] {
@@ -132,7 +132,8 @@ fn physical_multi_target_call_preserves_reached_repository_sink() {
         .resolved_call_sites()
         .iter()
         .find(|site| {
-            site.file == root.join("src/entry.mts") && site.source_callee == "receiver.transaction"
+            site.file.as_ref() == root.join("src/entry.mts")
+                && site.source_callee.as_ref() == "receiver.transaction"
         })
         .unwrap();
     // This supported replacement retains both an external transaction target
@@ -145,7 +146,7 @@ fn physical_multi_target_call_preserves_reached_repository_sink() {
     for site in graph
         .resolved_call_sites()
         .iter()
-        .filter(|site| site.source_callee == "read")
+        .filter(|site| site.source_callee.as_ref() == "read")
     {
         sinks
             .entry(source_node(site))

@@ -160,6 +160,8 @@ struct CallableResolutionIndexes {
     external_namespaces: bool,
 }
 
+type CallableExportResolutions = FxHashMap<Arc<Path>, FxHashMap<Arc<str>, ExportedCallableResolution>>;
+
 /// A non-callable star export still conflicts with a callable of the same name.
 #[derive(Clone)]
 enum ExportedCallableResolution {
@@ -191,10 +193,8 @@ include!("edge_calls/local_resolution.rs");
 include!("edge_calls/site_index.rs");
 #[cfg(feature = "test-instrumentation")]
 include!("edge_calls/bench.rs");
-
 #[cfg(feature = "test-instrumentation")]
 #[path = "edge_calls/value_flow_metrics.rs"]
 mod value_flow_metrics;
-
 include!("edge_calls/value_flow_metrics_exports.rs");
 include!("edge_calls/import_execution.rs");

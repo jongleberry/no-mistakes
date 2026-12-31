@@ -15,7 +15,11 @@ fn incomplete_getter_metadata_never_establishes_ownership() {
     assert!(!owners.getter_owned(&origin, &site, &NoFacts));
     assert!(!owners.getter_call_owned(&site, &site, &NoFacts, true));
     let mut call = site.clone();
-    call.target_node = Some(NodeId::callable("/repo/data.mts", "data", CallableId(4)));
+    call.target_node = Some(Box::new(NodeId::callable(
+        "/repo/data.mts",
+        "data",
+        CallableId(4),
+    )));
     assert!(!owners.getter_call_owned(&call, &site, &NoFacts, true));
     let mut fixture = blank(&graph);
     fixture.escaped = Escapes::with_local(Path::new("/repo/data.mts"), "data");

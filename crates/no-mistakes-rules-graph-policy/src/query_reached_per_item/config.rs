@@ -51,9 +51,9 @@ impl<'a> Sinks<'a> {
     }
 
     pub(crate) fn match_site(&self, site: &ResolvedCallSite) -> Option<bool> {
-        if !site.alternatives.is_empty() {
+        if !site.alternatives().is_empty() {
             return site
-                .alternatives
+                .alternatives()
                 .iter()
                 .try_fold(false, |transaction, alternative| {
                     self.match_site(alternative)
@@ -61,10 +61,10 @@ impl<'a> Sinks<'a> {
                 });
         }
         let provenance = self.provenance.match_site(site).map(|_| true);
-        let returned = site.returned_from.iter().any(|(module, export)| {
+        let returned = site.returned_from().iter().any(|(module, export)| {
             self.returned
-                .get(module.as_str())
-                .is_some_and(|exports| exports.contains(export.as_str()))
+                .get(module.as_ref())
+                .is_some_and(|exports| exports.contains(export.as_ref()))
         });
         // Keep singleton trusted-provenance policy; alternatives must combine
         // every independently matched leaf before classifying the occurrence.
@@ -79,7 +79,7 @@ impl<'a> Sinks<'a> {
         let named = sink(self.config, &site.source_callee).filter(|transaction| {
             !*transaction
                 || site.source_callee.contains('.')
-                || !site.returned_from.is_empty()
+                || !site.returned_from().is_empty()
                 || site.targets().is_empty()
                 || site.targets().any(|candidate| {
                     !matches!(

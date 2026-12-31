@@ -65,7 +65,7 @@ impl GraphImports<'_> {
     pub(crate) fn resolve(&self, specifier: &str, importer: &Path) -> Option<PathBuf> {
         let targets = self.targets.get(importer);
         match targets.and_then(|targets| targets.get(specifier)) {
-            Some(ImportTarget::File(path)) => Some(path.clone()),
+            Some(ImportTarget::File(path)) => Some(path.to_path_buf()),
             Some(ImportTarget::External) => None,
             _ => self.resolver.resolve(specifier, importer),
         }

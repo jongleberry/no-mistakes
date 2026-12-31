@@ -38,7 +38,8 @@ impl TestRuntimeEdges {
                 let member = graph
                     .import_targets
                     .get(importer)
-                    .and_then(|targets| targets.runtime_members.get(specifier))
+                    .and_then(FileImportTargets::extras)
+                    .and_then(|extras| extras.runtime_members.get(specifier))
                     .and_then(|members| members.get(export));
                 if let Some(node) = member {
                     targets.push(node.clone());
@@ -64,7 +65,8 @@ impl TestRuntimeEdges {
         let Some(callbacks) = graph
             .import_targets
             .get(&outer.file)
-            .and_then(|file| file.runtime_callbacks.get(&(outer.offset, target.clone())))
+            .and_then(FileImportTargets::extras)
+            .and_then(|extras| extras.runtime_callbacks.get(&(outer.offset, target.clone())))
         else {
             return;
         };
@@ -93,7 +95,7 @@ impl TestRuntimeEdges {
                     targets: nodes
                         .into_iter()
                         .map(|node| ResolvedCallSite {
-                            target_node: Some(node),
+                            target_node: Some(Box::new(node)),
                             ..site.clone()
                         })
                         .collect(),

@@ -26,7 +26,7 @@ fn aliases_captured_after_package_member_mutation_keep_constructor_identity() {
         let site = graph
             .resolved_call_sites()
             .iter()
-            .find(|site| site.file.ends_with("app/facade.ts") && site.source_callee == callee)
+            .find(|site| site.file.ends_with("app/facade.ts") && site.source_callee.as_ref() == callee)
             .unwrap();
         assert_eq!(
             graph.constructor_class(&site.file, site.offset),

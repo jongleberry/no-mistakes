@@ -52,7 +52,7 @@ impl CallableFileIndex {
         }
         let mut read = match &site.target {
             ResolvedCallTarget::RepositoryFunction { .. }
-                if self.is_getter_node(site.target_node.as_ref()) =>
+                if self.is_getter_node(site.target_node.as_deref()) =>
             {
                 let read = site.clone();
                 site.target = ResolvedCallTarget::Unknown;

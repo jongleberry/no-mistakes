@@ -40,7 +40,7 @@ impl ExactSizeIterator for ResolvedCallNodes<'_> {}
 
 impl ResolvedCallSite {
     pub fn target_nodes(&self) -> ResolvedCallNodes<'_> {
-        ResolvedCallNodes::new(&self.target, self.target_node.as_ref())
+        ResolvedCallNodes::new(&self.target, self.target_node.as_deref())
     }
 }
 

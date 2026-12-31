@@ -29,18 +29,18 @@ fn csharp_native_invocations_preserve_identities_shadowing_and_syntax_gaps() {
     assert_eq!(aliased.len(), 3);
     assert!(matches!(
         &aliased[0].target,
-        ResolvedCallTarget::ModuleExport { repository_target: Some((f, s)), .. }
-            if f == &safe && s == "Demo.Safe.Runner.Run"
+        ResolvedCallTarget::ModuleExport { repository_target: Some(repo_target), .. }
+            if repo_target.0.as_ref() == safe.as_path() && repo_target.1.as_ref() == "Demo.Safe.Runner.Run"
     ));
     assert!(matches!(
         &aliased[1].target,
-        ResolvedCallTarget::ModuleExport { repository_target: Some((f, s)), .. }
-            if f == &risky && s == "Demo.Risky.Runner.Run"
+        ResolvedCallTarget::ModuleExport { repository_target: Some(repo_target), .. }
+            if repo_target.0.as_ref() == risky.as_path() && repo_target.1.as_ref() == "Demo.Risky.Runner.Run"
     ));
     assert!(matches!(
         &aliased[2].target,
         ResolvedCallTarget::ModuleExport { specifier, export_path, repository_target: None, .. }
-            if specifier == "System.Diagnostics" && export_path == "Process.Start"
+            if specifier.as_ref() == "System.Diagnostics" && export_path.as_ref() == "Process.Start"
     ));
 
     let rep = sites_in_caller(&graph, &service, "Demo.App.Service.RepeatedCalls");
@@ -59,7 +59,7 @@ fn csharp_native_invocations_preserve_identities_shadowing_and_syntax_gaps() {
     assert!(matches!(
         &shadowed[1].target,
         ResolvedCallTarget::RepositoryFunction { file, scope }
-            if file == &service && scope == "Demo.App.Service.ShadowedCall.LocalHelper"
+            if file.as_ref() == service && scope.as_ref() == "Demo.App.Service.ShadowedCall.LocalHelper"
     ));
 
     let non_calls = sites_in_caller(&graph, &service, "Demo.App.Service.NonCallReferences");
@@ -68,30 +68,30 @@ fn csharp_native_invocations_preserve_identities_shadowing_and_syntax_gaps() {
 
     let generics = sites_in_caller(&graph, &service, "Demo.App.Service.GenericCalls");
     assert_eq!(generics.len(), 5);
-    assert_eq!(generics[0].source_callee, "OwnGeneric<int>");
+    assert_eq!(generics[0].source_callee, std::sync::Arc::from("OwnGeneric<int>"));
     assert!(matches!(
         &generics[0].target,
         ResolvedCallTarget::RepositoryFunction { file, scope }
-            if file == &service && scope == "Demo.App.Service.OwnGeneric"
+            if file.as_ref() == service && scope.as_ref() == "Demo.App.Service.OwnGeneric"
     ));
-    assert_eq!(generics[1].source_callee, "Run<int>");
+    assert_eq!(generics[1].source_callee, std::sync::Arc::from("Run<int>"));
     assert!(matches!(
         &generics[1].target,
-        ResolvedCallTarget::ModuleExport { repository_target: Some((f, s)), .. }
-            if f == &safe && s == "Demo.Safe.Runner.Run<1>"
+        ResolvedCallTarget::ModuleExport { repository_target: Some(repo_target), .. }
+            if repo_target.0.as_ref() == safe.as_path() && repo_target.1.as_ref() == "Demo.Safe.Runner.Run<1>"
     ));
-    assert_eq!(generics[2].source_callee, "RiskyRunner.Run<string>");
+    assert_eq!(generics[2].source_callee, std::sync::Arc::from("RiskyRunner.Run<string>"));
     assert!(matches!(
         &generics[2].target,
-        ResolvedCallTarget::ModuleExport { repository_target: Some((f, s)), .. }
-            if f == &risky && s == "Demo.Risky.Runner.Run<1>"
+        ResolvedCallTarget::ModuleExport { repository_target: Some(repo_target), .. }
+            if repo_target.0.as_ref() == risky.as_path() && repo_target.1.as_ref() == "Demo.Risky.Runner.Run<1>"
     ));
     assert_eq!(generics[3].invocation, InvocationKind::Construct);
-    assert_eq!(generics[4].source_callee, "client.Send<int>");
+    assert_eq!(generics[4].source_callee, std::sync::Arc::from("client.Send<int>"));
     assert!(matches!(
         &generics[4].target,
-        ResolvedCallTarget::ModuleExport { repository_target: Some((f, s)), .. }
-            if f == &safe && s == "Demo.Safe.Client.Send<1>"
+        ResolvedCallTarget::ModuleExport { repository_target: Some(repo_target), .. }
+            if repo_target.0.as_ref() == safe.as_path() && repo_target.1.as_ref() == "Demo.Safe.Client.Send<1>"
     ));
     assert!(!has_call_edge(&graph, &service, "Demo.App.Service.GenericCalls", &risky, "Demo.Risky.Client.Send"));
 
@@ -99,8 +99,8 @@ fn csharp_native_invocations_preserve_identities_shadowing_and_syntax_gaps() {
     assert_eq!(healthy.len(), 1);
     assert!(matches!(
         &healthy[0].target,
-        ResolvedCallTarget::ModuleExport { repository_target: Some((f, s)), .. }
-            if f == &risky && s == "Demo.Risky.Runner.Run"
+        ResolvedCallTarget::ModuleExport { repository_target: Some(repo_target), .. }
+            if repo_target.0.as_ref() == risky.as_path() && repo_target.1.as_ref() == "Demo.Risky.Runner.Run"
     ));
     assert!(graph
         .relevant_native_syntax_gaps(
@@ -134,8 +134,8 @@ fn csharp_conditional_access_local_chains_overloads_and_namespace_usings() {
     assert_eq!(cond.len(), 4); // service?.Send(), handler?.Invoke(), (GetHandler())(), GetHandler()
     assert!(matches!(
         &cond[0].target,
-        ResolvedCallTarget::ModuleExport { repository_target: Some((f, s)), .. }
-            if f == &safe && s == "Demo.Safe.Client.Send"
+        ResolvedCallTarget::ModuleExport { repository_target: Some(repo_target), .. }
+            if repo_target.0.as_ref() == safe.as_path() && repo_target.1.as_ref() == "Demo.Safe.Client.Send"
     ));
     assert_eq!(cond[1].target, ResolvedCallTarget::Unknown);
     assert_eq!(cond[2].target, ResolvedCallTarget::Unknown);
@@ -152,7 +152,7 @@ fn csharp_conditional_access_local_chains_overloads_and_namespace_usings() {
     let overloaded = sites_in_caller(&graph, &review, "Demo.App.ReviewFindings.CallsOverloaded");
     assert_eq!(overloaded.len(), 2);
     for (site, expected) in overloaded.iter().zip(["Demo.App.OverloadedApi.Run(int)", "Demo.App.OverloadedApi..ctor(int)"]) {
-        assert!(matches!(&site.target, ResolvedCallTarget::RepositoryFunction { file, scope } if file == &review && scope == expected), "{:?}", site.target);
+        assert!(matches!(&site.target, ResolvedCallTarget::RepositoryFunction { file, scope } if file.as_ref() == review && scope.as_ref() == expected), "{:?}", site.target);
     }
     assert!(has_call_edge(&graph, &review, "Demo.App.OverloadedApi.Run(int)", &review, "Demo.App.OverloadedApi.Run(int).Local"));
     assert!(has_call_edge(&graph, &review, "Demo.App.OverloadedApi.Run(int).Local", &review, "Demo.App.OverloadedApi.Run(int).Local.Inner"));

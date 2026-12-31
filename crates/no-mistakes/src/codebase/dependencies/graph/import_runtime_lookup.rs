@@ -23,7 +23,7 @@ impl DepGraph {
             return Some(ImportTarget::File(entry.as_ref()));
         }
         Some(match &record.target {
-            ImportTarget::File(file) => ImportTarget::File(file.as_path()),
+            ImportTarget::File(file) => ImportTarget::File(file.as_ref()),
             ImportTarget::External => ImportTarget::External,
             ImportTarget::Unresolved => ImportTarget::Unresolved,
             ImportTarget::Ambiguous => ImportTarget::Ambiguous,

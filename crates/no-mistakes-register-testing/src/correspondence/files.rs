@@ -82,7 +82,7 @@ impl Application<'_> {
             || used
                 .iter()
                 .flatten()
-                .any(|path| expected.contains(&path.as_path()))
+                .any(|path| expected.contains(&path.as_ref()))
         {
             return true;
         }

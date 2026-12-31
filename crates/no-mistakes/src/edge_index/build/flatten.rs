@@ -32,7 +32,7 @@ where
             });
 
         let mut nodes = Vec::with_capacity(forward.len());
-        let mut node_ids = crate::fx::fx_map_with_capacity(forward.len());
+        let mut node_ids = super::super::node_table::NodeIdTable::with_capacity(forward.len());
         let mut has_forward = Vec::with_capacity(forward.len());
         let mut has_reverse = Vec::with_capacity(forward.len());
         let edge_capacity: usize = forward.values().map(Vec::len).sum();
@@ -88,7 +88,7 @@ where
                 .for_each(|slice| sort_reverse(&nodes, &edges, slice));
         });
 
-        Self {
+        let mut index = Self {
             nodes,
             node_ids,
             has_forward,
@@ -98,7 +98,9 @@ where
             forward_ordinals,
             reverse_offsets,
             reverse_ordinals,
-        }
+        };
+        super::shrink_storage(&mut index);
+        index
     }
 
     #[cfg_attr(

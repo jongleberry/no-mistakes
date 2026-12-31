@@ -12,6 +12,7 @@ use crate::codebase::lang_frontends::native_syntax_gaps::{
 use crate::fx::{fx_map, FxHashMap};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 pub(crate) struct CSharpInvocationOutput {
     /// Analyzed files and the first read failure in each project closure.
@@ -172,8 +173,8 @@ impl FileResolveCtx<'_> {
         if target_file == self.file.path.as_path() {
             (
                 ResolvedCallTarget::RepositoryFunction {
-                    file: target_file.to_path_buf(),
-                    scope: scope.to_string(),
+                    file: Arc::from(target_file),
+                    scope: Arc::from(scope),
                 },
                 Some(pair),
             )
@@ -181,9 +182,9 @@ impl FileResolveCtx<'_> {
             let (specifier, export_path) = split_ns_export(scope);
             (
                 ResolvedCallTarget::ModuleExport {
-                    specifier,
-                    export_path,
-                    repository_target: Some(pair.clone()),
+                    specifier: Arc::from(specifier),
+                    export_path: Arc::from(export_path),
+                    repository_target: Some(Box::new((Arc::from(target_file), Arc::from(scope)))),
                     callable_id: None,
                 },
                 Some(pair),

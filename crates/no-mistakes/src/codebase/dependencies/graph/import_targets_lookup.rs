@@ -1,15 +1,20 @@
-use super::{DepGraph, GlobImportTarget, ImportKind, ImportTarget, TemplatePrefixTarget};
+use super::{
+    DepGraph, FileImportTargets, GlobImportTarget, ImportKind, ImportTarget, TemplatePrefixTarget,
+};
 use std::path::{Path, PathBuf};
 
 #[path = "import_targets_supplemental.rs"]
 mod supplemental;
 pub use supplemental::SupplementalImportKind;
 
+type ResolvedImport<'a> = (&'a str, Option<&'a Path>, ImportKind);
+
 impl DepGraph {
     pub(crate) fn injected_targets(&self, file: &Path) -> &[PathBuf] {
         self.import_targets
             .get(file)
-            .map_or(&[], |targets| &targets.injected)
+            .and_then(FileImportTargets::extras)
+            .map_or(&[], |extras| &extras.injected)
     }
 
     pub fn import_target(&self, importer: &Path, specifier: &str) -> Option<&ImportTarget> {
@@ -33,13 +38,15 @@ impl DepGraph {
     pub fn unresolved_glob_aliases(&self, importer: &Path) -> &[(String, u32)] {
         self.import_targets
             .get(importer)
-            .map_or(&[], |targets| targets.unresolved_glob_aliases.as_slice())
+            .and_then(FileImportTargets::extras)
+            .map_or(&[], |extras| extras.unresolved_glob_aliases.as_slice())
     }
 
     pub fn glob_targets(&self, importer: &Path) -> &[GlobImportTarget] {
         self.import_targets
             .get(importer)
-            .map_or(&[], |targets| targets.glob_targets.as_slice())
+            .and_then(FileImportTargets::extras)
+            .map_or(&[], |extras| extras.glob_targets.as_slice())
     }
 
     pub fn unresolved_globs(
@@ -48,7 +55,8 @@ impl DepGraph {
     ) -> &[no_mistakes_ts_facts::extract::ComputedGlob] {
         self.import_targets
             .get(importer)
-            .map_or(&[], |targets| targets.unresolved_globs.as_slice())
+            .and_then(FileImportTargets::extras)
+            .map_or(&[], |extras| extras.unresolved_globs.as_slice())
     }
 
     pub fn template_prefix_target(
@@ -58,6 +66,7 @@ impl DepGraph {
     ) -> Option<&TemplatePrefixTarget> {
         self.import_targets
             .get(importer)?
+            .extras()?
             .template_prefixes
             .get(prefix)
     }
@@ -77,7 +86,7 @@ impl DepGraph {
             .map(|r| &r.target)
             .or_else(|| targets.get(specifier))?;
         match target {
-            ImportTarget::File(path) if path == asset => Some(true),
+            ImportTarget::File(path) if path.as_ref() == asset => Some(true),
             ImportTarget::File(_)
                 if specifier.starts_with("./")
                     || specifier.starts_with("../")
@@ -149,12 +158,7 @@ impl DepGraph {
     #[doc(hidden)]
     pub fn local_import_resolutions(
         &self,
-    ) -> impl Iterator<
-        Item = (
-            &Path,
-            impl Iterator<Item = (&str, Option<&Path>, ImportKind)>,
-        ),
-    > {
+    ) -> impl Iterator<Item = (&Path, impl Iterator<Item = ResolvedImport<'_>>)> {
         self.import_resolutions(false)
     }
 
@@ -162,21 +166,16 @@ impl DepGraph {
     pub fn import_resolutions(
         &self,
         include_external: bool,
-    ) -> impl Iterator<
-        Item = (
-            &Path,
-            impl Iterator<Item = (&str, Option<&Path>, ImportKind)>,
-        ),
-    > {
+    ) -> impl Iterator<Item = (&Path, impl Iterator<Item = ResolvedImport<'_>>)> {
         self.import_targets.iter().map(move |(importer, targets)| {
             let imports = targets
                 .records
                 .iter()
                 .flat_map(move |(specifier, records)| {
-                    records.by_kind.iter().filter_map(move |(kind, record)| {
+                    records.iter_by_kind().filter_map(move |(kind, record)| {
                         let resolved = match &record.target {
                             ImportTarget::File(path) if record.dependency_eligible => {
-                                Some(path.as_path())
+                                Some(path.as_ref())
                             }
                             ImportTarget::Unresolved if record.dependency_eligible => None,
                             ImportTarget::External
@@ -189,10 +188,10 @@ impl DepGraph {
                             | ImportTarget::External
                             | ImportTarget::Ambiguous => return None,
                         };
-                        Some((specifier.as_str(), resolved, *kind))
+                        Some((specifier.as_ref(), resolved, *kind))
                     })
                 });
-            (importer.as_path(), imports)
+            (importer.as_ref(), imports)
         })
     }
 }

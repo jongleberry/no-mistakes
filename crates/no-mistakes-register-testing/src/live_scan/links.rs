@@ -72,7 +72,7 @@ impl Links {
                 for (index, dest) in destination.atoms().iter().enumerate() {
                     if !dest.temp_sites.is_empty() {
                         files
-                            .entry(site.file.clone())
+                            .entry(site.file.to_path_buf())
                             .or_default()
                             .entry(dest.temp_sites.clone())
                             .or_default()

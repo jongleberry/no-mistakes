@@ -119,7 +119,7 @@ fn check_application<'a>(input: ApplicationCheck<'a>) -> Result<Vec<RuleFinding>
             let selected = |site: &'a ResolvedCallSite| {
                 matches!(options.traversal, Traversal::File)
                     || *path_matches
-                        .entry(site.file.as_path())
+                        .entry(site.file.as_ref())
                         .or_insert_with(|| matches_path(&path_filter, &site.file))
             };
             callers.source(site, selected).is_some_and(|source| {

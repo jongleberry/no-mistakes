@@ -14,7 +14,14 @@ pub fn merge_import_target(
     specifier: impl Into<String>,
     next: impl Into<ImportTargetRecord>,
 ) {
-    merge_import_target_for_kind(map, importer, specifier, ImportKind::Static, next, true);
+    merge_import_target_for_kind(
+        map,
+        std::sync::Arc::from(importer),
+        std::sync::Arc::from(specifier.into()),
+        ImportKind::Static,
+        next,
+        true,
+    );
 }
 
 impl DepGraph {

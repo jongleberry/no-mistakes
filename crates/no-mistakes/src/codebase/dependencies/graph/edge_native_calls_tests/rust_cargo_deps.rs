@@ -31,7 +31,7 @@ fn cargo_deps_scope_workspace_crate_heads_to_declared_dependencies() {
         assert!(matches!(
             &hit.target,
             ResolvedCallTarget::ModuleExport { specifier, export_path, repository_target: None, .. }
-                if specifier == "wire_http" && export_path == "Request::new"
+                if specifier.as_ref() == "wire_http" && export_path.as_ref() == "Request::new"
         ));
     }
 

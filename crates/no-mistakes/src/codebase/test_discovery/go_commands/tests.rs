@@ -121,3 +121,50 @@ fn a_repository_without_a_go_module_does_not_read_go_work() {
     assert!(read_go_work(root, &[root.join("Cargo.toml")], &sources).is_none());
     assert_eq!(sources.physical_read_count(), 0);
 }
+
+#[test]
+fn finish_filters_build_excluded_tests_without_a_supplied_store() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis/go-build-plan/fixture"),
+    );
+    let kept = root.join("pkg/store/store_test.go");
+    let excluded = root.join("pkg/store/integration_test.go");
+    let visible = vec![root.join("go.mod"), kept.clone(), excluded.clone()];
+    let mut config = crate::config::v2::schema::NoMistakesConfig::default();
+    config.tests.go.build = Some(crate::config::v2::schema::GoBuild {
+        goos: "linux".into(),
+        goarch: "amd64".into(),
+        tags: Vec::new(),
+    });
+    let mut found = DiscoveredTests {
+        tests: vec![kept.clone(), excluded.clone()],
+        targets_by_path: BTreeMap::from([
+            (
+                kept.clone(),
+                vec![target_for(
+                    TestRunner::Go,
+                    Some("."),
+                    false,
+                    None,
+                    "pkg/store/store_test.go",
+                )],
+            ),
+            (
+                excluded,
+                vec![target_for(
+                    TestRunner::Go,
+                    Some("."),
+                    false,
+                    None,
+                    "pkg/store/integration_test.go",
+                )],
+            ),
+        ]),
+        ..Default::default()
+    };
+    finish(&mut found, &root, &config, &visible, None, None);
+    assert_eq!(found.tests, vec![kept.clone()]);
+    assert!(found.targets_by_path.contains_key(&kept));
+    assert_eq!(found.targets_by_path.len(), 1);
+}

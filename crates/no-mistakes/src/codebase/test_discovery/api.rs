@@ -131,7 +131,7 @@ fn discover_tests_from_prepared_projects_with_lang_facts(
         prepared.discovery_files(),
     )?;
     if runner == TestRunner::Go {
-        go_commands::run_from_root(&mut discovered, root, visible_paths, prepared.go_work.as_ref());
+        go_commands::finish(&mut discovered, root, config, visible_paths, sources, prepared.go_work.as_ref());
     }
     Ok(discovered)
 }

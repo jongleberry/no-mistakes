@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: child module of ts_source/tests.rs covering discovery include fragments
 use super::*;
 
 #[test]

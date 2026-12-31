@@ -251,6 +251,43 @@ fn storybook_preview_spread_warns_about_unread_tags() {
     assert_unread_tags("vitest-storybook-preview-spread");
 }
 
+#[test]
+fn storybook_metadata_svelte_uses_tag_text_on_parse_failure() {
+    assert_component_tags("svelte");
+}
+
+#[test]
+fn storybook_metadata_vue_uses_tag_text_on_parse_failure() {
+    assert_component_tags("vue");
+}
+
+fn assert_component_tags(extension: &str) {
+    let name = format!("vitest-storybook-{extension}");
+    let file = format!("card.stories.{extension}");
+    let tagged = report(&format!("{name}-tags"), &file, false);
+    assert!(
+        tagged["warnings"].to_string().contains("Storybook test tags"),
+        "{tagged}"
+    );
+    assert_story_selected(&name, &file);
+}
+
+#[test]
+fn storybook_metadata_reexport_warns_but_local_alias_is_readable() {
+    assert_story_selected("vitest-storybook-local-alias", "card.stories.ts");
+    assert_unread_tags("vitest-storybook-meta-reexport");
+}
+
+#[test]
+fn storybook_metadata_imported_preview_alias_warns() {
+    assert_unread_tags("vitest-storybook-preview-alias");
+}
+
+#[test]
+fn storybook_metadata_local_preview_alias_reads_skip_tags() {
+    assert_unread_tags("vitest-storybook-preview-local");
+}
+
 fn assert_unread_tags(name: &str) {
     let result = report(name, "card.stories.ts", false);
     assert!(

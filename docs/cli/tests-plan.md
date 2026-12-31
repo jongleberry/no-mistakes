@@ -95,8 +95,12 @@ If a story list changes after declaration, the plan keeps candidates from
 its initializer and warns that later changes are unknown. If it cannot read
 any story pattern, it warns and selects no stories from that configuration.
 Other projects still contribute their tests. Glob characters in the config
-directory name match literally. An imported default object or an unresolved
-spread in the story or preview can hide a tag filter and triggers a warning.
+directory name match literally. The plan warns when imported or re-exported default
+metadata, an unresolved spread or a computed key it cannot resolve could
+hide a tag filter in a story or preview. A local object exported as
+`default` is checked normally. If the JavaScript parser cannot read a
+story, such as a Svelte or Vue component, the plan warns about a possible
+filter only when the source mentions `tags`.
 
 A Vitest project with `test.typecheck.enabled: true` runs type tests during
 a plain run. Changing an exported type can therefore select a file such as

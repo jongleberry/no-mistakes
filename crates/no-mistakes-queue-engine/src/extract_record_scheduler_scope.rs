@@ -39,12 +39,13 @@ pub(super) fn apply<'a>(
     site: &mut ProducerSite,
     object: &ObjectExpression<'a>,
     bindings: &ObjectBindings<'a>,
-    tables: (&HashMap<String, String>, &HashMap<String, (String, String)>),
+    consts: &HashMap<String, String>,
+    imports: &HashMap<String, (String, String)>,
     numbers: &HashMap<String, f64>,
 ) {
     if let Some(name) = effective_member(object, "name") {
         (site.job, site.job_import) = match resolve(name, bindings) {
-            Scoped::Expr(name) => literal_or_import(name, tables.0, tables.1),
+            Scoped::Expr(name) => literal_or_import(name, consts, imports),
             Scoped::Unreadable => (None, None),
         };
     }

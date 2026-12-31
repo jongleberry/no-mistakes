@@ -124,12 +124,12 @@ impl<'a> Sink<'_, 'a> {
         site.possible = self.replaced;
         site.job_possible = job_possible;
         if let (true, Some(object)) = (scoped, template.0) {
-            let tables = (self.consts, &self.facts.string_imports);
             scope::apply(
                 &mut site,
                 object,
                 self.bindings,
-                tables,
+                self.consts,
+                &self.facts.string_imports,
                 &self.facts.const_numbers,
             );
         }

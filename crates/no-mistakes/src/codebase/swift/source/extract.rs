@@ -105,3 +105,6 @@ fn is_swift_decl_keyword_before(source: &str, offset: usize) -> bool {
         .unwrap_or("");
     matches!(prev, "func" | "macro")
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

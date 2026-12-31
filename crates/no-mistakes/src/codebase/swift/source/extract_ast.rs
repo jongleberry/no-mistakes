@@ -23,35 +23,31 @@ fn walk_container(
         match node.kind() {
             "class_declaration" => visit_class_or_extension(node, source, default_visible, items),
             "protocol_declaration" => visit_protocol(node, source, default_visible, items),
-            "typealias_declaration" => {
-                if is_visible(node, source, default_visible) {
-                    if let Some((name, start)) = type_decl_name(node, source) {
-                        items.push((name, start, "type"));
-                    }
+            "typealias_declaration" if is_visible(node, source, default_visible) => {
+                if let Some((name, start)) = type_decl_name(node, source) {
+                    items.push((name, start, "type"));
                 }
             }
-            "macro_declaration" => {
-                if is_visible(node, source, default_visible) {
-                    let mut mc = node.walk();
-                    if let Some(name_node) = node
-                        .named_children(&mut mc)
-                        .find(|child| child.kind() == "simple_identifier")
-                    {
-                        push_ident(name_node, source, "macro", items);
-                    };
+            "macro_declaration" if is_visible(node, source, default_visible) => {
+                let mut mc = node.walk();
+                if let Some(name_node) = node
+                    .named_children(&mut mc)
+                    .find(|child| child.kind() == "simple_identifier")
+                {
+                    push_ident(name_node, source, "macro", items);
+                };
+            }
+            "function_declaration" | "protocol_function_declaration"
+                if is_visible(node, source, default_visible) =>
+            {
+                if let Some(name_node) = node.child_by_field_name("name") {
+                    push_ident(name_node, source, "function", items);
                 }
             }
-            "function_declaration" | "protocol_function_declaration" => {
-                if is_visible(node, source, default_visible) {
-                    if let Some(name_node) = node.child_by_field_name("name") {
-                        push_ident(name_node, source, "function", items);
-                    }
-                }
-            }
-            "property_declaration" | "protocol_property_declaration" => {
-                if is_visible(node, source, default_visible) {
-                    visit_property(node, source, items);
-                }
+            "property_declaration" | "protocol_property_declaration"
+                if is_visible(node, source, default_visible) =>
+            {
+                visit_property(node, source, items);
             }
             _ => {}
         }

@@ -4,9 +4,6 @@ use super::patterns::{
 };
 use super::*;
 
-#[path = "extract_tests.rs"]
-mod extract_tests;
-
 #[test]
 fn swift_interpolation_preserves_following_endpoint_and_skips_comments() {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))

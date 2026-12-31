@@ -36,11 +36,7 @@ impl TestPlan {
     }
 
     #[doc(hidden)]
-    pub fn finish_with_files(
-        &mut self,
-        comment: Option<super::WarningFiles>,
-        prefixes: &[String],
-    ) {
+    pub fn finish_with_files(&mut self, comment: Option<super::WarningFiles>, prefixes: &[String]) {
         self.warn_unresolved_cargo_targets();
         for test in &mut self.selected_tests {
             retain_specific_manifest_reasons(&mut test.reasons);
@@ -131,8 +127,11 @@ fn grouped_execution_targets(
             } else {
                 None
             };
-            let (runner_args, execution_file) =
-                execution_file::group_parts(target, &test.test_file);
+            let (runner_args, execution_file) = if target.runner == "go" {
+                (target.runner_args.clone(), test.test_file.clone())
+            } else {
+                execution_file::group_parts(target, &test.test_file)
+            };
             let key = (
                 target.cwd.clone(),
                 target.runner.clone(),

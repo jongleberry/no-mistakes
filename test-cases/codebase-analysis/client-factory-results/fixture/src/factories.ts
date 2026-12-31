@@ -27,3 +27,9 @@ export let editable = axios.create();
 export var legacy = axios.create();
 export let replaced = axios.create();
 replaced = new Map();
+
+let captured = new Map();
+export function makeCaptured() {
+  captured = axios.create();
+  return captured;
+}

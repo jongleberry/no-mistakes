@@ -178,7 +178,7 @@ fn collect_remaining_edges(
             native_resources::merge(edge_inputs, session, sources, forward);
         }
         if edge_inputs.plan.collects_language_frontends() {
-            merge_language_frontend_edges(edge_inputs, session, sources, forward, supplemental_references);
+            merge_language_frontend_edges(edge_inputs, facts, session, sources, forward, supplemental_references);
         }
     });
     crate::invocation::check_timeout()?;

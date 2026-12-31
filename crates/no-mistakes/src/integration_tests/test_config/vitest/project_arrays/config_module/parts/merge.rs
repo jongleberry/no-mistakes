@@ -76,6 +76,7 @@ impl Config {
             }
             base.unread_root = next.unread_root;
         }
+        base.discovery_dir = next.discovery_dir.or(base.discovery_dir.take());
         base.include = joined(base.include.take(), next.include);
         base.include_gap.merge(next.include_gap);
         base.exclude = joined(base.exclude.take(), next.exclude);

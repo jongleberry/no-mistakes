@@ -2,6 +2,7 @@ use anyhow::Result;
 use no_mistakes_core::codebase::dependencies::graph::{DepGraph, NodeId};
 use no_mistakes_core::codebase::rules::path_filter::GlobMatcher;
 use no_mistakes_core::codebase::test_filter::TestFileFilter;
+use no_mistakes_core::perf_trace::trace;
 use no_mistakes_core::tests::plan::{
     bfs_path_find, bfs_path_find_from, bfs_path_find_prefixed, deleted_imports, dotnet_warnings,
     relative_path, slash_node_name, symbol_aware_start_nodes, symfony, trace_changed,
@@ -84,13 +85,16 @@ fn generate_plan_with_prepared_inner(
             threshold::discover_union(prepared, include_glob, &seed_files);
             let native_semantic_seeds =
                 crate::configured_plan::native_semantic_seeds::native_semantic_seed_candidates(
-                    root, prepared, graph, &seed_files, None,
+                    root,
+                    prepared,
+                    graph,
+                    &seed_files,
+                    None,
                 );
             let mut selected_map: HashMap<PathBuf, SelectedTest> = HashMap::new();
             let mut warnings = prepared.tsconfig_warnings(None);
             warnings.extend_from_slice(&json_assets.warnings);
             let mut warnings_seen: HashSet<WarningKey> = warnings.iter().map(warning_key).collect();
-
             trace_changed::trace_changed_files(
                 trace_changed::TraceChangedContext {
                     limit: prepared.output.trace_limit(args),
@@ -106,7 +110,6 @@ fn generate_plan_with_prepared_inner(
                     warnings_seen: &mut warnings_seen,
                 },
             );
-
             for candidate in &native_semantic_seeds.candidates {
                 merge_selected_by_test_file(root, &mut selected_map, candidate);
             }
@@ -135,7 +138,6 @@ fn generate_plan_with_prepared_inner(
 
     no_mistakes_core::perf_trace::trace("tests_plan.select", || -> Result<()> {
         warnings::extend_analysis_warnings(prepared, &mut warnings, &mut warnings_seen);
-
         trace_deleted_files(
             prepared,
             graph,
@@ -148,7 +150,6 @@ fn generate_plan_with_prepared_inner(
         for test in deleted_imports::generic(prepared, &all_test_files)? {
             merge_selected_by_test_file(root, &mut selected_map, &test);
         }
-
         entrypoints::trace_entrypoints(
             &args.entrypoints,
             &args.entrypoint_symbols,
@@ -161,42 +162,35 @@ fn generate_plan_with_prepared_inner(
         let output = (&mut selected_map, &mut warnings, Some(include_glob));
         crate::storage_dependents::for_plan(prepared, args, &changed_files, output)
     })?;
-
-    let vitest_fallback_reason =
-        no_mistakes_core::perf_trace::trace("tests_plan.fallback", || {
-            vitest_setup::apply_union_fallback(
-                prepared,
-                &changed_files,
-                deleted_files,
-                include_glob,
-                &mut selected_map,
-                &mut warnings,
-                &mut warnings_seen,
-            )
-        })?;
-
-    Ok(no_mistakes_core::perf_trace::trace(
-        "tests_plan.assemble",
-        || {
-            let mut selected_tests: Vec<SelectedTest> = selected_map.into_values().collect();
-            for test in &mut selected_tests {
-                test.reasons
-                    .sort_by(|a, b| a.changed_file.cmp(&b.changed_file));
-            }
-            selected_tests.sort_by(|a, b| a.test_file.cmp(&b.test_file));
-            warnings.sort_by(|a, b| {
-                (&a.file, a.line, &a.r#type, &a.message)
-                    .cmp(&(&b.file, b.line, &b.r#type, &b.message))
-            });
-            TestPlan {
-                changed_files: Vec::new(),
-                selected_tests,
-                groups: Vec::new(),
-                warnings,
-                fallback_triggered: vitest_fallback_reason.is_some(),
-                fallback_reason: vitest_fallback_reason,
-                ..Default::default()
-            }
-        },
-    ))
+    let vitest_fallback_reason = trace("tests_plan.fallback", || {
+        vitest_setup::apply_union_fallback(
+            prepared,
+            &changed_files,
+            deleted_files,
+            include_glob,
+            &mut selected_map,
+            &mut warnings,
+            &mut warnings_seen,
+        )
+    })?;
+    Ok(trace("tests_plan.assemble", || {
+        let mut selected_tests: Vec<SelectedTest> = selected_map.into_values().collect();
+        for test in &mut selected_tests {
+            test.reasons
+                .sort_by(|a, b| a.changed_file.cmp(&b.changed_file));
+        }
+        selected_tests.sort_by(|a, b| a.test_file.cmp(&b.test_file));
+        warnings.sort_by(|a, b| {
+            (&a.file, a.line, &a.r#type, &a.message).cmp(&(&b.file, b.line, &b.r#type, &b.message))
+        });
+        TestPlan {
+            changed_files: Vec::new(),
+            selected_tests,
+            groups: Vec::new(),
+            warnings,
+            fallback_triggered: vitest_fallback_reason.is_some(),
+            fallback_reason: vitest_fallback_reason,
+            ..Default::default()
+        }
+    }))
 }

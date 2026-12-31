@@ -1,5 +1,6 @@
+use super::super::project_items::property;
 use super::super::project_static::project_file_enables;
-use super::{property, DotnetProjectFacts};
+use super::DotnetProjectFacts;
 use std::collections::BTreeSet;
 
 const RUNNER_PROPERTIES: &[&str] = &[

@@ -47,6 +47,7 @@ impl<'a> FieldQueues<'a> {
         roles: &QueueFactoryRoles,
         factory_names: &[String],
         bindings: &ObjectBindings<'a>,
+        scope: Option<&oxc_semantic::Scoping>,
     ) -> Self {
         let mut planned = Self {
             this_classes: fields.this_classes,
@@ -55,7 +56,11 @@ impl<'a> FieldQueues<'a> {
         if fields.classes.iter().all(|class| class.is_empty()) {
             return planned;
         }
-        let names = names(program, roles, factory_names);
+        let mut names = Names {
+            requires: no_mistakes_ts_facts::commonjs::Requires::new(scope),
+            ..Default::default()
+        };
+        names.collect(program, roles, factory_names);
         for (index, class) in fields.classes.into_iter().enumerate() {
             let mut ids = FxHashMap::default();
             for (name, mut field) in class {
@@ -79,7 +84,7 @@ impl<'a> FieldQueues<'a> {
 
     fn add(
         &mut self,
-        names: &Names,
+        names: &Names<'_>,
         bindings: &ObjectBindings<'a>,
         name: &str,
         id: u32,
@@ -148,40 +153,48 @@ impl<'a> FieldQueues<'a> {
 }
 
 /// The imports that decide whether a field value is a queue.
-fn names(program: &Program<'_>, roles: &QueueFactoryRoles, factory_names: &[String]) -> Names {
-    let mut names = Names::default();
-    for statement in &program.body {
-        let Statement::ImportDeclaration(import) = statement else {
-            continue;
-        };
-        let source = no_mistakes_ts_facts::ast::js_literal(&import.source);
-        let queue_package = is_queue_package(source.as_ref());
-        for specifier in import.specifiers.iter().flatten() {
-            let ImportDeclarationSpecifier::ImportSpecifier(specifier) = specifier else {
-                // A default or namespace import may hold a queue.
-                names.imports.insert(specifier.local().name.to_string());
+impl Names<'_> {
+    fn collect(
+        &mut self,
+        program: &Program<'_>,
+        roles: &QueueFactoryRoles,
+        factory_names: &[String],
+    ) {
+        for statement in &program.body {
+            if let Statement::VariableDeclaration(decl) = statement {
+                self.requires.register(decl);
+            }
+            let Statement::ImportDeclaration(import) = statement else {
                 continue;
             };
-            let imported = export_name(&specifier.imported);
-            let local = specifier.local.name.to_string();
-            if queue_package {
-                match imported.as_str() {
-                    "Queue" | "TestQueue" => {
-                        names.queues.insert(local.clone());
+            let source = no_mistakes_ts_facts::ast::js_literal(&import.source);
+            let queue_package = is_queue_package(source.as_ref());
+            for specifier in import.specifiers.iter().flatten() {
+                let ImportDeclarationSpecifier::ImportSpecifier(specifier) = specifier else {
+                    // A default or namespace import may hold a queue.
+                    self.imports.insert(specifier.local().name.to_string());
+                    continue;
+                };
+                let imported = export_name(&specifier.imported);
+                let local = specifier.local.name.to_string();
+                if queue_package {
+                    match imported.as_str() {
+                        "Queue" | "TestQueue" => {
+                            self.queues.insert(local.clone());
+                        }
+                        "FlowProducer" => {
+                            self.flows.insert(local.clone());
+                        }
+                        _ => {}
                     }
-                    "FlowProducer" => {
-                        names.flows.insert(local.clone());
-                    }
-                    _ => {}
                 }
+                if roles.queue.iter().any(|role| role.callee == imported)
+                    || factory_names.contains(&imported)
+                {
+                    self.factories.insert(local.clone());
+                }
+                self.imports.insert(local);
             }
-            if roles.queue.iter().any(|role| role.callee == imported)
-                || factory_names.contains(&imported)
-            {
-                names.factories.insert(local.clone());
-            }
-            names.imports.insert(local);
         }
     }
-    names
 }

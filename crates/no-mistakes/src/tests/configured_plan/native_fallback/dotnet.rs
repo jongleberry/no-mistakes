@@ -132,11 +132,7 @@ pub fn solution_fallback_tests(
 }
 
 #[cfg(test)]
-pub fn parse_solution_projects(
-    root: &Path,
-    solution_dir: &Path,
-    source: &str,
-) -> Vec<String> {
+pub fn parse_solution_projects(root: &Path, solution_dir: &Path, source: &str) -> Vec<String> {
     let fake_sln = solution_dir.join("solution.sln");
     no_mistakes::codebase::dotnet::parse_solution_projects_for_path(root, &fake_sln, source)
         .unwrap_or_default()
@@ -185,3 +181,7 @@ pub fn add_deleted_owners(
     }
     scoped
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+#[path = "dotnet_tests.rs"]
+mod tests;

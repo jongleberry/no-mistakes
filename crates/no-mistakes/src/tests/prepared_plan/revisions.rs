@@ -20,7 +20,7 @@ pub(crate) enum RevisionRead {
 }
 
 impl RevisionRead {
-    fn into_source(self) -> Option<Arc<str>> {
+    pub(super) fn into_source(self) -> Option<Arc<str>> {
         match self {
             Self::Present(source) => Some(source),
             Self::Absent | Self::MissingRef | Self::Failed => None,
@@ -34,7 +34,8 @@ impl RevisionRead {
 /// probing Git or opening files. This keeps both successful and failed
 /// working-tree reads in the prepared request's `SourceStore`, while historical
 /// reads are memoized by revision and repository-relative path.
-pub(crate) struct RevisionSources {
+#[doc(hidden)]
+pub struct RevisionSources {
     root: PathBuf,
     git_root: OnceLock<PathBuf>,
     base: Option<String>,
@@ -94,23 +95,25 @@ impl RevisionSources {
     }
 
     pub(crate) fn read_after_state(&self, path: &Path) -> RevisionRead {
+        if self.diff_only {
+            return RevisionRead::MissingRef;
+        }
+        self.read_head_or_checkout(path)
+    }
+
+    pub(super) fn read_head_or_checkout(&self, path: &Path) -> RevisionRead {
         self.head.as_deref().map_or_else(
-            || {
-                if self.diff_only {
-                    return RevisionRead::MissingRef;
+            || match self.sources.read_path(path) {
+                Ok(source) => RevisionRead::Present(source),
+                Err(error)
+                    if matches!(
+                        error.kind(),
+                        std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory
+                    ) =>
+                {
+                    RevisionRead::Absent
                 }
-                match self.sources.read_path(path) {
-                    Ok(source) => RevisionRead::Present(source),
-                    Err(error)
-                        if matches!(
-                            error.kind(),
-                            std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory
-                        ) =>
-                    {
-                        RevisionRead::Absent
-                    }
-                    Err(_) => RevisionRead::Failed,
-                }
+                Err(_) => RevisionRead::Failed,
             },
             |revision| self.read_revision_state(revision, path),
         )

@@ -19,12 +19,19 @@ pub(in crate::integration_tests::test_config) struct Options {
     pub(in crate::integration_tests::test_config) deadlines:
         crate::integration_tests::types::DeclaredDeadlines,
     pub(in crate::integration_tests::test_config) name: Option<String>,
+    // Vitest globs from test.dir but resolves setup modules and aliases from root.
+    pub(super) discovery_dir: Option<Result<Option<PathBuf>, ()>>,
     pub(super) shadowed_root: Option<(Option<PathBuf>, bool)>,
     pub(in crate::integration_tests::test_config) root: Option<PathBuf>,
     pub(in crate::integration_tests::test_config) include: Option<Vec<String>>,
     pub(in crate::integration_tests::test_config) exclude: Option<Vec<String>>,
     pub(in crate::integration_tests::test_config) setup_files: Option<Vec<VitestSetupDependency>>,
     pub(in crate::integration_tests::test_config) global_setup: Option<Vec<VitestSetupDependency>>,
+    pub(in crate::integration_tests::test_config) workers_pool: Option<bool>,
+    pub(in crate::integration_tests::test_config) workers_pool_inputs:
+        Option<super::project_arrays::WorkersPoolInputs>,
+    pub(in crate::integration_tests::test_config) workers_plugin_inputs:
+        Option<super::project_arrays::WorkersPluginInputs>,
     pub(in crate::integration_tests::test_config) modules: super::modules::Modules,
     pub(in crate::integration_tests::test_config) setup_files_cleared: bool,
     pub(in crate::integration_tests::test_config) global_setup_cleared: bool,

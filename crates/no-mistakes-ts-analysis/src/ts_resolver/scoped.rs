@@ -126,25 +126,31 @@ impl<'a> ScopedImportResolver<'a> {
             Some(session) => session.resolver_observer(),
             None => crate::hooks::current_observer(),
         };
-        let mut resolver = ImportResolver::new_observed(config, observer);
-        resolver.module_suffixes = selection.and_then(|i| self.catalog.configs[i].module_suffixes.clone());
-        resolver.bundler = module_resolution.is_some_and(|m| m.eq_ignore_ascii_case("bundler"));
-        resolver.set_module_resolution(module_resolution);
-        if let Some(visible) = self.visible.as_ref() {
-            resolver.visible = Some(visible.clone());
-        }
-        if let Some(session) = self.session {
-            resolver.interner = Some(session.path_interner_arc());
-        }
-        resolver.sources = self.sources.clone();
-        if let Some(root) = self.queue_root {
-            resolver = resolver.with_queue_compatibility(root);
-        }
-        if let Some(shared_cache) = self.shared_cache {
-            if self.session.is_none() {
-                return resolver.with_shared_cache(shared_cache);
+        // Construct directly with the selected cache. A temporary DashMap
+        // allocates and initializes every shard on each importer lookup.
+        let build = |cache| {
+            let mut resolver =
+                ImportResolver::from_config(ResolverTsConfig::Borrowed(config), observer, cache);
+            resolver.module_suffixes =
+                selection.and_then(|i| self.catalog.configs[i].module_suffixes.clone());
+            resolver.bundler = module_resolution.is_some_and(|m| m.eq_ignore_ascii_case("bundler"));
+            resolver.set_module_resolution(module_resolution);
+            if let Some(visible) = self.visible.as_ref() {
+                resolver.visible = Some(visible.clone());
             }
-            resolver.shared_cache = Some(shared_cache);
+            if let Some(session) = self.session {
+                resolver.interner = Some(session.path_interner_arc());
+            }
+            resolver.sources = self.sources.clone();
+            if let Some(root) = self.queue_root {
+                resolver.alias_order = (0..config.paths.len()).collect();
+                resolver.policy = ImportResolutionPolicy::QueueCompatibility { root };
+            }
+            resolver.shared_cache = self.shared_cache;
+            resolver
+        };
+        if self.shared_cache.is_some() && self.session.is_none() {
+            return build(ImportResolver::standalone_cache());
         }
         let selection = ScopedResolverSelectionKey::new(config, module_resolution, identity);
         let cache = self
@@ -178,9 +184,13 @@ impl<'a> ScopedImportResolver<'a> {
                 }
             })
             .clone();
-        resolver.cache = cache;
+        let mut resolver = build(cache);
         resolver.session_scoped = true;
         resolver.session_exact_visibility = self.session.is_some() && self.visible.is_some();
         resolver
     }
 }
+
+#[cfg(test)]
+#[path = "scoped_tests.rs"]
+mod scoped_tests;

@@ -1,4 +1,6 @@
-use no_mistakes_core::tests::configured_plan_candidates::{first_take, merge_selected, stable_take};
+use no_mistakes_core::tests::configured_plan_candidates::{
+    first_take, merge_selected, stable_take,
+};
 use no_mistakes_core::tests::{SelectedTest, TestPlanGroupResult, Warning};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -87,7 +89,10 @@ pub(super) fn append_native_fallback_picks(
     for test in &picked {
         used.insert(test.test_file.clone());
         selected_map
-            .entry(no_mistakes_core::config::resolve(root, Path::new(&test.test_file)))
+            .entry(no_mistakes_core::config::resolve(
+                root,
+                Path::new(&test.test_file),
+            ))
             .or_insert_with(|| test.clone());
     }
     if count > 0 {

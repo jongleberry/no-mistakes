@@ -132,8 +132,11 @@ impl<'a> TaskInputView<'a> {
 
     /// The package manager's workspace globs; `None` when they cannot be read.
     fn workspace_globs(&self) -> Option<Vec<String>> {
-        no_mistakes_core::codebase::workspaces::load_workspace_globs_from_source_store(self.root, self.sources)
-            .ok()
+        no_mistakes_core::codebase::workspaces::load_workspace_globs_from_source_store(
+            self.root,
+            self.sources,
+        )
+        .ok()
     }
 
     /// Discovered once, on the first input that reaches another project.

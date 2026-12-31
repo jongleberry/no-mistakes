@@ -1,0 +1,4 @@
+version: 2
+tests:
+  jest:
+    configs: [jest.config.js, app/jest.config.js, custom/jest.config.js, disabled/jest.config.js, swc/jest.config.js, ts/jest.config.js, up/jest.config.js, other/jest.config.json]

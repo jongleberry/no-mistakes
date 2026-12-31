@@ -54,9 +54,7 @@ pub fn cause(
 }
 
 /// Index the borrowed test paths once for all changes in this selection.
-pub fn supplemental_only(
-    scope: super::NativeFallbackScope<'_>,
-) -> impl Fn(&Path) -> bool + '_ {
+pub fn supplemental_only(scope: super::NativeFallbackScope<'_>) -> impl Fn(&Path) -> bool + '_ {
     use crate::tests::TestFramework;
     let index = scope
         .graph

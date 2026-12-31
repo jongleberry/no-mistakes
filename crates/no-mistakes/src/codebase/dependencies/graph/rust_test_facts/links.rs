@@ -1,6 +1,6 @@
 //! Resolve Rust paths in file order. Cargo plans also follow conditional
 //! imports and reexports through a shared glob index.
-use super::modules::ParsedFile;
+use super::modules::{Module, ParsedFile};
 use super::syntax::{Parsed, ScopedPath};
 use super::RustTestFacts;
 use super::{Edge, EdgeKind, NodeId, PathInterner, Resolver};
@@ -19,6 +19,9 @@ pub(super) fn collect<'a: 'b, 'b>(
     interner: &PathInterner,
     facts: &mut RustTestFacts,
 ) -> Vec<Edge> {
+    if !resolver.plan_mode {
+        record_macro_module_users(files, resolver, facts);
+    }
     let mut edges = Vec::new();
     for (file, _, parsed) in files {
         let Some(parsed) = parsed else { continue };
@@ -92,6 +95,70 @@ where
         })
         .flatten_iter()
         .collect()
+}
+
+/// A declaration in invocation tokens may disappear or move during expansion.
+/// Keep that uncertainty separate from real module edges and macro definitions.
+fn record_macro_module_users(
+    files: &[ParsedFile<'_>],
+    resolver: &Resolver<'_, '_>,
+    facts: &mut RustTestFacts,
+) {
+    let mut modules = crate::fx::fx_set();
+    for &(file, owner, ref parsed) in files {
+        let Some(parsed) = parsed else { continue };
+        let Some(package) = resolver.packages.get(owner) else {
+            continue;
+        };
+        if package.library.as_ref() != Some(file) {
+            continue;
+        }
+        for written in &parsed.unexpanded.written {
+            if written.within.is_none() && !written.quoted && !written.spot.in_block {
+                if let Some(name) = &written.child {
+                    modules.insert((owner, package.library_name.as_str(), name.as_str()));
+                }
+            }
+        }
+    }
+    if modules.is_empty() {
+        return;
+    }
+    for (file, owner, parsed) in files {
+        let Some(parsed) = parsed else { continue };
+        let Some(package) = resolver.packages.get(*owner) else {
+            continue;
+        };
+        let library = package.library_name.as_str();
+        if paths(parsed).any(|path| {
+            let [lib, module, ..] = path.segments.as_slice() else {
+                return false;
+            };
+            if !modules.contains(&(*owner, library, module.as_str())) {
+                return false;
+            }
+            if path.absolute {
+                return lib == library;
+            }
+            let current = Module {
+                file,
+                inline: path.scope.clone(),
+            };
+            match resolver
+                .modules
+                .block_binding(&current, path.block, lib)
+                .or_else(|| resolver.modules.binding(&current, lib))
+            {
+                Some(Some(binding)) => {
+                    matches!(binding.segments.as_slice(), [name] if name == library)
+                }
+                Some(None) => false,
+                None => lib == library,
+            }
+        }) {
+            facts.macro_module_users.insert((*file).clone());
+        }
+    }
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

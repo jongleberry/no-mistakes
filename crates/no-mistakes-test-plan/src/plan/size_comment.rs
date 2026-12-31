@@ -22,8 +22,8 @@ pub fn finish_prepared(
     args: &PlanArgs,
 ) -> anyhow::Result<()> {
     let size = json_comment_size(output, plan, args);
-    let comment = (args.include_comment && json_format(args) && size.is_none())
-        .then(|| args.warning_files());
+    let comment =
+        (args.include_comment && json_format(args) && size.is_none()).then(|| args.warning_files());
     plan.finish_with_files(comment, &prepared.config.tests.swift.packages);
     prepared.apply_native_filters(plan);
     if let Some(size) = size {

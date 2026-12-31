@@ -140,6 +140,7 @@ fn collect_dotnet_edges_for_plan(
 
 fn merge_language_frontend_edges(
     inputs: &GraphEdgeBuildInputs<'_>,
+    facts: Option<&dyn TsFactLookup>,
     session: &crate::codebase::analysis_session::AnalysisSession,
     sources: &Arc<SourceStore>,
     forward: &mut EdgeMap,
@@ -154,6 +155,7 @@ fn merge_language_frontend_edges(
         FrontendEdgeFlags {
             links: Some(inputs.graph_files),
             resources: inputs.graph_files.resource_candidates(),
+            ts_facts: facts,
             correspondence: inputs.plan.correspondence_frontends,
             skip_rust: inputs.plan.rust_test_plan,
             symbols: inputs.plan.symbols,

@@ -3,13 +3,9 @@
 #[doc(hidden)]
 #[derive(Debug, PartialEq, Eq)]
 pub struct LinkedInputs {
-    #[doc(hidden)]
     pub root: PathBuf,
-    #[doc(hidden)]
     pub links: crate::fx::FxHashMap<PathBuf, PathBuf>,
-    #[doc(hidden)]
     pub directory_links: crate::fx::PathSet,
-    #[doc(hidden)]
     pub skip: Vec<String>,
 }
 
@@ -196,10 +192,8 @@ impl GraphFiles {
 include!("prepare_links.rs");
 include!("linked_inputs_resource.rs");
 include!("linked_inputs_scope.rs");
-
 mod linked_patterns;
 pub use linked_patterns::LinkedPatterns;
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "linked_inputs_tests.rs"]
 mod linked_inputs_tests;

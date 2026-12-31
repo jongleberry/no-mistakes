@@ -17,6 +17,7 @@ mod call_demand;
 mod call_demand_injected;
 mod demand_vec;
 mod import_erasure;
+pub(crate) mod router;
 pub use call_demand::VitestReceiverRef;
 pub(crate) use call_demand::{
     classify_vitest_receiver_ref, ImportReachability, VitestImportReceiver,
@@ -150,6 +151,7 @@ pub struct TsFileFacts {
     pub is_pure_reexport_module: bool,
     pub(crate) inert_module_body: bool,
     pub(crate) has_goto_member: bool,
+    pub(crate) router: Option<Box<router::Config>>,
     pub symbols: Option<Arc<FileSymbols>>,
     pub cross_module: Option<Arc<cross_module::FileFacts>>,
     pub route_refs: Vec<RouteRef>,
@@ -160,6 +162,7 @@ pub struct TsFileFacts {
     pub queue_usage: Option<queue_facts::usage::QueueUsage>,
     pub queue_definitions: Vec<crate::codebase::ts_queues::factory::QueueDefinition>,
     pub(crate) queue_project: Option<queue_facts::FileFacts>,
+    pub(crate) kafka_ts: Option<crate::codebase::lang_frontends::KafkaTsFacts>,
     pub http_calls: Vec<HttpCall>,
     pub(crate) project_http_calls: Vec<domain::ProjectHttpCall>,
     pub(crate) pending_shells: Vec<PendingShell>,
@@ -177,12 +180,6 @@ pub struct TsFileFacts {
         Option<Box<no_mistakes_playwright::nextjs_redirect_destinations::mappings::Mappings>>,
 }
 include!("facts/slots.rs");
-impl TsFileFacts {
-    pub fn cached_dynamic_import_reachers(&self) -> Option<&std::collections::HashSet<CallableId>> {
-        let reachability = self.call_demand.import_reachability.as_ref()?;
-        Some(&reachability.dynamic_import_reachers)
-    }
-}
 #[derive(Clone)]
 pub struct TsFactMap {
     pub integration_route_links: crate::codebase::playwright_facts::integration::PreparedLinks,

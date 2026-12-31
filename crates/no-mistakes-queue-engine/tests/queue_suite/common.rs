@@ -306,3 +306,17 @@ fn queue_suppressions_respect_quotes_and_directive_precedence() {
         Some(DisableDirective::Line { line: 8 })
     );
 }
+
+#[test]
+fn commonjs_receivers_scope_only_plausible_loads_and_exports() -> Result<()> {
+    let src = fixture("commonjs-receivers").join("src");
+    for path in ["barrel.js", "routes/wrapped.ts", "send.js"] {
+        assert!(
+            needs_dispatch_scoping(&std::fs::read_to_string(src.join(path))?),
+            "{path}"
+        );
+    }
+    let words = std::fs::read_to_string(src.join("routes/words.js"))?;
+    assert!(!needs_dispatch_scoping(&words));
+    Ok(())
+}

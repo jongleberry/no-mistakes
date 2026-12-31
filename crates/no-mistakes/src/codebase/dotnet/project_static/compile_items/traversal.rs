@@ -1,7 +1,9 @@
-use super::{Items, Phase, Visit, IMPORT_VISIT_CAP, POSITIONAL};
+use super::{Items, Phase, Visit, POSITIONAL};
 use crate::codebase::ts_source::SourceStore;
 use roxmltree::{Document, Node};
 use std::path::{Path, PathBuf};
+
+const IMPORT_VISIT_CAP: usize = 64;
 
 impl Items<'_> {
     pub(super) fn note_skipped_import(&mut self, path: &Path, reason: &str, phase: Phase) {
@@ -72,9 +74,7 @@ impl Items<'_> {
                 {
                     self.record_copy(item, item_uncertainty);
                 }
-                if !self.metadata.resources.copies_only {
-                    self.project_item(item, base, item_uncertainty);
-                }
+                self.project_item(item, base, item_uncertainty);
             }
         }
     }
@@ -158,6 +158,9 @@ impl Items<'_> {
     }
 
     pub(super) fn setting(&mut self, item: Node<'_, '_>, base: &Path, uncertain: bool) {
+        self.metadata
+            .build_inputs
+            .note_switch(item.tag_name().name());
         super::properties::record(&mut self.properties, item, uncertain);
         let name = item.tag_name().name();
         let text = item.text().unwrap_or("");

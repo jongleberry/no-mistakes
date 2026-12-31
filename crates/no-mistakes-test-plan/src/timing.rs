@@ -87,7 +87,11 @@ impl TimingTracker {
         let duration = self.exclusive_duration(&timer);
         self.completed_phase_time += duration;
         if let Some(observer) = &self.observer {
-            observer.record_duration(phase, duration, no_mistakes_core::diagnostics::TimingKind::Serial);
+            observer.record_duration(
+                phase,
+                duration,
+                no_mistakes_core::diagnostics::TimingKind::Serial,
+            );
         } else if self.emit_progress {
             eprintln!("[timing] {phase}: {:.3}ms", duration.as_secs_f64() * 1000.0);
         }
@@ -128,7 +132,11 @@ impl TimingTracker {
 
     fn record_success(&mut self, phase: &'static str, duration: Duration) {
         if let Some(observer) = &self.observer {
-            observer.record_duration(phase, duration, no_mistakes_core::diagnostics::TimingKind::Serial);
+            observer.record_duration(
+                phase,
+                duration,
+                no_mistakes_core::diagnostics::TimingKind::Serial,
+            );
         } else if self.emit_progress {
             eprintln!("[timing] {phase}: {:.3}ms", duration.as_secs_f64() * 1000.0);
         }

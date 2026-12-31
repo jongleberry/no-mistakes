@@ -37,11 +37,10 @@ mod read_paths;
 #[path = "rust_workspace_edges.rs"]
 mod workspace_edges;
 use fallback_links::{rust_imports, rust_mod_names};
+pub use http::extract_from_file as extract_rust_routes_from_file;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use workspace_edges::{apply_workspace_facts, resolve_file_location, unread_paths};
-
-pub use http::extract_from_file as extract_rust_routes_from_file;
 
 pub(crate) fn collect_rust_facts(
     root: &Path,
@@ -180,6 +179,7 @@ fn parse_rust_file(
             module,
             imports,
             import_lines: external_paths.take_import_lines(),
+            runtime_files: external_paths.embedded_files(path, pkg),
             path_modules,
             declarations,
             declaration_lines,

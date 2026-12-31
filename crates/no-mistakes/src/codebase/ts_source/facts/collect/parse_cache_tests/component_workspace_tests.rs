@@ -168,24 +168,43 @@ fn symbol_edges_include_component_script_imports() {
 
 #[test]
 fn workspace_require_component_uses_require_export_condition() {
+    use crate::codebase::dependencies::graph::{DepGraph, EdgeKind, GraphBuildPlan, NodeId};
+    use crate::codebase::ts_resolver::TsConfig;
+    let root = fixture_root("component-workspace-require");
+    let graph = DepGraph::build_with_plan(
+        &root,
+        &TsConfig::default(),
+        GraphBuildPlan::imports_and_workspace(),
+    )
+    .expect("build workspace graph");
+    let page = NodeId::file(root.join("apps/web/src/page.cjs"));
+    let card = NodeId::file(root.join("packages/ui/src/CjsCard.vue"));
+    let edges = graph
+        .dependencies_of_node(&page)
+        .expect("page dependencies");
+    assert_eq!(
+        edges.into_iter().collect::<Vec<_>>(),
+        [(&card, &EdgeKind::WorkspaceImport)]
+    );
+}
+
+// Both cards import their own helper regardless of which one page.cjs loads.
+#[test]
+fn workspace_require_component_counts_both_script_readers() {
     use crate::codebase::queries::dead_exports::{run_json, DeadExportsArgs};
     let root = fixture_root("component-workspace-require");
-    let run = |file: &str| -> serde_json::Value {
+    for helper in ["cjs-helper.ts", "esm-helper.ts"] {
         let json = run_json(DeadExportsArgs {
-            file: PathBuf::from(file),
+            file: PathBuf::from("packages/ui/src").join(helper),
             names: vec![],
             root: Some(root.clone()),
             json: true,
             format: None,
             tsconfig: None,
         })
-        .unwrap_or_else(|err| panic!("dead-exports on {file}: {err}"));
-        serde_json::from_str(&json).unwrap()
-    };
-    let cjs = run("packages/ui/src/cjs-helper.ts");
-    assert_eq!(cjs["partial"], false, "{cjs}");
-    assert_eq!(cjs["results"][0]["importerCount"], 1, "{cjs}");
-    let esm = run("packages/ui/src/esm-helper.ts");
-    assert_eq!(esm["partial"], false, "{esm}");
-    assert_eq!(esm["results"][0]["importerCount"], 0, "{esm}");
+        .expect("dead-exports on card helper");
+        let report: serde_json::Value = serde_json::from_str(&json).unwrap();
+        assert_eq!(report["partial"], false, "{report}");
+        assert_eq!(report["results"][0]["importerCount"], 1, "{report}");
+    }
 }

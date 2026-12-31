@@ -1,5 +1,7 @@
 use crate::common;
 use crate::saved_fixture;
+#[path = "cli_test_plan_dotnet/build_inputs.rs"]
+mod build_inputs;
 #[path = "cli_test_plan_dotnet/class_filters.rs"]
 mod class_filters;
 #[path = "cli_test_plan_dotnet/compile_item_boundaries.rs"]

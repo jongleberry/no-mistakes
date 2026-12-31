@@ -50,6 +50,7 @@ impl TsFactPlan {
             && (!required.server_routes || self.server_routes)
             && (!required.never_reexports || self.never_reexports)
             && (!required.component_spreads || self.component_spreads)
+            && (!required.kafka_ts || self.kafka_ts)
     }
 
     fn covers_runtime_facts(self, required: Self) -> bool {

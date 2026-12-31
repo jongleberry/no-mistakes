@@ -165,11 +165,7 @@ pub fn owner_is_known(project: &ConfigProject) -> bool {
         || project.scope.is_some()
 }
 
-pub fn config_path(
-    root: &Path,
-    project: &ConfigProject,
-    setup: &VitestSetupDependency,
-) -> String {
+pub fn config_path(root: &Path, project: &ConfigProject, setup: &VitestSetupDependency) -> String {
     relative_path(root, &config_absolute_path(root, project, setup))
 }
 

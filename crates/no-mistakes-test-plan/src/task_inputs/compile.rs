@@ -5,8 +5,8 @@
 use super::patterns::{FileSet, Matcher, TaskGlob, Tool};
 use super::syntax::{nx_spellings, turbo_spelling};
 use super::unanalyzable_warning;
-use no_mistakes_core::tests::Warning;
 use globset::GlobBuilder;
+use no_mistakes_core::tests::Warning;
 
 /// `turbo_default` is the package directory of a Turbo list holding `$TURBO_DEFAULT$`.
 pub(super) fn compile_file_set(

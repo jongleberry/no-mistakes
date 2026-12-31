@@ -151,7 +151,7 @@ pub(super) fn materialize_project(
         setups.push(setup);
     }
 
-    Ok(ConfigProject {
+    let mut project = ConfigProject {
         config: Some(ctx.raw_config.to_string()),
         run_config: RunConfig::with_imported(None, imported),
         workspace: false,
@@ -180,7 +180,18 @@ pub(super) fn materialize_project(
         playwright_name_unresolved: false,
         vitest_setup: setups,
         module_name_mapper,
-    })
+    };
+    super::babel::record(
+        &MaterializeContext {
+            visible_files: linked.as_ref().or(ctx.visible_files),
+            ..ctx
+        },
+        &effective_root_dir,
+        &effective_roots,
+        options.transforms,
+        &mut project,
+    );
+    Ok(project)
 }
 
 mod setup;

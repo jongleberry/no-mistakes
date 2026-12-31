@@ -136,6 +136,7 @@ fn lang_facts_once_queue_routes_and_graph_extract_each_file_once() {
         super::FrontendEdgeFlags {
             links: None,
             resources: &[],
+            ts_facts: None,
             symbols: false,
             correspondence: false,
             skip_rust: false,

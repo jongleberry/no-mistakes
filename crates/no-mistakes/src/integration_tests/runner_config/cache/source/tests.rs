@@ -97,3 +97,49 @@ fn explicit_source_scopes_restore_the_parent_store_after_unwinding() {
     assert_eq!(parent.physical_read_count(), 1);
     assert_eq!(nested.physical_read_count(), 1);
 }
+
+#[test]
+fn runner_config_read_errors_distinguish_denied_missing_and_invalid_inputs() {
+    use crate::integration_tests::types::Framework;
+    use std::io::ErrorKind;
+    let path = cache_source_fixture("read-request-source-cached-store").join("cfg.ts");
+    for (kind, expected) in [
+        (ErrorKind::PermissionDenied, "grant read access"),
+        (ErrorKind::NotFound, "does not exist"),
+        (ErrorKind::InvalidData, "could not be read"),
+    ] {
+        let error = config_read_error(Framework::Vitest, &path, &kind.into()).to_string();
+        assert!(error.contains(expected), "{error}");
+        assert!(error.contains("cfg.ts"));
+        assert_eq!(
+            error.contains("does not exist"),
+            kind == ErrorKind::NotFound
+        );
+    }
+}
+
+#[test]
+fn runner_config_read_errors_keep_the_same_context_across_source_scopes() {
+    use crate::integration_tests::types::Framework;
+    let root = cache_source_fixture("read-request-source-cached-store");
+    let path = root.join("cfg.ts");
+    let missing = root.join("missing.ts");
+    let inventory =
+        crate::codebase::ts_source::FileInventory::from_paths(&[path.clone(), missing.clone()]);
+    let sources = Arc::new(crate::codebase::ts_source::SourceStore::new(Arc::new(
+        inventory,
+    )));
+    for file in [&path, &missing] {
+        let read = |store| {
+            read_runner_config(Framework::Vitest, file, store).map_err(|error| error.to_string())
+        };
+        let direct = read(None);
+        assert_eq!(read(Some(&sources)), direct);
+        assert_eq!(with_cached_sources(sources.clone(), || read(None)), direct);
+        if file == &missing {
+            assert!(direct.unwrap_err().contains("vitest config does not exist"));
+        } else {
+            assert!(direct.unwrap().contains("ready"));
+        }
+    }
+}

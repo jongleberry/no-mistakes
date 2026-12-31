@@ -10,6 +10,7 @@ pub(crate) struct LangFileFacts {
     pub module: Option<String>,
     pub imports: Vec<String>,
     pub import_lines: BTreeMap<String, u32>,
+    pub uncertain_ruby_load: bool,
     pub resolved_imports: Vec<PathBuf>,
     /// Declarations reached by name, excluding files already in `resolved_imports`.
     pub named_imports: Vec<PathBuf>,
@@ -20,6 +21,8 @@ pub(crate) struct LangFileFacts {
     pub capture_lines: BTreeMap<String, u32>,
     pub re_exports: Vec<super::declaration_lines::ReExportAlias>,
     pub references: Vec<String>,
+    /// Files that forward a router through an ambiguous registration call.
+    pub mount_relays: BTreeMap<usize, BTreeSet<PathBuf>>,
     /// Raw handlers affected by a mount gap, indexed by registration line.
     pub mount_handlers: BTreeMap<usize, BTreeSet<(PathBuf, super::http_evidence::NativeRouteFact)>>,
     pub route_diagnostics: Vec<(usize, String)>,

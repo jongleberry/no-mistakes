@@ -1,6 +1,6 @@
 use super::unanalyzable_warning;
-use no_mistakes_core::tests::Warning;
 use globset::GlobMatcher;
+use no_mistakes_core::tests::Warning;
 use wax::Pattern as _;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

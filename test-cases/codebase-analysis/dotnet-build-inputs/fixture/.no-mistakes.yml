@@ -1,0 +1,15 @@
+tests:
+  dotnet:
+    projects:
+      shell:
+        project: input-app/src/Shell/Shell.csproj
+      shell-tests:
+        project: input-app/tests/Shell.Tests/Shell.Tests.csproj
+        test: true
+testPlan:
+  dotnet:
+    environments:
+      pre-push:
+        groups:
+          - type: direct
+          - type: dependencies

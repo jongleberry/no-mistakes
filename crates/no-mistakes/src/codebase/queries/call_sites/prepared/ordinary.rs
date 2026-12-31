@@ -1,3 +1,4 @@
+use super::super::super::{ensure_module_target, shared::resolve_targets_with_session};
 use super::{build_graph, for_target, shared_diagnostics, ReversePrepared, Target};
 use crate::codebase::dependencies::graph::{DepGraph, GlobMatchInputs, GraphFiles};
 use crate::codebase::ts_source::facts::{TsFactMap, TsFactPlan};
@@ -34,13 +35,10 @@ impl OrdinaryCallSitesPlan {
         config: Option<&Path>,
         session: std::sync::Arc<crate::codebase::analysis_session::AnalysisSession>,
     ) -> anyhow::Result<Self> {
-        let targets = super::super::super::shared::resolve_targets_with_session(
-            files,
-            Some(root),
-            tsconfig,
-            config,
-            session,
-        )?;
+        let targets = resolve_targets_with_session(files, Some(root), tsconfig, config, session)?;
+        for target in &targets {
+            ensure_module_target(target, "call-sites")?;
+        }
         let catalog = targets[0].prepare_reverse_base()?;
         let mut by_universe = FxHashMap::default();
         let mut projection_by_target = FxHashMap::default();

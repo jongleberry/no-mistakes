@@ -27,6 +27,11 @@ pub(crate) fn resolve_producers<R: ImportResolverFacade>(
                 &site.binding,
                 definitions,
             );
+            if queue.is_none()
+                && crate::ordinary_export::matches(facts, resolver, remapper, path, &site.binding)
+            {
+                continue;
+            }
             out.push(InternalProducer {
                 site: site.clone(),
                 queue,

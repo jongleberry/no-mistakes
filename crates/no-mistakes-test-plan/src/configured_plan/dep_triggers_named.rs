@@ -2,11 +2,11 @@ use super::{
     compile_ordered_patterns, ignored_changed_test, matches_ordered,
     structured_trigger_skips_changed_test, DependencyTriggers,
 };
-use no_mistakes_core::codebase::ts_source::SourceStore;
-use no_mistakes_core::tests::plan::relative_path;
 use crate::task_inputs::TaskInputView;
 use anyhow::Result;
+use no_mistakes_core::codebase::ts_source::SourceStore;
 use no_mistakes_core::config::v2::schema::NamedFullSuiteTrigger;
+use no_mistakes_core::tests::plan::relative_path;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 

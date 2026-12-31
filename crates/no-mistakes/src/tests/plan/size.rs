@@ -18,7 +18,6 @@ impl ReportSizePolicy {
             json_newline: true,
         }
     }
-
     pub fn node(limit: ReportSizeLimit) -> Self {
         Self {
             limit,
@@ -105,9 +104,7 @@ impl ReportSizeLimit {
 
 #[doc(hidden)]
 pub struct Limited<W> {
-    #[doc(hidden)]
     pub remaining: usize,
-    #[doc(hidden)]
     pub inner: W,
 }
 

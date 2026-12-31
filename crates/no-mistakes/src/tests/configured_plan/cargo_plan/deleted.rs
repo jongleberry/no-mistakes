@@ -114,10 +114,7 @@ fn has_binary_in(graph: &WorkspaceDepGraph, deps: &[PathBuf]) -> bool {
 
 /// Cargo dependencies do not expose a package's `tests/` directory.
 /// Other crates can still mount these files with `#[path]` or `include!`.
-pub fn deleted_rs_self_only(
-    owner: Option<&Path>,
-    path: &Path,
-) -> bool {
+pub fn deleted_rs_self_only(owner: Option<&Path>, path: &Path) -> bool {
     is_pkg_tests_file(owner, path)
 }
 

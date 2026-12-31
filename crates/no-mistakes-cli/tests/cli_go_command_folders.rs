@@ -333,3 +333,73 @@ fn late_go_selections_keep_one_workspace_warning() {
         );
     }
 }
+
+#[test]
+fn go_execution_targets_and_impacted_checks_preserve_and_batch_packages() {
+    let root = fixture("go-batched-checks");
+    let root = root.to_str().unwrap();
+
+    let plan_output = run(&[
+        "tests",
+        "plan",
+        "go",
+        "--full-suite-threshold=off",
+        "--root",
+        root,
+        "--changed-file",
+        "pkg/shared/shared.go",
+        "--format",
+        "json",
+    ]);
+    assert!(plan_output.status.success(), "{plan_output:?}");
+    let plan: serde_json::Value = serde_json::from_str(&stdout(&plan_output)).unwrap();
+    let targets: Vec<_> = plan["execution_targets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|target| {
+            (
+                target["base_command"].clone(),
+                target["runner_args"].clone(),
+                target["test_files"].clone(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        targets,
+        vec![
+            (
+                serde_json::json!(["go", "test"]),
+                serde_json::json!(["./pkg/alpha"]),
+                serde_json::json!(["pkg/alpha/alpha_test.go"]),
+            ),
+            (
+                serde_json::json!(["go", "test"]),
+                serde_json::json!(["./pkg/beta"]),
+                serde_json::json!(["pkg/beta/beta_test.go"]),
+            ),
+        ],
+        "{plan}"
+    );
+
+    let checks_output = run(&[
+        "impacted-checks",
+        "service/core/core.go",
+        "--root",
+        root,
+        "--format",
+        "json",
+    ]);
+    assert!(checks_output.status.success(), "{checks_output:?}");
+    let report: serde_json::Value = serde_json::from_str(&stdout(&checks_output)).unwrap();
+    let checks = report["checks"].as_array().unwrap();
+    assert_eq!(checks.len(), 1, "{report}");
+    assert_eq!(
+        checks[0]["command"],
+        serde_json::json!(["go", "-C", "service", "test", "./one", "./two"])
+    );
+    assert_eq!(
+        checks[0]["files"],
+        serde_json::json!(["service/one/one_test.go", "service/two/two_test.go"])
+    );
+}

@@ -1,7 +1,7 @@
-use no_mistakes_core::tests::configured_plan::fallback::{fallback_plan, FallbackRequest};
 use super::native_semantic_seeds::NativeSemanticSeedResult;
 use super::{attach_targets, TestPlan, Warning};
 use no_mistakes_core::codebase::test_discovery::DiscoveredTests;
+use no_mistakes_core::tests::configured_plan::fallback::{fallback_plan, FallbackRequest};
 use std::path::{Path, PathBuf};
 
 pub(super) struct NativeSemanticFallbackInputs<'a> {

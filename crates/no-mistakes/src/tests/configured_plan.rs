@@ -36,14 +36,20 @@ pub mod vitest_setup_groups;
 pub use crate::tests::plan_config::{
     compile_globset, configured_environment, framework_name, UNTRACED_DELETED_FILE_WARNING,
 };
-pub use cargo_plan::{cargo_fallback_selection, cargo_upgrade_fallback_targets, CargoFallbackInputs};
+pub use cargo_plan::{
+    cargo_fallback_selection, cargo_upgrade_fallback_targets, CargoFallbackInputs,
+};
 pub use cargo_plan_targets::CargoPlanView;
 pub use possible_consumers::{setup_consumers, storage_consumers};
 pub use project_consumers::ProjectConsumers;
 pub use setup_projects::candidates as project_dependents;
 
 #[doc(hidden)]
-pub fn attach_targets(plan: &mut crate::tests::TestPlan, root: &Path, discovered: &DiscoveredTests) {
+pub fn attach_targets(
+    plan: &mut crate::tests::TestPlan,
+    root: &Path,
+    discovered: &DiscoveredTests,
+) {
     for test in &mut plan.selected_tests {
         if test.targets.is_empty() {
             let path = crate::config::resolve(root, Path::new(&test.test_file));

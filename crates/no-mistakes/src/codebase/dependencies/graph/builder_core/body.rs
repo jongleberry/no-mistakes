@@ -159,7 +159,7 @@
             },
             &parsed_imports,
             workspace,
-            edge_state.as_maps(),
+            (edge_state.as_maps(), &mut fact_diagnostics),
         )?;
         if plan.imports {
             builder_core_components::add_script_edges(

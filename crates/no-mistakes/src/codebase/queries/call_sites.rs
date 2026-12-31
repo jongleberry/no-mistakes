@@ -82,6 +82,7 @@ fn compute(args: &CallSitesArgs) -> Result<CallSitesReport> {
         return Ok(report);
     }
     let target = resolve_target(&args.file, args.root.as_deref(), args.tsconfig.as_deref())?;
+    super::ensure_module_target(&target, "call-sites")?;
     let analysis = prepared::prepare(&target)?;
     let symbols = symbols_from_prepared(&target, &analysis.facts)?;
     let files = analysis.files.import_sources(Some(&analysis.facts));

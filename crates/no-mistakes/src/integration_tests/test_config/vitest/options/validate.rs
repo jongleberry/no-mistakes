@@ -10,6 +10,12 @@ impl Options {
         path: &Path,
     ) -> Self {
         let path = self.standalone_config_path.as_deref().unwrap_or(path);
+        if matches!(self.discovery_dir, Some(Err(())))
+            || (self.discovery_dir.is_some() && self.hidden_fields)
+        {
+            record_unresolved_vitest_projects(path, 1);
+            self.unread_root = true;
+        }
         let include_gap = retain_readable(&mut self.include);
         let exclude_gap = retain_readable(&mut self.exclude);
         if include_gap || exclude_gap {

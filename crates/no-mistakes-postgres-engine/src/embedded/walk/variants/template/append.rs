@@ -48,7 +48,10 @@ pub(super) fn recover(
 }
 
 /// An imported string constant leaves the hole that `query.append(TEXT)` leaves.
-fn imported_text(visitor: &ScopeVisitor<'_>, arg: &Expression<'_>) -> Option<Vec<Recovered>> {
+pub(in crate::embedded::walk::variants) fn imported_text(
+    visitor: &ScopeVisitor<'_>,
+    arg: &Expression<'_>,
+) -> Option<Vec<Recovered>> {
     let Expression::Identifier(name) = unwrap_ts_wrappers(arg) else {
         return None;
     };

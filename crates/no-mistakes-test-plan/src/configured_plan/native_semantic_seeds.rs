@@ -1,10 +1,10 @@
+use no_mistakes_core::codebase::dependencies::graph::DepGraph;
 use no_mistakes_core::tests::configured_plan::lockfile_seeds::{
     dotnet_dependency_seed_candidates, swift_manifest_seed_candidates,
     swift_resolved_seed_candidates,
 };
 use no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest;
 use no_mistakes_core::tests::{warning_key, SelectedTest, TestFramework, Warning, WarningKey};
-use no_mistakes_core::codebase::dependencies::graph::DepGraph;
 use std::collections::HashSet;
 use std::path::Path;
 
@@ -121,13 +121,18 @@ pub fn native_semantic_seed_candidates(
             root,
         );
     }
-    let (unread_page_tests, unread_pages) = no_mistakes_core::tests::unread_markdown::unread_page_tests(
-        root,
-        &prepared.unread_markdown(graph),
-        |page| {
-            no_mistakes_core::tests::configured_plan_candidates::bfs_path_find_set(graph, page, all_test_set)
-        },
-    );
+    let (unread_page_tests, unread_pages) =
+        no_mistakes_core::tests::unread_markdown::unread_page_tests(
+            root,
+            &prepared.unread_markdown(graph),
+            |page| {
+                no_mistakes_core::tests::configured_plan_candidates::bfs_path_find_set(
+                    graph,
+                    page,
+                    all_test_set,
+                )
+            },
+        );
     candidates.extend(unread_page_tests);
     NativeSemanticSeedResult {
         candidates,

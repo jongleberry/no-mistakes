@@ -87,13 +87,15 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
     fn visit_variable_declarator(&mut self, decl: &oxc_ast::ast::VariableDeclarator<'a>) {
         let init = decl.init.as_ref();
         let commonjs_source = init.and_then(|init| commonjs::server_module_from_require(init));
+        if let Some(init) = init {
+            self.record_destructured_bindings(&decl.id, init);
+        }
+        // Clear shadowed names before binding destructured CommonJS imports.
+        self.const_strings.record_declarator(&decl.id, init);
         let mut bun_bound = commonjs_source
             .as_deref()
             .map(|source| self.record_commonjs_pattern(&decl.id, source))
             .unwrap_or_default();
-        if let Some(init) = init {
-            self.record_destructured_bindings(&decl.id, init);
-        }
         let name = helpers::binding_name(&decl.id);
         if commonjs_source.as_deref() == Some("bun") {
             if let Some(local) = &name {
@@ -101,7 +103,6 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
             }
         }
         self.bun.note_pattern_excluding(&decl.id, &bun_bound);
-        self.const_strings.record_declarator(&decl.id, init);
         if let (Some(name), Some(init)) = (name, init) {
             self.record_initialized_binding(&name, init, commonjs_source.as_deref());
             self.walk_factory_declarator(decl, &name);

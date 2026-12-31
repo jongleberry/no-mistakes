@@ -13,11 +13,7 @@ pub struct FallbackRequest<'a> {
     pub reason: String,
 }
 
-pub fn fallback_plan(
-    root: &Path,
-    all_tests: &[PathBuf],
-    request: FallbackRequest<'_>,
-) -> TestPlan {
+pub fn fallback_plan(root: &Path, all_tests: &[PathBuf], request: FallbackRequest<'_>) -> TestPlan {
     let effective_limit = request.limit.min(all_tests.len());
     let selected_tests = stable_take(
         selected_from_paths(root, all_tests, request.via, request.changed_file),

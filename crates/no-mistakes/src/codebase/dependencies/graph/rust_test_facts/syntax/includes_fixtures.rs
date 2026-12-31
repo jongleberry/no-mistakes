@@ -1,8 +1,8 @@
-use super::macros::standard_name;
-use super::Parsed;
+use super::{macros::standard_name, Parsed};
 use syn::ext::IdentExt;
-use syn::parse::Parser;
-use syn::{Expr, ItemMacro, Macro, Token};
+mod path;
+use path::{extract_include_path, Origin};
+use syn::{Expr, ItemMacro, Macro};
 
 pub(super) use super::fixture_paths::{
     normalize_fixture_literal, portable_fixture_path, strip_dotdot_fixture,
@@ -61,6 +61,7 @@ pub(super) fn record_item_macro(parsed: &mut Parsed, item: &ItemMacro) {
     let name = item.ident.as_ref().map(|name| name.unraw().to_string());
     parsed.macro_defs.extend(name.clone());
     if item.ident.is_some() && item.mac.path.is_ident("macro_rules") {
+        parsed.embed_scope.define(name.as_deref());
         parsed.macro_definition(item);
         let name = name.unwrap_or_default();
         parsed.unexpanded.macro_rules(name, item);
@@ -113,16 +114,18 @@ pub(super) fn record_expr_macro(parsed: &mut Parsed, mac: &Macro, expr_position:
         Some("println") => refs::record_rerun(parsed, mac),
         Some("include") => record_include(parsed, mac, expr_position && !shadowed),
         Some("include_str") | Some("include_bytes") => {
-            if let Some((path, manifest_relative)) = extract_include_path(&mac.tokens) {
-                let prefix = if manifest_relative {
-                    "manifest:"
+            if let Some((path, origin)) = extract_include_path(&mac.tokens) {
+                let base = if origin != Origin::File {
+                    "manifest"
                 } else {
-                    "file:"
+                    "file"
                 };
                 let certainty = if shadowed { "computed:" } else { "" };
-                parsed
-                    .fixture_refs
-                    .push(format!("{certainty}{prefix}{path}"));
+                let refs = &mut parsed.fixture_refs;
+                if origin != Origin::Sibling && !parsed.embed_scope.shadows(mac) {
+                    parsed.embeds.push(refs.len());
+                }
+                refs.push(format!("{certainty}{base}:{path}"));
             } else {
                 parsed.unresolved_read(mac);
             }
@@ -140,11 +143,11 @@ fn could_shadow_include(parsed: &Parsed, mac: &Macro) -> bool {
 fn record_include(parsed: &mut Parsed, mac: &Macro, expr_position: bool) {
     // Keep a possible attachment even when a glob leaves the macro unresolved.
     // A plan scoped to the fragment may exclude its enclosing source file.
-    if let Some((rel, manifest_relative)) = extract_include_path(&mac.tokens) {
+    if let Some((rel, origin)) = extract_include_path(&mac.tokens) {
         parsed.includes.push(IncludeDecl {
             scope: parsed.scope.clone(),
             path: std::path::PathBuf::from(rel),
-            manifest_relative,
+            manifest_relative: origin != Origin::File,
             in_block: parsed.block.is_some(),
             test_only: parsed.gated_depth > 0,
             expr_position,
@@ -153,30 +156,6 @@ fn record_include(parsed: &mut Parsed, mac: &Macro, expr_position: bool) {
         parsed.opaque_include(mac);
         parsed.unexpanded.macro_call(mac, parsed.spot());
     }
-}
-
-fn extract_include_path(tokens: &proc_macro2::TokenStream) -> Option<(String, bool)> {
-    let expr = syn::parse2::<Expr>(tokens.clone()).ok()?;
-    if let Some(s) = expr_lit_str(&expr) {
-        return Some((s, false));
-    }
-    if let Expr::Macro(concat) = expr {
-        if standard_name(&concat.mac)? == "concat" {
-            let parser = syn::punctuated::Punctuated::<Expr, Token![,]>::parse_terminated;
-            let args = parser.parse2(concat.mac.tokens).ok()?;
-            let mut iter = args.iter();
-            if is_manifest_env(iter.next()?) {
-                let mut rest = String::new();
-                for arg in iter {
-                    rest.push_str(&expr_lit_str(arg)?);
-                }
-                if !rest.is_empty() {
-                    return Some((rest.trim_start_matches('/').to_string(), true));
-                }
-            }
-        }
-    }
-    None
 }
 
 pub(super) fn is_manifest_env(expr: &Expr) -> bool {

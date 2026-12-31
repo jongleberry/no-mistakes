@@ -1,4 +1,8 @@
 const config = {};
-Object.assign(config, { testMatch: ["**/*.check.ts"], setupFilesAfterEnv: ["<rootDir>/../jest.setup.js"] });
+Object.assign(config, {
+  roots: ["<rootDir>/../web"],
+  testMatch: ["**/*.check.ts"],
+  setupFilesAfterEnv: ["<rootDir>/../jest.setup.js"],
+});
 
 module.exports = config;

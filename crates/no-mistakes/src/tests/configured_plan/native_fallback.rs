@@ -1,8 +1,8 @@
 use super::relative_path;
-use crate::tests::plan_config::framework_name;
 use crate::tests::configured_plan_candidates::{
     group_candidates, merge_selected, selected_from_paths, CandidateContext,
 };
+use crate::tests::plan_config::framework_name;
 use crate::tests::{SelectedTest, TestFramework, Warning};
 use no_mistakes::codebase::dependencies::graph::DepGraph;
 use no_mistakes::codebase::test_discovery::DiscoveredTests;
@@ -17,7 +17,7 @@ use dotnet::{
     project_is_test as dotnet_project_is_test,
 };
 mod path;
-pub use path::normalize_config_path;
+pub use path::{normalize_config_path, slash_path};
 
 #[derive(Clone, Copy)]
 pub struct NativeFallbackScope<'a> {
@@ -31,6 +31,8 @@ pub struct NativeFallbackScope<'a> {
     pub unknown_users: Option<UnknownUsers<'a>>,
     pub graph: Option<&'a DepGraph>,
     pub sources: &'a no_mistakes::codebase::ts_source::SourceStore,
+    pub revisions: Option<&'a crate::tests::prepared_plan::revisions::RevisionSources>,
+    pub diff_files: &'a [crate::tests::diff_parser::DiffFile],
     pub links: Option<&'a no_mistakes::codebase::dependencies::graph::LinkedInputs>,
 }
 
@@ -98,11 +100,11 @@ pub fn native_fallback_selection(
         };
     }
     let mut triggers = go_programs::changes_without_outside_test(scope, changed_files);
-    if framework == TestFramework::Rails {
-        for file in changed_files.iter().chain(deleted_files) {
-            if rails::render_input(scope, file) {
-                triggers.entry(file.clone()).or_default();
-            }
+    for file in changed_files.iter().chain(deleted_files) {
+        if (framework == TestFramework::Python && scope.sources.requires_django_fallback(file))
+            || (framework == TestFramework::Rails && rails::render_input(scope, file))
+        {
+            triggers.entry(file.clone()).or_default();
         }
     }
     for (path, unknown) in untraced {
@@ -176,19 +178,16 @@ mod rails;
 mod scope;
 mod targets;
 mod unknown_users;
+#[cfg(test)]
+pub use crate::tests::plan_config::UNTRACED_DELETED_FILE_WARNING;
 use by_module::ModuleTests;
+#[cfg(test)]
 use scope::is_native_source_or_project_change;
 use scope::scoped_tests;
 pub use scope::untraced_deleted_file_warning;
-#[cfg(test)]
-pub use crate::tests::plan_config::UNTRACED_DELETED_FILE_WARNING;
 use scope::untraced_native_changes;
 use targets::{dotnet_fallback_tests, swift_manifest_fallback_tests, tests_with_target_configs};
 pub use unknown_users::UnknownUsers;
-
-pub fn slash_path(path: &str) -> String {
-    no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(path))
-}
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod deleted_tests;

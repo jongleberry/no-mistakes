@@ -4,6 +4,10 @@ Jest and Vitest checks include tests affected by either the TypeScript
 `moduleSuffixes` target or the plain file a runner can load. A plain file
 can trigger a test even when it has no compiler-facing dependents.
 
+An SQL view can change what tests see without an import. When no runner
+accounts for a changed SQL definition, the [test plan warning](tests-plan.md)
+names the file and the trigger setting. It does not add checks.
+
 Long lists of files in planner warnings show the first five sorted paths,
 the remaining count and the total. The full list is available with
 `--full-warning-files` without changing the selection policy.

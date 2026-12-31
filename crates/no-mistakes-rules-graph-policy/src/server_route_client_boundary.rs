@@ -34,10 +34,19 @@ pub fn extract_program(
     source: &str,
     program: &oxc_ast::ast::Program<'_>,
 ) -> FileFacts {
+    extract_scoped_program(path, source, program, None)
+}
+
+pub fn extract_scoped_program(
+    path: &Path,
+    source: &str,
+    program: &oxc_ast::ast::Program<'_>,
+    scope: Option<no_mistakes_core::codebase::ts_source::facts::react_analysis::BoundaryScope<'_>>,
+) -> FileFacts {
     FileFacts {
         has_server_route_shape: ast::has_server_like_route_call_from_program(path, source, program),
         disabled: has_disable_file_comment(source, RULE_ID),
-        ..ast::client_call_lines_from_program(source, program)
+        ..ast::client_call_lines_from_program(source, program, scope)
     }
 }
 

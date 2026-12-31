@@ -1,7 +1,7 @@
-use no_mistakes_core::tests::{Confidence, ImpactReason, SelectedTest};
 use super::{relative_path, DiscoveredTests};
 use no_mistakes_core::codebase::dependencies::graph::{DepGraph, VitestSetupProject};
 use no_mistakes_core::codebase::test_discovery::playwright_fallback_target;
+use no_mistakes_core::tests::{Confidence, ImpactReason, SelectedTest};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -104,14 +104,16 @@ pub(super) fn candidates<'a>(
     }
     for (starts, confidence) in [(proven, Confidence::High), (possible, Confidence::Low)] {
         if !starts.is_empty() {
-            selected.extend(no_mistakes_core::tests::configured_plan::project_traversal::continuation(
-                root,
-                graph,
-                discovered,
-                starts,
-                "playwright-storage-state",
-                confidence,
-            ));
+            selected.extend(
+                no_mistakes_core::tests::configured_plan::project_traversal::continuation(
+                    root,
+                    graph,
+                    discovered,
+                    starts,
+                    "playwright-storage-state",
+                    confidence,
+                ),
+            );
         }
     }
     selected

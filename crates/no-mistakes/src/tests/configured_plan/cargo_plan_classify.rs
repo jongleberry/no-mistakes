@@ -121,11 +121,7 @@ pub fn classify_cargo_trigger(
     false
 }
 
-pub fn owner_pkg_dir(
-    facts: &RustTestFacts,
-    view: &CargoPlanView,
-    path: &Path,
-) -> Option<PathBuf> {
+pub fn owner_pkg_dir(facts: &RustTestFacts, view: &CargoPlanView, path: &Path) -> Option<PathBuf> {
     let dir = facts.owner(path).map(Path::to_path_buf).or_else(|| {
         path.ancestors()
             .skip(1)

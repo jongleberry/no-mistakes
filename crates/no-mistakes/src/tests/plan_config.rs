@@ -133,7 +133,7 @@ fn normalize_environment(raw: &str) -> String {
         .collect()
 }
 
-fn default_groups(framework: TestFramework) -> Vec<TestPlanGroup> {
+pub fn default_groups(framework: TestFramework) -> Vec<TestPlanGroup> {
     let mut groups = vec![TestPlanGroup {
         type_: TestPlanGroupType::Direct,
         limit: None,

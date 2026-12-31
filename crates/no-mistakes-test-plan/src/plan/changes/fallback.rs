@@ -41,7 +41,8 @@ pub(super) fn unplanned_changed_file_reason(
             }
             if let Some(reason) = plan.warnings.iter().find_map(|warning| {
                 let is_native =
-                    no_mistakes_core::tests::lockfile_changes::native_framework(&warning.file).is_some();
+                    no_mistakes_core::tests::lockfile_changes::native_framework(&warning.file)
+                        .is_some();
                 matches!(
                     warning.r#type.as_str(),
                     "fallback-warning"
@@ -65,8 +66,14 @@ pub(super) fn unplanned_changed_file_reason(
                     .iter()
                     .any(|group| group.r#type == "dependencies")
                 && prepared.lockfile_changed_packages.iter().any(|change| {
-                    no_mistakes_core::tests::lockfile_changes::native_framework(&change.lockfile_rel).is_none()
-                        && no_mistakes_core::tests::lockfile_changes::applies(&change.lockfile_rel, framework)
+                    no_mistakes_core::tests::lockfile_changes::native_framework(
+                        &change.lockfile_rel,
+                    )
+                    .is_none()
+                        && no_mistakes_core::tests::lockfile_changes::applies(
+                            &change.lockfile_rel,
+                            framework,
+                        )
                 });
             (None, check_lockfile_seeds)
         });

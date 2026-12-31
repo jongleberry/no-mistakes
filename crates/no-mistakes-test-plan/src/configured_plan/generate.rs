@@ -75,9 +75,8 @@ pub fn generate_configured_plan_with_prepared(
         let mut warnings: Vec<Warning> = prepared.tsconfig_warnings(Some(framework));
         warnings.extend(manual_warnings::collect(framework, graph, root, changed_files, &all_test_set));
         if let Some(view) = cargo_view.as_ref() {
-            warnings.extend(view.disabled_changes.iter().map(|file| {
-                no_mistakes_core::tests::plan_finish::unresolved_cargo_target(file)
-            }));
+            use no_mistakes_core::tests::configured_plan::cargo_plan_targets::gates;
+            warnings.extend(view.disabled_changes.iter().map(|file| gates::warning(view, file)));
         }
         warnings.extend(json_assets.into_iter().flat_map(|assets| assets.warnings.iter().cloned()));
         if framework == TestFramework::Playwright {
@@ -116,7 +115,7 @@ pub fn generate_configured_plan_with_prepared(
         });
         let native_semantic_seeds = native_semantic_seed_candidates(root, prepared, graph, &all_test_set, Some(framework));
         let mut targeted_candidates = targeted_dependency_candidates(root, &all_tests, discovered_tests, &dependency_triggers.targeted);
-        targeted_candidates.extend(runner_config::candidates(framework, root, changed_files, discovered_tests));
+        targeted_candidates.extend(runner_config::with_graph(framework, root, changed_files, discovered_tests, Some((graph, prepared))));
         targeted_candidates.extend(jest_mapper::candidates(framework, prepared, graph, discovered_tests, &all_test_set, changed_files));
         let (deleted, possible) = no_mistakes_core::tests::plan::configured_deleted_imports(
             prepared, framework, &all_test_set, discovered_tests, &mut targeted_candidates,

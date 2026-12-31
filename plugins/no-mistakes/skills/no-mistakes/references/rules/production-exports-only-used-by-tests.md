@@ -243,6 +243,15 @@ A glob whose patterns end in other extensions, such as `@assets/*.svg` or
 
 ## Type-only references
 
+For a constant and type alias with the same exported name, check each
+namespace separately through named and star barrels. A type-only barrel
+forwards only the type. A local alias beside an imported value owns the type
+at that relay. Match imports by resolved module and exported name. Namespace
+annotations and qualified inline import types read the alias. Runtime member
+access reads the value. If a namespace mixes several qualified names with
+`typeof` and the rule cannot attribute the query, it reports `unanalyzable`.
+Use named imports to make those references explicit.
+
 A type-only reference (`import type { X }`, an inline `type` specifier,
 `import("x").X`, `typeof import("x").x`, `import type * as ns` members such as
 `typeof ns.x`, and a type-only re-export chain) names the export it reads, so it

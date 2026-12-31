@@ -1,7 +1,7 @@
-use no_mistakes_core::tests::json_assets::JsonAssetSelection;
-use no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest;
 use anyhow::Result;
 use no_mistakes_core::codebase::dependencies::graph::DepGraph;
+use no_mistakes_core::tests::json_assets::JsonAssetSelection;
+use no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest;
 
 pub(super) fn prepared_graph<'a>(
     prepared: &'a PreparedTestPlanRequest,

@@ -79,8 +79,7 @@ pub(crate) fn finish_reverse_analysis(
     omitted_build_output_imports: usize,
 ) -> ReverseAnalysis {
     let index = build_reverse_index_from_prepared(target, prepared, &facts);
-    let sources = prepared.graph_files.import_sources(Some(&facts));
-    let mut analysis = ReverseAnalysis::from_prepared(index, facts, sources.as_ref(), &target.root);
+    let mut analysis = ReverseAnalysis::from_prepared(index, prepared, facts, &target.root);
     let diagnostics = &mut analysis.diagnostics;
     diagnostics.record_versioned_readers(prepared, target);
     diagnostics.record_computed_loads(

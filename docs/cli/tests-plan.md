@@ -239,6 +239,11 @@ the project's `pageExtensions` includes `page.js` and the file sits at
 the project root or directly in its `src` directory. If the planner cannot
 determine the extensions, it triggers fallback and names the config to check.
 
+Vitest resolves a relative `test.dir` from the runner working directory. A
+project that searches `unit` can keep Playwright specs beside it without
+sending them to Vitest. Setup files and aliases still resolve from the
+project root. An unresolved discovery directory triggers a fallback.
+
 A Vitest plan keeps tests that reach a source module through a literal
 `vi.importActual`, `jest.requireActual` or Node `createRequire` load. A
 test that uses a regular import can no longer hide those readers by

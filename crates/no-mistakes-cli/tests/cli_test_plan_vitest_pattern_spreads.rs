@@ -119,3 +119,36 @@ fn vitest_reports_invalid_include_pattern_configs() {
         assert!(stderr.contains(expected_error), "{fixture_name}: {stderr}");
     }
 }
+
+#[test]
+fn vitest_keeps_literal_excludes_beside_an_unresolved_workspace_import() {
+    let output = run_plan(
+        "vitest-mixed-exclude",
+        "apps/web/src/value.ts",
+        &["--full-suite-threshold", "off"],
+    );
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(report["fallback_triggered"], true);
+    assert!(report["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|warning| {
+            warning["type"] == "test-config-fallback"
+                && warning["file"] == "apps/web/vite.config.mts"
+                && warning["message"].as_str().unwrap().contains("exclude")
+        }));
+    // Filename fallback can still select the integration test outside the web project.
+    let web = report["execution_targets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|target| target["cwd"] == "apps/web" && target["config"] == "vite.config.mts")
+        .unwrap();
+    assert_eq!(web["test_files"], json!(["src/value.test.ts"]));
+}

@@ -35,13 +35,17 @@ fn swift_references_do_not_select_duplicate_symbols_from_unrelated_packages() {
         },
     ]);
     let mut edges = Vec::new();
-    SWIFT_OWNER_LOOKUPS.set(0);
-    collect_swift_reference_edges(
+    let mut lookups = 0;
+    collect_swift_references_with_owner(
         &facts,
         &mut edges,
         &crate::codebase::analysis_session::PathInterner::new(),
+        |path| {
+            lookups += 1;
+            swift_owning_package(&facts, path)
+        },
     );
-    assert_eq!(SWIFT_OWNER_LOOKUPS.get(), facts.files.len());
+    assert_eq!(lookups, facts.files.len());
     assert!(edges.contains(&(
         NodeId::file(source),
         NodeId::file(declared),

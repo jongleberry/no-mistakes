@@ -185,15 +185,9 @@ fn swift_owning_packages<'a>(
     owners
 }
 
-#[cfg(test)]
-thread_local! {
-    static SWIFT_OWNER_LOOKUPS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
-}
 fn swift_owning_package<'a>(
     facts: &'a crate::codebase::swift::SwiftFactMap,
     path: &Path,
 ) -> Option<&'a crate::codebase::swift::SwiftPackageFacts> {
-    #[cfg(test)]
-    SWIFT_OWNER_LOOKUPS.with(|count| count.set(count.get() + 1));
     swift_owning_packages(facts, path).into_iter().next()
 }

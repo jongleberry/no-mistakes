@@ -29,11 +29,22 @@ fn collect_swift_reference_edges(
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
 ) {
+    collect_swift_references_with_owner(facts, edges, interner, |path| {
+        swift_owning_package(facts, path)
+    });
+}
+
+fn collect_swift_references_with_owner<'a>(
+    facts: &'a crate::codebase::swift::SwiftFactMap,
+    edges: &mut Vec<Edge>,
+    interner: &PathInterner,
+    mut owner: impl FnMut(&Path) -> Option<&'a crate::codebase::swift::SwiftPackageFacts>,
+) {
     collect_swift_helper_edges(facts, edges, interner);
     // Resolve ownership once per file, including Xcode membership, instead
     // of scanning the packages for both endpoints of every reference.
     let owners: FxHashMap<_, _> = facts.files.values().map(|file| {
-        (file.path.as_path(), (file.target.as_deref(), swift_owning_package(facts, &file.path)))
+        (file.path.as_path(), (file.target.as_deref(), owner(&file.path)))
     }).collect();
     for file in facts.files.values() {
         let allowed_roots = swift_allowed_roots(facts, file);

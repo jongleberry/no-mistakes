@@ -1,7 +1,7 @@
 "use strict";
 const { VI_MODULES } = require("./test-modules");
 
-const { isTestFile, rule } = require("../helpers");
+const { isTestFile, mayContainName, rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { unwrapSequence: unwrap } = require("./async-ast");
 const { requireResolution, requireSource } = require("./async-target-sources");
@@ -116,6 +116,7 @@ module.exports = Object.assign(
       },
     },
     (context) => {
+      if (!mayContainName(context, "sequential")) return {};
       const suppressed = ruleSuppression(context, "no-vitest-sequential");
       const pending = [];
       const state = {

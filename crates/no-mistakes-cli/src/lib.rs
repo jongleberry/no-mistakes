@@ -33,6 +33,9 @@ pub mod codebase {
             load_workflow_topology, load_workflow_topology_from_parsed, render_mermaid,
         };
     }
+    pub mod lang_frontends {
+        pub use no_mistakes_core::codebase::lang_frontends::kafka_ts_glob_from_v2;
+    }
     pub use no_mistakes_core::codebase::{
         analysis_session, check_facts, check_outcome, ci_graph, config, dependencies, fact_panic,
         import_lookup, import_usages, package_analysis, postgres, postgres_analysis, queries,
@@ -111,28 +114,27 @@ pub use no_mistakes_test_plan::impacted_checks::{run as impacted_checks_run, Imp
 #[doc(hidden)]
 pub mod tests {
     pub use no_mistakes_core::tests::{
-        args, changed_files, comment_render, config_invalidation, configured_plan,
-        configured_plan_candidates, diff_parser, dotnet_dependency_changes, entrypoint_diagnostics,
-        git_diff, hooks, json_assets, lockfile_changes, package_manifest_changes, prepared_plan,
-        push_edge_warning, push_resource_diagnostics, push_unique_warnings, run, setup_candidates,
-        storage_candidates, swift_manifest_changes, swift_resolved_changes, targets_commands,
-        targets_directory, task_inputs, timing, unread_markdown, unresolved_config,
-        untraceable_package_dependency_warning, via_details_from_edges, warning_key, AuditArgs,
-        AuditFormat, CommentArgs, Confidence, GraphArgs, GraphFormat, GroupTruncation,
-        GroupedExecutionTarget, ImpactArgs, ImpactEdgeDetail, ImpactFormat, ImpactReason,
-        ImpactedChecksArgs, PlanArgs, PlanCommand, PlanFormat, PlanIncompleteness,
-        PlanIncompletenessKind, PlanInventory, PlanInventoryProject, PlanInventoryScope,
-        PlanInventorySources, ResourceCallSite, SelectedTest, SelectedTestKind, TargetsArgs,
-        TargetsFormat, TestFramework, TestPlan, TestPlanGroupResult, TestsArgs, TestsCommand,
-        Warning, WarningKey, WhyArgs, WhyFormat,
+        args, changed_files, comment_render, config_invalidation, configured_plan_candidates,
+        diff_parser, dotnet_dependency_changes, entrypoint_diagnostics, git_diff, hooks,
+        json_assets, lockfile_changes, package_manifest_changes, prepared_plan, push_edge_warning,
+        push_resource_diagnostics, push_unique_warnings, run, setup_candidates, storage_candidates,
+        swift_manifest_changes, swift_resolved_changes, targets_commands, targets_directory,
+        unread_markdown, unresolved_config, untraceable_package_dependency_warning,
+        via_details_from_edges, warning_key, AuditArgs, AuditFormat, CommentArgs, Confidence,
+        GraphArgs, GraphFormat, GroupTruncation, GroupedExecutionTarget, ImpactArgs,
+        ImpactEdgeDetail, ImpactFormat, ImpactReason, ImpactedChecksArgs, PlanArgs, PlanCommand,
+        PlanFormat, PlanIncompleteness, PlanIncompletenessKind, PlanInventory,
+        PlanInventoryProject, PlanInventoryScope, PlanInventorySources, ResourceCallSite,
+        SelectedTest, SelectedTestKind, TargetsArgs, TargetsFormat, TestFramework, TestPlan,
+        TestPlanGroupResult, TestsArgs, TestsCommand, Warning, WarningKey, WhyArgs, WhyFormat,
     };
     pub use no_mistakes_test_plan::impact_graph::{
         build_test_impact_graph, build_test_impact_graph_for_reverse_query_with_prepared,
         ReverseQueryImpactRequest,
     };
     pub use no_mistakes_test_plan::{
-        audit, comment, graph, impact, impact_graph, plan, plan_output, stderr_warnings,
-        storage_dependents, targets, why,
+        audit, comment, configured_plan, graph, impact, impact_graph, plan, plan_output,
+        stderr_warnings, storage_dependents, targets, task_inputs, timing, why,
     };
 }
 

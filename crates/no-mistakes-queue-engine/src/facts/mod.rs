@@ -16,6 +16,7 @@ pub mod usage;
 mod worker;
 mod worker_rate_limit;
 pub mod wrapper;
+pub use self::{ordering_key::OrderingKey, queue_library::QueueLibrary};
 pub use factory_defaults::{
     FactoryArgOptions, FactoryBodyDefaults, FactoryCallRef, FactoryDefaultsFacts, Passthrough,
     PassthroughKind,
@@ -24,8 +25,6 @@ pub use job_options::{
     JobOptionEvidence, JobOptionFinding, JobOptionSite, JobOptionSpread, QueueDefaultOptions,
     RequiredJobOptions, RetentionEvidence, RetentionValue, UnboundedRetentionPolicy,
 };
-pub use ordering_key::OrderingKey;
-pub use queue_library::QueueLibrary;
 pub use rate_limit::{RateLimitExport, RateLimitSite, RateLimitSiteKind};
 pub use worker::{ProcessorModule, SweepCall, WorkerSite};
 pub use worker_rate_limit::{ExportedWorkerBinding, WorkerRateLimitCall, WorkerRateLimitTarget};
@@ -52,6 +51,7 @@ pub struct ProducerSite {
     pub ordering_key: Option<OrderingKey>,
     /// The add reuses the active job's dedup id or job id. Judged after queue resolution.
     pub self_dedup: bool,
+    pub possible: bool,
     /// Static `priority` on this enqueue. `Dynamic` makes the queue abstain.
     pub priority: EnqueuePriority,
 }
@@ -122,6 +122,7 @@ pub struct FileData {
     /// Local identifier referenced by `export default <ident>`.
     pub default_export_alias: Option<String>,
     pub producers: Vec<ProducerSite>,
+    pub glide_candidates: Vec<ProducerSite>,
     pub workers: Vec<WorkerSite>,
     /// Imported alternatives by worker index, resolved with the ordinary processor catalog.
     pub processor_alternatives: HashMap<usize, Vec<ProcessorModule>>,

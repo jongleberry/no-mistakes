@@ -31,6 +31,7 @@ impl Options {
             runtime_include: self.include_gap.runtime,
             include,
             exclude: patterns::expand(exclude),
+            displaced_defaults: Vec::new(),
         }
     }
 }

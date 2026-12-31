@@ -166,3 +166,30 @@ fn queue_namespace_enqueue_clean_twin_has_no_findings() {
 fn queue_namespace_enqueue_clean_edges_snapshot() {
     insta::assert_snapshot!(queues("namespace-enqueue-clean", &["edges"]));
 }
+
+#[test]
+fn commonjs_receivers() {
+    crate::check_json_snapshot::assert_saved_fixture_report(
+        "commonjs_receivers",
+        &[("forms", fixture("commonjs-receivers"), PathBuf::new())],
+        &[],
+        &[],
+    );
+    insta::assert_snapshot!("commonjs_edges", queues("commonjs-receivers", &["edges"]));
+    insta::assert_snapshot!("commonjs_options", queues_check("commonjs-receivers"));
+}
+
+#[test]
+fn commonjs_default_receivers() {
+    crate::check_json_snapshot::assert_saved_fixture_report(
+        "commonjs_default_receivers",
+        &[("forms", fixture("commonjs-default"), PathBuf::new())],
+        &[],
+        &[],
+    );
+    insta::assert_snapshot!(
+        "commonjs_default_edges",
+        queues("commonjs-default", &["edges"])
+    );
+    insta::assert_snapshot!("commonjs_default_options", queues_check("commonjs-default"));
+}

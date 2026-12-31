@@ -66,7 +66,8 @@ pub(super) fn collect(semantic: &Semantic<'_>, facts: &mut TypeScriptModuleFacts
             AstKind::TSImportType(value) => {
                 mocked_reads::inline_type(value, node.id(), semantic, facts);
                 let picked = type_selection::selected(value, node.id(), semantic);
-                imports::type_reference(value, picked, facts);
+                let parent = semantic.nodes().parent_kind(node.id());
+                imports::type_reference(value, parent, picked, facts);
             }
             AstKind::ExportFromDeclaration(value) if root_module => exports::from(value, facts),
             AstKind::ExportAllDeclaration(value) if root_module => exports::all(value, facts),

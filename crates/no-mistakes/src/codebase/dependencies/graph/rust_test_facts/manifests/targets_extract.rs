@@ -1,4 +1,4 @@
-use super::super::default_features::{default_features, runnable, ConditionalTargets};
+use super::super::default_features::runnable;
 use super::workspace_deps::{RustManifestTarget, RustPackageMeta};
 use super::Package;
 use crate::fx::{FxHashMap, PathSet};
@@ -30,9 +30,10 @@ pub(super) fn extract_manifest_targets(
     package: Option<&Package>,
     files: &PathSet,
     raw: &toml::Value,
-) -> (Vec<RustManifestTarget>, ConditionalTargets) {
+    features: &mut super::workspace_deps::features::Features,
+    active: &std::collections::BTreeSet<&str>,
+) -> Vec<RustManifestTarget> {
     let mut out = Vec::new();
-    let (active, conditional) = default_features(raw);
     if let Some(lib) = package
         .and_then(|pkg| pkg.library.as_ref())
         .filter(|lib| files.contains(*lib))
@@ -53,7 +54,7 @@ pub(super) fn extract_manifest_targets(
     // fallbacks when more than one conventional entry exists.
     let legacy = package.is_some_and(|pkg| pkg.legacy);
     let has_library = raw.get("lib").is_some() || !out.is_empty();
-    let add_entries =
+    let mut add_entries =
         |out: &mut Vec<RustManifestTarget>, key: &str, base: &str, flag: &'static str| {
             for item in raw
                 .get(key)
@@ -69,6 +70,7 @@ pub(super) fn extract_manifest_targets(
                 let Some(tname) = item.get("name").and_then(toml::Value::as_str) else {
                     continue;
                 };
+                features.record(flag, tname, item);
                 let target = super::Target {
                     name: Some(tname.to_owned()),
                     path: item
@@ -85,7 +87,7 @@ pub(super) fn extract_manifest_targets(
                             entry,
                             flag,
                             name: tname.to_owned(),
-                            enabled: runnable(item, &active),
+                            enabled: runnable(item, active),
                         });
                     }
                 }
@@ -109,5 +111,5 @@ pub(super) fn extract_manifest_targets(
     }
     add_entries(&mut out, "example", "examples", "--example");
     add_entries(&mut out, "bench", "benches", "--bench");
-    (out, conditional)
+    out
 }

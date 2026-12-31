@@ -1,11 +1,17 @@
 "use strict";
 
+const neverSuppressed = Object.freeze(Object.assign(() => false, { file: false }));
+
 // Parse actual comments once; directive-looking string literals never suppress.
 // requireReason is opt-in. Callers that omit it keep today's directive match.
 function ruleSuppression(context, ruleId, suppressionOptions) {
+  const source = context.sourceCode;
+  // Avoid materializing tokens and comments for every enabled rule on files
+  // without directives. Only actual comments can suppress a finding.
+  const text = source?.text;
+  if (typeof text === "string" && !text.includes("no-mistakes-disable-")) return neverSuppressed;
   const lines = new Set();
   let file = false;
-  const source = context.sourceCode;
   if (!source?.ast?.tokens || !source.getAllComments) return () => false;
   const first = source.ast.tokens[0];
   const requireReason = suppressionOptions?.requireReason === true;

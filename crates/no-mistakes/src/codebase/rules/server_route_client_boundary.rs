@@ -44,10 +44,11 @@ pub(crate) fn extract_program(
     path: &Path,
     source: &str,
     program: &oxc_ast::ast::Program<'_>,
+    scope: Option<crate::codebase::ts_source::facts::react_analysis::BoundaryScope<'_>>,
 ) -> FileFacts {
     (super::rule_set::graph_policy()
         .boundary
-        .server_route_extract_program)(path, source, program)
+        .server_route_extract_program)(path, source, program, scope)
 }
 
 pub(crate) fn uses_csharp_projects(

@@ -98,6 +98,7 @@ impl ResourceVisitor<'_> {
         for parameter in &params.items {
             self.shadow_pattern(&parameter.pattern);
         }
+        self.bind_file_parameter(params);
     }
 
     pub(super) fn shadow_pattern_as_var(&mut self, pattern: &BindingPattern<'_>) {
@@ -121,6 +122,7 @@ impl ResourceVisitor<'_> {
             }
         }
         self.predeclare_scripts(statements);
+        self.predeclare_file_helpers(statements);
     }
 
     fn predeclare_variable_declaration(&mut self, declaration: &VariableDeclaration<'_>) {

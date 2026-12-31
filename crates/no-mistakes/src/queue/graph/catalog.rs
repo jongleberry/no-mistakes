@@ -150,7 +150,13 @@ pub(super) fn analyze_with<T>(
     );
     crate::queue::globs::record_unmatched_globs(root, config, session, &mut facts);
     crate::queue::job_options::stamp(&mut facts, &config.queues);
-    let lang = crate::queue::lang::language_queue_sites(root, session, config, filter.as_ref())?;
+    let lang = crate::queue::lang::language_queue_sites(
+        root,
+        session,
+        config,
+        filter.as_ref(),
+        Some(shared),
+    )?;
     let unread = unread::with_source_failures(unread, lang.failures);
     let mut test_scope = ConfiguredTestScope::from_session(root, config, shared.files(), session);
     test_scope.gaps = lang.gaps;

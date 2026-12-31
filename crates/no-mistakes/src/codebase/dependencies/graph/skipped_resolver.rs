@@ -59,8 +59,7 @@ impl<'a> GraphImportResolver<'a> {
         let enable_skipped = graph_files.active_tiers().is_some()
             || (allow_unprobed_candidates && graph_files.has_skipped_candidates());
         let ordinary_visible: &'a dyn VisiblePathLookup = overlay.unwrap_or(graph_files.ordinary());
-        let ordinary =
-            graph_files.import_resolver(tsconfig, catalog, ordinary_visible, cache, session);
+        let ordinary = graph_files.import_resolver(tsconfig, catalog, overlay, cache, session);
         let skipped = enable_skipped.then(|| {
             SkippedResolver::new(tsconfig, catalog, graph_files, ordinary_visible, session)
         });
@@ -169,9 +168,12 @@ impl ImportResolution for GraphImportResolver<'_> {
         self.ordinary.compiler_module(importing_file)
     }
 
+    fn emit_options_for_catalog(&self, catalog: &TsConfigCatalog, importing_file: &Path) -> Option<Option<&crate::codebase::ts_resolver::EmitOptions>> {
+        self.ordinary.emit_options_for_catalog(catalog, importing_file)
+    }
+
     fn resolution_candidates(&self, specifier: &str, importing_file: &Path) -> BTreeSet<PathBuf> {
-        self.ordinary
-            .resolution_candidates(specifier, importing_file)
+        self.ordinary.resolution_candidates(specifier, importing_file)
     }
 
     fn visible_files(&self) -> Option<&dyn VisiblePathLookup> {
@@ -183,8 +185,7 @@ impl ImportResolution for GraphImportResolver<'_> {
     }
 
     fn matches_only_catchall_paths_alias(&self, specifier: &str, importing_file: &Path) -> bool {
-        self.ordinary
-            .matches_only_catchall_paths_alias(specifier, importing_file)
+        self.ordinary.matches_only_catchall_paths_alias(specifier, importing_file)
     }
 
     fn mapped_paths(&self, specifier: &str, importing_file: &Path) -> Vec<PathBuf> {

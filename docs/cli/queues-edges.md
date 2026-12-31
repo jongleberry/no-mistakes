@@ -1,5 +1,25 @@
 # `no-mistakes queues edges`
 
+A glide-mq `Producer` publishes to the same worker as a `Queue` of the
+same name. The graph follows `add`, literal `addBulk` items, `Queue.addAndWait`,
+and named inline templates in `upsertJobScheduler`. Each literal child in a
+`FlowProducer.add` tree goes to its own `queueName`, even when its parent runs
+on another queue. A later opaque spread or unknown computed key keeps
+earlier literal flow names and children as possible matches. The graph follows unchanged
+constant object children. Unknown children leave an unresolved producer so
+checks cannot declare a worker unused. If a spread object was modified, its
+initial flow or scheduler values supply possible links only. A definite path
+to a shared child still counts as a match. Bulk jobs still need a proven name.
+
+Clearing a queue or flow producer with `null` or `undefined` at shutdown
+keeps its producer links. Assigning another value makes links through the
+original receiver possible. When a changed or conditional spread could either supply a
+property or leave an earlier value intact, traversal keeps both candidates.
+An opaque spread or computed key that might supply `children` leaves an
+unresolved producer even after an empty array. Conditional spreads limited
+to `opts` add no such warning. Spreading global `undefined` or `void 0` sets
+no keys. A local binding named `undefined` follows normal scope rules.
+
 Queue edges connect enqueue sites and workers through job identities. They
 explain relationships that source imports alone cannot show. A worker connects
 to every statically known producer job on its resolved queue only when its
@@ -7,6 +27,11 @@ processor was read and either has no name filter or processes the other names. A
 same-file processor can prove that directly. When the processor or its dispatch
 cannot be read, the CLI warns and adds no queue-wide worker edges; literal
 dispatch branches still keep their own edges without duplication.
+
+CommonJS callers and workers can reach the same queue through static
+`require` bindings. A barrel can expose the queue directly or forward a
+member with `module.exports = { mail: jobs.mail }`. A shadowed or reassigned
+`require` cannot establish that relationship.
 
 For imported processors, the analyzer follows the selected export through
 re-exports and tracks its first parameter regardless of its name. A filter in

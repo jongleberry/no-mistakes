@@ -38,28 +38,31 @@ fn collect_symbol_edges_for_core(
         edge_inputs.config_options,
         interner,
     );
-    let resolve = |specifier: &str, kind, path: &Path| {
-        import_target_with_graph_files(
-            specifier,
-            kind,
-            path,
-            resolver,
-            workspace,
-            graph_files,
-            interner,
-        )
-    };
-    let reads = collect_module_read_edges(
-        source_files.as_ref(),
-        &edges,
-        &members,
-        facts,
-        edge_inputs.plan.jsdoc_imports,
-        resolve,
-    );
-    selectors.1.module_read_edges.extend(reads.iter().cloned());
+    symbol_projections::for_symbol_projections(resolver, |projection| {
+        let reads = collect_module_read_edges(
+            source_files.as_ref(),
+            &edges,
+            &members,
+            facts,
+            edge_inputs.plan.jsdoc_imports,
+            |specifier, kind, path| {
+                import_target_with_graph_files(
+                    specifier,
+                    kind,
+                    path,
+                    projection,
+                    workspace,
+                    graph_files,
+                    interner,
+                )
+            },
+        );
+        selectors.1.module_read_edges.extend(reads);
+    });
     selectors.0.extend(edges);
-    selectors.0.extend(reads);
+    selectors
+        .0
+        .extend(selectors.1.module_read_edges.iter().cloned());
     selectors
 }
 
@@ -100,6 +103,31 @@ fn collect_test_edges_for_core(
     pass
 }
 
+mod graphql;
+pub(crate) use graphql::is_graphql_document;
+mod nested_assets;
+mod sass;
+
+fn expand_nested_assets(
+    edge_inputs: &GraphEdgeBuildInputs<'_>,
+    resolution: &EdgeResolutionContext<'_>,
+    parsed_imports: &ParsedImports<'_>,
+    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+    core: &mut CoreIndependentEdges,
+    diagnostics: &mut GraphFactDiagnostics,
+) {
+    sass::expand(edge_inputs, resolution.sources, &mut core.assets, diagnostics);
+    graphql::expand(
+        edge_inputs,
+        resolution.sources,
+        resolution.resolver,
+        parsed_imports,
+        workspace,
+        core,
+        diagnostics,
+    );
+}
+
 fn collect_asset_edges_for_core(
     edge_inputs: &GraphEdgeBuildInputs<'_>,
     parsed_imports: &ParsedImports<'_>,
@@ -130,4 +158,19 @@ fn collect_asset_edges_for_core(
         }
     }
     (edges, roles)
+}
+
+fn collect_package_edges_for_core(
+    edge_inputs: &GraphEdgeBuildInputs<'_>,
+    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+) -> Vec<Edge> {
+    if !edge_inputs.plan.package {
+        return Vec::new();
+    }
+    (crate::codebase::package_analysis::hooks().manifest_edges)(
+        edge_inputs.graph_files.all(),
+        workspace,
+        edge_inputs.graph_files,
+        &edge_inputs.interner,
+    )
 }

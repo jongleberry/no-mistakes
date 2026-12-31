@@ -365,7 +365,9 @@ entry.
 
 `queues.unanalyzable` controls how aggregate `no-mistakes check` reports calls
 that `requiredJobOptions`, `requiredJobOptionsByQueue`, or `jobStateAsRecord`
-could not judge:
+could not judge, as well as Symfony Messenger and TypeScript/JavaScript Kafka
+abstentions (undecided positional `.send("...")` receivers and trailing spreads
+that may override `topic`, `topics`, or `transport`):
 
 - `advise` (default when neither `queues.unanalyzable` nor top-level
   `unanalyzable` is set): non-failing entries in `advisories`

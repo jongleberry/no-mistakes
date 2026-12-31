@@ -9,9 +9,7 @@ use crate::codebase::dependencies::graph::{
 };
 use crate::codebase::dotnet::DotnetFactMap;
 use crate::codebase::ts_resolver::ImportResolutionCache;
-use crate::codebase::ts_source::facts::{
-    collect_ts_facts_with_context_and_sources, TsFactContext, TsFactPlan,
-};
+use crate::codebase::ts_source::facts::{TsFactContext, TsFactPlan};
 use crate::codebase::ts_source::VisiblePathSnapshot;
 use crate::fx::PathSet;
 use std::path::PathBuf;
@@ -71,12 +69,13 @@ pub(super) fn build_repository_graph(
                 .filter(|path| !facts.contains_key(path))
                 .cloned()
                 .collect();
-            facts.extend(collect_ts_facts_with_context_and_sources(
+            super::closure_facts::extend_ts_facts(
+                request,
+                &mut facts,
                 &remaining,
                 fact_plan,
                 &fact_context,
-                &request.sources,
-            ));
+            );
             Box::new(facts) as Box<dyn TsFactLookup>
         }
     });
@@ -124,22 +123,26 @@ pub(super) fn build_dep_graph(
     import_resolution_cache: Option<&ImportResolutionCache>,
 ) -> Result<DepGraph, String> {
     crate::perf_trace::trace("tests_plan.graph_build", || {
-        let (swift_seeds, scan_facts) =
-            super::swift_graph_scope::swift_only_seeds(request, graph_files);
         let session = AnalysisSession::new(crate::diagnostics::current());
+        let swift_seeds =
+            super::swift_graph_scope::swift_only_seeds(request, graph_files, &session);
         let fixture_seeds = super::rust_fixture_seeds::rust_fixture_seeds(request);
         let mut graph = {
             let no_dotnet = DotnetFactMap::default();
+            let no_swift = crate::codebase::swift::SwiftFactMap::default();
             let mut dotnet_facts = request.prepared_test_projects.dotnet_facts();
             if swift_seeds.is_some() {
                 plan.dotnet = false;
                 // HTTP and route edges would otherwise collect .NET facts again.
                 dotnet_facts = Some(&no_dotnet);
-            } else if let Some(scan_facts) = scan_facts.as_deref() {
-                // The route scan already extracted these facts; reusing them
-                // saves a second extraction in the whole-graph build.
-                dotnet_facts = Some(scan_facts);
             }
+            let swift_facts = super::swift_graph_scope_dotnet::dotnet_plan_needs_no_swift_facts(
+                request,
+                plan,
+                dotnet_facts,
+            )
+            .then_some(&no_swift)
+            .or_else(|| request.prepared_test_projects.swift_facts());
             DepGraph::build_with_plan_files_prepared_config_and_all_facts(
                 PreparedGraphBuild {
                     root: &request.root,
@@ -152,7 +155,7 @@ pub(super) fn build_dep_graph(
                     facts: Some(facts),
                     import_resolution_cache,
                     dotnet_facts,
-                    swift_facts: request.prepared_test_projects.swift_facts(),
+                    swift_facts,
                     swift_reverse_seeds: swift_seeds.as_ref(),
                     visible_paths: Some(graph_visible_paths),
                 },

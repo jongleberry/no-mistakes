@@ -79,8 +79,14 @@ fn render_text<W: WarningRecord>(report: &ImpactedChecksReport<W>, bullet: &str)
         out.push_str(&format!("{bullet}{command}\n"));
     }
     for warning in &report.warnings {
+        let line = match (warning.warning_type(), warning.line()) {
+            ("dynamic-resource-path" | "playwright-browser-setting-unreadable", Some(line)) => {
+                format!(":{line}")
+            }
+            _ => String::new(),
+        };
         out.push_str(&format!(
-            "warning: {}: {}\n",
+            "warning: {}{line}: {}\n",
             warning.file(),
             warning.message()
         ));

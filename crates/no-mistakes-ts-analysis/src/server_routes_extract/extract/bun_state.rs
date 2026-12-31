@@ -106,7 +106,6 @@ impl<'a> ServerRouteVisitor<'a> {
         self.const_strings.pop_scope();
         self.bun.pop_scope();
     }
-
     pub(super) fn visit_bun_var_decl(&mut self, decl: &VariableDeclaration<'a>) {
         let prev = self.bun.in_var_decl;
         self.bun.in_var_decl = matches!(decl.kind, VariableDeclarationKind::Var);
@@ -118,10 +117,13 @@ impl<'a> ServerRouteVisitor<'a> {
             }
         } else {
             walk::walk_variable_declaration(self, decl);
+            if self.bun.in_var_decl {
+                let owner = self.bun.scopes.iter().rposition(|scope| scope.is_function);
+                self.const_strings.finish_var(decl, owner);
+            }
         }
         self.bun.in_var_decl = prev;
     }
-
     pub(super) fn visit_bun_function(
         &mut self,
         func: &Function<'a>,

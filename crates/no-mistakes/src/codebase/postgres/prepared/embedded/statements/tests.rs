@@ -141,6 +141,61 @@ fn a_profile_keeps_only_the_facts_its_rules_read() {
 }
 
 #[test]
+fn only_locally_indistinguishable_executor_types_share_a_walk() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/postgres/executor-type-walks"),
+    );
+    let path = root.join("src/consumers.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let allocator = oxc_allocator::Allocator::default();
+    let program = oxc_parser::Parser::new(&allocator, &source, oxc_span::SourceType::ts())
+        .parse()
+        .program;
+    let typed = |name: &str| profile("./report").with_scoped_executors(&[], &[name.into()]);
+    let first = typed("First");
+    let second = typed("Second");
+    let head = typed("Head");
+    let scan = |rule| vec![EmbeddedSqlRuleScan::new(rule, &[], &[]).unwrap()];
+    let plan = CheckFactPlan {
+        embedded_sql: true,
+        embedded_sql_options: vec![
+            first.clone(),
+            second.clone(),
+            head.clone(),
+            profile("./report").with_scoped_executors(&[], &[]),
+            typed("Reader"),
+            typed("accounts"),
+        ],
+        embedded_sql_head_calls_only: vec![head],
+        embedded_sql_rule_ids: [
+            (first, scan("postgres-required-predicates")),
+            (second, scan("postgres-no-offset")),
+        ]
+        .into(),
+        ..Default::default()
+    };
+    let run = |plan: &CheckFactPlan| prepared_embedded_sql(&root, &path, &source, &program, plan);
+    let observer = crate::diagnostics::InvocationObserver::new(true);
+    let together = crate::diagnostics::with_observer(Some(observer.clone()), || run(&plan));
+    assert_eq!(together.len(), 6);
+    if no_mistakes_postgres_engine::TEST_INSTRUMENTATION_ENABLED {
+        assert_eq!(
+            observer
+                .snapshot()
+                .work
+                .get("postgres.embedded.collections"),
+            Some(&5)
+        );
+    }
+    for (options, facts) in together {
+        let mut single = plan.clone();
+        single.embedded_sql_options = vec![options.clone()];
+        assert!(facts == run(&single)[0].1, "profile {options:?}");
+    }
+}
+
+#[test]
 fn declared_types_are_kept_once_per_file_and_released_after_projection() {
     let (root, path) = fixture();
     let plan = CheckFactPlan {

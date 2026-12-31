@@ -19,3 +19,17 @@ pub(super) fn append_setup_dependency(
     setups.extend(options.setup_files.take().unwrap_or_default());
     options.setup_files = Some(setups);
 }
+
+pub(super) fn merge_inherited_workers(options: &mut Options, inherited: &mut Options) {
+    options.workers_pool = options.workers_pool.or(inherited.workers_pool);
+    options.workers_pool_inputs =
+        crate::integration_tests::test_config::vitest::project_arrays::WorkersPoolInputs::merge_over(
+            inherited.workers_pool_inputs.take(),
+            options.workers_pool_inputs.take(),
+        );
+    options.workers_plugin_inputs =
+        crate::integration_tests::test_config::vitest::project_arrays::WorkersPluginInputs::combine(
+            inherited.workers_plugin_inputs.take(),
+            options.workers_plugin_inputs.take(),
+        );
+}

@@ -60,6 +60,8 @@ pub struct TsFactPlan {
     pub rsc_environment: bool,
     pub trpc_router: bool,
     pub trpc_calls: bool,
+    /// TS/JS Kafka producer/consumer/abstention facts for files in queue globs.
+    pub kafka_ts: bool,
     /// What a Playwright spec can open through the code it uses.
     pub playwright_navigation: bool,
     pub next_mappings: bool,
@@ -108,6 +110,7 @@ impl TsFactPlan {
         self.rsc_environment |= other.rsc_environment;
         self.trpc_router |= other.trpc_router;
         self.trpc_calls |= other.trpc_calls;
+        self.kafka_ts |= other.kafka_ts;
         self.playwright_navigation |= other.playwright_navigation;
         self.next_mappings |= other.next_mappings;
     }
@@ -163,6 +166,7 @@ impl TsFactPlan {
             || self.rsc_environment
             || self.trpc_router
             || self.trpc_calls
+            || self.kafka_ts
     }
 }
 

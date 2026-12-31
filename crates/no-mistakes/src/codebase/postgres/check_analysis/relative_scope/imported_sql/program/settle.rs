@@ -75,7 +75,7 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
             return SiteArg::Scalar;
         };
         match embedded.exported_constants.get(&local) {
-            Some(constant) if constant.fragment => {
+            Some(constant) if self.shared.may_be_fragment(self.options, &origin, constant) => {
                 if constant.sql.sql.is_empty()
                     || crate::codebase::postgres::embedded::helpers::sentinel::contains(
                         &constant.sql.sql,
@@ -160,6 +160,6 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
         embedded
             .exported_constants
             .get(&local)
-            .is_none_or(|constant| !constant.fragment)
+            .is_none_or(|constant| !self.shared.may_be_fragment(self.options, &origin, constant))
     }
 }

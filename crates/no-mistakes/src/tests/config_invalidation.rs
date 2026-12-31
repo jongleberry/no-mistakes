@@ -23,7 +23,7 @@ use paths::{
     automatic_config_candidates, diff_changes_config, manual_config_paths_are_reconstructed,
     paths_change_config,
 };
-pub(crate) use paths::{automatic_input, changed_config_path};
+pub use paths::{automatic_input, changed_config_path};
 
 #[cfg(test)]
 use reconstruction::reconstruct_diff_sources;

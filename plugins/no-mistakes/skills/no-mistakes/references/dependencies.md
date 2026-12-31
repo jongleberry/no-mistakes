@@ -194,6 +194,15 @@ the included file. Check stderr and test plan warnings for
 are omitted from routes and HTTP edges. Check those blocks, format suffixes,
 language prefixes and imported pattern lists before relying on an empty result.
 
+### Django management commands
+
+A Python plan reports `django-settings-unresolved` when a package calls
+`call_command` and the planner cannot read `INSTALLED_APPS`. In the named
+settings file, define the apps as a literal list or tuple and keep additions
+literal. A list inherited through a star import or built from environment
+values can hide command owners. Changes to the settings, possible commands
+or their dependencies can trigger suite fallback.
+
 ### PHP class imports
 
 For `use DateTime;`, check for a global declaration of `DateTime`. To import a

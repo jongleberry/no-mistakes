@@ -1,0 +1,5 @@
+tests:
+  dotnet:
+    projects:
+      checks: { project: Checks/Checks.csproj, test: true }
+      other: { project: Other/Other.csproj, test: true }

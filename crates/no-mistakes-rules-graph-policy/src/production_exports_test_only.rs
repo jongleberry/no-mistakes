@@ -12,7 +12,7 @@ mod used_in_file;
 
 use anyhow::Result;
 use no_mistakes_core::codebase::check_facts::CheckFactMap;
-use no_mistakes_core::codebase::dependencies::graph::{DepGraph, TsFactLookup};
+use no_mistakes_core::codebase::dependencies::graph::{DepGraph, TsFactLookup, UnreadGlob};
 use no_mistakes_core::codebase::rules::path_filter::RulePathFilter;
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use no_mistakes_core::codebase::ts_symbols::{ExportKind, FileSymbols};
@@ -36,7 +36,9 @@ fn forwarded(
     symbols: &FileSymbols,
     export: &no_mistakes_core::codebase::ts_symbols::Export,
 ) -> bool {
-    if export.separate_from_type_import(symbols) {
+    if export.separate_from_type_import(symbols)
+        || traversal::namespace::paired_alias(symbols, export)
+    {
         return false;
     }
     matches!(export.kind, ExportKind::ReExport { .. })
@@ -123,4 +125,12 @@ pub fn uses_csharp_projects(
                 && filter.is_match(file)
         })
     })
+}
+
+fn unread_glob_reason(root: &Path, unread: &UnreadGlob, export: &str) -> String {
+    format!(
+        "Runtime-resolved import.meta.glob at {}:{} may load `{export}`, which only tests import otherwise",
+        relative_slash_path(root, &unread.importer),
+        unread.glob.line,
+    )
 }

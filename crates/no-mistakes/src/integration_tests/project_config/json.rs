@@ -2,6 +2,7 @@ use super::{test_config, ConfigProject, ConfigProjectInput, Result};
 
 pub(in crate::integration_tests) fn load_vitest_json_projects(
     input: ConfigProjectInput<'_>,
+    mapped: Option<&std::path::Path>,
 ) -> Result<Vec<ConfigProject>> {
     let ConfigProjectInput {
         root,
@@ -12,8 +13,9 @@ pub(in crate::integration_tests) fn load_vitest_json_projects(
         resolver,
         ..
     } = input;
-    let parsed =
-        test_config::vitest::parse_json_with_resolver(source, path, config_dir, root, resolver)?;
+    let parsed = test_config::vitest::parse_json_with_resolver(
+        source, path, config_dir, root, resolver, mapped,
+    )?;
     Ok(parsed
         .into_iter()
         .map(|mut project| {

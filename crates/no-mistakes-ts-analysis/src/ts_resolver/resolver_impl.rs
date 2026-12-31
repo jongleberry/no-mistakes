@@ -1,4 +1,9 @@
 impl<'a> ImportResolver<'a> {
+    #[cfg(not(test))]
+    fn standalone_cache() -> Arc<ResolverResultCache> {
+        Arc::default()
+    }
+
     pub fn new(tsconfig: &'a TsConfig) -> Self {
         Self::new_observed(tsconfig, crate::hooks::current_observer())
     }
@@ -8,17 +13,14 @@ impl<'a> ImportResolver<'a> {
         tsconfig: &'a TsConfig,
         observer: Option<std::sync::Arc<dyn crate::hooks::MetricsObserver>>,
     ) -> Self {
-        Self::from_config(ResolverTsConfig::Borrowed(tsconfig), observer)
+        let config = ResolverTsConfig::Borrowed(tsconfig);
+        Self::from_config(config, observer, Self::standalone_cache())
     }
 
-    /// Build a persistent resolver that owns its configuration. This is for
-    /// request-scoped facades that select a catalog config per importer; the
-    /// regular borrowed constructors retain their allocation-free fast path.
     pub fn new_owned(tsconfig: std::sync::Arc<TsConfig>) -> ImportResolver<'static> {
-        ImportResolver::from_config(
-            ResolverTsConfig::Owned(tsconfig),
-            crate::hooks::current_observer(),
-        )
+        let config = ResolverTsConfig::Owned(tsconfig);
+        let observer = crate::hooks::current_observer();
+        ImportResolver::from_config(config, observer, Self::standalone_cache())
     }
 
     /// Build an owned resolver whose visibility and result cache belong to one
@@ -43,6 +45,7 @@ impl<'a> ImportResolver<'a> {
     fn from_config(
         tsconfig: ResolverTsConfig<'a>,
         observer: Option<std::sync::Arc<dyn crate::hooks::MetricsObserver>>,
+        cache: Arc<ResolverResultCache>,
     ) -> Self {
         let config = tsconfig.get();
         let mut alias_order: Vec<usize> = (0..config.paths.len()).collect();
@@ -70,7 +73,7 @@ impl<'a> ImportResolver<'a> {
             custom_conditions: None,
             policy: ImportResolutionPolicy::Standard,
             cache_enabled: true,
-            cache: std::sync::Arc::new(DashMap::with_hasher(rustc_hash::FxBuildHasher)),
+            cache,
             shared_cache: None,
             session_scoped: false,
             session_exact_visibility: false,

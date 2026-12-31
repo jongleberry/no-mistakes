@@ -6,11 +6,11 @@ use crate::codebase::dependencies::graph::{DepGraph, NodeId};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-pub(in crate::tests) type Continuations<'a> = Vec<(&'a Path, Option<&'a str>, Option<&'a str>)>;
+pub type Continuations<'a> = Vec<(&'a Path, Option<&'a str>, Option<&'a str>)>;
 
 /// A graph hit normally defers target selection to discovery. Discovery can
 /// hide a parent target behind a nested config, so keep explicit owners too.
-pub(super) fn restore_targets(
+pub fn restore_targets(
     root: &Path,
     discovered: &DiscoveredTests,
     candidates: &[SelectedTest],
@@ -62,7 +62,7 @@ pub(super) fn restore_targets(
 
 /// A selected spec can be a prerequisite in a second configuration. Traverse
 /// from all consumers, even when an output filter hides the intermediate spec.
-pub(super) fn continuation(
+pub fn continuation(
     root: &Path,
     graph: &DepGraph,
     discovered: &DiscoveredTests,

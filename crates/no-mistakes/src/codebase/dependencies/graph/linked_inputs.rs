@@ -1,11 +1,12 @@
 /// Directory links have no children in discovery. Match a resolver probe by
 /// consuming its components once, even if several links point back to root.
+#[doc(hidden)]
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) struct LinkedInputs {
-    pub(crate) root: PathBuf,
-    pub(crate) links: crate::fx::FxHashMap<PathBuf, PathBuf>,
-    pub(crate) directory_links: crate::fx::PathSet,
-    pub(crate) skip: Vec<String>,
+pub struct LinkedInputs {
+    pub root: PathBuf,
+    pub links: crate::fx::FxHashMap<PathBuf, PathBuf>,
+    pub directory_links: crate::fx::PathSet,
+    pub skip: Vec<String>,
 }
 
 impl LinkedInputs {
@@ -167,34 +168,32 @@ impl GraphFiles {
     }
 
     fn import_resolver<'a>(
-        &self,
+        &'a self,
         tsconfig: &'a TsConfig,
         catalog: Option<&'a TsConfigCatalog>,
-        visible: &'a dyn VisiblePathLookup,
+        overlay: Option<&'a dyn VisiblePathLookup>,
         cache: Option<&'a ImportResolutionCache>,
         session: &'a crate::codebase::analysis_session::AnalysisSession,
     ) -> ProjectImportResolver<'a> {
-        let Some(inputs) = self.import_links().filter(|i| i.has_directory_links()) else {
+        let links = self.import_links().filter(|i| i.has_directory_links());
+        if links.is_none() && catalog.is_none() {
+            let visible = overlay.unwrap_or(self.ordinary());
             return ProjectImportResolver::new(tsconfig, catalog, visible, cache, session);
+        }
+        let prepared = self.prepare_import_scope(overlay, session);
+        let (lookup, cache) = match links {
+            Some(inputs) => (inputs.resolver_scope(prepared), None), // Link-specific scope.
+            None => (prepared, cache),
         };
-        // Exact-path caches cannot distinguish different link projections.
-        ProjectImportResolver::new_with_prepared_visible(
-            tsconfig,
-            catalog,
-            inputs.resolver_scope(session.normalized_visible(visible)),
-            None,
-            session,
-        )
+        ProjectImportResolver::new_with_prepared_visible(tsconfig, catalog, lookup, cache, session)
     }
 }
 
 include!("prepare_links.rs");
 include!("linked_inputs_resource.rs");
 include!("linked_inputs_scope.rs");
-
 mod linked_patterns;
-pub(crate) use linked_patterns::LinkedPatterns;
-
+pub use linked_patterns::LinkedPatterns;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "linked_inputs_tests.rs"]
 mod linked_inputs_tests;

@@ -63,7 +63,7 @@ pub(in crate::tests) fn deleted_import_tests(
                 for (neighbor, kind) in neighbors {
                     if let (
                         NodeId::File(neighbor_path),
-                        EdgeKind::Resource | EdgeKind::GeneratedSource,
+                        EdgeKind::Resource | EdgeKind::GeneratedSource | EdgeKind::AssetImport,
                         _,
                     )
                     | (NodeId::File(neighbor_path), EdgeKind::VitestSetup(_), true) =

@@ -44,9 +44,10 @@ pub(crate) fn parse_csharp_file_with_sources<'a>(
         Default::default()
     };
     let attributes = collect_attribute_flags_from_tree(&tree, &source);
-    let routes = csharp_http::extract_http_route_facts(&source);
+    let routes = csharp_http::extract_http_route_facts_from_tree(&tree, &source);
     let route_handlers = crate::codebase::lang_frontends::route_pairs_from_facts(&routes);
-    let http_call_facts = crate::codebase::lang_frontends::extract_dotnet_facts(&source);
+    let http_call_facts =
+        crate::codebase::lang_frontends::extract_dotnet_facts_from_tree(&tree, &source);
     let http_calls = crate::codebase::lang_frontends::call_paths_from_facts(&http_call_facts);
     let mut file = DotnetFileFacts {
         path: path.to_path_buf(),
@@ -81,6 +82,25 @@ pub(crate) fn parse_csharp_file_with_sources<'a>(
         super::csharp_attributes::resolve_pending(&mut file, &[], &Default::default());
     }
     Some(file)
+}
+
+pub(super) fn is_csharp_file_gutted(tree: &tree_sitter::Tree, source: &str) -> bool {
+    let ns = csharp_namespaces::extract(tree, source);
+    let decls = extract_csharp_declarations(tree, source);
+    let code_mask = crate::codebase::rules::csharp_code_mask(source);
+    let refs_source = crate::codebase::rules::csharp_code_mask(&decls.masked_source);
+    // Evaluate every emptiness check unconditionally to match the original
+    // gutted-file check and avoid untestable short-circuit branches.
+    [
+        decls.records.is_empty(),
+        ns.usings.is_empty(),
+        ns.global_usings.is_empty(),
+        extract_references(&refs_source).is_empty(),
+        extract_methods(&code_mask).is_empty(),
+        ns.namespaces.is_empty(),
+    ]
+    .into_iter()
+    .all(|empty| empty)
 }
 
 fn extract_methods(source: &str) -> Vec<String> {

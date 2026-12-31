@@ -27,9 +27,9 @@ function createTargetMatcher(
   function recordDirect(id, source, calleeName) {
     if (
       id?.type !== "Identifier" ||
+      !targetMatches(targets, source, calleeName) ||
       isReassigned(id, context) ||
-      (bindingIsStable && !bindingIsStable(id)) ||
-      !targetMatches(targets, source, calleeName)
+      (bindingIsStable && !bindingIsStable(id))
     ) {
       return;
     }
@@ -51,9 +51,9 @@ function createTargetMatcher(
   function recordNamespace(id, source) {
     if (
       id.type !== "Identifier" ||
+      !matchesAny(source, sourceSpecifierPatterns) ||
       isReassigned(id, context) ||
-      (bindingIsStable && !bindingIsStable(id)) ||
-      !matchesAny(source, sourceSpecifierPatterns)
+      (bindingIsStable && !bindingIsStable(id))
     ) {
       return;
     }
@@ -128,13 +128,14 @@ function createTargetMatcher(
   }
 
   function recordProgram(node) {
+    // Preserve imports-first resolution even when a require precedes its import.
+    const declarators = [];
     walk(node, (child) => {
       if (child.type === "ImportDeclaration") recordImportDeclaration(child);
       else if (child.type === "TSImportEqualsDeclaration") recordImportEquals(child);
+      else if (child.type === "VariableDeclarator") declarators.push(child);
     });
-    walk(node, (child) => {
-      if (child.type === "VariableDeclarator") recordRequireDeclarator(child);
-    });
+    for (const declarator of declarators) recordRequireDeclarator(declarator);
   }
 
   function resolveDirectTarget(node) {

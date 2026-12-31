@@ -1,7 +1,9 @@
 use crate::codebase::lang_frontends::declaration_lines::DeclarationRecords;
 use std::collections::{BTreeMap, BTreeSet};
+mod visibility;
 use std::ops::Range;
 use tree_sitter::{Node, Tree};
+use visibility::{has_token, mask_ranges_in_source};
 
 pub(super) struct CSharpDeclarations {
     pub has_extension: bool,
@@ -30,9 +32,9 @@ struct DeclSink {
 pub(super) fn extract_csharp_declarations(tree: &Tree, source: &str) -> CSharpDeclarations {
     let mut sink = DeclSink::default();
     let mut has_extension = false;
-    let mut stack = vec![tree.root_node()];
+    let mut stack = vec![(tree.root_node(), false)];
 
-    while let Some(node) = stack.pop() {
+    while let Some((node, hidden)) = stack.pop() {
         if !has_extension
             && matches!(
                 node.kind(),
@@ -41,9 +43,23 @@ pub(super) fn extract_csharp_declarations(tree: &Tree, source: &str) -> CSharpDe
         {
             has_extension = super::csharp_invocations::MethodShape::parse(node, source).extension;
         }
+        let hidden = hidden || visibility::private_nested(node, source);
+        if matches!(
+            node.kind(),
+            "namespace_declaration" | "file_scoped_namespace_declaration"
+        ) {
+            if let Some(name) = node.child_by_field_name("name") {
+                sink.mask_ranges.push(name.byte_range());
+            }
+        }
         if let Some((kind, priority, mask)) = classify_declaration(node, source) {
-            record_named(node, source, kind, priority, mask, &mut sink);
-        } else if node.kind() == "field_declaration"
+            if !hidden {
+                record_named(node, source, kind, priority, mask, &mut sink);
+            } else if let Some(name) = node.child_by_field_name("name") {
+                sink.mask_ranges.push(name.byte_range());
+            }
+        } else if !hidden
+            && node.kind() == "field_declaration"
             && is_accessible(node, source)
             && has_modifier(node, source, "const")
         {
@@ -52,7 +68,7 @@ pub(super) fn extract_csharp_declarations(tree: &Tree, source: &str) -> CSharpDe
 
         let mut cursor = node.walk();
         for child in node.named_children(&mut cursor) {
-            stack.push(child);
+            stack.push((child, hidden));
         }
     }
 
@@ -177,24 +193,4 @@ fn has_modifier(node: Node<'_>, source: &str, expected: &str) -> bool {
         .named_children(&mut cursor)
         .any(|child| child.kind() == "modifier" && &source[child.byte_range()] == expected);
     found
-}
-
-fn has_token(node: Node<'_>, expected: &str) -> bool {
-    let mut cursor = node.walk();
-    let found = node
-        .children(&mut cursor)
-        .any(|child| child.kind() == expected);
-    found
-}
-
-fn mask_ranges_in_source(source: &str, ranges: &[Range<usize>]) -> String {
-    let mut masked = source.as_bytes().to_vec();
-    for range in ranges {
-        for byte in &mut masked[range.clone()] {
-            if !matches!(*byte, b'\n' | b'\r') {
-                *byte = b' ';
-            }
-        }
-    }
-    String::from_utf8(masked).expect("masking replaces UTF-8 identifier ranges with ASCII spaces")
 }

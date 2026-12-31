@@ -21,7 +21,7 @@ pub(super) fn bfs_path_find_set_from(
     starts: &[NodeId],
     test_files: &HashSet<PathBuf>,
 ) -> (ReachableTestPaths, PathParents) {
-    search_from(graph, starts, test_files, false)
+    search_from(graph, starts, test_files, false, None)
 }
 
 fn search_from(
@@ -29,6 +29,7 @@ fn search_from(
     starts: &[NodeId],
     test_files: &HashSet<PathBuf>,
     php_support: bool,
+    scope: Option<&dotnet_links::Scope>,
 ) -> (ReachableTestPaths, PathParents) {
     let mut queue = VecDeque::new();
     let mut parents: PathParents = HashMap::new();
@@ -37,7 +38,7 @@ fn search_from(
     visited.extend(starts.iter().cloned());
     super::plan::symfony::seed_services(graph, &mut visited, &mut parents, &mut queue);
     let later = StrongestFirst::new(starts);
-    run_bfs_set(graph, (starts, php_support), test_files, visited, parents, queue, later)
+    run_bfs_set(graph, (starts, php_support, scope), test_files, visited, parents, queue, later)
 }
 
 /// One search from scoped importer files entered via `(package, importer, kind)`.
@@ -50,12 +51,12 @@ pub(super) fn bfs_path_find_set_prefixed(
     let mut parents: PathParents = HashMap::new();
     let mut visited = HashSet::new();
     let later = StrongestFirst::seed_prefixed(prefixed, &mut visited, &mut parents, &mut queue);
-    run_bfs_set(graph, (&[], false), test_files, visited, parents, queue, later)
+    run_bfs_set(graph, (&[], false, None), test_files, visited, parents, queue, later)
 }
 
 fn run_bfs_set(
     graph: &DepGraph,
-    (starts, php_support): (&[NodeId], bool),
+    (starts, php_support, scope): (&[NodeId], bool, Option<&dotnet_links::Scope>),
     test_files: &HashSet<PathBuf>,
     mut visited: HashSet<NodeId>,
     mut parents: PathParents,
@@ -89,6 +90,7 @@ fn run_bfs_set(
                 let at_start = starts.contains(&current);
                 if dependency_selection_edge_admissible(*kind, at_start)
                     && !visited.contains(neighbor)
+                    && scope.is_none_or(|s| s.allows(&current, neighbor, *kind, &parents))
                 {
                     if later.defers(&current, neighbor, *kind) {
                         continue;

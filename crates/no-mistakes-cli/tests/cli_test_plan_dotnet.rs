@@ -486,3 +486,6 @@ fn test_plan_dotnet_solution_file_triggers_native_fallback() {
         "dotnet-clients/tests/App.Tests/App.Tests.csproj"
     );
 }
+
+#[path = "cli_test_plan_dotnet/visibility.rs"]
+mod visibility;

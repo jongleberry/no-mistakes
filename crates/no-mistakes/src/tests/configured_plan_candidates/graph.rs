@@ -69,8 +69,11 @@ fn graph_candidates(
         let php_support = framework == super::args::TestFramework::Php
             && context.support.contains(changed);
         let reachable_tests = if barrels.is_empty() || php_support {
+            let scope = context.dotnet
+                .filter(|_| framework == super::args::TestFramework::Dotnet)
+                .and_then(|(facts, _)| dotnet_links::Scope::new(facts, changed));
             let (hits, parents) = search_from(
-                graph, std::slice::from_ref(&start_node), all_test_set, php_support,
+                graph, std::slice::from_ref(&start_node), all_test_set, php_support, scope.as_ref(),
             );
             hits.into_iter()
                 .map(|(test, kinds)| {

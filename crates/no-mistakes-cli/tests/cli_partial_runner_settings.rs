@@ -7,7 +7,7 @@ fn plan(runner: &str, case: &str, changed: &str, setting: &str) -> Value {
     run_plan(runner, case, changed, setting, None)
 }
 
-fn run_plan(runner: &str, case: &str, changed: &str, setting: &str, form: Option<&str>) -> Value {
+fn report(runner: &str, case: &str, changed: &str, form: Option<&str>) -> Value {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/test-plan")
         .join(format!("partial-{runner}-{case}"));
@@ -32,7 +32,11 @@ fn run_plan(runner: &str, case: &str, changed: &str, setting: &str, form: Option
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );
-    let plan: Value = serde_json::from_slice(&output.stdout).unwrap();
+    serde_json::from_slice(&output.stdout).unwrap()
+}
+
+fn run_plan(runner: &str, case: &str, changed: &str, setting: &str, form: Option<&str>) -> Value {
+    let plan = report(runner, case, changed, form);
     let config = if let Some(name) = form {
         let extension = if runner == "jest" { "cjs" } else { "mjs" };
         format!("{runner}.{name}.config.{extension}")
@@ -445,30 +449,11 @@ fn setup_writes_select_the_owning_tests() {
 }
 
 fn setup_write_plan(runner: &str, form: &str, changed: &str) -> Value {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/test-plan")
-        .join(format!("partial-{runner}-setup-writes"));
-    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
-        .args(["tests", "plan", runner, "--root"])
-        .arg(root)
-        .args([
-            "--config",
-            &format!("{form}.yml"),
-            "--changed-file",
-            changed,
-            "--full-suite-threshold",
-            "off",
-            "--json",
-        ])
-        .output()
-        .unwrap();
-    assert!(
-        output.status.success(),
-        "{runner} {form} {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    let plan: Value = serde_json::from_slice(&output.stdout).unwrap();
-    plan["selected_tests"].clone()
+    setup_write_report(runner, form, changed)["selected_tests"].clone()
+}
+
+fn setup_write_report(runner: &str, form: &str, changed: &str) -> Value {
+    report(runner, "setup-writes", changed, Some(form))
 }
 
 #[path = "cli_partial_runner_settings/runtime.rs"]

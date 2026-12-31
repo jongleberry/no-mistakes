@@ -1,5 +1,5 @@
 // no-mistakes-disable-file test-correspondence: CLI test exercises the compiled binary
-use super::{setup_write_plan, Command, Path, Value};
+use super::{setup_write_plan, setup_write_report, Command, Path, Value};
 
 #[test]
 fn setup_reads_keep_plans_and_rules_exact() {
@@ -70,4 +70,40 @@ fn setup_reads_still_detect_writes_and_unknown_extensions() {
             "{runner} {form} {file} {tests}"
         );
     }
+}
+
+#[test]
+fn jest_setup_gaps_respect_module_extensions() {
+    for form in ["list", "assign", "pass"] {
+        let plan = setup_write_report("jest", form, "README.md");
+        assert_eq!(plan["fallback_triggered"], false, "{plan}");
+        assert_eq!(plan["fallback_reason"], Value::Null);
+        assert!(plan["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|w| w["type"] == "test-config-fallback"));
+        let module = setup_write_report("jest", form, "b.js");
+        assert_eq!(module["fallback_triggered"], true, "{module}");
+    }
+    for (form, file) in [("extensions", "data.custom"), ("spread", "README.md")] {
+        let plan = setup_write_report("jest", form, file);
+        assert_eq!(plan["fallback_triggered"], true, "{plan}");
+    }
+}
+
+#[test]
+fn vitest_setup_warnings_leave_fallback_to_the_owner_selection() {
+    let unrelated = super::report("vitest", "setupFiles-import", "README.md", None);
+    assert_eq!(unrelated["fallback_triggered"], false, "{unrelated}");
+    assert_eq!(unrelated["fallback_reason"], Value::Null);
+    assert!(unrelated["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|w| w["type"] == "test-config-fallback"));
+
+    let setup = setup_write_report("vitest", "helper", "b.js");
+    assert_eq!(setup["fallback_triggered"], true, "{setup}");
+    assert_eq!(setup["selected_tests"][0]["test_file"], "case.test.js");
 }

@@ -143,7 +143,7 @@ pub(super) fn collect(
         .iter()
         .map(|(d, a, l)| ((d.as_path(), a.as_str()), *l))
         .collect();
-    let make_resolver = || Resolver {
+    let new_resolver = |globs| Resolver {
         modules: &modules,
         packages: &prep.crates,
         crate_names: &crate_names,
@@ -153,10 +153,11 @@ pub(super) fn collect(
         targets: Default::default(),
         searched: Default::default(),
         rivals: Default::default(),
-        globs: Default::default(),
+        globs,
     };
-    let resolver = make_resolver();
+    let mut resolver = new_resolver(Default::default());
     resolver.index_globs();
+    let make_resolver = || new_resolver(std::sync::Arc::clone(&resolver.globs));
     let proven = literal_includes::classify_failed(
         literal_includes::ClassifyInputs {
             parsed: &parsed,

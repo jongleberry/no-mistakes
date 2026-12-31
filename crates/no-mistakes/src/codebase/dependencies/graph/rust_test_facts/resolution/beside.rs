@@ -121,7 +121,7 @@ impl<'a> Resolver<'a, '_> {
         let (targets, through) = (self.targets.borrow().len(), self.through.borrow().len());
         self.pass_rivals(module, name, suffix, aliases_left);
         if let Some(supplied) = supplied {
-            self.pass_supplied(&supplied, module, (name, segments), aliases_left);
+            self.pass_supplied(supplied, module, (name, segments), aliases_left);
         }
         if self.targets.borrow().len() > targets {
             self.pass_through(module.file);

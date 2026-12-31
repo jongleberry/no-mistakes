@@ -7,6 +7,8 @@ use super::{Edge, EdgeKind, NodeId, PathInterner, Resolver};
 use rayon::prelude::*;
 use std::path::Path;
 
+mod plan;
+
 fn paths(parsed: &Parsed) -> impl Iterator<Item = &ScopedPath> {
     let inline = parsed.inline.iter().flat_map(|test| &test.paths);
     parsed.paths.iter().chain(inline)
@@ -32,19 +34,23 @@ pub(super) fn collect<'a: 'b, 'b>(
             facts.files_with_tests.insert((*file).clone());
         }
         if !parsed.inline.is_empty() {
+            if resolver.plan_mode {
+                resolver.clear();
+            }
             facts.record_inline_tests(file, &parsed.inline, resolver);
         }
-        if resolver.plan_mode {
-            resolver.link(
-                paths(parsed),
-                file,
-                interner,
-                &mut facts.added_links,
-                &mut edges,
-            );
-        }
     }
-    if !resolver.plan_mode {
+    if resolver.plan_mode {
+        plan::extend(
+            files,
+            || {
+                let local = make_resolver();
+                move |file, parsed| local.link(paths(parsed), file, interner)
+            },
+            facts,
+            &mut edges,
+        );
+    } else {
         edges = direct_edges(
             files,
             || {

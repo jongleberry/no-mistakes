@@ -7,9 +7,8 @@
 use super::beside::{Expansion, Kind};
 use super::{Module, Resolver};
 use crate::fx::{fx_map, FxHashMap, FxHashSet};
-use std::cell::RefCell;
 use std::path::Path;
-use std::rc::Rc;
+use std::sync::{Arc, OnceLock};
 
 /// A glob in a chain can need what another one brings in.
 const ROUNDS: usize = 16;
@@ -30,29 +29,41 @@ pub(super) struct Supplied<'a> {
 }
 
 type Sources<'a> = FxHashMap<Module<'a>, Vec<Source<'a>>>;
-type SuppliedNames<'a> = FxHashMap<&'a str, Rc<Supplied<'a>>>;
+type SuppliedNames<'a> = FxHashMap<&'a str, OnceLock<Supplied<'a>>>;
 
 #[derive(Default)]
 pub(in super::super) struct Globs<'a> {
-    sources: RefCell<Sources<'a>>,
-    supplied: RefCell<FxHashMap<Module<'a>, SuppliedNames<'a>>>,
+    sources: Sources<'a>,
+    supplied: FxHashMap<Module<'a>, SuppliedNames<'a>>,
 }
 
 impl<'a> Resolver<'a, '_> {
     /// Resolves the globs of the run, before any path asks for them. Each round
     /// reads what the one before found, until nothing changes.
-    pub(in super::super) fn index_globs(&self) {
+    pub(in super::super) fn index_globs(&mut self) {
         if self.modules.glob_names.is_empty() {
             return;
         }
+        self.globs = self.glob_round(fx_map());
         for _ in 0..ROUNDS {
             let sources = self.glob_sources();
-            self.globs.supplied.borrow_mut().clear();
-            if *self.globs.sources.borrow() == sources {
-                return;
+            let stable = self.globs.sources == sources;
+            self.globs = self.glob_round(sources);
+            if stable {
+                break;
             }
-            self.globs.sources.replace(sources);
         }
+    }
+
+    // Only conditional names can need a search. Give each its own cell, fresh
+    // for each round and shared by all jobs linking against the final sources.
+    fn glob_round(&self, sources: Sources<'a>) -> Arc<Globs<'a>> {
+        let mut supplied = fx_map();
+        for (module, names) in &self.modules.glob_names {
+            let cells = names.iter().map(|&name| (name, OnceLock::new())).collect();
+            supplied.insert(module.clone(), cells);
+        }
+        Arc::new(Globs { sources, supplied })
     }
 
     fn glob_sources(&self) -> Sources<'a> {
@@ -81,22 +92,15 @@ impl<'a> Resolver<'a, '_> {
 
     /// What the globs of `module` bring in as `name`, when that is a module
     /// that a build can lack.
-    pub(super) fn supplied(&self, module: &Module<'a>, name: &str) -> Option<Rc<Supplied<'a>>> {
-        let name = *self.modules.glob_names.get(module)?.get(name)?;
-        let known = self.globs.supplied.borrow();
-        if let Some(found) = known.get(module).and_then(|names| names.get(name)) {
-            return Some(found.clone());
-        }
-        drop(known);
-        let found = Rc::new(self.search_globs(module, name));
-        let mut supplied = self.globs.supplied.borrow_mut();
-        let names = supplied.entry(module.clone()).or_default();
-        names.insert(name, found.clone());
-        Some(found)
+    pub(super) fn supplied(&self, module: &Module<'a>, name: &str) -> Option<&Supplied<'a>> {
+        let cell = self.globs.supplied.get(module)?.get(name)?;
+        // The search only reads the frozen sources. Following the holders,
+        // which may ask about this same name again, happens after it returns.
+        Some(cell.get_or_init(|| self.search_globs(module, name)))
     }
 
     fn search_globs(&self, module: &Module<'a>, name: &str) -> Supplied<'a> {
-        let sources = self.globs.sources.borrow();
+        let sources = &self.globs.sources;
         let mut places: FxHashMap<Module<'a>, usize> = fx_map();
         places.insert(module.clone(), 0);
         let mut reached = vec![module.clone()];

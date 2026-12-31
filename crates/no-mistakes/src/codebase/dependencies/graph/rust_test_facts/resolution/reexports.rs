@@ -2,50 +2,42 @@
 //! goes through decides which item is meant, so its file is used too.
 use super::{Module, Resolver, ScopedPath};
 use crate::codebase::dependencies::graph::{Edge, EdgeKind, NodeId, PathInterner};
-use crate::fx::{FxHashMap, PathSet};
-use std::path::{Path, PathBuf};
+use crate::fx::FxHashSet;
+use std::path::Path;
 
 impl<'a> Resolver<'a, '_> {
-    /// Adds the edges of every path in `file`, and records in `added` the
-    /// files it uses only because a glob or conditional import may supply them.
+    /// The edges of every path in file order, and the files used only
+    /// because a glob or conditional import may supply them.
     pub(in super::super) fn link<'p>(
         &self,
         paths: impl Iterator<Item = &'p ScopedPath>,
         file: &'a Path,
         interner: &PathInterner,
-        added: &mut FxHashMap<PathBuf, PathSet>,
-        edges: &mut Vec<Edge>,
-    ) {
-        let (mut named, mut possible) = (PathSet::default(), PathSet::default());
+    ) -> (Vec<Edge>, Vec<&'a Path>) {
+        let mut edges = Vec::new();
+        let mut from = None;
+        let (mut named, mut possible) = (FxHashSet::default(), FxHashSet::default());
         for path in paths {
             let (target, uses) = self.uses(path, file);
             if let Some(target_file) = target {
-                named.insert(target_file.to_path_buf());
-                named.extend(
-                    self.modules
-                        .link_aliases(target_file)
-                        .iter()
-                        .map(|alias| alias.to_path_buf()),
-                );
+                named.insert(target_file);
+                named.extend(self.modules.link_aliases(target_file).iter().copied());
             }
             for (used, kind) in uses {
                 if kind == EdgeKind::RustUse && Some(used) != target {
-                    possible.insert(used.to_path_buf());
+                    possible.insert(used);
                 }
-                let from = NodeId::file_in(interner, file);
+                let from = from.get_or_insert_with(|| NodeId::file_in(interner, file));
                 edges.push((from.clone(), NodeId::file_in(interner, used), kind));
                 for &alias in self.modules.link_aliases(used) {
                     if kind == EdgeKind::RustUse && Some(used) != target {
-                        possible.insert(alias.to_path_buf());
+                        possible.insert(alias);
                     }
                     edges.push((from.clone(), NodeId::file_in(interner, alias), kind));
                 }
             }
         }
-        for used in possible.difference(&named) {
-            let users = added.entry(used.clone()).or_default();
-            users.insert(file.to_path_buf());
-        }
+        (edges, possible.difference(&named).copied().collect())
     }
 
     /// Where `segments` ends when its first, `name`, is no module of `module`: an
@@ -108,7 +100,7 @@ impl<'a> Resolver<'a, '_> {
     }
 
     /// Forgets the path before. What the globs bring in stays.
-    pub(super) fn clear(&self) {
+    pub(in super::super) fn clear(&self) {
         self.through.borrow_mut().clear();
         self.targets.borrow_mut().clear();
         self.searched.borrow_mut().clear();

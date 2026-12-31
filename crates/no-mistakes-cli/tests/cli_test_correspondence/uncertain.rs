@@ -14,8 +14,15 @@ fn macro_module_subject() {
     );
 
     let rules = report["rust"]["report"]["rules"].as_array().unwrap();
-    assert_eq!(rules.len(), 3, "{report}");
-    assert!(rules.iter().all(|rule| rule["target"] == "unanalyzable"));
+    assert_eq!(rules.len(), 6, "{report}");
+    for rule in rules {
+        let target = if rule["file"] == "tests/outside.rs" {
+            "src/outside.rs"
+        } else {
+            "unanalyzable"
+        };
+        assert_eq!(rule["target"], target, "{rule}");
+    }
 }
 
 #[test]
@@ -31,7 +38,10 @@ fn literal_load_subject() {
         &[],
     );
     let rules = report["ruby"]["report"]["rules"].as_array().unwrap();
-    assert_eq!(rules.len(), 3, "{report}");
+    assert_eq!(rules.len(), 4, "{report}");
+    assert!(rules
+        .iter()
+        .any(|rule| rule["file"] == "spec/lib/seed_spec.rb" && rule["target"] == "lib/seed.rb"));
     assert!(rules
         .iter()
         .any(|rule| rule["file"] == "spec/lib/sibling_spec.rb"));

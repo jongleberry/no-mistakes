@@ -154,7 +154,7 @@ fn valid_constant(name: &str) -> bool {
 
 use std::path::{Path, PathBuf};
 
-/// Unlike require, load uses the exact filename. RSpec adds lib and spec to $LOAD_PATH.
+/// Unlike require, load uses the exact filename. RSpec prepends lib and then spec to $LOAD_PATH.
 pub(super) fn resolve(
     literal: &str,
     file: &Path,
@@ -171,7 +171,7 @@ pub(super) fn resolve(
     let bases: &[&str] = if explicit {
         &[""]
     } else {
-        &["lib", "spec", ""]
+        &["spec", "lib", ""]
     };
     bases
         .iter()

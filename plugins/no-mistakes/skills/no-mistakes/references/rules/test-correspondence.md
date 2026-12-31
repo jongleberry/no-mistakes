@@ -81,8 +81,9 @@ name is shared by multiple packages require an unambiguous path.
 
 For a literal Ruby `load`, give the exact filename including its extension.
 Use `./` or `../` to start at the configured app root. For other relative
-names RSpec searches `lib`, then `spec`, then the app root. The first match
-wins. To load a sibling of the spec, use `require_relative`. If the expected
+names RSpec searches `spec`, then `lib`, then the app root. The first match
+wins. Check `.rspec` for extra `-I` paths manually. The analyzer does not
+read them. To load a sibling of the spec, use `require_relative`. If the expected
 source is missing, fix the location finding first.
 
 A Vitest test that calls `vi.importActual` or `vi.importMock` must also

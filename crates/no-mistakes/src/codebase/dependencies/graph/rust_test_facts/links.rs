@@ -1,6 +1,6 @@
 //! Resolve Rust paths in file order. Cargo plans also follow conditional
 //! imports and reexports through a shared glob index.
-use super::modules::ParsedFile;
+use super::modules::{Module, ParsedFile};
 use super::syntax::{Parsed, ScopedPath};
 use super::RustTestFacts;
 use super::{Edge, EdgeKind, NodeId, PathInterner, Resolver};
@@ -130,20 +130,31 @@ fn record_macro_module_users(
             continue;
         };
         let library = package.library_name.as_str();
-        let aliases: crate::fx::FxHashSet<_> = parsed
-            .bindings
-            .iter()
-            .filter_map(|binding| {
-                matches!(binding.path.segments.as_slice(), [name] if name == library)
-                    .then_some((&binding.path.scope, &binding.name))
-            })
-            .collect();
         if paths(parsed).any(|path| {
             let [lib, module, ..] = path.segments.as_slice() else {
                 return false;
             };
-            (lib == library || (!path.absolute && aliases.contains(&(&path.scope, lib))))
-                && modules.contains(&(*owner, library, module.as_str()))
+            if !modules.contains(&(*owner, library, module.as_str())) {
+                return false;
+            }
+            if path.absolute {
+                return lib == library;
+            }
+            let current = Module {
+                file,
+                inline: path.scope.clone(),
+            };
+            match resolver
+                .modules
+                .block_binding(&current, path.block, lib)
+                .or_else(|| resolver.modules.binding(&current, lib))
+            {
+                Some(Some(binding)) => {
+                    matches!(binding.segments.as_slice(), [name] if name == library)
+                }
+                Some(None) => false,
+                None => lib == library,
+            }
         }) {
             facts.macro_module_users.insert((*file).clone());
         }

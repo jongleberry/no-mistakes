@@ -1377,8 +1377,9 @@ dependency between packages that never see each other.
 
 A literal Ruby `load` creates a `ruby-require` edge when the exact filename
 resolves from the configured app root. Paths beginning with `./` or `../`
-start there. For bare names, RSpec searches `lib`, then `spec`, then the app
+start there. For bare names, RSpec searches `spec`, then `lib`, then the app
 root. The first match wins. The caller's directory has no special role.
+Custom `-I` paths from `.rspec` are outside this lookup.
 For example, `load "lib/tasks/clean.rake"` links a spec to the task file.
 `dependents` lists the spec and the Rails test plan selects it when the task
 changes. A second argument, a `before` block or a method body preserves the

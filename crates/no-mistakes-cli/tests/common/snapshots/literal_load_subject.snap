@@ -27,6 +27,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "spec/lib/seed_spec.rb",
+          "line": 1,
+          "message": "spec/lib/seed_spec.rb: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "load \"seed.rb\", true",
+          "target": "lib/seed.rb"
+        },
+        {
           "file": "spec/lib/sibling_spec.rb",
           "line": 1,
           "message": "spec/lib/sibling_spec.rb: load could not resolve the exact filename from the load path or app root. Use require_relative to identify the test subject",

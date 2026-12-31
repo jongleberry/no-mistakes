@@ -37,7 +37,13 @@ function setup(t) {
   };
 }
 
-const phases = ["test-integration-postgres", "test-integration-rules", "test-integration-rest"];
+const phases = [
+  "test-integration-postgres",
+  "test-integration-rules",
+  "test-integration-query-plans",
+  "test-integration-query-other",
+  "test-integration-rest",
+];
 const cargoArgs = (stdout) =>
   stdout
     .split("\n")
@@ -53,7 +59,9 @@ for (const [mode, targets] of Object.entries({
   "test-unit": ["--lib", "--bins"],
   "test-integration-postgres": ["--test", "suite_cli_postgres"],
   "test-integration-rules": ["--test", "suite_cli_rules"],
-  "test-integration-rest": ["--test", "suite", "--test", "suite_cli_queries"],
+  "test-integration-query-plans": ["--test", "suite_cli_queries", "--", "cli_test_plan_"],
+  "test-integration-query-other": ["--test", "suite_cli_queries", "--", "--skip", "cli_test_plan_"],
+  "test-integration-rest": ["--test", "suite"],
 })) {
   test(`${mode} preserves locked workspace feature scope and exact targets`, (t) => {
     const context = setup(t);
@@ -79,7 +87,7 @@ test("unit replaces stale references and the last phase audits the execution uni
   assert.equal(last.stdout.split("audit\n").length, 2);
   assert.equal(
     last.stdout.split("audit\n")[1],
-    "unit.snap\npostgres.snap\nrules.snap\nrest.snap\n",
+    "unit.snap\npostgres.snap\nrules.snap\nplans.snap\nother.snap\nrest.snap\n",
   );
   assert.equal(existsSync(context.references), false);
 });

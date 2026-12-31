@@ -15,6 +15,8 @@ const commands = {
   "Run Rust tests (unit)": `bash "${tools}rust-validation.sh" test-unit`,
   "Run Rust tests (integration, PostgreSQL)": `bash "${tools}rust-validation.sh" test-integration-postgres`,
   "Run Rust tests (integration, rules)": `bash "${tools}rust-validation.sh" test-integration-rules`,
+  "Run Rust tests (integration, query plans)": `bash "${tools}rust-validation.sh" test-integration-query-plans`,
+  "Run Rust tests (integration, query other)": `bash "${tools}rust-validation.sh" test-integration-query-other`,
   "Run Rust tests (integration, rest)": `bash "${tools}rust-validation.sh" test-integration-rest`,
   "Run Rust doctests": `bash "${tools}rust-validation.sh" doc`,
 };

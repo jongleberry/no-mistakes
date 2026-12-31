@@ -208,6 +208,9 @@ fn test_correspondence_reports_invalid_options_and_unresolved_subjects() {
 #[path = "cli_test_correspondence_frontends.rs"]
 mod frontends;
 
+#[path = "cli_test_correspondence/uncertain.rs"]
+mod uncertain;
+
 #[path = "cli_test_correspondence/go.rs"]
 mod go;
 

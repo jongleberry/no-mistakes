@@ -87,6 +87,8 @@ export interface DeadExportsOptions extends QueryFileOptions {
 }
 
 export type DeadExportReason =
+  | "vscode-extension"
+  | "wxt-background"
   | "next-page"
   | "next-config"
   | "next-route"
@@ -94,6 +96,8 @@ export type DeadExportReason =
   | "react-router-root"
   | "react-router-server-entry"
   | "react-router-unknown"
+  | "tanstack-route"
+  | "tanstack-start-entry"
   | "sveltekit-route"
   | "astro-endpoint"
   | "astro-content"
@@ -112,6 +116,8 @@ export interface DeadExportResult {
   importerCount: number;
   /** Implicit use, or a possible use when uncertain. Excluded from anyDead. */
   reason?: DeadExportReason;
+  /** Other retention reasons when an extension check overlaps a framework check. */
+  additionalReasons?: DeadExportReason[];
   /** A use cannot be ruled out. Excluded from anyDead. */
   uncertain?: boolean;
   /** Set when the file is a declared generated output or carries a recognized generator header marker. Does not change anyDead or exit status. */

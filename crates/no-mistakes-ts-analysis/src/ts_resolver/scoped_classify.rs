@@ -86,7 +86,7 @@ impl ScopedImportResolver<'_> {
     ) -> ImportClassification {
         let mut result =
             self.classify_target(specifier, importing_file, workspace, visible_files, kind);
-        if self.has_module_suffixes && kind != ImportKind::Type {
+        if self.has_module_suffixes && !matches!(kind, ImportKind::Type | ImportKind::RequireResolve) {
             self.add_plain_load(&mut result, specifier, importing_file);
         }
         if kind == ImportKind::Type

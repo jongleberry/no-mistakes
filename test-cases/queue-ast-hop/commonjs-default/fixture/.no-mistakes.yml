@@ -1,0 +1,13 @@
+projects:
+  api:
+    type: server
+    root: src
+    routes: [routes/**]
+    queues:
+      enqueues: [api/*]
+      workers: [work/*]
+rules:
+  - rule: server-route-client-boundary
+    projects: [api]
+queues:
+  requiredJobOptions: [attempts]

@@ -4,52 +4,22 @@ use super::shared::{rel_str, resolve_target_with_config};
 use crate::codebase::ts_symbols::Export;
 use anyhow::{Context, Result};
 use is_terminal::IsTerminal;
-use serde::Serialize;
 use std::{io, path::Path, process::ExitCode};
 
 mod angular;
 mod args;
+mod extensions;
 mod framework;
 mod language;
 mod next;
 mod render;
 mod router;
+mod tanstack;
 mod vite;
 pub use args::DeadExportsArgs;
 pub use language::language_report_with_prepared;
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct DeadResult {
-    name: String,
-    referenced: bool,
-    importer_count: usize,
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    uncertain: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    reason: Option<&'static str>,
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    generated: bool,
-}
-
-impl DeadResult {
-    /// An uncertain export is reported, but it is not a finding.
-    fn dead(&self) -> bool {
-        !self.referenced && !self.uncertain && self.reason.is_none()
-    }
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct DeadExportsReport {
-    file: String,
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    generated: bool,
-    results: Vec<DeadResult>,
-    any_dead: bool,
-    #[serde(flatten)]
-    diagnostics: super::diagnostics::QueryDiagnostics,
-}
+pub use render::DeadExportsReport;
+use render::DeadResult;
 
 fn compute_with_config(args: &DeadExportsArgs, config: Option<&Path>) -> Result<DeadExportsReport> {
     if let Some(rows) =
@@ -63,18 +33,7 @@ fn compute_with_config(args: &DeadExportsArgs, config: Option<&Path>) -> Result<
         args.tsconfig.as_deref(),
         config,
     )?;
-    // Embedded scripts provide graph edges, but the standalone export parser
-    // cannot interpret component markup or compiler-generated exports.
-    if target
-        .abs_file
-        .extension()
-        .is_some_and(|ext| ext.eq_ignore_ascii_case("vue") || ext.eq_ignore_ascii_case("svelte"))
-    {
-        let file = rel_str(&target.abs_file, &target.root);
-        anyhow::bail!(
-            "{file}: dead-exports does not support Vue or Svelte components. Use dependents to find importers."
-        );
-    }
+    super::ensure_module_target(&target, "dead-exports")?;
     let v2_config = target.config(target.explicit_config.as_deref())?;
     let source = target
         .sources
@@ -90,7 +49,9 @@ fn compute_with_config(args: &DeadExportsArgs, config: Option<&Path>) -> Result<
     let angular = angular::inspect(&target);
     angular::apply_malformed(&angular, &mut analysis.diagnostics, &target.root);
     let router = router::select(&target, &analysis);
+    let tanstack = tanstack::TanstackContext::analyze(&target, &source);
     let symbols = analysis.symbols(&target)?;
+    let mut diagnostics = analysis.diagnostics;
     // Each entry pairs the display name with the matching export (when one
     // exists), so default and `export *` rows are looked up correctly even when
     // names are passed explicitly.
@@ -105,6 +66,7 @@ fn compute_with_config(args: &DeadExportsArgs, config: Option<&Path>) -> Result<
             .map(|name| (name.clone(), find_export(&symbols, name)))
             .collect()
     };
+    let extension = extensions::classify(&target, &analysis.catalog, &entries);
     let mut results: Vec<DeadResult> = entries
         .iter()
         .map(|(name, export)| {
@@ -135,32 +97,44 @@ fn compute_with_config(args: &DeadExportsArgs, config: Option<&Path>) -> Result<
                     rel_str(&target.abs_file, &target.root)
                 );
             }
-            let reason =
-                angular::row_reason(via_rep, &angular, &target, *export, &v2_config, &vitest);
+            let (reason, tanstack_uncertain) =
+                match angular::row_reason(via_rep, &angular, &target, *export, &v2_config, &vitest)
+                {
+                    Some(reason) => (Some(reason), false),
+                    None => match (*export, &tanstack) {
+                        (Some(export), Some(ctx)) => {
+                            ctx.evaluate(&target, export, &mut diagnostics)
+                        }
+                        _ => (None, false),
+                    },
+                };
             let reason = reason.or_else(|| router.as_ref()?.reason((*export)?));
             let uncertain = importers.is_empty()
                 && (reason == Some("react-router-unknown")
                     || export.is_none()
+                    || tanstack_uncertain
                     || (vitest == framework::Selection::Unknown
                         && export.is_some_and(next::is_default_value)));
-            Ok(DeadResult {
+            let mut row = DeadResult {
                 reason,
+                additional_reasons: Vec::new(),
                 name: name.clone(),
                 referenced: !importers.is_empty(),
                 importer_count: importers.len(),
                 uncertain,
                 generated,
-            })
+            };
+            extension.apply(*export, &mut row);
+            Ok(row)
         })
         .collect::<Result<_>>()?;
 
-    if analysis.diagnostics.has_versioned_reader() || !angular.malformed_manifests.is_empty() {
+    if diagnostics.has_unknown_reader() || !angular.malformed_manifests.is_empty() {
         for row in &mut results {
             row.uncertain |= row.dead();
         }
     }
     let any_dead = results.iter().any(DeadResult::dead);
-    let mut diagnostics = analysis.diagnostics;
     if symbols.incomplete_cjs_exports {
         diagnostics.record_incomplete_cjs_exports(&target.abs_file, &target.root);
     }

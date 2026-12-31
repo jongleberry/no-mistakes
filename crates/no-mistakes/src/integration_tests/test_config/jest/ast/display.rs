@@ -9,7 +9,7 @@ pub(super) fn extract_display_name(
         return Some(name);
     }
     let mut seen = BTreeSet::new();
-    let object = shared::expression_config_object(value, bindings, &mut seen)?;
+    let object = shared::plain_config_object(value, bindings, &mut seen)?;
     object.properties.iter().find_map(|property| {
         let ObjectPropertyKind::ObjectProperty(prop) = property else {
             return None;

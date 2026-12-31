@@ -1,5 +1,11 @@
 # Node/N-API Guide
 
+When Playwright navigation reaches its per-spec function limit, `testsPlan()`
+keeps the spec with a `playwright-navigation-unresolved` warning. The limit
+alone leaves changes unaccounted. Both `dependents()` and `dependencies()`
+report `playwright-navigation-limit` for potentially missing route edges.
+For `dependencies()` the spec must be a root or reached before output filters.
+
 `testsPlan()` follows [component imports](graph-edges.md#component-imports) (including
 MDX ESM imports) and Angular template and style assets. `deadExports()` counts
 script imports even when the binding appears only in markup.
@@ -114,10 +120,11 @@ uncertain callers with a `computed-import` diagnostic. An
 path is unknown. Its `candidates` list names the affected handler files.
 
 `deadExports()` and its `analyzeProject()` report expose the same optional
-`reason` as [dead-exports](cli/dead-exports.md). A retained or uncertain
-result can have zero importers without setting `anyDead`. This includes
-React Router and Remix route modules, roots and server entries. An unresolved
-route factory can produce `react-router-unknown` with `uncertain: true`.
+`reason` and `additionalReasons` as [dead-exports](cli/dead-exports.md).
+A retained or uncertain result can have zero importers without setting
+`anyDead`. This includes React Router and Remix route modules, roots and
+server entries. An unresolved route factory can produce `react-router-unknown`
+with `uncertain: true`.
 
 `importers()`, `exportsOf()`, `deadExports()` and `callSites()` resolve callers
 with the nested project's `baseUrl` and effective `paths`. Mapped files can

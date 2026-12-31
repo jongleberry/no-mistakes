@@ -1,0 +1,82 @@
+---
+source: crates/no-mistakes-cli/tests/cli_check_queue_class_fields.rs
+expression: "queues_check(\"commonjs-default\")"
+---
+{
+  "findings": [
+    {
+      "kind": "missing-job-option",
+      "file": "src/api/forward.js",
+      "line": 3,
+      "queueFile": "src/queue-local.js",
+      "queueName": "local",
+      "job": "forward",
+      "message": "job options missing attempts"
+    },
+    {
+      "kind": "missing-job-option",
+      "file": "src/api/local.js",
+      "line": 3,
+      "queueFile": "src/queue-local.js",
+      "queueName": "local",
+      "job": "send",
+      "message": "job options missing attempts"
+    },
+    {
+      "kind": "missing-job-option",
+      "file": "src/api/local.js",
+      "line": 5,
+      "queueFile": "src/queue-local.js",
+      "queueName": "local",
+      "job": "direct",
+      "message": "job options missing attempts"
+    },
+    {
+      "kind": "missing-job-option",
+      "file": "src/api/named.js",
+      "line": 3,
+      "queueFile": "src/queue-named.js",
+      "queueName": "named",
+      "job": "send",
+      "message": "job options missing attempts"
+    },
+    {
+      "kind": "missing-job-option",
+      "file": "src/api/solo.js",
+      "line": 3,
+      "queueFile": "src/queue-solo.js",
+      "queueName": "solo",
+      "job": "send",
+      "message": "job options missing attempts"
+    },
+    {
+      "kind": "missing-job-option",
+      "file": "src/api/solo.js",
+      "line": 5,
+      "queueFile": "src/queue-solo.js",
+      "queueName": "solo",
+      "job": "direct",
+      "message": "job options missing attempts"
+    }
+  ],
+  "diagnostics": [
+    {
+      "severity": "warning",
+      "file": "src/api/unknown.js",
+      "line": 2,
+      "message": "dynamic or unresolved queue producer"
+    },
+    {
+      "severity": "warning",
+      "file": "src/api/unknown.js",
+      "line": 3,
+      "message": "dynamic or unresolved queue producer"
+    },
+    {
+      "severity": "warning",
+      "file": "src/api/unknown.js",
+      "line": 5,
+      "message": "dynamic or unresolved queue producer"
+    }
+  ]
+}

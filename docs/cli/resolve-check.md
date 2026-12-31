@@ -11,6 +11,12 @@ configuration. A result describes the selected configuration. Vitest and Jest
 can load the plain file independently of that setting, so test plans also
 consider the target found without the suffix list.
 
+Workspace entries and subpaths use the importing project's suffix order.
+For example, a package exporting `./index.js` can resolve to `index.ios.ts`
+while a runner loads `index.ts`. An explicit `./index.ts` manifest target
+stays literal under TypeScript 6. A runtime lookup such as
+`require.resolve("./Button.js")` keeps `Button.js` even beside `Button.ios.js`.
+
 For an erased relative import, the check tries TypeScript's `rootDirs` after
 the physical path misses. For example, with `[".", ".react-router/types"]`,
 `import type { Route } from "./+types/order"` in `app/order.tsx` can read

@@ -57,6 +57,13 @@ links from configured clients so their tests remain eligible. The
 The plan identifies tests relevant to a change. It records selection reasons and
 fallback decisions so reviewers can judge the scope of the proposed run.
 
+A Vitest consumer can run a different workspace entry from the one Node or
+TypeScript selects. Test plans and impacted checks keep the consumer when
+any project that runs it reaches the changed file through package exports
+or private `#` imports. If the mode or condition list is uncertain, more than
+one branch can matter. Ordinary dependency and resolution queries retain
+their own answers.
+
 When a JavaScript workspace has no root runner config or explicit Vitest
 selection, the repository plan combines package runs. Each workspace member's
 `vitest.config.*` takes precedence over its `vite.config.*`. The plan also
@@ -98,7 +105,12 @@ changes to a listed file both reach the tests they affect. Changing just one
 child leaves tests owned only by its siblings out of the selection. A Jest
 configuration built with `Object.assign(...)` merges its arguments left to
 right, follows CommonJS `require(...)` base configs, and selects owning tests
-when those base configs or merged setup files change.
+when those base configs or merged setup files change. Imported local factory
+functions called with literal arguments are followed through `require`,
+`import`, named or default exports, and one re-export, including in
+`projects: [...]`. When the returned expression cannot be read, the owning tests
+stay selected for changes to the factory or files named in the call and the plan
+warns that the config is only partly read.
 
 Jest and Vitest warn and keep both readable settings and default matches
 when a statement before the return could change or expose a returned
@@ -572,6 +584,14 @@ literal, because a spec that still opens the old route is about to fail. A
 navigation whose URL is not readable, or a page object that does not parse, is
 reported when it can be the reason a spec is missing, so an incomplete plan does
 not look complete. See [route-test edges](../graph-edges.md#examples-and-counterexamples).
+
+When one spec reaches 4,096 distinct functions during navigation analysis,
+the plan keeps that spec and names it in a `playwright-navigation-unresolved`
+warning. This includes module initializers and separate copies of methods
+on different instances. The limit prevents one spec from exhausting the
+analysis while other specs still receive their own budgets. The limit alone
+adds no reason linking the spec to a changed file. An otherwise unaccounted
+change can still trigger full-suite fallback.
 
 For helpers listed in `tests.playwright.navigationHelpers`, the plan reads
 the URL at the call site even if the helper delegates to an npm package.

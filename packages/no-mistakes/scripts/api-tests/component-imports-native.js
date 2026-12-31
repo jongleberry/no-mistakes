@@ -5,7 +5,7 @@ const test = globalThis.test || require("node:test").test;
 const root = join(__dirname, "../../../../test-cases/component-imports");
 const skip = !process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH?.endsWith(".node");
 
-test("component imports reach Vitest and count only connected importers", { skip }, async () => {
+test("component imports reach Vitest and count detached script importers", { skip }, async () => {
   const { analyzeProject, deadExports, testsPlan } = require("../../index.js");
   const report = await deadExports({ root, file: "pigment.ts" });
   assert.equal(report.partial, false);
@@ -13,7 +13,7 @@ test("component imports reach Vitest and count only connected importers", { skip
     report.results.map(({ name, importerCount }) => [name, importerCount]),
     [
       ["tint", 1],
-      ["unused", 0],
+      ["unused", 1],
     ],
   );
   const batch = await analyzeProject({

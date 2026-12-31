@@ -1805,6 +1805,7 @@ dependencies = [
  "pulldown-cmark",
  "quick-xml 0.43.0",
  "ra-ap-rustc_lexer",
+ "raffia",
  "rayon",
  "regex",
  "regex-automata",
@@ -3264,6 +3265,27 @@ dependencies = [
  "memchr",
  "unicode-ident",
  "unicode-properties",
+]
+
+[[package]]
+name = "raffia"
+version = "0.12.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a589c5611a5f7713bf0c13e949c4c791a359ff517a9f27552475b470e8873229"
+dependencies = [
+ "raffia_macro",
+ "smallvec",
+]
+
+[[package]]
+name = "raffia_macro"
+version = "0.2.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "83651362d0845909f271fc5f7962f2cb8a3946521581170ee98e2f361a8c42ce"
+dependencies = [
+ "heck",
+ "quote",
+ "syn 3.0.10",
 ]
 
 [[package]]

@@ -79,10 +79,13 @@ pub(crate) fn check_diagnostics(
     requested: bool,
 ) -> bool {
     requested
-        || report
-            .diagnostics
-            .iter()
-            .any(|d| d.kind == no_mistakes::queue::DiagnosticKind::MessengerGap)
+        || report.diagnostics.iter().any(|d| {
+            matches!(
+                d.kind,
+                no_mistakes::queue::DiagnosticKind::MessengerGap
+                    | no_mistakes::queue::DiagnosticKind::KafkaGap
+            )
+        })
 }
 
 pub(crate) fn warn_unread(report: &no_mistakes::queue::ProjectReport) {

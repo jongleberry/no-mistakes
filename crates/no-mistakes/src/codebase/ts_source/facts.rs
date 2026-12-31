@@ -162,6 +162,7 @@ pub struct TsFileFacts {
     pub queue_usage: Option<queue_facts::usage::QueueUsage>,
     pub queue_definitions: Vec<crate::codebase::ts_queues::factory::QueueDefinition>,
     pub(crate) queue_project: Option<queue_facts::FileFacts>,
+    pub(crate) kafka_ts: Option<crate::codebase::lang_frontends::KafkaTsFacts>,
     pub http_calls: Vec<HttpCall>,
     pub(crate) project_http_calls: Vec<domain::ProjectHttpCall>,
     pub(crate) pending_shells: Vec<PendingShell>,

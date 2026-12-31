@@ -75,7 +75,7 @@ pub static RULES: GraphPolicyRules = GraphPolicyRules {
     },
     boundary: BoundaryRules {
         server_route_validate: server_route_client_boundary::validate_rule,
-        server_route_extract_program: server_route_client_boundary::extract_program,
+        server_route_extract_program: server_route_client_boundary::extract_scoped_program,
         server_route_configured_native_paths:
             server_route_client_boundary::native::configured_native_paths,
         server_route_extract_native: server_route_client_boundary::native::extract_native,

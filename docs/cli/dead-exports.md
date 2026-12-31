@@ -1,3 +1,5 @@
+<!-- cspell:ignore prerender -->
+
 # `no-mistakes dead-exports`
 
 An export with no known consumers may be a removal candidate. The result

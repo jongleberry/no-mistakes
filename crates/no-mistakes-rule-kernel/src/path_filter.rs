@@ -1,6 +1,6 @@
 use crate::paths::relative_normalized_slash_path_cow;
-use matching::{may_match_below, overlapping_directory};
 use anyhow::Result;
+use matching::{may_match_below, overlapping_directory};
 use no_mistakes_invocation::platform::path::{
     normalize_os_path_cow, normalized_os_path_starts_with,
 };

@@ -48,16 +48,11 @@ fn collect_swift_package_edges(
             for (owner, member) in swift_target_dependencies(facts, package, target) {
                 dependencies.extend(swift_target_members(facts, owner, member));
             }
+            let nodes: Vec<_> = dependencies.into_iter()
+                .map(|path| (path.as_path(), NodeId::file_in(interner, path)))
+                .collect();
             for source in source_files {
-                for dependency in &dependencies {
-                    if source != *dependency {
-                        edges.push((
-                            NodeId::file_in(interner, source),
-                            NodeId::file_in(interner, dependency),
-                            EdgeKind::SwiftPackageDependency,
-                        ));
-                    }
-                }
+                push_swift_file_edges(edges, source, &nodes, EdgeKind::SwiftPackageDependency, interner);
             }
         }
     }
@@ -190,9 +185,15 @@ fn swift_owning_packages<'a>(
     owners
 }
 
+#[cfg(test)]
+thread_local! {
+    static SWIFT_OWNER_LOOKUPS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
 fn swift_owning_package<'a>(
     facts: &'a crate::codebase::swift::SwiftFactMap,
     path: &Path,
 ) -> Option<&'a crate::codebase::swift::SwiftPackageFacts> {
+    #[cfg(test)]
+    SWIFT_OWNER_LOOKUPS.with(|count| count.set(count.get() + 1));
     swift_owning_packages(facts, path).into_iter().next()
 }

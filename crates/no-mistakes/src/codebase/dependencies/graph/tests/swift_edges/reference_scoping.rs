@@ -9,7 +9,7 @@ fn swift_references_do_not_select_duplicate_symbols_from_unrelated_packages() {
     let mut facts = crate::codebase::swift::SwiftFactMap::default();
     facts
         .files
-        .insert(source.clone(), swift_file(&source, Some("App"), vec!["Client"]));
+        .insert(source.clone(), swift_file(&source, Some("App"), vec!["Client", "Response", "Request"]));
     facts
         .files
         .insert(declared.clone(), swift_file(&declared, Some("Core"), Vec::new()));
@@ -20,6 +20,9 @@ fn swift_references_do_not_select_duplicate_symbols_from_unrelated_packages() {
         "Client".to_string(),
         BTreeSet::from([declared.clone(), unrelated.clone()]),
     );
+    for name in ["Response", "Request"] {
+        facts.declarations.insert(name.into(), BTreeSet::from([declared.clone()]));
+    }
     facts.packages.extend([
         app_package(),
         crate::codebase::swift::SwiftPackageFacts {
@@ -32,11 +35,13 @@ fn swift_references_do_not_select_duplicate_symbols_from_unrelated_packages() {
         },
     ]);
     let mut edges = Vec::new();
+    SWIFT_OWNER_LOOKUPS.set(0);
     collect_swift_reference_edges(
         &facts,
         &mut edges,
         &crate::codebase::analysis_session::PathInterner::new(),
     );
+    assert_eq!(SWIFT_OWNER_LOOKUPS.get(), facts.files.len());
     assert!(edges.contains(&(
         NodeId::file(source),
         NodeId::file(declared),

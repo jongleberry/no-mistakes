@@ -1,0 +1,359 @@
+[
+  {
+    "repo": "ixartz/Next-js-Boilerplate",
+    "sha": "012eeac47c6847ba1fa3be57eb158395e5e1fcb3",
+    "config": {
+      "tests": {
+        "vitest": {
+          "configs": "vitest.config.ts"
+        }
+      },
+      "rules": [
+        {
+          "rule": "workflow-topology-policy",
+          "scope": "repository",
+          "options": {
+            "forbiddenEvents": [
+              "pull_request_target"
+            ]
+          }
+        }
+      ]
+    },
+    "commands": [
+      "check",
+      "dependents src/utils/AppConfig.ts",
+      "impacted-checks src/utils/AppConfig.ts",
+      "tests plan vitest --changed-file src/utils/AppConfig.ts",
+      "fetches"
+    ]
+  },
+  {
+    "repo": "blitz-js/blitz",
+    "sha": "b18f81873e641934043f791fec06e22f5fe5a86e",
+    "config": {
+      "tests": {
+        "vitest": {
+          "configs": "packages/blitz/vitest.config.ts"
+        }
+      },
+      "rules": [
+        {
+          "rule": "workflow-topology-policy",
+          "scope": "repository",
+          "options": {
+            "forbiddenEvents": [
+              "pull_request_target"
+            ]
+          }
+        }
+      ]
+    },
+    "commands": [
+      "check",
+      "dependents packages/blitz/src/index-server.ts",
+      "impacted-checks packages/blitz/src/index-server.ts",
+      "tests plan vitest --changed-file packages/blitz/src/index-server.ts"
+    ]
+  },
+  {
+    "repo": "django-helpdesk/django-helpdesk",
+    "sha": "d9dfe04a552f59ad4c325e17dfa7a90db50abda2",
+    "config": {
+      "tests": {
+        "python": {
+          "packages": [
+            ".",
+            "src"
+          ]
+        }
+      },
+      "rules": [
+        {
+          "rule": "workflow-topology-policy",
+          "scope": "repository",
+          "options": {
+            "forbiddenEvents": [
+              "pull_request_target"
+            ]
+          }
+        }
+      ]
+    },
+    "commands": [
+      "check",
+      "dependents src/helpdesk/models.py",
+      "impacted-checks src/helpdesk/models.py",
+      "tests plan python --changed-file src/helpdesk/models.py"
+    ]
+  },
+  {
+    "repo": "tokio-rs/tracing",
+    "sha": "5ea9eeba4aba550ce08aa429f133d9e9044aba15",
+    "config": {
+      "rules": [
+        {
+          "rule": "workflow-topology-policy",
+          "scope": "repository",
+          "options": {
+            "forbiddenEvents": [
+              "pull_request_target"
+            ]
+          }
+        }
+      ]
+    },
+    "commands": [
+      "check",
+      "dependents tracing-core/src/lib.rs",
+      "impacted-checks tracing-core/src/lib.rs",
+      "tests plan cargo --changed-file tracing-core/src/lib.rs"
+    ]
+  },
+  {
+    "repo": "django-commons/django-taggit",
+    "sha": "b20fbd7e5e0d0204c0f1021a11bf59646a06ead0",
+    "config": {
+      "tests": {
+        "python": {
+          "packages": [
+            "."
+          ]
+        }
+      },
+      "rules": [
+        {
+          "rule": "workflow-topology-policy",
+          "scope": "repository",
+          "options": {
+            "forbiddenEvents": [
+              "pull_request_target"
+            ]
+          }
+        }
+      ]
+    },
+    "commands": [
+      "check",
+      "dependents taggit/management/commands/remove_orphaned_tags.py",
+      "impacted-checks taggit/management/commands/remove_orphaned_tags.py",
+      "tests plan python --changed-file taggit/management/commands/remove_orphaned_tags.py"
+    ]
+  },
+  {
+    "repo": "django/django-contrib-comments",
+    "sha": "4ad4c701f2a17ca62f040e94d73c2eb08af320e9",
+    "config": {
+      "tests": {
+        "python": {
+          "packages": [
+            "."
+          ]
+        }
+      },
+      "rules": [
+        {
+          "rule": "workflow-topology-policy",
+          "scope": "repository",
+          "options": {
+            "forbiddenEvents": [
+              "pull_request_target"
+            ]
+          }
+        }
+      ]
+    },
+    "commands": [
+      "check",
+      "dependents tests/runtests.py",
+      "impacted-checks tests/runtests.py",
+      "tests plan python --changed-file tests/runtests.py"
+    ]
+  },
+  {
+    "repo": "Permify/permify",
+    "sha": "b26153165e328af554a6f9e9a8034f605592cacb",
+    "config": {
+      "tests": {
+        "go": {
+          "modules": [
+            "."
+          ]
+        }
+      },
+      "rules": [
+        {
+          "rule": "postgres-fk-index",
+          "scope": "repository",
+          "options": {
+            "sqlInclude": [
+              "internal/storage/postgres/migrations/*.sql"
+            ]
+          }
+        }
+      ]
+    },
+    "commands": [
+      "check",
+      "dependents internal/storage/postgres/migrations/20230117143902_initial.sql",
+      "impacted-checks internal/storage/postgres/migrations/20230117143902_initial.sql",
+      "tests plan go --changed-file internal/storage/postgres/migrations/20230117143902_initial.sql"
+    ]
+  },
+  {
+    "repo": "mylxsw/aidea-server",
+    "sha": "bf121ccd7d08963b4d19a37d67471d0fa6a62d2d",
+    "config": {
+      "tests": {
+        "go": {
+          "modules": [
+            "."
+          ]
+        }
+      },
+      "projects": {
+        "app": {
+          "queues": {
+            "enqueues": [
+              "**/*.go"
+            ],
+            "workers": [
+              "**/*.go"
+            ]
+          }
+        }
+      },
+      "rules": [
+        {
+          "rule": "workflow-topology-policy",
+          "scope": "repository",
+          "options": {
+            "forbiddenEvents": [
+              "pull_request_target"
+            ]
+          }
+        }
+      ]
+    },
+    "commands": [
+      "check",
+      "dependents internal/queue/mail.go",
+      "impacted-checks internal/queue/mail.go",
+      "tests plan go --changed-file internal/queue/mail.go",
+      "queues edges",
+      "queues check"
+    ]
+  },
+  {
+    "repo": "zeromicro/go-queue",
+    "sha": "afd6f3b6673eb64d94967a090bbda5b4ecf7974f",
+    "config": {
+      "tests": {
+        "go": {
+          "modules": [
+            "."
+          ]
+        }
+      },
+      "projects": {
+        "app": {
+          "queues": {
+            "enqueues": [
+              "**/*.go"
+            ],
+            "workers": [
+              "**/*.go"
+            ]
+          }
+        }
+      },
+      "rules": [
+        {
+          "rule": "workflow-topology-policy",
+          "scope": "repository",
+          "options": {
+            "forbiddenEvents": [
+              "pull_request_target"
+            ]
+          }
+        }
+      ]
+    },
+    "commands": [
+      "check",
+      "dependents kq/config.go",
+      "impacted-checks kq/config.go",
+      "tests plan go --changed-file kq/config.go",
+      "queues edges",
+      "queues check"
+    ]
+  },
+  {
+    "repo": "redpanda-data/kminion",
+    "sha": "60939c8d4dea63b55465efb87bb83ecc839db2d3",
+    "config": {
+      "tests": {
+        "go": {
+          "modules": [
+            "."
+          ]
+        }
+      },
+      "projects": {
+        "app": {
+          "queues": {
+            "enqueues": [
+              "**/*.go"
+            ],
+            "workers": [
+              "**/*.go"
+            ]
+          }
+        }
+      },
+      "rules": [
+        {
+          "rule": "workflow-topology-policy",
+          "scope": "repository",
+          "options": {
+            "forbiddenEvents": [
+              "pull_request_target"
+            ]
+          }
+        }
+      ]
+    },
+    "commands": [
+      "check",
+      "dependents minion/service.go",
+      "impacted-checks minion/service.go",
+      "tests plan go --changed-file minion/service.go",
+      "queues edges",
+      "queues check"
+    ]
+  },
+  {
+    "repo": "formbricks/formbricks",
+    "sha": "b7bc4053feb5abfce2bdee66e3d8a508cbfe251f",
+    "config": {
+      "rules": [
+        {
+          "rule": "workflow-topology-policy",
+          "scope": "repository",
+          "options": {
+            "forbiddenEvents": [
+              "pull_request_target"
+            ]
+          }
+        }
+      ]
+    },
+    "commands": [
+      "check",
+      "dependents packages/storage/src/client.ts",
+      "impacted-checks packages/storage/src/client.ts",
+      "tests plan vitest --changed-file packages/storage/src/client.ts",
+      "fetches"
+    ]
+  }
+]

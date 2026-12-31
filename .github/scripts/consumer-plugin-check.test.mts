@@ -236,9 +236,9 @@ test("both candidate jobs use the source SHA resolved once in setup", () => {
   }
 });
 
-test("the summary requires every job", () => {
+test("the summary requires every blocking job", () => {
   const summary = workflow.jobs.summary;
-  assert.deepEqual(summary.needs, Object.keys(workflow.jobs).filter((name) => name !== "summary"));
+  assert.deepEqual(summary.needs, Object.keys(workflow.jobs).filter((name) => name !== "summary" && name !== "outside"));
   const run = summary.steps[0].run;
   for (const name of summary.needs) {
     assert.match(summary.steps[0].env[`${name.toUpperCase()}_RESULT`], new RegExp(`needs\\.${name}\\.result`));

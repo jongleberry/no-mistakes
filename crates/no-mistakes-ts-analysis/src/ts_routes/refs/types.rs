@@ -44,7 +44,8 @@ pub fn extract_route_refs(source: &str, file: &str) -> Vec<RouteRef> {
 
 pub fn extract_route_ref_facts(source: &str, file: &str) -> RouteRefFacts {
     let allocator = Allocator::default();
-    let source_type = no_mistakes_ts_facts::ast::source_type(Path::new(file)).unwrap_or(SourceType::tsx());
+    let source_type =
+        no_mistakes_ts_facts::ast::source_type(Path::new(file)).unwrap_or(SourceType::tsx());
     let ret = no_mistakes_ts_facts::ast::parse(Path::new(file), &allocator, source, source_type);
 
     extract_route_ref_facts_from_program(&ret.program, source, file)
@@ -100,4 +101,5 @@ struct RouterBindings<'a> {
     axios: Rc<HashSet<&'a str>>,
     url_shadowed: bool,
     fetch_shadowed: bool,
+    playwright: bool,
 }

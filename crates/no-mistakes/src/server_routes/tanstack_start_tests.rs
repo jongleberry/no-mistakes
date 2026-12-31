@@ -27,6 +27,14 @@ fn tanstack_start_extracts_handlers_and_matches_client_edges() {
         ("get", "/api/const-path", Framework::TanstackStart),
         ("post", "/api/fn-expr", Framework::TanstackStart),
         ("patch", "/api/chained", Framework::TanstackStart),
+        ("post", "/api/login", Framework::TanstackStart),
+        ("get", "/posts/*/export", Framework::TanstackStart),
+        ("get", "/*/api/items", Framework::TanstackStart),
+        ("get", "/files/<str:name>.json", Framework::TanstackStart),
+        ("get", "/user-<str:id>", Framework::TanstackStart),
+        ("get", "/$/literal", Framework::TanstackStart),
+        ("get", "/api/const-opts", Framework::TanstackStart),
+        ("delete", "/api/const-opts", Framework::TanstackStart),
     ] {
         assert!(
             routes.contains(&expected),
@@ -39,6 +47,12 @@ fn tanstack_start_extracts_handlers_and_matches_client_edges() {
             .any(|(_, path, _)| *path == "/about" || *path == "/api/shadowed"),
         "unexpected route in {routes:?}"
     );
+    let optional = report
+        .routes
+        .iter()
+        .find(|r| r.route == "/*/api/items")
+        .unwrap();
+    assert_eq!(optional.matching_paths, vec!["/:locale?/api/items"]);
     assert!(
         report
             .diagnostics

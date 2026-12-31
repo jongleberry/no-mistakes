@@ -97,3 +97,34 @@ fn a_binding_of_any_scope_shadows_a_route_helper_only_inside_it() {
         ]
     );
 }
+
+#[test]
+fn extracts_playwright_request_calls_only_when_playwright_is_imported() {
+    let with_pw = r#"
+import { test } from "@playwright/test";
+test("api", async ({ request, page }) => {
+  await request.get("/api/items/1");
+  await page.request.post("/api/items");
+  await request.get("https://example.com/api/skip");
+  await other.get("/api/skip");
+});
+"#;
+    let refs: Vec<_> = extract_route_refs(with_pw, "e2e/api.spec.ts")
+        .into_iter()
+        .map(|r| (r.method, r.pattern))
+        .collect();
+    assert_eq!(
+        refs,
+        vec![
+            (Some("GET".to_string()), "/api/items/1".to_string()),
+            (Some("POST".to_string()), "/api/items".to_string()),
+        ]
+    );
+
+    let without_pw = r#"
+async function run(request: any) {
+  await request.get("/api/items/1");
+}
+"#;
+    assert!(extract_route_refs(without_pw, "src/helper.ts").is_empty());
+}

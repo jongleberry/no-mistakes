@@ -86,6 +86,14 @@ fn check_call_for_route_ref<'a>(
             line: byte_offset_to_line(source, call.span.start as usize),
         });
     }
+    if let Some((pattern, method)) = playwright_request_call(call, router_bindings) {
+        refs.push(RouteRef {
+            pattern,
+            method: Some(method),
+            file: file.to_string(),
+            line: byte_offset_to_line(source, call.span.start as usize),
+        });
+    }
     if is_fetch {
         let line = byte_offset_to_line(source, call.span.start as usize);
         if let Some(pattern) = first_arg_pattern(&call.arguments)

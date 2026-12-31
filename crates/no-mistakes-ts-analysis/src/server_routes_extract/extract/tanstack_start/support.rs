@@ -1,169 +1,182 @@
-use super::TanstackScanner;
-use no_mistakes_ts_facts::ast::{member_property_name, property_key_name};
+use super::super::helpers::const_string;
+use no_mistakes_ts_facts::ast::property_key_name;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    ArrowFunctionBody, ArrowFunctionExpression, CallExpression, CatchClause, Class, ClassType,
-    Expression, Function, FunctionBody, FunctionType, ObjectPropertyKind, Statement,
-    VariableDeclaration, VariableDeclarationKind,
+    ArrowFunctionBody, Declaration, Expression, FunctionBody, ObjectExpression, ObjectPropertyKind,
+    Program, Statement, VariableDeclarationKind,
 };
-use oxc_ast_visit::{walk, Visit};
+use std::collections::HashMap;
 
-impl<'a> Visit<'a> for TanstackScanner<'_, '_> {
-    fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        if let Expression::CallExpression(inner) = unwrap_ts_wrappers(&call.callee) {
-            if let Some(path_expr) = self.factory_call_arg(inner, false) {
-                if let Some(handlers) = call
-                    .arguments
-                    .first()
-                    .and_then(|arg| arg.as_expression())
-                    .and_then(extract_server_handlers_prop)
+pub(super) const MAX_CONST_DEPTH: usize = 4;
+
+pub(super) fn collect_top_level_consts<'a>(
+    program: &'a Program<'a>,
+) -> HashMap<&'a str, &'a Expression<'a>> {
+    let mut consts = HashMap::new();
+    for stmt in &program.body {
+        let decl = match stmt {
+            Statement::VariableDeclaration(decl) => Some(decl.as_ref()),
+            Statement::ExportDeclaration(export) => match &export.declaration {
+                Declaration::VariableDeclaration(decl) => Some(decl.as_ref()),
+                _ => None,
+            },
+            _ => None,
+        };
+        if let Some(decl) = decl.filter(|d| matches!(d.kind, VariableDeclarationKind::Const)) {
+            for item in &decl.declarations {
+                if let (oxc_ast::ast::BindingPattern::BindingIdentifier(id), Some(init)) =
+                    (&item.id, &item.init)
                 {
-                    self.record_handlers(call, path_expr, handlers);
+                    consts.insert(id.name.as_str(), init);
                 }
             }
         }
-        if let Some(member) = unwrap_ts_wrappers(&call.callee).as_member_expression() {
-            if member_property_name(member).as_deref() == Some("methods") {
-                if let Some(path_expr) = self.server_route_arg(member.object()) {
-                    if let Some(handlers) = call.arguments.first().and_then(|a| a.as_expression()) {
-                        self.record_handlers(call, path_expr, handlers);
+    }
+    consts
+}
+
+pub(super) fn resolve_const<'a>(
+    mut expr: &'a Expression<'a>,
+    consts: &HashMap<&'a str, &'a Expression<'a>>,
+) -> &'a Expression<'a> {
+    for _ in 0..MAX_CONST_DEPTH {
+        let inner = unwrap_ts_wrappers(expr);
+        match inner {
+            Expression::Identifier(id) => {
+                let Some(next) = consts.get(id.name.as_str()) else {
+                    return inner;
+                };
+                expr = next;
+            }
+            _ => return inner,
+        }
+    }
+    unwrap_ts_wrappers(expr)
+}
+
+pub(super) fn static_key_name(
+    key: &oxc_ast::ast::PropertyKey<'_>,
+    consts: &HashMap<&str, &Expression<'_>>,
+) -> Option<String> {
+    if let Some(name) = property_key_name(key) {
+        return Some(name.into_owned());
+    }
+    const_string(resolve_const(key.as_expression()?, consts))
+}
+
+pub(super) fn find_object_prop<'a>(
+    obj: &'a ObjectExpression<'a>,
+    name: &str,
+    consts: &HashMap<&'a str, &'a Expression<'a>>,
+    depth: usize,
+) -> Option<&'a Expression<'a>> {
+    if depth >= MAX_CONST_DEPTH {
+        return None;
+    }
+    for prop in &obj.properties {
+        match prop {
+            ObjectPropertyKind::ObjectProperty(entry)
+                if static_key_name(&entry.key, consts).as_deref() == Some(name) =>
+            {
+                return Some(&entry.value);
+            }
+            ObjectPropertyKind::SpreadProperty(spread) => {
+                if let Expression::ObjectExpression(inner) = resolve_const(&spread.argument, consts)
+                {
+                    if let Some(found) = find_object_prop(inner, name, consts, depth + 1) {
+                        return Some(found);
                     }
                 }
             }
-        }
-        walk::walk_call_expression(self, call);
-    }
-
-    fn visit_variable_declaration(&mut self, decl: &VariableDeclaration<'a>) {
-        let prev = self.in_var;
-        self.in_var = matches!(decl.kind, VariableDeclarationKind::Var);
-        walk::walk_variable_declaration(self, decl);
-        self.in_var = prev;
-    }
-
-    fn visit_variable_declarator(&mut self, decl: &oxc_ast::ast::VariableDeclarator<'a>) {
-        if let Some(init) = &decl.init {
-            walk::walk_expression(self, init);
-        }
-        self.note_pattern(&decl.id);
-    }
-
-    fn visit_function(&mut self, func: &Function<'a>, flags: oxc_semantic::ScopeFlags) {
-        let is_decl = matches!(func.r#type, FunctionType::FunctionDeclaration);
-        if is_decl {
-            if let Some(id) = &func.id {
-                self.note(id.name.as_str());
-            }
-        }
-        self.scopes.push((true, Default::default()));
-        if !is_decl {
-            if let Some(id) = &func.id {
-                self.note(id.name.as_str());
-            }
-        }
-        self.note_params(&func.params);
-        walk::walk_function(self, func, flags);
-        self.scopes.pop();
-    }
-
-    fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {
-        self.scopes.push((true, Default::default()));
-        self.note_params(&arrow.params);
-        walk::walk_arrow_function_expression(self, arrow);
-        self.scopes.pop();
-    }
-
-    fn visit_catch_clause(&mut self, clause: &CatchClause<'a>) {
-        self.scopes.push((false, Default::default()));
-        if let Some(param) = &clause.param {
-            self.note_pattern(&param.pattern);
-        }
-        walk::walk_catch_clause(self, clause);
-        self.scopes.pop();
-    }
-
-    fn visit_class(&mut self, class: &Class<'a>) {
-        if matches!(class.r#type, ClassType::ClassDeclaration) {
-            if let Some(id) = &class.id {
-                self.note(id.name.as_str());
-            }
-            walk::walk_class(self, class);
-        } else {
-            self.scopes.push((false, Default::default()));
-            if let Some(id) = &class.id {
-                self.note(id.name.as_str());
-            }
-            walk::walk_class(self, class);
-            self.scopes.pop();
+            _ => {}
         }
     }
-
-    fn visit_block_statement(&mut self, block: &oxc_ast::ast::BlockStatement<'a>) {
-        self.scopes.push((false, Default::default()));
-        walk::walk_block_statement(self, block);
-        self.scopes.pop();
-    }
+    None
 }
 
-pub(super) fn extract_server_handlers_prop<'a>(
-    options: &'a Expression<'a>,
-) -> Option<&'a Expression<'a>> {
-    let Expression::ObjectExpression(obj) = unwrap_ts_wrappers(options) else {
-        return None;
-    };
-    let server = obj.properties.iter().find_map(|prop| match prop {
-        ObjectPropertyKind::ObjectProperty(p)
-            if property_key_name(&p.key).as_deref() == Some("server") =>
-        {
-            Some(unwrap_ts_wrappers(&p.value))
+pub(super) fn inspect_server_object<'a>(
+    obj: &'a ObjectExpression<'a>,
+    consts: &HashMap<&'a str, &'a Expression<'a>>,
+    depth: usize,
+) -> (Option<&'a Expression<'a>>, Vec<u32>) {
+    let mut handlers = None;
+    let mut warnings = Vec::new();
+    collect_server_object(obj, consts, depth, &mut handlers, &mut warnings);
+    (handlers, warnings)
+}
+
+fn collect_server_object<'a>(
+    obj: &'a ObjectExpression<'a>,
+    consts: &HashMap<&'a str, &'a Expression<'a>>,
+    depth: usize,
+    handlers: &mut Option<&'a Expression<'a>>,
+    warnings: &mut Vec<u32>,
+) {
+    if depth >= MAX_CONST_DEPTH {
+        return;
+    }
+    for prop in &obj.properties {
+        match prop {
+            ObjectPropertyKind::ObjectProperty(entry) => {
+                match static_key_name(&entry.key, consts).as_deref() {
+                    Some("handlers") => *handlers = Some(&entry.value),
+                    Some(_) => {}
+                    None => warnings.push(entry.span.start),
+                }
+            }
+            ObjectPropertyKind::MethodProperty(method) => {
+                if static_key_name(&method.key, consts).is_none() {
+                    warnings.push(method.span.start);
+                }
+            }
+            ObjectPropertyKind::SpreadProperty(spread) => {
+                match resolve_const(&spread.argument, consts) {
+                    Expression::ObjectExpression(inner) => {
+                        collect_server_object(inner, consts, depth + 1, handlers, warnings);
+                    }
+                    _ => warnings.push(spread.span.start),
+                }
+            }
         }
-        _ => None,
-    })?;
-    let Expression::ObjectExpression(server_obj) = server else {
-        return None;
-    };
-    server_obj.properties.iter().find_map(|prop| match prop {
-        ObjectPropertyKind::ObjectProperty(p)
-            if property_key_name(&p.key).as_deref() == Some("handlers") =>
-        {
-            Some(&p.value)
-        }
-        _ => None,
-    })
+    }
 }
 
 pub(super) fn unwrap_handlers_object<'a>(
     expr: &'a Expression<'a>,
-) -> Option<&'a oxc_ast::ast::ObjectExpression<'a>> {
-    match unwrap_ts_wrappers(expr) {
+    consts: &HashMap<&'a str, &'a Expression<'a>>,
+) -> Option<&'a ObjectExpression<'a>> {
+    match resolve_const(expr, consts) {
         Expression::ObjectExpression(obj) => Some(obj),
         Expression::ArrowFunctionExpression(arrow) => match &arrow.body {
-            ArrowFunctionBody::FunctionBody(body) => returned_handlers_object(body),
-            body => unwrap_create_handlers_or_object(body.to_expression()),
+            ArrowFunctionBody::FunctionBody(body) => returned_handlers_object(body, consts),
+            body => unwrap_create_handlers_or_object(body.to_expression(), consts),
         },
-        Expression::FunctionExpression(func) => {
-            func.body.as_deref().and_then(returned_handlers_object)
-        }
-        expr => unwrap_create_handlers_or_object(expr),
+        Expression::FunctionExpression(func) => func
+            .body
+            .as_deref()
+            .and_then(|body| returned_handlers_object(body, consts)),
+        other => unwrap_create_handlers_or_object(other, consts),
     }
 }
 
 fn returned_handlers_object<'a>(
     body: &'a FunctionBody<'a>,
-) -> Option<&'a oxc_ast::ast::ObjectExpression<'a>> {
+    consts: &HashMap<&'a str, &'a Expression<'a>>,
+) -> Option<&'a ObjectExpression<'a>> {
     body.statements.iter().find_map(|stmt| match stmt {
         Statement::ReturnStatement(ret) => ret
             .argument
             .as_ref()
-            .and_then(unwrap_create_handlers_or_object),
+            .and_then(|arg| unwrap_create_handlers_or_object(arg, consts)),
         _ => None,
     })
 }
 
-fn unwrap_create_handlers_or_object<'a>(
+pub(super) fn unwrap_create_handlers_or_object<'a>(
     expr: &'a Expression<'a>,
-) -> Option<&'a oxc_ast::ast::ObjectExpression<'a>> {
-    match unwrap_ts_wrappers(expr) {
+    consts: &HashMap<&'a str, &'a Expression<'a>>,
+) -> Option<&'a ObjectExpression<'a>> {
+    match resolve_const(expr, consts) {
         Expression::ObjectExpression(obj) => Some(obj),
         Expression::CallExpression(call)
             if matches!(
@@ -172,7 +185,7 @@ fn unwrap_create_handlers_or_object<'a>(
             ) =>
         {
             let arg = call.arguments.first()?.as_expression()?;
-            match unwrap_ts_wrappers(arg) {
+            match resolve_const(arg, consts) {
                 Expression::ObjectExpression(obj) => Some(obj),
                 _ => None,
             }

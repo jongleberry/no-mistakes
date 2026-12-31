@@ -86,3 +86,32 @@ fn axios_options(
     (path.starts_with('/') && !path.starts_with("//") && !should_skip(&path))
         .then_some((path, method))
 }
+
+fn playwright_request_call(
+    call: &oxc_ast::ast::CallExpression,
+    bindings: &RouterBindings<'_>,
+) -> Option<(String, String)> {
+    if !bindings.playwright {
+        return None;
+    }
+    let member = call.callee.as_member_expression()?;
+    let verb = no_mistakes_ts_facts::ast::member_property_name(member)?;
+    if !matches!(
+        verb.as_ref(),
+        "get" | "post" | "put" | "patch" | "delete" | "head"
+    ) {
+        return None;
+    }
+    let receiver = no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(member.object());
+    let is_request = matches!(receiver, Expression::Identifier(id) if id.name == "request")
+        || receiver
+            .as_member_expression()
+            .and_then(no_mistakes_ts_facts::ast::member_property_name)
+            .is_some_and(|prop| prop == "request");
+    if !is_request {
+        return None;
+    }
+    let pattern = first_arg_pattern(&call.arguments)?;
+    (pattern.starts_with('/') && !pattern.starts_with("//") && !should_skip(&pattern))
+        .then_some((pattern, verb.to_ascii_uppercase()))
+}

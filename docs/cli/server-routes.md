@@ -118,13 +118,18 @@ neither a route nor a warning.
 
 TanStack Start server routes registered with
 `createFileRoute("/api/...")({ server: { handlers: { ... } } })` (including
-`({ createHandlers }) => createHandlers({ ... })`) and
+`({ createHandlers }) => createHandlers({ ... })`, block/function bodies, and
+same-file `const` options, `server`, `handlers`, spreads, and method keys) and
 `createServerFileRoute("/api/...").methods({ ... })` are reported under
-framework `tanstack-start`. Pathless `_` segments are stripped, `[.]` escapes
-are unescaped, `$id` becomes `:id`, and `$` splats become `**`. `ANY` maps to
-`all`. UI-only `createFileRoute` calls without `server.handlers` emit neither
-routes nor warnings. Dynamic paths or handler expressions on a server route
-produce a warning at the registration.
+framework `tanstack-start` with no extra configuration. Route groups `(group)`,
+pathless leading `_` segments, and trailing `_` non-nested markers are stripped;
+`[...]` escapes stay literal (including `[$]`, `[_]`, and `[.]`); `$id` becomes
+`:id`, `$` splats become `**`, `{-$name}` matches optional segments, and affixed
+`{$name}` / `{$}` segments use `<str:name>` / `<path:splat>`. `ANY`/`ALL` map
+to `all`. UI-only `createFileRoute` calls without `server` emit neither routes
+nor warnings. Unanalyzable route paths, route options, `server` objects or
+spreads, handler objects or spreads, or computed handler keys produce a warning
+at the registration.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/server-routes.md)
 

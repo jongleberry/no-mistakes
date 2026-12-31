@@ -25,10 +25,9 @@ fn collect_project_http_edges(
         for path in route.matching_sources() {
             let pattern = crate::server_routes::normalize::normalize_route_for_matching(path);
             let file = no_mistakes_invocation::RepoPath::resolve_os_path(root, &route.file);
-            if pattern
-                .split('/')
-                .any(|part| part.starts_with(':') || matches!(part, "*" | "**"))
-            {
+            if pattern.split('/').any(|part| {
+                part.starts_with(':') || matches!(part, "*" | "**") || part.contains('<')
+            }) {
                 index.patterns.push((pattern, file));
             } else {
                 index.exact.entry(pattern).or_default().push(file);
@@ -104,7 +103,10 @@ struct ProjectHttpRoutes {
 }
 
 /// True when `name` is declared in place with `export function` / `export const`.
-fn exports_directly(file_facts: &crate::codebase::ts_source::facts::TsFileFacts, name: &str) -> bool {
+fn exports_directly(
+    file_facts: &crate::codebase::ts_source::facts::TsFileFacts,
+    name: &str,
+) -> bool {
     file_facts.symbols.as_ref().is_some_and(|symbols| {
         symbols.exports.iter().any(|export| {
             export.name == name

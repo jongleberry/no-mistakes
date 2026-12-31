@@ -2,6 +2,7 @@
 use super::path::{normalize_tanstack_path, tanstack_method};
 use crate::server_routes_extract::extract::{extract_program, has_server_route_shape_from_program};
 use crate::server_routes_extract::model::{FileFacts, Framework};
+use crate::ts_routes::matcher;
 use std::path::{Path, PathBuf};
 
 fn fixture_file(rel: &str) -> PathBuf {
@@ -76,33 +77,109 @@ fn ignores_shadowed_factory_and_reports_dynamic_handlers() {
 }
 
 #[test]
-fn normalizes_tanstack_route_paths() {
-    assert_eq!(normalize_tanstack_path("/"), "/");
-    assert_eq!(normalize_tanstack_path("/_layout"), "/");
-    assert_eq!(
-        normalize_tanstack_path("/_authed/api/items/$id"),
-        "/api/items/:id"
-    );
-    assert_eq!(
-        normalize_tanstack_path("/[.]well-known/$"),
-        "/.well-known/**"
-    );
-    assert_eq!(normalize_tanstack_path("/api/auth/$"), "/api/auth/**");
+fn normalizes_tanstack_route_paths_and_matches_urls() {
+    for (input, reported, matching) in [
+        ("/", "/", "/"),
+        ("/_layout", "/", "/"),
+        ("/(auth)/api/login", "/api/login", "/api/login"),
+        (
+            "/posts_/$postId/export",
+            "/posts/:postId/export",
+            "/posts/:postId/export",
+        ),
+        (
+            "/{-$locale}/api/items",
+            "/:locale/api/items",
+            "/:locale?/api/items",
+        ),
+        (
+            "/posts/{-$category}",
+            "/posts/:category",
+            "/posts/:category?",
+        ),
+        (
+            "/files/{$name}.json",
+            "/files/<str:name>.json",
+            "/files/<str:name>.json",
+        ),
+        ("/user-{$id}", "/user-<str:id>", "/user-<str:id>"),
+        (
+            "/files/{$}.txt",
+            "/files/<path:splat>.txt",
+            "/files/<path:splat>.txt",
+        ),
+        ("/[$]/literal", "/$/literal", "/$/literal"),
+        ("/[$]id", "/$id", "/$id"),
+        ("/[_]layout/items", "/_layout/items", "/_layout/items"),
+        ("/posts[_]/export", "/posts_/export", "/posts_/export"),
+        (
+            "/[(]auth[)]/api/login",
+            "/(auth)/api/login",
+            "/(auth)/api/login",
+        ),
+        ("/[.]well-known/$", "/.well-known/**", "/.well-known/**"),
+        ("/api/auth/$", "/api/auth/**", "/api/auth/**"),
+    ] {
+        let got = normalize_tanstack_path(input);
+        assert_eq!(got.reported, reported, "reported for {input}");
+        assert_eq!(got.matching, matching, "matching for {input}");
+    }
+
+    assert!(matcher::matches("/api/items", "/:locale?/api/items"));
+    assert!(matcher::matches("/en/api/items", "/:locale?/api/items"));
+    assert!(!matcher::matches("/en/fr/api/items", "/:locale?/api/items"));
+    assert!(matcher::matches(
+        "/files/report.json",
+        "/files/<str:name>.json"
+    ));
+    assert!(!matcher::matches(
+        "/files/report.txt",
+        "/files/<str:name>.json"
+    ));
+    assert!(matcher::matches("/user-42", "/user-<str:id>"));
+    assert!(!matcher::matches("/other-42", "/user-<str:id>"));
+    assert!(matcher::matches(
+        "/files/a/b.txt",
+        "/files/<path:splat>.txt"
+    ));
     assert_eq!(tanstack_method("HEAD"), Some("head"));
     assert_eq!(tanstack_method("CUSTOM"), None);
 }
 
 #[test]
-fn skips_non_handler_options_and_shadows_with_local_bindings() {
-    let (facts, has_shape) = parse_extract("src/routes/api/shadow-variants.ts");
-    assert!(!has_shape);
-    assert!(facts.routes.is_empty());
+fn follows_same_file_consts_and_warns_on_unanalyzable_forms() {
+    let (facts, has_shape) = parse_extract("src/routes/api/url-and-handler-forms.ts");
+    assert!(has_shape);
+    let pairs: Vec<_> = facts
+        .routes
+        .iter()
+        .map(|r| (r.method.as_str(), r.raw_path.as_str(), r.path.as_str()))
+        .collect();
+    for expected in [
+        ("post", "/api/login", "/api/login"),
+        ("get", "/posts/:postId/export", "/posts/:postId/export"),
+        ("get", "/:locale/api/items", "/:locale?/api/items"),
+        ("get", "/files/<str:name>.json", "/files/<str:name>.json"),
+        ("get", "/user-<str:id>", "/user-<str:id>"),
+        ("get", "/$/literal", "/$/literal"),
+        ("get", "/api/const-opts", "/api/const-opts"),
+        ("delete", "/api/const-opts", "/api/const-opts"),
+    ] {
+        assert!(
+            pairs.contains(&expected),
+            "missing {expected:?} in {pairs:?}"
+        );
+    }
+    let messages: Vec<_> = facts.diagnostics.iter().map(|(_, m)| m.as_str()).collect();
+    assert_eq!(messages.len(), 5, "unexpected diagnostics: {messages:?}");
+    assert!(messages.iter().any(|m| m.contains("route options.")));
     assert!(
-        facts
-            .diagnostics
+        messages
             .iter()
-            .any(|(_, msg)| msg.contains("Unanalyzable TanStack Start server route handlers")),
-        "{:?}",
-        facts.diagnostics
+            .filter(|m| m.contains("server route options."))
+            .count()
+            == 2
     );
+    assert!(messages.iter().any(|m| m.contains("handlers spread.")));
+    assert!(messages.iter().any(|m| m.contains("handler key.")));
 }

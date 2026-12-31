@@ -175,10 +175,13 @@ fn expand_site(
         .into_iter()
         .map(|prefix| {
             let mut paths = prefix.append(&site.raw_path);
-            if site.framework == crate::server_routes::types::Framework::Heuristic
-                && site.path.contains("<uuid-ci:")
+            if (site.framework == crate::server_routes::types::Framework::Heuristic
+                && site.path.contains("<uuid-ci:"))
+                || (site.framework == crate::server_routes::types::Framework::TanstackStart
+                    && site.path != site.raw_path)
             {
-                paths.matching = Some(prefix.append(&site.path).reported);
+                let match_paths = prefix.append(&site.path);
+                paths.matching = Some(match_paths.matching.unwrap_or(match_paths.reported));
             }
             ServerRoute {
                 file: relative_string(root, &site.file),

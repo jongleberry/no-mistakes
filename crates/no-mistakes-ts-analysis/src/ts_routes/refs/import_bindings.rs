@@ -5,6 +5,10 @@ fn collect_import_bindings<'a>(stmts: &[Statement<'a>]) -> RouterBindings<'a> {
             continue;
         };
         if import.import_kind == oxc_ast::ast::ImportOrExportKind::Value {
+            if no_mistakes_ts_facts::ast::js_literal(&import.source).as_ref() == "@playwright/test"
+            {
+                bindings.playwright = true;
+            }
             for specifier in import.specifiers.iter().flatten() {
                 if let ImportDeclarationSpecifier::ImportDefaultSpecifier(default) = specifier {
                     if no_mistakes_ts_facts::ast::js_literal(&import.source).as_ref() == "axios" {

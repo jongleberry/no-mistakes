@@ -7,7 +7,8 @@ fn to_project(
 ) -> ConfigProject {
     let config_dir = options.config_base.as_deref().unwrap_or(config_dir);
     let unproven_include = options.unproven_include();
-    let any_folder = options.any_folder();
+    let mut any_folder = options.any_folder();
+    let known_scope = !options.misses_tests() && !options.can_hide_root();
     let defaults = options.include.is_none() && unproven_include.is_empty();
     let mut include = options.include.unwrap_or_else(default_include);
     if options.proven_only || options.unread_exclude {
@@ -33,6 +34,10 @@ fn to_project(
         .map(|dir| crate::codebase::ts_resolver::normalize_path(&cwd.join(dir)));
     let discovery = discovery_dir.as_deref().unwrap_or(&project_root);
     let mut modules = modules::dependencies(options.modules);
+    if known_scope && discovery != project_root {
+        any_folder.displaced_defaults =
+            patterns::prefix_globs(root, &project_root, &default_include());
+    }
     resolve_setup_dependencies(
         options
             .setup_files

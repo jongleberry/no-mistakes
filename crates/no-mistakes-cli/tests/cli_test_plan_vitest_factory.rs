@@ -313,6 +313,29 @@ fn vitest_discovery_directory_falls_back_when_dynamic() {
 }
 
 #[test]
+fn vitest_discovery_directory_agrees_across_impact_queries() {
+    let query = |fixture: &str, args: &[&str]| {
+        let root = fixture_root(fixture);
+        let mut args = args.to_vec();
+        args.extend(["--root", root.to_str().unwrap(), "--json"]);
+        let output = run(&args);
+        assert!(output.status.success(), "{output:?}");
+        serde_json::from_str::<serde_json::Value>(&stdout(&output)).unwrap()
+    };
+    let args = ["importers", "count.ts", "--tests"];
+    let importers = query("discovery-dir", &args);
+    assert_eq!(
+        importers["directImporters"],
+        serde_json::json!(["browser/panel.spec.ts", "unit/count.test.ts"])
+    );
+    let checks = query("discovery-dir", &["impacted-checks", "count.ts"]);
+    let expected = serde_json::json!(["unit/count.test.ts"]);
+    assert_eq!(importers["testImpact"]["tests"], expected);
+    assert_eq!(checks["checks"][0]["files"], expected);
+    assert_eq!(query("dynamic-dir", &args)["testImpact"]["tests"], expected);
+}
+
+#[test]
 fn vitest_json_discovery_directory_uses_the_runner_cwd() {
     for fixture in ["json-reference", "json-inline"] {
         let output = run_vitest_plan(fixture, "pkg/count.ts", &[]);

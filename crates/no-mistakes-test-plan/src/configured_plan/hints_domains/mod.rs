@@ -1,44 +1,25 @@
-//! Best-effort per-domain scanners and reverse-index builders that power the
-//! non-selector entries of [`no_mistakes_core::tests::configured_plan_candidates::CoverageHints`].
-//!
-//! Each domain (route paths, queue jobs, HTTP calls) follows the same shape:
-//! - a regex scanner over a diff `DiffFile`'s `removed_lines` recovers raw
-//!   identifier candidates, with values still present on `added_lines`
-//!   subtracted so reformatting moves do not register as removals;
-//! - a parallel pass over the discovered test set produces a reverse map
-//!   `identifier -> Vec<test_file>` using the same AST extractors the
-//!   playwright analyzer uses, so the dependent side stays AST-precise.
-//!
-//! Matching across the two sides is exact-string for v1; pattern-aware
-//! matching (e.g. `/users/:id` vs `/users/123`) is a known follow-up.
+//! Per-domain scanners and reverse-index builders for the non-selector
+//! entries of [`no_mistakes_core::tests::configured_plan_candidates::CoverageHints`].
+//! Each domain scans removed diff lines (subtracting added lines) and runs
+//! one parallel AST pass over discovered tests. Exact-string matching for v1.
 
-use no_mistakes_core::ast::with_program;
-use no_mistakes_core::codebase::ts_source::byte_offset_to_line;
-use no_mistakes_core::playwright::playwright_tests::{
-    build_call_context_index, CallContext, TestOccurrenceScope, TestPolicy, TestStatus,
-};
 use no_mistakes_core::tests::diff_parser::DiffFile;
 use rayon::prelude::*;
-use std::collections::{BTreeMap, HashMap, HashSet};
-use std::path::{Path, PathBuf};
+use std::collections::{BTreeMap, HashSet};
+use std::hash::Hash;
+use std::path::PathBuf;
+
+mod dependents;
+mod extract;
+mod queue_scan;
+pub(super) use dependents::{build_dependents, DependentDomains, RouteDependentConfig};
+use queue_scan::{scan_addbulk_names_kinded, scan_queue_add_calls, scan_queue_defining_shapes};
 
 /// `(binding, kind, name)` triple identifying a removed (or test-dependent)
 /// queue identifier. `binding` is `Some` only for `.add(...)` jobs, where it
 /// scopes the job to a specific queue instance (`emailQueue` vs
 /// `billingQueue`). Worker and factory shapes don't carry a binding.
 type QueueIdent = (Option<String>, String, String);
-
-const QUEUE_FACTORY_PATTERN: &str = concat!(
-    r#"(?:\bcreateQueue\s*\(\s*['"`](?P<create>[^'"`{}$\s]+)['"`]|"#,
-    r#"\bnew\s+Queue\s*\(\s*['"`](?P<queue>[^'"`{}$\s]+)['"`])"#,
-);
-
-fn factory_regex() -> Option<&'static regex::Regex> {
-    static FACTORY_REGEX: std::sync::OnceLock<Option<regex::Regex>> = std::sync::OnceLock::new();
-    FACTORY_REGEX
-        .get_or_init(|| regex::Regex::new(QUEUE_FACTORY_PATTERN).ok())
-        .as_ref()
-}
 
 // Route literals: navigation helpers and JSX route attributes only.
 // Verb calls (`app.get`, `client.get`, …) are owned by the HTTP arm so a
@@ -62,8 +43,8 @@ const HTTP_LITERAL_PATTERN: &str = concat!(
     r#"(?:<[^>]+>)?\s*\(\s*['"`](?P<value>/[^'"`{}$\s]*)['"`]"#,
 );
 
-mod queue_scan;
-use queue_scan::{scan_addbulk_names_kinded, scan_queue_add_calls, scan_queue_defining_shapes};
+pub(super) const QUEUE_KIND_JOB: &str = "job";
+pub(super) const QUEUE_KIND_QUEUE: &str = "queue";
 
 pub(super) fn removed_route_paths_per_file(
     diff_files: &[DiffFile],
@@ -87,26 +68,62 @@ pub(super) fn removed_queue_jobs_per_file(
     let jobs = scan_queue_add_calls(diff_files);
     let bulk = scan_addbulk_names_kinded(diff_files);
     let queues = scan_queue_defining_shapes(diff_files);
-    merge_kinded_per_file_maps(vec![jobs, bulk, queues])
+    merge_per_file(jobs.into_iter().chain(bulk).chain(queues))
 }
 
-pub(super) const QUEUE_KIND_JOB: &str = "job";
-pub(super) const QUEUE_KIND_QUEUE: &str = "queue";
-
-fn merge_kinded_per_file_maps(
-    maps: Vec<BTreeMap<PathBuf, Vec<QueueIdent>>>,
-) -> BTreeMap<PathBuf, Vec<QueueIdent>> {
-    let mut out: BTreeMap<PathBuf, Vec<QueueIdent>> = BTreeMap::new();
-    for map in maps {
-        for (path, values) in map {
-            out.entry(path).or_default().extend(values);
+pub(super) fn collect_truly_removed<T: Eq + Hash + Clone>(
+    removed_only: Vec<T>,
+    removed_with_ctx: Vec<T>,
+    context_only: &HashSet<T>,
+    added_only: &HashSet<T>,
+    added_with_ctx: &HashSet<T>,
+) -> Vec<T> {
+    let mut truly_removed = Vec::new();
+    let mut seen = HashSet::new();
+    for item in removed_only {
+        if !added_only.contains(&item) && seen.insert(item.clone()) {
+            truly_removed.push(item);
         }
+    }
+    for item in removed_with_ctx {
+        if !context_only.contains(&item)
+            && !added_with_ctx.contains(&item)
+            && seen.insert(item.clone())
+        {
+            truly_removed.push(item);
+        }
+    }
+    truly_removed
+}
+
+pub(super) fn merge_per_file<T: Ord>(
+    items: impl IntoIterator<Item = (PathBuf, Vec<T>)>,
+) -> BTreeMap<PathBuf, Vec<T>> {
+    let mut out: BTreeMap<PathBuf, Vec<T>> = BTreeMap::new();
+    for (path, values) in items {
+        out.entry(path).or_default().extend(values);
     }
     for values in out.values_mut() {
         values.sort();
         values.dedup();
     }
     out
+}
+
+pub(super) fn scan_regex_per_file<T: Ord + Send>(
+    diff_files: &[DiffFile],
+    pattern: &str,
+    scan: impl Fn(&regex::Regex, &DiffFile) -> Option<(PathBuf, Vec<T>)> + Sync,
+) -> BTreeMap<PathBuf, Vec<T>> {
+    let Ok(re) = regex::Regex::new(pattern) else {
+        return BTreeMap::new();
+    };
+    merge_per_file(
+        diff_files
+            .par_iter()
+            .filter_map(|df| scan(&re, df))
+            .collect::<Vec<_>>(),
+    )
 }
 
 fn scan_string_domain(
@@ -114,25 +131,12 @@ fn scan_string_domain(
     pattern: &str,
     capture_names: &[&str],
 ) -> BTreeMap<PathBuf, Vec<String>> {
-    let mut out: BTreeMap<PathBuf, Vec<String>> = BTreeMap::new();
     if diff_files.is_empty() {
-        return out;
+        return BTreeMap::new();
     }
-    let Ok(re) = regex::Regex::new(pattern) else {
-        return out;
-    };
-    let per_file: Vec<(PathBuf, Vec<String>)> = diff_files
-        .par_iter()
-        .filter_map(|df| truly_removed_strings(&re, capture_names, df))
-        .collect();
-    for (key, values) in per_file {
-        out.entry(key).or_default().extend(values);
-    }
-    for values in out.values_mut() {
-        values.sort();
-        values.dedup();
-    }
-    out
+    scan_regex_per_file(diff_files, pattern, |re, df| {
+        truly_removed_strings(re, capture_names, df)
+    })
 }
 
 fn truly_removed_strings(
@@ -148,25 +152,15 @@ fn truly_removed_strings(
     // The "removed ∪ context" scan over the hunk's source order catches
     // multi-line statements like `router.push(\n  "/old"\n);` where the
     // literal sits on a `-` line but the surrounding call shape lives on
-    // context — preserving the relative order is what lets the regex see
-    // the call token *before* the literal. Anything that surfaces only
-    // through the context-augmented pass is verified to NOT also appear in
-    // a context-only scan, so a value that lives purely on an unchanged
-    // context line (e.g. inside a comment block) doesn't get falsely
-    // reported as removed.
+    // context. Anything surfacing only through the context-augmented pass
+    // is verified not to appear in a context-only scan.
     let removed_only = scan_lines(re, capture_names, &df.removed_lines);
     let context_only: HashSet<String> = scan_lines(re, capture_names, &df.context_lines)
         .into_iter()
         .collect();
     let removed_with_ctx = scan_lines(re, capture_names, &df.removed_with_context_in_order());
-    // Two different "still-present" sets:
-    //   - For the `-`-only pass, only `+` lines count as still-present. A
-    //     value matched on a `-` line but ALSO sitting on an unchanged
-    //     context line is real removal — the diff actually changed it (the
-    //     pure-context occurrence is, e.g., a comment).
-    //   - For the multi-line pass, the symmetric scan over added∪context
-    //     suppresses values whose span on the post-diff side is still
-    //     reachable through context.
+    // For the `-`-only pass, only `+` lines count as still-present; for the
+    // multi-line pass, added∪context suppresses values still reachable.
     let added_only: HashSet<String> = scan_lines(re, capture_names, &df.added_lines)
         .into_iter()
         .collect();
@@ -174,31 +168,14 @@ fn truly_removed_strings(
         scan_lines(re, capture_names, &df.added_with_context_in_order())
             .into_iter()
             .collect();
-    let mut truly_removed: Vec<String> = Vec::new();
-    let mut seen: HashSet<String> = HashSet::new();
-    for value in removed_only {
-        if added_only.contains(&value) {
-            continue;
-        }
-        if seen.insert(value.clone()) {
-            truly_removed.push(value);
-        }
-    }
-    for value in removed_with_ctx {
-        if context_only.contains(&value) {
-            continue;
-        }
-        if added_with_ctx.contains(&value) {
-            continue;
-        }
-        if seen.insert(value.clone()) {
-            truly_removed.push(value);
-        }
-    }
-    if truly_removed.is_empty() {
-        return None;
-    }
-    Some((df.path.clone(), truly_removed))
+    let truly_removed = collect_truly_removed(
+        removed_only,
+        removed_with_ctx,
+        &context_only,
+        &added_only,
+        &added_with_ctx,
+    );
+    (!truly_removed.is_empty()).then(|| (df.path.clone(), truly_removed))
 }
 
 fn scan_lines(re: &regex::Regex, capture_names: &[&str], lines: &[String]) -> Vec<String> {
@@ -215,235 +192,4 @@ fn scan_lines(re: &regex::Regex, capture_names: &[&str], lines: &[String]) -> Ve
         }
     }
     out
-}
-
-/// Per-domain "do we need to compute this reverse index?" flags. Set only
-/// the domains whose corresponding `removed_*` map was non-empty so the
-/// per-test pass skips unused extraction work.
-#[derive(Clone, Copy, Default)]
-pub(super) struct DependentDomains {
-    pub routes: bool,
-    pub queues: bool,
-    pub http: bool,
-}
-
-/// Playwright configuration needed to make the route reverse index
-/// agree with what the normal `analyze_test_occurrences` would index:
-/// the `navigation_helpers` allow `navigateTo(page, "/x")` and other
-/// configured wrappers to register as URL occurrences. `base_urls`
-/// carries the project's playwright `baseURL` settings so absolute
-/// test URLs (`page.goto('https://app.example.com/dashboard')`) can be
-/// stripped to the rooted form (`/dashboard`) the diff-side scanner
-/// records.
-#[derive(Default)]
-pub(super) struct RouteDependentConfig {
-    pub navigation_helpers: Vec<String>,
-    pub base_urls: Vec<String>,
-}
-
-#[derive(Default)]
-struct PerTestExtraction {
-    routes: Vec<String>,
-    queues: Vec<QueueIdent>,
-    http: Vec<String>,
-}
-
-#[derive(Default)]
-pub(super) struct StringDomainDependents {
-    pub routes: HashMap<String, Vec<PathBuf>>,
-    pub queues: HashMap<QueueIdent, Vec<PathBuf>>,
-    pub http: HashMap<String, Vec<PathBuf>>,
-}
-
-/// Run a single parallel pass over `all_tests`, parsing each file at most
-/// once and extracting facts for every domain whose flag is set in
-/// `domains`. Returns the merged reverse indexes. Domains with their flag
-/// off come back empty.
-pub(super) fn build_dependents(
-    all_tests: &[PathBuf],
-    domains: DependentDomains,
-    route_config: &RouteDependentConfig,
-) -> StringDomainDependents {
-    if !domains.routes && !domains.queues && !domains.http {
-        return StringDomainDependents::default();
-    }
-    let per_test: Vec<(PathBuf, PerTestExtraction)> = all_tests
-        .par_iter()
-        .map(|path| (path.clone(), extract_for_test(path, &domains, route_config)))
-        .collect();
-    let mut routes: Vec<(PathBuf, Vec<String>)> = Vec::with_capacity(per_test.len());
-    let mut queues: Vec<(PathBuf, Vec<QueueIdent>)> = Vec::with_capacity(per_test.len());
-    let mut http: Vec<(PathBuf, Vec<String>)> = Vec::with_capacity(per_test.len());
-    for (path, ext) in per_test {
-        if domains.routes {
-            routes.push((path.clone(), ext.routes));
-        }
-        if domains.queues {
-            queues.push((path.clone(), ext.queues));
-        }
-        if domains.http {
-            http.push((path, ext.http));
-        }
-    }
-    StringDomainDependents {
-        routes: merge_string_dependents(routes),
-        queues: merge_tuple_dependents(queues),
-        http: merge_string_dependents(http),
-    }
-}
-
-fn extract_for_test(
-    path: &Path,
-    domains: &DependentDomains,
-    route_config: &RouteDependentConfig,
-) -> PerTestExtraction {
-    let Ok(source) = std::fs::read_to_string(path) else {
-        return PerTestExtraction::default();
-    };
-    // Parse each test file at most once; route/queue/http extraction all
-    // operate on the same `Program`, so any combination of enabled domains
-    // pays exactly one parse per file. Parse failures are swallowed
-    // (best-effort augmentation).
-    with_program(path, &source, |program, source| {
-        let mut out = PerTestExtraction::default();
-        if domains.routes {
-            // Use the occurrence variant so we can mirror what
-            // `analyze_test_occurrences` does: drop URLs whose enclosing
-            // `test.skip(...)` / `TeardownHook` would have been filtered
-            // out of `Edge::Route`. Pass through the project's configured
-            // navigation helpers so `navigateTo(page, "/x")` (and similar
-            // wrappers) participate in the reverse index — the normal
-            // analyzer already does this.
-            let policy = TestPolicy::default();
-            let mut urls: Vec<String> =
-                no_mistakes_core::playwright::playwright_urls::extract_playwright_url_occurrences_from_program(
-                    program, source, &route_config.navigation_helpers,
-                )
-                .into_iter()
-                .filter(|occ| policy.allows(occ.status))
-                .filter(|occ| occ.scope != TestOccurrenceScope::TeardownHook)
-                .flat_map(|occ| no_mistakes_core::playwright::url::navigation_paths(&occ.value, &route_config.base_urls))
-                .collect();
-            urls.sort();
-            urls.dedup();
-            out.routes = urls;
-        }
-        // Both HTTP and queue branches reuse the same per-call line→context
-        // map so a single AST walk picks up the same `TestPolicy` and
-        // `TeardownHook` filter the selector and route reverse indexes apply
-        // — keeping spec-internal calls in `test.skip(...)` / teardown out of
-        // the dependent set without parsing the program twice per test file.
-        let needs_context = domains.queues || domains.http;
-        let context_index = if needs_context {
-            build_call_context_index(program, source)
-        } else {
-            HashMap::new()
-        };
-        let policy = TestPolicy::default();
-        if domains.queues {
-            let usage =
-                no_mistakes_core::codebase::ts_queues::usage::extract_queue_usage_from_program(
-                    program, source, None,
-                );
-            let mut pairs: Vec<QueueIdent> = Vec::new();
-            for enqueue in &usage.enqueue_calls {
-                if !line_allowed(&context_index, enqueue.line, policy) {
-                    continue;
-                }
-                if let Some(job) = enqueue.job.as_ref() {
-                    let binding = if enqueue.binding.is_empty() {
-                        None
-                    } else {
-                        Some(enqueue.binding.clone())
-                    };
-                    pairs.push((binding, QUEUE_KIND_JOB.to_string(), job.clone()));
-                }
-            }
-            for worker in &usage.worker_declarations {
-                if !line_allowed(&context_index, worker.line, policy) {
-                    continue;
-                }
-                if let Some(name) = worker.queue_name.as_ref() {
-                    pairs.push((None, QUEUE_KIND_QUEUE.to_string(), name.clone()));
-                }
-            }
-            // Factories: `createQueue('x')` and `new Queue('x')` are not part
-            // of `extract_queue_usage_from_program`'s output today, so a
-            // targeted regex picks them up directly from the test source and
-            // shares the same line→context filter as the AST-derived calls.
-            // The regex is static, so cache it across the per-test parallel
-            // pass instead of recompiling per file.
-            if let Some(factory_re) = factory_regex() {
-                for caps in factory_re.captures_iter(source) {
-                    let Some(full) = caps.get(0) else { continue };
-                    let line = byte_offset_to_line(source, full.start());
-                    if !line_allowed(&context_index, line, policy) {
-                        continue;
-                    }
-                    if let Some(m) = caps.name("create").or_else(|| caps.name("queue")) {
-                        pairs.push((None, QUEUE_KIND_QUEUE.to_string(), m.as_str().to_string()));
-                    }
-                }
-            }
-            pairs.sort();
-            pairs.dedup();
-            out.queues = pairs;
-        }
-        if domains.http {
-            // No backend-prefix filter: a test's `fetch('/api/foo')` should
-            // match a backend that removed that exact path even when the
-            // project has not declared backend prefixes via config.
-            let calls =
-                no_mistakes_core::codebase::ts_http_calls::extract_http_calls_from_program(
-                    program, source, &[""],
-                );
-            let mut paths: Vec<String> = calls
-                .into_iter()
-                .filter(|c| line_allowed(&context_index, c.line, policy))
-                .map(|c| c.path)
-                .collect();
-            paths.sort();
-            paths.dedup();
-            out.http = paths;
-        }
-        out
-    })
-    .unwrap_or_default()
-}
-
-fn merge_string_dependents(per_test: Vec<(PathBuf, Vec<String>)>) -> HashMap<String, Vec<PathBuf>> {
-    let mut out: HashMap<String, Vec<PathBuf>> = HashMap::new();
-    for (test, values) in per_test {
-        for value in values {
-            out.entry(value).or_default().push(test.clone());
-        }
-    }
-    for tests in out.values_mut() {
-        tests.sort();
-        tests.dedup();
-    }
-    out
-}
-
-fn merge_tuple_dependents(
-    per_test: Vec<(PathBuf, Vec<QueueIdent>)>,
-) -> HashMap<QueueIdent, Vec<PathBuf>> {
-    let mut out: HashMap<QueueIdent, Vec<PathBuf>> = HashMap::new();
-    for (test, values) in per_test {
-        for value in values {
-            out.entry(value).or_default().push(test.clone());
-        }
-    }
-    for tests in out.values_mut() {
-        tests.sort();
-        tests.dedup();
-    }
-    out
-}
-
-fn line_allowed(context_index: &HashMap<u32, CallContext>, line: u32, policy: TestPolicy) -> bool {
-    let ctx = context_index.get(&line).copied();
-    let status = ctx.map(|c| c.status).unwrap_or(TestStatus::Active);
-    let scope = ctx.map(|c| c.scope).unwrap_or(TestOccurrenceScope::File);
-    policy.allows(status) && scope != TestOccurrenceScope::TeardownHook
 }

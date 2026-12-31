@@ -4,9 +4,10 @@
 //! over removed-only and removed∪context keeps multi-line shapes catchable
 //! without false-flagging values that live purely on unchanged context.
 
-use super::{scan_string_domain, QueueIdent, QUEUE_KIND_JOB, QUEUE_KIND_QUEUE};
+use super::{
+    scan_regex_per_file, scan_string_domain, QueueIdent, QUEUE_KIND_JOB, QUEUE_KIND_QUEUE,
+};
 use no_mistakes_core::tests::diff_parser::DiffFile;
-use rayon::prelude::*;
 use std::collections::{BTreeMap, HashSet};
 use std::path::PathBuf;
 
@@ -29,22 +30,7 @@ pub(super) const QUEUE_JOB_PATTERN: &str = concat!(
 const QUEUE_ADDBULK_NAME_PATTERN: &str = r#"\bname\s*:\s*['"`](?P<name>[^'"`{}$\s]+)['"`]"#;
 
 pub(super) fn scan_queue_add_calls(diff_files: &[DiffFile]) -> BTreeMap<PathBuf, Vec<QueueIdent>> {
-    let mut out: BTreeMap<PathBuf, Vec<QueueIdent>> = BTreeMap::new();
-    let Ok(re) = regex::Regex::new(QUEUE_JOB_PATTERN) else {
-        return out;
-    };
-    let per_file: Vec<(PathBuf, Vec<QueueIdent>)> = diff_files
-        .par_iter()
-        .filter_map(|df| truly_removed_add_calls(&re, df))
-        .collect();
-    for (path, values) in per_file {
-        out.entry(path).or_default().extend(values);
-    }
-    for values in out.values_mut() {
-        values.sort();
-        values.dedup();
-    }
-    out
+    scan_regex_per_file(diff_files, QUEUE_JOB_PATTERN, truly_removed_add_calls)
 }
 
 fn truly_removed_add_calls(re: &regex::Regex, df: &DiffFile) -> Option<(PathBuf, Vec<QueueIdent>)> {
@@ -70,29 +56,16 @@ fn truly_removed_add_calls(re: &regex::Regex, df: &DiffFile) -> Option<(PathBuf,
         scan_add_calls(re, &df.added_with_context_in_order().join("\n"))
             .into_iter()
             .collect();
-    let mut truly_removed: Vec<QueueIdent> = Vec::new();
-    let mut seen: HashSet<(Option<String>, String)> = HashSet::new();
-    for (binding, job) in removed_only {
-        let key = (binding.clone(), job.clone());
-        if added_only.contains(&key) {
-            continue;
-        }
-        if seen.insert(key) {
-            truly_removed.push((binding, QUEUE_KIND_JOB.to_string(), job));
-        }
-    }
-    for (binding, job) in removed_with_ctx {
-        let key = (binding.clone(), job.clone());
-        if context_only.contains(&key) {
-            continue;
-        }
-        if added_with_ctx.contains(&key) {
-            continue;
-        }
-        if seen.insert(key) {
-            truly_removed.push((binding, QUEUE_KIND_JOB.to_string(), job));
-        }
-    }
+    let truly_removed: Vec<QueueIdent> = super::collect_truly_removed(
+        removed_only,
+        removed_with_ctx,
+        &context_only,
+        &added_only,
+        &added_with_ctx,
+    )
+    .into_iter()
+    .map(|(binding, job)| (binding, QUEUE_KIND_JOB.to_string(), job))
+    .collect();
     (!truly_removed.is_empty()).then(|| (df.path.clone(), truly_removed))
 }
 
@@ -154,22 +127,11 @@ pub(super) fn scan_queue_defining_shapes(
 }
 
 fn scan_addbulk_names(diff_files: &[DiffFile]) -> BTreeMap<PathBuf, Vec<String>> {
-    let mut out: BTreeMap<PathBuf, Vec<String>> = BTreeMap::new();
-    let Ok(name_re) = regex::Regex::new(QUEUE_ADDBULK_NAME_PATTERN) else {
-        return out;
-    };
-    let per_file: Vec<(PathBuf, Vec<String>)> = diff_files
-        .par_iter()
-        .filter_map(|df| addbulk_names_for_file(&name_re, df))
-        .collect();
-    for (path, names) in per_file {
-        out.entry(path).or_default().extend(names);
-    }
-    for values in out.values_mut() {
-        values.sort();
-        values.dedup();
-    }
-    out
+    scan_regex_per_file(
+        diff_files,
+        QUEUE_ADDBULK_NAME_PATTERN,
+        addbulk_names_for_file,
+    )
 }
 
 fn addbulk_names_for_file(name_re: &regex::Regex, df: &DiffFile) -> Option<(PathBuf, Vec<String>)> {
@@ -216,10 +178,7 @@ fn addbulk_names_for_file(name_re: &regex::Regex, df: &DiffFile) -> Option<(Path
     for caps in name_re.captures_iter(&removed_joined) {
         if let Some(m) = caps.name("name") {
             let value = m.as_str().to_string();
-            if context_only.contains(&value) {
-                continue;
-            }
-            if added_names.contains(&value) {
+            if context_only.contains(&value) || added_names.contains(&value) {
                 continue;
             }
             if seen.insert(value.clone()) {

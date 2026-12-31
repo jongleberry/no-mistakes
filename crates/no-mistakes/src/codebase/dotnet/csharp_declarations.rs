@@ -1,15 +1,20 @@
 use crate::codebase::lang_frontends::declaration_lines::DeclarationRecords;
 use std::collections::{BTreeMap, BTreeSet};
+mod scopes;
 mod visibility;
+pub(crate) use scopes::Visibility;
 use std::ops::Range;
 use tree_sitter::{Node, Tree};
-use visibility::{has_token, mask_ranges_in_source};
+pub(super) use visibility::enclosing_type_name;
+pub(super) use visibility::mask_ranges_in_source;
+use visibility::{has_modifier, has_token, is_accessible};
 
 pub(super) struct CSharpDeclarations {
+    pub visibility: Visibility,
     pub has_extension: bool,
     pub records: DeclarationRecords,
     pub member_owners: BTreeMap<String, BTreeSet<String>>,
-    pub masked_source: String,
+    pub mask_ranges: Vec<Range<usize>>,
 }
 
 pub(super) fn parse_csharp_tree(source: &str) -> Tree {
@@ -24,6 +29,7 @@ pub(super) fn parse_csharp_tree(source: &str) -> Tree {
 
 #[derive(Default)]
 struct DeclSink {
+    visibility: Visibility,
     records: DeclarationRecords,
     member_owners: BTreeMap<String, BTreeSet<String>>,
     mask_ranges: Vec<Range<usize>>,
@@ -32,57 +38,62 @@ struct DeclSink {
 pub(super) fn extract_csharp_declarations(tree: &Tree, source: &str) -> CSharpDeclarations {
     let mut sink = DeclSink::default();
     let mut has_extension = false;
-    let mut stack = vec![(tree.root_node(), false)];
+    let mut stack = vec![(tree.root_node(), None)];
 
-    while let Some((node, hidden)) = stack.pop() {
+    while let Some((node, mut hidden)) = stack.pop() {
+        let syntax = node.kind();
         if !has_extension
             && matches!(
-                node.kind(),
+                syntax,
                 "method_declaration" | "constructor_declaration" | "local_function_statement"
             )
         {
             has_extension = super::csharp_invocations::MethodShape::parse(node, source).extension;
         }
-        let hidden = hidden || visibility::private_nested(node, source);
         if matches!(
-            node.kind(),
+            syntax,
             "namespace_declaration" | "file_scoped_namespace_declaration"
         ) {
             if let Some(name) = node.child_by_field_name("name") {
                 sink.mask_ranges.push(name.byte_range());
             }
         }
-        if let Some((kind, priority, mask)) = classify_declaration(node, source) {
-            if !hidden {
-                record_named(node, source, kind, priority, mask, &mut sink);
-            } else if let Some(name) = node.child_by_field_name("name") {
-                sink.mask_ranges.push(name.byte_range());
+        if let Some((kind, priority, mask)) = classify_declaration(syntax, node, source) {
+            if priority == 0 {
+                hidden = hidden.or_else(|| visibility::private_owner(node, source));
             }
-        } else if !hidden
-            && node.kind() == "field_declaration"
+            record_named(node, source, kind, priority, mask, hidden, &mut sink);
+        } else if syntax == "field_declaration"
             && is_accessible(node, source)
             && has_modifier(node, source, "const")
         {
-            collect_const_declarators(node, source, &mut sink);
+            collect_const_declarators(node, source, hidden, &mut sink);
         }
 
-        let mut cursor = node.walk();
-        for child in node.named_children(&mut cursor) {
-            stack.push((child, hidden));
+        if node.named_child_count() != 0 {
+            let mut cursor = node.walk();
+            stack.extend(
+                node.named_children(&mut cursor)
+                    .map(|child| (child, hidden)),
+            );
         }
     }
 
-    let masked_source = mask_ranges_in_source(source, &sink.mask_ranges);
     CSharpDeclarations {
         has_extension,
+        visibility: sink.visibility,
         records: sink.records,
         member_owners: sink.member_owners,
-        masked_source,
+        mask_ranges: sink.mask_ranges,
     }
 }
 
-fn classify_declaration(node: Node<'_>, source: &str) -> Option<(&'static str, u8, bool)> {
-    match node.kind() {
+fn classify_declaration(
+    syntax: &str,
+    node: Node<'_>,
+    source: &str,
+) -> Option<(&'static str, u8, bool)> {
+    match syntax {
         "class_declaration" => Some(("class", 0, false)),
         "struct_declaration" => Some(("struct", 0, false)),
         "interface_declaration" => Some(("interface", 0, false)),
@@ -108,6 +119,7 @@ fn record_named(
     kind: &'static str,
     priority: u8,
     mask: bool,
+    hidden: Option<usize>,
     sink: &mut DeclSink,
 ) {
     let Some(name_node) = node.child_by_field_name("name") else {
@@ -120,8 +132,18 @@ fn record_named(
         return;
     }
     let line = name_node.start_position().row as u32 + 1;
+    let key = (name.to_string(), kind);
+    if priority == 0 {
+        sink.visibility.part(node, source);
+    }
+    sink.visibility.record(
+        name,
+        priority == 0,
+        hidden,
+        hidden.is_some() && sink.records.contains_key(&key),
+    );
     sink.records
-        .entry((name.to_string(), kind))
+        .entry(key)
         .and_modify(|old| *old = (*old).min(line))
         .or_insert(line);
     if priority == 1 {
@@ -132,34 +154,17 @@ fn record_named(
                 .insert(owner);
         }
     }
-    if mask {
+    if mask || hidden.is_some() {
         sink.mask_ranges.push(range);
     }
 }
 
-pub(super) fn enclosing_type_name(mut node: Node<'_>, source: &str) -> Option<String> {
-    while let Some(parent) = node.parent() {
-        if matches!(
-            parent.kind(),
-            "class_declaration"
-                | "struct_declaration"
-                | "interface_declaration"
-                | "record_declaration"
-        ) {
-            let name_node = parent.child_by_field_name("name")?;
-            let name = source[name_node.byte_range()]
-                .strip_prefix('@')
-                .unwrap_or(&source[name_node.byte_range()]);
-            if !name.is_empty() {
-                return Some(name.to_string());
-            }
-        }
-        node = parent;
-    }
-    None
-}
-
-fn collect_const_declarators(field_node: Node<'_>, source: &str, sink: &mut DeclSink) {
+fn collect_const_declarators(
+    field_node: Node<'_>,
+    source: &str,
+    hidden: Option<usize>,
+    sink: &mut DeclSink,
+) {
     let mut cursor = field_node.walk();
     for child in field_node.named_children(&mut cursor) {
         if child.kind() != "variable_declaration" {
@@ -168,29 +173,8 @@ fn collect_const_declarators(field_node: Node<'_>, source: &str, sink: &mut Decl
         let mut decl_cursor = child.walk();
         for decl in child.named_children(&mut decl_cursor) {
             if decl.kind() == "variable_declarator" {
-                record_named(decl, source, "const", 1, true, sink);
+                record_named(decl, source, "const", 1, true, hidden, sink);
             }
         }
     }
-}
-
-fn is_accessible(node: Node<'_>, source: &str) -> bool {
-    if node
-        .parent()
-        .and_then(|body| body.parent())
-        .is_some_and(|owner| owner.kind() == "interface_declaration")
-    {
-        return !has_modifier(node, source, "private");
-    }
-    ["public", "internal", "protected"]
-        .iter()
-        .any(|modifier| has_modifier(node, source, modifier))
-}
-
-fn has_modifier(node: Node<'_>, source: &str, expected: &str) -> bool {
-    let mut cursor = node.walk();
-    let found = node
-        .named_children(&mut cursor)
-        .any(|child| child.kind() == "modifier" && &source[child.byte_range()] == expected);
-    found
 }

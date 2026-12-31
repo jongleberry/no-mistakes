@@ -117,3 +117,68 @@ fn later_route_path_through_the_same_linked_source_keeps_the_consumer() {
         );
     }
 }
+
+fn private_symbols(root: &Path, extra: &[&str]) -> serde_json::Value {
+    let mut args = vec![
+        "symbols",
+        "--root",
+        root.to_str().unwrap(),
+        "Specs/PrivatePart.cs",
+        "--json",
+    ];
+    args.extend_from_slice(extra);
+    let output = run(&args);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    serde_json::from_str(&stdout(&output)).unwrap()
+}
+
+#[test]
+fn private_nested_symbols_retain_their_kinds_and_lines() {
+    let fixture = saved_fixture::materialize("test-plan", "dotnet-visibility");
+    let report = private_symbols(fixture.path(), &[]);
+    let expected = [
+        ("Calculate", "function", 4),
+        ("Choice", "enum", 10),
+        ("Container", "class", 2),
+        ("Current", "property", 5),
+        ("DefinesHelpers", "function", 13),
+        ("Helper", "class", 3),
+        ("IWorker", "interface", 9),
+        ("Limit", "const", 6),
+        ("Notify", "delegate", 12),
+        ("Payload", "class", 11),
+        ("State", "struct", 8),
+    ]
+    .map(|(name, kind, line)| serde_json::json!({"name":name, "kind":kind, "line":line}));
+    assert_eq!(report["files"][0]["exports"], serde_json::json!(expected));
+    let tests = plan_files(fixture.path(), "Specs/PrivatePart.cs");
+    assert!(tests.contains("Specs/CallerPart.cs"));
+    assert!(!tests.contains("Specs/Unrelated.cs"));
+}
+
+#[test]
+fn private_signature_impact_only_reaches_sibling_parts() {
+    let fixture = saved_fixture::materialize("test-plan", "dotnet-visibility");
+    let root = fixture.path();
+    std::fs::copy(
+        root.join("OtherPart.cs.sample"),
+        root.join("Specs/OtherPart.cs"),
+    )
+    .unwrap();
+    for name in ["Helper", "Calculate", "Current", "Limit"] {
+        let report = private_symbols(root, &["--mode", "signature-impact", "--symbol", name]);
+        assert_eq!(report["definition"]["symbol"], name);
+        assert_eq!(report["productionCallers"], serde_json::json!([]));
+        assert_eq!(
+            report["testCallers"],
+            serde_json::json!([
+                {"file":"Specs/CallerPart.cs","depth":1,"via":["dotnet-ref"]}
+            ]),
+            "{report}"
+        );
+    }
+}

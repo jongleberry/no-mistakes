@@ -100,6 +100,7 @@ pub struct DotnetFileFacts {
     pub declarations: Vec<String>,
     pub declaration_lines: Vec<u32>,
     pub declaration_kinds: Vec<&'static str>,
+    pub(crate) visibility: super::csharp_declarations::Visibility,
     pub member_owners: BTreeMap<String, BTreeSet<String>>,
     pub member_refs: BTreeSet<(String, String)>,
     pub references: Vec<String>,

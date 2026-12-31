@@ -20,10 +20,18 @@ pub(super) fn index_file(facts: &mut DotnetFactMap, file: DotnetFileFacts) {
     let kinds = &file.declaration_kinds;
     for (index, declaration) in file.declarations.iter().enumerate() {
         let kind = kinds.get(index).copied().unwrap_or("declaration");
+        let is_type = kinds.is_empty()
+            || matches!(kind, "class" | "struct" | "interface" | "enum" | "delegate");
+        let private = if is_type {
+            &file.visibility.types
+        } else {
+            &file.visibility.members
+        };
+        if private.contains_key(declaration) {
+            continue;
+        }
         insert_decl(&mut facts.symbol_declarations, &file, declaration);
-        if kinds.is_empty()
-            || matches!(kind, "class" | "struct" | "interface" | "enum" | "delegate")
-        {
+        if is_type {
             insert_decl(&mut facts.declarations, &file, declaration);
         }
     }
@@ -49,5 +57,55 @@ fn insert_decl(
         map.entry(format!("{namespace}.{declaration}"))
             .or_default()
             .insert(file.path.clone());
+    }
+}
+
+impl DotnetFactMap {
+    // Private names never enter the global type index. A signature query can
+    // still see references in a sibling part of the same compilation. Project
+    // references alone cannot join two declarations into a partial type.
+    pub(crate) fn private_callers(
+        &self,
+        declaration: &std::path::Path,
+        name: &str,
+    ) -> Option<BTreeSet<PathBuf>> {
+        let source = self.files.get(declaration)?;
+        let types = source.visibility.types.get(name);
+        let parts = types.or_else(|| source.visibility.members.get(name))?;
+        let mut callers = BTreeSet::new();
+        if parts.is_empty() {
+            return Some(callers);
+        }
+        for file in self.files.values() {
+            if file.path == declaration
+                || !parts.iter().any(|offset| {
+                    let part = &source.visibility.parts[offset];
+                    file.visibility
+                        .parts
+                        .values()
+                        .any(|candidate| candidate == part)
+                })
+            {
+                continue;
+            }
+            let used = if types.is_some() {
+                file.references.iter().any(|item| item == name)
+            } else {
+                source.member_owners.get(name).is_some_and(|owners| {
+                    file.member_refs
+                        .iter()
+                        .any(|(owner, member)| member == name && owners.contains(owner))
+                })
+            };
+            if used
+                && self
+                    .files_by_project
+                    .values()
+                    .any(|files| files.contains(declaration) && files.contains(&file.path))
+            {
+                callers.insert(file.path.clone());
+            }
+        }
+        Some(callers)
     }
 }

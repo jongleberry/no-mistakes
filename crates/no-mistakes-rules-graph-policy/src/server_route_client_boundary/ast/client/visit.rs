@@ -8,6 +8,11 @@ use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
 
 impl<'a> Visit<'a> for ClientHttpVisitor<'a> {
+    fn visit_expression(&mut self, expr: &oxc_ast::ast::Expression<'a>) {
+        self.capture_export(expr);
+        walk::walk_expression(self, expr);
+    }
+
     fn visit_program(&mut self, program: &Program<'a>) {
         self.mark_lexical_declarations_shadowed(&program.body);
         walk::walk_program(self, program);
@@ -42,7 +47,11 @@ impl<'a> Visit<'a> for ClientHttpVisitor<'a> {
     fn visit_variable_declaration(&mut self, declaration: &oxc_ast::ast::VariableDeclaration<'a>) {
         let previous_in_var_declaration = self.in_var_declaration;
         self.in_var_declaration = declaration.kind == VariableDeclarationKind::Var;
-        self.requires.register(declaration);
+        let boundary = self.boundary;
+        let shadowed = self.scopes.parameter_shadows_require();
+        self.requires.register_with(declaration, |id| {
+            Self::loader_status(boundary?, shadowed, id.span.start)
+        });
         walk::walk_variable_declaration(self, declaration);
         self.in_var_declaration = previous_in_var_declaration;
     }

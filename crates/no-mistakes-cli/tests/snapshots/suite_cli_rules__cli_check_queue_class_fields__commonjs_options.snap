@@ -15,6 +15,24 @@ expression: "queues_check(\"commonjs-receivers\")"
     },
     {
       "kind": "missing-job-option",
+      "file": "src/schedulers.js",
+      "line": 3,
+      "queueFile": "src/schedulers.js",
+      "queueName": "mail",
+      "job": "local",
+      "message": "job options missing attempts"
+    },
+    {
+      "kind": "missing-job-option",
+      "file": "src/schedulers.js",
+      "line": 7,
+      "queueFile": "src/schedulers.js",
+      "queueName": "mail",
+      "job": "field",
+      "message": "job options missing attempts"
+    },
+    {
+      "kind": "missing-job-option",
       "file": "src/send.js",
       "line": 2,
       "queueFile": "src/jobs.js",
@@ -65,6 +83,15 @@ expression: "queues_check(\"commonjs-receivers\")"
       "queueFile": "src/jobs.js",
       "queueName": "mail",
       "job": "local",
+      "message": "job options missing attempts"
+    },
+    {
+      "kind": "missing-job-option",
+      "file": "src/submit.js",
+      "line": 2,
+      "queueFile": "src/jobs.js",
+      "queueName": "mail",
+      "job": "template",
       "message": "job options missing attempts"
     }
   ],

@@ -8,10 +8,22 @@ impl ClientHttpVisitor<'_> {
             .scope
             .get_reference(id.reference_id.get()?)
             .symbol_id()?;
-        if facts.non_loaders.contains(&id.span.start) || self.scopes.parameter_shadows_require() {
+        Self::loader_status(
+            facts,
+            self.scopes.parameter_shadows_require(),
+            id.span.start,
+        )
+    }
+
+    pub(super) fn loader_status(
+        facts: no_mistakes_core::codebase::ts_source::facts::react_analysis::BoundaryScope<'_>,
+        shadowed: bool,
+        start: u32,
+    ) -> Option<bool> {
+        if facts.non_loaders.contains(&start) || shadowed {
             return None;
         }
-        Some(facts.loaders.contains(&id.span.start))
+        Some(facts.loaders.contains(&start))
     }
 
     // Follow only the receiver and recognized interop wrappers, never an

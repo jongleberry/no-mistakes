@@ -79,11 +79,11 @@ pub(in crate::codebase::check_facts::playwright_provenance) fn apply_conversions
 pub(in crate::codebase::check_facts::playwright_provenance) fn commonjs(
     file: &CheckFileFacts,
     key: &str,
-) -> Option<bool> {
+) -> Option<(ClientKind, bool)> {
     let boundary = file.server_route_client_boundary.as_ref()?;
     boundary
         .commonjs_clients
         .iter()
-        .find(|(name, _)| name == key || key == crate::ast::namespace_path::COMPUTED)
-        .map(|(_, certain)| *certain)
+        .find(|(name, _, _)| name == key || key == crate::ast::namespace_path::COMPUTED)
+        .map(|(_, kind, certain)| (*kind, *certain))
 }

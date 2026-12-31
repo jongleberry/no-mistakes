@@ -18,13 +18,7 @@ pub(crate) fn note_call<'a>(visitor: &mut QueueVisitor<'a>, call: &CallExpressio
     }
     let at = call.span.start;
     let binding = match (visitor.requires.resolve(&member.object), &member.object) {
-        (None, _)
-            if method == "upsertJobScheduler"
-                && visitor.facts.imports.is_empty()
-                && visitor.namespace_imports.is_empty() =>
-        {
-            return
-        }
+        (None, _) if method == "upsertJobScheduler" && !visitor.has_queue_evidence() => return,
         (Some(load), expr) => {
             let Some(binding) = visitor.required_receiver(expr, load, Some(at)) else {
                 return;

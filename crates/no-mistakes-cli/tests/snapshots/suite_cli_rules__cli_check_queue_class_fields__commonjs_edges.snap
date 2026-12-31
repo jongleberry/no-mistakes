@@ -34,6 +34,11 @@ expression: "queues(\"commonjs-receivers\", &[\"edges\"])"
     "kind": "queue-worker"
   },
   {
+    "from": "src/jobs.js#template",
+    "to": "src/processor.js",
+    "kind": "queue-worker"
+  },
+  {
     "from": "src/send.js",
     "to": "src/direct.js#inline",
     "kind": "queue-enqueue"
@@ -61,6 +66,11 @@ expression: "queues(\"commonjs-receivers\", &[\"edges\"])"
   {
     "from": "src/send.js",
     "to": "src/jobs.js#member",
+    "kind": "queue-enqueue"
+  },
+  {
+    "from": "src/submit.js",
+    "to": "src/jobs.js#template",
     "kind": "queue-enqueue"
   }
 ]

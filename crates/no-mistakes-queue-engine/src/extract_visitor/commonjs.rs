@@ -7,6 +7,13 @@ use oxc_ast::ast::{Expression, Program};
 use oxc_span::GetSpan;
 
 impl<'a> QueueVisitor<'a> {
+    pub(crate) fn has_queue_evidence(&self) -> bool {
+        !self.facts.imports.is_empty()
+            || !self.namespace_imports.is_empty()
+            || !self.facts.queue_declarations.is_empty()
+            || !self.fields.known.is_empty()
+    }
+
     pub(super) fn required_constructor(&self, expr: &Expression<'_>, class: &str) -> bool {
         self.requires
             .resolve(expr)
@@ -53,10 +60,7 @@ impl<'a> QueueVisitor<'a> {
             if let Expression::CallExpression(call) = value {
                 // A literal require that failed the binding check is shadowed or reassigned.
                 if call.callee.is_specific_id("require")
-                    && matches!(
-                        call.arguments.as_slice(),
-                        [oxc_ast::ast::Argument::StringLiteral(_)]
-                    )
+                    && no_mistakes_ts_facts::commonjs::static_source(call).is_some()
                 {
                     self.facts.forwarding.ordinary_exports.insert(exported);
                     continue;

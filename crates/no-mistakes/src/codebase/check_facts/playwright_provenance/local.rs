@@ -138,9 +138,9 @@ fn resolve_exports(
                     .exported_bindings
                     .iter()
                     .find(|b| b.exported == key.name.as_ref());
-                if let Some(certain) = super::exports::client::commonjs(file, &key.name) {
+                if let Some(client) = super::exports::client::commonjs(file, &key.name) {
                     endpoints += 1;
-                    candidate = Some((ClientKind::Client, certain));
+                    candidate = Some(client);
                     continue;
                 }
                 if binding.is_none() && key.name.as_ref() != "default" {

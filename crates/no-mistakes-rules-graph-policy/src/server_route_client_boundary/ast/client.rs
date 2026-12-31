@@ -34,12 +34,13 @@ pub(in crate::server_route_client_boundary) fn client_call_lines_from_program(
     visitor.boundary = scope;
     let scope = scope.map(|s| s.scope);
     visitor.requires = no_mistakes_ts_facts::commonjs::Requires::new(scope);
+    visitor.index_exports(program);
     visitor.visit_program(program);
     visitor.finish_exports();
     visitor.lines.sort_unstable();
     visitor.lines.dedup();
     super::super::FileFacts {
-        commonjs_clients: visitor.commonjs_exports(program, scope),
+        commonjs_clients: visitor.commonjs_exports(),
         required_clients: visitor.required,
         client_call_lines: visitor.lines,
         unresolved_receivers: visitor.unresolved,
@@ -57,6 +58,7 @@ struct ClientHttpVisitor<'a> {
         Option<no_mistakes_core::codebase::ts_source::facts::react_analysis::BoundaryScope<'a>>,
     unresolved: Vec<(usize, String)>,
     requires: no_mistakes_ts_facts::commonjs::Requires<'a>,
+    commonjs: exports::CommonJs,
     required: Vec<(usize, String, String, ClientKind)>,
     in_var_declaration: bool,
     lines: Vec<usize>,
@@ -76,6 +78,7 @@ impl<'a> ClientHttpVisitor<'a> {
             boundary: None,
             unresolved: Vec::new(),
             requires: Default::default(),
+            commonjs: Default::default(),
             required: Vec::new(),
             in_var_declaration: false,
             lines: Vec::new(),

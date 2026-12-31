@@ -53,6 +53,26 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "sourceLine": "mail.upsertJobScheduler(\"daily\", { every: 1000 }, { name: \"daily\", data: {} });"
         },
         {
+          "file": "src/schedulers.js",
+          "job": "field",
+          "kind": "missing-job-option",
+          "line": 7,
+          "message": "job options missing attempts",
+          "queueFile": "src/schedulers.js",
+          "queueName": "mail",
+          "sourceLine": "this.queue.upsertJobScheduler(\"field\", { every: 1000 }, { name: \"field\", data: {} });"
+        },
+        {
+          "file": "src/schedulers.js",
+          "job": "local",
+          "kind": "missing-job-option",
+          "line": 3,
+          "message": "job options missing attempts",
+          "queueFile": "src/schedulers.js",
+          "queueName": "mail",
+          "sourceLine": "mail.upsertJobScheduler(\"local\", { every: 1000 }, { name: \"local\", data: {} });"
+        },
+        {
           "file": "src/send.js",
           "job": "alias",
           "kind": "missing-job-option",
@@ -111,6 +131,16 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "queueFile": "src/jobs.js",
           "queueName": "mail",
           "sourceLine": "named.add(\"member\", {});"
+        },
+        {
+          "file": "src/submit.js",
+          "job": "template",
+          "kind": "missing-job-option",
+          "line": 2,
+          "message": "job options missing attempts",
+          "queueFile": "src/jobs.js",
+          "queueName": "mail",
+          "sourceLine": "mail.add(\"template\", {});"
         }
       ],
       "react": [],
@@ -228,6 +258,43 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "src/routes/exports.js",
+          "line": 1,
+          "message": "cannot verify server-route-client-boundary: cannot determine whether the factory returns an HTTP client. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "require(\"../create\")().get(\"/inline\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/routes/exports.js",
+          "line": 2,
+          "message": "cannot verify server-route-client-boundary: cannot determine whether the factory returns an HTTP client. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "require(\"../makers\").makeClient().get(\"/named\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/routes/exports.js",
+          "line": 4,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "require(\"../client-direct\").get(\"/direct\");"
+        },
+        {
+          "file": "src/routes/exports.js",
+          "line": 6,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "require(\"../client-named\").api.get(\"/named\");"
+        },
+        {
+          "file": "src/routes/exports.js",
+          "line": 8,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "require(\"../client-object\").api.get(\"/object\");"
+        },
+        {
           "file": "src/routes/loader.js",
           "line": 12,
           "message": "cannot verify server-route-client-boundary: receiver may be an HTTP client. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
@@ -255,6 +322,35 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
           "rule": "server-route-client-boundary",
           "sourceLine": "wrapped.default.get(\"/wrapped\");"
+        },
+        {
+          "file": "src/routes/modules.js",
+          "line": 12,
+          "message": "cannot verify server-route-client-boundary: the receiver may have been replaced on another path. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "maybe.api.get(\"/unknown\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/routes/modules.js",
+          "line": 4,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "clients.api.get(\"/held\");"
+        },
+        {
+          "file": "src/routes/modules.js",
+          "line": 7,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "api.get(\"/direct\");"
+        },
+        {
+          "file": "src/routes/modules.js",
+          "line": 8,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "require(\"../client\").api.get(\"/inline\");"
         },
         {
           "file": "src/routes/paths.js",

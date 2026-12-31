@@ -57,17 +57,30 @@ impl ClientHttpVisitor<'_> {
             return None;
         }
         let object = member.object().get_inner_expression();
-        let (source, mut name, kind) = if let Some((source, name)) = self.requires.resolve(object) {
-            (source, name, super::ClientKind::Client)
-        } else if let Expression::CallExpression(call) = object {
-            let (source, name) = self.requires.resolve(&call.callee)?;
-            (source, name, super::ClientKind::Factory)
-        } else {
-            return None;
+        let resolve = |expr| {
+            self.requires
+                .resolve_with(expr, |id| self.declared_loader(id))
         };
+        let (source, mut name, kind, certain) =
+            if let Some((source, name, certain)) = resolve(object) {
+                (source, name, super::ClientKind::Client, certain)
+            } else if let Expression::CallExpression(call) = object {
+                let (source, name, certain) = resolve(&call.callee)?;
+                (source, name, super::ClientKind::Factory, certain)
+            } else {
+                return None;
+            };
         if name == "*" {
             name = "default".into();
         }
-        Some((source, name, kind))
+        Some((
+            source,
+            name,
+            if certain {
+                kind
+            } else {
+                super::ClientKind::Uncertain
+            },
+        ))
     }
 }

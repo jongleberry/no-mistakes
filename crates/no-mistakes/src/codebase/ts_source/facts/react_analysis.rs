@@ -34,7 +34,7 @@ pub struct ServerRouteClientBoundaryFacts {
     /// Binding, dependency and resulting kind for factory calls and returned imports.
     pub client_results: Vec<(String, String, ClientKind)>,
     pub required_clients: Vec<(usize, String, String, ClientKind)>,
-    pub commonjs_clients: Vec<(String, bool)>,
+    pub commonjs_clients: Vec<(String, ClientKind, bool)>,
     pub pending_clients: Vec<(usize, String, ClientKind)>,
     pub disabled: bool,
 }

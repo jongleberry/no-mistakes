@@ -88,6 +88,7 @@ fn extract_queue_facts<'a>(
         roles,
         factory_names,
         &index.object_bindings,
+        scoping,
     );
     let scheduler_factories = if scoped_scheduler {
         super::extract_factory::scheduler_factories(program, roles)

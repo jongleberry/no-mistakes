@@ -129,22 +129,64 @@ impl ClientHttpVisitor<'_> {
     }
 }
 
+#[derive(Default)]
+pub(super) struct CommonJs {
+    pending: std::collections::HashMap<u32, String>,
+    values: Vec<(String, ClientKind, bool)>,
+    factories: Vec<(String, String)>,
+}
+
 impl ClientHttpVisitor<'_> {
-    pub(super) fn commonjs_exports(
-        &self,
-        program: &oxc_ast::ast::Program<'_>,
-        scope: Option<&oxc_semantic::Scoping>,
-    ) -> Vec<(String, bool)> {
-        let Some(scope) = scope else {
-            return Vec::new();
+    pub(super) fn index_exports(&mut self, program: &oxc_ast::ast::Program<'_>) {
+        use oxc_span::GetSpan;
+        let Some(boundary) = self.boundary else {
+            return;
         };
-        no_mistakes_ts_facts::commonjs::exports(program, scope)
-            .into_iter()
-            .filter_map(|(name, value)| {
-                let certain = self.client_value(value)?;
-                let name = if name == "*" { "default".into() } else { name };
-                Some((name, certain))
-            })
-            .collect()
+        for (name, value) in no_mistakes_ts_facts::commonjs::exports(program, boundary.scope) {
+            let name = if name == "*" { "default".into() } else { name };
+            self.commonjs.pending.insert(value.span().start, name);
+        }
+    }
+
+    // Capture the value at the export, before subsequent writes to the local.
+    pub(super) fn capture_export(&mut self, expr: &Expression<'_>) {
+        use oxc_span::GetSpan;
+        if self.commonjs.pending.is_empty() {
+            return;
+        }
+        let Some(name) = self.commonjs.pending.remove(&expr.span().start) else {
+            return;
+        };
+        if let Some(certain) = self.client_value(expr) {
+            self.commonjs
+                .values
+                .push((name, ClientKind::Client, certain));
+            return;
+        }
+        let local = match expr {
+            Expression::Identifier(id) => id.name.to_string(),
+            Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_) => {
+                let key = format!("module.exports.{name}");
+                self.exported_value(&key, expr);
+                key
+            }
+            _ => return,
+        };
+        self.commonjs.factories.push((name, local));
+    }
+
+    pub(super) fn commonjs_exports(&mut self) -> Vec<(String, ClientKind, bool)> {
+        for (name, local) in self.commonjs.factories.drain(..) {
+            if self
+                .exports
+                .iter()
+                .any(|(key, kind, _)| key == &local && *kind == ClientKind::Factory)
+            {
+                self.commonjs
+                    .values
+                    .push((name, ClientKind::Factory, false));
+            }
+        }
+        std::mem::take(&mut self.commonjs.values)
     }
 }

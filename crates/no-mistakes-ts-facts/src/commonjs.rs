@@ -15,41 +15,54 @@ use oxc_syntax::symbol::SymbolId;
 #[derive(Default)]
 pub struct Requires<'a> {
     scope: Option<&'a Scoping>,
-    bindings: FxHashMap<SymbolId, (String, String)>,
+    bindings: FxHashMap<SymbolId, (String, String, bool)>,
+    global: bool,
 }
 
 impl<'a> Requires<'a> {
     pub fn new(scope: Option<&'a Scoping>) -> Self {
-        let scope = scope.filter(|scope| {
+        let global = scope.is_some_and(|scope| {
             scope
                 .root_unresolved_references()
                 .get("require")
                 .is_some_and(|refs| refs.iter().all(|id| !scope.get_reference(*id).is_write()))
         });
         Self {
+            global,
             scope,
             bindings: Default::default(),
         }
     }
 
     pub fn register(&mut self, declaration: &VariableDeclaration<'_>) {
+        self.register_with(declaration, |_| None);
+    }
+
+    pub fn register_with(
+        &mut self,
+        declaration: &VariableDeclaration<'_>,
+        loader: impl Fn(&oxc_ast::ast::IdentifierReference<'_>) -> Option<bool>,
+    ) {
         if self.scope.is_none() || declaration.kind != VariableDeclarationKind::Const {
             return;
         }
         for decl in &declaration.declarations {
-            let Some((source, imported)) = decl.init.as_ref().and_then(|init| self.resolve(init))
+            let Some((source, imported, certain)) = decl
+                .init
+                .as_ref()
+                .and_then(|init| self.resolve_with(init, &loader))
             else {
                 continue;
             };
             match &decl.id {
-                BindingPattern::BindingIdentifier(id) => self.bind(id, source, imported),
+                BindingPattern::BindingIdentifier(id) => self.bind(id, source, imported, certain),
                 BindingPattern::ObjectPattern(pattern) => {
                     for prop in &pattern.properties {
                         if let BindingPattern::BindingIdentifier(id) = &prop.value {
                             if let Some(key) =
                                 property_key_name(&prop.key).filter(|_| !prop.key.is_computed())
                             {
-                                self.bind(id, source.clone(), through(&imported, &key));
+                                self.bind(id, source.clone(), through(&imported, &key), certain);
                             }
                         }
                     }
@@ -59,21 +72,36 @@ impl<'a> Requires<'a> {
         }
     }
 
-    fn bind(&mut self, id: &BindingIdentifier<'_>, source: String, imported: String) {
+    fn bind(
+        &mut self,
+        id: &BindingIdentifier<'_>,
+        source: String,
+        imported: String,
+        certain: bool,
+    ) {
         if let (Some(scope), Some(symbol)) = (self.scope, id.symbol_id.get()) {
             if !scope.symbol_is_mutated(symbol) && scope.symbol_redeclarations(symbol).is_empty() {
-                self.bindings.insert(symbol, (source, imported));
+                self.bindings.insert(symbol, (source, imported, certain));
             }
         }
     }
 
     pub fn resolve(&self, value: &Expression<'_>) -> Option<(String, String)> {
+        self.resolve_with(value, |_| None)
+            .map(|(source, name, _)| (source, name))
+    }
+
+    pub fn resolve_with(
+        &self,
+        value: &Expression<'_>,
+        loader: impl Fn(&oxc_ast::ast::IdentifierReference<'_>) -> Option<bool>,
+    ) -> Option<(String, String, bool)> {
         let scope = self.scope?;
         let mut root = value.get_inner_expression();
         while let Some(member) = root.as_member_expression() {
             root = member.object().get_inner_expression();
         }
-        let (source, imported) = match root {
+        let (source, imported, certain) = match root {
             Expression::Identifier(id) => {
                 let symbol = scope.get_reference(id.reference_id.get()?).symbol_id()?;
                 self.bindings.get(&symbol)?.clone()
@@ -82,18 +110,14 @@ impl<'a> Requires<'a> {
                 let Expression::Identifier(id) = call.callee.get_inner_expression() else {
                     return None;
                 };
-                if id.name != "require"
-                    || scope
-                        .get_reference(id.reference_id.get()?)
-                        .symbol_id()
-                        .is_some()
-                {
+                if id.name != "require" {
                     return None;
                 }
-                let [Argument::StringLiteral(source)] = call.arguments.as_slice() else {
-                    return None;
+                let certain = match scope.get_reference(id.reference_id.get()?).symbol_id() {
+                    Some(_) => loader(id)?,
+                    None => self.global.then_some(true)?,
                 };
-                (js_literal(source).into_owned(), "*".to_owned())
+                (static_source(call)?, "*".to_owned(), certain)
             }
             _ => return None,
         };
@@ -104,85 +128,26 @@ impl<'a> Requires<'a> {
             expr = member.object().get_inner_expression();
         }
         if path.is_empty() {
-            return Some((source, imported));
+            return Some((source, imported, certain));
         }
         path.reverse();
-        Some((source, through(&imported, &path.join("\0"))))
+        Some((source, through(&imported, &path.join("\0")), certain))
     }
 }
 
-/// Only publish unambiguous, top-level writes to the CommonJS globals.
-/// An additional use can alias the object or overwrite one of the properties.
-pub fn exports<'a, 'b>(
-    program: &'b oxc_ast::ast::Program<'a>,
-    scope: &Scoping,
-) -> Vec<(String, &'b Expression<'a>)> {
-    use oxc_ast::ast::{AssignmentTarget, ObjectPropertyKind, Statement};
-    let globals = scope.root_unresolved_references();
-    let expected: usize = ["exports", "module"]
-        .iter()
-        .filter_map(|name| globals.get(*name))
-        .map(|ids| ids.len())
-        .sum();
-    if expected == 0 {
-        return Vec::new();
-    }
-    let mut values = FxHashMap::default();
-    let mut writes = 0;
-    for stmt in &program.body {
-        let Statement::ExpressionStatement(stmt) = stmt else {
-            continue;
-        };
-        let Expression::AssignmentExpression(assign) = stmt.expression.get_inner_expression()
-        else {
-            continue;
-        };
-        let AssignmentTarget::StaticMemberExpression(member) = &assign.left else {
-            continue;
-        };
-        if !assign.operator.is_assign() {
-            continue;
+mod exports;
+pub use exports::exports;
+
+pub fn static_source(call: &oxc_ast::ast::CallExpression<'_>) -> Option<String> {
+    match call.arguments.as_slice() {
+        [Argument::StringLiteral(source)] => Some(js_literal(source).into_owned()),
+        [Argument::TemplateLiteral(template)] if template.expressions.is_empty() => {
+            let quasi = template.quasis.first()?;
+            quasi.value.cooked?;
+            Some(crate::ast::template_quasi_text(quasi).into_owned())
         }
-        let object = member.object.get_inner_expression();
-        let value = assign.right.get_inner_expression();
-        let module = globals.contains_key("module");
-        let named = globals.contains_key("exports") && object.is_specific_id("exports")
-            || module
-                && matches!(object, Expression::StaticMemberExpression(m)
-                if m.object.is_specific_id("module") && m.property.name == "exports");
-        if named {
-            values.insert(member.property.name.to_string(), value);
-        } else if module
-            && object.is_specific_id("module")
-            && member.property.name == "exports"
-            && expected == 1
-        {
-            if let Expression::ObjectExpression(obj) = value {
-                for item in &obj.properties {
-                    let ObjectPropertyKind::ObjectProperty(prop) = item else {
-                        return Vec::new();
-                    };
-                    let Some(key) =
-                        property_key_name(&prop.key).filter(|_| !prop.key.is_computed())
-                    else {
-                        return Vec::new();
-                    };
-                    values.insert(key.into_owned(), prop.value.get_inner_expression());
-                }
-            } else {
-                values.insert("*".into(), value);
-            }
-        } else {
-            continue;
-        }
-        writes += 1;
+        _ => None,
     }
-    if writes != expected {
-        return Vec::new();
-    }
-    let mut entries: Vec<_> = values.into_iter().collect();
-    entries.sort_unstable_by(|a, b| a.0.cmp(&b.0));
-    entries
 }
 
 /// Avoid building scopes for prose and identifiers like `required`. Keep

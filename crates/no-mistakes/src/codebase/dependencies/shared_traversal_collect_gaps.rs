@@ -104,3 +104,15 @@ fn source_parse_error_diagnostic(
         candidates: Vec::new(),
     }
 }
+
+fn sass_gaps(
+    graph: &graph::DepGraph,
+    direction: Direction,
+    expanded: &[&NodeId],
+) -> Vec<crate::codebase::ts_resolver::TsConfigDiagnostic> {
+    graph.sass_gaps()
+        .filter(|(file, _)| matches!(direction, Direction::Dependents)
+            || expanded.iter().any(|node| node.as_file() == Some(*file)))
+        .map(|(file, detail)| source_parse_error_diagnostic(file, detail))
+        .collect()
+}

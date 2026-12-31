@@ -16,8 +16,29 @@ pub(super) fn command_calls(
     });
     for (path, scope) in names {
         for (api, name) in &scope.django.candidates {
-            if api == super::django::CALL_COMMAND
-                || (has_facades && command_alias(facts, names, modules, path, api).is_some())
+            let (from, target) = if api == "call_command" {
+                if scope.bound.contains_key(api) {
+                    continue;
+                }
+                match star_alias(modules, names, path, api, &scope.stars) {
+                    None => {
+                        // A missing provider can hide a caller alongside known callers.
+                        calls.entry(path.clone()).or_default().record_command(None);
+                        continue;
+                    }
+                    Some(None) => continue,
+                    Some(Some((owner, provider))) => {
+                        let Some(alias) = provider.aliases.get(api) else {
+                            continue;
+                        };
+                        (owner, alias)
+                    }
+                }
+            } else {
+                (path, api)
+            };
+            if target == super::django::CALL_COMMAND
+                || (has_facades && command_alias(facts, names, modules, from, target).is_some())
             {
                 calls
                     .entry(path.clone())

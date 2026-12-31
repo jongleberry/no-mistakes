@@ -97,6 +97,7 @@ fn emit_kafka_edges(
     let mut produces = Vec::new();
     let mut possible_produces = Vec::new();
     let mut consumes = Vec::new();
+    let mut packages = crate::codebase::lang_frontends::GoPackages::new(all_files);
     for path in all_files {
         let enqueue = matching_queue_cluster(root, path, &enqueue_globs, options);
         let worker = matching_queue_cluster(root, path, &worker_globs, options);
@@ -134,7 +135,7 @@ fn emit_kafka_edges(
                         .collect(),
                 )
             } else {
-                let Some(scan) = scan_kafka_file(path, sources) else {
+                let Some(scan) = scan_kafka_file(path, sources, &mut packages) else {
                     continue;
                 };
                 (scan.produces, Vec::new(), scan.consumes, Vec::new())

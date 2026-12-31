@@ -93,6 +93,7 @@ impl crate::codebase::dotnet::DotnetProjectFacts {
             &mut BTreeSet::new(),
             &mut metadata,
         );
+        self.build_patterns = metadata.build_inputs;
         self.copy_patterns = metadata.copy_patterns;
         self.copied_files = metadata.copied_files;
         self.item_links = metadata.item_links;

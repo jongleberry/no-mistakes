@@ -1,4 +1,5 @@
 use super::kafka::Topics;
+use super::kafka_go_fields::{Fields, GoPackages};
 use crate::codebase::ts_source::SourceStore;
 use std::path::Path;
 use tree_sitter::Node;
@@ -9,6 +10,8 @@ const CONFLUENT: &str = "github.com/confluentinc/confluent-kafka-go/";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Binding {
+    Struct(usize),
+    Nats,
     Segment,
     Franz,
     Confluent,
@@ -18,12 +21,37 @@ pub(super) enum Binding {
 }
 
 pub(super) struct Scope<'a> {
+    pub fields: Option<&'a Fields>,
     pub source: &'a str,
     pub confluent: bool,
     pub bindings: Vec<(&'a str, Binding)>,
 }
 
 impl<'a> Scope<'a> {
+    pub fn imports(root: Node<'_>, source: &'a str, fields: Option<&'a Fields>) -> Self {
+        let mut scope = Scope {
+            source,
+            confluent: false,
+            bindings: Vec::new(),
+            fields,
+        };
+        let mut cursor = root.walk();
+        for decl in root
+            .named_children(&mut cursor)
+            .filter(|n| n.kind() == "import_declaration")
+        {
+            let mut pending = vec![decl];
+            while let Some(node) = pending.pop() {
+                if node.kind() == "import_spec" {
+                    scope.import(node);
+                } else {
+                    pending.extend(node.named_children(&mut node.walk()));
+                }
+            }
+        }
+        scope
+    }
+
     pub fn text(&self, node: Node<'_>) -> &'a str {
         &self.source[node.byte_range()]
     }
@@ -42,6 +70,7 @@ impl<'a> Scope<'a> {
         };
         let path = self.text(path).trim_matches(['"', '`']);
         let (kind, default) = match path {
+            "github.com/nats-io/nats.go" => (Binding::Nats, "nats"),
             SEGMENT => (Binding::Segment, "kafka"),
             FRANZ => (Binding::Franz, "kgo"),
             _ if path.strip_prefix(CONFLUENT).is_some_and(confluent_path) => {
@@ -81,11 +110,19 @@ pub(super) fn legacy_candidate(source: &str) -> bool {
     .any(|token| source.contains(token))
 }
 
-pub(super) fn extend(path: &Path, sources: &SourceStore, source: &str, topics: &mut Topics) {
-    // Cheap rejection before requesting a tree. Only import specs enable the walk.
-    if ![SEGMENT, FRANZ, CONFLUENT]
-        .iter()
-        .any(|prefix| source.contains(prefix))
+pub(super) fn extend(
+    path: &Path,
+    sources: &SourceStore,
+    source: &str,
+    topics: &mut Topics,
+    packages: &mut GoPackages<'_>,
+) {
+    // Cheap rejection before requesting a tree. A sibling may hold the client import.
+    let candidate = source.contains("Subscribe");
+    if !candidate
+        && ![SEGMENT, FRANZ, CONFLUENT]
+            .iter()
+            .any(|prefix| source.contains(prefix))
     {
         return;
     }
@@ -93,26 +130,13 @@ pub(super) fn extend(path: &Path, sources: &SourceStore, source: &str, topics: &
         return;
     };
     let root = tree.root_node();
-    let mut scope = Scope {
-        source,
-        confluent: false,
-        bindings: Vec::new(),
+    let fields = if candidate {
+        packages.fields(path, sources, root, source)
+    } else {
+        None
     };
-    let mut cursor = root.walk();
-    for decl in root
-        .named_children(&mut cursor)
-        .filter(|n| n.kind() == "import_declaration")
-    {
-        let mut pending = vec![decl];
-        while let Some(node) = pending.pop() {
-            if node.kind() == "import_spec" {
-                scope.import(node);
-            } else {
-                pending.extend(node.named_children(&mut node.walk()));
-            }
-        }
-    }
-    if scope.bindings.is_empty() {
+    let mut scope = Scope::imports(root, source, fields);
+    if scope.bindings.is_empty() && !fields.is_some_and(|f| f.confluent) {
         return;
     }
     let mut cursor = root.walk();
@@ -141,6 +165,7 @@ pub(super) fn extend(path: &Path, sources: &SourceStore, source: &str, topics: &
             continue;
         }
         loop {
+            super::kafka_go_consume::finish(cursor.node(), &mut scope);
             if let Some(Some(len)) = stack.pop() {
                 scope.bindings.truncate(len);
             }

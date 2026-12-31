@@ -10,7 +10,11 @@ pub(crate) struct Topics {
     pub unresolved: Vec<(usize, String)>,
 }
 
-pub(crate) fn scan_file(path: &Path, sources: &SourceStore) -> Option<Topics> {
+pub(crate) fn scan_file(
+    path: &Path,
+    sources: &SourceStore,
+    packages: &mut crate::codebase::lang_frontends::GoPackages<'_>,
+) -> Option<Topics> {
     let source = SourceStore::read_any_encoding(Some(sources), path)
         .map_err(|error| sources.record_unread_source(path, SourceLanguage::Queue, &error))
         .ok()?;
@@ -25,7 +29,7 @@ pub(crate) fn scan_file(path: &Path, sources: &SourceStore) -> Option<Topics> {
         _ => extract_kafka_topics_for(&source, file),
     };
     if matches!(file, KafkaFile::Go) {
-        kafka_go_imports::extend(path, sources, &source, &mut topics);
+        kafka_go_imports::extend(path, sources, &source, &mut topics, packages);
         dedup(&mut topics.produces);
         dedup(&mut topics.consumes);
     }

@@ -108,11 +108,11 @@ pub(super) fn matches_rule(
     if rule
         .named_manifests
         .iter()
-        .any(|manifest| super::is_named_manifest(root, roots, rel, manifest))
+        .any(|manifest| is_named_manifest(root, roots, rel, manifest))
     {
         return true;
     }
-    if !super::under_roots(rel, roots) {
+    if !under_roots(rel, roots) {
         return false;
     }
     let name = rel.rsplit('/').next().unwrap_or(rel);
@@ -121,6 +121,34 @@ pub(super) fn matches_rule(
         .any(|manifest| rel.ends_with(manifest))
         || (is_source_or_test_folder_helper(rel, rule)
             && !is_rule_test(rel, name, rule, root, roots, sources))
+}
+
+pub(super) fn under_roots(rel: &str, roots: &[String]) -> bool {
+    roots.iter().any(|root| {
+        let root = normalize_root(root);
+        root.is_empty() || root == "." || rel == root || rel.starts_with(&format!("{root}/"))
+    })
+}
+
+fn is_named_manifest(root: &Path, roots: &[String], rel: &str, name: &str) -> bool {
+    roots.iter().any(|entry| {
+        let entry = normalize_root(entry);
+        let expected = if entry.is_empty() || entry == "." {
+            name.to_string()
+        } else {
+            format!("{entry}/{name}")
+        };
+        let resolved = no_mistakes::config::resolve(root, Path::new(&expected));
+        super::slash_path(&super::relative_path(root, &resolved)) == rel || rel == expected
+    })
+}
+
+pub(super) fn normalize_root(value: &str) -> String {
+    let mut path = super::slash_path(value);
+    while let Some(rest) = path.strip_prefix("./") {
+        path = rest.to_string();
+    }
+    path.trim_end_matches('/').to_string()
 }
 
 fn is_source_or_test_folder_helper(rel: &str, rule: &LanguageFallbackRule) -> bool {

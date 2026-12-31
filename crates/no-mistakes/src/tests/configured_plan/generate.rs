@@ -76,7 +76,7 @@ pub fn generate_configured_plan_with_prepared(
         warnings.extend(manual_warnings::collect(framework, graph, root, changed_files, &all_test_set));
         if let Some(view) = cargo_view.as_ref() {
             warnings.extend(view.disabled_changes.iter().map(|file| {
-                super::plan_finish::unresolved_cargo_target(file)
+                cargo_plan_targets::gates::warning(view, file)
             }));
         }
         warnings.extend(json_assets.into_iter().flat_map(|assets| assets.warnings.iter().cloned()));

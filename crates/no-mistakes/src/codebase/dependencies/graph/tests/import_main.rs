@@ -111,6 +111,10 @@ fn role_options_are_scoped_to_one_importer_and_preparation() {
         assert!(!files.role_emit(&other, true).unwrap().resolves_json());
     }
     assert_eq!(configs.by_importer.len(), 2);
+    // A fresh selection for app/use.ts would still resolve JSON.
+    let replacement = files.role_emit(&other, true).unwrap();
+    configs.by_importer.insert(first.clone(), replacement);
+    assert!(!files.role_emit(&first, true).unwrap().resolves_json());
 
     let forced = root.join("lib/tsconfig.json");
     files

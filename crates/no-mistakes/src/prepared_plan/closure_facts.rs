@@ -3,9 +3,45 @@ use super::PreparedTestPlanRequest;
 use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::dependencies::graph::TsFactLookup;
 use crate::codebase::ts_source::facts::{
-    collect_ts_facts_with_context_and_sources, TsFactContext, TsFactPlan,
+    collect_ts_facts_with_context_and_sources, TsFactContext, TsFactMap, TsFactPlan,
 };
+use rayon::prelude::*;
 use std::path::PathBuf;
+
+pub(super) fn extend_ts_facts(
+    request: &PreparedTestPlanRequest,
+    facts: &mut TsFactMap,
+    paths: &[PathBuf],
+    plan: TsFactPlan,
+    context: &TsFactContext,
+) {
+    // Cargo can embed TS resources with include_str! without using any JS
+    // facts. Keep read-policy warnings on exactly the usual inputs. A server
+    // closure still needs per-file completeness, and observations use the AST.
+    if plan.is_empty()
+        && request.seed_inventory.server_route_seeds.is_empty()
+        && context.fixture_reads.is_none()
+        && context.json_key_uses.is_none()
+    {
+        let files = crate::codebase::ts_source::deduplicate_analysis_paths(
+            paths.iter().filter(|path| is_indexable(path)),
+        );
+        files
+            .par_iter()
+            .map(|path| crate::invocation::check_timeout().ok().map(|()| path))
+            .while_some()
+            .for_each(|path| {
+                let _ = request.sources.read_source_path(path);
+            });
+        return;
+    }
+    facts.extend(collect_ts_facts_with_context_and_sources(
+        paths,
+        plan,
+        context,
+        &request.sources,
+    ));
+}
 
 pub(super) fn collect_ts_closure_facts(
     request: &PreparedTestPlanRequest,
@@ -41,16 +77,9 @@ pub(super) fn collect_ts_closure_facts(
                 .collect()
         };
         if !to_parse.is_empty() {
-            ts_facts.extend(collect_ts_facts_with_context_and_sources(
-                &to_parse,
-                fact_plan,
-                fact_context,
-                &request.sources,
-            ));
+            extend_ts_facts(request, &mut ts_facts, &to_parse, fact_plan, fact_context);
         }
-        // Cargo can seed TypeScript resources through include_str! without
-        // requesting JS edges. Keep the seeds, but only follow imports when
-        // the plan collected Vitest import calls or their full call records.
+        // Only imports and full call records can grow the frontier.
         if !fact_plan.imports && !fact_plan.function_calls {
             break;
         }

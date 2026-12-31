@@ -226,6 +226,8 @@ mod cli_lock_fallback;
 mod cli_borrowed_rust_files;
 #[path = "cli_borrowed_rust_unread.rs"]
 mod cli_borrowed_rust_unread;
+#[path = "cli_go_build_diff.rs"]
+mod cli_go_build_diff;
 #[path = "cli_go_command_folders.rs"]
 mod cli_go_command_folders;
 #[path = "cli_go_context.rs"]

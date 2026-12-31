@@ -1,28 +1,154 @@
-fn resolve_target(
+type Candidate<'a> = (&'a Path, &'a GoExportedHelper);
+type HelperIndex<'a> = HashMap<(PathBuf, String, String), Vec<Candidate<'a>>>;
+
+fn helper_candidates<'a>(
     caller: &Path,
     call: &GoHelperCall,
-    summaries: &BTreeMap<PathBuf, GoFileHttpSummary>,
-    by_dir_pkg: &HashMap<(PathBuf, String, String), HelperKey>,
+    summaries: &'a BTreeMap<PathBuf, GoFileHttpSummary>,
+    by_dir_pkg: &HelperIndex<'a>,
     facts: &LangFactMap,
-) -> Option<HelperKey> {
+) -> Option<Vec<Candidate<'a>>> {
     let caller_sum = summaries.get(caller)?;
     if let Some(alias) = &call.callee_pkg {
         let import_path = caller_sum.imports.get(alias)?;
         let files = facts.files_by_module.get(import_path)?;
-        for file in files {
-            if let Some(sum) = summaries.get(file) {
-                if sum.helpers.iter().any(|h| h.name == call.callee_name) {
-                    return Some((file.clone(), call.callee_name.clone()));
-                }
-            }
-        }
-        return None;
+        return Some(
+            files
+                .iter()
+                .filter_map(|file| {
+                    let (path, summary) = summaries.get_key_value(file)?;
+                    let helper = summary
+                        .helpers
+                        .iter()
+                        .find(|h| h.name == call.callee_name)?;
+                    Some((path.as_path(), helper))
+                })
+                .collect(),
+        );
     }
     let dir = caller.parent()?.to_path_buf();
-    let pkg = caller_sum.package_name.as_deref()?;
+    let pkg = caller_sum.package_name.as_ref()?;
     by_dir_pkg
-        .get(&(dir, pkg.to_owned(), call.callee_name.clone()))
+        .get(&(dir, pkg.clone(), call.callee_name.clone()))
         .cloned()
+}
+
+fn is_forwarded_router(arg: &RouterState) -> bool {
+    matches!(arg, RouterState::Parameter(..) | RouterState::Variadic(_))
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Slots {
+    One(usize),
+    // None means any element of the spread could carry the prefix.
+    Spread {
+        leading: usize,
+        offset: Option<usize>,
+    },
+}
+
+impl Slots {
+    const ALL: Self = Self::Spread {
+        leading: 0,
+        offset: None,
+    };
+
+    fn contains(self, slot: usize) -> bool {
+        match self {
+            Self::One(i) => slot == i,
+            Self::Spread { leading, offset } => slot
+                .checked_sub(leading)
+                .is_some_and(|i| offset.is_none_or(|expected| i == expected)),
+        }
+    }
+
+    fn forward(self, index: usize, arg: &RouterState) -> Option<Self> {
+        match arg {
+            RouterState::Variadic(start) => {
+                // Invert env::argument. Consecutive spreads preserve the element
+                // offset, even when the fixed arguments change in a cycle.
+                let offset = match self {
+                    Self::One(i) => Some(i.checked_sub(*start)?),
+                    Self::Spread { offset, .. } => offset,
+                };
+                Some(Self::Spread {
+                    leading: index,
+                    offset,
+                })
+            }
+            RouterState::UnknownParameter => Some(Self::One(index)),
+            _ => arg
+                .slot()
+                .filter(|&i| self.contains(i))
+                .map(|_| Self::One(index)),
+        }
+    }
+}
+
+fn record_unresolved_call<'a>(
+    facts: &mut LangFactMap,
+    gaps: &mut Gaps,
+    caller: &Path,
+    call: &GoHelperCall,
+    candidates: Vec<Candidate<'a>>,
+    summaries: &'a BTreeMap<PathBuf, GoFileHttpSummary>,
+    by_dir_pkg: &HelperIndex<'a>,
+) {
+    let name = match &call.callee_pkg {
+        Some(pkg) => format!("{pkg}.{}", call.callee_name),
+        None => call.callee_name.clone(),
+    };
+    let gap = (
+        caller.to_owned(),
+        call.line,
+        format!(
+            "Cannot resolve Go route registration call `{name}` on line {}. Mounted route prefixes may be missing.",
+            call.line
+        ),
+    );
+    // Follow possible handlers for diagnostics only. None of these edges
+    // proves a mount. A relay can pass the group at a different position.
+    let mut pending: Vec<_> = candidates
+        .into_iter()
+        .map(|target| (target, Slots::ALL))
+        .collect();
+    let mut seen = BTreeSet::new();
+    while let Some(((path, helper), slot)) = pending.pop() {
+        if !seen.insert((path, &helper.name, slot)) {
+            continue;
+        }
+        for (&index, routes) in &helper.routes {
+            if slot.contains(index) {
+                record_handlers(facts, std::slice::from_ref(&gap), path, routes);
+            }
+        }
+        for next in &summaries[path].calls {
+            if next.caller_helper.as_ref() != Some(&helper.name) {
+                continue;
+            }
+            let mut slots = next
+                .arguments
+                .iter()
+                .enumerate()
+                .filter_map(|(index, arg)| slot.forward(index, arg))
+                .peekable();
+            if slots.peek().is_none() {
+                continue;
+            }
+            if let Some(file) = facts.files.get_mut(caller) {
+                file.mount_relays
+                    .entry(call.line)
+                    .or_default()
+                    .insert(path.to_owned());
+            }
+            let targets =
+                helper_candidates(path, next, summaries, by_dir_pkg, facts).unwrap_or_default();
+            for forwarded in slots {
+                pending.extend(targets.iter().map(|&target| (target, forwarded)));
+            }
+        }
+    }
+    gaps.push(gap);
 }
 
 // An implicit import binds the package clause, even for a versioned path.

@@ -77,3 +77,81 @@ fn unpacked_and_computed_keyword_names_keep_fallback_in_their_packages() {
         assert_eq!(result["fallback_triggered"], true, "{result}");
     }
 }
+
+fn assert_command_fallback(result: serde_json::Value) {
+    assert_eq!(result["fallback_triggered"], true, "{result}");
+    let tests = selected(&result);
+    assert!(tests.contains(&"tests/test_commands.py"));
+    assert!(tests.contains(&"tests/test_unrelated.py"));
+}
+
+#[test]
+fn command_impact_direct_command_helper() {
+    assert_command_fallback(plan(
+        &fixture("django-impact"),
+        DEFAULT,
+        "shop/helper.py",
+        &[],
+    ));
+}
+
+#[test]
+fn command_impact_transitive_command_helper() {
+    assert_command_fallback(plan(
+        &fixture("django-impact"),
+        DEFAULT,
+        "shop/amount.py",
+        &[],
+    ));
+}
+
+#[test]
+fn command_impact_deleted_command_helper() {
+    let root = fixture("django-impact");
+    let diff = root.join("delete.diff");
+    let output = super::query(
+        &root,
+        DEFAULT,
+        &[
+            "tests",
+            "plan",
+            "python",
+            "--full-suite-threshold=off",
+            "--diff",
+            diff.to_str().unwrap(),
+            "--format",
+            "json",
+        ],
+    );
+    assert_command_fallback(serde_json::from_str(&output).unwrap());
+}
+
+#[test]
+fn command_impact_unrelated_import_stays_traced() {
+    assert_traced(
+        &fixture("django-impact"),
+        DEFAULT,
+        "shop/calendar_label.py",
+        &["tests/test_alias.py"],
+    );
+}
+
+#[test]
+fn command_impact_app_config_resolves_literal_owner() {
+    let root = fixture("django-settings-impact");
+    let command = "configured/shop/management/commands/tally.py";
+    assert_eq!(
+        paths(&root, DEFAULT, "dependents", command),
+        ["configured/test_literal.py"]
+    );
+    assert_traced(&root, DEFAULT, command, &["configured/test_literal.py"]);
+}
+
+#[test]
+fn command_impact_unknown_app_config_keeps_possible_callers() {
+    let root = fixture("django-settings-impact");
+    let command = "unresolved/shop/management/commands/tally.py";
+    let result = plan(&root, DEFAULT, command, &[]);
+    assert_eq!(result["fallback_triggered"], true, "{result}");
+    assert!(selected(&result).contains(&"unresolved/test_computed.py"));
+}

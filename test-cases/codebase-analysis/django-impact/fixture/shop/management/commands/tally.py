@@ -1,6 +1,7 @@
+from shop.helper import amount
 from django.core.management.base import BaseCommand
 
 
 class Command(BaseCommand):
     def handle(self, *args, **options):
-        return "1"
+        return amount

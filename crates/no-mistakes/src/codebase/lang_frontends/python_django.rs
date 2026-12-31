@@ -1,10 +1,12 @@
 use super::{LangFactMap, Names};
-use no_mistakes_invocation::RepoPath;
+#[path = "python_django_apps.rs"]
+mod apps;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 #[derive(Default)]
 pub(super) struct Django {
+    pub(super) configs: BTreeMap<String, String>,
     pub(super) apps: Option<BTreeSet<String>>,
     pub(super) commands: BTreeSet<String>,
     pub(super) unknown_command: bool,
@@ -27,9 +29,8 @@ pub(super) fn link(
     facts: &mut LangFactMap,
     names: &BTreeMap<PathBuf, Names>,
     sources: &super::SourceStore,
+    unknown_users: &mut BTreeSet<PathBuf>,
 ) {
-    // A literal edge cannot account for other callers with computed names.
-    // Keep uncertainty out of the import graph and local to command changes.
     let mut fallback = BTreeSet::new();
     let mut unknown_packages = BTreeSet::new();
     for (path, scope) in names {
@@ -44,7 +45,9 @@ pub(super) fn link(
         sources.record_django_fallbacks(fallback);
         return;
     }
-    let owners = command_owners(facts, names, &unknown_packages, &mut fallback);
+    // The planner already follows reverse imports to files with unknown users.
+    // Launchers, in contrast, trigger fallback only on a direct change.
+    let owners = command_owners(facts, names, &unknown_packages, unknown_users);
     sources.record_django_fallbacks(fallback);
     for (path, scope) in names {
         if scope.django.commands.is_empty() {
@@ -85,6 +88,15 @@ fn command_owners(
             }
         }
     }
+    let installed: BTreeMap<_, _> = settings
+        .into_iter()
+        .filter_map(|(package, entries)| {
+            let package = package?;
+            let entries = entries.filter(|apps| !apps.is_empty())?;
+            let apps = apps::resolve(facts, names, &package, entries);
+            Some((package, apps))
+        })
+        .collect();
     let mut owners = BTreeMap::<String, Owners>::new();
     for (path, file) in &facts.files {
         let Some((app, command)) = command_path(path) else {
@@ -94,28 +106,12 @@ fn command_owners(
             continue;
         };
         let unknown = unknown_packages.contains(package);
-        let Some(Some(apps)) = settings
-            .get(&file.package)
-            .filter(|apps| apps.is_some_and(|a| !a.is_empty()))
-        else {
-            if unknown {
-                fallback.insert(path.clone());
-            }
-            continue;
-        };
-        let installed = facts
-            .import_roots
-            .get(package)
-            .into_iter()
-            .flatten()
-            .any(|root| {
-                RepoPath::from_os_path(root, app)
-                    .is_ok_and(|rel| apps.contains(&rel.as_str().replace('/', ".")))
-            });
-        if installed {
-            if unknown {
-                fallback.insert(path.clone());
-            }
+        let apps = installed.get(package);
+        let known = apps.is_some_and(|apps| apps.dirs.contains(app));
+        if unknown && (known || apps.is_none_or(|apps| apps.unknown)) {
+            fallback.insert(path.clone());
+        }
+        if known {
             owners
                 .entry(package.clone())
                 .or_default()

@@ -3,6 +3,21 @@ impl Reader<'_> {
         if self.scopes.len() != 1 {
             return;
         }
+        if let Stmt::ClassDef(class) = stmt {
+            if class
+                .bases()
+                .iter()
+                .any(|base| self.qualified(base).as_deref() == Some("django.apps.AppConfig"))
+            {
+                if let Some(name) = app_config_name(&class.body) {
+                    self.file
+                        .django
+                        .configs
+                        .insert(class.name.to_string(), name.to_owned());
+                }
+            }
+            return;
+        }
         let value = match stmt {
             Stmt::Assign(a) if a.targets.iter().any(installed_apps) => &a.value,
             Stmt::AnnAssign(a) if installed_apps(&a.target) => {
@@ -51,4 +66,19 @@ impl Reader<'_> {
 
 fn installed_apps(expr: &Expr) -> bool {
     matches!(expr, Expr::Name(name) if name.id == "INSTALLED_APPS")
+}
+
+fn app_config_name(body: &[Stmt]) -> Option<&str> {
+    let value = body.iter().rev().find_map(|stmt| {
+        let is_name = |target: &Expr| matches!(target, Expr::Name(n) if n.id == "name");
+        match stmt {
+            Stmt::Assign(a) if a.targets.iter().any(is_name) => Some(&a.value),
+            Stmt::AnnAssign(a) if is_name(&a.target) => a.value.as_ref(),
+            _ => None,
+        }
+    })?;
+    let Expr::StringLiteral(name) = value.as_ref() else {
+        return None;
+    };
+    Some(name.value.to_str())
 }

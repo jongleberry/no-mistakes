@@ -146,6 +146,20 @@ function mayContainName(context, name) {
   return typeof text !== "string" || text.includes(name) || text.includes("\\");
 }
 
+function mayContainAnyName(context, names) {
+  const text = context.sourceCode?.text;
+  if (typeof text !== "string") return true;
+  return text.includes("\\") || names.some((name) => text.includes(name));
+}
+
+const TEST_REGISTRATION =
+  /(?:\b(?:afterAll|afterEach|beforeAll|beforeEach|describe|it|test)\b|@jest\/globals|vitest)/;
+
+function mayContainTestRegistration(context) {
+  const text = context.sourceCode?.text;
+  return typeof text !== "string" || text.includes("\\") || TEST_REGISTRATION.test(text);
+}
+
 function rule(meta, create) {
   return { meta, create };
 }
@@ -165,7 +179,9 @@ module.exports = {
   isStringLiteralNode,
   isStaticString,
   literalString,
+  mayContainAnyName,
   mayContainName,
+  mayContainTestRegistration,
   options,
   rule,
   selectorAttributes,

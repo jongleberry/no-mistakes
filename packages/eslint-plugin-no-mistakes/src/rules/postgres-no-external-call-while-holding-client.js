@@ -1,6 +1,6 @@
 "use strict";
 
-const { rule } = require("../helpers");
+const { mayContainAnyName, rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { heldClientEnv } = require("./postgres-held-client-env");
 const { straightHits } = require("./postgres-held-client-straight");
@@ -39,15 +39,25 @@ const transactionEndHelpersSchema = {
 
 // A hit needs both an awaited call and a hold. Keep escaped identifiers,
 // computed strings and implicit default imports on the full analysis path.
-function mayHoldClient(text, env) {
+function mayHoldClient(context, env) {
+  const text = context.sourceCode?.text;
   if (typeof text !== "string") return true;
   if (!text.includes("await")) return false;
-  if (/connect|\\/.test(text)) return true;
-  for (const name of env.checkoutHelpers) if (text.includes(name)) return true;
-  for (const name of env.transactionHelpers) if (text.includes(name)) return true;
-  return env.transactionFactories.some(
-    (entry) => entry.export === "default" || entry.export === "*" || text.includes(entry.export),
-  );
+  if (
+    env.transactionFactories.some((entry) => entry.export === "default" || entry.export === "*")
+  ) {
+    return true;
+  }
+  return mayContainAnyName(context, [
+    "connect",
+    ...env.checkoutHelpers,
+    ...env.transactionHelpers,
+    ...env.transactionFactories.map((entry) => entry.export),
+  ]);
+}
+
+function mayCallExternal(context, env) {
+  return mayContainAnyName(context, ["fetch", ...env.externalModules]);
 }
 
 module.exports = rule(
@@ -81,7 +91,7 @@ module.exports = rule(
   },
   (context) => {
     const env = heldClientEnv(context.options?.[0] ?? {}, { external: true });
-    if (!mayHoldClient(context.sourceCode.text, env)) return {};
+    if (!mayHoldClient(context, env) || !mayCallExternal(context, env)) return {};
     const suppressed = ruleSuppression(context, RULE_ID);
     return {
       "Program:exit"(node) {

@@ -1,6 +1,6 @@
 "use strict";
 
-const { literalString, rule } = require("../helpers");
+const { literalString, mayContainName, rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { unwrapExpression } = require("./async-ast");
 const { reportsUnanalyzable } = require("./import-resolution");
@@ -108,6 +108,7 @@ module.exports = Object.assign(
       },
     },
     (context) => {
+      if (!mayContainName(context, "script")) return {};
       const options = context.options[0] || {};
       const patterns = allowedIdPatterns(options);
       const suppressed = ruleSuppression(context, "nextjs-no-manual-script-tags");

@@ -654,7 +654,15 @@ the URL at the call site even if the helper delegates to an npm package.
 For example, `navigateTo(page, path)` selects the spec when `path` is a
 constant, a loop value or a template that points to a changed page. If the
 URL cannot be read and the spec could be missing from the plan, the plan
-reports `playwright-navigation-unresolved` at the call.
+reports `playwright-navigation-unresolved` at the call. Repeated gaps for
+the same configured helper share one warning. Its file and line identify
+the first call and its message lists every affected location.
+
+An explicit destination index lets the planner distinguish a URL from
+an opaque page or label. For example, with `visit[1]`, the call
+`visit(makePage(), "/settings")` links the spec to settings without a
+warning. With `visit[0]`, a runtime first argument still warrants a warning
+even when a later argument looks like a URL.
 
 Playwright planning exits with code 2 when a project depends on a `testDir`
 accessor or a dynamic value that discovery cannot resolve. Even a run-all

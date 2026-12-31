@@ -33,7 +33,7 @@ pub(crate) fn for_selection(
                 .push(navigation);
         }
     }
-    let mut specs: BTreeMap<(String, Option<u32>), BTreeSet<String>> = BTreeMap::new();
+    let mut specs = BTreeMap::<_, BTreeSet<String>>::new();
     for (pages, navigations) in missing {
         let pages: Vec<_> = pages.iter().map(NodeId::file).collect();
         let used = graph.barrel_aware_reachable_files(&pages);
@@ -42,7 +42,11 @@ pub(crate) fn for_selection(
         }
         for navigation in navigations {
             specs
-                .entry((relative_path(root, &navigation.file), navigation.line))
+                .entry((
+                    navigation.helper.as_deref(),
+                    relative_path(root, &navigation.file),
+                    navigation.line,
+                ))
                 .or_default()
                 .insert(relative_path(root, &navigation.spec));
         }
@@ -55,9 +59,30 @@ pub(crate) fn for_selection(
             line: Some(*line),
             message: format!("Cannot determine whether {receiver} changes the project page. Use a statically bound test and literal options."),
         });
-    specs
-        .into_iter()
-        .map(|((file, line), specs)| warning(file, line, &specs))
+    let mut warnings = Vec::new();
+    let mut grouped = BTreeMap::<_, Vec<_>>::new();
+    for ((helper, file, line), names) in specs {
+        let item = warning(file, line, &names);
+        if let (Some(name), Some(line)) = (helper, line) {
+            grouped.entry(name).or_default().push((line, item));
+        } else {
+            warnings.push(item);
+        }
+    }
+    for (name, calls) in grouped {
+        let mut first = calls[0].1.clone();
+        if calls.len() > 1 {
+            let locations = calls
+                .iter()
+                .map(|(line, call)| format!("{}:{line}", call.file))
+                .collect::<Vec<_>>()
+                .join(", ");
+            first.message = format!("Cannot read the whole URL passed to `{name}` at {locations}. The plan may be missing specs. Pass a root-relative path as a string literal or a constant that static code defines.");
+        }
+        warnings.push(first);
+    }
+    warnings.sort_by(|a, b| (&a.file, a.line).cmp(&(&b.file, b.line)));
+    warnings.into_iter()
         .chain(suites)
         .chain(graph.playwright_navigations().limited.iter()
             .filter(|spec| discovered.contains(spec.as_path()))

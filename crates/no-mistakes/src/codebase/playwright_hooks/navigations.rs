@@ -65,6 +65,7 @@ impl PlaywrightNavigations {
 pub(crate) struct UnreadNavigation {
     pub(crate) spec: PathBuf,
     pub(crate) file: PathBuf,
+    pub(crate) helper: Option<String>,
     /// The `goto` call, or `None` when the whole file does not parse.
     pub(crate) line: Option<u32>,
     /// The pages and layouts the navigation can open without a link to them.

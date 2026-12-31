@@ -5,13 +5,6 @@ pub fn is_candidate_url(url: &str) -> bool {
     url.starts_with('/') || url.starts_with("http://") || url.starts_with("https://")
 }
 
-pub fn callee_matches_navigation_helper(callee: &Option<Vec<String>>, helpers: &[String]) -> bool {
-    let Some(parts) = callee else {
-        return false;
-    };
-    matches_helper_name(&parts.join("."), helpers)
-}
-
 /// TypeScript assertions can wrap either the method or its receiver.
 pub(crate) fn helper_path(expression: &oxc_ast::ast::Expression<'_>) -> Option<String> {
     use oxc_ast::ast::Expression;
@@ -29,11 +22,59 @@ pub(crate) fn helper_path(expression: &oxc_ast::ast::Expression<'_>) -> Option<S
     }
 }
 
-pub(crate) fn matches_helper_name(path: &str, helpers: &[String]) -> bool {
-    let last = path.rsplit('.').next();
-    helpers
-        .iter()
-        .any(|helper| helper == path || Some(helper.as_str()) == last)
+#[derive(Clone, Copy)]
+pub(crate) struct NavigationHelper<'a> {
+    pub name: &'a str,
+    pub destination: Option<usize>,
+}
+
+/// Prefer an exact dotted binding over a bare method shared by several receivers.
+pub(crate) fn navigation_helper<'a>(
+    path: &str,
+    helpers: &'a [String],
+) -> Option<NavigationHelper<'a>> {
+    let last = path.rsplit('.').next()?;
+    let mut bare = None;
+    for entry in helpers {
+        let (name, destination) = entry
+            .strip_suffix(']')
+            .and_then(|s| s.rsplit_once('['))
+            .and_then(|(name, index)| Some((name, Some(index.parse().ok()?))))
+            .unwrap_or((entry.as_str(), None));
+        let helper = NavigationHelper { name, destination };
+        if name == path {
+            return Some(helper);
+        }
+        if name == last {
+            bare = Some(helper);
+        }
+    }
+    bare
+}
+
+/// An earlier spread can shift the destination, so leave it to the evaluator.
+pub(crate) fn helper_arguments<'a, 'b>(
+    call: &'b CallExpression<'a>,
+    callee: Option<&[String]>,
+    helpers: &[String],
+) -> &'b [Argument<'a>] {
+    let Some(path) = callee else { return &[] };
+    let Some(helper) = navigation_helper(&path.join("."), helpers) else {
+        return &[];
+    };
+    let args = call.arguments.as_slice();
+    match helper.destination {
+        None => args,
+        Some(i)
+            if i < args.len()
+                && !args[..=i]
+                    .iter()
+                    .any(|arg| matches!(arg, Argument::SpreadElement(_))) =>
+        {
+            &args[i..=i]
+        }
+        Some(_) => &[],
+    }
 }
 
 pub fn callee_has_not(callee: &Option<Vec<String>>) -> bool {

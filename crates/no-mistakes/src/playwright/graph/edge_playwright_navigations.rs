@@ -11,7 +11,6 @@ use crate::playwright::routes::Route;
 use dashmap::DashMap;
 use no_mistakes_invocation::RepoPath;
 use no_mistakes_playwright::navigation::{FileNavigation, NavigationModules};
-
 #[path = "edge_playwright_navigation_reachability.rs"]
 mod reachability;
 use rayon::prelude::*;
@@ -160,9 +159,10 @@ impl Navigations<'_> {
             edges.extend(reached);
             navigations.opened.extend(opened);
             navigations.browser_setting_uses.extend(uses);
-            let mut add = |file, line, pages: &Arc<Vec<PathBuf>>| {
+            let mut add = |file: PathBuf, line: Option<u32>, pages: &Arc<Vec<PathBuf>>| {
                 navigations.unread.push(UnreadNavigation {
                     spec: test_file.path.clone(),
+                    helper: line.and_then(|n| found.helpers.get(&(file.clone(), n)).cloned()),
                     file,
                     line,
                     pages: Arc::clone(pages),

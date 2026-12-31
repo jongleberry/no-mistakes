@@ -1,0 +1,9 @@
+tests:
+  dotnet:
+    projects:
+      labels: { project: Labels/Labels.csproj }
+      checks: { project: Checks/Checks.csproj, test: true }
+      other: { project: Other/Other.csproj, test: true }
+      disabled: { project: Disabled/Disabled.csproj }
+      legacy: { project: Legacy/Legacy.csproj }
+      nested: { project: Labels/Nested/Child.csproj }

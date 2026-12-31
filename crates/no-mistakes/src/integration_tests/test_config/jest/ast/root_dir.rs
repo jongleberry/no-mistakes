@@ -80,6 +80,15 @@ fn evaluate_join<'a>(call: &'a CallExpression<'a>, bindings: Bindings<'_, 'a>) -
     if !is_config_folder(resolved(first, bindings), bindings) {
         return None;
     }
+    literal_segments(arguments)
+}
+
+pub(super) fn literal_segments<'a, 'b>(
+    arguments: impl Iterator<Item = &'b oxc_ast::ast::Argument<'a>>,
+) -> Option<String>
+where
+    'a: 'b,
+{
     let mut segments = Vec::new();
     for argument in arguments {
         let expression = unwrap_ts_wrappers(argument.as_expression()?);

@@ -2,15 +2,38 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Condvar, Mutex};
+use std::time::Duration;
 
+#[derive(Default)]
 struct CountingResolver {
     calls: AtomicUsize,
+    overlap: Option<(Mutex<BTreeSet<PathBuf>>, Condvar)>,
+}
+
+impl CountingResolver {
+    fn started(&self, from: &Path) {
+        self.calls.fetch_add(1, Ordering::Relaxed);
+        if let Some((paths, ready)) = &self.overlap {
+            let mut started = paths.lock().unwrap();
+            started.insert(from.to_owned());
+            ready.notify_all();
+            let (started, _) = ready
+                .wait_timeout_while(started, Duration::from_secs(5), |seen| seen.len() < 2)
+                .unwrap();
+            let count = started.len();
+            drop(started);
+            assert_eq!(
+                count, 2,
+                "seed resolution timed out waiting for a second importer"
+            );
+        }
+    }
 }
 
 impl crate::codebase::ts_resolver::ImportResolution for CountingResolver {
-    fn resolve(&self, _specifier: &str, _from: &Path) -> Option<PathBuf> {
-        self.calls.fetch_add(1, Ordering::Relaxed);
+    fn resolve(&self, _specifier: &str, from: &Path) -> Option<PathBuf> {
+        self.started(from);
         None
     }
     fn resolution_candidates(&self, _specifier: &str, _from: &Path) -> BTreeSet<PathBuf> {
@@ -22,12 +45,12 @@ impl crate::codebase::ts_resolver::ImportResolution for CountingResolver {
     fn classify_import(
         &self,
         _specifier: &str,
-        _from: &Path,
+        from: &Path,
         _workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
         _visible: &dyn crate::codebase::ts_resolver::VisiblePathLookup,
         _kind: crate::codebase::dependencies::extract::ImportKind,
     ) -> crate::codebase::ts_resolver::ImportClassification {
-        self.calls.fetch_add(1, Ordering::Relaxed);
+        self.started(from);
         crate::codebase::ts_resolver::ImportClassification::unresolved()
     }
     fn matches_paths_alias(&self, specifier: &str, _from: &Path) -> bool {
@@ -89,9 +112,7 @@ fn expand_skips_non_workspace_specifiers_when_repo_has_no_components() {
     ));
     let sources = crate::codebase::ts_source::SourceStore::new(inv);
     let session = crate::codebase::analysis_session::AnalysisSession::disabled();
-    let resolver = CountingResolver {
-        calls: AtomicUsize::new(0),
-    };
+    let resolver = CountingResolver::default();
     let expansion = expand_missing_with_resolver(ExpandMissingRequest {
         seed_paths: std::slice::from_ref(&app_file),
         lookup: &facts,
@@ -114,6 +135,24 @@ fn expand_skips_non_workspace_specifiers_when_repo_has_no_components() {
 
 #[test]
 fn component_seed_gaps_follow_first_occurrence_in_input_order() {
+    assert_seed_gaps(CountingResolver::default());
+}
+
+#[test]
+fn component_seed_resolutions_overlap() {
+    rayon::ThreadPoolBuilder::new()
+        .num_threads(2)
+        .build()
+        .unwrap()
+        .install(|| {
+            assert_seed_gaps(CountingResolver {
+                overlap: Some(Default::default()),
+                ..Default::default()
+            });
+        });
+}
+
+fn assert_seed_gaps(resolver: CountingResolver) {
     use super::super::components::{expand_missing_with_resolver, ExpandMissingRequest};
     use crate::codebase::ts_source::facts::{TsFactContext, TsFactMap, TsFactPlan};
     use crate::codebase::workspace_resolution::{IndexedWorkspaceMap, WorkspacePackage};
@@ -144,9 +183,6 @@ fn component_seed_gaps_follow_first_occurrence_in_input_order() {
         exports: None,
         imports: None,
     }]);
-    let resolver = CountingResolver {
-        calls: AtomicUsize::new(0),
-    };
     let seeds = [paths[0].clone(), paths[1].clone(), paths[0].clone()];
     let expansion = expand_missing_with_resolver(ExpandMissingRequest {
         seed_paths: &seeds,

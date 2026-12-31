@@ -1,4 +1,5 @@
 use super::super::super::literals::unwrap_ast;
+use crate::flow_index::cursor_loop::KeySlot;
 use crate::flow_index::FlowIndex;
 use oxc_ast::ast::Expression;
 use oxc_syntax::operator::{BinaryOperator, LogicalOperator, UnaryOperator};
@@ -45,7 +46,7 @@ impl KeyBinding {
 
 #[derive(Clone, Default)]
 pub(super) struct ReplayState {
-    pub(super) keys: FxHashMap<u32, KeyBinding>,
+    pub(super) keys: FxHashMap<KeySlot, KeyBinding>,
     pub(super) passed: FxHashSet<usize>,
     pub(super) absent: FxHashSet<usize>,
     pub(super) live: bool,
@@ -58,21 +59,21 @@ impl ReplayState {
             (false, true) => *self = other,
             (true, true) => {
                 let mut keys = FxHashMap::default();
-                for (&b, kb) in &self.keys {
-                    if let Some(okb) = other.keys.get(&b) {
+                for (slot, kb) in &self.keys {
+                    if let Some(okb) = other.keys.get(slot) {
                         if okb.call == kb.call {
-                            keys.insert(b, kb.merge(okb));
+                            keys.insert(slot.clone(), kb.merge(okb));
                         }
                     } else if other.absent.contains(&kb.call) {
-                        keys.insert(b, kb.clone());
+                        keys.insert(slot.clone(), kb.clone());
                     }
                 }
-                for (b, kb) in other.keys {
-                    if !keys.contains_key(&b)
-                        && !self.keys.contains_key(&b)
+                for (slot, kb) in other.keys {
+                    if !keys.contains_key(&slot)
+                        && !self.keys.contains_key(&slot)
                         && self.absent.contains(&kb.call)
                     {
-                        keys.insert(b, kb);
+                        keys.insert(slot, kb);
                     }
                 }
                 let mut passed = FxHashSet::default();
@@ -98,27 +99,56 @@ impl ReplayState {
 
 pub(super) fn replay_exact_key(
     flow: &FlowIndex,
-    keys: &FxHashMap<u32, KeyBinding>,
+    keys: &FxHashMap<KeySlot, KeyBinding>,
     expr: &Expression<'_>,
 ) -> Option<usize> {
     let val = flow.cursor_return_value(expr);
+    if let Some(slot) = flow.static_prop_slot(val) {
+        let kb = keys.get(&slot)?;
+        return kb.exact.then_some(kb.call);
+    }
     let Expression::Identifier(id) = unwrap_ast(val) else {
         return None;
     };
     let binding = flow.timers.declaration(id)?;
-    let kb = keys.get(&binding)?;
+    let kb = keys.get(&KeySlot::Var(binding))?;
     kb.exact.then_some(kb.call)
+}
+
+pub(super) fn replay_presence_keys(
+    flow: &FlowIndex,
+    keys: &FxHashMap<KeySlot, KeyBinding>,
+    expr: &Expression<'_>,
+) -> Vec<usize> {
+    if let Some(call) = replay_exact_key(flow, keys, expr) {
+        return vec![call];
+    }
+    let Expression::Identifier(id) = unwrap_ast(flow.cursor_return_value(expr)) else {
+        return Vec::new();
+    };
+    let Some(binding) = flow.timers.declaration(id) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for (slot, kb) in keys {
+        if kb.exact && matches!(slot, KeySlot::Prop(b, _) if *b == binding) {
+            out.push(kb.call);
+        }
+    }
+    out.sort_unstable();
+    out.dedup();
+    out
 }
 
 pub(super) fn replay_presence(
     flow: &FlowIndex,
-    keys: &FxHashMap<u32, KeyBinding>,
+    keys: &FxHashMap<KeySlot, KeyBinding>,
     test: &Expression<'_>,
-) -> Option<(usize, bool)> {
+) -> Option<(Vec<usize>, bool)> {
     match unwrap_ast(test) {
         Expression::UnaryExpression(expr) if expr.operator == UnaryOperator::LogicalNot => {
-            let (call, present) = replay_presence(flow, keys, &expr.argument)?;
-            Some((call, !present))
+            let (calls, present) = replay_presence(flow, keys, &expr.argument)?;
+            Some((calls, !present))
         }
         Expression::BinaryExpression(expr) => {
             let present = match expr.operator {
@@ -133,14 +163,18 @@ pub(super) fn replay_presence(
             } else {
                 return None;
             };
-            Some((replay_exact_key(flow, keys, key)?, present))
+            let calls = replay_presence_keys(flow, keys, key);
+            (!calls.is_empty()).then_some((calls, present))
         }
         Expression::CallExpression(call)
             if flow.timers.global(unwrap_ast(&call.callee), "Boolean") =>
         {
             replay_presence(flow, keys, call.arguments.first()?.as_expression()?)
         }
-        other => Some((replay_exact_key(flow, keys, other)?, true)),
+        other => {
+            let calls = replay_presence_keys(flow, keys, other);
+            (!calls.is_empty()).then_some((calls, true))
+        }
     }
 }
 

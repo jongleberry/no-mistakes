@@ -2,7 +2,10 @@
 
 Configuration discovery determines which settings apply to a project. A
 consistent discovery order keeps analysis reproducible when a repository
-contains several applications.
+contains several applications. Legacy `.guardrailsrc` files are not read as a
+compatibility input: silently ignoring one would look like an empty
+configuration, so configuration-loading commands stop and direct the project
+to `.no-mistakes.yml` instead.
 
 Built-in skip folders such as `fixtures` and `dist` keep generated and sample
 files out of analysis. A file in `fixtures` that analyzed code imports is real

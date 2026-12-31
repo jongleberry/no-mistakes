@@ -1,4 +1,5 @@
 use super::expressions::State;
+use crate::flow_index::cursor_loop::KeySlot;
 use crate::flow_index::FlowIndex;
 use oxc_ast::ast::{ArrowFunctionExpression, CatchClause, Function, Statement, TryStatement};
 use oxc_ast_visit::{walk, Visit};
@@ -9,7 +10,7 @@ use rustc_hash::FxHashMap;
 pub(crate) struct CursorCatch {
     function_base: usize,
     scope_depth: usize,
-    before_keys: FxHashMap<u32, usize>,
+    before_keys: FxHashMap<KeySlot, Vec<usize>>,
     before_live: bool,
     thrown: Vec<State>,
 }
@@ -51,9 +52,7 @@ impl FlowIndex {
         let frame = self.cursor_catches.pop().expect("cursor catch frame");
         let written = super::loop_keys::collect_written_bindings(self, &stmt.block);
         let mut catch_keys = frame.before_keys;
-        for b in written {
-            catch_keys.remove(&b);
-        }
+        catch_keys.retain(|slot, _| !written.contains(&slot.binding()));
         if frame.thrown.is_empty() {
             let after_muts = self.mutations.clone();
             let after_keys = std::mem::replace(&mut self.cursor_flow.keys, catch_keys);

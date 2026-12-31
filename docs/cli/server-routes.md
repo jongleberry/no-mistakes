@@ -3,6 +3,25 @@
 The inventory lists routes the analyzer can identify from server registrations.
 It makes the exposed endpoint surface available for review.
 
+Spring and Symfony routes include the class prefix and declared HTTP methods.
+For example, a Spring `@RequestMapping(path = "/bins", method = RequestMethod.POST)`
+under `/shop` contributes `POST /shop/bins`. Both frameworks warn when a class
+prefix or HTTP method is unreadable. A missing prefix leaves the method path
+visible. An unknown verb leaves the path visible with `*` so HTTP clients
+still count toward test selection.
+
+Symfony applies directory import prefixes even when YAML or PHP omits the
+loader type. It warns about unreadable route files and uncertain prefixes.
+A class prefix alone no longer appears as a separate wildcard route
+unless the class handles the request through `__invoke`. Bare attributes
+contribute an empty path. Each repeated attribute and each
+literal localized path contributes a route. Controllers inherit methods from
+base classes and nested traits. An override replaces the inherited route,
+while a trait alias keeps it. Symfony's
+`/inline/{id<\d+>}` appears as `/inline/{id}`, while `/pages/{page<\d+>?1}`
+contributes both `/pages` and `/pages/{page}`. These path patterns track
+possible callers without executing the regular expressions.
+
 Express mounts keep their prefix when the router comes from a destructured
 awaited import. For example, `const { default: child } = await import("./items")`
 followed by `app.use("/api", child)` puts the child route `/items` at
@@ -15,6 +34,14 @@ destructured from a fixed awaited import.
 
 A direct Express or unrecognized receiver call such as `app.get("theme")`
 or `fields.get("color")` has no handler and contributes no endpoint.
+On an unrecognized receiver, `.get()` and `.delete()` calls whose remaining
+arguments are only literals or options objects with known, non-computed keys
+and no `handler` property or method (looking inside `as`, `satisfies`, and
+similar TypeScript wrappers) — such as
+`configService.get("mail.host", { infer: true })` or
+`cookies.delete("session", { path: "/" })` — likewise contribute no endpoint.
+Fastify-style options objects that contain a `handler` property, method, or
+shorthand, a spread, or a computed key remain extracted.
 Both `app.get("/colors", list)` and `app.route("/colors").get(list)`
 register a GET route.
 

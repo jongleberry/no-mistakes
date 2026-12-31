@@ -15,8 +15,7 @@ pub fn collect_report(args: &SymbolsArgs) -> Result<SignatureImpactReport> {
     let visible_paths = session.visible_paths(&root);
     let root_visible_paths = visible_paths.paths_for(&root);
     let tsconfig = session.tsconfig(&root, args.tsconfig.as_deref())?;
-    let abs_files = resolve_input_files(&args.files, &root, &cwd);
-    let target_file = crate::codebase::ts_resolver::normalize_path(&abs_files[0]);
+    let target_file = signature_target(args, &root, &cwd)?;
     let mut graph_file_paths = root_visible_paths.as_ref().clone();
     if target_file.is_file() && !graph_file_paths.contains(&target_file) {
         graph_file_paths.push(target_file.clone());
@@ -149,9 +148,7 @@ pub(super) fn collect_report_with_prepared(
         facts,
     } = prepared;
     let cwd = std::env::current_dir().context("reading current directory")?;
-    let target_file = crate::codebase::ts_resolver::normalize_path(
-        &resolve_input_files(&args.files, root, &cwd)[0],
-    );
+    let target_file = signature_target(args, root, &cwd)?;
     build_report_from_prepared(
         &PreparedReportContext {
             args,
@@ -167,4 +164,12 @@ pub(super) fn collect_report_with_prepared(
         &target_file,
         symbol,
     )
+}
+
+fn signature_target(args: &SymbolsArgs, root: &Path, cwd: &Path) -> Result<PathBuf> {
+    let target = crate::codebase::ts_resolver::normalize_path(
+        &resolve_input_files(&args.files, root, cwd)[0],
+    );
+    super::ensure_supported_symbol_input(root, &target)?;
+    Ok(target)
 }

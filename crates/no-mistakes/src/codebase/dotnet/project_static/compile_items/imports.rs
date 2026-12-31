@@ -120,6 +120,7 @@ impl Items<'_> {
                 self.metadata.speculative.remove(path);
             }
         }
+        self.add_resource_defaults();
         self.files.append(&mut self.defaults);
     }
 

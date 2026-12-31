@@ -81,7 +81,7 @@ pub(super) fn scan_scopes(
                     Err(error) => return failed(&error),
                 }
             }
-            if let Err(error) = sources.read_source_path(path) {
+            if let Err(error) = sources.read_suppression_source_outcome(path) {
                 // An intentional omission has no directives to audit or encoding to repair.
                 if sources.skipped_source(path) {
                     return FileScan::default();

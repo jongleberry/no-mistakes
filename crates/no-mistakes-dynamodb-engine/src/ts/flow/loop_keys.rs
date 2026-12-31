@@ -1,8 +1,14 @@
+mod assign;
 mod cursor_edges;
+mod item_guard;
 mod loops;
+mod matched_items;
+mod props;
 mod replay;
 mod replay_args;
+mod replay_assign;
 mod replay_cf;
+mod replay_items;
 mod replay_loops;
 mod replay_state;
 mod replay_visit;
@@ -10,51 +16,93 @@ mod replay_writes;
 pub(in crate::ts::flow) use replay_writes::collect_written_bindings;
 
 use super::super::literals::unwrap_ast;
+use crate::flow_index::cursor_loop::KeySlot;
 use crate::flow_index::FlowIndex;
-use oxc_ast::ast::{
-    AssignmentExpression, AssignmentTarget, BindingPattern, Expression, ForStatementLeft,
-    VariableDeclarator,
-};
+use oxc_ast::ast::{Expression, ForStatementLeft};
 use oxc_syntax::operator::{BinaryOperator, UnaryOperator};
 use rustc_hash::FxHashMap;
 
+fn typeof_object_target<'s, 'a>(
+    a: &'s Expression<'a>,
+    b: &'s Expression<'a>,
+) -> Option<&'s Expression<'a>> {
+    match (unwrap_ast(a), unwrap_ast(b)) {
+        (Expression::UnaryExpression(u), Expression::StringLiteral(s))
+            if u.operator == UnaryOperator::Typeof && s.value.as_str() == Some("object") =>
+        {
+            Some(&u.argument)
+        }
+        _ => None,
+    }
+}
+
 impl FlowIndex {
-    pub(super) fn exact_carried_key_in(
+    pub(super) fn exact_carried_keys_in(
         &self,
-        keys: &FxHashMap<u32, usize>,
+        keys: &FxHashMap<KeySlot, Vec<usize>>,
         value: &Expression<'_>,
-    ) -> Option<usize> {
+    ) -> Vec<usize> {
         let value = self.cursor_return_value(value);
+        if let Some(slot) = self.static_prop_slot(value) {
+            if let Some(calls) = keys.get(&slot) {
+                if !calls.is_empty() {
+                    return calls.clone();
+                }
+            }
+        }
         if let Some(call) = self.exact_key(value) {
-            return Some(call);
+            return vec![call];
         }
         let Expression::Identifier(id) = unwrap_ast(value) else {
-            return None;
+            return Vec::new();
         };
-        let binding = self.timers.declaration(id)?;
-        keys.get(&binding).copied()
+        self.timers
+            .declaration(id)
+            .and_then(|b| keys.get(&KeySlot::Var(b)))
+            .cloned()
+            .unwrap_or_default()
     }
 
-    pub(in crate::ts::flow) fn exact_carried_key(&self, value: &Expression<'_>) -> Option<usize> {
-        self.exact_carried_key_in(&self.cursor_flow.keys, value)
+    pub(in crate::ts::flow) fn exact_carried_keys(&self, value: &Expression<'_>) -> Vec<usize> {
+        self.exact_carried_keys_in(&self.cursor_flow.keys, value)
     }
 
-    pub(super) fn carried_presence_test_in(
+    pub(super) fn carried_presence_tests_in(
         &self,
-        keys: &FxHashMap<u32, usize>,
+        keys: &FxHashMap<KeySlot, Vec<usize>>,
         test: &Expression<'_>,
-    ) -> Option<(usize, bool)> {
+    ) -> Option<(Vec<usize>, bool)> {
         match unwrap_ast(test) {
             Expression::UnaryExpression(expr) if expr.operator == UnaryOperator::LogicalNot => {
-                let (call, present) = self.carried_presence_test_in(keys, &expr.argument)?;
-                Some((call, !present))
+                let (calls, present) = self.carried_presence_tests_in(keys, &expr.argument)?;
+                Some((calls, !present))
             }
             Expression::BinaryExpression(expr) => {
+                if expr.operator == BinaryOperator::In
+                    && matches!(unwrap_ast(&expr.left), Expression::StringLiteral(s) if s.value.as_str() == Some("LastEvaluatedKey"))
+                {
+                    let Expression::Identifier(id) =
+                        unwrap_ast(self.cursor_return_value(&expr.right))
+                    else {
+                        return None;
+                    };
+                    let binding = self.timers.declaration(id)?;
+                    let calls = keys
+                        .get(&KeySlot::Prop(binding, "LastEvaluatedKey".to_owned()))?
+                        .clone();
+                    return (!calls.is_empty()).then_some((calls, true));
+                }
                 let present = match expr.operator {
                     BinaryOperator::Inequality | BinaryOperator::StrictInequality => true,
                     BinaryOperator::Equality | BinaryOperator::StrictEquality => false,
                     _ => return None,
                 };
+                if let Some(target) = typeof_object_target(&expr.left, &expr.right)
+                    .or_else(|| typeof_object_target(&expr.right, &expr.left))
+                {
+                    let calls = self.object_presence_keys_in(keys, target);
+                    return (!calls.is_empty()).then_some((calls, !present));
+                }
                 let key = if self.absence_literal(&expr.right) {
                     &expr.left
                 } else if self.absence_literal(&expr.left) {
@@ -62,114 +110,31 @@ impl FlowIndex {
                 } else {
                     return None;
                 };
-                Some((self.exact_carried_key_in(keys, key)?, present))
+                let calls = self.object_presence_keys_in(keys, key);
+                (!calls.is_empty()).then_some((calls, present))
             }
             Expression::CallExpression(call)
                 if self.timers.global(unwrap_ast(&call.callee), "Boolean") =>
             {
-                self.carried_presence_test_in(keys, call.arguments.first()?.as_expression()?)
+                self.carried_presence_tests_in(keys, call.arguments.first()?.as_expression()?)
             }
-            test => Some((self.exact_carried_key_in(keys, test)?, true)),
+            test => {
+                let calls = self.object_presence_keys_in(keys, test);
+                (!calls.is_empty()).then_some((calls, true))
+            }
         }
     }
 
-    pub(in crate::ts) fn carried_presence_test(
+    pub(in crate::ts) fn carried_presence_tests(
         &self,
         test: &Expression<'_>,
-    ) -> Option<(usize, bool)> {
-        self.carried_presence_test_in(&self.cursor_flow.keys, test)
-    }
-
-    pub(in crate::ts) fn record_carried_decl(&mut self, decl: &VariableDeclarator<'_>) {
-        if !self.cursor_flow.live {
-            return;
-        }
-        let init_key = decl
-            .init
-            .as_ref()
-            .and_then(|expr| self.exact_carried_key(expr));
-        for id in decl.id.get_binding_identifiers() {
-            let binding = self.timers.binding_id(id.span.start);
-            self.cursor_flow.keys.remove(&binding);
-        }
-        match &decl.id {
-            BindingPattern::BindingIdentifier(id) => {
-                let binding = self.timers.binding_id(id.span.start);
-                if let Some(call) = init_key {
-                    if self.cursor_flow.can_track(binding) {
-                        self.cursor_flow.keys.insert(binding, call);
-                    }
-                }
-            }
-            BindingPattern::ObjectPattern(pattern) => {
-                let Some(Expression::Identifier(src)) = decl.init.as_ref().map(unwrap_ast) else {
-                    return;
-                };
-                let Some(crate::flow_index::Binding::Call(call)) = self.binding(src.name.as_str())
-                else {
-                    return;
-                };
-                if self.ts_response_field(call, "LastEvaluatedKey").is_none() {
-                    return;
-                }
-                for prop in &pattern.properties {
-                    if super::super::literals::prop_key_name(&prop.key).as_deref()
-                        == Some("LastEvaluatedKey")
-                    {
-                        if let BindingPattern::BindingIdentifier(id) = &prop.value {
-                            let binding = self.timers.binding_id(id.span.start);
-                            if self.cursor_flow.can_track(binding) {
-                                self.cursor_flow.keys.insert(binding, call);
-                            }
-                        }
-                    }
-                }
-            }
-            _ => {}
-        }
-    }
-
-    pub(in crate::ts) fn record_carried_assign(&mut self, expr: &AssignmentExpression<'_>) {
-        if !self.cursor_flow.live {
-            return;
-        }
-        let AssignmentTarget::AssignmentTargetIdentifier(id) = &expr.left else {
-            return;
-        };
-        let Some(binding) = self.timers.binding_at(id.span.start) else {
-            return;
-        };
-        if !expr.operator.is_assign() {
-            self.cursor_flow.keys.remove(&binding);
-            return;
-        }
-        match self.exact_carried_key(&expr.right) {
-            Some(call) if self.cursor_flow.can_track(binding) => {
-                self.cursor_flow.keys.insert(binding, call);
-            }
-            _ => {
-                self.cursor_flow.keys.remove(&binding);
-            }
-        }
+    ) -> Option<(Vec<usize>, bool)> {
+        self.carried_presence_tests_in(&self.cursor_flow.keys, test)
     }
 
     pub(in crate::ts) fn clear_carried_at(&mut self, start: u32) {
         if let Some(binding) = self.timers.binding_at(start) {
-            self.cursor_flow.keys.remove(&binding);
-        }
-    }
-
-    pub(in crate::ts) fn clear_carried_member(&mut self, object: &Expression<'_>) {
-        let mut cur = unwrap_ast(object);
-        while let Some(member) = cur.as_member_expression() {
-            cur = unwrap_ast(member.object());
-        }
-        if let Expression::Identifier(id) = cur {
-            if let Some(binding) = self.timers.binding_at(id.span.start) {
-                if let Some(call) = self.cursor_flow.keys.remove(&binding) {
-                    self.cursor_flow.keys.retain(|_, &mut c| c != call);
-                }
-            }
+            self.cursor_flow.clear_var(binding);
         }
     }
 
@@ -180,8 +145,8 @@ impl FlowIndex {
                 .iter()
                 .flat_map(|d| d.id.get_binding_identifiers())
             {
-                let binding = self.timers.binding_id(id.span.start);
-                self.cursor_flow.keys.remove(&binding);
+                self.cursor_flow
+                    .clear_var(self.timers.binding_id(id.span.start));
             }
         } else if let Some(target) = left.as_assignment_target() {
             self.write_pattern(target);

@@ -1,11 +1,11 @@
-use crate::flow_index::{batch_paths::Path, Binding, FlowIndex};
+use crate::flow_index::{batch_paths::Path, cursor_loop::KeySlot, Binding, FlowIndex};
 use rustc_hash::FxHashMap;
 
 // Keep read evidence separate by result until all short-circuit successors run.
 #[derive(Clone)]
 pub(in crate::ts::flow) struct State {
     pub(in crate::ts::flow) mutations: FxHashMap<usize, crate::flow_index::Fields>,
-    pub(in crate::ts::flow) keys: FxHashMap<u32, usize>,
+    pub(in crate::ts::flow) keys: FxHashMap<KeySlot, Vec<usize>>,
     pub(in crate::ts::flow) live: bool,
     pub(in crate::ts::flow) bindings: Vec<FxHashMap<String, Option<Binding>>>,
     pub(in crate::ts::flow) paths: Vec<Path>,

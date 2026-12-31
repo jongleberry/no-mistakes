@@ -78,6 +78,8 @@ fn build_scoped_graph(
         session.as_ref(),
     );
     let discovery_playwright = super::closure_edges::discovery_playwright_plan(request)?;
+    let (graph_plan, discovery_playwright) =
+        request.graph_playwright_demand(discovery_playwright, &discovery_lookup);
     let explicit_set = PathSet::from_iter(request.seed_inventory.explicit_inputs.iter().cloned());
     let emitted_sources = super::closure_edges::emitted_source_map(&discovery_lookup);
     let scope = ClosureScope {
@@ -160,6 +162,7 @@ fn build_scoped_graph(
     }
     let graph = build_dep_graph(
         request,
+        graph_plan,
         &final_graph_files,
         &final_visible,
         facts.as_ref(),

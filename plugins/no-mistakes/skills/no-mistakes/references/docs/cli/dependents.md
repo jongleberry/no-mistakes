@@ -1,5 +1,9 @@
 # `no-mistakes dependents`
 
+When TypeScript selects a sibling through `moduleSuffixes`, ordinary
+`dependents` follows that file. For the plain file, check `impacted-checks`
+even if the list of dependents is empty.
+
 For a root listed in the index or `HEAD` but absent from the working tree,
 check `diagnostics` for `missing-traversal-root`. Its `file` identifies the
 missing path. Restore it, include it in the sparse checkout or query the new
@@ -13,6 +17,10 @@ even when other tests are present. If a runner config is missing, the count
 includes the config itself. Tests identifiable only by its custom patterns
 may be absent from the count. An empty result with this diagnostic cannot
 rule out consumers.
+
+For Python and Rust roots, language dependency queries also count missing
+tracked sources of the same language in configured packages. An omitted
+module can hide both direct readers and readers reached through that module.
 
 The count omits files under built-in exclusions such as `fixtures/` and
 build output, even with `filesystem.followBuildOutput` enabled. A missing

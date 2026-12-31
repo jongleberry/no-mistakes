@@ -1,9 +1,9 @@
 use super::super::super::literals::unwrap_ast;
 use super::replay_state::replay_presence;
 pub(super) use super::replay_state::{KeyBinding, ReplayState};
-use crate::flow_index::cursor_loop::CursorExit;
+use crate::flow_index::cursor_loop::{CursorExit, KeySlot};
 use crate::flow_index::FlowIndex;
-use oxc_ast::ast::{Expression, Statement};
+use oxc_ast::ast::{Expression, MemberExpression, Statement};
 use oxc_ast_visit::Visit;
 use oxc_span::Span;
 use rustc_hash::FxHashSet;
@@ -38,27 +38,57 @@ impl BackEdgeReplay<'_> {
         let pres = replay_presence(self.flow, &self.state.keys, test);
         let mut t = self.state.clone();
         let mut f = self.state.clone();
-        if let Some((call, present)) = pres {
-            if self.tracked.contains(&call) {
-                if present {
-                    f.absent.insert(call);
-                } else {
-                    t.absent.insert(call);
+        if let Some((calls, present)) = pres {
+            let target = if present {
+                &mut f.absent
+            } else {
+                &mut t.absent
+            };
+            for call in calls {
+                if self.tracked.contains(&call) {
+                    target.insert(call);
                 }
             }
         }
+        self.replay_apply_item_guard(&mut t, test, true);
+        self.replay_apply_item_guard(&mut f, test, false);
         (t, f)
     }
 
-    pub(super) fn clear_member(&mut self, object: &Expression<'_>) {
-        let mut cur = unwrap_ast(object);
-        while let Some(member) = cur.as_member_expression() {
-            cur = unwrap_ast(member.object());
+    pub(super) fn remove_slot_and_aliases(&mut self, slot: &KeySlot) {
+        if let Some(kb) = self.state.keys.remove(slot) {
+            if slot.is_cursor_slot() {
+                self.state
+                    .keys
+                    .retain(|other, val| !other.is_cursor_slot() || val.call != kb.call);
+            }
+        }
+    }
+
+    pub(super) fn clear_member_target(&mut self, member: &MemberExpression<'_>) {
+        let mut cur = unwrap_ast(member.object());
+        let mut last_prop = member
+            .static_property_name()
+            .and_then(|s| s.as_str())
+            .map(str::to_owned);
+        let mut computed = last_prop.is_none();
+        while let Some(inner) = cur.as_member_expression() {
+            if let Some(name) = inner.static_property_name().and_then(|s| s.as_str()) {
+                last_prop = Some(name.to_owned());
+                computed = false;
+            } else {
+                last_prop = None;
+                computed = true;
+            }
+            cur = unwrap_ast(inner.object());
         }
         if let Expression::Identifier(id) = cur {
             if let Some(binding) = self.flow.timers.binding_at(id.span.start) {
-                if let Some(kb) = self.state.keys.remove(&binding) {
-                    self.state.keys.retain(|_, other| other.call != kb.call);
+                self.remove_slot_and_aliases(&KeySlot::Var(binding));
+                if computed {
+                    self.state.keys.retain(|slot, _| slot.binding() != binding);
+                } else if let Some(prop) = last_prop {
+                    self.remove_slot_and_aliases(&KeySlot::Prop(binding, prop));
                 }
             }
         }
@@ -76,8 +106,9 @@ impl FlowIndex {
         let range = loop_span.start as usize..loop_span.end as usize;
         let tracked: FxHashSet<usize> = back_edge
             .keys
-            .values()
-            .copied()
+            .iter()
+            .filter(|(slot, _)| slot.is_cursor_slot())
+            .flat_map(|(_, calls)| calls.iter().copied())
             .filter(|call| {
                 range.contains(call) && back_edge.mutations.get(call).is_some_and(|f| f.owes_key())
             })
@@ -93,8 +124,13 @@ impl FlowIndex {
         let keys = back_edge
             .keys
             .iter()
-            .filter(|(_, call)| tracked.contains(call))
-            .map(|(&b, &call)| (b, KeyBinding::exact(call)))
+            .filter_map(|(slot, calls)| {
+                let [call] = calls.as_slice() else {
+                    return None;
+                };
+                (slot.is_cursor_slot() && tracked.contains(call))
+                    .then(|| (slot.clone(), KeyBinding::exact(*call)))
+            })
             .collect();
         let mut replay = BackEdgeReplay {
             flow: self,

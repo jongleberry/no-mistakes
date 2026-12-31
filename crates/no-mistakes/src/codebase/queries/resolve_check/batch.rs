@@ -37,6 +37,7 @@ fn compute_target(
         facts,
         emit: &config.resolution.1,
         role_emit: &config.roles,
+        root_dirs: &config.resolution.3,
         sources: &target.sources,
     };
     let mut rows = import_rows(importer, resolver, workspace, resolution_visible);
@@ -119,10 +120,10 @@ pub(super) fn compute_many(args: &ResolveCheckArgs) -> Result<Vec<ResolveCheckRe
     let mut resolvers = Vec::new();
     let mut assignments = Vec::new();
     for selected in &configs {
-        let (config, emit, conditions) = &selected.resolution;
+        let (config, emit, conditions, _, suffixes) = &selected.resolution;
         let mode = emit.resolution_mode();
         let index = *policies
-            .entry((config, mode, conditions))
+            .entry((config, mode, conditions, suffixes))
             .or_insert_with(|| {
                 let cache =
                     first
@@ -136,7 +137,8 @@ pub(super) fn compute_many(args: &ResolveCheckArgs) -> Result<Vec<ResolveCheckRe
                         &first.session,
                         mode,
                     )
-                    .with_custom_conditions(conditions),
+                    .with_custom_conditions(conditions)
+                    .with_module_suffix_list(suffixes.clone()),
                 );
                 resolvers.len() - 1
             });

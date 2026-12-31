@@ -1,11 +1,15 @@
 use super::{CheckFileFacts, ExportKey, ExportLookup, ImportRef, ImportedBindingKind};
+use crate::codebase::ts_source::facts::react_analysis::ClientKind;
 
 impl ExportLookup<'_> {
-    pub(in crate::codebase::check_facts::playwright_provenance) fn is_factory_result(
+    pub(in crate::codebase::check_facts::playwright_provenance) fn factory_result(
         &self,
         key: &ExportKey,
-    ) -> bool {
-        matches!(self.proof.get(key), Some(super::ExportProof::FactoryResult))
+    ) -> Option<ClientKind> {
+        match self.proof.get(key) {
+            Some(super::ExportProof::FactoryResult(kind)) => Some(*kind),
+            _ => None,
+        }
     }
 
     // Calls depend on their factory's export, but aren't aliases of it. Keep
@@ -22,10 +26,10 @@ impl ExportLookup<'_> {
                 .exported_bindings
                 .iter()
                 .find(|b| b.exported == key.name.as_ref())?;
-            let (_, callee) = boundary
+            let (_, callee, kind) = boundary
                 .client_results
                 .iter()
-                .find(|(name, _)| name == &binding.local)?;
+                .find(|(name, _, _)| name == &binding.local)?;
             let import = file.ts.imported_bindings.iter().find(|b| {
                 !b.is_type_only && b.kind != ImportedBindingKind::Namespace && &b.local == callee
             })?;
@@ -33,10 +37,40 @@ impl ExportLookup<'_> {
                 &key.file,
                 &ImportRef::new(&import.specifier, &import.imported),
             )
+            .map(|target| (target, *kind))
         });
         match target {
-            Some(target) => (super::ExportProof::FactoryResult, vec![target]),
+            Some((target, kind)) => (super::ExportProof::FactoryResult(kind), vec![target]),
             None => (super::ExportProof::Unknown, Vec::new()),
         }
     }
+}
+
+// Start at the client definition and unwind factory calls and returns back
+// toward the route. Neither operation is an identity re-export.
+pub(in crate::codebase::check_facts::playwright_provenance) fn apply_conversions(
+    mut value: Option<(ClientKind, bool)>,
+    conversions: &[ClientKind],
+) -> Option<(ClientKind, bool)> {
+    for kind in conversions.iter().rev() {
+        value = match (kind, value) {
+            (ClientKind::Client, Some((ClientKind::Factory, true))) => {
+                Some((ClientKind::Client, true))
+            }
+            (ClientKind::Client, Some((ClientKind::Factory, false))) => {
+                Some((ClientKind::Uncertain, false))
+            }
+            (ClientKind::Factory, Some((ClientKind::Client, certain))) => {
+                Some((ClientKind::Factory, certain))
+            }
+            (ClientKind::Factory, Some((ClientKind::Uncertain, _))) => {
+                Some((ClientKind::Factory, false))
+            }
+            (ClientKind::ForwardedFactory, Some((ClientKind::Factory, certain))) => {
+                Some((ClientKind::Factory, certain))
+            }
+            _ => None,
+        };
+    }
+    value
 }

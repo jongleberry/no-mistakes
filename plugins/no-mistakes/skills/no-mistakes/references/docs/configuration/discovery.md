@@ -8,6 +8,14 @@ Discovery order:
 3. Empty default config.
 
 Discovery does not walk parent directories and does not read other config stems.
+A `.guardrailsrc.yaml`, `.guardrailsrc.yml`, `.guardrailsrc.json`, or
+`.guardrailsrc.jsonc` under `--root` is stale configuration, not an empty
+configuration. When no `.no-mistakes` primary file is selected, a command that
+loads configuration stops with exit 2 and names the legacy file. Move its
+settings to `.no-mistakes.yml`; the file is not converted. A selected modern
+configuration takes precedence when the legacy file is still present. Passing
+either `.guardrailsrc.<ext>` or `guardrailsrc.<ext>` explicitly as `--config`
+rejects the file for the same reason.
 
 The `.no-mistakes/` directory splits top-level sections: for example,
 `.no-mistakes/rules/db.yml` contributes to `rules`, without an outer `rules:`

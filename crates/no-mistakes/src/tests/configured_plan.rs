@@ -1,3 +1,4 @@
+mod jest_mapper;
 mod manual_warnings;
 use super::configured_plan_candidates::CandidateContext;
 use super::diff_parser::DiffFile;

@@ -22,8 +22,9 @@ pub fn needs_wait_scoping(
 pub use super::enqueue_wrapper::needs_scoping as needs_enqueue_scoping;
 
 pub fn needs_dispatch_scoping(source: &str) -> bool {
-    (source.contains("name") || source.contains('\\'))
-        && (source.contains("==") || source.contains("!=") || source.contains("switch"))
+    super::extract_prefilter::commonjs_barrel_candidate(source)
+        || (source.contains("name") || source.contains('\\'))
+            && (source.contains("==") || source.contains("!=") || source.contains("switch"))
 }
 
 pub fn needs_job_id_scoping(source: &str) -> bool {

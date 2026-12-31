@@ -1296,6 +1296,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
   },
   "typo": {
     "exitCode": 2,
-    "stderr": "error: typo.yml:8: invalid options for rule `coverage-producer-assertion-owner` at options.typo: unknown field `typo`, expected one of `producers`, `assertions`, `ownership`, `maxDepth`, `maxNodes`\n"
+    "stderr": "error: typo.yml:8: invalid options for rule `coverage-producer-assertion-owner` at options.typo: unknown field `typo`, expected one of `producers`, `assertions`, `ownership`, `maxDepth`, `maxNodes`, `effort`, `unanalyzable`\n"
   }
 }

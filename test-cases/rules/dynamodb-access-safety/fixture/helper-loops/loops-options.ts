@@ -426,3 +426,83 @@ export async function spreadKeepOptions() {
   } while (key);
   return all;
 }
+
+export async function stateObjectPropOptions() {
+  const all = [];
+  const st: { key?: QueryCommandInput["ExclusiveStartKey"] } = { key: undefined };
+  do {
+    const r = await byOptions({ size: 10, key: st.key }); // stateObjectProp Options
+    all.push(...(r.Items ?? []));
+    st.key = r.LastEvaluatedKey;
+  } while (st.key);
+  return all;
+}
+
+export async function cappedForReturnKeyOptions() {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  for (let i = 0; i < 10; i++) {
+    const r = await byOptions({ size: 10, key }); // cappedForReturnKey Options
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+    if (!key) break;
+  }
+  return { all, next: key };
+}
+
+export async function stateObjectPropNeverPassedDropOptions() {
+  const all = [];
+  const st: { key?: QueryCommandInput["ExclusiveStartKey"] } = { key: undefined };
+  do {
+    const r = await byOptions({ size: 10 }); // stateObjectPropNeverPassedDrop Options
+    all.push(...(r.Items ?? []));
+    st.key = r.LastEvaluatedKey;
+  } while (st.key);
+  return all;
+}
+
+export async function cappedForDropKeyOptions() {
+  const all = [];
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  for (let i = 0; i < 10; i++) {
+    const r = await byOptions({ size: 10, key }); // cappedForDropKey Options
+    all.push(...(r.Items ?? []));
+    key = r.LastEvaluatedKey;
+    if (!key) break;
+  }
+  return all;
+}
+
+export async function cappedReuseReturnKeyOptions() {
+  const all = [];
+  let r = await byOptions({ size: 10 }); // cappedReuseReturnKeyPre Options
+  all.push(...(r.Items ?? []));
+  while (r.LastEvaluatedKey && all.length < 5) {
+    r = await byOptions({ size: 10, key: r.LastEvaluatedKey }); // cappedReuseReturnKey Options
+    all.push(...(r.Items ?? []));
+  }
+  return { all, next: r.LastEvaluatedKey };
+}
+
+export async function findArrayFindReturnOptions(id: string) {
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const r = await byOptions({ size: 10, key }); // findArrayFindReturn Options
+    const hit = r.Items?.find((i) => i.id === id);
+    if (hit) return hit;
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return undefined;
+}
+
+export async function findForOfReturnOptions(id: string) {
+  let key: QueryCommandInput["ExclusiveStartKey"];
+  do {
+    const r = await byOptions({ size: 10, key }); // findForOfReturn Options
+    for (const i of r.Items ?? []) {
+      if (i.id === id) return i;
+    }
+    key = r.LastEvaluatedKey;
+  } while (key);
+  return undefined;
+}

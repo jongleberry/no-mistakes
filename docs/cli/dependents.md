@@ -4,6 +4,11 @@ A `playwright-navigation-limit` diagnostic names a spec whose navigation
 analysis reached 4,096 distinct functions. It may depend on additional
 routes. The report includes only the route edges the analysis found.
 
+Ordinary traversal follows the selected TypeScript `moduleSuffixes`.
+If `./Button` resolves to `Button.ios.tsx`, the import does not appear under
+`Button.tsx` merely because a test runner might load that file. Test plans
+can therefore select tests even when this traversal returns no files.
+
 A root still listed in the Git index or `HEAD` but absent from the working
 tree gets a `missing-traversal-root` diagnostic. This can happen after a
 deletion, a staged rename or a sparse checkout. Only resolved edges count,
@@ -24,6 +29,10 @@ even when other tests are present. If a runner config is missing, the count
 includes the config itself. Tests identifiable only by its custom patterns
 may be absent from the count. An empty result with this diagnostic cannot
 rule out consumers.
+
+For Python and Rust roots, language dependency queries also count missing
+tracked sources of the same language in configured packages. An omitted
+module can hide both direct readers and readers reached through that module.
 
 The count omits files under built-in exclusions such as `fixtures/` and
 build output, even with `filesystem.followBuildOutput` enabled. A missing

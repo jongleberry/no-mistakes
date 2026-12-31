@@ -238,14 +238,26 @@ For example, after `const { Items, LastEvaluatedKey } = await page(10)`,
 `page(10, LastEvaluatedKey)` might use that key as `ExclusiveStartKey`.
 The rule reports uncertainty for the earlier page because the helper could
 also ignore its argument. This includes options objects such as
-`page({ size: 10, key: res.LastEvaluatedKey })`. Loops that store
-`LastEvaluatedKey` in a local variable and pass it back to the same helper on
-the next iteration (`do { ... } while (key)`, `while (true) { ... if (!r.LastEvaluatedKey) break; key = r.LastEvaluatedKey; }`,
-and async generators) also report uncertainty instead of claiming the key was
-dropped, while direct SDK loops continue to report `unbounded-paginator`. An
-earlier `if (early) return res.Items`, breaking before the next call,
-assigning the key without passing it, or passing it only on some iterations
-still drops the key on that path. Logging the final key alone still drops it.
+`page({ size: 10, key: res.LastEvaluatedKey })`. Loops that store `LastEvaluatedKey` in a local variable or non-escaping local
+object property — including reusing the response variable (`r = await page(r.LastEvaluatedKey)`),
+`do { ... } while (key)`, `while (true) { ... if (!r.LastEvaluatedKey) break; key = r.LastEvaluatedKey; }`,
+capped loops that return the remaining key on exit (including when reusing the response variable, `return { all, next: r.LastEvaluatedKey }`),
+and async generators — also report uncertainty instead of claiming the key was
+dropped, while direct SDK loops continue to report `unbounded-paginator`.
+Testing the whole response without handing it to other code (`while (r && r.LastEvaluatedKey)`,
+`if (!r) break`, `r ? r.LastEvaluatedKey : undefined`) does not count as an
+escape. Passing the whole response to another function (`handle(r)`) counts as
+an escape because the callee may mutate or drop the key, so it stays reported.
+A paging loop that passes the key on and returns early with the item it was
+looking for (`for (const i of r.Items) if (i.id === id) return i;`,
+`const hit = r.Items?.find(...); if (hit) return hit;`) is accepted (reporting
+uncertainty for local helpers), whereas stopping early to return a partial
+list, or a count or flag built from the partial list, without the remaining key
+still reports `dropped-continuation-token`. An earlier `if (early) return res.Items`,
+breaking before the next call, assigning the key without passing it, passing it
+only on some iterations, or exiting a capped loop without returning the
+remaining key still drops the key on that path. Logging the final key alone
+still drops it.
 
 API code rarely returns the key as it is, so the key counts as returned when
 the returned value is built from it: encoded, inside an object or array, or

@@ -1,6 +1,6 @@
 use super::declaration_lines::{named_declarations, DeclarationLines};
 use super::facts::{configured_roots, files_under, owning_package, LangFactMap, LangFileFacts};
-use super::source_text::{collect_files_parallel, SourceLanguage};
+use super::source_text::{collect_with_details, SourceLanguage};
 use super::strip::strip_comments_keep_strings;
 #[path = "php_http.rs"]
 mod http;
@@ -31,15 +31,17 @@ pub(crate) fn collect_php_facts(
         files.extend(files_under(all_files, &roots, "yaml"));
         files.extend(files_under(all_files, &roots, "yml"));
     }
-    let mut facts = collect_files_parallel(files, SourceLanguage::Php, sources, |path, source| {
-        parse_php_file(path, &roots, apps, laravel, symfony, source, sources)
-    });
+    let (mut facts, loads) =
+        collect_with_details(files, SourceLanguage::Php, sources, |path, source| {
+            parse_php_file(path, &roots, apps, laravel, symfony, source, sources)
+        });
     let declarations = imports::declarations(&facts);
     imports::link(&mut facts, &declarations);
     if laravel {
         queue::link_laravel(&mut facts);
     }
     if symfony {
+        routes::link(&mut facts, &declarations, loads);
         messenger::link(&mut facts, &declarations);
         services::link(&mut facts, &roots, apps, sources, &declarations);
     }
@@ -47,7 +49,9 @@ pub(crate) fn collect_php_facts(
 }
 #[path = "php_imports.rs"]
 mod imports;
+pub(crate) use imports::{extract_tree_facts, PhpTreeFacts};
 mod messenger;
+mod routes;
 mod services;
 fn parse_php_file(
     path: &Path,
@@ -57,21 +61,34 @@ fn parse_php_file(
     symfony: bool,
     source: &str,
     sources: &SourceStore,
-) -> LangFileFacts {
-    let ext = path.extension().and_then(|ext| ext.to_str());
-    if matches!(ext, Some("yaml" | "yml")) {
-        return http::yaml_route_facts(path, roots, apps, source);
+) -> (LangFileFacts, routes::Details) {
+    if path.extension().is_some_and(|e| e == "yaml" || e == "yml") {
+        let mut file = http::yaml_route_facts(path, roots, apps, source);
+        let routes = routes::yaml_file(&mut file, source, roots);
+        return (file, routes);
     }
     let text = strip_comments_keep_strings(source);
-    let (php_names, declaration_lines) = imports::parse_and_mask(path, source, sources)
-        .map_or_else(
-            || (None, Default::default()),
-            |(n, m)| (Some(n), php_classes(&m)),
-        );
+    let mut routes = Default::default();
+    let mut route_diagnostics = vec![];
+    let (php_names, declaration_lines) = imports::take_or_parse(path, source, sources).map_or_else(
+        || (None, Default::default()),
+        |facts| {
+            if symfony {
+                routes = facts.routes;
+                if !routes.0.is_empty() && routes::config_root(path, roots).is_none() {
+                    routes.0.clear();
+                }
+                route_diagnostics = facts.diagnostics;
+            }
+            (Some(facts.names), facts.declarations)
+        },
+    );
     let (classes, declaration_lines): (Vec<_>, _) = declaration_lines.into_iter().unzip();
     let uses = php_use_bindings(&text);
     let requires = queue::extract_php_requires(&text);
-    LangFileFacts {
+    let http_call_facts = super::http_clients::extract_php(&text);
+    let file = LangFileFacts {
+        route_diagnostics,
         path_modules: requires.clone(),
         path: path.to_path_buf(),
         package: owning_package(path, roots, apps),
@@ -87,10 +104,13 @@ fn parse_php_file(
         declarations: classes,
         declaration_lines,
         references: extract_named(&text, php_use_re()),
-        route_handlers: http::extract_php_routes(&text, laravel, symfony),
-        routes: Vec::new(),
-        http_calls: super::http_clients::extract_php(&text),
-        http_call_facts: Vec::new(),
+        route_handlers: if laravel {
+            http::extract_laravel_routes(&text)
+        } else {
+            vec![]
+        },
+        http_calls: super::http_evidence::call_paths_from_facts(&http_call_facts),
+        http_call_facts,
         queue_enqueues: if laravel {
             queue::laravel_jobs(php_names.as_deref())
         } else if symfony {
@@ -99,24 +119,9 @@ fn parse_php_file(
             Vec::new()
         },
         php_names,
-        mods: Vec::new(),
         ..Default::default()
-    }
-}
-fn php_classes(source: &str) -> DeclarationLines {
-    let namespace = php_namespace_re()
-        .captures(source)
-        .and_then(|cap| cap.get(1))
-        .map(|m| m.as_str().replace('\\', "."));
-    let mut names = named_declarations(source, php_class_re());
-    if let Some(namespace) = namespace {
-        let qualified: Vec<_> = names
-            .iter()
-            .map(|(name, line)| (format!("{namespace}.{name}"), *line))
-            .collect();
-        names.extend(qualified);
-    }
-    names
+    };
+    (file, routes)
 }
 pub(super) fn extract_named(source: &str, re: &Regex) -> Vec<String> {
     let mut values: Vec<String> = re

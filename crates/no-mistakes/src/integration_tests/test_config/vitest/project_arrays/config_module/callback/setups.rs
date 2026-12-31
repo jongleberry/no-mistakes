@@ -81,12 +81,17 @@ pub(in super::super) fn module_writes<'a>(
     let test = property_expression_deep(object, "test", &ctx.bindings)
         .and_then(|value| super::objects::expression_object(value, &ctx.bindings))
         .unwrap_or(object);
-    // A changed projects binding can expose any inline project's literal
-    // include, even when the include itself has no name for settle_lists.
-    if property_expression_deep(test, "projects", &ctx.bindings).is_some_and(|projects| {
-        !unstable
-            .changed
-            .is_disjoint(&super::effects::mentioned(projects, ctx))
+    // A write through the projects array can reach every inline include.
+    // A write to one project's own list is already scoped by settle_lists.
+    let projects = property_expression_deep(test, "projects", &ctx.bindings)
+        .and_then(|value| super::effects::imported::array(value, ctx));
+    if projects.is_some_and(|target| {
+        unstable.changed.iter().any(|name| {
+            ctx.bindings
+                .get(name)
+                .and_then(|value| super::effects::imported::array(value, ctx))
+                == Some(target)
+        })
     }) {
         for project in &mut config.projects.options {
             project.include_gap.unread = true;

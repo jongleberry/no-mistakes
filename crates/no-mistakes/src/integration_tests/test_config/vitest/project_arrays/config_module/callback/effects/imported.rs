@@ -14,7 +14,7 @@ mod write;
 use write::Change;
 pub(in super::super) use write::Write;
 
-fn array(value: &Expression<'_>, ctx: &Ctx<'_, '_>) -> Option<u32> {
+pub(in super::super) fn array(value: &Expression<'_>, ctx: &Ctx<'_, '_>) -> Option<u32> {
     array_literal(value, ctx).map(|list| list.span.start)
 }
 

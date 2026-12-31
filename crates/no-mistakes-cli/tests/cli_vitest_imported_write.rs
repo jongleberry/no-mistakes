@@ -32,6 +32,11 @@ fn imported_vitest_writes_select_tests_or_report_fallback() {
         }
     }
     for (form, expected, fallback) in [
+        (
+            "isolated-project",
+            vec!["added.test.ts", "base.test.ts"],
+            true,
+        ),
         ("generator", vec!["added.test.ts", "base.test.ts"], true),
         (
             "generator-expression",
@@ -233,6 +238,16 @@ fn check_form(form: &str, expected: &[&str], fallback: bool) {
         .map(|test| test.test_file.as_str())
         .collect();
     assert_eq!(tests, expected, "{form}");
+    if form == "isolated-project" {
+        for test in &report.selected_tests {
+            let projects: Vec<_> = test
+                .targets
+                .iter()
+                .map(|target| target.project.as_deref())
+                .collect();
+            assert_eq!(projects, [Some("unit")], "{form}");
+        }
+    }
     assert_eq!(report.fallback_triggered, fallback, "{form}");
     let warnings: Vec<_> = report
         .warnings

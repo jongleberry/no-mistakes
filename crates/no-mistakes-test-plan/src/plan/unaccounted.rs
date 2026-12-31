@@ -4,11 +4,11 @@ use no_mistakes_core::codebase::dependencies::graph::{DepGraph, NodeId};
 use no_mistakes_core::codebase::test_discovery::DiscoveredTests;
 use no_mistakes_core::tests::configured_plan::finalize::attach_command_warnings;
 use no_mistakes_core::tests::configured_plan::{
-    append_unaccounted, discover_framework_tests_from_prepared, environment,
+    append_unaccounted, discover_framework_tests_from_prepared, environment, CargoPlanView,
 };
 use no_mistakes_core::tests::configured_plan_candidates::selected_from_paths;
 use no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest;
-use no_mistakes_core::tests::{PlanArgs, TestPlan, TestPlanGroupResult};
+use no_mistakes_core::tests::{PlanArgs, TestFramework, TestPlan, TestPlanGroupResult};
 use std::collections::{BTreeMap, HashSet};
 use std::path::Path;
 
@@ -18,7 +18,7 @@ pub(super) fn apply(
     args: &PlanArgs,
     prepared: &PreparedTestPlanRequest,
     plan: &mut TestPlan,
-    cargo: Option<&no_mistakes_core::tests::configured_plan::CargoPlanView>,
+    cargo: Option<&CargoPlanView>,
 ) -> Result<()> {
     let enabled = match args.framework {
         Some(framework) if !args.direct_test_owner => {
@@ -76,6 +76,16 @@ pub(super) fn apply(
         return Ok(());
     }
 
+    expand_with_all_eligible(args, prepared, plan, framework, cargo)
+}
+
+fn expand_with_all_eligible(
+    args: &PlanArgs,
+    prepared: &PreparedTestPlanRequest,
+    plan: &mut TestPlan,
+    framework: TestFramework,
+    cargo: Option<&CargoPlanView>,
+) -> Result<()> {
     // Preserve the evidence that prompted fallback, including earlier scoped picks.
     let ordinary = std::mem::take(&mut plan.selected_tests);
     let discovered_owned;

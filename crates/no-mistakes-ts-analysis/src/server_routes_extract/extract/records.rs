@@ -77,9 +77,9 @@ impl ServerRouteVisitor<'_> {
         // A saved app.route(path) takes a handler alone. Its path comes
         // from the binding, whereas a lookup or deletion supplies the key directly.
         if matches!(method, "get" | "delete")
-            && call.arguments.len() == 1
             && !paths.is_empty()
             && matches!(framework, Framework::Express | Framework::Heuristic)
+            && super::literals::is_lookup_or_delete_call(framework, &call.arguments)
         {
             return;
         }

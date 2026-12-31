@@ -3269,21 +3269,19 @@ dependencies = [
 
 [[package]]
 name = "raffia"
-version = "0.12.3"
+version = "0.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a589c5611a5f7713bf0c13e949c4c791a359ff517a9f27552475b470e8873229"
+checksum = "156d7bfccec0b0f9465f83873039965a2f122586030992b7adc2a60fa614dcaf"
 dependencies = [
  "raffia_macro",
- "smallvec",
 ]
 
 [[package]]
 name = "raffia_macro"
-version = "0.2.1"
+version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "83651362d0845909f271fc5f7962f2cb8a3946521581170ee98e2f361a8c42ce"
+checksum = "b8fdf4d34db12deecdba024787d581a5893c09a376053f322a8b60859af7ac30"
 dependencies = [
- "heck",
  "quote",
  "syn 3.0.10",
 ]

@@ -1,5 +1,9 @@
-use super::*;
-use no_mistakes::codebase::dependencies::graph::VitestSetupField;
+use super::next_project_root;
+use no_mistakes_core::codebase::dependencies::graph::EdgeKind;
+use no_mistakes_core::tests::plan::{deleted_transitive_via_details, impact_reason_label};
+use no_mistakes_core::tests::ImpactEdgeDetail;
+use std::path::Path;
+use no_mistakes_core::codebase::dependencies::graph::VitestSetupField;
 
 #[test]
 fn deleted_transitive_details_align_with_synthetic_and_vitest_edges() {
@@ -29,7 +33,7 @@ fn deleted_transitive_details_align_with_synthetic_and_vitest_edges() {
 fn impact_reason_labels_preserve_public_spellings() {
     // Keep every edge's prior reason label, including canonical graph spellings.
     let expected: std::collections::BTreeMap<String, String> = serde_json::from_str(include_str!(
-        "../../../../../fixtures/test-plan/impact-reason-labels.json"
+        "../../../../fixtures/test-plan/impact-reason-labels.json"
     ))
     .unwrap();
     let edges = [

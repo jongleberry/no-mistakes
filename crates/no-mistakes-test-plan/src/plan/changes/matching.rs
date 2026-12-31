@@ -1,8 +1,8 @@
 use super::{framework_plan, relative_path, test_runner, PreparedTestPlanRequest, TestFramework};
 use globset::{Glob, GlobSetBuilder};
-use no_mistakes::changes::config::ChangeCategory;
-use no_mistakes::codebase::test_discovery::DiscoveredTests;
-use no_mistakes::codebase::ts_source::FixtureReadIndex;
+use no_mistakes_core::changes::config::ChangeCategory;
+use no_mistakes_core::codebase::test_discovery::DiscoveredTests;
+use no_mistakes_core::codebase::ts_source::FixtureReadIndex;
 use rayon::prelude::*;
 use regex::RegexSet;
 use std::collections::{BTreeMap, BTreeSet};
@@ -50,7 +50,7 @@ impl<'a> CategoryMatches<'a> {
                 format!("Cannot build ID matcher for changes category `{name}`: {error}")
             })?;
         let attributes =
-            attributes.filter(|_| super::attributes::loader_template(category).is_some());
+            attributes.filter(|_| no_mistakes_core::tests::plan::changes::attributes::loader_template(category).is_some());
         let allow_parse = !prepared.graph_is_initialized();
         let found: Vec<_> = discovered
             .tests

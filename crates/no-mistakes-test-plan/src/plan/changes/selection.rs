@@ -3,7 +3,7 @@ use super::{
     ImpactReason, Path, PreparedTestPlanRequest, SelectedTest, TestFramework, TestPlan, ValueEnum,
     Warning,
 };
-use crate::tests::configured_plan::finalize::attach_command_warnings;
+use no_mistakes_core::tests::configured_plan::finalize::attach_command_warnings;
 pub fn apply(
     prepared: &PreparedTestPlanRequest,
     input: &ChangesInput,
@@ -19,7 +19,7 @@ pub fn apply(
         selected: BTreeMap::new(),
         full_suite_fallback: false,
     };
-    let check_unplanned = crate::perf_trace::trace("tests_plan.select", || match &input.report {
+    let check_unplanned = no_mistakes_core::perf_trace::trace("tests_plan.select", || match &input.report {
         Ok(report) => {
             selection.apply_categories(report, framework);
             !report.changed_files.is_empty() && !selection.full_suite_fallback
@@ -33,10 +33,10 @@ pub fn apply(
         if let Some(reason) =
             super::unplanned_changed_file_reason(prepared, framework, &discovered, selection.plan)
         {
-            crate::perf_trace::trace("tests_plan.select", || selection.fallback(reason, None));
+            no_mistakes_core::perf_trace::trace("tests_plan.select", || selection.fallback(reason, None));
         }
     }
-    crate::perf_trace::trace("tests_plan.select", || selection.finish());
+    no_mistakes_core::perf_trace::trace("tests_plan.select", || selection.finish());
 }
 struct Selection<'a> {
     prepared: &'a PreparedTestPlanRequest,

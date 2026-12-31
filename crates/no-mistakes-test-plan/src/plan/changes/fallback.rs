@@ -7,17 +7,17 @@ pub(super) fn unplanned_changed_file_reason(
     plan: &TestPlan,
 ) -> Option<String> {
     let (early_reason, check_lockfile_seeds) =
-        crate::perf_trace::trace("tests_plan.fallback", || {
+        no_mistakes_core::perf_trace::trace("tests_plan.fallback", || {
             let config_fallback = match framework {
                 Some(fw) => prepared.framework_config_trigger(fw).or_else(|| {
-                    super::super::global_config::excluding_v2_config(
+                    crate::plan::global_config::excluding_v2_config(
                         &prepared.root,
                         &prepared.collected.files,
                         Some(fw),
                         prepared,
                     )
                 }),
-                None => super::super::global_config::global_config_trigger(
+                None => crate::plan::global_config::global_config_trigger(
                     &prepared.root,
                     &prepared.collected.files,
                     None,
@@ -41,12 +41,12 @@ pub(super) fn unplanned_changed_file_reason(
             }
             if let Some(reason) = plan.warnings.iter().find_map(|warning| {
                 let is_native =
-                    crate::tests::lockfile_changes::native_framework(&warning.file).is_some();
+                    no_mistakes_core::tests::lockfile_changes::native_framework(&warning.file).is_some();
                 matches!(
                     warning.r#type.as_str(),
                     "fallback-warning"
                         | "deleted-file"
-                        | crate::tests::configured_plan::UNTRACED_DELETED_FILE_WARNING
+                        | no_mistakes_core::tests::plan_config::UNTRACED_DELETED_FILE_WARNING
                         | "swift-dependency-untraceable"
                         | "dotnet-dependency-untraceable"
                 )
@@ -65,8 +65,8 @@ pub(super) fn unplanned_changed_file_reason(
                     .iter()
                     .any(|group| group.r#type == "dependencies")
                 && prepared.lockfile_changed_packages.iter().any(|change| {
-                    crate::tests::lockfile_changes::native_framework(&change.lockfile_rel).is_none()
-                        && crate::tests::lockfile_changes::applies(&change.lockfile_rel, framework)
+                    no_mistakes_core::tests::lockfile_changes::native_framework(&change.lockfile_rel).is_none()
+                        && no_mistakes_core::tests::lockfile_changes::applies(&change.lockfile_rel, framework)
                 });
             (None, check_lockfile_seeds)
         });
@@ -77,8 +77,8 @@ pub(super) fn unplanned_changed_file_reason(
         // Build the graph outside tests_plan.fallback/tests_plan.select so
         // tests_plan.facts and tests_plan.graph_build stay top-level serial spans.
         let _ = prepared.graph();
-        return crate::perf_trace::trace("tests_plan.fallback", || {
-            crate::tests::configured_plan::lockfile_seeds::first_untraceable_lockfile_dependency(
+        return no_mistakes_core::perf_trace::trace("tests_plan.fallback", || {
+            no_mistakes_core::tests::configured_plan::lockfile_seeds::first_untraceable_lockfile_dependency(
                 prepared, discovered, framework,
             )
         });
@@ -90,12 +90,12 @@ fn dependency_fallback_reason(
     prepared: &PreparedTestPlanRequest,
     framework: Option<TestFramework>,
 ) -> Option<String> {
-    let js = crate::tests::prepared_plan::javascript_dependency_framework(framework);
+    let js = no_mistakes_core::tests::prepared_plan::javascript_dependency_framework(framework);
     let swift = matches!(framework, None | Some(TestFramework::Swift));
     let dotnet = matches!(framework, None | Some(TestFramework::Dotnet));
     if let Some(warning) = prepared.lockfile_analysis.warnings.iter().find(|w| {
-        crate::tests::lockfile_changes::native_framework(&w.file).is_none()
-            && crate::tests::lockfile_changes::applies(&w.file, framework)
+        no_mistakes_core::tests::lockfile_changes::native_framework(&w.file).is_none()
+            && no_mistakes_core::tests::lockfile_changes::applies(&w.file, framework)
     }) {
         return Some(warning.message.clone());
     }

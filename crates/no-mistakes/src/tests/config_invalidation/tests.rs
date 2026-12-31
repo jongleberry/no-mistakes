@@ -124,8 +124,7 @@ fn ignored_fragment_documents_do_not_invalidate_configuration() {
 
 #[test]
 fn every_framework_selects_its_own_plan_and_ignored_test_runner() {
-    use crate::tests::configured_plan::dep_triggers::ignored_runner;
-    use crate::tests::prepared_plan::test_runner;
+    use crate::tests::plan_config::{ignored_runner, test_runner};
     use clap::ValueEnum;
 
     let config = NoMistakesConfig::default();

@@ -3,7 +3,8 @@ use super::{PlanArgs, TestPlan};
 use crate::tests::prepared_plan::PreparedTestPlanRequest;
 use std::sync::OnceLock;
 
-const INSTRUCTION: &str = "Run the full suite. Selected ";
+#[doc(hidden)]
+pub const INSTRUCTION: &str = "Run the full suite. Selected ";
 
 #[derive(Clone, Copy, Debug)]
 pub enum FullSuiteThreshold {
@@ -49,7 +50,8 @@ pub struct PlanOutput {
 }
 
 impl PlanOutput {
-    pub(in crate::tests) fn discover(&self, total: usize) {
+    #[doc(hidden)]
+    pub fn discover(&self, total: usize) {
         if self.threshold.is_some() {
             self.suite.get_or_init(|| total);
         }
@@ -63,14 +65,21 @@ impl PlanOutput {
         }
     }
 
-    pub(in crate::tests) fn limit(&self) -> usize {
+    #[doc(hidden)]
+    pub fn limit(&self) -> usize {
         let Some(&total) = self.suite.get() else {
             return usize::MAX;
         };
         self.limit_for(total)
     }
 
-    fn limit_for(&self, total: usize) -> usize {
+    #[doc(hidden)]
+    pub fn suite_count(&self) -> usize {
+        self.suite.get().copied().unwrap_or_default()
+    }
+
+    #[doc(hidden)]
+    pub fn limit_for(&self, total: usize) -> usize {
         match self.threshold {
             Some(FullSuiteThreshold::Percent(p)) => total.saturating_mul(usize::from(p)) / 100,
             Some(FullSuiteThreshold::Count(n)) => n,
@@ -78,54 +87,8 @@ impl PlanOutput {
         }
     }
 
-    // Include runnable Cargo fallbacks missing from the sorted projection.
-    pub fn total(
-        &self,
-        prepared: &PreparedTestPlanRequest,
-        plan: &TestPlan,
-        cargo: Option<&crate::tests::configured_plan::CargoPlanView>,
-    ) -> usize {
-        let total = self.suite.get().copied().unwrap_or_default();
-        let Some(view) = cargo.filter(|_| self.limit() != usize::MAX) else {
-            return total;
-        };
-        let files = &view.unfiltered_discovered.tests;
-        total
-            + plan
-                .selected_tests
-                .iter()
-                .filter(|test| {
-                    let path = crate::config::resolve(
-                        &prepared.root,
-                        std::path::Path::new(&test.test_file),
-                    );
-                    files.binary_search(&path).is_err()
-                })
-                .count()
-    }
-
     pub fn exceeded(&self, selected: usize, total: usize) -> bool {
         selected > self.limit_for(total)
-    }
-
-    pub fn compact(&self, plan: &mut TestPlan, total: usize) {
-        let selected = plan.selected_tests.len();
-        if !self.exceeded(selected, total) {
-            return;
-        }
-        let threshold = match self.threshold {
-            Some(FullSuiteThreshold::Percent(p)) => format!("{p}%"),
-            Some(FullSuiteThreshold::Count(1)) => "1 test".into(),
-            Some(FullSuiteThreshold::Count(n)) => format!("{n} tests"),
-            _ => unreachable!("only finite thresholds compact plans"),
-        };
-        let noun = if total == 1 { "test" } else { "tests" };
-        let reason = format!(
-            "{INSTRUCTION}{selected} of {total} {noun}, exceeding the threshold of {threshold}."
-        );
-        // finish() sees an empty selection after compaction.
-        plan.warn_unresolved_cargo_targets();
-        plan.compact(reason);
     }
 }
 
@@ -165,32 +128,4 @@ pub(in crate::tests) fn discover_slice(
             .count()
     });
     Ok(())
-}
-
-pub fn discover_union(
-    prepared: &PreparedTestPlanRequest,
-    matcher: &super::GlobMatcher,
-    tests: &super::HashSet<super::PathBuf>,
-) {
-    prepared.output.discover(if matcher.is_empty() {
-        tests.len()
-    } else {
-        tests
-            .iter()
-            .filter(|path| matcher.is_match(&super::relative_path(&prepared.root, path)))
-            .count()
-    });
-}
-
-pub fn discover_fallback(
-    prepared: &PreparedTestPlanRequest,
-    matcher: &super::GlobMatcher,
-    plan: &TestPlan,
-) {
-    prepared.output.discover(
-        plan.selected_tests
-            .iter()
-            .filter(|test| matcher.is_empty() || matcher.is_match(&test.test_file))
-            .count(),
-    );
 }

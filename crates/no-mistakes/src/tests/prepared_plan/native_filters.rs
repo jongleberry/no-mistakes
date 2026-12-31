@@ -10,7 +10,8 @@ impl PreparedTestPlanRequest {
 
     // Group on the original target first. Filtering before grouping would run
     // the same class twice when both its declaration and extension changed.
-    pub(crate) fn apply_native_filters(&self, plan: &mut TestPlan) {
+    #[doc(hidden)]
+    pub fn apply_native_filters(&self, plan: &mut TestPlan) {
         let mut mapped = HashMap::new();
         let mut oversized = BTreeSet::new();
         for test in &mut plan.selected_tests {

@@ -90,7 +90,7 @@ use hints::build_coverage_hints_from_prepared;
 use lockfile_seeds::{
     apply_lockfile_seeds, lockfile_seed_candidates, LockfileSeedApplication, LockfileSeedSelection,
 };
-pub(in crate::tests) use native_fallback::UNTRACED_DELETED_FILE_WARNING;
+pub use crate::tests::plan_config::UNTRACED_DELETED_FILE_WARNING;
 use native_fallback::{
     native_dependency_candidates, native_fallback_selection, NativeFallbackScope,
     NativeFallbackSelectionInputs, UnknownUsers,

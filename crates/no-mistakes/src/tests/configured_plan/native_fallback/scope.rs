@@ -170,7 +170,7 @@ pub(super) fn untraced_native_changes(
     triggers
 }
 
-pub(in crate::tests) const UNTRACED_DELETED_FILE_WARNING: &str = "untraced-deleted-file";
+use crate::tests::plan_config::UNTRACED_DELETED_FILE_WARNING;
 
 pub(in super::super) fn untraced_deleted_file_warning(
     framework: TestFramework,

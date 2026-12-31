@@ -1,5 +1,5 @@
 use super::*;
-use crate::tests::args::{TestsArgs, TestsCommand};
+use no_mistakes_core::tests::args::{TestsArgs, TestsCommand};
 use clap::Parser;
 
 #[derive(Parser)]

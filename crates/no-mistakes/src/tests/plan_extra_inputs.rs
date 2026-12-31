@@ -1,56 +1,4 @@
-pub fn trace_deleted_files(
-    prepared: &super::prepared_plan::PreparedTestPlanRequest,
-    graph: &DepGraph,
-    test_filter: &TestFileFilter,
-    root: &Path,
-    selected_map: &mut HashMap<PathBuf, SelectedTest>,
-    warnings: &mut Vec<Warning>,
-    warnings_seen: &mut HashSet<WarningKey>,
-) {
-    let deletions = import_deletions(prepared);
-    for deleted in &deletions {
-        crate::tests::storage_candidates::select(root, graph, test_filter, deleted, selected_map);
-        let start_node = NodeId::file(deleted.clone());
-        let rel_deleted = relative_path(root, deleted);
-        if let Some(neighbors) = graph.dependents_of_node(&start_node) {
-            for (neighbor, _kind) in neighbors {
-                let NodeId::File(neighbor_path) = neighbor else {
-                    continue;
-                };
-                let hooks = &mut deleted_imports::HookScope::Generic;
-                trace_deleted_importer(
-                    neighbor_path,
-                    &rel_deleted,
-                    graph,
-                    test_filter,
-                    root,
-                    selected_map,
-                    hooks,
-                );
-            }
-        }
-    }
-    if !deletions.is_empty() {
-        for test in selected_map.values_mut() {
-            test.dedup_reasons_from(0);
-        }
-    }
-    // A manual input has no diff status, even when its tracked file is missing.
-    for deleted in &prepared.collected.deleted {
-        let rel_deleted = relative_path(root, deleted);
-        let warn = Warning {
-            r#type: "deleted-file".to_string(),
-            message: format!("File `{}` was deleted.", rel_deleted),
-            file: rel_deleted,
-            line: None,
-        };
-        if warnings_seen.insert(warning_key(&warn)) {
-            warnings.push(warn);
-        }
-    }
-}
-
-fn trace_deleted_importer(
+pub(in crate::tests) fn trace_deleted_importer(
     importer: &Path,
     deleted: &str,
     graph: &DepGraph,
@@ -67,7 +15,8 @@ fn trace_deleted_importer(
 
 include!("plan_extra_inputs/neighbors.rs");
 
-fn add_deleted_direct(
+#[doc(hidden)]
+pub fn add_deleted_direct(
     neighbor_path: &Path,
     rel_deleted: &str,
     root: &Path,
@@ -170,19 +119,22 @@ fn add_deleted_transitive(
     }
 }
 
-fn deleted_transitive_via_details(edge_path: &[EdgeKind]) -> Vec<Option<ImpactEdgeDetail>> {
+#[doc(hidden)]
+pub fn trace_deleted_importer_generic(
+    importer: &Path,
+    deleted: &str,
+    graph: &DepGraph,
+    test_filter: &TestFileFilter,
+    root: &Path,
+    selected: &mut HashMap<PathBuf, SelectedTest>,
+) {
+    let mut hooks = deleted_imports::HookScope::Generic;
+    trace_deleted_importer(importer, deleted, graph, test_filter, root, selected, &mut hooks);
+}
+
+#[doc(hidden)]
+pub fn deleted_transitive_via_details(edge_path: &[EdgeKind]) -> Vec<Option<ImpactEdgeDetail>> {
     std::iter::once(None)
         .chain(via_details_from_edges(edge_path))
         .collect()
 }
-
-fn next_project_root(path: &Path) -> bool {
-    path.join("app").is_dir()
-        || path.join("pages").is_dir()
-        || path.join("src").join("app").is_dir()
-        || path.join("src").join("pages").is_dir()
-}
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-#[path = "plan_extra_inputs_tests.rs"]
-mod tests;

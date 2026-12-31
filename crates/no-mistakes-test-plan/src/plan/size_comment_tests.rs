@@ -1,6 +1,6 @@
-use super::super::ReportSizeLimit;
-use super::ReportSizePolicy;
-use crate::tests::{Confidence, ImpactReason, SelectedTest, TestPlan};
+use super::render_json_comment;
+use no_mistakes_core::tests::plan::size::{ReportSizeLimit, ReportSizePolicy};
+use no_mistakes_core::tests::{Confidence, ImpactReason, SelectedTest, TestPlan};
 
 fn detailed_plan(rows: usize, width: usize) -> TestPlan {
     TestPlan {
@@ -33,11 +33,11 @@ fn detailed_plan(rows: usize, width: usize) -> TestPlan {
 #[test]
 fn json_comment_rendering_does_not_allocate_the_oversized_comment() {
     let mut plan = detailed_plan(64, 1024);
-    let full_comment = crate::tests::comment_render::render_markdown_plan(&plan);
+    let full_comment = no_mistakes_core::tests::comment_render::render_markdown_plan(&plan);
     assert!(full_comment.len() > 100_000);
     let limit = ReportSizeLimit(4096);
-    let (result, bytes) = crate::test_support::allocations::observe_bytes(|| {
-        limit.render_json_comment(&mut plan, false, false, Default::default())
+    let (result, bytes) = crate::allocations::observe_bytes(|| {
+        render_json_comment(limit, &mut plan, false, false, Default::default())
     });
     result.unwrap();
     let comment = plan.comment.as_deref().unwrap();
@@ -55,11 +55,9 @@ fn json_comment_rendering_does_not_allocate_the_oversized_comment() {
 #[test]
 fn json_comment_rendering_preserves_the_complete_comment_when_it_fits() {
     let mut plan = detailed_plan(2, 8);
-    let expected = crate::tests::comment_render::render_markdown_plan(&plan);
+    let expected = no_mistakes_core::tests::comment_render::render_markdown_plan(&plan);
     let policy = ReportSizePolicy::node(ReportSizeLimit(usize::MAX));
-    policy
-        .limit
-        .render_json_comment(&mut plan, policy.json_newline, false, Default::default())
+    render_json_comment(policy.limit, &mut plan, policy.json_newline, false, Default::default())
         .unwrap();
     assert_eq!(plan.comment.as_deref(), Some(expected.as_str()));
 }
@@ -71,12 +69,10 @@ fn json_comment_rendering_honors_full_warning_files() {
         ..Default::default()
     };
     let limit = ReportSizeLimit(8192);
-    limit
-        .render_json_comment(&mut plan, false, false, Default::default())
+    render_json_comment(limit, &mut plan, false, false, Default::default())
         .unwrap();
     assert!(plan.comment.take().unwrap().contains("and 2 more"));
-    limit
-        .render_json_comment(&mut plan, false, false, crate::tests::WarningFiles::All)
+    render_json_comment(limit, &mut plan, false, false, no_mistakes_core::tests::WarningFiles::All)
         .unwrap();
     assert!(plan.comment.unwrap().contains("input-6.txt, input-7.txt"));
 }

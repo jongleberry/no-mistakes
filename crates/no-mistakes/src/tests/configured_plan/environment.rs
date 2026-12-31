@@ -1,55 +1,13 @@
+pub use crate::tests::plan_config::{configured_environment, framework_name};
 use crate::tests::{PlanArgs, TestFramework};
-use anyhow::Result;
 use no_mistakes::config::v2::schema::{
-    NoMistakesConfig, TestPlanEnvironment, TestPlanGroup, TestPlanGroupType, TestPlanLimit,
+    TestPlanEnvironment, TestPlanGroup, TestPlanGroupType, TestPlanLimit,
 };
 
 pub(super) fn effective_global_config_fallback(env: &TestPlanEnvironment, args: &PlanArgs) -> bool {
     args.global_config_fallback
         .or(env.global_config_fallback)
         .unwrap_or(false)
-}
-
-pub fn configured_environment(
-    args: &PlanArgs,
-    framework: TestFramework,
-    config: &NoMistakesConfig,
-) -> Result<TestPlanEnvironment> {
-    let plan = match framework {
-        TestFramework::Dotnet => &config.test_plan.dotnet,
-        TestFramework::Playwright => &config.test_plan.playwright,
-        TestFramework::Vitest => &config.test_plan.vitest,
-        TestFramework::Swift => &config.test_plan.swift,
-        TestFramework::Python => &config.test_plan.python,
-        TestFramework::Go => &config.test_plan.go,
-        TestFramework::Cargo => &config.test_plan.cargo,
-        TestFramework::Rails => &config.test_plan.rails,
-        TestFramework::Php => &config.test_plan.php,
-        TestFramework::Java => &config.test_plan.java,
-        TestFramework::Kotlin => &config.test_plan.kotlin,
-        TestFramework::Elixir => &config.test_plan.elixir,
-        TestFramework::Dart => &config.test_plan.dart,
-        TestFramework::Bun => &config.test_plan.bun,
-        TestFramework::Node => &config.test_plan.node,
-        TestFramework::Jest => &config.test_plan.jest,
-    };
-    let key = normalize_environment(&args.environment);
-    for (name, env) in &plan.environments {
-        if normalize_environment(name) == key {
-            return Ok(env.clone());
-        }
-    }
-    Ok(TestPlanEnvironment {
-        groups: default_groups(framework),
-        ..TestPlanEnvironment::default()
-    })
-}
-
-fn normalize_environment(raw: &str) -> String {
-    raw.chars()
-        .filter(|ch| *ch != '-' && *ch != '_')
-        .flat_map(char::to_lowercase)
-        .collect()
 }
 
 pub(super) fn configured_groups(
@@ -82,27 +40,6 @@ fn default_groups(framework: TestFramework) -> Vec<TestPlanGroup> {
         sample_when_limited: false,
     });
     groups
-}
-
-pub fn framework_name(framework: TestFramework) -> &'static str {
-    match framework {
-        TestFramework::Playwright => "playwright",
-        TestFramework::Vitest => "vitest",
-        TestFramework::Dotnet => "dotnet",
-        TestFramework::Swift => "swift",
-        TestFramework::Python => "python",
-        TestFramework::Go => "go",
-        TestFramework::Cargo => "cargo",
-        TestFramework::Rails => "rails",
-        TestFramework::Php => "php",
-        TestFramework::Java => "java",
-        TestFramework::Kotlin => "kotlin",
-        TestFramework::Elixir => "elixir",
-        TestFramework::Dart => "dart",
-        TestFramework::Bun => "bun",
-        TestFramework::Node => "node",
-        TestFramework::Jest => "jest",
-    }
 }
 
 pub(super) fn group_type_name(group: TestPlanGroupType) -> &'static str {

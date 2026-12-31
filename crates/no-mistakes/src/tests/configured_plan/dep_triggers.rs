@@ -5,7 +5,7 @@ use super::super::plan::relative_path;
 use super::TestFramework;
 use anyhow::Result;
 use globset::{GlobBuilder, GlobMatcher};
-use no_mistakes::codebase::test_discovery::{project_dependency_patterns, TestRunner};
+use no_mistakes::codebase::test_discovery::project_dependency_patterns;
 use no_mistakes::config::v2::schema::{
     NoMistakesConfig, TestPlanIgnoredChangedTestsFramework, TestPlanProjectDependency,
 };
@@ -140,29 +140,7 @@ pub(super) fn ignored_changed_test(changed: &Path, ignored_sets: &[HashSet<PathB
     ignored_sets.iter().any(|set| set.contains(changed))
 }
 
-pub(in crate::tests) fn framework_plan(
-    config: &NoMistakesConfig,
-    framework: TestFramework,
-) -> &no_mistakes::config::v2::schema::TestPlanFrameworkConfig {
-    match framework {
-        TestFramework::Dotnet => &config.test_plan.dotnet,
-        TestFramework::Playwright => &config.test_plan.playwright,
-        TestFramework::Vitest => &config.test_plan.vitest,
-        TestFramework::Swift => &config.test_plan.swift,
-        TestFramework::Python => &config.test_plan.python,
-        TestFramework::Go => &config.test_plan.go,
-        TestFramework::Cargo => &config.test_plan.cargo,
-        TestFramework::Rails => &config.test_plan.rails,
-        TestFramework::Php => &config.test_plan.php,
-        TestFramework::Java => &config.test_plan.java,
-        TestFramework::Kotlin => &config.test_plan.kotlin,
-        TestFramework::Elixir => &config.test_plan.elixir,
-        TestFramework::Dart => &config.test_plan.dart,
-        TestFramework::Bun => &config.test_plan.bun,
-        TestFramework::Node => &config.test_plan.node,
-        TestFramework::Jest => &config.test_plan.jest,
-    }
-}
+pub(in crate::tests) use crate::tests::plan_config::framework_plan;
 
 fn ignored_changed_test_sets(
     root: &Path,

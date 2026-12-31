@@ -4,7 +4,7 @@ mod scope_swift;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::NoMistakesConfig;
-use crate::tests::configured_plan::compile_globset;
+use crate::tests::plan_config::compile_globset;
 use crate::tests::TestFramework;
 use anyhow::Result;
 use std::path::{Path, PathBuf};

@@ -48,7 +48,8 @@ pub struct SourceStore {
     skipped: Arc<OnceLock<DashMap<PathBuf, String>>>,
     policy: Arc<OnceLock<policy::ReadPolicy>>,
     python_diagnostics: python::Diagnostics,
-    pub(crate) plan_links: OnceLock<Arc<crate::codebase::dependencies::graph::LinkedInputs>>,
+    #[doc(hidden)]
+    pub plan_links: OnceLock<Arc<crate::codebase::dependencies::graph::LinkedInputs>>,
     linked_visible_aliases:
         OnceLock<Vec<no_mistakes_ts_analysis::source_access::LinkedDirectoryAlias>>,
     linked_alias_index_builds: AtomicUsize,

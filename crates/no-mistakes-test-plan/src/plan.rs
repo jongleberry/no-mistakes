@@ -4,8 +4,7 @@ use no_mistakes_core::codebase::rules::path_filter::GlobMatcher;
 use no_mistakes_core::codebase::test_filter::TestFileFilter;
 use no_mistakes_core::tests::plan::{
     bfs_path_find, bfs_path_find_from, bfs_path_find_prefixed, deleted_imports, dotnet_warnings,
-    global_config, global_config_trigger, relative_path, slash_node_name, symbol_aware_start_nodes,
-    symfony, threshold, trace_changed, trace_deleted_files,
+    relative_path, slash_node_name, symbol_aware_start_nodes, symfony, trace_changed,
 };
 use no_mistakes_core::tests::{
     via_details_from_edges, warning_key, Confidence, ImpactReason, PlanArgs, SelectedTest,
@@ -15,21 +14,27 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 pub use changed_inventory::generate_plan_with_prepared;
+use deleted_trace::trace_deleted_files;
 use entrypoints::global_config_fallback;
+pub use global_config::global_config_trigger;
 pub use no_mistakes_core::tests::plan::{
-    changes, impact_reason_label, merge_selected_by_test_file, path_confidence, size,
-    FullSuiteThreshold,
+    impact_reason_label, merge_selected_by_test_file, path_confidence, size, FullSuiteThreshold,
 };
 pub use run::run;
 
 mod changed_inventory;
+pub mod changes;
+mod deleted_trace;
 mod dependency_seeds;
 mod entrypoints;
 mod fallback;
 mod framework;
+pub mod global_config;
 mod launch_warnings;
 mod run;
+pub mod size_comment;
 mod swift_warnings;
+pub mod threshold;
 mod unaccounted;
 mod unconfigured_runner;
 pub mod unread_sources;

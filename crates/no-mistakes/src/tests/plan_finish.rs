@@ -16,7 +16,8 @@ pub(super) fn unresolved_cargo_target(file: &str) -> super::Warning {
 }
 
 impl TestPlan {
-    pub(super) fn warn_unresolved_cargo_targets(&mut self) {
+    #[doc(hidden)]
+    pub fn warn_unresolved_cargo_targets(&mut self) {
         for test in &self.selected_tests {
             if test.test_file.ends_with(".rs")
                 && test.targets.is_empty()
@@ -34,7 +35,8 @@ impl TestPlan {
         self.finish_with_files(include_comment.then(Default::default), prefixes);
     }
 
-    pub(super) fn finish_with_files(
+    #[doc(hidden)]
+    pub fn finish_with_files(
         &mut self,
         comment: Option<super::WarningFiles>,
         prefixes: &[String],

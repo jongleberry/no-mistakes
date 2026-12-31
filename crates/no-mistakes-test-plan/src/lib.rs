@@ -1,5 +1,9 @@
 //! Test planning, impacted checks, and test-plan reporting above `no-mistakes-core`.
 
+#[cfg(test)]
+#[path = "allocations_tests.rs"]
+mod allocations;
+
 pub mod audit;
 pub mod comment;
 pub mod graph;

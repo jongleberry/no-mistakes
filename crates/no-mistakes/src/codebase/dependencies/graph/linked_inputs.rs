@@ -1,11 +1,16 @@
 /// Directory links have no children in discovery. Match a resolver probe by
 /// consuming its components once, even if several links point back to root.
+#[doc(hidden)]
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) struct LinkedInputs {
-    pub(crate) root: PathBuf,
-    pub(crate) links: crate::fx::FxHashMap<PathBuf, PathBuf>,
-    pub(crate) directory_links: crate::fx::PathSet,
-    pub(crate) skip: Vec<String>,
+pub struct LinkedInputs {
+    #[doc(hidden)]
+    pub root: PathBuf,
+    #[doc(hidden)]
+    pub links: crate::fx::FxHashMap<PathBuf, PathBuf>,
+    #[doc(hidden)]
+    pub directory_links: crate::fx::PathSet,
+    #[doc(hidden)]
+    pub skip: Vec<String>,
 }
 
 impl LinkedInputs {

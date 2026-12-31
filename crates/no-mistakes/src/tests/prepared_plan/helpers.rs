@@ -1,4 +1,4 @@
-use super::{LockfileAnalysis, Path, PlanArgs, Result, TestFramework, TestRunner};
+use super::{LockfileAnalysis, Path, PlanArgs, Result, TestFramework};
 use no_mistakes::codebase::dependencies::graph::GraphBuildPlan;
 
 pub(super) fn resolve_args(args: &PlanArgs) -> Result<PlanArgs> {
@@ -83,26 +83,7 @@ pub(super) fn lockfile_packages(
     packages
 }
 
-pub fn test_runner(framework: TestFramework) -> TestRunner {
-    match framework {
-        TestFramework::Dotnet => TestRunner::Dotnet,
-        TestFramework::Playwright => TestRunner::Playwright,
-        TestFramework::Vitest => TestRunner::Vitest,
-        TestFramework::Swift => TestRunner::Swift,
-        TestFramework::Python => TestRunner::Python,
-        TestFramework::Go => TestRunner::Go,
-        TestFramework::Cargo => TestRunner::Cargo,
-        TestFramework::Rails => TestRunner::Rails,
-        TestFramework::Php => TestRunner::Php,
-        TestFramework::Java => TestRunner::Java,
-        TestFramework::Kotlin => TestRunner::Kotlin,
-        TestFramework::Elixir => TestRunner::Elixir,
-        TestFramework::Dart => TestRunner::Dart,
-        TestFramework::Bun => TestRunner::Bun,
-        TestFramework::Node => TestRunner::Node,
-        TestFramework::Jest => TestRunner::Jest,
-    }
-}
+pub use crate::tests::plan_config::test_runner;
 
 pub(super) fn framework_graph_plan(framework: TestFramework) -> GraphBuildPlan {
     if framework == TestFramework::Cargo {

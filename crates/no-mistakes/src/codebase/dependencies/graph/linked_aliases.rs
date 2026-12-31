@@ -5,7 +5,8 @@ use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 
 impl LinkedInputs {
-    pub(crate) fn directory_aliases(&self, path: &Path) -> Vec<PathBuf> {
+    #[doc(hidden)]
+    pub fn directory_aliases(&self, path: &Path) -> Vec<PathBuf> {
         if self.directory_links.is_empty()
             || !self.links.iter().any(|(link, target)| {
                 self.directory_links.contains(link) && path.starts_with(target)

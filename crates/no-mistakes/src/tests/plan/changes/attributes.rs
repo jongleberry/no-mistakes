@@ -35,7 +35,8 @@ pub(super) fn index(
     (!scopes.is_empty()).then(|| Arc::new(FixtureReadIndex::new(root.to_path_buf(), scopes)))
 }
 
-pub(super) fn loader_template(category: &ChangeCategory) -> Option<String> {
+#[doc(hidden)]
+pub fn loader_template(category: &ChangeCategory) -> Option<String> {
     if !category.assert_pure_json_loader {
         return None;
     }

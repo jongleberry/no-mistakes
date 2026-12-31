@@ -1,30 +1,18 @@
-use super::{relative_path, Confidence, ImpactReason, SelectedTest, TestPlan, Warning};
-use crate::tests::configured_plan::dep_triggers::{framework_plan, test_runner};
-use crate::tests::configured_plan_candidates::merge_selected;
-use crate::tests::prepared_plan::PreparedTestPlanRequest;
-use crate::tests::{TestFramework, TestPlanGroupResult};
-use clap::ValueEnum;
+use super::relative_path;
 use no_mistakes::changes::ChangesReport;
-use no_mistakes::codebase::test_discovery::DiscoveredTests;
 use no_mistakes::codebase::ts_source::{FixtureReadIndex, SourceStore};
 use no_mistakes::config::v2::NoMistakesConfig;
-use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
 
-mod attributes;
-mod fallback;
-mod matching;
-mod selection;
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod tests;
-use fallback::unplanned_changed_file_reason;
-use matching::CategoryMatches;
-pub use selection::apply;
+#[doc(hidden)]
+pub mod attributes;
 
 pub struct ChangesInput {
-    file: String,
-    pub(crate) report: Result<ChangesReport, String>,
+    #[doc(hidden)]
+    pub file: String,
+    #[doc(hidden)]
+    pub report: Result<ChangesReport, String>,
     fixture_reads: Option<Arc<FixtureReadIndex>>,
 }
 
@@ -56,7 +44,8 @@ impl ChangesInput {
         })
     }
 
-    pub(crate) fn fixture_reads(&self) -> Option<&Arc<FixtureReadIndex>> {
+    #[doc(hidden)]
+    pub fn fixture_reads(&self) -> Option<&Arc<FixtureReadIndex>> {
         self.fixture_reads.as_ref().filter(|_| self.report.is_ok())
     }
 
@@ -102,35 +91,4 @@ fn validate_report(
         return Err(format!("Changes report uses undeclared category `{name}`"));
     }
     Ok(report)
-}
-
-pub fn apply_union(
-    prepared: &PreparedTestPlanRequest,
-    input: &ChangesInput,
-    plan: &mut TestPlan,
-) -> anyhow::Result<()> {
-    let discovered = crate::perf_trace::trace("tests_plan.discovery", || -> anyhow::Result<_> {
-        let mut all_tests: BTreeSet<PathBuf> =
-            super::global_config::discover_all_tests_from_prepared(prepared)
-                .into_iter()
-                .collect();
-        let mut command_warnings = BTreeMap::new();
-        let mut targets_by_path: BTreeMap<_, Vec<_>> = BTreeMap::new();
-        for &framework in TestFramework::value_variants() {
-            let discovered = prepared.discover_tests(framework)?;
-            all_tests.extend(discovered.tests);
-            command_warnings.extend(discovered.command_warnings);
-            for (path, targets) in discovered.targets_by_path {
-                targets_by_path.entry(path).or_default().extend(targets);
-            }
-        }
-        Ok(DiscoveredTests {
-            tests: all_tests.into_iter().collect(),
-            targets_by_path,
-            command_warnings,
-            ..Default::default()
-        })
-    })?;
-    apply(prepared, input, None, discovered, plan);
-    Ok(())
 }

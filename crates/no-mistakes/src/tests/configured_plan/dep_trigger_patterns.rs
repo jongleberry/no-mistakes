@@ -39,30 +39,7 @@ fn normalize_trigger_glob(pattern: &str) -> String {
     part
 }
 
-pub(in crate::tests) use crate::tests::prepared_plan::test_runner;
-
-pub(in crate::tests) fn ignored_runner(
-    framework: TestPlanIgnoredChangedTestsFramework,
-) -> TestRunner {
-    match framework {
-        TestPlanIgnoredChangedTestsFramework::Dotnet => TestRunner::Dotnet,
-        TestPlanIgnoredChangedTestsFramework::Playwright => TestRunner::Playwright,
-        TestPlanIgnoredChangedTestsFramework::Vitest => TestRunner::Vitest,
-        TestPlanIgnoredChangedTestsFramework::Swift => TestRunner::Swift,
-        TestPlanIgnoredChangedTestsFramework::Python => TestRunner::Python,
-        TestPlanIgnoredChangedTestsFramework::Go => TestRunner::Go,
-        TestPlanIgnoredChangedTestsFramework::Cargo => TestRunner::Cargo,
-        TestPlanIgnoredChangedTestsFramework::Rails => TestRunner::Rails,
-        TestPlanIgnoredChangedTestsFramework::Php => TestRunner::Php,
-        TestPlanIgnoredChangedTestsFramework::Java => TestRunner::Java,
-        TestPlanIgnoredChangedTestsFramework::Kotlin => TestRunner::Kotlin,
-        TestPlanIgnoredChangedTestsFramework::Elixir => TestRunner::Elixir,
-        TestPlanIgnoredChangedTestsFramework::Dart => TestRunner::Dart,
-        TestPlanIgnoredChangedTestsFramework::Bun => TestRunner::Bun,
-        TestPlanIgnoredChangedTestsFramework::Node => TestRunner::Node,
-        TestPlanIgnoredChangedTestsFramework::Jest => TestRunner::Jest,
-    }
-}
+pub(in crate::tests) use crate::tests::plan_config::{ignored_runner, test_runner};
 
 use crate::codebase::dependencies::graph::LinkedPatterns;
 

@@ -52,6 +52,20 @@ impl Models {
             "RemoveIndex" => return Ok(format!("DROP INDEX IF EXISTS {}", q(text("name", 1)?))),
             _ => (),
         }
+        self.change_field(app, key, kind, c, out, model)
+    }
+    fn change_field(
+        &mut self,
+        app: &str,
+        key: Option<ImplicitPrimaryKey>,
+        kind: &str,
+        c: &ExprCall,
+        out: &mut super::pending::Pending,
+        model: &str,
+    ) -> Result<String> {
+        let table = self.get(app, model)?;
+        let t = q(&table.name);
+        let text = |k: &str, i| string(arg(c, k, i)?);
         let name = text(
             if kind == "RenameField" {
                 "old_name"
@@ -92,8 +106,20 @@ impl Models {
             table.fields.insert(name.into(), f);
             return Ok(ddl);
         }
+        Self::modify_existing(table, &id(app, model), name, kind, c, out, change)
+    }
+    fn modify_existing(
+        table: &mut super::model::Table,
+        model_id: &str,
+        name: &str,
+        kind: &str,
+        c: &ExprCall,
+        out: &mut super::pending::Pending,
+        change: Option<Field>,
+    ) -> Result<String> {
+        let t = q(&table.name);
         if kind == "RemoveField" {
-            out.change_field(&id(app, model), name, None)?;
+            out.change_field(model_id, name, None)?;
         }
         if kind == "RemoveField" && table.joins.remove(name) {
             return Ok(format!(
@@ -106,9 +132,9 @@ impl Models {
         match kind {
             "RemoveField" => Ok(format!("ALTER TABLE {t} DROP COLUMN {col} CASCADE")),
             "RenameField" => {
-                let new = text("new_name", 2)?;
+                let new = string(arg(c, "new_name", 2)?)?;
                 ensure!(!old.pk, "renamed primary key may have deferred references");
-                out.change_field(&id(app, model), name, Some(new))?;
+                out.change_field(model_id, name, Some(new))?;
                 if old.col == name {
                     old.col = new.into();
                 } else if old.col == format!("{name}_id") {
@@ -134,53 +160,5 @@ impl Models {
             }
             _ => bail!("unsupported operation {kind}"),
         }
-    }
-}
-
-impl Field {
-    fn alter(&self, next: &Self, name: &str) -> Result<String> {
-        ensure!(
-            self.pk == next.pk
-                && self.col == next.col
-                && self.target == next.target
-                && self.auto == next.auto,
-            "unresolved key or column change"
-        );
-        let t = q(name);
-        let col = q(&self.col);
-        let mut ddl = vec![];
-        if self.ty != next.ty {
-            ensure!(!self.pk && self.target.is_none(), "referenced type change");
-            ddl.push(format!(
-                "ALTER TABLE {t} ALTER COLUMN {col} TYPE {} USING {col}::{}",
-                next.ty, next.ty
-            ));
-        }
-        if self.null != next.null {
-            let action = if next.null { "DROP" } else { "SET" };
-            ddl.push(format!(
-                "ALTER TABLE {t} ALTER COLUMN {col} {action} NOT NULL"
-            ));
-        }
-        if self.index != next.index || self.unique != next.unique {
-            ensure!(
-                self.target.is_none()
-                    && !self.unique
-                    && !self.ty.starts_with("varchar")
-                    && self.ty != "text",
-                "unresolved implicit constraint change"
-            );
-            if self.index {
-                ddl.push(format!(
-                    "DROP INDEX {}",
-                    q(self.index_name.as_deref().context("index still pending")?)
-                ));
-            }
-            if next.unique {
-                ddl.push(format!("ALTER TABLE {t} ADD UNIQUE ({col})"));
-            }
-            next.extras(name, &mut ddl)?;
-        }
-        Ok(ddl.join("; "))
     }
 }

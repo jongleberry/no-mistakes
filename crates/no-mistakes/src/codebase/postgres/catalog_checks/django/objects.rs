@@ -10,47 +10,53 @@ impl Table {
     pub fn object(&self, v: &Expr) -> Result<String> {
         let (kind, c) = call(v, "models")?;
         if kind == "CheckConstraint" {
-            let name = q(string(kw(c, "name").context("unnamed check")?)?);
-            let condition = kw(c, "condition")
-                .or_else(|| kw(c, "check"))
-                .context("missing check")?;
-            let ("Q", query) = call(condition, "models")? else {
-                anyhow::bail!("computed check")
-            };
-            ensure!(
-                query.arguments.args.is_empty() && !query.arguments.keywords.is_empty(),
-                "unsupported check expression"
-            );
-            let mut terms = Vec::new();
-            for term in &query.arguments.keywords {
-                let lookup = term.arg.as_ref().context("dynamic check")?.as_str();
-                let (field, op) = lookup.split_once("__").unwrap_or((lookup, "exact"));
-                let sql = match op {
-                    "gte" => ">=",
-                    "gt" => ">",
-                    "lt" => "<",
-                    "lte" => "<=",
-                    "exact" => "=",
-                    _ => anyhow::bail!("unsupported check comparison {op}"),
-                };
-                let col = q(&self.fields.get(field).context("unknown check field")?.col);
-                let value = match &term.value {
-                    Expr::NumberLiteral(n) => {
-                        let ruff_python_ast::Number::Int(i) = &n.value else {
-                            anyhow::bail!("non-integral check")
-                        };
-                        i.to_string()
-                    }
-                    _ => anyhow::bail!("computed check value"),
-                };
-                terms.push(format!("{col} {sql} {value}"));
-            }
-            return Ok(format!(
-                "ALTER TABLE {} ADD CONSTRAINT {name} CHECK ({})",
-                q(&self.name),
-                terms.join(" AND ")
-            ));
+            return self.check(c);
         }
+        self.index_or_unique(c, kind)
+    }
+    fn check(&self, c: &ruff_python_ast::ExprCall) -> Result<String> {
+        let name = q(string(kw(c, "name").context("unnamed check")?)?);
+        let condition = kw(c, "condition")
+            .or_else(|| kw(c, "check"))
+            .context("missing check")?;
+        let ("Q", query) = call(condition, "models")? else {
+            anyhow::bail!("computed check")
+        };
+        ensure!(
+            query.arguments.args.is_empty() && !query.arguments.keywords.is_empty(),
+            "unsupported check expression"
+        );
+        let mut terms = Vec::new();
+        for term in &query.arguments.keywords {
+            let lookup = term.arg.as_ref().context("dynamic check")?.as_str();
+            let (field, op) = lookup.split_once("__").unwrap_or((lookup, "exact"));
+            let sql = match op {
+                "gte" => ">=",
+                "gt" => ">",
+                "lt" => "<",
+                "lte" => "<=",
+                "exact" => "=",
+                _ => anyhow::bail!("unsupported check comparison {op}"),
+            };
+            let col = q(&self.fields.get(field).context("unknown check field")?.col);
+            let value = match &term.value {
+                Expr::NumberLiteral(n) => {
+                    let ruff_python_ast::Number::Int(i) = &n.value else {
+                        anyhow::bail!("non-integral check")
+                    };
+                    i.to_string()
+                }
+                _ => anyhow::bail!("computed check value"),
+            };
+            terms.push(format!("{col} {sql} {value}"));
+        }
+        Ok(format!(
+            "ALTER TABLE {} ADD CONSTRAINT {name} CHECK ({})",
+            q(&self.name),
+            terms.join(" AND ")
+        ))
+    }
+    fn index_or_unique(&self, c: &ruff_python_ast::ExprCall, kind: &str) -> Result<String> {
         ensure!(
             c.arguments.keywords.iter().all(|k| k
                 .arg

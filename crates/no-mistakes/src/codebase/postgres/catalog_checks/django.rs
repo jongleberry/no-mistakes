@@ -1,4 +1,5 @@
 //! Static migration replay and guidance for projects without replay.
+mod alter;
 mod ast;
 mod field;
 mod graph;

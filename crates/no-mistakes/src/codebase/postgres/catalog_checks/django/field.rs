@@ -88,41 +88,20 @@ impl Field {
             None => name.to_owned(),
         };
         let mut target = None;
-        let ty = match kind {
-            "BigAutoField" | "BigIntegerField" => "bigint".into(),
-            "AutoField" | "IntegerField" => "integer".into(),
-            "SmallAutoField" | "SmallIntegerField" => "smallint".into(),
-            "UUIDField" => "uuid".into(),
-            "BooleanField" => "boolean".into(),
-            "DateTimeField" => "timestamp with time zone".into(),
-            "DateField" => "date".into(),
-            "TextField" => "text".into(),
-            "JSONField" => "jsonb".into(),
-            "FloatField" => "double precision".into(),
-            "CharField" => match kw(c, "max_length") {
-                Some(Expr::NumberLiteral(n)) => {
-                    let ruff_python_ast::Number::Int(len) = &n.value else {
-                        bail!("invalid length")
-                    };
-                    format!("varchar({len})")
-                }
-                None => "varchar".into(),
-                _ => bail!("computed max_length"),
-            },
-            _ if fk => {
-                let to = string(arg(c, "to", 0)?).context("swappable or computed model")?;
-                let other = if to == "self" {
-                    table
-                } else {
-                    models.get(app, to)?
-                };
-                let key = other.primary()?;
-                if flag(c, "db_constraint", true)? {
-                    target = Some((other.name.clone(), key.col.clone()));
-                }
-                key.ty.clone()
+        let ty = if fk {
+            let to = string(arg(c, "to", 0)?).context("swappable or computed model")?;
+            let other = if to == "self" {
+                table
+            } else {
+                models.get(app, to)?
+            };
+            let key = other.primary()?;
+            if flag(c, "db_constraint", true)? {
+                target = Some((other.name.clone(), key.col.clone()));
             }
-            _ => bail!("custom or unsupported field {kind}"),
+            key.ty.clone()
+        } else {
+            scalar_type(kind, c)?
         };
         Ok(Self {
             col,
@@ -176,4 +155,30 @@ impl Field {
         }
         Ok(())
     }
+}
+
+fn scalar_type(kind: &str, c: &ruff_python_ast::ExprCall) -> Result<String> {
+    Ok(match kind {
+        "BigAutoField" | "BigIntegerField" => "bigint".into(),
+        "AutoField" | "IntegerField" => "integer".into(),
+        "SmallAutoField" | "SmallIntegerField" => "smallint".into(),
+        "UUIDField" => "uuid".into(),
+        "BooleanField" => "boolean".into(),
+        "DateTimeField" => "timestamp with time zone".into(),
+        "DateField" => "date".into(),
+        "TextField" => "text".into(),
+        "JSONField" => "jsonb".into(),
+        "FloatField" => "double precision".into(),
+        "CharField" => match kw(c, "max_length") {
+            Some(Expr::NumberLiteral(n)) => {
+                let ruff_python_ast::Number::Int(len) = &n.value else {
+                    bail!("invalid length")
+                };
+                format!("varchar({len})")
+            }
+            None => "varchar".into(),
+            _ => bail!("computed max_length"),
+        },
+        _ => bail!("custom or unsupported field {kind}"),
+    })
 }

@@ -34,7 +34,7 @@ mod kafka_subscription;
 mod kafka_swift;
 mod kafka_swift_parse;
 mod kafka_topic_text;
-mod kafka_ts;
+pub(crate) mod kafka_ts;
 mod kafka_ts_bindings;
 mod kafka_ts_collect;
 mod kafka_ts_frames;

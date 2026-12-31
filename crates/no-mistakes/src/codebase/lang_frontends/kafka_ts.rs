@@ -25,9 +25,7 @@ pub(super) fn extract_in_session(
         return (Vec::new(), Vec::new());
     }
     match session {
-        Some(session) => session
-            .with_recovered_program(path, source, |p, _, _| extract(p))
-            .unwrap_or_default(),
+        Some(session) => session.kafka_ts_topics(path, source),
         None => crate::ast::with_recovered_program_status_observed(
             path,
             Arc::clone(source),
@@ -38,11 +36,35 @@ pub(super) fn extract_in_session(
     }
 }
 
-fn may_contain_kafka_call(source: &str) -> bool {
-    source.contains("send") || source.contains("subscribe")
+pub(crate) fn may_contain_kafka_call(source: &str) -> bool {
+    has_member_access(source, "send") || has_member_access(source, "subscribe")
 }
 
-fn extract(program: &Program<'_>) -> (Vec<String>, Vec<String>) {
+fn has_member_access(source: &str, name: &str) -> bool {
+    let bytes = source.as_bytes();
+    source.match_indices(name).any(|(idx, _)| {
+        let end = idx + name.len();
+        if idx > 0 && is_ident_byte(bytes[idx - 1]) {
+            return false;
+        }
+        if end < bytes.len() && is_ident_byte(bytes[end]) {
+            return false;
+        }
+        let mut back = idx;
+        while back > 0 && bytes[back - 1].is_ascii_whitespace() {
+            back -= 1;
+        }
+        back > 0
+            && (bytes[back - 1] == b'.'
+                || (back >= 2 && bytes[back - 2] == b'*' && bytes[back - 1] == b'/'))
+    })
+}
+
+fn is_ident_byte(byte: u8) -> bool {
+    byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'$')
+}
+
+pub(crate) fn extract(program: &Program<'_>) -> (Vec<String>, Vec<String>) {
     let semantic = SemanticBuilder::new().build(program).semantic;
     let env = collect_env(program, semantic.scoping());
     let mut collector = CallCollector {

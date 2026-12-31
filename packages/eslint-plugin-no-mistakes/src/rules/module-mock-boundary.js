@@ -74,9 +74,9 @@ module.exports = rule(
   (context) => {
     const options = context.options?.[0] ?? {};
     const filename = context.filename;
+    if (!pathAllowed(filename, options)) return {};
     const tracker = createBaselineTracker(filename, options.baseline);
     const mockAliases = createMockAliases(context, MODULE_MOCK_METHODS);
-    if (!pathAllowed(filename, options)) return {};
     const suppressed = ruleSuppression(context, "module-mock-boundary");
 
     function reportIfDisallowed(

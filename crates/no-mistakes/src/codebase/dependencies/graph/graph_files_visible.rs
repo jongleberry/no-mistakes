@@ -96,12 +96,11 @@ impl GraphFiles {
         if let Some(index) = self.visible_index(&canonical) {
             return Some(self.all[index].as_path());
         }
-        if self.scoped_visible.get().is_some_and(|set| !set.contains(&canonical)) {
+        if self.excludes_canonical(&canonical) {
             return None;
         }
-        let original = self
-            .canonical_visible
-            .get(&self.all, &self.visible, &canonical)?;
+        let aliases = &self.canonical_visible;
+        let original = aliases.get(&self.all, &self.visible, &canonical)?;
         self.visible_index(&original)
             .map(|index| self.all[index].as_path())
     }

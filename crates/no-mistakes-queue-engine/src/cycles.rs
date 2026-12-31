@@ -100,7 +100,7 @@ pub(super) fn self_dedup_findings(
                     Some(false) => continue,
                     None => {
                         diagnostics.push(Diagnostic {
-                            kind: DiagnosticKind::AnalysisNote,
+                            kind: DiagnosticKind::CheckAbstention,
                             severity: Severity::Warning,
                             file: relative_string(root, &site.file),
                             line: site.line,
@@ -136,7 +136,7 @@ pub(super) fn self_dedup_findings(
             continue;
         }
         diagnostics.push(Diagnostic {
-            kind: DiagnosticKind::AnalysisNote,
+            kind: DiagnosticKind::CheckAbstention,
             severity: Severity::Warning,
             file: relative_string(root, &producer.site.file),
             line: producer.site.line,

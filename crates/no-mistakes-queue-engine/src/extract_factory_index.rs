@@ -17,7 +17,6 @@ use oxc_ast::ast_kind::AstKind;
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::{ScopeFlags, ScopeId};
 use std::cell::Cell;
-
 #[path = "extract_factory_index_model.rs"]
 mod model;
 use crate::extract_visitor::ProcessorBindings;
@@ -69,6 +68,7 @@ impl<'a> Visit<'a> for Collector<'a, '_> {
         if matches!(kind, AstKind::Program(_)) {
             test_hook::note_program_visit();
         }
+        self.processor_consts.note_enum(kind);
         self.object_bindings.enter_node(kind);
         self.class_fields.enter_node(kind);
     }

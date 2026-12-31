@@ -26,7 +26,7 @@ pub(super) fn resolve_imported_job_names<R: ImportResolverFacade>(
                     .flat_map(|worker| worker.job_imports.iter().cloned()),
             )
             .collect();
-        if locals.is_empty() {
+        if locals.is_empty() && file.case_members.is_empty() {
             continue;
         }
         let resolved_jobs = locals
@@ -52,12 +52,30 @@ pub(super) fn resolve_imported_job_names<R: ImportResolverFacade>(
                 (local, job)
             })
             .collect();
-        resolved_by_file.push((path.clone(), resolved_jobs));
+        // Only properties already proven stable by the configured enqueue selectors
+        // can supply an imported object label.
+        let members = file
+            .case_members
+            .keys()
+            .map(|pair| {
+                let value = follow::lookup(
+                    facts,
+                    resolver,
+                    remapper,
+                    path,
+                    &pair.0,
+                    follow::Want::Property(&pair.1),
+                );
+                (pair.clone(), value)
+            })
+            .collect();
+        resolved_by_file.push((path.clone(), resolved_jobs, members));
     }
-    for (path, resolved_jobs) in resolved_by_file {
+    for (path, resolved_jobs, members) in resolved_by_file {
         if let Some(file) = facts.get_mut(&path) {
             resolve_file_jobs(file, &resolved_jobs);
             file.resolved_job_imports = resolved_jobs;
+            file.case_members = members;
         }
     }
 }

@@ -25,29 +25,44 @@ pub(super) fn visit_branch<'a>(visitor: &mut QueueVisitor<'a>, branch: &IfStatem
         Expression::BinaryExpression(test) => note_condition(visitor, test),
         _ => None,
     };
-    let Some(positive) = positive else {
-        walk::walk_if_statement(visitor, branch);
-        return false;
-    };
+    let condition = crate::dedup_case::DedupCase::condition(visitor, &branch.test);
+    if positive.is_none() {
+        if condition.is_none() {
+            walk::walk_if_statement(visitor, branch);
+            return false;
+        }
+        visitor.visit_expression(&branch.test);
+    }
+    let previous = visitor.current_case.clone();
     let outer = visitor.workers.literal_depth;
     let literal = Some(visitor.function_stack.len());
-    if positive {
+    if positive == Some(true) {
         visitor.workers.literal_depth = literal;
+    }
+    if let Some((case, matches)) = &condition {
+        let index = usize::from(!matches);
+        visitor.current_case = Some(case.arm(index..=index));
     }
     visitor.visit_statement(&branch.consequent);
     visitor.workers.literal_depth = outer;
     if let Some(other) = &branch.alternate {
-        if !positive {
+        if positive == Some(false) {
             visitor.workers.literal_depth = literal;
+        }
+        if let Some((case, matches)) = condition {
+            let index = usize::from(matches);
+            visitor.current_case = Some(case.arm(index..=index));
         }
         visitor.visit_statement(other);
         visitor.workers.literal_depth = outer;
     }
-    !positive
-        || branch
-            .alternate
-            .as_ref()
-            .is_some_and(crate::single_flight::terminates)
+    visitor.current_case = previous;
+    positive == Some(false)
+        || positive == Some(true)
+            && branch
+                .alternate
+                .as_ref()
+                .is_some_and(crate::single_flight::terminates)
 }
 
 pub(crate) fn visit_switch<'a>(visitor: &mut QueueVisitor<'a>, stmt: &SwitchStatement<'a>) {

@@ -157,3 +157,53 @@ fn returned_enqueue_wrapper_respects_imported_cases() {
 fn unresolved_labels_can_change_which_body_runs() {
     assert_cases("dedup-case-uncertain", &[], &[9, 12]);
 }
+
+fn matrix(name: &str) {
+    assert_cases(
+        name,
+        &[11, 12, 13, 14, 15, 17, 30, 31, 41, 46, 47, 50, 51],
+        &[19, 20, 21, 22, 36],
+    );
+}
+
+#[test]
+fn matrix_add() {
+    matrix("dedup-matrix-add");
+}
+
+#[test]
+fn matrix_add_and_wait() {
+    matrix("dedup-matrix-wait");
+}
+
+#[test]
+fn matrix_configured_factory() {
+    matrix("dedup-matrix-factory");
+}
+
+#[test]
+fn matrix_returned_wrapper() {
+    matrix("dedup-matrix-wrapper");
+}
+
+#[test]
+fn both_abstentions_are_default_warnings() {
+    let report = snapshot("dedup-check-warnings");
+    assert!(report.check.is_empty(), "{:?}", report.check);
+    let lines: Vec<_> = report
+        .diagnostics
+        .iter()
+        .filter(|note| no_mistakes_queue_engine::is_check_warning(note))
+        .filter(|note| {
+            note.message
+                .starts_with("self-dedup enqueue was not judged")
+        })
+        .map(|note| note.line)
+        .collect();
+    assert_eq!(lines, [8, 10]);
+}
+
+#[test]
+fn configured_member_exports_and_mutated_labels() {
+    assert_cases("dedup-member-stability", &[12], &[19, 23]);
+}

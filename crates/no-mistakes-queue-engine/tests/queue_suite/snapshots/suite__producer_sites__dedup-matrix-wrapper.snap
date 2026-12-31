@@ -1,0 +1,157 @@
+---
+source: crates/no-mistakes-queue-engine/tests/queue_suite/producer_sites.rs
+expression: "serde_json::to_string_pretty(&output).unwrap()"
+---
+{
+  "findings": [
+    {
+      "kind": "self-dedup-enqueue",
+      "file": "worker.ts",
+      "line": 11,
+      "queueFile": "worker.ts",
+      "queueName": "orders",
+      "job": "pack",
+      "message": "enqueue of the active job reuses its deduplication id or job id, so the queue drops the add while that job is active"
+    },
+    {
+      "kind": "self-dedup-enqueue",
+      "file": "worker.ts",
+      "line": 12,
+      "queueFile": "worker.ts",
+      "queueName": "orders",
+      "job": "pack",
+      "message": "enqueue of the active job reuses its deduplication id or job id, so the queue drops the add while that job is active"
+    },
+    {
+      "kind": "self-dedup-enqueue",
+      "file": "worker.ts",
+      "line": 13,
+      "queueFile": "worker.ts",
+      "queueName": "orders",
+      "job": "pack",
+      "message": "enqueue of the active job reuses its deduplication id or job id, so the queue drops the add while that job is active"
+    },
+    {
+      "kind": "self-dedup-enqueue",
+      "file": "worker.ts",
+      "line": 14,
+      "queueFile": "worker.ts",
+      "queueName": "orders",
+      "job": "pack",
+      "message": "enqueue of the active job reuses its deduplication id or job id, so the queue drops the add while that job is active"
+    },
+    {
+      "kind": "self-dedup-enqueue",
+      "file": "worker.ts",
+      "line": 15,
+      "queueFile": "worker.ts",
+      "queueName": "orders",
+      "job": "pack",
+      "message": "enqueue of the active job reuses its deduplication id or job id, so the queue drops the add while that job is active"
+    },
+    {
+      "kind": "self-dedup-enqueue",
+      "file": "worker.ts",
+      "line": 17,
+      "queueFile": "worker.ts",
+      "queueName": "orders",
+      "job": "pack",
+      "message": "enqueue of the active job reuses its deduplication id or job id, so the queue drops the add while that job is active"
+    },
+    {
+      "kind": "self-dedup-enqueue",
+      "file": "worker.ts",
+      "line": 30,
+      "queueFile": "worker.ts",
+      "queueName": "orders",
+      "job": "pack",
+      "message": "enqueue of the active job reuses its deduplication id or job id, so the queue drops the add while that job is active"
+    },
+    {
+      "kind": "self-dedup-enqueue",
+      "file": "worker.ts",
+      "line": 31,
+      "queueFile": "worker.ts",
+      "queueName": "orders",
+      "job": "pack",
+      "message": "enqueue of the active job reuses its deduplication id or job id, so the queue drops the add while that job is active"
+    },
+    {
+      "kind": "self-dedup-enqueue",
+      "file": "worker.ts",
+      "line": 41,
+      "queueFile": "worker.ts",
+      "queueName": "orders",
+      "job": "pack",
+      "message": "enqueue of the active job reuses its deduplication id or job id, so the queue drops the add while that job is active"
+    },
+    {
+      "kind": "self-dedup-enqueue",
+      "file": "worker.ts",
+      "line": 46,
+      "queueFile": "worker.ts",
+      "queueName": "orders",
+      "job": "pack",
+      "message": "enqueue of the active job reuses its deduplication id or job id, so the queue drops the add while that job is active"
+    },
+    {
+      "kind": "self-dedup-enqueue",
+      "file": "worker.ts",
+      "line": 47,
+      "queueFile": "worker.ts",
+      "queueName": "orders",
+      "job": "pack",
+      "message": "enqueue of the active job reuses its deduplication id or job id, so the queue drops the add while that job is active"
+    },
+    {
+      "kind": "self-dedup-enqueue",
+      "file": "worker.ts",
+      "line": 50,
+      "queueFile": "worker.ts",
+      "queueName": "orders",
+      "job": "pack",
+      "message": "enqueue of the active job reuses its deduplication id or job id, so the queue drops the add while that job is active"
+    },
+    {
+      "kind": "self-dedup-enqueue",
+      "file": "worker.ts",
+      "line": 51,
+      "queueFile": "worker.ts",
+      "queueName": "orders",
+      "job": "pack",
+      "message": "enqueue of the active job reuses its deduplication id or job id, so the queue drops the add while that job is active"
+    }
+  ],
+  "notes": [
+    {
+      "severity": "warning",
+      "file": "worker.ts",
+      "line": 19,
+      "message": "self-dedup enqueue was not judged because the job name switch label did not resolve"
+    },
+    {
+      "severity": "warning",
+      "file": "worker.ts",
+      "line": 20,
+      "message": "self-dedup enqueue was not judged because the job name switch label did not resolve"
+    },
+    {
+      "severity": "warning",
+      "file": "worker.ts",
+      "line": 21,
+      "message": "self-dedup enqueue was not judged because the job name switch label did not resolve"
+    },
+    {
+      "severity": "warning",
+      "file": "worker.ts",
+      "line": 22,
+      "message": "self-dedup enqueue was not judged because the job name switch label did not resolve"
+    },
+    {
+      "severity": "warning",
+      "file": "worker.ts",
+      "line": 36,
+      "message": "self-dedup enqueue was not judged because the job name switch label did not resolve"
+    }
+  ]
+}

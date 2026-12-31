@@ -158,6 +158,7 @@ pub struct FileData {
     pub(crate) dispatch: HashMap<String, crate::extract_processor::exports::Dispatch>,
     /// Local names of imported constants in those comparisons, resolved after all exports are known.
     pub referenced_job_imports: Vec<String>,
+    pub(crate) case_members: HashMap<(String, String), Option<String>>,
     pub(crate) resolved_job_imports: HashMap<String, Option<String>>,
     /// A job-name use outside a comparison or switch label with a literal or resolved constant keeps imported processors open.
     pub referenced_jobs_dynamic: bool,
@@ -194,7 +195,6 @@ pub struct FileData {
     pub worker_constructed_aliases: HashMap<String, String>,
     pub worker_constructed_namespaces: HashMap<String, (String, String)>,
 }
-
 #[cfg(test)]
 #[path = "ordering_key_tests.rs"]
 mod ordering_key_tests;

@@ -349,8 +349,44 @@ fn setup_scope_dominance_is_isolated_per_runner_in_both_nesting_orders() {
 }
 
 #[test]
-fn vitest_condition_ownership_skips_idle_projects_but_preserves_nested_owners() {
+fn runner_candidates_are_probed_once_per_visibility_scope() {
+    use crate::codebase::analysis_session::AnalysisSession;
+    use crate::codebase::dependencies::extract::ImportKind;
+    use crate::diagnostics::InvocationObserver;
     use crate::integration_tests::test_config::jest::mapper::BoundMapper;
+
+    let (root, resolver) = condition_project();
+    let mapper = BoundMapper::Vitest(std::sync::Arc::new(resolver));
+    let observer = InvocationObserver::new(true);
+    let session = AnalysisSession::new(Some(observer.clone()));
+    let package = root.join("packages/lib");
+    let target = package.join("default.js");
+    let mut files = super::GraphFiles::from_files(Vec::new());
+    let resolve = |files: &super::GraphFiles, source: &str| {
+        files.runner_targets(
+            &package.join(source),
+            &mapper,
+            "#tool",
+            ImportKind::Static,
+            &session,
+        )
+    };
+    let probes = || observer.snapshot().work["graph.runner_candidate_lookups"];
+
+    assert!(resolve(&files, "tool.js").is_empty());
+    let misses = probes();
+    assert!(misses > 1);
+    assert!(resolve(&files, "client.js").is_empty());
+    assert_eq!(probes(), misses);
+
+    assert!(files.add_explicit_root(&target));
+    for source in ["tool.js", "client.js"] {
+        assert_eq!(resolve(&files, source), std::slice::from_ref(&target));
+    }
+    assert_eq!(probes(), misses + 1);
+}
+
+fn condition_project() -> (PathBuf, crate::codebase::workspace_resolution::VitestResolver) {
     let root = crate::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../fixtures/test-plan/vitest-conditions-projects"),
@@ -361,7 +397,13 @@ fn vitest_condition_ownership_skips_idle_projects_but_preserves_nested_owners() 
     ];
     let workspace =
         crate::codebase::workspaces::load_indexed_from_files(&root, &manifests).unwrap();
-    let resolver = workspace.vitest_resolver(&[], false, false).unwrap();
+    (root, workspace.vitest_resolver(&[], false, false).unwrap())
+}
+
+#[test]
+fn vitest_condition_ownership_skips_idle_projects_but_preserves_nested_owners() {
+    use crate::integration_tests::test_config::jest::mapper::BoundMapper;
+    let (_, resolver) = condition_project();
     let setup = p("/repo/setup.ts");
     let idle = |scope: &str| {
         let pattern = format!("{scope}/**/*.test.ts");

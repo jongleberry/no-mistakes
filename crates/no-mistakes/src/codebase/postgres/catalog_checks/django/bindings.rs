@@ -44,7 +44,7 @@ impl Bindings {
                 } else if let Some(m) = &i.module {
                     match (m.as_str(), name, local) {
                         ("django.conf", "settings", "settings") => {
-                            result.user = user.map(str::to_owned)
+                            result.user = user.map(str::to_owned);
                         }
                         ("django.db", "models", "models") => result.models = true,
                         _ => (),

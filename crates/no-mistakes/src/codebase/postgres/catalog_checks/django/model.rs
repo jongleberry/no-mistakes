@@ -4,7 +4,7 @@ use super::{
     field::{generated, q, Field},
 };
 use crate::config::v2::schema::ImplicitPrimaryKey;
-use anyhow::{ensure, Context, Result};
+use anyhow::{Context, Result};
 use ruff_python_ast::{Expr, ExprCall};
 use std::collections::BTreeMap;
 
@@ -79,15 +79,7 @@ impl Models {
                 anyhow::bail!("invalid field")
             };
             let n = string(n)?;
-            let field = if let Some(pk) = table.fields.get(n) {
-                ensure!(
-                    pk.pk && flag(call(v, "models")?.1, "primary_key", false)?,
-                    "ambiguous id"
-                );
-                pk.clone()
-            } else {
-                Field::parse(self, app, &table, n, v)?
-            };
+            let field = Field::for_create(self, app, &table, n, v)?;
             if field.many {
                 many.push((n, v));
                 continue;

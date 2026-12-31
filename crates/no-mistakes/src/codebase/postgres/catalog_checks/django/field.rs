@@ -63,6 +63,24 @@ impl Field {
             ..Self::default()
         }
     }
+    // prepare_key already parsed the primary key so earlier relations could use it.
+    pub fn for_create(
+        models: &Models,
+        app: &str,
+        table: &Table,
+        name: &str,
+        expr: &Expr,
+    ) -> Result<Self> {
+        if let Some(pk) = table.fields.get(name) {
+            ensure!(
+                pk.pk && flag(call(expr, "models")?.1, "primary_key", false)?,
+                "ambiguous id"
+            );
+            return Ok(pk.clone());
+        }
+        Self::parse(models, app, table, name, expr)
+    }
+
     pub fn parse(
         models: &Models,
         app: &str,

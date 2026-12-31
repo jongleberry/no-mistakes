@@ -94,6 +94,8 @@ export type DeadExportReason =
   | "tanstack-start-entry"
   | "vite-config"
   | "vitest-config"
+  | "angular-file-replacement"
+  | "angular-server"
   | "go-interface"
   | "go-test"
   | "csharp-extension";

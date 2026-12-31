@@ -3,6 +3,14 @@
 Unresolved imports can make downstream impact reports incomplete. The result
 identifies imports whose targets could not be resolved.
 
+A React Native or Expo app can import `./Button` while keeping separate
+implementations for each platform. For local source files and directory
+indexes, TypeScript's `moduleSuffixes` determines which sibling the selected
+configuration sees. An import can resolve to a different file under another
+configuration. A result describes the selected configuration. Vitest and Jest
+can load the plain file independently of that setting, so test plans also
+consider the target found without the suffix list.
+
 For an erased relative import, the check tries TypeScript's `rootDirs` after
 the physical path misses. For example, with `[".", ".react-router/types"]`,
 `import type { Route } from "./+types/order"` in `app/order.tsx` can read

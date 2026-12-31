@@ -61,6 +61,7 @@ pub(crate) struct MessengerType {
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct MessengerMethod {
+    pub(super) parameter_defaults: Vec<String>,
     pub(super) routes: Vec<(String, super::http_routes::Mapping)>,
     pub messages: BTreeSet<String>,
     pub registrations: Vec<HandlerTarget>,

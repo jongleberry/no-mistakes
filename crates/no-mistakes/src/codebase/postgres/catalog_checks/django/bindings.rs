@@ -112,12 +112,9 @@ pub(super) fn configured_user(
             users.insert(user.clone());
         }
         if let Some(path) = &pg.django_settings_path {
-            let root = crate::config::v2::postgres_root_prefix(project.root.as_deref())
-                .unwrap_or_default();
-            let root = input.root.join(root);
-            let path = crate::codebase::ts_resolver::normalize_path(&root.join(path));
+            let path = super::selection::settings_path(input, project.root.as_deref(), path)?;
             ensure!(
-                path.starts_with(root) && input.sources.inventory().id_for_path(&path).is_some(),
+                input.sources.inventory().id_for_path(&path).is_some(),
                 "djangoSettingsPath is outside the selected files"
             );
             let source = input.sources.read_source_path(&path)?;

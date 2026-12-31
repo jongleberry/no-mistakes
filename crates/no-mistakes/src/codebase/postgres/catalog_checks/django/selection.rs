@@ -23,6 +23,13 @@ pub(super) fn select(input: &CatalogCheckInputs<'_>) -> Result<Files> {
         let Some(pg) = &project.postgres else {
             continue;
         };
+        let settings = (
+            pg.django_auth_user_model.clone(),
+            pg.django_settings_path
+                .as_deref()
+                .map(|path| settings_path(input, project.root.as_deref(), path))
+                .transpose()?,
+        );
         for (label, app) in &pg.django_migrations {
             for pattern in &app.include {
                 let glob = postgres_project_pattern(project.root.as_deref(), pattern);
@@ -31,18 +38,9 @@ pub(super) fn select(input: &CatalogCheckInputs<'_>) -> Result<Files> {
                         .literal_separator(true)
                         .build()?,
                 );
-                let settings = (
-                    pg.django_auth_user_model.clone(),
-                    pg.django_settings_path.as_ref().map(|path| {
-                        input
-                            .root
-                            .join(project.root.as_deref().unwrap_or_default())
-                            .join(path)
-                    }),
-                );
                 patterns.push((
                     project_name,
-                    settings,
+                    settings.clone(),
                     label,
                     app.implicit_primary_key,
                     pattern,
@@ -94,4 +92,14 @@ pub(super) fn select(input: &CatalogCheckInputs<'_>) -> Result<Files> {
         );
     }
     Ok(files)
+}
+
+pub(super) fn settings_path(
+    input: &CatalogCheckInputs<'_>,
+    project: Option<&str>,
+    file: &str,
+) -> Result<PathBuf> {
+    use no_mistakes_invocation::RepoPath;
+    let base = RepoPath::parse(project.unwrap_or_default())?.to_os_path(input.root);
+    Ok(RepoPath::parse(file)?.to_os_path(&base))
 }

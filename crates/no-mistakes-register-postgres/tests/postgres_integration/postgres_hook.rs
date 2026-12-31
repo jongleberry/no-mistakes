@@ -399,3 +399,89 @@ fn migration_rule_catalog_selector_follows_selected_supplement() {
     rule.include = vec!["migrations/*.sql".into()];
     assert!(!requires(&rule));
 }
+
+#[cfg(feature = "test-instrumentation")]
+fn case_root(rel: &str) -> PathBuf {
+    normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases")
+            .join(rel),
+    )
+}
+
+#[cfg(feature = "test-instrumentation")]
+#[test]
+fn ownerless_recovery_reuses_prepared_facts_without_second_parse() {
+    let source = case_root("check-baseline/partial-coverage-preservation/legacy-ownerless-fixed");
+    let fixture = no_mistakes_core::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let observer = no_mistakes_core::diagnostics::InvocationObserver::new(true);
+    no_mistakes_core::ast::begin_parse_count(&root);
+    let report = {
+        let _guard = no_mistakes_core::diagnostics::InvocationGuard::install(Arc::clone(&observer));
+        run_all_with_options(
+            root.clone(),
+            None,
+            None,
+            false,
+            false,
+            AnalysisOptions::default(),
+        )
+        .unwrap()
+    };
+    let counts = no_mistakes_core::ast::finish_parse_count(&root);
+    let ratchet = report.baseline_ratchet.as_ref().expect("ratchet report");
+    assert_eq!(ratchet.stale.len(), 1, "{ratchet:?}");
+    for name in ["src/caller.ts", "lib/helper.ts"] {
+        assert_eq!(counts.get(&root.join(name)), Some(&1), "{counts:?}");
+    }
+    let work = observer.snapshot().work;
+    assert_eq!(
+        work.get("parse.files"),
+        work.get("parse.files_after_extract"),
+        "ownerless recovery must not parse files after extract: {work:?}"
+    );
+}
+
+#[cfg(feature = "test-instrumentation")]
+#[test]
+fn standalone_builder_preservation_reuses_prepared_facts_without_second_parse() {
+    let source = case_root("check-baseline/partial-coverage-preservation/standalone-builder");
+    let fixture = no_mistakes_core::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    no_mistakes_core::check_runner::write_baseline(
+        root.clone(),
+        None,
+        None,
+        false,
+        false,
+        AnalysisOptions::default(),
+    )
+    .unwrap();
+    let observer = no_mistakes_core::diagnostics::InvocationObserver::new(true);
+    no_mistakes_core::ast::begin_parse_count(&root);
+    let report = {
+        let _guard = no_mistakes_core::diagnostics::InvocationGuard::install(Arc::clone(&observer));
+        run_all_with_options(
+            root.clone(),
+            Some(root.join("narrow.yml")),
+            None,
+            false,
+            false,
+            AnalysisOptions::default(),
+        )
+        .unwrap()
+    };
+    let counts = no_mistakes_core::ast::finish_parse_count(&root);
+    let ratchet = report.baseline_ratchet.as_ref().expect("ratchet report");
+    assert!(ratchet.stale.is_empty(), "{ratchet:?}");
+    for name in ["builder/builder.ts", "src/clean.ts"] {
+        assert_eq!(counts.get(&root.join(name)), Some(&1), "{counts:?}");
+    }
+    let work = observer.snapshot().work;
+    assert_eq!(
+        work.get("parse.files"),
+        work.get("parse.files_after_extract"),
+        "standalone builder preservation must not parse files after extract: {work:?}"
+    );
+}

@@ -2,8 +2,11 @@ use crate::codebase::check_facts::CheckFactPlan;
 use std::sync::OnceLock;
 
 pub mod executor_warning_scan;
+#[cfg(any(test, feature = "test-support"))]
 mod fallback;
+#[cfg(any(test, feature = "test-support"))]
 mod fallback_fns;
+#[cfg(any(test, feature = "test-support"))]
 mod fallback_fns_ops;
 mod hooks;
 pub mod identifier_plan;
@@ -27,5 +30,15 @@ pub fn register(hooks: &'static Hooks) {
 }
 
 pub fn hooks() -> &'static Hooks {
-    HOOKS.get().copied().unwrap_or(&fallback::CORE_FALLBACK)
+    #[cfg(any(test, feature = "test-support"))]
+    {
+        HOOKS.get().copied().unwrap_or(&fallback::CORE_FALLBACK)
+    }
+    #[cfg(not(any(test, feature = "test-support")))]
+    {
+        HOOKS
+            .get()
+            .copied()
+            .expect("Postgres analysis hooks registered by the facade")
+    }
 }

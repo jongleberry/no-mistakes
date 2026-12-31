@@ -1,0 +1,11 @@
+import { FlowProducer } from "glide-mq";
+const flow = new FlowProducer();
+flow.add({ ...extra, queueName: "root", name: "spread" });
+flow.add({ [key]: value, queueName: "root", name: "computed" });
+flow.add({ children: [], ...extra, queueName: "root", name: "empty" });
+flow.add({ queueName: "root", name: "conditional", ...(items.length ? { children: items } : {}) });
+flow.add({ queueName: "root", name: "opts", ...(flag ? { opts: options } : {}) });
+flow.add({ queueName: "root", name: "logical", ...(flag && { opts: options }) });
+flow.add({ ...extra, children: [], queueName: "root", name: "fixed" });
+const settings = flag ? { opts: options } : null;
+flow.add({ queueName: "root", name: "settings", ...settings });

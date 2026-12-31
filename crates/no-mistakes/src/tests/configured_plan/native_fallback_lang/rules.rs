@@ -1,7 +1,7 @@
 use crate::tests::TestFramework;
 use std::path::Path;
 
-pub(super) struct LanguageFallbackRule {
+pub struct LanguageFallbackRule {
     pub(super) manifests: &'static [&'static str],
     pub(super) named_manifests: &'static [&'static str],
     source_extensions: &'static [&'static str],
@@ -23,7 +23,7 @@ const BASE: LanguageFallbackRule = LanguageFallbackRule {
     test_folder_helper_extensions: &[],
 };
 
-pub(super) fn language_rule(framework: TestFramework) -> Option<LanguageFallbackRule> {
+pub fn language_rule(framework: TestFramework) -> Option<LanguageFallbackRule> {
     Some(match framework {
         TestFramework::Python => LanguageFallbackRule {
             manifests: &["pyproject.toml", "setup.cfg", "setup.py"],
@@ -98,7 +98,7 @@ pub(super) fn language_rule(framework: TestFramework) -> Option<LanguageFallback
     })
 }
 
-pub(super) fn matches_rule(
+pub fn matches_rule(
     rule: &LanguageFallbackRule,
     rel: &str,
     root: &Path,

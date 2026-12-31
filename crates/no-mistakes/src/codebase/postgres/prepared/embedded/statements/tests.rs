@@ -141,6 +141,68 @@ fn a_profile_keeps_only_the_facts_its_rules_read() {
 }
 
 #[test]
+fn only_locally_indistinguishable_executor_types_share_a_walk() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/postgres/executor-type-walks"),
+    );
+    let path = root.join("src/consumers.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let allocator = oxc_allocator::Allocator::default();
+    let program = oxc_parser::Parser::new(&allocator, &source, oxc_span::SourceType::ts())
+        .parse()
+        .program;
+    let typed = |name: &str| profile("./report").with_scoped_executors(&[], &[name.into()]);
+    let first = typed("First");
+    let second = typed("Second");
+    let head = typed("Head");
+    let scan = |rule| vec![EmbeddedSqlRuleScan::new(rule, &[], &[]).unwrap()];
+    let plan = CheckFactPlan {
+        embedded_sql: true,
+        embedded_sql_options: vec![
+            first.clone(),
+            second.clone(),
+            head.clone(),
+            profile("./report").with_scoped_executors(&[], &[]),
+            typed("Reader"),
+            typed("accounts"),
+        ],
+        embedded_sql_head_calls_only: vec![head],
+        embedded_sql_rule_ids: [
+            (first, scan("postgres-required-predicates")),
+            (second, scan("postgres-no-offset")),
+        ]
+        .into(),
+        ..Default::default()
+    };
+    let run = |plan: &CheckFactPlan| prepared_embedded_sql(&root, &path, &source, &program, plan);
+    let observer = crate::diagnostics::InvocationObserver::new(true);
+    let together = crate::diagnostics::with_observer(Some(observer.clone()), || run(&plan));
+    assert_eq!(together.len(), 6);
+    if no_mistakes_postgres_engine::TEST_INSTRUMENTATION_ENABLED {
+        assert_eq!(
+            observer
+                .snapshot()
+                .work
+                .get("postgres.embedded.collections"),
+            Some(&5)
+        );
+        assert_eq!(
+            observer
+                .snapshot()
+                .work
+                .get("postgres.embedded.function_summaries"),
+            Some(&5)
+        );
+    }
+    for (options, facts) in together {
+        let mut single = plan.clone();
+        single.embedded_sql_options = vec![options.clone()];
+        assert!(facts == run(&single)[0].1, "profile {options:?}");
+    }
+}
+
+#[test]
 fn declared_types_are_kept_once_per_file_and_released_after_projection() {
     let (root, path) = fixture();
     let plan = CheckFactPlan {
@@ -192,45 +254,33 @@ fn equal_embedded_facts_share_storage_across_rule_profiles() {
 
 #[cfg(feature = "test-instrumentation")]
 #[test]
-fn helper_summaries_are_built_once_per_tag_pair_and_head_mode() {
-    let (root, path) = fixture();
+fn exported_literal_retry_reuses_helper_summaries() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/postgres/exported-paired-find-demo"),
+    );
+    let path = root.join("pairs.mts");
     let source = std::fs::read_to_string(&path).unwrap();
     let allocator = oxc_allocator::Allocator::default();
     let source_type = oxc_span::SourceType::from_path(&path).unwrap();
     let program = oxc_parser::Parser::new(&allocator, &source, source_type)
         .parse()
         .program;
-    let tags = [crate::codebase::postgres::TrustedSqlTag {
-        module: "@db/sql".into(),
-        name: "sql".into(),
-    }];
-    let head = profile("@db/head");
-    let mut plan = CheckFactPlan {
+    let plan = CheckFactPlan {
         embedded_sql: true,
-        embedded_sql_options: vec![profile("@db/a")],
-        embedded_sql_head_calls_only: vec![head.clone()],
+        embedded_sql_options: vec![profile("@example/db")],
         ..Default::default()
     };
-    for (extra, expected) in [
-        (appends_profile(), 1),
-        (profile("@db/a").with_trusted_sql_tags(&tags), 2),
-        (profile("@db/a").with_raw_sql_tags(&tags), 3),
-        (head, 4),
-    ] {
-        plan.embedded_sql_options.push(extra);
-        let observer = crate::diagnostics::InvocationObserver::new(true);
-        let extracted = crate::diagnostics::with_observer(Some(observer.clone()), || {
-            prepared_embedded_sql(&root, &path, &source, &program, &plan)
-        });
-        assert_eq!(extracted.len(), plan.embedded_sql_options.len());
-        assert_eq!(
-            observer
-                .snapshot()
-                .work
-                .get("postgres.embedded.function_summaries"),
-            Some(&expected),
-            "profiles: {:?}",
-            plan.embedded_sql_options
-        );
-    }
+    let observer = crate::diagnostics::InvocationObserver::new(true);
+    let extracted = crate::diagnostics::with_observer(Some(observer.clone()), || {
+        prepared_embedded_sql(&root, &path, &source, &program, &plan)
+    });
+    assert!(extracted[0].1.pending_relative.export_trust.is_some());
+    assert_eq!(
+        observer
+            .snapshot()
+            .work
+            .get("postgres.embedded.function_summaries"),
+        Some(&1)
+    );
 }

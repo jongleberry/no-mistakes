@@ -1,0 +1,6 @@
+{
+  "name": "@fixture/gql",
+  "exports": {
+    "./query.graphql": "./src/query.graphql"
+  }
+}

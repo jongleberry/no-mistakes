@@ -2,8 +2,7 @@ use super::test_runner;
 use crate::codebase::rules::path_filter::GlobMatcher;
 use crate::codebase::test_discovery::{discover_tests_from_prepared_projects, TestRunner};
 use crate::codebase::ts_source::{is_under_configured_skip_directories, relative_slash_path};
-use crate::tests::configured_plan::compile_globset;
-use crate::tests::configured_plan::environment::configured_environment;
+use crate::tests::plan_config::{compile_globset, configured_environment};
 use anyhow::Result;
 use std::path::PathBuf;
 
@@ -134,7 +133,8 @@ pub(super) fn jest_transform_inputs(request: &super::scope::SeedScopeRequest<'_>
 }
 
 impl super::PreparedTestPlanRequest {
-    pub(in crate::tests) fn previous_babel_key(&self, path: &std::path::Path) -> bool {
+    #[doc(hidden)]
+    pub fn previous_babel_key(&self, path: &std::path::Path) -> bool {
         let has_key = |s: &str| {
             serde_json::from_str::<serde_json::Value>(s).is_ok_and(|v| v.get("babel").is_some())
         };

@@ -1,4 +1,18 @@
 impl QueryDiagnostics {
+    pub(crate) fn record_graphql_gaps(
+        &mut self,
+        index: &crate::codebase::dependencies::graph::SymbolIndex,
+        target: &Path,
+        root: &Path,
+    ) {
+        if !crate::codebase::dependencies::graph::is_graphql_document(target) {
+            return;
+        }
+        for (file, message) in &index.graphql_gaps {
+            self.record_gap(file, root, Reason::ComponentResourceGap, message.clone());
+        }
+    }
+
     pub(crate) fn record_python_receivers<'a, I>(&mut self, entries: I, root: &Path)
     where
         I: IntoIterator<Item = (&'a Path, u32, &'a str)>,

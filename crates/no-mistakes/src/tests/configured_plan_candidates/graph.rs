@@ -49,6 +49,7 @@ fn graph_candidates(
         hints,
         ..
     } = context;
+    let mut inputs = dotnet_inputs::InputScope::default();
     let barrels = graph.barrel_reexport_index();
     let mut selected: BTreeMap<String, SelectedTest> = BTreeMap::new();
     let no_path_warnings = std::cell::LazyCell::new(|| only_static_imports(graph));
@@ -81,6 +82,8 @@ fn graph_candidates(
             graph.barrel_aware_reverse_bfs(&start_node, all_test_set, &barrels)
         };
 
+        let owners = context.dotnet.filter(|_| framework == super::args::TestFramework::Dotnet)
+            .and_then(|(facts, _)| dotnet_inputs::input_projects(graph, facts, changed));
         for (test_node, path) in reachable_tests {
             // Paths run back to the seed. Leave named first hops to the project planner.
             if direct
@@ -97,6 +100,11 @@ fn graph_candidates(
                 continue;
             };
 
+            if let (Some(projects), Some(owners)) = (context.dotnet, &owners) {
+                if !inputs.reaches(root, projects, owners, test_path) {
+                    continue;
+                }
+            }
             let is_coverage = coverage_group::is_browser_coverage(framework, &edge_path);
             if (group == TestPlanGroupType::Coverage) != is_coverage {
                 continue;

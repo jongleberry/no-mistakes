@@ -191,7 +191,7 @@ fn declaration(
 }
 
 include!("python_modules.rs");
-
+include!("python_command_aliases.rs");
 include!("python_imported_routes.rs");
 include!("python_fastapi_mounts.rs");
 

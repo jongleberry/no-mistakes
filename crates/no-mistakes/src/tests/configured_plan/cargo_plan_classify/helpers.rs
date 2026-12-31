@@ -2,7 +2,7 @@ use no_mistakes::codebase::dependencies::graph::rust_test_facts::RustTestFacts;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-pub(in crate::tests::configured_plan) fn record_pkg_trigger(
+pub fn record_pkg_trigger(
     pkg_triggers: &mut BTreeMap<PathBuf, (String, Vec<PathBuf>)>,
     pkg: PathBuf,
     reason: String,
@@ -20,7 +20,7 @@ pub(in crate::tests::configured_plan) fn record_pkg_trigger(
         .or_insert((reason, list));
 }
 
-pub(super) fn requires_crate_rebuild(f: &RustTestFacts, owner: Option<&Path>, p: &Path) -> bool {
+pub fn requires_crate_rebuild(f: &RustTestFacts, owner: Option<&Path>, p: &Path) -> bool {
     let d = &f.workspace_deps;
     f.macro_export_files.contains(p)
         || owner.is_some_and(|dir| {
@@ -32,7 +32,7 @@ pub(super) fn requires_crate_rebuild(f: &RustTestFacts, owner: Option<&Path>, p:
         })
 }
 
-pub(super) fn is_unjudgeable_file(f: &RustTestFacts, p: &Path) -> bool {
+pub fn is_unjudgeable_file(f: &RustTestFacts, p: &Path) -> bool {
     f.macro_def_files.contains(p)
         || f.unresolved_fixture_readers.contains(p)
         || f.unjudgeable_include_files.contains(p)

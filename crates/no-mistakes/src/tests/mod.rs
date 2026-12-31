@@ -24,6 +24,8 @@ pub mod json_assets;
 pub mod lockfile_changes;
 pub mod package_manifest_changes;
 pub mod plan;
+#[doc(hidden)]
+pub mod plan_config;
 pub mod prepared_plan;
 mod search_strength;
 pub mod setup_candidates;
@@ -36,12 +38,8 @@ pub mod targets_commands;
 #[doc(hidden)]
 #[path = "targets/directory.rs"]
 pub mod targets_directory;
-#[doc(hidden)]
-pub mod task_inputs;
-#[doc(hidden)]
-pub mod timing;
 
-mod plan_finish;
+pub mod plan_finish;
 mod plan_incompleteness;
 mod plan_inventory;
 #[doc(hidden)]

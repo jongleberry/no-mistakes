@@ -6,16 +6,21 @@ use no_mistakes_ts_facts::fx::FxHashSet;
 use oxc_ast::ast::{Argument, CallExpression, Expression, ObjectExpression};
 use oxc_span::GetSpan;
 
+#[path = "job_options_flow_child.rs"]
+mod child;
 #[path = "job_options_flow_members.rs"]
 mod members;
+pub(crate) use child::{resolve_child_binding, ChildBinding};
+pub(crate) use members::{read as read_flow_members, Reader as FlowReader};
 #[path = "job_options_flow_opts.rs"]
 mod opts;
 
-pub(super) fn note_scheduler(
-    visitor: &mut QueueVisitor<'_>,
-    call: &CallExpression<'_>,
+pub(super) fn note_scheduler<'a>(
+    visitor: &mut QueueVisitor<'a>,
+    call: &CallExpression<'a>,
     binding: ProducerBinding,
 ) {
+    crate::extract_record::record_scheduler(visitor, call, &binding);
     let (job, evidence) = scheduler_template(call, &visitor.object_bindings);
     push_site(
         visitor,
@@ -100,7 +105,7 @@ fn note_flow_node<'a>(
         return;
     }
     *remaining -= 1;
-    let members = members::read(object, &visitor.object_bindings);
+    let members = members::read::<false>(object, &visitor.object_bindings);
     let queue_name = members.queue_name();
     let evidence = opts::flow_opts(object, &visitor.object_bindings);
     let job = members.job();
@@ -113,7 +118,7 @@ fn note_flow_node<'a>(
         job,
         evidence.unwrap_or_else(JobOptionEvidence::open),
     );
-    if let Some(children) = members.children() {
+    if let Some(children) = members.child_exprs().first() {
         note_children(visitor, children, queue_name, seen, remaining);
     }
 }
@@ -147,17 +152,17 @@ fn note_children<'a>(
         }
         let binding = element
             .as_expression()
-            .map_or(members::ChildBinding::Unknown, |expr| {
-                members::resolve_child_binding(expr, &visitor.object_bindings)
+            .map_or(ChildBinding::Unknown, |expr| {
+                resolve_child_binding(expr, &visitor.object_bindings)
             });
         match binding {
-            members::ChildBinding::Object(object) => {
+            ChildBinding::Object(object) => {
                 note_flow_node(visitor, object, seen, remaining);
             }
-            members::ChildBinding::Mutated => {
+            ChildBinding::Mutated => {
                 abstain_flow_node(visitor, element.span().start, queue_name.clone());
             }
-            members::ChildBinding::Unknown => {
+            ChildBinding::Unknown => {
                 push_site(
                     visitor,
                     element.span().start,

@@ -34,7 +34,8 @@ impl RevisionRead {
 /// probing Git or opening files. This keeps both successful and failed
 /// working-tree reads in the prepared request's `SourceStore`, while historical
 /// reads are memoized by revision and repository-relative path.
-pub(crate) struct RevisionSources {
+#[doc(hidden)]
+pub struct RevisionSources {
     root: PathBuf,
     git_root: OnceLock<PathBuf>,
     base: Option<String>,

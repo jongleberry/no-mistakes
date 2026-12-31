@@ -15,6 +15,8 @@ mod visitor_aggregates;
 mod visitor_bindings;
 mod visitor_bun;
 mod visitor_calls;
+mod visitor_file_helpers;
+mod visitor_file_paths;
 mod visitor_node;
 mod visitor_paths;
 mod visitor_proto;
@@ -154,6 +156,7 @@ pub fn extract_with_mock_candidate(program: &Program<'_>, source: &str) -> (Reso
     visitor.predeclare_statement_bindings(&program.body);
     visitor.predeclare_var_bindings_in_statements(&program.body);
     oxc_ast_visit::Visit::visit_program(&mut visitor, program);
+    visitor.finish_file_helpers();
     visitor.facts.calls.sort_by(|left, right| {
         (left.line, left.kind, &left.path.value, &left.function_scope).cmp(&(
             right.line,

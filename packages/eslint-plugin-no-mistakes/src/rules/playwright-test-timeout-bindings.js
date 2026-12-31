@@ -39,11 +39,22 @@ function createBindings(context, modules, exportRoles = {}, calls = [], testName
     if (def?.type !== "Variable" || def.parent.kind !== "const") return null;
     return callback(def.node.init, new Set([...seen, variable]), allowPartial);
   }
+  // At Program exit the calls are complete. Index callback identity once,
+  // but resolve registrars with the current recursion guard on each lookup.
+  let callbackCalls;
   function registrationFor(fn) {
-    return calls.filter(
-      (call) =>
-        call.arguments.some((arg) => callback(arg) === fn) && registration(resolve(call.callee)),
-    );
+    if (!callbackCalls) {
+      callbackCalls = new Map();
+      for (const call of calls) {
+        for (const arg of call.arguments) {
+          const target = callback(arg);
+          if (!target) continue;
+          if (!callbackCalls.has(target)) callbackCalls.set(target, new Set());
+          callbackCalls.get(target).add(call);
+        }
+      }
+    }
+    return [...(callbackCalls.get(fn) ?? [])].filter((call) => registration(resolve(call.callee)));
   }
   const member = (node) => (node.computed ? name(node.property) : node.property.name);
   function resolveObjectPattern(pattern, source, targetName) {
@@ -90,12 +101,8 @@ function createBindings(context, modules, exportRoles = {}, calls = [], testName
       return { kind: "method", owner, key };
     return null;
   }
-  function registration(api) {
-    return (
-      api?.kind === "test" ||
-      (api?.kind === "method" && (CHAINS.has(api.key) || HOOKS.has(api.key)))
-    );
-  }
+  const registration = (api) =>
+    api?.kind === "test" || (api?.kind === "method" && (CHAINS.has(api.key) || HOOKS.has(api.key)));
   function resolve(node) {
     node = unwrapExpression(node);
     if (!node) return null;

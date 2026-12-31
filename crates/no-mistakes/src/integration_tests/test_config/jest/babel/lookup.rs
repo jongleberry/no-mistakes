@@ -3,7 +3,8 @@ use crate::codebase::ts_resolver::normalize_path;
 use crate::integration_tests::test_config::jest::mapper::expand_root_dir_in_value;
 use no_mistakes_testing_engine::vitest_project_merge::TransformInputs;
 
-pub(crate) const ROOT: &[&str] = &[
+#[doc(hidden)]
+pub const ROOT: &[&str] = &[
     "babel.config.js",
     "babel.config.cjs",
     "babel.config.mjs",
@@ -12,7 +13,8 @@ pub(crate) const ROOT: &[&str] = &[
     "babel.config.ts",
     "babel.config.mts",
 ];
-pub(crate) const RC: &[&str] = &[
+#[doc(hidden)]
+pub const RC: &[&str] = &[
     ".babelrc",
     ".babelrc.js",
     ".babelrc.cjs",

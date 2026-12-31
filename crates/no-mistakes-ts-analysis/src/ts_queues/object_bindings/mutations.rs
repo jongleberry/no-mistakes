@@ -7,7 +7,15 @@ use oxc_ast::ast_kind::AstKind;
 
 pub(super) fn record_node<'a>(bindings: &mut ObjectBindings<'a>, kind: AstKind<'a>) {
     match kind {
-        AstKind::AssignmentExpression(assign) => record_assignment_target(bindings, &assign.left),
+        AstKind::AssignmentExpression(assign) => {
+            if let AssignmentTarget::AssignmentTargetIdentifier(id) = &assign.left {
+                let clear = assign.operator == oxc_ast::ast::AssignmentOperator::Assign
+                    && assign.right.get_inner_expression().is_null_or_undefined();
+                bindings.record_reassignment(id.name.as_str(), id.span.start, clear);
+            } else {
+                record_assignment_target(bindings, &assign.left);
+            }
+        }
         AstKind::UpdateExpression(update) => record_simple_target(bindings, &update.argument),
         AstKind::UnaryExpression(unary) if unary.operator == UnaryOperator::Delete => {
             record_expr_root(bindings, &unary.argument);
@@ -37,7 +45,11 @@ fn record_assignment_target<'a>(bindings: &mut ObjectBindings<'a>, target: &Assi
         for property in &object.properties {
             match property {
                 AssignmentTargetProperty::AssignmentTargetPropertyIdentifier(id) => {
-                    bindings.record_mutated_root(id.binding.name.as_str(), id.binding.span.start);
+                    bindings.record_reassignment(
+                        id.binding.name.as_str(),
+                        id.binding.span.start,
+                        false,
+                    );
                 }
                 AssignmentTargetProperty::AssignmentTargetPropertyProperty(prop) => {
                     record_maybe_default(bindings, &prop.binding);
@@ -67,7 +79,7 @@ fn record_simple_target<'a>(
 ) {
     match target {
         SimpleAssignmentTarget::AssignmentTargetIdentifier(id) => {
-            bindings.record_mutated_root(id.name.as_str(), id.span.start);
+            bindings.record_reassignment(id.name.as_str(), id.span.start, false);
         }
         other => {
             if let Some(expr) = other

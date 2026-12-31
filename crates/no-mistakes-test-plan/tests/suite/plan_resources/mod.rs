@@ -463,3 +463,32 @@ fn adjacent_manual_mock_selects_only_consumers_without_an_explicit_factory() {
         assert!(!plan.fallback_triggered);
     }
 }
+
+#[test]
+fn module_file_reads_select_vitest_consumers() {
+    let source =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/module-file-reads");
+    let fixture = no_mistakes_core::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let mut args = resource_plan_args(&root, root.join("palette.txt"));
+    args.framework = Some(TestFramework::Vitest);
+    let plan = detailed_plan(&args).unwrap();
+    assert!(plan.warnings.is_empty(), "{:?}", plan.warnings);
+    let mut files = plan
+        .selected_tests
+        .iter()
+        .map(|test| {
+            assert_eq!(test.reasons[0].via, ["resource"]);
+            test.test_file.as_str()
+        })
+        .collect::<Vec<_>>();
+    files.sort_unstable();
+    assert_eq!(
+        files,
+        [
+            "spec/helper.test.ts",
+            "spec/joined.test.ts",
+            "spec/template.test.ts"
+        ]
+    );
+}

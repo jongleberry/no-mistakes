@@ -1,0 +1,1 @@
+{"name":"@fixture/gql","exports":{"./public.graphql":"./private.graphql"}}

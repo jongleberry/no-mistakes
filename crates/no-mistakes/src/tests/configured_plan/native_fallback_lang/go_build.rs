@@ -9,10 +9,11 @@ use no_mistakes::codebase::ts_source::SourceStore;
 use no_mistakes::config::v2::schema::{GoBuild, NoMistakesConfig};
 use std::path::Path;
 
+#[doc(hidden)]
 #[derive(Clone, Copy, Default)]
-pub(in crate::tests::configured_plan) struct ChangeHistory<'a> {
-    pub(in crate::tests::configured_plan) revisions: Option<&'a RevisionSources>,
-    pub(in crate::tests::configured_plan) diff_files: &'a [DiffFile],
+pub struct ChangeHistory<'a> {
+    pub revisions: Option<&'a RevisionSources>,
+    pub diff_files: &'a [DiffFile],
 }
 
 pub(super) enum GoBuildFallback {

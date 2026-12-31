@@ -45,7 +45,8 @@ pub(in crate::production_exports_test_only) fn consumers(
                             facts,
                             path,
                             &node,
-                            typed || *kind == EdgeKind::SymbolTypeImport,
+                            typed,
+                            *kind == EdgeKind::SymbolTypeImport,
                         ) {
                             Some(true) => {
                                 result.files.insert(path.to_path_buf());

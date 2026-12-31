@@ -1,0 +1,18 @@
+tests:
+  dotnet:
+    projects:
+      App:
+        project: App/App.csproj
+      CopyTests:
+        project: CopyTests/CopyTests.csproj
+        test: true
+      EmbedTests:
+        project: EmbedTests/EmbedTests.csproj
+        test: true
+testPlan:
+  dotnet:
+    environments:
+      pre-push:
+        groups:
+          - type: direct
+          - type: dependencies

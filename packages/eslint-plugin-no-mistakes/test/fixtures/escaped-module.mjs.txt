@@ -1,0 +1,2 @@
+import { invalidateAll } from "@acme/rate\x2dlimit";
+invalidateAll();

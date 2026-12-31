@@ -1,0 +1,3 @@
+fragment lateFields on Article {
+  id
+}

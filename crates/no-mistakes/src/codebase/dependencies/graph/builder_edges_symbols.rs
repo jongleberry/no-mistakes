@@ -103,7 +103,30 @@ fn collect_test_edges_for_core(
     pass
 }
 
+mod graphql;
+pub(crate) use graphql::is_graphql_document;
+mod nested_assets;
 mod sass;
+
+fn expand_nested_assets(
+    edge_inputs: &GraphEdgeBuildInputs<'_>,
+    resolution: &EdgeResolutionContext<'_>,
+    parsed_imports: &ParsedImports<'_>,
+    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+    core: &mut CoreIndependentEdges,
+    diagnostics: &mut GraphFactDiagnostics,
+) {
+    sass::expand(edge_inputs, resolution.sources, &mut core.assets, diagnostics);
+    graphql::expand(
+        edge_inputs,
+        resolution.sources,
+        resolution.resolver,
+        parsed_imports,
+        workspace,
+        core,
+        diagnostics,
+    );
+}
 
 fn collect_asset_edges_for_core(
     edge_inputs: &GraphEdgeBuildInputs<'_>,
@@ -135,4 +158,19 @@ fn collect_asset_edges_for_core(
         }
     }
     (edges, roles)
+}
+
+fn collect_package_edges_for_core(
+    edge_inputs: &GraphEdgeBuildInputs<'_>,
+    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+) -> Vec<Edge> {
+    if !edge_inputs.plan.package {
+        return Vec::new();
+    }
+    (crate::codebase::package_analysis::hooks().manifest_edges)(
+        edge_inputs.graph_files.all(),
+        workspace,
+        edge_inputs.graph_files,
+        &edge_inputs.interner,
+    )
 }

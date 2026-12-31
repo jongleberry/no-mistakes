@@ -34,9 +34,9 @@ module.exports = rule(
   },
   (context) => {
     const options = context.options?.[0] ?? {};
+    if (!pathAllowed(context.filename, options)) return {};
     const baseline = baselineSet(options.baseline);
     const mockAliases = createPreserveMockAliases(context);
-    if (!pathAllowed(context.filename, options)) return {};
     const suppressed = ruleSuppression(context, "module-mock-preserve-exports");
 
     function reportMockCall(

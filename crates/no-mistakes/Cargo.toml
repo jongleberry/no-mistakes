@@ -79,8 +79,6 @@ dashmap = "6.2.1"
 dekobon-tree-sitter-groovy = "=0.9.0"
 directories = "6"
 globset = "0.4"
-# Turbo parses its input globs with `wax`; reading them with it keeps both in step.
-wax = { version = "0.6", default-features = false }
 configparser = "3.3.1"
 granit-parser = "=3.1.1"
 git2 = "0.22"

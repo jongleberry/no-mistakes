@@ -1,5 +1,5 @@
 use super::super::TestFramework;
-use crate::tests::configured_plan::dep_triggers::framework_plan;
+use crate::tests::plan_config::framework_plan;
 use no_mistakes::config::v2::schema::{
     EffectKindConfig, FilesystemConfig, InfraConfig, NoMistakesConfig, Project, ProjectType,
     QueueConfig, QueuesTopLevelConfig, ReactTraitsConfig, RewriteRule, RuleDef,

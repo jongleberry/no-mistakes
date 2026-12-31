@@ -45,6 +45,22 @@ fn collect_playwright_selector_edges_for_settings(
     let app_setup = app_setup?;
     let wrapper_resolution =
         selector_wrapper_resolution(root, settings, inputs.snapshot, inputs.route_import())?;
+    // Selector and locator-text edges share the same app source set. Even
+    // without targets, keep browser-setting diagnostics and cached variant checks.
+    if !app_setup.may_have_selector_sources
+        && app_setup.app_selectors.is_empty()
+        && test_files.iter().all(|test| {
+            test.contexts
+                .iter()
+                .all(|context| context.unreadable_browser_settings.is_empty())
+                && inputs
+                    .facts
+                    .and_then(|facts| facts.get_playwright_facts(&test.path))
+                    .is_none()
+        })
+    {
+        return Ok(Vec::new());
+    }
     let sources = inputs.snapshot.source_store_for(root);
     let prepared_files = crate::playwright::analysis::pipeline_occurrences::prepare_test_files(
         &test_files,

@@ -32,7 +32,7 @@ pub use shadows::looks_like_tag_implementation;
 use shadows::TagShadows;
 use std::collections::HashMap;
 pub(super) const MAX_RESOLVE_DEPTH: u8 = 8;
-/// Read-only summaries shared by executor profiles with identical tag settings.
+/// Read-only summaries shared by passes of one executor walk.
 #[doc(hidden)]
 pub struct FunctionFacts {
     pub(in crate::embedded::walk) returned_factories: FxHashMap<String, String>,

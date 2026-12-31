@@ -1,0 +1,347 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "semijoin": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "catalog-resolution/sql/view-suppression.sql",
+          "line": 1,
+          "message": "directive for `postgres-bounded-statements` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-next-line postgres-bounded-statements -- this view is intentionally unbounded here.",
+          "target": "postgres-bounded-statements"
+        },
+        {
+          "file": "sql/pin-query-read-preservation.sql",
+          "line": 16,
+          "message": "directive for `postgres-bounded-statements` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-next-line postgres-bounded-statements",
+          "target": "postgres-bounded-statements"
+        },
+        {
+          "file": "sql/rejecting-having-projection.sql",
+          "line": 15,
+          "message": "directive for `postgres-bounded-statements` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-next-line postgres-bounded-statements",
+          "target": "postgres-bounded-statements"
+        },
+        {
+          "file": "sql/suppress-file.sql",
+          "line": 1,
+          "message": "directive for `postgres-bounded-statements` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-file postgres-bounded-statements",
+          "target": "postgres-bounded-statements"
+        },
+        {
+          "file": "sql/suppress.sql",
+          "line": 1,
+          "message": "directive for `postgres-bounded-statements` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-next-line postgres-bounded-statements",
+          "target": "postgres-bounded-statements"
+        },
+        {
+          "file": "sql/suppress.sql",
+          "line": 11,
+          "message": "directive for `postgres-bounded-statements` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-next-line postgres-bounded-statements",
+          "target": "postgres-bounded-statements"
+        },
+        {
+          "file": "sql/suppress.sql",
+          "line": 14,
+          "message": "directive for `postgres-bounded-statements` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "UPDATE -- no-mistakes-disable-line postgres-bounded-statements",
+          "target": "postgres-bounded-statements"
+        },
+        {
+          "file": "sql/suppress.sql",
+          "line": 16,
+          "message": "directive for `postgres-bounded-statements` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-next-line postgres-bounded-statements",
+          "target": "postgres-bounded-statements"
+        },
+        {
+          "file": "sql/suppress.sql",
+          "line": 19,
+          "message": "directive for `postgres-bounded-statements` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "DELETE -- no-mistakes-disable-line postgres-bounded-statements",
+          "target": "postgres-bounded-statements"
+        },
+        {
+          "file": "sql/suppress.sql",
+          "line": 22,
+          "message": "directive for `postgres-bounded-statements` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "FROM invoices; -- no-mistakes-disable-line postgres-bounded-statements",
+          "target": "postgres-bounded-statements"
+        },
+        {
+          "file": "sql/suppress.sql",
+          "line": 3,
+          "message": "directive for `postgres-bounded-statements` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "SELECT id FROM invoices; -- no-mistakes-disable-line postgres-bounded-statements",
+          "target": "postgres-bounded-statements"
+        },
+        {
+          "file": "sql/suppress.sql",
+          "line": 6,
+          "message": "directive for `postgres-bounded-statements` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-next-line postgres-bounded-statements",
+          "target": "postgres-bounded-statements"
+        },
+        {
+          "file": "sql/suppress.sql",
+          "line": 9,
+          "message": "directive for `postgres-bounded-statements` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "SELECT id -- no-mistakes-disable-line postgres-bounded-statements",
+          "target": "postgres-bounded-statements"
+        },
+        {
+          "file": "sql/wrapped-statement-suppression.sql",
+          "line": 1,
+          "message": "directive for `postgres-bounded-statements` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-next-line postgres-bounded-statements -- outer EXPLAIN owns the executed write.",
+          "target": "postgres-bounded-statements"
+        },
+        {
+          "file": "sql/wrapped-statement-suppression.sql",
+          "line": 12,
+          "message": "directive for `postgres-bounded-statements` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-next-line postgres-bounded-statements -- inner keyword directives still work.",
+          "target": "postgres-bounded-statements"
+        },
+        {
+          "file": "sql/wrapped-statement-suppression.sql",
+          "line": 15,
+          "message": "directive names disabled or out-of-scope rule `postgres-explicit-columns`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-next-line postgres-explicit-columns -- other rules do not suppress this write.",
+          "target": "postgres-explicit-columns"
+        },
+        {
+          "file": "sql/wrapped-statement-suppression.sql",
+          "line": 5,
+          "message": "directive for `postgres-bounded-statements` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-next-line postgres-bounded-statements -- WITH owns its later UPDATE.",
+          "target": "postgres-bounded-statements"
+        },
+        {
+          "file": "sql/wrapped-statement-suppression.sql",
+          "line": 9,
+          "message": "directive for `postgres-bounded-statements` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "WITH chosen AS (SELECT 1) -- no-mistakes-disable-line postgres-bounded-statements",
+          "target": "postgres-bounded-statements"
+        },
+        {
+          "file": "src/statement-suppressions.mts",
+          "line": 12,
+          "message": "directive for `postgres-bounded-statements` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "await query('UPDATE' + // no-mistakes-disable-line postgres-bounded-statements",
+          "target": "postgres-bounded-statements"
+        },
+        {
+          "file": "src/statement-suppressions.mts",
+          "line": 14,
+          "message": "directive for `postgres-bounded-statements` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line postgres-bounded-statements",
+          "target": "postgres-bounded-statements"
+        },
+        {
+          "file": "src/statement-suppressions.mts",
+          "line": 17,
+          "message": "directive for `postgres-bounded-statements` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "await query('DELETE' + // no-mistakes-disable-line postgres-bounded-statements",
+          "target": "postgres-bounded-statements"
+        },
+        {
+          "file": "src/statement-suppressions.mts",
+          "line": 4,
+          "message": "directive for `postgres-bounded-statements` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line postgres-bounded-statements",
+          "target": "postgres-bounded-statements"
+        },
+        {
+          "file": "src/statement-suppressions.mts",
+          "line": 7,
+          "message": "directive for `postgres-bounded-statements` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "await query('SELECT id' + // no-mistakes-disable-line postgres-bounded-statements",
+          "target": "postgres-bounded-statements"
+        },
+        {
+          "file": "src/statement-suppressions.mts",
+          "line": 9,
+          "message": "directive for `postgres-bounded-statements` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line postgres-bounded-statements",
+          "target": "postgres-bounded-statements"
+        },
+        {
+          "file": "src/wrapped-statement-suppression.mts",
+          "line": 4,
+          "message": "directive for `postgres-bounded-statements` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line postgres-bounded-statements",
+          "target": "postgres-bounded-statements"
+        },
+        {
+          "file": "src/wrapped-statement-suppression.mts",
+          "line": 6,
+          "message": "directive for `postgres-bounded-statements` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "await query('WITH chosen AS (SELECT 1)' + // no-mistakes-disable-line postgres-bounded-statements",
+          "target": "postgres-bounded-statements"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/semijoin.mts",
+          "line": 10,
+          "message": "src/semijoin.mts:10: SELECT can return every row of m; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await read(sql`SELECT * FROM m WHERE EXISTS (SELECT 1 FROM unnest(${keys}::uuid[]) AS batch(k) WHERE m.ended_at IS NULL)`);",
+          "target": "table:m"
+        },
+        {
+          "file": "src/semijoin.mts",
+          "line": 11,
+          "message": "src/semijoin.mts:11: SELECT can return every row of m; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await read(sql`SELECT * FROM m WHERE EXISTS (SELECT 1 FROM unnest(${keys}::uuid[]) AS batch(k) WHERE coalesce(m.id, m.user_id) = batch.k)`);",
+          "target": "table:m"
+        },
+        {
+          "file": "src/semijoin.mts",
+          "line": 12,
+          "message": "src/semijoin.mts:12: SELECT can return every row of m; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await read(sql`SELECT * FROM m WHERE EXISTS (SELECT 1 FROM unnest(ARRAY[m.id]) AS batch(k) WHERE batch.k = m.id)`);",
+          "target": "table:m"
+        },
+        {
+          "file": "src/semijoin.mts",
+          "line": 13,
+          "message": "src/semijoin.mts:13: SELECT can return every row of m; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await read(sql`SELECT * FROM m WHERE EXISTS (SELECT count(*) FROM unnest(${keys}::uuid[]) AS batch(k) WHERE batch.k = m.id)`);",
+          "target": "table:m"
+        },
+        {
+          "file": "src/semijoin.mts",
+          "line": 14,
+          "message": "src/semijoin.mts:14: SELECT can return every row of m; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await read(sql`SELECT * FROM m WHERE EXISTS (SELECT 1 FROM unnest(${keys}::uuid[]) AS m(id) WHERE m.id = m.id)`);",
+          "target": "table:m"
+        },
+        {
+          "file": "src/semijoin.mts",
+          "line": 15,
+          "message": "src/semijoin.mts:15: SELECT can return every row of m; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await read(sql`SELECT * FROM m WHERE EXISTS (SELECT 1 FROM unnest(${keys}::uuid[]) AS batch(k) WHERE k = k)`);",
+          "target": "table:m"
+        },
+        {
+          "file": "src/semijoin.mts",
+          "line": 16,
+          "message": "src/semijoin.mts:16: SELECT can return every row of m; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await read(sql`SELECT * FROM m WHERE EXISTS (SELECT 1 FROM unnest(${keys}::uuid[]) AS batch(k) WHERE batch.k = public.m.user_id)`);",
+          "target": "table:m"
+        },
+        {
+          "file": "src/semijoin.mts",
+          "line": 17,
+          "message": "src/semijoin.mts:17: SELECT can return every row of m; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await read(sql`SELECT * FROM m WHERE EXISTS (SELECT 1 FROM unnest(${keys}::uuid[]) AS batch WHERE m.id = m.id)`);",
+          "target": "table:m"
+        },
+        {
+          "file": "src/semijoin.mts",
+          "line": 18,
+          "message": "src/semijoin.mts:18: SELECT can return every row of m; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await read(sql`SELECT * FROM m WHERE EXISTS (SELECT 1 FROM unnest(${keys}::uuid[]) AS batch(k) WHERE batch.k = m.id UNION ALL SELECT 1)`);",
+          "target": "table:m"
+        },
+        {
+          "file": "src/semijoin.mts",
+          "line": 19,
+          "message": "src/semijoin.mts:19: SELECT can return every row of m; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await read(sql`SELECT * FROM m WHERE EXISTS (SELECT 1 WHERE m.id IS NOT NULL)`);",
+          "target": "table:m"
+        },
+        {
+          "file": "src/semijoin.mts",
+          "line": 20,
+          "message": "src/semijoin.mts:20: SELECT can return every row of m; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await read(sql`SELECT * FROM m WHERE EXISTS (SELECT 1 FROM m other WHERE other.id = m.id)`);",
+          "target": "table:m"
+        },
+        {
+          "file": "src/semijoin.mts",
+          "line": 7,
+          "message": "src/semijoin.mts:7: SELECT can return every row of m; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await read(sql`SELECT * FROM m WHERE EXISTS (SELECT 1 FROM unnest(${keys}::uuid[]) AS batch(k) WHERE batch.k = m.user_id)`);",
+          "target": "table:m"
+        },
+        {
+          "file": "src/semijoin.mts",
+          "line": 8,
+          "message": "src/semijoin.mts:8: SELECT can return every row of m; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await read(sql`SELECT * FROM m WHERE EXISTS (SELECT 1 FROM unnest(${keys}::uuid[]) AS batch(k) WHERE batch.k = m.id OR m.ended_at IS NULL)`);",
+          "target": "table:m"
+        },
+        {
+          "file": "src/semijoin.mts",
+          "line": 9,
+          "message": "src/semijoin.mts:9: SELECT can return every row of m; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await read(sql`SELECT * FROM m WHERE NOT EXISTS (SELECT 1 FROM unnest(${keys}::uuid[]) AS batch(k) WHERE batch.k = m.id)`);",
+          "target": "table:m"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

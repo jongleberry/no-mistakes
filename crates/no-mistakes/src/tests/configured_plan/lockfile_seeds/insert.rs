@@ -28,7 +28,7 @@ fn insert_lockfile_candidate(
     entry.reasons.push(reason);
 }
 
-pub(super) fn trace_start(
+pub fn trace_start(
     reasons: &mut PackageReasons,
     root: &std::path::Path,
     graph: &super::DepGraph,

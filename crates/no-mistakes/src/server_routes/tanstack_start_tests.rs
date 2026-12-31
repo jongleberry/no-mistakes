@@ -202,6 +202,14 @@ fn server_edges_report_context_calls_without_project_origin() {
         .map(|d| d.line)
         .collect();
     assert_eq!(warnings, [5, 6, 7], "{:?}", report.diagnostics);
+    assert!(report
+        .edges
+        .iter()
+        .any(|e| e.from == "e2e/context.spec.ts" && e.to == "/api/items/*"));
+    assert!(!report
+        .edges
+        .iter()
+        .any(|e| e.from == "e2e/unrelated.spec.ts"));
     assert!(report.edges.iter().any(|edge| {
         edge.kind == super::EdgeKind::ClientCall
             && edge.from == "e2e/namespace.spec.ts"

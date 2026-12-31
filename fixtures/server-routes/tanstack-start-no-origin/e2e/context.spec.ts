@@ -6,3 +6,7 @@ test("no project origin", async () => {
   await client.get("items/2");
   await client.get("//app.example/api/items/3");
 });
+
+test("direct request", async ({ request }) => {
+  await request.get("/api/items/4");
+});

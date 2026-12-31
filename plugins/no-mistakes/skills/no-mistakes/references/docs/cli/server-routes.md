@@ -27,7 +27,11 @@ registration names the affected route file so plans can keep possible callers.
 Playwright plans follow relative fixture imports, including helpers imported
 by another helper. A changed server route selects specs whose own requests or
 imported helpers call that route. Importing a shared fixture alone does not
-select a spec. Fixture verification follows namespace calls such as `fixtures.test(...)` and
+select a spec.
+
+`server edges` includes Playwright requests from specs while excluding ordinary
+client calls and server registrations in tests.
+Fixture verification follows namespace calls such as `fixtures.test(...)` and
 re-exports until it finds the binding or exhausts the graph. An unreadable
 fixture import warns at the request. A URL built from an explicit context
 warns when the project has no origin to compare. A `baseURL` template warns

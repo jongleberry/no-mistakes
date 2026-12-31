@@ -12,7 +12,7 @@ struct RouteRefVisitor<'a, 's> {
     summarized: bool,
     /// Set below a program statement, where a declaration hides a helper.
     nested: bool,
-    playwright_requests: Vec<PlaywrightRequestCall>,
+    playwright: PlaywrightRouteFacts,
     route_refs: Vec<RouteRef>,
     helper_refs: Vec<RouteHelperRef>,
     playwright_fixture_callbacks: HashMap<u32, PlaywrightTestOrigin>,
@@ -25,7 +25,7 @@ fn collect_program_refs<'a, 's>(
     helpers: &[RouteHelper],
     imports: &[RouteHelperImport],
     fetch_env: &'s crate::fetch_method::FetchMethodEnv<'s, 'a>,
-) -> (Vec<RouteRef>, Vec<RouteHelperRef>, Vec<PlaywrightRequestCall>) {
+) -> (Vec<RouteRef>, Vec<RouteHelperRef>, PlaywrightRouteFacts) {
     let mut router = collect_import_bindings(&program.body);
     collect_router_bindings_for_scope(&program.body, &mut router);
     let local_helpers = helpers
@@ -41,7 +41,7 @@ fn collect_program_refs<'a, 's>(
         helpers: collect_route_helper_bindings(helpers, imports),
         summarized: false,
         nested: false,
-        playwright_requests: Vec::new(),
+        playwright: PlaywrightRouteFacts::default(),
         route_refs: Vec::new(),
         helper_refs: Vec::new(),
         playwright_fixture_callbacks: HashMap::new(),
@@ -57,7 +57,7 @@ fn collect_program_refs<'a, 's>(
         ))
     });
     helper_refs.dedup();
-    (visitor.route_refs, helper_refs, visitor.playwright_requests)
+    (visitor.route_refs, helper_refs, visitor.playwright)
 }
 
 impl<'a> RouteRefVisitor<'a, '_> {
@@ -149,6 +149,7 @@ impl RouteRefVisitor<'_, '_> {
         if origin == PlaywrightTestOrigin::Playwright {
             if let PlaywrightRequestTarget::RootRelative(pattern) = &target {
                 if !should_skip(pattern) {
+                    self.playwright.direct_patterns.push(pattern.clone());
                     self.route_refs.push(RouteRef {
                         pattern: pattern.clone(),
                         method,
@@ -159,7 +160,7 @@ impl RouteRefVisitor<'_, '_> {
                 }
             }
         }
-        self.playwright_requests.push(PlaywrightRequestCall {
+        self.playwright.requests.push(PlaywrightRequestCall {
             file: self.file.to_string(),
             line,
             method,

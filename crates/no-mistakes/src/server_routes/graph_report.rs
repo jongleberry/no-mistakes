@@ -5,7 +5,7 @@ fn build_report_with_session(
     prepared: &PreparedServerAnalysis,
     facts: &mut HashMap<PathBuf, FileFacts>,
     native_calls: &HashMap<PathBuf, Vec<crate::codebase::lang_frontends::NativeHttpCallFact>>,
-    client_paths: &[PathBuf],
+    client_paths: &[ClientSource],
 ) -> ProjectReport {
     let visible = facts.keys().cloned().collect::<crate::fx::PathSet>();
     let resolver = ImportResolver::new_in_session(&prepared.tsconfig, Some(&visible), &prepared.session);
@@ -33,7 +33,7 @@ pub(super) fn build_prepared_report(
     prepared: &PreparedServerAnalysis,
     facts: &mut HashMap<PathBuf, FileFacts>,
     native_calls: &HashMap<PathBuf, Vec<crate::codebase::lang_frontends::NativeHttpCallFact>>,
-    client_paths: &[PathBuf],
+    client_paths: &[ClientSource],
 ) -> PreparedProjectReport {
     let visible = facts.keys().cloned().collect::<crate::fx::PathSet>();
     let resolver = ImportResolver::new_in_session(&prepared.tsconfig, Some(&visible), &prepared.session);

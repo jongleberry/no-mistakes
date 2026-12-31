@@ -156,6 +156,9 @@ annotation (`APIRequestContext`, `Page`, `BrowserContext`, or `Playwright`).
 Relative `test` imports (including custom fixture names and re-exported aliases)
 are followed through the import graph and accepted only when they come from
 `@playwright/test`, directly or through `test.extend`. Unrelated helpers and shadowed locals are ignored.
+
+`server edges` includes Playwright requests from specs while excluding ordinary
+client calls and server registrations in tests.
 Fixture verification follows namespace calls such as `fixtures.test(...)` and
 re-exports until it finds the binding or exhausts the graph. An unreadable
 fixture import warns at the request. A URL built from an explicit context

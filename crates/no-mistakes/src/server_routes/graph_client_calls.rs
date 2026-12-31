@@ -12,11 +12,11 @@ fn client_call_relationships(
             route.client_matching_patterns().map(move |pattern| (&route.route, pattern))
         })
         .collect();
-    let has_pw_requests = inputs.source_paths.iter().any(|path| {
+    let has_pw_requests = inputs.source_paths.iter().any(|source| {
         inputs
             .analysis
             .facts
-            .get(path)
+            .get(&source.path)
             .is_some_and(|f| !f.playwright_routes.requests.is_empty())
     });
     let pw_projects = if has_pw_requests {
@@ -30,15 +30,27 @@ fn client_call_relationships(
         Vec::new()
     };
     let mut relationships = Vec::new();
-    for path in inputs.source_paths {
+    for ClientSource { path, playwright_only } in inputs.source_paths {
         let Some(file_facts) = inputs.analysis.facts.get(path) else {
             continue;
         };
-        let mut references: Vec<_> = file_facts
-            .route_refs
-            .iter()
-            .map(|reference| reference.pattern.clone())
-            .collect();
+        let mut references = Vec::new();
+        if *playwright_only {
+            references.extend(file_facts.playwright_routes.direct_patterns.iter().cloned());
+        } else {
+            references.extend(file_facts.route_refs.iter().map(|r| r.pattern.clone()));
+            references.extend(
+                crate::codebase::dependencies::graph::route_helper_ref_patterns_with_lines(
+                    path,
+                    file_facts,
+                    &inputs.analysis.facts,
+                    &inputs.analysis.client_relationships.resolver,
+                    &inputs.analysis.client_relationships.graph_files,
+                )
+                .into_iter()
+                .map(|(_, pattern)| pattern),
+            );
+        }
         if !file_facts.playwright_routes.requests.is_empty() {
             let (resolved, warnings) =
                 crate::codebase::dependencies::graph::resolved_playwright_route_refs(
@@ -58,17 +70,6 @@ fn client_call_relationships(
                 message: "Cannot resolve Playwright request. Use a static method, URL and baseURL.".into(),
             }));
         }
-        references.extend(
-            crate::codebase::dependencies::graph::route_helper_ref_patterns_with_lines(
-                path,
-                file_facts,
-                &inputs.analysis.facts,
-                &inputs.analysis.client_relationships.resolver,
-                &inputs.analysis.client_relationships.graph_files,
-            )
-            .into_iter()
-            .map(|(_, pattern)| pattern),
-        );
         for reference in references {
             relationships.extend(
                 patterns

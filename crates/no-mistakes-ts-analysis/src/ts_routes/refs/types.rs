@@ -62,6 +62,8 @@ pub struct PlaywrightRequestCall {
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PlaywrightRouteFacts {
+    /// Already resolved references retained separately for test-only client sources.
+    pub direct_patterns: Vec<String>,
     pub requests: Vec<PlaywrightRequestCall>,
     pub test_exports: Vec<PlaywrightTestExport>,
     pub star_reexports: Vec<String>,
@@ -115,7 +117,7 @@ pub fn extract_route_ref_facts_from_program_with_env<'a>(
 ) -> RouteRefFacts {
     let route_helper_imports = collect_route_helper_imports(program);
     let route_helpers = collect_route_helpers(program, &route_helper_imports);
-    let (route_refs, route_helper_refs, requests) = collect_program_refs(
+    let (route_refs, route_helper_refs, playwright) = collect_program_refs(
         program,
         source,
         file,
@@ -127,9 +129,9 @@ pub fn extract_route_ref_facts_from_program_with_env<'a>(
 
     RouteRefFacts {
         playwright: PlaywrightRouteFacts {
-            requests,
             test_exports,
             star_reexports,
+            ..playwright
         },
         route_refs,
         route_helpers,

@@ -19,6 +19,7 @@ pub enum Framework {
     Nestjs,
     Heuristic,
     Remix,
+    TanstackStart,
 }
 
 #[derive(Debug, Clone, Eq, PartialEq)]

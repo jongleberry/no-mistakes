@@ -65,14 +65,11 @@ pub fn push_edge_warning(
     warnings_seen: &mut HashSet<WarningKey>,
 ) {
     let (warning_type, message, file) = match kind {
-        EdgeKind::DynamicImport | EdgeKind::ConditionalDynamicImport => {
-            let file = plan::slash_node_name(curr, root);
-            (
-                "dynamic-import",
-                format!("Dynamic import in `{}` might not be fully resolved.", file),
-                file,
-            )
-        }
+        EdgeKind::DynamicImport | EdgeKind::ConditionalDynamicImport => (
+            "dynamic-import",
+            "Dynamic import might not be fully resolved.".into(),
+            plan::slash_node_name(curr, root),
+        ),
         EdgeKind::HttpCall => {
             // An export-level caller (`file#export`) still warns on its file.
             let file = match curr {

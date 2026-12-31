@@ -199,3 +199,20 @@ fn reverse_collection_diagnostics_match_cli_and_napi() {
 }
 
 include!("tests_component_targets.rs");
+
+#[test]
+fn graphql_importers_keep_partial_results() {
+    let source = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/graphql-import-gaps");
+    let fixture = no_mistakes::test_support::materialize_saved_fixture(&source);
+    for tests in [false, true] {
+        let options = json!({
+            "root": fixture.path(), "file": "src/fragment.graphql", "tests": tests
+        });
+        let output = importers_json_impl(crate::options::test_json_arg(options)).unwrap();
+        let report: serde_json::Value = serde_json::from_str(&output).unwrap();
+        assert_eq!(report["directImporters"], json!(["src/query.graphql"]));
+        assert_eq!(report["partial"], true, "{report}");
+        assert_eq!(report["incompleteFiles"][0]["file"], "src/fragment.graphql");
+    }
+}

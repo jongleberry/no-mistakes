@@ -2,8 +2,7 @@ use super::test_runner;
 use crate::codebase::rules::path_filter::GlobMatcher;
 use crate::codebase::test_discovery::{discover_tests_from_prepared_projects, TestRunner};
 use crate::codebase::ts_source::{is_under_configured_skip_directories, relative_slash_path};
-use crate::tests::configured_plan::compile_globset;
-use crate::tests::configured_plan::environment::configured_environment;
+use crate::tests::plan_config::{compile_globset, configured_environment};
 use anyhow::Result;
 use std::path::PathBuf;
 

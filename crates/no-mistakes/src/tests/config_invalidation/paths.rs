@@ -46,7 +46,8 @@ fn is_config_input(args: &PlanArgs, root: &Path, path: &Path) -> bool {
     )
 }
 
-pub(crate) fn automatic_input(root: &Path, path: &Path) -> bool {
+#[doc(hidden)]
+pub fn automatic_input(root: &Path, path: &Path) -> bool {
     let path = normalize(root, path);
     (path.starts_with(normalize(
         root,
@@ -65,7 +66,8 @@ pub(super) fn automatic_config_candidates(root: &Path) -> Vec<PathBuf> {
         .collect()
 }
 
-pub(crate) fn changed_config_path(
+#[doc(hidden)]
+pub fn changed_config_path(
     args: &PlanArgs,
     root: &Path,
     collected: &ChangedFiles,

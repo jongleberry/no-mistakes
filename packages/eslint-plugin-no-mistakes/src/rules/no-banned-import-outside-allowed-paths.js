@@ -60,6 +60,15 @@ module.exports = rule(
     if (!shouldCheckFile(context.filename, options)) return {};
     const config = normalizeBannedImports(options.bannedImports);
     if (config.size === 0) return {};
+    // Every tracked capability originates in a literal module specifier.
+    // Escapes and template newline normalization can hide the cooked value.
+    const text = context.sourceCode.text;
+    if (
+      typeof text === "string" &&
+      !/[\\\r]/.test(text) &&
+      ![...config.keys()].some((name) => text.includes(name))
+    )
+      return {};
 
     const scopes = createAliasScopeTracker();
     const forwardAliases = new Map();

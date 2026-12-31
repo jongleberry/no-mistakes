@@ -4,12 +4,12 @@
   "warnings": [
     {
       "type": "dynamic-import",
-      "message": "Dynamic import in `first.test.ts` might not be fully resolved.",
+      "message": "Dynamic import might not be fully resolved.",
       "file": "first.test.ts"
     },
     {
       "type": "dynamic-import",
-      "message": "Dynamic import in `second.test.ts` might not be fully resolved.",
+      "message": "Dynamic import might not be fully resolved.",
       "file": "second.test.ts"
     },
     {

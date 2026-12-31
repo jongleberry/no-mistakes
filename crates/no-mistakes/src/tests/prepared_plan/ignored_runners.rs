@@ -1,5 +1,5 @@
 use super::{test_runner, Arc, PreparedTestPlanRequest, TestFramework};
-use crate::tests::configured_plan::dep_triggers::{framework_plan, ignored_runner};
+use crate::tests::plan_config::{framework_plan, ignored_runner};
 use no_mistakes::codebase::test_discovery::{
     prepare_test_projects_from_visible_with_sources_and_plan, FrameworkPreparationPlan,
     PreparedTestProjectRequest, PreparedTestProjects,

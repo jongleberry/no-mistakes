@@ -181,4 +181,3 @@ pub(super) fn untraced_native_changes(
 mod deleted;
 pub(in crate::tests::configured_plan) use deleted::untraced_deleted_file_warning;
 pub(in crate::tests::configured_plan::native_fallback) use deleted::untraced_deleted_warnings;
-pub(in crate::tests) use deleted::UNTRACED_DELETED_FILE_WARNING;

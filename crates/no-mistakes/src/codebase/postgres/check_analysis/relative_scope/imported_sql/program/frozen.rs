@@ -17,6 +17,35 @@ pub(super) fn member<R: FnMut(&str, &Path) -> Option<PathBuf>>(
     let field = site.member.as_deref()?;
     let (origin, local) = shared.find(from, &site.local, None)?;
     let program = helper_program(shared, options, &origin, &local)?;
+    if site.kind == SiteKind::Sql {
+        let projected = program.projected_query(field)?;
+        let mut frame = Frame::new(shared, profile, options, from);
+        let args = frame.resolve_imports(&site.args, false)?;
+        frame.file = origin.clone();
+        frame.stack.push((origin.clone(), local));
+        frame.depth = 1;
+        let outcomes = crate::codebase::postgres::run_helper_program(
+            &projected,
+            &args,
+            Some(&origin),
+            &mut frame,
+            true,
+        )?;
+        let mut texts = Vec::new();
+        for outcome in outcomes {
+            let Ret::Sql(text) = outcome.ret else {
+                return None;
+            };
+            if !texts.contains(&text) {
+                texts.push(text);
+            }
+        }
+        return (!texts.is_empty()).then_some(Filled {
+            texts,
+            contributes_sql: true,
+            replaces_base: false,
+        });
+    }
     if field == "text" && program.frozen_key.is_none() && site.kind == SiteKind::PlainClause {
         return builder_text_member(shared, profile, options, from, site);
     }

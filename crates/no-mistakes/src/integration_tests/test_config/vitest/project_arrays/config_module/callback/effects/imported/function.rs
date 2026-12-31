@@ -34,7 +34,7 @@ pub(super) fn exported<'a>(
     }
 }
 
-pub(super) fn single<'a>(body: Body<'a>) -> Option<&'a Expression<'a>> {
+pub(super) fn single(body: Body<'_>) -> Option<&Expression<'_>> {
     let body = match body {
         Body::Block(body) => body,
         Body::Expression(expr) => return Some(expr),

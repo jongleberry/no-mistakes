@@ -1,3 +1,14 @@
+use super::{dead_exports_json_impl, exports_of_json_impl};
+use serde_json::json;
+use std::path::PathBuf;
+
+fn fixture_root(name: &str) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis")
+        .join(name)
+        .join("fixture")
+}
+
 #[test]
 fn component_importers_count_script_bindings_by_export_name() {
     let options = json!({

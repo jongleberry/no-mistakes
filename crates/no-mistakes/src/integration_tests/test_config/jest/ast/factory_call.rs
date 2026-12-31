@@ -143,17 +143,13 @@ fn evaluate_imported(
                     return Ok(false);
                 };
                 let params = commit::bind_params(&params_def, call_args, site.bindings);
-                post_writes::eval_local(
-                    body_expr,
-                    params,
-                    site,
-                    callee_program,
-                    &callee_bindings,
-                    callee_source,
-                    &callee_scope,
-                    path,
-                    candidate,
-                )
+                let callee = post_writes::CalleeEnv {
+                    program: callee_program,
+                    bindings: &callee_bindings,
+                    source: callee_source,
+                    scope: &callee_scope,
+                };
+                post_writes::eval_local(body_expr, params, site, &callee, path, candidate)
             }
             ExportLookup::Reexport(next_path, next_imported) if can_reexport => {
                 options.imported_configs.insert(next_path.clone());

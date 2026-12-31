@@ -6,18 +6,22 @@ use oxc_ast::ast::{Expression, ObjectPropertyKind, Program};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
+pub(super) struct CalleeEnv<'a> {
+    pub(super) program: &'a Program<'a>,
+    pub(super) bindings: &'a BTreeMap<String, &'a Expression<'a>>,
+    pub(super) source: &'a str,
+    pub(super) scope: &'a Scope<'a>,
+}
+
 pub(super) fn eval_local<'a>(
     body_expr: &'a Expression<'a>,
     params: BTreeMap<&'a str, super::eval::ParamValue<'a>>,
     site: &super::eval::EvalEnv<'a>,
-    callee_program: &'a Program<'a>,
-    callee_bindings: &BTreeMap<String, &'a Expression<'a>>,
-    callee_source: &'a str,
-    callee_scope: &Scope<'a>,
+    callee: &CalleeEnv<'a>,
     path: &Path,
     candidate: &mut JestRawOptions,
 ) -> Result<bool> {
-    let target_bindings = shadow_params(callee_bindings, &params);
+    let target_bindings = shadow_params(callee.bindings, &params);
     let ctx = super::eval::FactoryCtx {
         params,
         site: super::eval::EvalEnv {
@@ -27,15 +31,14 @@ pub(super) fn eval_local<'a>(
         },
         target: super::eval::EvalEnv {
             bindings: &target_bindings,
-            source: callee_source,
-            scope: callee_scope,
+            source: callee.source,
+            scope: callee.scope,
         },
     };
     if !super::eval::apply_factory_body(body_expr, &ctx, &mut BTreeSet::new(), candidate)? {
         return Ok(false);
     }
-    let env = (callee_program, callee_bindings, callee_source, callee_scope);
-    apply_post_writes(body_expr, ctx.target.bindings, env, path, candidate)?;
+    apply_post_writes(body_expr, ctx.target.bindings, callee, path, candidate)?;
     Ok(true)
 }
 
@@ -53,27 +56,21 @@ pub(super) fn shadow_params<'a>(
 pub(super) fn apply_post_writes(
     body_expr: &Expression<'_>,
     target_bindings: &BTreeMap<String, &Expression<'_>>,
-    env: (
-        &Program<'_>,
-        &BTreeMap<String, &Expression<'_>>,
-        &str,
-        &Scope<'_>,
-    ),
+    callee: &CalleeEnv<'_>,
     path: &Path,
     candidate: &mut JestRawOptions,
 ) -> Result<()> {
-    let (callee_program, callee_bindings, callee_source, callee_scope) = env;
     let mut ref_names = BTreeSet::new();
     collect_top_names(body_expr, target_bindings, &mut ref_names);
     if ref_names.is_empty() {
         return Ok(());
     }
     if let Some((line, deps)) = assignments::apply(
-        callee_program,
+        callee.program,
         &ref_names,
-        callee_bindings,
-        callee_source,
-        callee_scope,
+        callee.bindings,
+        callee.source,
+        callee.scope,
         candidate,
     )? {
         candidate.partly_read = true;

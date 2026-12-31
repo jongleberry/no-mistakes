@@ -19,6 +19,15 @@ pub(super) enum Callee<'a> {
     Function(&'a Function<'a>),
 }
 
+impl<'a> Callee<'a> {
+    pub(super) fn span_start(self) -> u32 {
+        match self {
+            Callee::Arrow(arrow) => arrow.span.start,
+            Callee::Function(func) => func.span.start,
+        }
+    }
+}
+
 pub(super) enum ExportLookup<'a> {
     Local(Callee<'a>),
     Reexport(PathBuf, String),

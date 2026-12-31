@@ -55,7 +55,7 @@ pub(super) fn extract_projects(
             continue;
         }
         let mut seen = BTreeSet::new();
-        if let Some(object) = shared::expression_config_object(resolved, bindings, &mut seen) {
+        if let Some(object) = shared::plain_config_object(resolved, bindings, &mut seen) {
             let child = parse_object_options(object, bindings, source, scope)?;
             entries.push(JestProjectEntry::Inline(Box::new(child)));
         } else {

@@ -75,7 +75,7 @@ fn apply_object_properties(
                 )? {
                     continue;
                 } else if let Some(target) =
-                    shared::expression_config_object(&spread.argument, bindings, seen_spreads)
+                    shared::plain_config_object(&spread.argument, bindings, seen_spreads)
                 {
                     apply_object_properties(
                         target,
@@ -85,19 +85,6 @@ fn apply_object_properties(
                         seen_spreads,
                         options,
                     )?;
-                    // The first object argument supplies candidates, but a factory
-                    // can also add setup modules of its own.
-                    if scope.callback
-                        && matches!(
-                            unwrap_ts_wrappers(shared::expression_value(
-                                &spread.argument,
-                                bindings
-                            )),
-                            Expression::CallExpression(_)
-                        )
-                    {
-                        setup::unread_spread(spread, source, scope.path, options);
-                    }
                 } else if !scope.apply_import(&spread.argument, options)? {
                     let line = line_number(source, spread.span().start) as u32;
                     record_unresolved_jest_config(scope.path, line);

@@ -136,7 +136,7 @@ fn apply_factory_spread(
         );
     }
     let ok = if let Some(target_obj) =
-        shared::expression_config_object(argument, ctx.target.bindings, seen)
+        shared::plain_config_object(argument, ctx.target.bindings, seen)
     {
         apply_factory_object(target_obj, ctx, seen, options)?
     } else {

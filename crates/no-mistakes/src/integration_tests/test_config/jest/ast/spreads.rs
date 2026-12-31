@@ -11,15 +11,17 @@ use std::path::{Path, PathBuf};
 pub(super) struct Scope<'a> {
     pub(super) callback: bool,
     pub(super) path: &'a Path,
+    pub(super) program: &'a Program<'a>,
     resolver: &'a dyn ImportResolution,
     pub(super) at_root: bool,
     pub(super) imports: BTreeMap<String, project_imports::ImportBinding>,
     ancestors: BTreeSet<PathBuf>,
+    local_callees: BTreeSet<u32>,
 }
 
 impl<'a> Scope<'a> {
     pub(super) fn new(
-        program: &Program<'_>,
+        program: &'a Program<'a>,
         path: &'a Path,
         resolver: &'a dyn ImportResolution,
         ancestors: &BTreeSet<PathBuf>,
@@ -30,10 +32,30 @@ impl<'a> Scope<'a> {
             callback: false,
             at_root: false,
             path,
+            program,
             resolver,
             imports: imports::collect_imports(program),
             ancestors,
+            local_callees: BTreeSet::new(),
         }
+    }
+
+    pub(super) fn with_local_callee(&self, span_start: u32) -> Option<Self> {
+        if self.local_callees.contains(&span_start) {
+            return None;
+        }
+        let mut local_callees = self.local_callees.clone();
+        local_callees.insert(span_start);
+        Some(Self {
+            callback: self.callback,
+            path: self.path,
+            program: self.program,
+            resolver: self.resolver,
+            at_root: self.at_root,
+            imports: self.imports.clone(),
+            ancestors: self.ancestors.clone(),
+            local_callees,
+        })
     }
 
     pub(super) fn imports(&self) -> &BTreeMap<String, project_imports::ImportBinding> {
@@ -111,7 +133,12 @@ impl<'a> Scope<'a> {
                             && assign::apply_exported_assign(
                                 program, &bindings, source, &scope, options,
                             )?;
-                        if !applied_assign {
+                        let applied_factory = imported == "default"
+                            && !applied_assign
+                            && super::factory_call::apply_exported_factory_call(
+                                program, &bindings, source, &scope, options,
+                            )?;
+                        if !applied_assign && !applied_factory {
                             let object = if imported == "default" {
                                 shared::default_export_object(program, &bindings)
                             } else {
@@ -120,7 +147,7 @@ impl<'a> Scope<'a> {
                                     &imported,
                                     &bindings,
                                     |expr, bindings| {
-                                        shared::expression_config_object(
+                                        shared::plain_config_object(
                                             expr,
                                             bindings,
                                             &mut BTreeSet::new(),

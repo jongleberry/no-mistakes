@@ -159,7 +159,11 @@ fn covers_write_order_spread_helper_and_fallback_arg_union() {
     assert!(helper
         .vitest_setup
         .iter()
-        .any(|s| s.dynamic_expression.is_some()));
+        .any(|s| s.specifier.as_deref() == Some("./setup/c.js")));
+    assert!(helper
+        .vitest_setup
+        .iter()
+        .all(|s| s.dynamic_expression.is_none()));
 
     let union = parse_fixture(
         "jest.config.cjs",
@@ -173,4 +177,22 @@ fn covers_write_order_spread_helper_and_fallback_arg_union() {
         .vitest_setup
         .iter()
         .any(|s| s.specifier.as_deref() == Some("./setup/b.js")));
+
+    let mapper = parse_fixture(
+        "jest.config.cjs",
+        r#"module.exports = { moduleNameMapper: makeMapper({ "^alias$": "<rootDir>/old.js" }) };"#,
+    );
+    assert!(
+        matches!(
+            mapper.runtime_aliases,
+            no_mistakes_testing_engine::vitest_project_merge::RuntimeAliases::Unknown
+        ),
+        "expected RuntimeAliases::Unknown for unknown mapper call: {:?}",
+        mapper.runtime_aliases
+    );
+    assert!(
+        mapper.module_name_mapper.is_empty(),
+        "must not silently read mapper call argument: {:?}",
+        mapper.module_name_mapper
+    );
 }

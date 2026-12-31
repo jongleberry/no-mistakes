@@ -5,44 +5,55 @@ mod commit;
 mod eval;
 mod export;
 mod function;
+mod local;
 mod post_writes;
 mod reexport;
 
 use super::super::super::shared_project_arrays as project_imports;
 use super::spreads::Scope;
-use super::{factory, setup, shared, JestRawOptions};
-use crate::codebase::ts_source::{line_number, unwrap_ts_wrappers};
-use crate::integration_tests::runner_config::record_unresolved_jest_config;
+use super::{factory, shared, JestRawOptions};
+use crate::codebase::ts_source::unwrap_ts_wrappers;
 use anyhow::Result;
 use eval::EvalEnv;
 use export::{lookup_export, top_level_functions, ExportLookup};
 use function::extract_callable;
 use oxc_ast::ast::{CallExpression, Expression, Program};
-use oxc_span::GetSpan;
 use std::collections::BTreeMap;
 use std::path::Path;
 
-/// Evaluates `module.exports = make(arg)` when `make` resolves to a local JS/TS file.
+/// Evaluates `module.exports = make(arg)` when `make` resolves to a local JS/TS file
+/// or a same-file helper function.
 pub(super) fn parse_exported_factory_call(
     program: &Program<'_>,
     bindings: &BTreeMap<String, &Expression<'_>>,
     source: &str,
     scope: &Scope<'_>,
 ) -> Result<Option<JestRawOptions>> {
-    let Some(exported) = factory::exported_expression(program) else {
-        return Ok(None);
-    };
-    let Expression::CallExpression(call) =
-        unwrap_ts_wrappers(shared::expression_value(exported, bindings))
-    else {
-        return Ok(None);
-    };
     let mut options = JestRawOptions::default();
-    if apply_factory_call(call, bindings, source, scope, &mut options)? {
+    if apply_exported_factory_call(program, bindings, source, scope, &mut options)? {
         Ok(Some(options))
     } else {
         Ok(None)
     }
+}
+
+/// Evaluates an exported factory call directly into `options`.
+pub(super) fn apply_exported_factory_call(
+    program: &Program<'_>,
+    bindings: &BTreeMap<String, &Expression<'_>>,
+    source: &str,
+    scope: &Scope<'_>,
+    options: &mut JestRawOptions,
+) -> Result<bool> {
+    let Some(exported) = factory::exported_expression(program) else {
+        return Ok(false);
+    };
+    let Expression::CallExpression(call) =
+        unwrap_ts_wrappers(shared::expression_value(exported, bindings))
+    else {
+        return Ok(false);
+    };
+    apply_factory_call(call, bindings, source, scope, options)
 }
 
 /// Attempt to apply `expr` if it is a call to a local non-`node_modules` imported factory.
@@ -69,7 +80,7 @@ pub(super) fn apply_factory_call(
 ) -> Result<bool> {
     let Some((path, imported)) = scope.resolve_local_import_with_bindings(&call.callee, bindings)
     else {
-        return Ok(false);
+        return local::try_apply_same_file_call(call, bindings, source, scope, options);
     };
     options.imported_configs.insert(path.clone());
     let mut candidate = JestRawOptions::default();
@@ -94,15 +105,7 @@ pub(super) fn apply_factory_call(
         commit::commit_candidate(options, candidate);
         return Ok(true);
     }
-    commit::apply_fallback_args(call, bindings, source, scope, options)?;
-    let line = line_number(source, call.span().start) as u32;
-    record_unresolved_jest_config(scope.path, line);
-    options.test_match_has_dynamic = true;
-    options.partly_read = true;
-    setup::add(
-        options,
-        setup::unread(None, source, &call.callee, scope.path, line),
-    );
+    local::mark_factory_fallback(call, bindings, source, scope, options)?;
     Ok(true)
 }
 

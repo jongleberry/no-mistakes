@@ -1,4 +1,5 @@
 struct ReasonContext<'a> {
+    framework: no_mistakes_core::tests::args::TestFramework,
     root: &'a Path,
     graph: &'a DepGraph,
     warnings: &'a mut Vec<Warning>,
@@ -11,6 +12,7 @@ fn reason_from_path(
     context: &mut ReasonContext<'_>,
 ) -> ImpactReason {
     let ReasonContext {
+        framework,
         root,
         graph,
         warnings,
@@ -22,7 +24,7 @@ fn reason_from_path(
     node_chain.push(slash_node_name(&curr, root));
     for (parent, kind) in path {
         if let Some(file) = curr.as_file() {
-            push_resource_diagnostics(graph, root, file, warnings, warnings_seen);
+            push_resource_diagnostics_for_framework(graph, root, file, Some(*framework), warnings, warnings_seen);
         }
         node_chain.push(slash_node_name(parent, root));
         reverse_details.push(no_mistakes_core::tests::plan::resource_edge_detail(
@@ -32,7 +34,7 @@ fn reason_from_path(
         curr = parent.clone();
     }
     if let Some(file) = curr.as_file() {
-        push_resource_diagnostics(graph, root, file, warnings, warnings_seen);
+        push_resource_diagnostics_for_framework(graph, root, file, Some(*framework), warnings, warnings_seen);
     }
     node_chain.reverse();
     reverse_details.reverse();

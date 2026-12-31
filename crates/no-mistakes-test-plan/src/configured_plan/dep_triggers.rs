@@ -23,6 +23,8 @@ pub struct DependencyTriggers {
     /// Changed files that selected each runner-project name. A `BTree*` shape
     /// makes both selection and rendered reasons deterministic.
     pub targeted: BTreeMap<PathBuf, BTreeSet<String>>,
+    /// Changed files that selected explicit discovered test files via `tests`.
+    pub targeted_tests: BTreeMap<PathBuf, BTreeSet<PathBuf>>,
     /// Warnings from trigger pattern and task input analysis.
     pub warnings: Vec<no_mistakes_core::tests::Warning>,
 }
@@ -121,6 +123,7 @@ pub fn dependency_triggers(
     }
     if legacy_match.is_some() {
         result.targeted.clear();
+        result.targeted_tests.clear();
     }
     result.fallback = legacy_match;
     Ok(result)

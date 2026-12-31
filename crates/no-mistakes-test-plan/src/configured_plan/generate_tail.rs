@@ -177,19 +177,19 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
             vitest_setup_fallback.diagnostics,
         )))
     })?;
-    let (selected_map, group_results, mut warnings, fallback_reasons, extra_diagnostics) =
-        match fallback_plan_early {
-            Ok(plan) => return Ok(plan),
-            Err(state) => state,
-        };
-
+    let (selected_map, group_results, mut warnings, fallback_reasons, extra_diagnostics) = match fallback_plan_early {
+        Ok(plan) => return Ok(plan),
+        Err(state) => state,
+    };
     Ok(no_mistakes_core::perf_trace::trace("tests_plan.assemble", || {
         warnings.extend(extra_diagnostics);
+        crate::plan::warnings::resource_warnings::finish_configured(
+            framework, warning_files, (root, graph, changed_files, all_tests), &selected_map, &mut warnings,
+        );
         let mut plan = TestPlan {
-            changed_files: Vec::new(),
-            selected_tests: sorted_selected_tests(selected_map),
+            changed_files: Vec::new(), selected_tests: sorted_selected_tests(selected_map),
             groups: group_results,
-            warnings: sorted_warnings(warnings),
+            warnings,
             fallback_triggered: !fallback_reasons.is_empty(),
             fallback_reason: (!fallback_reasons.is_empty()).then(|| fallback_reasons.join("; ")),
             ..Default::default()

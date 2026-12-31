@@ -6,7 +6,7 @@ use crate::prepared_plan::PreparedTestPlanRequest;
 use anyhow::Result;
 use no_mistakes_core::codebase::dependencies::graph::NodeId;
 use no_mistakes_core::diagnostics::{with_observer, with_timing_kind, TimingKind};
-use no_mistakes_core::tests::{push_resource_diagnostics, warning_key, Warning, WarningKey};
+use no_mistakes_core::tests::{warning_key, Warning, WarningKey};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::PathBuf;
 /// Select only framework-owned changed tests and framework-owned tests that
@@ -121,6 +121,7 @@ pub fn generate_direct_test_owner_plan_with_prepared(
         "tests_plan.assemble",
         || {
             let selected_tests = sorted_selected_tests(selected);
+            let warnings = direct_owner_warnings(framework, prepared, graph, &selected_tests);
             let mut plan = TestPlan {
                 changed_files: Vec::new(),
                 groups: vec![TestPlanGroupResult {
@@ -137,7 +138,7 @@ pub fn generate_direct_test_owner_plan_with_prepared(
                     limit: None,
                 }],
                 selected_tests,
-                warnings: direct_owner_warnings(framework, prepared, graph),
+                warnings,
                 ..Default::default()
             };
             attach_targets(&mut plan, root, &discovered_tests);
@@ -145,30 +146,33 @@ pub fn generate_direct_test_owner_plan_with_prepared(
         },
     ))
 }
-/// Reuse the prepared graph's canonical resource diagnostics. Direct-owner
-/// plans intentionally skip configured-plan candidate traversal, but dynamic
-/// resource calls in changed files are still incomplete reverse-owner facts.
-/// The graph and its fact pass have already been initialized above.
+/// Reuse the prepared graph's canonical resource diagnostics for changed and
+/// selected files (direct-owner plans skip configured-plan candidate traversal).
 fn direct_owner_warnings(
     framework: TestFramework,
     prepared: &crate::prepared_plan::PreparedTestPlanRequest,
     graph: &no_mistakes_core::codebase::dependencies::graph::DepGraph,
+    selected_tests: &[SelectedTest],
 ) -> Vec<Warning> {
     let mut warnings = prepared.tsconfig_warnings(Some(framework));
     let mut warnings_seen: HashSet<WarningKey> = warnings.iter().map(warning_key).collect();
-    for changed in prepared
-        .changed_files
+    let selected_paths: Vec<PathBuf> = selected_tests
         .iter()
-        .chain(prepared.collected.deleted.iter())
-    {
-        push_resource_diagnostics(
-            graph,
-            &prepared.root,
-            changed,
-            &mut warnings,
-            &mut warnings_seen,
-        );
-    }
+        .map(|test| no_mistakes_core::config::resolve(&prepared.root, test.test_file.as_ref()))
+        .collect();
+    crate::plan::warnings::resource_warnings::collect_direct_owner(
+        framework,
+        prepared.args().warning_files(),
+        &prepared.root,
+        graph,
+        prepared
+            .changed_files
+            .iter()
+            .chain(prepared.collected.deleted.iter())
+            .chain(selected_paths.iter()),
+        &mut warnings,
+        &mut warnings_seen,
+    );
     warnings.extend(vitest_setup_fallback::framework_warnings(
         framework,
         &prepared.root,

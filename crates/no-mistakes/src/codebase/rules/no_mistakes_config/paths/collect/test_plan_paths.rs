@@ -43,6 +43,20 @@ pub(super) fn collect(config: &NoMistakesConfig, refs: &mut Vec<Ref>, origins: b
                     );
                 }
             }
+            for (test_index, test_path) in trigger.tests.iter().enumerate() {
+                if !test_path.starts_with('!') {
+                    push(
+                        refs,
+                        field
+                            .key("triggers")
+                            .index(index)
+                            .key("tests")
+                            .index(test_index),
+                        path_kind(test_path),
+                        test_path,
+                    );
+                }
+            }
         }
     }
 }

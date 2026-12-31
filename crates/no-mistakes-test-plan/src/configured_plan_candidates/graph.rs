@@ -114,8 +114,8 @@ fn graph_candidates(
                 continue;
             }
             if selected.len() > context.reason_limit {
-                crate::plan::trace_changed::collect_path_warnings(
-                    graph, root, &test_node, path.iter(), warnings, warnings_seen,
+                crate::plan::trace_changed::collect_path_warnings_for_framework(
+                    graph, root, Some(framework), &test_node, path.iter(), warnings, warnings_seen,
                 );
                 selected.entry(rel_test.clone()).or_insert_with(|| SelectedTest::without_reasons(rel_test));
                 continue;
@@ -125,6 +125,7 @@ fn graph_candidates(
                 &test_node,
                 &path,
                 &mut ReasonContext {
+                    framework,
                     root,
                     graph,
                     warnings,

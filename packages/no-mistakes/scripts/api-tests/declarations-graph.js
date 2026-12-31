@@ -114,6 +114,7 @@ test("resolveConfig declarations expose additive per-framework triggers", () => 
 
   assert.match(declarations, /vitestFullSuiteTriggers: ResolvedTrigger\[\];/);
   assert.match(declarations, /fullSuiteTriggers: ResolvedFrameworkTriggers\[\];/);
+  assert.match(declarations, /tests\?: string\[\];/);
   assert.match(declarations, /includeChangedTests\?: boolean;/);
   assert.match(
     declarations,
@@ -197,12 +198,8 @@ test("graph declarations expose GitHub Actions workflow relationships and virtua
 test("declared configuration exposes named types and overloads without widening shared options", () => {
   const declarations = readFileSync(join(packageRoot, "resolve-config-types.d.ts"), "utf8");
   const index = readFileSync(join(packageRoot, "index-ci-infra.d.ts"), "utf8");
-  for (const name of [
-    "DeclaredConfig",
-    "DeclaredRule",
-    "DeclaredConfigObject",
-    "ConfigResolveOptions",
-  ]) {
+  const names = ["DeclaredConfig", "DeclaredRule", "DeclaredConfigObject", "ConfigResolveOptions"];
+  for (const name of names) {
     assert.match(declarations, new RegExp(`export interface ${name}\\b`));
   }
   assert.match(declarations, /export type DeclaredConfigValue =/);

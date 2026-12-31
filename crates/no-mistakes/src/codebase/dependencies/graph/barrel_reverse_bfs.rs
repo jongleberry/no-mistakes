@@ -11,19 +11,19 @@ pub type ReverseDependencyPaths = Vec<(NodeId, Vec<(NodeId, EdgeKind)>)>;
 // The same file can be reached first for its initialization and later for
 // an imported type. Each visit needs its own predecessors for valid reasons.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
-struct Visit<'a> {
-    node: &'a NodeId,
-    reachability: Reachability,
+pub(super) struct Visit<'a> {
+    pub(super) node: &'a NodeId,
+    pub(super) reachability: Reachability,
 }
 
 #[derive(Default)]
-struct ReverseWalk<'a> {
-    pending: VecDeque<Visit<'a>>,
+pub(super) struct ReverseWalk<'a> {
+    pub(super) pending: VecDeque<Visit<'a>>,
     parents: FxHashMap<Visit<'a>, Option<(Visit<'a>, EdgeKind)>>,
 }
 
 impl<'a> ReverseWalk<'a> {
-    fn enqueue(&mut self, visit: Visit<'a>, parent: Option<(Visit<'a>, EdgeKind)>) {
+    pub(super) fn enqueue(&mut self, visit: Visit<'a>, parent: Option<(Visit<'a>, EdgeKind)>) {
         if let Entry::Vacant(entry) = self.parents.entry(visit) {
             entry.insert(parent);
             self.pending.push_back(visit);
@@ -107,7 +107,7 @@ impl DepGraph {
         reachable
     }
 
-    fn enqueue_barrel_relays<'a>(
+    pub(super) fn enqueue_barrel_relays<'a>(
         &'a self,
         current: Visit<'a>,
         barrels: &'a BarrelReexportIndex,

@@ -9,7 +9,8 @@ use crate::search_strength::StrongestFirst;
 use no_mistakes_core::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId};
 use no_mistakes_core::config::v2::schema::TestPlanGroupType;
 use no_mistakes_core::tests::{
-    push_resource_diagnostics, Confidence, ImpactReason, SelectedTest, Warning, WarningKey,
+    push_resource_diagnostics_for_framework, Confidence, ImpactReason, SelectedTest, Warning,
+    WarningKey,
 };
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
@@ -111,7 +112,7 @@ pub fn group_candidates(
     warnings_seen: &mut HashSet<WarningKey>,
 ) -> Vec<SelectedTest> {
     match group {
-        TestPlanGroupType::Direct => direct_candidates(context, warnings, warnings_seen),
+        TestPlanGroupType::Direct => direct_candidates(framework, context, warnings, warnings_seen),
         TestPlanGroupType::Coverage | TestPlanGroupType::Dependencies => {
             graph_candidates(group, framework, context, warnings, warnings_seen)
         }

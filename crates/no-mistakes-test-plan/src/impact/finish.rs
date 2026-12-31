@@ -91,6 +91,18 @@ pub(super) fn finish(
         }
     }
 
+    crate::plan::warnings::resource_warnings::finish_generic(
+        (
+            root,
+            &impact_graph.graph,
+            changed_files,
+            &impact_graph.test_filter,
+        ),
+        &selected_map,
+        &mut warnings,
+        &mut warnings_seen,
+        no_mistakes_core::tests::WarningFiles::Preview,
+    );
     let mut selected_tests: Vec<SelectedTest> = selected_map.into_values().collect();
     for test in &mut selected_tests {
         // A package fallback adds its directory as a synthetic trigger. Keep
@@ -103,9 +115,6 @@ pub(super) fn finish(
         });
     }
     selected_tests.sort_by(|a, b| a.test_file.cmp(&b.test_file));
-    warnings.sort_by(|a, b| {
-        (&a.file, a.line, &a.r#type, &a.message).cmp(&(&b.file, b.line, &b.r#type, &b.message))
-    });
 
     let mut plan = TestPlan {
         changed_files: Vec::new(),

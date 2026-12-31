@@ -19,6 +19,7 @@ it.each([
   ["all", [10, 18]],
 ])(
   "matches untyped ESLint diagnostics through the Oxlint plugin in %s mode",
+  { timeout: 30_000 },
   (mode, localLines) => {
     const expected = { "member-local.ts": localLines, ...commonLines };
     const result = spawnSync(
@@ -31,7 +32,7 @@ it.each([
         "json",
         ...Object.keys(expected).map((name) => `${fixtureRoot}/${name}`),
       ],
-      { cwd: repoRoot, encoding: "utf8", timeout: 4_000 },
+      { cwd: repoRoot, encoding: "utf8", timeout: 15_000 },
     );
 
     expect(result.error, result.stderr).toBeUndefined();

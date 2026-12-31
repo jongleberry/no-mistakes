@@ -103,7 +103,7 @@ pub use executed_source::{
     extract_executed_postgres_sql, extract_executed_postgres_sql_report,
     extract_executed_postgres_sql_with_imports, ExecutedPostgresResolvedImport,
     ExecutedPostgresSource, ExecutedPostgresSql, ExecutedPostgresSqlReport, SqlOutput,
-    SqlOutputKind,
+    SqlOutputCondition, SqlOutputKind,
 };
 pub use executed_source::{
     extract_executed_postgres_sql_with_imports_and_session,

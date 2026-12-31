@@ -166,6 +166,68 @@ mod sql_outputs {
         serde_json::from_str(&extract_executed_postgres_sql_json_impl(request).unwrap()).unwrap()
     }
 
+    fn conditional_outputs(source: &str) -> Vec<Value> {
+        let request = json!({
+            "sources":[{"fileName":"tiles.ts","source":source}],
+            "importSpecifier":"db",
+            "trustedSqlTags":[{"module":"sql-template-strings","name":"default"}],
+        });
+        let statements = extract(request.clone());
+        let mut with_outputs = request;
+        with_outputs["sqlOutputs"] = json!({});
+        let report = extract(with_outputs);
+        assert_eq!(report["statements"], statements);
+        report["sqlOutputs"].as_array().unwrap().clone()
+    }
+
+    #[test]
+    fn sql_outputs_identify_opposite_boolean_append_conditions() {
+        let source = include_str!("../../../../fixtures/node-api/sql-outputs/polarity.ts");
+        let rows = conditional_outputs(source);
+        assert_eq!(rows.len(), 4);
+        for ((offset, _), pair) in source.match_indices("flag:").zip(rows.chunks_exact(2)) {
+            let inverted = offset == source.rfind("flag:").unwrap();
+            for (row, filtered) in pair.iter().zip([false, true]) {
+                let suffix = if filtered { " WHERE visible" } else { "" };
+                assert_eq!(row["sqlText"], format!("SELECT * FROM tiles{suffix}"));
+                assert_eq!(
+                    row["condition"],
+                    json!({
+                        "parameter":"flag", "declarationStart":offset, "value":filtered != inverted
+                    })
+                );
+                assert_eq!(row["complete"], false);
+                assert_eq!(row["incompleteReason"], "unresolved-sql-fragment");
+            }
+        }
+    }
+
+    #[test]
+    fn sql_outputs_preserve_else_and_tail_without_guessing_other_guards() {
+        let source = include_str!("../../../../fixtures/node-api/sql-outputs/guards.ts");
+        let rows = conditional_outputs(source);
+        for (row, predicate, value) in [(&rows[0], "pale", true), (&rows[1], "visible", false)] {
+            assert_eq!(
+                row["sqlText"],
+                format!("SELECT * FROM either_tiles WHERE {predicate} ORDER BY tint")
+            );
+            assert_eq!(
+                row["condition"],
+                json!({
+                    "parameter":"flag", "declarationStart":source.find("flag:").unwrap(), "value":value
+                })
+            );
+        }
+        for (start, _) in source.match_indices("read(q)").skip(1) {
+            let variants: Vec<_> = rows.iter().filter(|row| row["start"] == start).collect();
+            assert!(!variants.is_empty(), "missing execution at {start}");
+            assert!(
+                variants.iter().all(|row| row.get("condition").is_none()),
+                "{variants:?}"
+            );
+        }
+    }
+
     #[test]
     fn sql_outputs_keep_executor_defaults_and_track_only_contributors() {
         let source = include_str!("../../../../fixtures/node-api/sql-outputs/source.ts");

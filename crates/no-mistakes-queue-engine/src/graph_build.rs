@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 
 #[path = "graph_checks.rs"]
 mod checks;
+pub mod planning;
 #[path = "graph_possible.rs"]
 mod possible;
 pub use possible::PossibleSites;

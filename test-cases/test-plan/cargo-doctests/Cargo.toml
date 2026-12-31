@@ -1,0 +1,19 @@
+[workspace]
+resolver = "2"
+members = [
+    "quill",
+    "reader",
+    "disabled",
+    "prose",
+    "computed",
+    "binary",
+    "compile",
+    "panic",
+    "builder",
+    "missing",
+    "harness",
+    "targeted",
+    "explicit",
+    "nested",
+    "resourced",
+]

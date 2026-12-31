@@ -79,11 +79,22 @@ pub(super) fn unwrap_parens(mut node: Node<'_>) -> Option<Node<'_>> {
     Some(node)
 }
 
-pub(super) fn returned_identifiers(body: Node<'_>, source: &str) -> HashSet<String> {
+pub(super) fn returned_identifiers(
+    body: Node<'_>,
+    source: &str,
+    named_result: Option<&str>,
+) -> HashSet<String> {
     let mut names = HashSet::new();
-    collect_returns(body, &mut |expr| {
-        if let Some(inner) = unwrap_parens(expr).filter(|n| n.kind() == "identifier") {
-            if let Some(name) = source.get(inner.byte_range()) {
+    collect_returns(body, &mut |expr| match expr {
+        Some(expr) => {
+            if let Some(inner) = unwrap_parens(expr).filter(|n| n.kind() == "identifier") {
+                if let Some(name) = source.get(inner.byte_range()) {
+                    names.insert(name.to_owned());
+                }
+            }
+        }
+        None => {
+            if let Some(name) = named_result {
                 names.insert(name.to_owned());
             }
         }
@@ -95,13 +106,17 @@ pub(super) fn has_unknown_return(
     body: Node<'_>,
     source: &str,
     tracked_vars: &HashSet<String>,
+    named_result: Option<&str>,
 ) -> bool {
     let mut unknown = false;
     collect_returns(body, &mut |expr| {
-        let is_tracked = unwrap_parens(expr)
-            .filter(|n| n.kind() == "identifier")
-            .and_then(|n| source.get(n.byte_range()))
-            .is_some_and(|name| tracked_vars.contains(name));
+        let is_tracked = match expr {
+            Some(expr) => unwrap_parens(expr)
+                .filter(|n| n.kind() == "identifier")
+                .and_then(|n| source.get(n.byte_range()))
+                .is_some_and(|name| tracked_vars.contains(name)),
+            None => named_result.is_some_and(|name| tracked_vars.contains(name)),
+        };
         if !is_tracked {
             unknown = true;
         }
@@ -109,7 +124,7 @@ pub(super) fn has_unknown_return(
     unknown
 }
 
-fn collect_returns(node: Node<'_>, visit: &mut impl FnMut(Node<'_>)) {
+fn collect_returns(node: Node<'_>, visit: &mut impl FnMut(Option<Node<'_>>)) {
     if matches!(
         node.kind(),
         "func_literal" | "function_declaration" | "method_declaration"
@@ -118,32 +133,16 @@ fn collect_returns(node: Node<'_>, visit: &mut impl FnMut(Node<'_>)) {
     }
     if node.kind() == "return_statement" {
         let mut cursor = node.walk();
-        for list in node.named_children(&mut cursor) {
-            if list.kind() == "expression_list" {
-                if let Some(expr) = first_expression(list) {
-                    visit(expr);
-                }
-            }
-        }
+        let list = node
+            .named_children(&mut cursor)
+            .find(|n| n.kind() == "expression_list");
+        visit(list.and_then(first_expression));
         return;
     }
     let mut cursor = node.walk();
     for child in node.named_children(&mut cursor) {
         collect_returns(child, visit);
     }
-}
-
-pub(super) fn resolve_owner(
-    owner: Option<String>,
-    aliases: &[(String, Option<String>)],
-) -> Option<String> {
-    let mut current = owner?;
-    for (alias, target) in aliases.iter().rev() {
-        if *alias == current {
-            current = target.clone()?;
-        }
-    }
-    Some(current)
 }
 
 pub(super) fn handler_name(node: Node<'_>, source: &str) -> Option<String> {

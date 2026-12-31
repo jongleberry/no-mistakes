@@ -70,14 +70,14 @@ func GorillaRoutes() http.Handler {
 	return g
 }
 
-func newDynamicRouter(prefix string) chi.Router {
-	r := chi.NewRouter()
-	return r.Group(prefix)
+func newDynamicRouter(prefix string) *mux.Router {
+	r := mux.NewRouter()
+	return r.PathPrefix(prefix).Subrouter()
 }
 
 func DynamicRoutes(prefix string) http.Handler {
 	d := newDynamicRouter(prefix)
-	d.Get("/dyn", dyn)
+	d.HandleFunc("/dyn", dyn).Methods("GET")
 	return d
 }
 
@@ -92,17 +92,17 @@ func TupleRoutes() http.Handler {
 	return r2
 }
 
-func condRouter(flag bool) chi.Router {
-	r := chi.NewRouter()
+func condRouter(flag bool) *mux.Router {
+	r := mux.NewRouter()
 	if flag {
-		r = r.Group("/x")
+		r = r.PathPrefix("/x").Subrouter()
 	}
 	return r
 }
 
 func CondRoutes(flag bool) http.Handler {
 	c := condRouter(flag)
-	c.Get("/cond", dyn)
+	c.HandleFunc("/cond", dyn).Methods("GET")
 	return c
 }
 

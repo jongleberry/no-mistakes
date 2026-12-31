@@ -2,49 +2,62 @@ use super::env::eval_receiver;
 
 include!("link_types.rs");
 
-pub(super) fn record_call(
+pub(super) fn callee_target(
     func: Node<'_>,
-    args: &[RouterState],
     source: &str,
     env: &HashMap<String, RouterState>,
-    line: usize,
-    sink: &mut super::walk::WalkSink,
-) {
-    if args.is_empty() {
-        return;
-    }
-    let (callee_pkg, callee_name) = match func.kind() {
+) -> Option<(Option<String>, String)> {
+    match func.kind() {
         "identifier" => {
-            let name = source.get(func.byte_range()).unwrap_or("");
-            if name.is_empty() {
-                return;
-            }
-            (None, name.to_owned())
+            let name = source.get(func.byte_range())?;
+            (!name.is_empty()).then(|| (None, name.to_owned()))
         }
         "selector_expression" => {
-            let (Some(op), Some(field)) = (
-                func.child_by_field_name("operand"),
-                func.child_by_field_name("field"),
-            ) else {
-                return;
-            };
+            let (op, field) = (
+                func.child_by_field_name("operand")?,
+                func.child_by_field_name("field")?,
+            );
             let recv_state = eval_receiver(op, source, env);
             if op.kind() != "identifier"
                 || recv_state.is_router()
                 || matches!(recv_state, RouterState::Inline(_))
             {
-                return;
+                return None;
             }
-            let (Some(pkg), Some(name)) = (
-                source.get(op.byte_range()).filter(|s| !s.is_empty()),
-                source.get(field.byte_range()).filter(|s| !s.is_empty()),
-            ) else {
-                return;
-            };
-            (Some(pkg.to_owned()), name.to_owned())
+            let (pkg, name) = (
+                source.get(op.byte_range()).filter(|s| !s.is_empty())?,
+                source.get(field.byte_range()).filter(|s| !s.is_empty())?,
+            );
+            Some((Some(pkg.to_owned()), name.to_owned()))
         }
-        _ => return,
+        _ => None,
+    }
+}
+
+pub(super) fn resolve_call_args(call: &GoHelperCall, slot: usize) -> Vec<RouterState> {
+    let raw = if slot == super::env::RETURN_SLOT {
+        call.mount_prefix
+            .clone()
+            .unwrap_or(RouterState::UnknownParameter)
+    } else {
+        super::env::argument(&call.arguments, slot)
     };
+    raw.branches()
+}
+
+pub(super) fn record_call(
+    func: Node<'_>,
+    args: &[RouterState],
+    is_callback: bool,
+    source: &str,
+    env: &HashMap<String, RouterState>,
+    line: usize,
+    sink: &mut super::walk::WalkSink,
+) -> Option<usize> {
+    if args.is_empty() {
+        return None;
+    }
+    let (callee_pkg, callee_name) = callee_target(func, source, env)?;
     // Even an entirely opaque argument list can target a typed router helper
     // in another file. Only a resolved helper can turn that into a warning.
     let arguments = if args.iter().all(|a| {
@@ -57,6 +70,7 @@ pub(super) fn record_call(
     } else {
         args.to_vec()
     };
+    let idx = sink.calls.len();
     sink.calls.push(GoHelperCall {
         caller_helper: sink.caller.clone(),
         callee_pkg,
@@ -65,7 +79,9 @@ pub(super) fn record_call(
         line,
         arguments,
         mount_prefix: None,
+        is_callback,
     });
+    Some(idx)
 }
 
 fn should_warn_unresolved_go(
@@ -103,11 +119,16 @@ fn should_warn_unresolved_go(
         return false;
     }
     call.mount_prefix.is_some()
-        || call.arguments.iter().any(|arg| {
-            arg.tainted_suffix().is_some()
-                || matches!(arg, RouterState::UnknownParameter)
-                || arg.prefix().is_some_and(|seg| !seg.is_empty())
-        })
+        || call.is_callback
+        || call
+            .arguments
+            .iter()
+            .flat_map(RouterState::branches)
+            .any(|arg| {
+                arg.tainted_suffix().is_some()
+                    || matches!(arg, RouterState::UnknownParameter)
+                    || arg.prefix().is_some_and(|seg| !seg.is_empty())
+            })
 }
 
 include!("link_resolve.rs");

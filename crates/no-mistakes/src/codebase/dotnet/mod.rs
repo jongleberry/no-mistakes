@@ -26,10 +26,9 @@ mod project;
 mod project_index;
 mod project_items;
 mod project_static;
+mod route_scan;
 mod types;
-use crate::fx::{fx_map, FxHashMap};
-use rayon::prelude::*;
-use std::collections::BTreeSet;
+use project::parse_project;
 use std::path::{Path, PathBuf};
 
 pub(crate) use central_packages::central_package_imports;
@@ -45,10 +44,9 @@ pub(crate) use dependency_diff::{
     dependency_only_project_change, DotnetDependencyDiagnostic,
 };
 pub(crate) use msbuild_paths::resolve_msbuild_path;
-use project::parse_project;
-use project_index::project_index;
 #[doc(hidden)]
 pub use project_index::{configured_source_files, ProjectOwner};
+pub(crate) use route_scan::dotnet_may_affect_swift_plan;
 pub(crate) use types::DotnetConfiguredProjects;
 pub use types::SCENARIO_BLOCKER;
 pub use types::{
@@ -82,61 +80,12 @@ pub(crate) fn collect_dotnet_facts_with_options<'a>(
         };
     }
 
-    let normalized_root = normalize_path(root);
-    let items = crate::codebase::dotnet::linked_items::candidates(all_files, sources);
-    let inventory_set = project::build_inventory_set(root, all_files);
-    let project_facts: Vec<(PathBuf, Option<DotnetProjectFacts>, Vec<String>)> = projects
-        .par_iter()
-        .map(|project| {
-            let path = normalize_path(&crate::config::resolve(
-                &normalized_root,
-                Path::new(&project.project),
-            ));
-            let (parsed, warnings) = parse_project(root, &items, &inventory_set, project, sources);
-            (path, parsed, warnings)
-        })
-        .collect();
-
-    let mut facts = DotnetFactMap::default();
-    for (path, project, warnings) in project_facts {
-        facts.warnings.extend(warnings);
-        if let Some(project) = project {
-            facts.projects.insert(project.project_path.clone(), project);
-        } else {
-            facts.failed_projects.insert(path);
-        }
-    }
-    let mut uncertain_resolution_projects: FxHashMap<PathBuf, BTreeSet<PathBuf>> = fx_map();
-    for project in facts.projects.values() {
-        facts
-            .files_by_project
-            .entry(project.project_path.clone())
-            .or_default()
-            .extend(project.compile_files.iter().cloned());
-        // Another project can own a file that a multi-framework project compiles
-        // under a condition. Its names still bind in both.
-        let conditional = project
-            .without_framework
-            .then_some(&project.speculative_files);
-        for file in project
-            .uncertain_removed_files
-            .iter()
-            .chain(conditional.into_iter().flatten())
-        {
-            uncertain_resolution_projects
-                .entry(file.clone())
-                .or_default()
-                .insert(project.project_path.clone());
-        }
-    }
-
-    let project_by_file = project_index(&facts.projects);
-    let cs_files: Vec<PathBuf> = all_files
-        .iter()
-        .filter(|path| path.extension().and_then(|ext| ext.to_str()) == Some("cs"))
-        .filter(|path| project_by_file.contains_key(*path))
-        .cloned()
-        .collect();
+    let route_scan::EvaluatedProjects {
+        mut facts,
+        mut uncertain_resolution_projects,
+        project_by_file,
+        cs_files,
+    } = route_scan::evaluate_configured_projects(root, all_files, projects, sources);
 
     let mut parsed = demand.parse_files(&cs_files, &mut facts, |path, calls| {
         parse_csharp_file_with_sources(path, project_by_file.get(path).cloned(), sources, calls)

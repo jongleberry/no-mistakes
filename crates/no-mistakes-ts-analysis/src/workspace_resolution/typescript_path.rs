@@ -1,9 +1,9 @@
 fn resolve_typescript_workspace_path(
     path: &Path,
-    visible: &dyn VisiblePathLookup,
+    files: TypeScriptFiles<'_>,
 ) -> Option<PathBuf> {
-    legacy_file(path, visible, FilePass::Types)
-        .or_else(|| legacy_file(path, visible, FilePass::JavaScript))
+    legacy_file(path, files, FilePass::Types)
+        .or_else(|| legacy_file(path, files, FilePass::JavaScript))
 }
 
 #[derive(Clone, Copy)]
@@ -19,30 +19,86 @@ fn is_javascript_target(file: &Path) -> bool {
     )
 }
 
-impl FilePass {
-    fn accepts(self, file: &Path, visible: &dyn VisiblePathLookup) -> bool {
-        is_javascript_target(file) == matches!(self, Self::JavaScript)
-            && workspace_path_is_file(file, Some(visible))
+#[derive(Clone, Copy)]
+struct TypeScriptFiles<'a> {
+    visible: &'a dyn VisiblePathLookup,
+    suffixes: Option<&'a [String]>,
+    missing: Option<&'a dyn Fn(&Path)>,
+}
+
+impl TypeScriptLoad<'_> {
+    fn files<'a>(&'a self, visible: &'a dyn VisiblePathLookup) -> TypeScriptFiles<'a> {
+        TypeScriptFiles { visible, suffixes: self.suffixes, missing: self.missing }
+    }
+}
+
+impl TypeScriptFiles<'_> {
+    // TypeScript 6 accepts a manifest's explicit TS file literally. A
+    // package subpath written by the caller still uses extension probing.
+    fn manifest(mut self, path: &Path) -> Self {
+        if self.suffixes.is_some() && has_typescript_extension(path) && !is_javascript_target(path) {
+            self.suffixes = None;
+        }
+        self
+    }
+
+    fn resolve(
+        self,
+        pass: FilePass,
+        resolve: impl FnOnce(&dyn Fn(&Path) -> bool) -> Option<PathBuf>,
+    ) -> Option<PathBuf> {
+        if self.suffixes.is_none() && self.missing.is_none() {
+            return resolve(&|file| {
+                is_javascript_target(file) == matches!(pass, FilePass::JavaScript)
+                    && workspace_path_is_file(file, Some(self.visible))
+            });
+        }
+        let accepts = |file: &Path| {
+            let exists = workspace_path_is_file(file, Some(self.visible));
+            if !exists {
+                if let Some(visit) = self.missing {
+                    visit(file);
+                }
+            }
+            exists
+        };
+        let winner = std::cell::Cell::new(None);
+        let original = resolve(&|file| {
+            if is_javascript_target(file) != matches!(pass, FilePass::JavaScript) {
+                return false;
+            }
+            let Some(suffixes) = self.suffixes else {
+                return accepts(file);
+            };
+            let candidate = crate::ts_resolver::probe_module_suffixes(file, suffixes, accepts);
+            let found = candidate.is_some();
+            winner.set(candidate);
+            found
+        });
+        winner.into_inner().or(original)
     }
 }
 
 fn legacy_file(
     path: &Path,
-    visible: &dyn VisiblePathLookup,
+    files: TypeScriptFiles<'_>,
     pass: FilePass,
 ) -> Option<PathBuf> {
+    files.resolve(pass, |accepts| legacy_candidate(path, accepts))
+}
+
+fn legacy_candidate(path: &Path, accepts: &dyn Fn(&Path) -> bool) -> Option<PathBuf> {
     let path = normalize_path(path);
-    let accepts = |file: &Path| pass.accepts(file, visible);
     let file = if has_typescript_extension(&path) {
-        typescript_explicit_file(&path, &accepts)
+        typescript_explicit_file(&path, accepts)
     } else {
         // In user.service the dot belongs to the basename. Keep a literal
         // match ahead of suffix probes, and never strip the dotted stem.
         (path.extension().is_some() && accepts(&path))
             .then(|| path.clone())
-            .or_else(|| typescript_extensionless_file(&path, &accepts))
+            .or_else(|| typescript_extensionless_file(&path, accepts))
     };
-    file.or_else(|| typescript_directory_index(&path, &accepts))
+    file.or_else(|| typescript_directory_index(&path, accepts))
 }
 
 // Package `exports`/`imports` targets are exact file paths: TypeScript rewrites
@@ -50,10 +106,12 @@ fn legacy_file(
 // targets or directory indexes the way legacy subpath resolution does.
 fn resolve_typescript_export_target(
     path: &Path,
-    visible: &dyn VisiblePathLookup,
+    files: TypeScriptFiles<'_>,
     pass: FilePass,
 ) -> Option<PathBuf> {
-    typescript_explicit_file(&normalize_path(path), &|file| pass.accepts(file, visible))
+    files.manifest(path).resolve(pass, |accepts| {
+        typescript_explicit_file(&normalize_path(path), accepts)
+    })
 }
 
 fn typescript_explicit_file(

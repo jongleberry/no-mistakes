@@ -105,11 +105,11 @@ fn typescript_conditional_candidates(
 fn resolve_typescript_candidates(
     package_dir: &Path,
     candidates: &[String],
-    visible: &dyn VisiblePathLookup,
+    files: TypeScriptFiles<'_>,
     redirect: impl FnOnce() -> Option<PathBuf>,
 ) -> Option<PathBuf> {
     let local = |pass| candidates.iter().find_map(|target| {
-        resolve_typescript_export_target(&package_dir.join(target), visible, pass)
+        resolve_typescript_export_target(&package_dir.join(target), files, pass)
     });
     if let Some(file) = local(FilePass::Types) {
         return Some(file);

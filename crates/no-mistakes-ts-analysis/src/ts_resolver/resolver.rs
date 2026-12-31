@@ -1,3 +1,4 @@
+#[derive(Clone)]
 pub struct ImportResolver<'a> {
     tsconfig: ResolverTsConfig<'a>,
     visible: Option<ResolverVisible<'a>>,
@@ -20,6 +21,7 @@ pub struct ImportResolver<'a> {
 /// The ordinary resolver borrows its config. Long-lived, request-scoped
 /// consumers can instead retain an `Arc` without tying the resolver to a
 /// self-reference into their owner.
+#[derive(Clone)]
 enum ResolverTsConfig<'a> {
     Borrowed(&'a TsConfig),
     Owned(std::sync::Arc<TsConfig>),

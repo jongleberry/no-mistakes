@@ -14,6 +14,8 @@ fn registered_router_files() {
         "web/routes/login.tsx",
         "web/routes/account/route.tsx",
         "web/routes/blog/index.tsx",
+        "web/posts/article.ts",
+        "dynamic/app/known.ts",
     ] {
         let result = report(file);
         assert!(!result.any_dead, "{file}");
@@ -78,4 +80,19 @@ fn router_distinguishes_contracts() {
             }
         }
     }
+}
+
+#[test]
+fn router_unknown_is_neither_dead_nor_confirmed() {
+    let mut options = args("dynamic/app/routes/login.ts", &["loader"]);
+    options.root = Some(named_fixture("queries-react-router"));
+    let result: serde_json::Value = serde_json::from_str(&run_json(options).unwrap()).unwrap();
+    assert_eq!(result["anyDead"], false);
+    assert_eq!(
+        result["results"][0],
+        serde_json::json!({
+            "name": "loader", "reason": "react-router-unknown",
+            "importerCount": 0, "referenced": false, "uncertain": true
+        })
+    );
 }

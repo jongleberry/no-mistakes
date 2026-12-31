@@ -10,4 +10,5 @@ export default [
     ]),
   ]),
   ...(await flatRoutes({ ignoredRouteFiles: ["**/*.test.ts"] })),
+  ...(await flatRoutes({ rootDirectory: "posts" })),
 ];

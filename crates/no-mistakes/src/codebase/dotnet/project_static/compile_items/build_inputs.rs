@@ -28,18 +28,18 @@ impl Items<'_> {
         if !windows_xaml_inputs && !maui_inputs {
             return;
         }
-        let excludes = self
+        let exclude_patterns = self
             .properties
             .get("defaultitemexcludes")
             .map(String::as_str)
             .unwrap_or_default();
-        let excluded = split_paths(
+        let excluded_files = split_paths(
             self.directory,
             self.inventory,
-            Some(&format!("bin/**;obj/**;{excludes}")),
+            Some(&format!("bin/**;obj/**;{exclude_patterns}")),
         );
         for file in split_paths(self.directory, self.inventory, Some("**/*.xaml")) {
-            if !excluded.contains(&file) {
+            if !excluded_files.contains(&file) {
                 self.metadata.build_inputs.insert(file);
             }
         }
@@ -47,11 +47,11 @@ impl Items<'_> {
 
     pub(super) fn build_input(&mut self, item: Node<'_, '_>, uncertainty: u8) {
         let include = super::properties::attribute_list(item, "Include", &self.properties);
-        let exclude = super::properties::attribute_list(item, "Exclude", &self.properties);
+        let exclude_list = super::properties::attribute_list(item, "Exclude", &self.properties);
         let remove = super::properties::attribute_list(item, "Remove", &self.properties);
-        let excluded = split_paths(self.directory, self.inventory, exclude.as_deref());
+        let excluded_files = split_paths(self.directory, self.inventory, exclude_list.as_deref());
         for path in split_inputs(self.directory, self.inventory, include.as_deref()) {
-            if !excluded.contains(&path) {
+            if !excluded_files.contains(&path) {
                 self.metadata.build_inputs.insert(path);
             }
         }

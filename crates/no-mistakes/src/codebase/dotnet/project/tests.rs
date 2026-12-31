@@ -14,7 +14,7 @@ fn msbuild_json_parser_collects_build_input_items() {
         "MauiXaml": [{ "Identity": "Views/Handwritten.xaml" }]
       }
     }"#;
-    let facts = parse_msbuild_json(&project_path, json).expect("json should parse");
+    let facts = parse_msbuild_json(project_path, json).expect("json should parse");
     let names: BTreeSet<String> = facts
         .build_inputs
         .iter()

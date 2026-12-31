@@ -1,11 +1,7 @@
 import { expect, it } from "vitest";
 import { plugin, require } from "./helpers.mjs";
 
-const {
-  mayContainAnyName,
-  mayContainName,
-  mayContainTestRegistration,
-} = require("../src/helpers.js");
+const { mayContainAnyName, mayContainName } = require("../src/helpers.js");
 
 function context(text, filename = "src/example.test.ts", options = {}) {
   return { filename, options: [options], sourceCode: { text } };
@@ -29,9 +25,6 @@ it("keeps analysis when the host omits source text", () => {
   const host = { filename: "src/example.test.ts", options: [{}], sourceCode: {} };
   expect(mayContainName(host, "fetch")).toBe(true);
   expect(mayContainAnyName(host, ["fetch"])).toBe(true);
-  expect(mayContainTestRegistration(host)).toBe(true);
-  expect(mayContainTestRegistration(context("const value = 1;"))).toBe(false);
-  expect(mayContainTestRegistration(context(String.raw`const digit = /\d/;`))).toBe(true);
 });
 
 it("skips visitor registration when rule-specific evidence cannot occur", () => {
@@ -42,7 +35,6 @@ it("skips visitor registration when rule-specific evidence cannot occur", () => 
     ],
     ["nextjs-no-manual-script-tags", "const view = <div />;"],
     ["test-no-error-message-matching", "expect(value).toBe(1);"],
-    ["test-no-shared-state", "const value = compute();"],
     ["no-import-only-test-files", 'import "./helper";'],
   ];
   for (const [rule, text] of irrelevant) expect(create(rule, text)).toEqual({});
@@ -70,8 +62,6 @@ it("registers visitors when rule-specific evidence can occur", () => {
     ],
     ["nextjs-no-manual-script-tags", 'const view = < script src="/x.js" />;'],
     ["test-no-error-message-matching", 'expect(error.message).toBe("x");'],
-    ["test-no-shared-state", 'it("runs", () => {});'],
-    ["test-no-shared-state", 'import { x } from "vitest"; x("runs", () => {});'],
     ["no-import-only-test-files", 'import "./other.test";'],
   ];
   for (const [rule, text] of relevant) {

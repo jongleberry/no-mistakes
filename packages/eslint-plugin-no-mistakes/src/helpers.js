@@ -152,14 +152,6 @@ function mayContainAnyName(context, names) {
   return text.includes("\\") || names.some((name) => text.includes(name));
 }
 
-const TEST_REGISTRATION =
-  /(?:\b(?:afterAll|afterEach|beforeAll|beforeEach|describe|it|test)\b|@jest\/globals|vitest)/;
-
-function mayContainTestRegistration(context) {
-  const text = context.sourceCode?.text;
-  return typeof text !== "string" || text.includes("\\") || TEST_REGISTRATION.test(text);
-}
-
 function rule(meta, create) {
   return { meta, create };
 }
@@ -181,7 +173,6 @@ module.exports = {
   literalString,
   mayContainAnyName,
   mayContainName,
-  mayContainTestRegistration,
   options,
   rule,
   selectorAttributes,

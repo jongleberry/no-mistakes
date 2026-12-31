@@ -1,6 +1,6 @@
 "use strict";
 
-const { mayContainTestRegistration, rule } = require("../helpers");
+const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const meta = require("./test-no-shared-state-meta");
 const {
@@ -40,7 +40,6 @@ const { createRoles } = require("./test-no-shared-state-roles");
 const { createRuleHelpers } = require("./test-no-shared-state-rule-helpers");
 
 module.exports = rule(meta, (context) => {
-  if (!mayContainTestRegistration(context)) return {};
   const mutableTopLevel = new Set();
   const testCalleeNames = new Set(["it", "test", "describe"]);
   const namespaces = new Set();
@@ -64,6 +63,7 @@ module.exports = rule(meta, (context) => {
   const isSuite = (call) => isDescribeCall(call) || testAliases.isDescribeAliasCall(call.callee);
   const isSerialSuite = (call) =>
     testAliases.hasProperty(call.callee, "serial") || testAliases.isSerialAlias(call.callee);
+  const setupKindOf = (call) => setupCallbackKind(call, testCalleeNames, namespaces);
   const roles = createRoles({
     context,
     isSuite,
@@ -126,7 +126,7 @@ module.exports = rule(meta, (context) => {
         pendingNamedSetupCallbacks,
         registryReports,
         roles,
-        setupKind: (call) => setupCallbackKind(call, testCalleeNames, namespaces),
+        setupKind: setupKindOf,
       });
     },
     ...importVisitors(testCalleeNames, namespaces, testAliases, recordImportedTests),

@@ -82,7 +82,7 @@ fn map_lines(
             order.splice(..0, prefix.iter().copied());
         }
         key.line = source_line(key.line);
-        key.table_line = key.table_line.map(|line| source_line(line));
+        key.table_line = key.table_line.map(source_line);
         key.replay_line = source_line(key.replay_line);
     }
     for column in &mut facts.add_columns {

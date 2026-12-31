@@ -351,6 +351,25 @@ fn malformed_angular_json_only_marks_files_under_its_folder() {
         .iter()
         .any(|entry| entry["file"] == "apps/web/angular.json" && entry["reason"] == "parse-error"));
 
+    let nx_inside = compute(&angular_args(
+        "angular-manifest-malformed",
+        "apps/broken-nx/src/entry.ts",
+        &[],
+    ))
+    .unwrap();
+    assert!(!nx_inside.any_dead);
+    assert!(nx_inside.diagnostics.is_partial());
+    assert!(nx_inside.results[0].uncertain);
+    let nx_json = serde_json::to_value(&nx_inside).unwrap();
+    let nx_files = nx_json["incompleteFiles"].as_array().unwrap();
+    assert!(nx_files
+        .iter()
+        .any(|entry| entry["file"] == "apps/broken-nx/project.json"
+            && entry["reason"] == "parse-error"));
+    assert!(!nx_files
+        .iter()
+        .any(|entry| entry["file"] == "apps/web/angular.json"));
+
     let outside = compute(&angular_args(
         "angular-manifest-malformed",
         "services/api/src/unused.ts",
@@ -361,4 +380,71 @@ fn malformed_angular_json_only_marks_files_under_its_folder() {
     assert!(!outside.diagnostics.is_partial());
     assert!(!outside.results[0].uncertain);
     assert!(outside.results[0].dead());
+}
+
+#[cfg(unix)]
+fn assert_with_unreadable(fixture: &str, manifest_rel: &str, check: impl FnOnce(PathBuf)) {
+    use std::os::unix::fs::PermissionsExt;
+
+    let copy = crate::test_support::materialize_saved_fixture(&retained_fixture(fixture));
+    let root = copy.path().canonicalize().unwrap();
+    let manifest = root.join(manifest_rel);
+    std::fs::set_permissions(&manifest, std::fs::Permissions::from_mode(0o000)).unwrap();
+    if std::fs::read(&manifest).is_ok() {
+        std::fs::set_permissions(&manifest, std::fs::Permissions::from_mode(0o644)).unwrap();
+        return;
+    }
+    let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| check(root)));
+    std::fs::set_permissions(&manifest, std::fs::Permissions::from_mode(0o644)).unwrap();
+    if let Err(payload) = outcome {
+        std::panic::resume_unwind(payload);
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn unreadable_project_json_and_angular_json_mark_only_files_under_their_folder() {
+    let query = |root: &PathBuf, file: &str| {
+        compute(&DeadExportsArgs {
+            file: PathBuf::from(file),
+            names: Vec::new(),
+            root: Some(root.clone()),
+            tsconfig: None,
+            format: None,
+            json: false,
+        })
+        .unwrap()
+    };
+    assert_with_unreadable(
+        "angular-manifest-nx",
+        "apps/storefront/project.json",
+        |root| {
+            let inside = query(&root, "apps/storefront/src/server.ts");
+            assert!(!inside.any_dead);
+            assert!(inside.diagnostics.is_partial());
+            assert!(inside.results.iter().all(|row| row.uncertain));
+            let json = serde_json::to_value(&inside).unwrap();
+            let files = json["incompleteFiles"].as_array().unwrap();
+            assert!(files.iter().any(|entry| {
+                entry["file"] == "apps/storefront/project.json"
+                    && entry["reason"] == "operational-error"
+            }));
+
+            let outside = query(&root, "libs/other/src/index.prod.ts");
+            assert!(outside.any_dead);
+            assert!(!outside.diagnostics.is_partial());
+            assert!(!outside.results[0].uncertain);
+        },
+    );
+    assert_with_unreadable("angular-manifest", "angular.json", |root| {
+        let inside = query(&root, "src/config/runtime.prod.ts");
+        assert!(!inside.any_dead);
+        assert!(inside.diagnostics.is_partial());
+        assert!(inside.results[0].uncertain);
+        let json = serde_json::to_value(&inside).unwrap();
+        let files = json["incompleteFiles"].as_array().unwrap();
+        assert!(files.iter().any(|entry| {
+            entry["file"] == "angular.json" && entry["reason"] == "operational-error"
+        }));
+    });
 }

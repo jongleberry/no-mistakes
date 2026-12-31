@@ -67,15 +67,15 @@ fn read_jsonc(
     let source = match target.sources.read_source_path(manifest) {
         Ok(source) => source,
         Err(err) => {
-            if !only_if_angular {
-                record_malformed(
-                    target,
-                    manifest,
-                    Reason::OperationalError,
-                    err.to_string(),
-                    out,
-                );
-            }
+            // An unreadable `project.json` cannot be checked for its executor,
+            // so treat it as possibly Angular (still scoped to its folder).
+            record_malformed(
+                target,
+                manifest,
+                Reason::OperationalError,
+                err.to_string(),
+                out,
+            );
             return None;
         }
     };

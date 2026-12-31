@@ -43,7 +43,9 @@ the same graph in CLI and Node requests. Bun tests also follow literal
 `Bun.file` reads and local module scripts in HTML pages imported as routes.
 
 CLI and Node `dead-exports` treat configured runtime consumers the same way:
-Next.js route handlers, Vite and Vitest config defaults, and Go test functions
+Next.js route handlers, Vite and Vitest config defaults, Angular
+`fileReplacements` targets, Angular `server` / `:server` / `:webpack-server`
+`main` defaults and `ssr.entry` `reqHandler` exports, and Go test functions
 keep a zero-importer row out of the dead set with a typed reason.
 
 The opt-in [`complexity`](rules/complexity.md) rule computes per-function

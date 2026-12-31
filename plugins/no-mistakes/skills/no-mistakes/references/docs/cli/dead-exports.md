@@ -60,7 +60,8 @@ possible use. Neither case sets `anyDead` or contributes a name to paths output.
   `angular-server`, while named exports in that file remain dead. The named
   `reqHandler` value export of a file named by `ssr.entry` has reason
   `angular-server`, while its default export and other named exports remain
-  dead. A malformed or empty `angular.json` or Angular `project.json` marks the
+  dead. A malformed, empty, or unreadable `angular.json`, an unreadable
+  `project.json`, or a malformed or empty Angular `project.json` marks the
   report partial and leaves otherwise-dead exports uncertain only for files
   under that manifest's folder.
 - Go package-level test, benchmark, example and fuzz functions in a

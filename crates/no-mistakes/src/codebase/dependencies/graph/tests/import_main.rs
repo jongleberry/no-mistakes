@@ -123,3 +123,56 @@ fn role_options_are_scoped_to_one_importer_and_preparation() {
     assert!(!files.role_emit(&first, true).unwrap().resolves_json());
     assert!(files.role_configs.as_ref().unwrap().by_importer.is_empty());
 }
+
+#[test]
+fn role_emit_with_reuses_scoped_resolver_selection_without_reselecting() {
+    use crate::codebase::analysis_dataset::AnalysisDataset;
+    use crate::codebase::ts_resolver::{ScopedImportResolver, TsConfigCatalog};
+    use std::sync::Arc;
+
+    let root = crate::codebase::ts_resolver::normalize_path(&fixture("role-config-reuse"));
+    let mut files = GraphFiles::discover(&root);
+    let paths = files.all().to_vec();
+    let catalog = Arc::new(TsConfigCatalog::from_visible_covering(
+        &root,
+        std::slice::from_ref(&root),
+        &paths,
+    ));
+    let dataset = Arc::new(AnalysisDataset::new_observed(&root, None));
+    files
+        .prepare_role_configs(dataset.clone(), None, &paths, catalog.clone())
+        .unwrap();
+    let first = root.join("app/use.ts");
+    let resolver = ScopedImportResolver::new(&catalog, &files);
+    let _ = resolver.resolve("@sample/lib", &first);
+    assert_eq!(resolver.importer_selection_build_count(), 1);
+    assert!(files
+        .role_emit_with(&first, true, Some(&resolver))
+        .unwrap()
+        .resolves_json());
+    assert_eq!(resolver.importer_selection_build_count(), 1);
+    assert!(files.role_configs.as_ref().unwrap().by_importer.is_empty());
+
+    let other_catalog = Arc::new(TsConfigCatalog::from_visible_covering(
+        &root,
+        std::slice::from_ref(&root),
+        &paths,
+    ));
+    let other_resolver = ScopedImportResolver::new(&other_catalog, &files);
+    assert!(files
+        .role_emit_with(&first, true, Some(&other_resolver))
+        .unwrap()
+        .resolves_json());
+    assert_eq!(other_resolver.importer_selection_build_count(), 0);
+    assert_eq!(files.role_configs.as_ref().unwrap().by_importer.len(), 1);
+
+    let forced = root.join("lib/tsconfig.json");
+    files
+        .prepare_role_configs(dataset, Some(&forced), &paths, catalog.clone())
+        .unwrap();
+    assert!(!files
+        .role_emit_with(&first, true, Some(&resolver))
+        .unwrap()
+        .resolves_json());
+    assert!(files.role_configs.as_ref().unwrap().by_importer.is_empty());
+}

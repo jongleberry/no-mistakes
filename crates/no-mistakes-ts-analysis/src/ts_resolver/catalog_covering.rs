@@ -1,7 +1,11 @@
 impl TsConfigCatalog {
     /// Reuse the owning project's inherited options without loading it again.
     pub fn emit_for(&self, importer: &Path) -> Option<&EmitOptions> {
-        self.selection(importer).map(|index| &self.configs[index].emit)
+        self.emit_at(self.selection(importer))
+    }
+
+    pub(crate) fn emit_at(&self, selection: Option<usize>) -> Option<&EmitOptions> {
+        selection.map(|index| &self.configs[index].emit)
     }
 
     /// Build the nearest-covering catalog used by dependency traversal and

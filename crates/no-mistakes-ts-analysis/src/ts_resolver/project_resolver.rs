@@ -113,6 +113,17 @@ impl ImportResolution for ProjectImportResolver<'_> {
         }
     }
 
+    fn emit_options_for_catalog(
+        &self,
+        catalog: &TsConfigCatalog,
+        importing_file: &Path,
+    ) -> Option<Option<&EmitOptions>> {
+        match self {
+            Self::Scoped(resolver) => resolver.emit_options_for_catalog(catalog, importing_file),
+            Self::Legacy(_) => None,
+        }
+    }
+
     fn visible_files(&self) -> Option<&dyn VisiblePathLookup> {
         match self {
             Self::Scoped(resolver) => ImportResolution::visible_files(resolver.as_ref()),

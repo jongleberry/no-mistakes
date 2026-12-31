@@ -9,9 +9,7 @@ fn path_matches_classification_target(
 }
 
 fn is_json_path(path: &Path) -> bool {
-    path.extension()
-        .and_then(|ext| ext.to_str())
-        .is_some_and(|ext| ext.eq_ignore_ascii_case("json"))
+    path.extension().and_then(|ext| ext.to_str()).is_some_and(|ext| ext.eq_ignore_ascii_case("json"))
 }
 
 struct RoleConfigs {
@@ -41,19 +39,22 @@ impl GraphFiles {
     }
 
     // Shared files may have options prepared for a different report.
-    fn role_emit(&self, path: &Path, report: bool) -> Option<EmitOptions> {
-        if !report {
-            return None;
-        }
+    #[cfg(test)] fn role_emit(&self, path: &Path, report: bool) -> Option<EmitOptions> { self.role_emit_with(path, report, None) }
+
+    fn role_emit_with(&self, path: &Path, report: bool, resolver: Option<&dyn ImportResolution>) -> Option<EmitOptions> {
+        if !report { return None; }
         let emit = self.role_configs.as_ref().map(|configs| {
             configs.explicit.clone().unwrap_or_else(|| {
-                if let Some(emit) = configs.by_importer.get(path) {
-                    return emit.clone();
-                }
-                configs.by_importer.entry(path.to_owned()).or_insert_with(|| {
-                    configs.catalog.emit_for(path).cloned()
-                        .unwrap_or_else(|| configs.dataset.nearest_config(path, &configs.visible).1)
-                }).clone()
+                let catalog_emit = resolver.and_then(|r| r.emit_options_for_catalog(&configs.catalog, path));
+                if let Some(Some(emit)) = catalog_emit { return emit.clone(); }
+                if let Some(emit) = configs.by_importer.get(path) { return emit.clone(); }
+                let computed = match catalog_emit {
+                    Some(None) => configs.dataset.nearest_config(path, &configs.visible).1,
+                    _ => configs.catalog.emit_for(path).cloned()
+                        .unwrap_or_else(|| configs.dataset.nearest_config(path, &configs.visible).1),
+                };
+                configs.by_importer.insert(path.to_owned(), computed.clone());
+                computed
             })
         });
         Some(emit.unwrap_or_default())

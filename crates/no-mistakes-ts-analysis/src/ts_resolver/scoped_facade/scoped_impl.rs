@@ -23,6 +23,14 @@ impl ImportResolverFacade for ScopedImportResolver<'_> {
         ScopedImportResolver::compiler_module_for(self, importing_file)
     }
 
+    fn emit_options_for_catalog(
+        &self,
+        catalog: &super::TsConfigCatalog,
+        importing_file: &Path,
+    ) -> Option<Option<&super::EmitOptions>> {
+        ScopedImportResolver::emit_options_for_catalog(self, catalog, importing_file)
+    }
+
     fn visible_files(&self) -> Option<&dyn VisiblePathLookup> {
         self.visible.as_ref().map(ResolverVisible::lookup)
     }

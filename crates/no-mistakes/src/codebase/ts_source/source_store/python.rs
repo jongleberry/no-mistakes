@@ -18,6 +18,7 @@ pub(super) struct PythonFile {
 pub(super) struct Diagnostics {
     errors: OnceLock<DashMap<PathBuf, String>>,
     import_gaps: OnceLock<Vec<(PathBuf, String)>>,
+    unread_apps: OnceLock<BTreeSet<PathBuf>>,
     django_fallbacks: OnceLock<BTreeSet<PathBuf>>,
     unknown_fixture_users: OnceLock<BTreeSet<PathBuf>>,
     unknown_test_users: OnceLock<BTreeSet<PathBuf>>,

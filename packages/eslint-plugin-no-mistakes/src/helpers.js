@@ -139,6 +139,13 @@ function isTestFile(filename) {
   return /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(filename);
 }
 
+// Static identifiers and literal property names can be spelled with escapes.
+// If the host omits source text, let the AST decide as usual.
+function mayContainName(context, name) {
+  const text = context.sourceCode?.text;
+  return typeof text !== "string" || text.includes(name) || text.includes("\\");
+}
+
 function rule(meta, create) {
   return { meta, create };
 }
@@ -158,6 +165,7 @@ module.exports = {
   isStringLiteralNode,
   isStaticString,
   literalString,
+  mayContainName,
   options,
   rule,
   selectorAttributes,

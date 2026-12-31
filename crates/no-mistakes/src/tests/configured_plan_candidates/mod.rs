@@ -1,3 +1,5 @@
+#[doc(hidden)]
+pub mod dotnet_inputs;
 mod kotlin_extensions;
 use super::plan::{
     impact_reason_label, path_confidence, relative_path, slash_node_name, PathParents,
@@ -21,6 +23,7 @@ use hint_emit::{
 mod tests;
 #[derive(Clone, Copy)]
 pub struct CandidateContext<'a> {
+    pub dotnet: Option<dotnet_inputs::Projects<'a>>,
     pub reason_limit: usize,
     pub root: &'a Path,
     pub changed_files: &'a [PathBuf],

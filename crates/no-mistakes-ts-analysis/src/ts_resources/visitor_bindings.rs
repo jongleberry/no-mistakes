@@ -73,7 +73,14 @@ impl ResourceVisitor<'_> {
             .iter()
             .rev()
             .find_map(|scope| scope.get(name))
-            .is_some_and(Option::is_none)
+            .is_some_and(|binding| {
+                matches!(
+                    binding,
+                    None | Some(
+                        Binding::FileBase(_) | Binding::FileHelper(_) | Binding::FileParameter(_)
+                    )
+                )
+            })
     }
 
     pub(super) fn invalidate_binding(&mut self, name: &str) {

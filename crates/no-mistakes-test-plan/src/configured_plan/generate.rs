@@ -96,10 +96,11 @@ pub fn generate_configured_plan_with_prepared(
         }
         warnings.extend(vitest_setup_warnings.into_iter().chain(dependency_triggers.warnings));
         let warnings_seen: HashSet<WarningKey> = warnings.iter().map(warning_key).collect();
+        let dotnet = prepared.dotnet_facts().map(|facts| (facts, discovered_tests));
         let native_dependency_candidates = native_dependency_candidates(
             framework,
             CandidateContext {
-                reason_limit: usize::MAX,
+                dotnet, reason_limit: usize::MAX,
                 root, changed_files, graph, all_tests: &all_tests, support: &discovered_tests.support, all_test_set: &all_test_set,
                 test_filter: &test_filter, used: &HashSet::new(), hints: &coverage_hints,
             },
@@ -147,7 +148,7 @@ pub fn generate_configured_plan_with_prepared(
             discovered: discovered_tests, has_global_limit, all_test_count: all_tests.len(),
         });
         let mut selection = select_configured_groups(GroupSelectionInputs {
-            reason_limit: prepared.output.limit(),
+            dotnet, reason_limit: prepared.output.limit(),
             framework, root, changed_files: &graph::selection_changes(prepared, graph, framework, changed_files), graph, all_tests: &all_tests,
             support: &discovered_tests.support, all_test_set: &all_test_set, test_filter: &test_filter,
             coverage_hints: &coverage_hints, groups: &groups, target_only_group_index,
@@ -168,7 +169,6 @@ pub fn generate_configured_plan_with_prepared(
             vitest_setup_fallback, selection,
         ))
     })?;
-    // A dependency group may consume a test before direct selection records all owners.
     let mut owners = dotnet_owners::Owners::default();
     if framework == TestFramework::Dotnet {
         owners.direct.extend(changed_files.iter().map(|path| relative_path(root, path)));

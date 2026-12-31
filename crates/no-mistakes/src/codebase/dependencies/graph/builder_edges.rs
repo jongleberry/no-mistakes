@@ -53,7 +53,14 @@ fn collect_and_merge_all_edges(
     selector_import_sites.extend(std::mem::take(&mut core.symbols.1));
     let mut import_targets = std::mem::take(&mut core.import_targets);
     let edge_roles = std::mem::take(&mut core.edge_roles);
-    sass::expand(edge_inputs, resolution.sources, &mut core.assets, diagnostics);
+    expand_nested_assets(
+        edge_inputs,
+        &resolution,
+        parsed_imports,
+        workspace,
+        &mut core,
+        diagnostics,
+    );
     merge_independent_core_edges(forward, core);
     merge_barrel_reexport_selectors(
         edge_inputs, facts, resolution.resolver, workspace, &import_targets,
@@ -180,20 +187,6 @@ fn collect_workspace_edges_for_core(
         workspace,
         edge_inputs.graph_files,
         edge_inputs.plan,
-        &edge_inputs.interner,
-    )
-}
-fn collect_package_edges_for_core(
-    edge_inputs: &GraphEdgeBuildInputs<'_>,
-    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
-) -> Vec<Edge> {
-    if !edge_inputs.plan.package {
-        return Vec::new();
-    }
-    (crate::codebase::package_analysis::hooks().manifest_edges)(
-        edge_inputs.graph_files.all(),
-        workspace,
-        edge_inputs.graph_files,
         &edge_inputs.interner,
     )
 }

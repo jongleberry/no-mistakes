@@ -76,12 +76,11 @@ pub fn trigger_paths(
                         && trigger.is_dir()
                         && changed.starts_with(trigger))
             });
-        let dynamic_owner_scope = setup.specifier.is_none()
+        let dynamic_setup = setup.specifier.is_none()
             && setup.unresolved_config_extends.is_none()
             && !setup.config_extends_provenance
-            && extensions::candidate(framework, project, &changed)
-            && (changed == scope || changed.starts_with(&scope));
-        if config_or_helper || dynamic_owner_scope {
+            && extensions::candidate(framework, project, setup, &scope, &changed);
+        if config_or_helper || dynamic_setup {
             triggered.insert(changed);
         }
     }

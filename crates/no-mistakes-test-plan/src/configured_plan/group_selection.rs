@@ -7,7 +7,7 @@ use no_mistakes_core::tests::configured_plan::vitest_setup_groups::VitestSetupSe
 use no_mistakes_core::tests::configured_plan_candidates::{
     group_candidates, merge_selected, CandidateContext,
 };
-use no_mistakes_core::tests::TestPlanGroupResult;
+use no_mistakes_core::tests::{GroupTruncation, TestPlanGroupResult};
 pub fn effective_limit(
     configured: Option<&TestPlanLimit>,
     inventory: usize,
@@ -24,6 +24,7 @@ pub(super) fn select_configured_groups(
     inputs: GroupSelectionInputs<'_, '_>,
 ) -> anyhow::Result<GroupSelectionResult> {
     let GroupSelectionInputs {
+        dotnet,
         reason_limit,
         framework,
         root,
@@ -77,6 +78,7 @@ pub(super) fn select_configured_groups(
                 group.type_,
                 framework,
                 CandidateContext {
+                    dotnet,
                     reason_limit: if guaranteed { remaining } else { usize::MAX },
                     root,
                     changed_files,
@@ -150,11 +152,9 @@ pub(super) fn select_configured_groups(
         };
         for test in &picked {
             used.insert(test.test_file.clone());
+            let path = no_mistakes_core::config::resolve(root, test.test_file.as_ref());
             selected_map
-                .entry(no_mistakes_core::config::resolve(
-                    root,
-                    std::path::Path::new(&test.test_file),
-                ))
+                .entry(path)
                 .and_modify(|entry| merge_selected(entry, test))
                 .or_insert_with(|| test.clone());
         }
@@ -162,10 +162,7 @@ pub(super) fn select_configured_groups(
         let result_index = group_results.len();
         group_results.push(TestPlanGroupResult {
             r#type: super::environment::group_type_name(group.type_).to_string(),
-            truncation: no_mistakes_core::tests::GroupTruncation::new(
-                picked.len(),
-                candidate_count,
-            ),
+            truncation: GroupTruncation::new(picked.len(), candidate_count),
             selected: picked.iter().map(|test| test.test_file.clone()).collect(),
             remaining: all_tests.len().saturating_sub(used.len()),
             limit,

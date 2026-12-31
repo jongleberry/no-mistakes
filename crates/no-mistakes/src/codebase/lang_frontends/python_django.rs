@@ -5,15 +5,32 @@ use ruff_python_ast::Expr;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
+pub(super) const CALL_COMMAND: &str = "django.core.management.call_command";
+
 #[derive(Default)]
 pub(super) struct Django {
     pub(super) configs: BTreeMap<String, String>,
     apps: Option<AppList>,
-    pub(super) commands: BTreeSet<String>,
-    pub(super) unknown_command: bool,
+    pub(super) candidates: BTreeSet<(String, Option<String>)>,
     pub(super) configured: bool,
     pub(super) runner: bool,
     pub(super) runs_tests: bool,
+}
+
+#[derive(Default)]
+pub(super) struct Calls {
+    commands: BTreeSet<String>,
+    unknown_command: bool,
+}
+
+impl Calls {
+    pub(super) fn record_command(&mut self, name: Option<String>) {
+        if let Some(name) = name {
+            self.commands.insert(name);
+        } else {
+            self.unknown_command = true;
+        }
+    }
 }
 
 impl Django {
@@ -24,34 +41,55 @@ impl Django {
 
 type Owners = BTreeMap<String, Option<PathBuf>>;
 
-// Resolve only commands belonging to a single installed app. A dynamic app
-// list or conflicting settings in the same package leaves ownership unknown.
 pub(super) fn link(
     facts: &mut LangFactMap,
     names: &BTreeMap<PathBuf, Names>,
+    modules: &super::names::Modules,
     sources: &super::SourceStore,
     unknown_users: &mut BTreeSet<PathBuf>,
 ) {
+    let calls = super::names::command_calls(facts, names, modules);
     let mut fallback = BTreeSet::new();
+    let mut unread = BTreeSet::new();
+    let mut literals = BTreeMap::<_, BTreeSet<_>>::new();
     let mut unknown_packages = BTreeSet::new();
+    for (path, scope) in &calls {
+        if !scope.commands.is_empty() {
+            if let Some(package) = &facts.files[path].package {
+                literals
+                    .entry(package)
+                    .or_default()
+                    .extend(scope.commands.iter().map(String::as_str));
+            }
+        }
+        if scope.unknown_command {
+            unknown_packages.extend(facts.files[path].package.as_ref());
+        }
+    }
     for (path, scope) in names {
         if scope.django.launcher() {
             fallback.insert(path.clone());
         }
-        if scope.django.unknown_command {
-            unknown_packages.extend(facts.files[path].package.as_ref());
+        if matches!(scope.django.apps, Some(AppList::Unknown))
+            && facts.files[path].package.as_ref().is_some_and(|package| {
+                literals.contains_key(package) || unknown_packages.contains(package)
+            })
+        {
+            unread.insert(path.clone());
+            unknown_users.insert(path.clone());
         }
     }
-    if unknown_packages.is_empty() && names.values().all(|scope| scope.django.commands.is_empty()) {
+    sources.record_unread_apps(unread);
+    if unknown_packages.is_empty() && literals.is_empty() {
         sources.record_django_fallbacks(fallback);
         return;
     }
     // The planner already follows reverse imports to files with unknown users.
     // Launchers, in contrast, trigger fallback only on a direct change.
-    let owners = command_owners(facts, names, &unknown_packages, unknown_users);
+    let owners = command_owners(facts, names, &unknown_packages, &literals, unknown_users);
     sources.record_django_fallbacks(fallback);
-    for (path, scope) in names {
-        if scope.django.commands.is_empty() {
+    for (path, scope) in &calls {
+        if scope.commands.is_empty() {
             continue;
         }
         let Some(file) = facts.files.get_mut(path) else {
@@ -62,11 +100,15 @@ pub(super) fn link(
         };
         file.resolved_imports.extend(
             scope
-                .django
                 .commands
                 .iter()
-                .filter_map(|name| commands.get(name)?.clone())
-                .filter(|target| target != path),
+                .flat_map(|name| {
+                    commands
+                        .iter()
+                        .filter_map(move |list| list.get(name)?.as_ref())
+                })
+                .filter(|target| *target != path)
+                .cloned(),
         );
         file.resolved_imports.sort();
         file.resolved_imports.dedup();
@@ -77,53 +119,69 @@ fn command_owners(
     facts: &LangFactMap,
     names: &BTreeMap<PathBuf, Names>,
     unknown_packages: &BTreeSet<&String>,
+    literals: &BTreeMap<&String, BTreeSet<&str>>,
     fallback: &mut BTreeSet<PathBuf>,
-) -> BTreeMap<String, Owners> {
+) -> BTreeMap<String, Vec<Owners>> {
+    // A duplicate within one settings list is ambiguous. Distinct settings
+    // can each identify a unique owner, so retain each list's result.
     let mut settings = BTreeMap::new();
+    let mut unread = BTreeSet::new();
     for (path, scope) in names {
-        if let Some(apps) = &scope.django.apps {
-            let package = &facts.files[path].package;
-            let entry = settings.entry(package.clone()).or_insert(Some(apps));
-            if *entry != Some(apps) {
-                *entry = None;
+        let (Some(entries), Some(package)) = (&scope.django.apps, &facts.files[path].package)
+        else {
+            continue;
+        };
+        match entries {
+            AppList::Known(entries) => {
+                let installed = apps::resolve(facts, names, package, entries);
+                settings
+                    .entry(package)
+                    .or_insert_with(Vec::new)
+                    .push((installed, Owners::new()));
+            }
+            AppList::Unknown => {
+                unread.insert(package);
             }
         }
     }
-    let installed: BTreeMap<_, _> = settings
-        .into_iter()
-        .filter_map(|(package, entries)| {
-            let package = package?;
-            let AppList::Known(entries) = entries? else {
-                return None;
-            };
-            let apps = apps::resolve(facts, names, &package, entries);
-            Some((package, apps))
-        })
-        .collect();
-    let mut owners = BTreeMap::<String, Owners>::new();
     for (path, file) in &facts.files {
-        let Some((app, command)) = command_path(path) else {
+        let (Some((app, command)), Some(package)) = (command_path(path), &file.package) else {
             continue;
         };
-        let Some(package) = &file.package else {
+        let computed = unknown_packages.contains(package);
+        if unread.contains(package) || !settings.contains_key(package) {
+            if computed
+                || (unread.contains(package)
+                    && literals
+                        .get(package)
+                        .is_some_and(|calls| calls.contains(command)))
+            {
+                fallback.insert(path.clone());
+            }
             continue;
-        };
-        let unknown = unknown_packages.contains(package);
-        let apps = installed.get(package);
-        let known = apps.is_some_and(|apps| apps.dirs.contains(app));
-        if unknown && (known || apps.is_none_or(|apps| apps.unknown)) {
-            fallback.insert(path.clone());
         }
-        if known {
-            owners
-                .entry(package.clone())
-                .or_default()
-                .entry(command.to_owned())
-                .and_modify(|owner| *owner = None)
-                .or_insert_with(|| Some(path.clone()));
+        for (apps, owners) in settings.get_mut(package).into_iter().flatten() {
+            let known = apps.dirs.contains(app);
+            if computed && (known || apps.unknown) {
+                fallback.insert(path.clone());
+            }
+            if known {
+                owners
+                    .entry(command.to_owned())
+                    .and_modify(|owner| *owner = None)
+                    .or_insert_with(|| Some(path.clone()));
+            }
         }
     }
-    owners
+    settings
+        .into_iter()
+        .map(|(package, lists)| {
+            (
+                package.clone(),
+                lists.into_iter().map(|(_, owners)| owners).collect(),
+            )
+        })
+        .collect()
 }
 
 fn command_path(path: &std::path::Path) -> Option<(&std::path::Path, &str)> {
@@ -134,49 +192,4 @@ fn command_path(path: &std::path::Path) -> Option<(&std::path::Path, &str)> {
     (!name.starts_with('_')).then_some((dir.parent()?.parent()?, name))
 }
 
-// A literal empty list can acquire owners later. An unreadable list cannot
-// become complete just because a later addition is literal.
-#[derive(PartialEq)]
-enum AppList {
-    Known(BTreeSet<String>),
-    Unknown,
-}
-
-fn literal_apps(items: Option<&[Expr]>) -> AppList {
-    let apps = items.and_then(|items| {
-        items
-            .iter()
-            .map(|item| match item {
-                Expr::StringLiteral(app) => Some(app.value.to_str().to_owned()),
-                _ => None,
-            })
-            .collect()
-    });
-    apps.map_or(AppList::Unknown, AppList::Known)
-}
-
-impl Django {
-    pub(super) fn record_apps(&mut self, value: &Expr) {
-        let apps = literal_apps(app_items(value));
-        self.apps = Some(if self.apps.as_ref().is_none_or(|prev| prev == &apps) {
-            apps
-        } else {
-            AppList::Unknown
-        });
-    }
-
-    pub(super) fn add_apps(&mut self, items: Option<&[Expr]>) {
-        match (&mut self.apps, literal_apps(items)) {
-            (Some(AppList::Known(apps)), AppList::Known(more)) => apps.extend(more),
-            _ => self.apps = Some(AppList::Unknown),
-        }
-    }
-}
-
-pub(super) fn app_items(value: &Expr) -> Option<&[Expr]> {
-    match value {
-        Expr::List(list) => Some(&list.elts),
-        Expr::Tuple(tuple) => Some(&tuple.elts),
-        _ => None,
-    }
-}
+include!("python_django_lists.rs");

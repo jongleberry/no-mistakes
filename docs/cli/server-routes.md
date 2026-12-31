@@ -86,6 +86,9 @@ Express handlers keep their paths after `use`, `enable`, `disable`, two-argument
 `set`, `engine`, `param` or a route registration such as `all`. Both
 `app.set('view engine', 'pug').get('/users', handler)` and
 `app.use(express.json()).route('/users').get(handler)` register `GET /users`.
+Literal middleware names such as `app['use'](middleware)` also keep the receiver.
+Saving `const users = app.use(middleware).route('/users')` before
+`users.get(handler)` preserves the same route.
 The chain must start on a known Express app or router. One-argument `get`
 and `set` read settings, and `listen` returns a server. Each ends the chain.
 
@@ -123,6 +126,78 @@ A computed `Bun.serve` route key such as `["/api/" + segment]` produces a
 warning with the file and line when its path cannot be determined. Static
 siblings remain in the inventory. A disabled route with value `false` adds
 neither a route nor a warning.
+
+TanStack Start server routes registered with
+`createFileRoute("/api/...")({ server: { handlers: { ... } } })` (including
+`({ createHandlers }) => createHandlers({ ... })`, block/function bodies, and
+same-file `const` options, `server`, `handlers`, spreads, and method keys) and
+`createServerFileRoute("/api/...").methods({ ... })` are reported under
+framework `tanstack-start` with no extra configuration. Route groups `(group)`,
+pathless leading `_` segments, and trailing `_` non-nested markers are stripped;
+`[...]` escapes stay literal (including `[$]`, `[_]`, and `[.]`); `$id` becomes
+`:id`, `$` splats become `**`, `{-$name}` matches optional segments, and affixed
+`{$name}` / `{$}` segments use `<str:name>` / `<path:splat>`. `ANY`/`ALL` map
+to `all`. Later `server`, `handlers`, or method entries override earlier ones.
+UI-only `createFileRoute` calls without `server` (and static options without
+unresolvable spreads or computed keys) emit neither routes nor warnings.
+Unanalyzable route paths, route options or spreads, `server` objects or
+spreads, handler objects or spreads, or computed handler keys (including spreads
+past the depth limit) produce a warning at the registration. The warning names
+the route file so plans retain possible callers when that file changes.
+Server contracts read query keys from method bodies and from the function in
+`GET: { middleware, handler }`, including methods supplied through spreads.
+Angle brackets in Python path converters keep their existing route counts and
+project HTTP matching behavior.
+
+Playwright `request.<verb>(...)`, `request.fetch(...)`, `page.request.*(...)`,
+`context.request.*(...)`, and `request.newContext()` client calls (from
+`request`, `playwright.request`, or a `@playwright/test` namespace import,
+including `let api; test.beforeAll(async ({ playwright }) => { api = await playwright.request.newContext(); })`)
+link only when derived from a callback passed to `test`, one of its hooks, or
+`test.extend`, or from a parameter with an explicit `@playwright/test` type
+annotation (`APIRequestContext`, `Page`, `BrowserContext`, or `Playwright`).
+Relative `test` imports (including custom fixture names and re-exported aliases)
+are followed through the import graph and accepted only when they come from
+`@playwright/test`, directly or through `test.extend`. Unrelated helpers and shadowed locals are ignored.
+
+`server edges` includes Playwright requests from specs while excluding ordinary
+client calls and server registrations in tests.
+Fixture verification follows namespace calls such as `fixtures.test(...)` and
+re-exports until it finds the binding or exhausts the graph. An unreadable
+fixture import warns at the request. A URL built from an explicit context
+warns when the project has no origin to compare. A `baseURL` template warns
+when the project URL is unreadable because its path prefix is unknown.
+
+Root-relative paths and templates prefixed with Playwright's `baseURL` fixture
+link directly (preserving any path prefix in a readable `baseURL`). Relative
+literals (such as `"api/items"`) resolve through a readable Playwright `baseURL`
+or warn when none is readable. Literal absolute and protocol-relative URLs
+(including templates) link when their origin equals a readable `baseURL`, warn
+when an applicable `baseURL` cannot be read, and
+stay silent for other sites when applicable `baseURL` values are readable or
+unset.
+
+A request client created with `request.newContext({ baseURL })` resolves paths
+against its own literal URL. The project URL supplies an omitted option and
+determines whether the resolved origin is local. An unreadable override warns
+for calls that depend on it. Absolute URLs and the explicit `baseURL` fixture
+remain independent of the client. `server edges` reports unresolved requests
+in diagnostics with the calling file and line.
+
+Templates starting with an unknown
+interpolation (such as `` `${process.env.API_URL}/api/items` ``), dynamic or
+missing URLs, and computed methods (`request[method](...)`) emit a
+`playwright-backend-unreachable` warning (at most once per call site) naming the
+calling file without adding tests to the plan.
+Playwright plans follow relative fixture imports, including helpers imported
+by another helper. A changed server route selects specs whose own requests or
+imported helpers call that route. Importing a shared fixture alone does not
+select a spec. Request URLs are resolved before the graph identifies importing
+specs. A helper under one project's test directory can therefore miss a route
+when a spec in another project imports it with a different base URL.
+
+An unresolved spread in a TanStack Start handler object warns because it can
+replace the handler and its query parameters. A later explicit handler wins.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/server-routes.md)
 

@@ -1,7 +1,8 @@
 use super::{TestPlan, Warning};
-pub fn apply_project_warnings(
+pub fn apply_project_warnings<'a>(
     root: &std::path::Path,
     configs: &[no_mistakes::codebase::playwright_hooks::UnresolvedPlaywrightProject],
+    mut changes: impl Iterator<Item = &'a std::path::PathBuf>,
     plan: &mut TestPlan,
 ) {
     use no_mistakes::codebase::playwright_hooks::UnresolvedPlaywrightCause::StorageState;
@@ -12,7 +13,7 @@ pub fn apply_project_warnings(
     push_runner_warnings(
         root,
         entries,
-        "Playwright projects could not be resolved statically",
+        Some("Playwright projects could not be resolved statically"),
         plan,
     );
     // Project discovery succeeded. An unknown dependency path is advisory
@@ -22,10 +23,12 @@ pub fn apply_project_warnings(
         .filter(|issue| issue.cause == StorageState)
         .peekable();
     if paths.peek().is_some() {
-        mark_fallback(
-            plan,
-            "Playwright storageState paths could not be resolved statically",
-        );
+        if changes.any(|path| could_hold_storage_state(path)) {
+            mark_fallback(
+                plan,
+                "Playwright storageState paths could not be resolved statically",
+            );
+        }
         plan.warnings.extend(paths.map(|issue| Warning {
             r#type: "playwright-storage-state-unresolved".into(),
             file: crate::tests::plan::relative_path(root, &issue.path),
@@ -33,6 +36,22 @@ pub fn apply_project_warnings(
             message: issue.plan_message(),
         }));
     }
+}
+
+// Use only the name so deleted paths and diff inputs get the same decision.
+fn could_hold_storage_state(path: &std::path::Path) -> bool {
+    let Some(extension) = path.extension() else {
+        return true;
+    };
+    extension.eq_ignore_ascii_case("json")
+        && !crate::tests::prepared_plan::is_compiler_config_name(path)
+        && !path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .is_some_and(|name| {
+                name == "package.json"
+                    || crate::codebase::lockfile::LOCKFILE_BASENAMES.contains(&name)
+            })
 }
 
 pub fn apply_vitest_project_warnings(
@@ -46,6 +65,9 @@ pub fn apply_vitest_project_warnings(
         .iter()
         .map(|(path, line)| (path.as_path(), (*line, message.to_owned())))
         .collect::<std::collections::BTreeMap<_, _>>();
+    // Setup dependencies already select their owners and request fallback
+    // for unsafe changes. Only discovery gaps invalidate every selection.
+    let mut discovery_gap = !entries.is_empty();
     for (path, key) in &gaps.patterns {
         let (_, detail) = entries
             .entry(path.as_path())
@@ -56,6 +78,7 @@ pub fn apply_vitest_project_warnings(
         let kind = if matches!(*key, "setupFiles" | "globalSetup") {
             "entries"
         } else {
+            discovery_gap = true;
             "patterns"
         };
         detail.push_str(&format!("Cannot resolve all Vitest `{key}` {kind}."));
@@ -65,27 +88,29 @@ pub fn apply_vitest_project_warnings(
         entries
             .into_iter()
             .map(|(path, (line, text))| (path, line, text)),
-        "Vitest projects could not be resolved statically",
+        discovery_gap.then_some("Vitest projects could not be resolved statically"),
         plan,
     );
     let reason = "Vitest includeSource discovery is incomplete";
     let entries = gaps.sources.iter().map(|(path, line)| {
         (path.as_path(), *line, format!("{reason}. Some patterns or imports could not be resolved. Run the full Vitest project to cover missed tests."))
     });
-    push_runner_warnings(root, entries, reason, plan);
+    push_runner_warnings(root, entries, Some(reason), plan);
 }
 
 pub(super) fn push_runner_warnings<'a>(
     root: &std::path::Path,
     entries: impl Iterator<Item = (&'a std::path::Path, u32, String)>,
-    reason: &str,
+    reason: Option<&str>,
     plan: &mut TestPlan,
 ) {
     let mut iter = entries.peekable();
     if iter.peek().is_none() {
         return;
     }
-    mark_fallback(plan, reason);
+    if let Some(reason) = reason {
+        mark_fallback(plan, reason);
+    }
     plan.warnings
         .extend(iter.map(|(path, line, message)| Warning {
             r#type: super::WARNING_TYPE.into(),

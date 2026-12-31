@@ -30,6 +30,7 @@ pub mod project_traversal;
 #[doc(hidden)]
 pub mod setup_projects;
 pub mod vitest_setup_fallback;
+pub(super) use vitest_setup_fallback::scope::extensions::is_module as is_jest_module;
 #[doc(hidden)]
 pub mod vitest_setup_groups;
 

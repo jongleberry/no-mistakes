@@ -73,13 +73,10 @@ pub(super) fn build_coverage_hints_from_prepared(
     } else {
         build_selector_dependents(all_tests, &settings)
     };
-    // Pull the project's playwright navigation helpers so the dependent
-    // extractor for the route domain registers `navigateTo(page, "/x")`
-    // style wrappers the same way `analyze_test_occurrences` would. The
-    // CLI's `--config` flag flows in via `cli_config` so an explicit
-    // override path is honored — defaulting to discovery would otherwise
-    // silently miss helpers configured outside the auto-detected file.
-    // Falls back to an empty list if the settings cannot be loaded.
+    // Pull the project's playwright navigation helpers from the already-loaded
+    // `config` (which honors any explicit `--config` override) so the route
+    // reverse index registers `navigateTo(page, "/x")` wrappers the same way
+    // `analyze_test_occurrences` does. Falls back to empty settings on error.
     let route_config = if removed_route_paths.is_empty() {
         RouteDependentConfig::default()
     } else {

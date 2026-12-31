@@ -6,6 +6,55 @@ forms, Symfony, Rust, ASP.NET, Spring Java/Kotlin, Phoenix verb literals and
 `resources` macros) and Remix file-based route modules under `type: remix` project roots
 (`app/routes/users.$id.tsx` → `/users/:id`). Remix is not a Playwright
 frontend app: this index does not change Next.js coverage or fetches.
+TanStack Start server routes registered with
+`createFileRoute("/api/...")({ server: { handlers: { ... } } })` (including
+`({ createHandlers }) => createHandlers({ ... })`) and
+`createServerFileRoute("/api/...").methods({ ... })` are reported under
+framework `tanstack-start` (`$id` → `:id`, `$` → `**`, `[.]` unescaped, `_`
+segments stripped, `ANY` → `all`). Dynamic paths or handler expressions emit a
+warning; UI-only routes without `server.handlers` emit nothing. Playwright `request.<verb>(...)`, `request.fetch(...)`, `page.request.*(...)`,
+`context.request.*(...)`, and `request.newContext()` calls (including
+`beforeAll` assignments from `playwright.request.newContext()`) link only when
+bound from `test`, a hook, `test.extend`, or an explicit `@playwright/test`
+type annotation. Relative `test` imports (including custom fixture names and
+re-exported aliases) are followed through the import graph and accepted only
+when they come from `@playwright/test`, directly or through `test.extend`.
+Unrelated helpers are ignored.
+
+For TanStack Start contracts, query reads in method shorthand and in
+`GET: { middleware, handler }` count toward the handler's contract. An unreadable
+registration names the affected route file so plans can keep possible callers.
+Playwright plans follow relative fixture imports, including helpers imported
+by another helper. A changed server route selects specs whose own requests or
+imported helpers call that route. Importing a shared fixture alone does not
+select a spec.
+
+`server edges` includes Playwright requests from specs while excluding ordinary
+client calls and server registrations in tests.
+Fixture verification follows namespace calls such as `fixtures.test(...)` and
+re-exports until it finds the binding or exhausts the graph. An unreadable
+fixture import warns at the request. A URL built from an explicit context
+warns when the project has no origin to compare. A `baseURL` template warns
+when the project URL is unreadable because its path prefix is unknown.
+
+Root-relative paths and templates prefixed with Playwright's
+`baseURL` fixture link directly (preserving any path prefix in a readable
+`baseURL`). Relative literals resolve through a readable Playwright `baseURL` or
+warn. Literal absolute and protocol-relative URLs (including templates) link
+when their origin equals a readable `baseURL`, warn when an applicable
+`baseURL` cannot be read, and stay silent for other
+sites when applicable `baseURL` values are readable or unset. `server edges`
+reports unreadable requests in diagnostics with file and line.
+Use a literal `baseURL` in `request.newContext` to override the project URL.
+An omitted option inherits the project setting. Other origins stay external.
+For helpers shared across projects, URL resolution uses the helper path before
+importing specs are known. Different project base URLs can therefore miss a
+route. Put `handler` after an unknown spread to make its query contract clear.
+Unknown leading template interpolations (such as
+`` `${process.env.API_URL}/api/items` ``), dynamic or missing URLs, and
+computed methods (`request[method](...)`) produce a
+`playwright-backend-unreachable` warning (at most once per call site) naming the
+calling file without adding tests to the plan.
 
 Use literal Spring `value` or `path` strings or arrays and explicit
 `RequestMethod` values. Conditions such as `produces` do not filter callers.
@@ -160,6 +209,9 @@ On a known Express app, chain a handler after `use`, `enable`, `disable`,
 two-argument `set`, `engine`, `param` or a previous registration such as `all`.
 Both `app.set('view engine', 'pug').get('/users', handler)` and
 `app.use(express.json()).route('/users').get(handler)` register `GET /users`.
+You can also save `const users = app.use(middleware).route('/users')`
+and call `users.get(handler)`. Use a literal like `app['use'](middleware)`
+when accessing middleware methods by key.
 One-argument `set` and `get` read settings. Start a new chain on the app
 after either lookup or after `listen`, which returns a server.
 

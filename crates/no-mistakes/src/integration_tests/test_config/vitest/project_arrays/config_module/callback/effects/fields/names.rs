@@ -144,3 +144,7 @@ pub(super) const READING_METHODS: &[&str] = &[
     "trim",
     "values",
 ];
+
+/// Reading array methods that pass the receiver array as the callback's third argument.
+pub(super) const ARRAY_CALLBACK_METHODS: &[&str] =
+    &["every", "filter", "find", "flatMap", "map", "some"];

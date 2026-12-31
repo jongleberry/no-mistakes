@@ -5,7 +5,7 @@ fn build_report_with_session(
     prepared: &PreparedServerAnalysis,
     facts: &mut HashMap<PathBuf, FileFacts>,
     native_calls: &HashMap<PathBuf, Vec<crate::codebase::lang_frontends::NativeHttpCallFact>>,
-    client_paths: &[PathBuf],
+    client_paths: &[ClientSource],
 ) -> ProjectReport {
     let visible = facts.keys().cloned().collect::<crate::fx::PathSet>();
     let resolver = ImportResolver::new_in_session(&prepared.tsconfig, Some(&visible), &prepared.session);
@@ -14,11 +14,7 @@ fn build_report_with_session(
         facts,
         native_calls,
         Some(autoload::Modules { session: &prepared.session, paths: &prepared.source_files, lookup: &prepared.facts }),
-        Some(ClientRelationshipInputs {
-            source_paths: client_paths,
-            facts: &prepared.facts,
-            prepared: &prepared.client_relationships,
-        }),
+        Some(ClientRelationshipInputs { analysis: prepared, source_paths: client_paths }),
         &resolver,
     ).0
 }
@@ -37,7 +33,7 @@ pub(super) fn build_prepared_report(
     prepared: &PreparedServerAnalysis,
     facts: &mut HashMap<PathBuf, FileFacts>,
     native_calls: &HashMap<PathBuf, Vec<crate::codebase::lang_frontends::NativeHttpCallFact>>,
-    client_paths: &[PathBuf],
+    client_paths: &[ClientSource],
 ) -> PreparedProjectReport {
     let visible = facts.keys().cloned().collect::<crate::fx::PathSet>();
     let resolver = ImportResolver::new_in_session(&prepared.tsconfig, Some(&visible), &prepared.session);
@@ -46,11 +42,7 @@ pub(super) fn build_prepared_report(
         facts,
         native_calls,
         Some(autoload::Modules { session: &prepared.session, paths: &prepared.source_files, lookup: &prepared.facts }),
-        Some(ClientRelationshipInputs {
-            source_paths: client_paths,
-            facts: &prepared.facts,
-            prepared: &prepared.client_relationships,
-        }),
+        Some(ClientRelationshipInputs { analysis: prepared, source_paths: client_paths }),
         &resolver,
     );
     PreparedProjectReport {
@@ -130,7 +122,7 @@ fn build_report_and_relationships(
     routes.sort();
     routes.dedup_by(|route, retained| retained.merge_matching_paths(route));
     if let Some(inputs) = client_inputs {
-        relationships.extend(client_call_relationships(inputs, &routes));
+        relationships.extend(client_call_relationships(inputs, &routes, &mut diagnostics));
     }
     relationships.extend(stored_client_call_relationships(facts, native_calls, &routes));
     relationships.sort();
@@ -149,7 +141,7 @@ fn build_report_and_relationships(
     diagnostics.dedup();
     let dynamic_routes = routes
         .iter()
-        .filter(|route| route.route.contains('*'))
+        .filter(|route| route.route.contains('*') || route.has_affixed_parameter(&route.route))
         .count();
     (ProjectReport {
         summary: Summary {
@@ -175,10 +167,13 @@ fn expand_site(
         .into_iter()
         .map(|prefix| {
             let mut paths = prefix.append(&site.raw_path);
-            if site.framework == crate::server_routes::types::Framework::Heuristic
-                && site.path.contains("<uuid-ci:")
+            if (site.framework == crate::server_routes::types::Framework::Heuristic
+                && site.path.contains("<uuid-ci:"))
+                || (site.framework == crate::server_routes::types::Framework::TanstackStart
+                    && site.path != site.raw_path)
             {
-                paths.matching = Some(prefix.append(&site.path).reported);
+                let match_paths = prefix.append(&site.path);
+                paths.matching = Some(match_paths.matching.unwrap_or(match_paths.reported));
             }
             ServerRoute {
                 file: relative_string(root, &site.file),

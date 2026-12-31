@@ -93,7 +93,7 @@ impl PreparedTestPlanInputs {
                     config,
                     visible_paths,
                     no_mistakes_core::codebase::test_filter::TestFileFilter::fallback_only(),
-                )?;
+                )?.with_all_queue_edges();
                 let (runner_graph_plan, mut runner_graph_context) =
                 no_mistakes_core::codebase::dependencies::graph::ts_fact_plan_and_context_for_plan_with_prepared(
                     root,

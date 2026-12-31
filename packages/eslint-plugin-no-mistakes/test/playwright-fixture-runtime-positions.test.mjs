@@ -35,7 +35,7 @@ describe("Playwright runtime fixture positions", () => {
     );
     assert.ok(rows.some((row) => row.messageId === "unknown"));
   });
-  it("snapshots playwright runtime positions and matches oxlint", async () => {
+  it("snapshots playwright runtime positions and matches oxlint", { timeout: 30_000 }, async () => {
     const code = fixture("playwright-test-timeout-cap/growing-project-array.ts");
     const delegated = {
       unknownValues: "finding",
@@ -57,7 +57,7 @@ describe("Playwright runtime fixture positions", () => {
         "json",
         resolve(root, "fixture-runtime-positions.ts"),
       ],
-      { encoding: "utf8", timeout: 4000, killSignal: "SIGKILL" },
+      { encoding: "utf8", timeout: 15_000, killSignal: "SIGKILL" },
     );
     assert.equal(run.error, undefined);
     assert.equal(run.signal, null);

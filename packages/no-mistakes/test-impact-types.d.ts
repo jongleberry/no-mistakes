@@ -32,7 +32,9 @@ export type VitestSetupField =
   | "globalTeardown"
   | "runner"
   | "environment"
-  | "snapshotEnvironment";
+  | "snapshotEnvironment"
+  | "poolOptions.workers"
+  | "cloudflareTest";
 
 export interface VitestSetupImpactEdgeDetail {
   type: "vitest-setup";

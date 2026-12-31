@@ -41,15 +41,15 @@ const POLICIES: [&str; 4] = [
     "job-state-as-record",
     "single-flight-ordering",
 ];
-const WORKER: [&str; 5] = [
-    "unmatched-worker",
-    "unmatched-worker-unresolved-producers",
+const WORKER: [&str; 3] = [
     "shared-queue-rate-limit",
     "worker-rate-limit-per-process",
     "self-dedup-enqueue",
 ];
 /// Scoped elsewhere or by another setting.
-const OTHER: [&str; 4] = [
+const OTHER: [&str; 6] = [
+    "unmatched-worker",
+    "unmatched-worker-unresolved-producers",
     "queue-cycle",
     "enqueue-and-wait",
     "enqueue-and-wait-declaration",
@@ -98,12 +98,12 @@ fn each_finding_kind_follows_its_side() {
         [&WORKER[..], &OTHER[..]].concat()
     );
     assert_eq!(kept(&producers, "out.ts", 1), OTHER);
-    // Language findings report line 0 and keep their own globs.
+    // Name-only language findings keep their own globs.
     assert_eq!(kept(&producers, "out.ts", 0).len(), 18);
 }
 
 #[test]
-fn a_side_that_is_off_leaves_the_other_side_unreported_as_unmatched() {
+fn disabled_sides_preserve_standalone_and_pre_scoped_findings() {
     let workers_off = OneSide {
         only: QueueSide::Enqueues,
         off: Some(QueueSide::Workers),
@@ -120,6 +120,6 @@ fn a_side_that_is_off_leaves_the_other_side_unreported_as_unmatched() {
     );
     assert_eq!(
         kept(&enqueues_off, "in.ts", 1),
-        [&POLICIES[..], &WORKER[2..], &OTHER[..]].concat()
+        [&POLICIES[..], &WORKER[..], &OTHER[..]].concat()
     );
 }

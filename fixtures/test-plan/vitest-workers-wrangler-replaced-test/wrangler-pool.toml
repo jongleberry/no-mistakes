@@ -1,0 +1,3 @@
+name = "pool-worker"
+main = "src/pool.ts"
+compatibility_date = "2025-01-01"

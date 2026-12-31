@@ -63,9 +63,11 @@ pub(super) fn expand_missing_components(
     let Some(lookup) = facts.filter(|_| fact_plan.needs_import_facts() || fact_plan.symbols) else {
         return (None, Vec::new());
     };
-    let kit_seeds = seed_sveltekit_routes
-        .then(|| crate::playwright::sveltekit::component_route_seeds(graph_files.all(), edge_sources))
-        .unwrap_or_default();
+    let kit_seeds = if seed_sveltekit_routes {
+        crate::playwright::sveltekit::component_route_seeds(graph_files.all(), edge_sources)
+    } else {
+        Vec::new()
+    };
     let mut combined;
     let seed_paths = if kit_seeds.is_empty() { graph_files.indexable() } else {
         combined = graph_files.indexable().to_vec();

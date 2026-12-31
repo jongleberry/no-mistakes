@@ -83,10 +83,11 @@ include the wrong files in queue analysis and Playwright test discovery.
 
 ## Go
 
-An explicit Go build context limits graph edges to the target OS, architecture
-and tags. This keeps imports from incompatible files out of impact queries
-regardless of the host. Workspace membership can extend the module list with
-the root workspace's local members. Unlisted sibling modules stay out of scope.
+An explicit Go build context limits graph edges, Go test discovery, and Go
+fallback checks to the target OS, architecture and tags. This keeps imports and
+tests from incompatible files out of impact queries and plans regardless of the
+host. Workspace membership can extend the module list with the root workspace's
+local members. Unlisted sibling modules stay out of scope.
 
 ## Swift
 

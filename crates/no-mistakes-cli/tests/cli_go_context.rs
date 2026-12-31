@@ -256,3 +256,102 @@ fn go_exported_names_are_found_without_a_test_correspondence_rule() {
         "names/first.go\nnames/second.go\nnames/upper.go"
     );
 }
+
+#[test]
+fn go_build_context_excludes_inactive_sources_and_tests_from_plans() {
+    let root = fixture("go-build-plan");
+    let root = root.to_str().unwrap();
+    let plan = |config: &str, changed: &str| -> serde_json::Value {
+        let output = run(&[
+            "tests",
+            "plan",
+            "go",
+            "--full-suite-threshold=off",
+            "--root",
+            root,
+            "--config",
+            config,
+            "--changed-file",
+            changed,
+            "--format",
+            "json",
+        ]);
+        assert!(output.status.success(), "{output:?}");
+        serde_json::from_str(&stdout(&output)).unwrap()
+    };
+    let selected = |report: &serde_json::Value| -> Vec<String> {
+        report["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|t| t["test_file"].as_str().unwrap().to_owned())
+            .collect()
+    };
+
+    for excluded in ["pkg/platform/arch_windows.go", "pkg/platform/wasm_only.go"] {
+        let report = plan(".no-mistakes.yml", excluded);
+        assert_eq!(
+            selected(&report),
+            Vec::<String>::new(),
+            "{excluded}: {report}"
+        );
+        assert_eq!(report["fallback_triggered"], false, "{excluded}: {report}");
+    }
+
+    let malformed = plan(".no-mistakes.yml", "pkg/platform/malformed.go");
+    assert_eq!(malformed["fallback_triggered"], true, "{malformed}");
+
+    let tagged_off = plan(".no-mistakes.yml", "pkg/store/integration_test.go");
+    assert_eq!(selected(&tagged_off), Vec::<String>::new(), "{tagged_off}");
+    assert_eq!(tagged_off["fallback_triggered"], false, "{tagged_off}");
+
+    let checks = run(&[
+        "impacted-checks",
+        "pkg/store/integration_test.go",
+        "--root",
+        root,
+        "--format",
+        "json",
+    ]);
+    assert!(checks.status.success(), "{checks:?}");
+    let checks_json: serde_json::Value = serde_json::from_str(&stdout(&checks)).unwrap();
+    assert_eq!(
+        checks_json["checks"],
+        serde_json::json!([]),
+        "{checks_json}"
+    );
+
+    let testdata = plan(".no-mistakes.yml", "pkg/store/testdata/seed.sql");
+    assert_eq!(
+        selected(&testdata),
+        vec!["pkg/store/store_test.go"],
+        "{testdata}"
+    );
+
+    let tagged_on = plan("integration.yml", "pkg/store/integration_test.go");
+    assert_eq!(
+        selected(&tagged_on),
+        vec!["pkg/store/integration_test.go"],
+        "{tagged_on}"
+    );
+
+    let pkg_root = fixture("go-package-tests");
+    let pkg_out = run(&[
+        "tests",
+        "plan",
+        "go",
+        "--full-suite-threshold=off",
+        "--root",
+        pkg_root.to_str().unwrap(),
+        "--config",
+        "build.yml",
+        "--changed-file",
+        "clock/ticks_windows.go",
+        "--format",
+        "json",
+    ]);
+    assert!(pkg_out.status.success(), "{pkg_out:?}");
+    let pkg_json: serde_json::Value = serde_json::from_str(&stdout(&pkg_out)).unwrap();
+    assert_eq!(selected(&pkg_json), Vec::<String>::new(), "{pkg_json}");
+    assert_eq!(pkg_json["fallback_triggered"], false, "{pkg_json}");
+}

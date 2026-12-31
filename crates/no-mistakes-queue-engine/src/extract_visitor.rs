@@ -66,6 +66,7 @@ pub(super) struct QueueVisitor<'a> {
     pub entry_guard: Option<u32>,
     pub sweep_labels: Vec<String>,
     pub single_flight: super::single_flight::State,
+    pub queue_require: bool,
     pub requires: no_mistakes_ts_facts::commonjs::Requires<'a>,
     pub namespace_imports: HashMap<String, String>,
     pub processor_spans: Vec<(u32, u32, u32)>, // (start, end, worker declaration start)
@@ -78,7 +79,6 @@ pub(super) struct QueueVisitor<'a> {
     pub worker_rate_limit: super::extract_worker_rate_limit::State,
     pub shared_rate_limit: rate_limit::State,
 }
-
 impl<'a> Visit<'a> for QueueVisitor<'a> {
     fn visit_import_declaration(&mut self, import: &ImportDeclaration<'a>) {
         self.register_import(import);

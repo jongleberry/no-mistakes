@@ -103,6 +103,7 @@ fn extract_queue_facts<'a>(
     let mut visitor = QueueVisitor {
         path,
         source,
+        queue_require: index.queue_require,
         requires: no_mistakes_ts_facts::commonjs::Requires::new(scoping),
         facts: Default::default(),
         processor_consts: index.processor_consts,
@@ -194,7 +195,6 @@ fn extract_queue_facts<'a>(
 
 #[cfg(test)]
 mod tests;
-
 #[path = "wait_scope.rs"]
 mod wait_scope;
 pub use wait_scope::{waits_in_scope, WaitScopes};

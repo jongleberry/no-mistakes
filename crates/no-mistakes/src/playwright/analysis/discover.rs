@@ -7,7 +7,7 @@ use crate::playwright::fsutil::{
     build_config_globset, build_globset, relative_string, slash_path, walk_files_from_snapshot,
     VisiblePathSnapshot,
 };
-use crate::playwright::playwright_config;
+use crate::playwright::{playwright_config, selectors::is_source_file};
 use anyhow::Result;
 use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -21,16 +21,16 @@ pub fn discover_test_files_from_visible(
     snapshot: &VisiblePathSnapshot,
 ) -> Result<Vec<DiscoveredTestFile>> {
     let project_discovery = build_project_discovery(root, settings, playwright)?;
-    let all_contexts = test_project_contexts(&project_discovery);
+    let exclude = build_config_globset(&settings.test_exclude)?;
     if !settings.test_include.is_empty() {
         let include = build_config_globset(&settings.test_include)?;
-        let exclude = build_config_globset(&settings.test_exclude)?;
+        let all_contexts = test_project_contexts(&project_discovery);
         let mut files = Vec::new();
         for path in walk_files_from_snapshot(root, snapshot)
             .into_iter()
             .filter(|path| {
                 let rel = relative_string(root, path);
-                include.is_match(&rel) && !exclude.is_match(&rel)
+                is_source_file(path) && include.is_match(&rel) && !exclude.is_match(&rel)
             })
         {
             let mut contexts = matching_project_contexts(root, &project_discovery, &path);
@@ -48,7 +48,6 @@ pub fn discover_test_files_from_visible(
         return Ok(files);
     }
 
-    let yaml_exclude = build_config_globset(&settings.test_exclude)?;
     let mut files: BTreeMap<PathBuf, BTreeSet<TestProjectContext>> = BTreeMap::new();
     let mut projects_by_test_dir: HashMap<PathBuf, Vec<&TestProjectDiscovery>> = HashMap::new();
 
@@ -65,7 +64,7 @@ pub fn discover_test_files_from_visible(
     for (test_dir, projects) in projects_by_test_dir {
         for path in walk_files_from_snapshot(&test_dir, snapshot) {
             let rel_root = relative_string(root, &path);
-            if yaml_exclude.is_match(&rel_root) {
+            if !is_source_file(&path) || exclude.is_match(&rel_root) {
                 continue;
             }
             let rel_test = relative_string(&test_dir, &path);
@@ -103,7 +102,8 @@ pub(crate) fn may_have_test_files(
         let dir = normalize_path(dir);
         paths.par_iter().any(|path| {
             let rel = relative_string(root, path);
-            normalize_path(path).starts_with(&dir) && matches(path, &rel) && !exclude.is_match(&rel)
+            let inside = normalize_path(path).starts_with(&dir);
+            inside && is_source_file(path) && matches(path, &rel) && !exclude.is_match(&rel)
         })
     };
     if !settings.test_include.is_empty() {

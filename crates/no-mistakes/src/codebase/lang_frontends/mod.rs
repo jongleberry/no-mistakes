@@ -1,4 +1,5 @@
 mod cli;
+mod collect_all;
 mod correspondence_facts;
 mod correspondence_symbols;
 mod dart;
@@ -23,6 +24,8 @@ mod kafka_csharp;
 mod kafka_csharp_calls;
 mod kafka_csharp_scopes;
 mod kafka_csharp_types;
+mod kafka_go_consume;
+mod kafka_go_imports;
 mod kafka_go_record;
 mod kafka_literals;
 mod kafka_match;
@@ -34,6 +37,16 @@ mod kafka_subscription;
 mod kafka_swift;
 mod kafka_swift_parse;
 mod kafka_topic_text;
+pub(crate) mod kafka_ts;
+mod kafka_ts_bindings;
+mod kafka_ts_collect;
+mod kafka_ts_expr;
+mod kafka_ts_factory;
+mod kafka_ts_frames;
+mod kafka_ts_imports;
+mod kafka_ts_packages;
+mod kafka_ts_topics;
+mod kafka_ts_types;
 mod kotlin;
 pub(super) mod native_bases;
 pub(crate) mod native_syntax_gaps;
@@ -81,6 +94,10 @@ mod tests_kafka_edge_cases;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests_kafka_native;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests_kafka_ts;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests_kafka_ts_gaps;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests_more;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests_p2;
@@ -89,12 +106,12 @@ mod tests_p3;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests_php_uses;
 
-use std::path::{Path, PathBuf};
-
+pub use cli::kafka_ts_glob_from_v2;
 pub(crate) use cli::{
     each_lang_map, lang_config_from_v2, lang_config_is_empty, matching_cluster,
     queue_globs_from_v2, QueueGlobMatchers,
 };
+pub(crate) use collect_all::collect_all_lang_facts;
 pub(crate) use correspondence_facts::CorrespondenceFacts;
 #[doc(hidden)]
 pub use correspondence_symbols::phpunit_classes;
@@ -114,6 +131,9 @@ pub(crate) use java::collect_java_facts;
 pub(crate) use jvm::{extract_jvm_symbols, JvmSymbols};
 pub(crate) use kafka::scan_file as scan_kafka_file;
 pub use kafka::topic_identity;
+pub(crate) use kafka_ts::{
+    kafka_ts_scan_fallback as scan_kafka_ts_fallback, KafkaAbstainReason, KafkaTsFacts,
+};
 pub(crate) use kotlin::collect_kotlin_facts;
 pub(crate) use php::{
     collect_php_facts, extract_tree_facts as extract_php_tree_facts, PhpTreeFacts,
@@ -152,42 +172,6 @@ pub(crate) struct CollectedLangFacts {
     pub kotlin: LangFactMap,
     pub elixir: LangFactMap,
     pub dart: LangFactMap,
-    correspondence: std::sync::OnceLock<CorrespondenceFacts>,
-    php_subjects: std::sync::OnceLock<CorrespondenceFacts>,
-}
-
-pub(crate) fn collect_all_lang_facts(
-    root: &Path,
-    all_files: &[PathBuf],
-    config: &LangFrontendConfig,
-    sources: &crate::codebase::ts_source::SourceStore,
-) -> CollectedLangFacts {
-    let parts = partition::partition_files_by_extension(all_files);
-    // Each collect_*_facts already file-parallelizes. Overlapping language
-    // extractors with nested rayon::join raised language_frontends::extract
-    // peak memory 260.8 KB → 688.5 KB, past the extra-join ≤10% memory gate.
-    CollectedLangFacts {
-        python: collect_python_facts(root, &parts.py, &config.python_packages, sources),
-        go: match config.go_build.as_ref() {
-            Some(build) => {
-                go::build::collect(root, &parts.go, &config.go_modules, sources, Some(build))
-            }
-            None => collect_go_facts(root, &parts.go, &config.go_modules, sources),
-        },
-        rust: collect_rust_facts(root, &parts.rs, &config.rust_packages, sources),
-        ruby: collect_ruby_facts(root, &parts.rb, &config.rails_apps, sources),
-        php: collect_php_facts(
-            root,
-            &parts.php_universe(),
-            &config.php_apps,
-            config.php_framework.as_deref(),
-            sources,
-        ),
-        java: collect_java_facts(root, &parts.java, &config.java_packages, sources),
-        kotlin: collect_kotlin_facts(root, &parts.kt, &config.kotlin_packages, sources),
-        elixir: collect_elixir_facts(root, &parts.elixir, &config.elixir_apps, sources),
-        dart: collect_dart_facts(root, &parts.dart, &config.dart_packages, sources),
-        correspondence: std::sync::OnceLock::new(),
-        php_subjects: std::sync::OnceLock::new(),
-    }
+    pub(super) correspondence: std::sync::OnceLock<CorrespondenceFacts>,
+    pub(super) php_subjects: std::sync::OnceLock<CorrespondenceFacts>,
 }

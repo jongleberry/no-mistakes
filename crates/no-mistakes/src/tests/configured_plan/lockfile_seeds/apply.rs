@@ -3,26 +3,26 @@ use super::{
     LockfileSeedResult, Path, PathBuf, Result, SelectedTest, TestPlan, TestPlanGroupResult,
 };
 
-pub(in crate::tests::configured_plan) struct LockfileSeedApplication<'a> {
-    pub(in crate::tests::configured_plan) root: &'a Path,
-    pub(in crate::tests::configured_plan) global_config_fallback: bool,
-    pub(in crate::tests::configured_plan) all_tests: &'a [PathBuf],
-    pub(in crate::tests::configured_plan) global_limit: usize,
-    pub(in crate::tests::configured_plan) has_global_limit: bool,
-    pub(in crate::tests::configured_plan) discovered_tests: &'a DiscoveredTests,
+pub struct LockfileSeedApplication<'a> {
+    pub root: &'a Path,
+    pub global_config_fallback: bool,
+    pub all_tests: &'a [PathBuf],
+    pub global_limit: usize,
+    pub has_global_limit: bool,
+    pub discovered_tests: &'a DiscoveredTests,
 }
 
-pub(in crate::tests::configured_plan) struct LockfileSeedSelection<'a> {
-    pub(in crate::tests::configured_plan) selected_map: &'a mut BTreeMap<PathBuf, SelectedTest>,
-    pub(in crate::tests::configured_plan) used: &'a mut HashSet<String>,
-    pub(in crate::tests::configured_plan) group_results: &'a mut Vec<TestPlanGroupResult>,
+pub struct LockfileSeedSelection<'a> {
+    pub selected_map: &'a mut BTreeMap<PathBuf, SelectedTest>,
+    pub used: &'a mut HashSet<String>,
+    pub group_results: &'a mut Vec<TestPlanGroupResult>,
 }
 
 /// Merge lockfile-seeded candidates into `selected_map` and `group_results`, or return
 /// a full-suite fallback plan when `global_config_fallback` is set and there are
 /// genuinely untraceable tooling deps. Gaps from `uv.lock`, `poetry.lock`, and
 /// `composer.lock` never return a full-suite plan.
-pub(in crate::tests::configured_plan) fn apply_lockfile_seeds(
+pub fn apply_lockfile_seeds(
     seed_result: LockfileSeedResult,
     application: LockfileSeedApplication<'_>,
     selection: LockfileSeedSelection<'_>,

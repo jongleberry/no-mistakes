@@ -1,11 +1,9 @@
+use crate::configured_plan::finalize::attach_command_warnings;
+use crate::configured_plan::{discover_framework_tests_from_prepared, environment};
 use anyhow::Result;
 use no_mistakes_core::codebase::dependencies::graph::rust_test_facts::RustTestFacts;
 use no_mistakes_core::codebase::dependencies::graph::{DepGraph, NodeId};
 use no_mistakes_core::codebase::test_discovery::DiscoveredTests;
-use no_mistakes_core::tests::configured_plan::finalize::attach_command_warnings;
-use no_mistakes_core::tests::configured_plan::{
-    discover_framework_tests_from_prepared, environment,
-};
 use no_mistakes_core::tests::configured_plan_candidates::selected_from_paths;
 use no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest;
 use no_mistakes_core::tests::{PlanArgs, TestPlan, TestPlanGroupResult};

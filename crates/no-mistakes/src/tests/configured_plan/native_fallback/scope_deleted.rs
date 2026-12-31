@@ -4,7 +4,7 @@ use crate::tests::TestFramework as F;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
-pub(in crate::tests::configured_plan) fn untraced_deleted_file_warning(
+pub fn untraced_deleted_file_warning(
     framework: F,
     root: &Path,
     path: &Path,
@@ -19,7 +19,7 @@ pub(in crate::tests::configured_plan) fn untraced_deleted_file_warning(
     }
 }
 
-pub(in crate::tests::configured_plan::native_fallback) fn untraced_deleted_warnings(
+pub fn untraced_deleted_warnings(
     framework: F,
     root: &Path,
     untraced: &BTreeMap<PathBuf, BTreeSet<PathBuf>>,

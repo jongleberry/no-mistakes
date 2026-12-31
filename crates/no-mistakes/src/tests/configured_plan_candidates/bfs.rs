@@ -7,7 +7,7 @@ pub(in crate::tests) fn dependency_selection_edge_admissible(
         && (at_start || kind != EdgeKind::RustReexport)
 }
 
-pub(super) fn bfs_path_find_set(
+pub fn bfs_path_find_set(
     graph: &DepGraph,
     start: &NodeId,
     test_files: &HashSet<PathBuf>,
@@ -16,7 +16,7 @@ pub(super) fn bfs_path_find_set(
 }
 
 /// One search from several starts, as if they were one node.
-pub(super) fn bfs_path_find_set_from(
+pub fn bfs_path_find_set_from(
     graph: &DepGraph,
     starts: &[NodeId],
     test_files: &HashSet<PathBuf>,

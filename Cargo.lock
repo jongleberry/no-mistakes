@@ -1844,7 +1844,6 @@ dependencies = [
  "unicode-ident",
  "url",
  "wait-timeout",
- "wax",
  "yaml_serde",
 ]
 
@@ -2492,11 +2491,16 @@ dependencies = [
  "no-mistakes-invocation",
  "no-mistakes-playwright",
  "no-mistakes-rule-kernel",
+ "no-mistakes-testing-engine",
+ "no-mistakes-ts-facts",
  "rayon",
  "regex",
+ "regress",
  "serde",
  "serde_json",
  "tempfile",
+ "url",
+ "wax",
  "yaml_serde",
 ]
 

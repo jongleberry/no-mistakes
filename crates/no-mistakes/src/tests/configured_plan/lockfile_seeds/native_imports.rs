@@ -16,7 +16,7 @@ pub struct NativeImports {
 }
 
 impl NativeImports {
-    pub(super) fn add(
+    pub fn add(
         &mut self,
         prepared: &PreparedTestPlanRequest,
         change: &LockfileChangedPackage,
@@ -55,11 +55,11 @@ impl NativeImports {
         true
     }
 
-    pub(super) fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bool {
         self.prefixes.is_empty() && self.psr0_prefixes.is_empty()
     }
 
-    pub(super) fn record(&mut self, node: &NodeId, specifier: &str) -> bool {
+    pub fn record(&mut self, node: &NodeId, specifier: &str) -> bool {
         if self.is_empty() {
             return false;
         }

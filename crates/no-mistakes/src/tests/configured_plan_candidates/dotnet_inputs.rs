@@ -4,7 +4,8 @@ use crate::codebase::test_discovery::DiscoveredTests;
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
-pub(in crate::tests) type Projects<'a> = (&'a DotnetFactMap, &'a DiscoveredTests);
+#[doc(hidden)]
+pub type Projects<'a> = (&'a DotnetFactMap, &'a DiscoveredTests);
 
 /// Narrow only when every first hop is a known project input edge. A source
 /// edit or a separate consumer of the input still needs ordinary traversal.

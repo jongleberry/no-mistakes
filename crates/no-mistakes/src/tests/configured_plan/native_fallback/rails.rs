@@ -4,7 +4,7 @@ use std::path::Path;
 
 // Rails renders views by convention and injects helpers into the view context.
 // A test importing a helper directly says nothing about tests rendering it.
-pub(super) fn render_input(scope: NativeFallbackScope<'_>, file: &Path) -> bool {
+pub fn render_input(scope: NativeFallbackScope<'_>, file: &Path) -> bool {
     let Some(owner) = owning_root(scope.framework, scope.root, scope.config, file) else {
         return false;
     };

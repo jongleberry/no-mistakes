@@ -1,4 +1,5 @@
-pub(super) mod dotnet_inputs;
+#[doc(hidden)]
+pub mod dotnet_inputs;
 mod dotnet_links;
 mod kotlin_extensions;
 use super::plan::{
@@ -22,18 +23,18 @@ use hint_emit::{
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
 #[derive(Clone, Copy)]
-pub(super) struct CandidateContext<'a> {
-    pub(super) dotnet: Option<dotnet_inputs::Projects<'a>>,
-    pub(super) reason_limit: usize,
-    pub(super) root: &'a Path,
-    pub(super) changed_files: &'a [PathBuf],
-    pub(super) graph: &'a DepGraph,
-    pub(super) all_tests: &'a [PathBuf],
-    pub(super) support: &'a std::collections::BTreeSet<PathBuf>,
-    pub(super) all_test_set: &'a HashSet<PathBuf>,
-    pub(super) test_filter: &'a no_mistakes::codebase::test_filter::TestFileFilter,
-    pub(super) used: &'a HashSet<String>,
-    pub(super) hints: &'a CoverageHints,
+pub struct CandidateContext<'a> {
+    pub dotnet: Option<dotnet_inputs::Projects<'a>>,
+    pub reason_limit: usize,
+    pub root: &'a Path,
+    pub changed_files: &'a [PathBuf],
+    pub graph: &'a DepGraph,
+    pub all_tests: &'a [PathBuf],
+    pub support: &'a std::collections::BTreeSet<PathBuf>,
+    pub all_test_set: &'a HashSet<PathBuf>,
+    pub test_filter: &'a no_mistakes::codebase::test_filter::TestFileFilter,
+    pub used: &'a HashSet<String>,
+    pub hints: &'a CoverageHints,
 }
 
 #[derive(Clone, Copy)]
@@ -67,7 +68,7 @@ pub(super) type QueueIdent = (Option<String>, String, String);
 /// Empty when no diff body is available, which is the case for
 /// `--changed-file`-only invocations.
 #[derive(Default)]
-pub(super) struct CoverageHints {
+pub struct CoverageHints {
     pub removed_selectors: BTreeMap<PathBuf, Vec<(String, String)>>,
     pub selector_dependents: HashMap<(String, String), Vec<PathBuf>>,
     /// Per-file removed route path strings (e.g. `/account/settings`).
@@ -103,7 +104,7 @@ impl CoverageHints {
             && self.removed_http_paths.is_empty()
     }
 }
-pub(super) fn group_candidates(
+pub fn group_candidates(
     group: TestPlanGroupType,
     framework: super::args::TestFramework,
     context: CandidateContext<'_>,

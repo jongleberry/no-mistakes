@@ -84,7 +84,7 @@ impl<'a> ProjectConsumers<'a> {
 
     // Deleted specs have no discovery target. Match their former path against
     // the retained directory, inclusion and ignore patterns.
-    pub(super) fn deleted_owners(
+    pub fn deleted_owners(
         &self,
         root: &Path,
         file: &Path,
@@ -116,7 +116,7 @@ impl<'a> ProjectConsumers<'a> {
             .collect()
     }
 
-    pub(super) fn consumers(&self, config: Name<'a>, name: Name<'a>) -> Vec<(Name<'a>, bool)> {
+    pub fn consumers(&self, config: Name<'a>, name: Name<'a>) -> Vec<(Name<'a>, bool)> {
         let Some(group) = self.configs.get(&config) else {
             return Vec::new();
         };

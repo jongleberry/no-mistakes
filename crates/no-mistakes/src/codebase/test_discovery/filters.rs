@@ -96,7 +96,7 @@ pub(super) fn swift_target_covers(
                 .is_some_and(|scope| std::path::Path::new(rel).starts_with(scope)))
 }
 
-pub(crate) fn fallback_runner_match(runner: TestRunner, rel: &str) -> bool {
+pub fn fallback_runner_match(runner: TestRunner, rel: &str) -> bool {
     if crate::codebase::testing_analysis::snapshot_files::is_snapshot_path(rel) {
         return false;
     }

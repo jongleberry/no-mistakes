@@ -6,7 +6,7 @@ use super::{
 use no_mistakes::codebase::ts_source::SourceStore;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
-pub(super) fn scoped_tests(
+pub fn scoped_tests(
     scope: NativeFallbackScope<'_>,
     trigger_file: &Path,
     owners: &mut super::super::dotnet_owners::Owners,
@@ -118,7 +118,7 @@ fn is_dotnet_global_configuration(rel: &str) -> bool {
     )
 }
 
-pub(super) fn untraced_native_changes(
+pub fn untraced_native_changes(
     scope: NativeFallbackScope<'_>,
     changed_and_deleted: [&[PathBuf]; 2],
     selected_map: &BTreeMap<PathBuf, super::SelectedTest>,
@@ -179,5 +179,5 @@ pub(super) fn untraced_native_changes(
 
 #[path = "scope_deleted.rs"]
 mod deleted;
-pub(in crate::tests::configured_plan) use deleted::untraced_deleted_file_warning;
-pub(in crate::tests::configured_plan::native_fallback) use deleted::untraced_deleted_warnings;
+pub use deleted::untraced_deleted_file_warning;
+pub use deleted::untraced_deleted_warnings;

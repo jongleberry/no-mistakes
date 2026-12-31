@@ -45,7 +45,8 @@ impl GraphFiles {
         &self.skipped.root
     }
 
-    pub(crate) fn has_skipped_candidates(&self) -> bool {
+    #[doc(hidden)]
+    pub fn has_skipped_candidates(&self) -> bool {
         self.skipped.candidate_dir_mask != 0 || !self.skipped.emitted.outputs.is_empty()
     }
 

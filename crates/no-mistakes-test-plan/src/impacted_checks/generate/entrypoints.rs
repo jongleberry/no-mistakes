@@ -5,7 +5,7 @@ use no_mistakes_core::codebase::dependencies::{EdgeKind, NodeId};
 use no_mistakes_core::codebase::ts_resolver::normalize_path;
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use no_mistakes_core::config::v2::schema::NoMistakesConfig;
-use no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest;
+use crate::prepared_plan::PreparedTestPlanRequest;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 

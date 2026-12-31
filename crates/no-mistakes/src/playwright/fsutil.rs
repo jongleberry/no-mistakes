@@ -6,7 +6,8 @@ use std::path::{Path, PathBuf};
 
 /// `build_globset` for `testInclude`, `testExclude`, `selectorInclude`,
 /// `selectorExclude` and route coverage globs, which ignore a leading `./`.
-pub(crate) fn build_config_globset(patterns: &[String]) -> anyhow::Result<globset::GlobSet> {
+#[doc(hidden)]
+pub fn build_config_globset(patterns: &[String]) -> anyhow::Result<globset::GlobSet> {
     let patterns: Vec<String> = patterns
         .iter()
         .map(|pattern| without_dot_slash(pattern).to_owned())

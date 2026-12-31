@@ -3,9 +3,9 @@ use globset::{Glob, GlobSet, GlobSetBuilder};
 use no_mistakes_core::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId};
 use no_mistakes_core::codebase::dependencies::parse_entrypoint;
 use no_mistakes_core::config::v2::NoMistakesConfig;
+use crate::plan::{bfs_path_find, symbol_aware_start_nodes};
 use no_mistakes_core::tests::plan::{
-    bfs_path_find, path_confidence, relative_path, resource_edge_detail, slash_node_name,
-    symbol_aware_start_nodes,
+    path_confidence, relative_path, resource_edge_detail, slash_node_name,
 };
 use no_mistakes_core::tests::{
     push_resource_diagnostics, warning_key, Confidence, ImpactArgs, ImpactReason, PlanFormat,
@@ -45,7 +45,7 @@ pub fn run(args: ImpactArgs) -> Result<ExitCode> {
 
 const _: fn(ImpactArgs) -> Result<ExitCode> = run;
 
-pub use no_mistakes_core::tests::prepared_plan::script_graph_warnings;
+pub use crate::prepared_plan::script_graph_warnings;
 
 pub fn generate_impact_plan(args: &ImpactArgs) -> Result<TestPlan> {
     let cwd = std::env::current_dir().context("cwd must be accessible")?;

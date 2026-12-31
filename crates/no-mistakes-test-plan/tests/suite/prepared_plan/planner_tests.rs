@@ -1,7 +1,7 @@
 use super::framework_args;
 use no_mistakes_core::codebase::ts_resolver::normalize_path;
 use no_mistakes_core::test_support::{git_commit_all, git_init, materialize_saved_fixture};
-use no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest;
+use no_mistakes_test_plan::prepared_plan::PreparedTestPlanRequest;
 use no_mistakes_core::tests::TestFramework;
 use no_mistakes_test_plan::plan::{detailed_plan, generate_plan, generate_plan_with_prepared};
 use std::path::{Path, PathBuf};

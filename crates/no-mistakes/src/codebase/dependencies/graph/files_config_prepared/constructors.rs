@@ -18,7 +18,8 @@ impl PreparedGraphConfig {
         self
     }
 
-    pub(crate) fn has_project_routes(&self) -> bool {
+    #[doc(hidden)]
+    pub fn has_project_routes(&self) -> bool {
         self.options
             .as_ref()
             .is_some_and(|options| options.project_route_globset.is_some())
@@ -26,7 +27,8 @@ impl PreparedGraphConfig {
 
     /// True when configuration can expose TypeScript or JavaScript server
     /// routes to a native HTTP client.
-    pub(crate) fn has_ts_route_targets(&self) -> bool {
+    #[doc(hidden)]
+    pub fn has_ts_route_targets(&self) -> bool {
         self.options.as_ref().is_some_and(|options| {
             options.project_route_globset.is_some()
                 || (resolved_backend_pattern(options).is_some()
@@ -39,7 +41,8 @@ impl PreparedGraphConfig {
     /// route: configured project or backend routes, a Next.js frontend root,
     /// or another language's configured frontend. .NET routes depend on
     /// extracted facts and are decided separately.
-    pub(crate) fn has_non_swift_route_targets_configured(&self) -> bool {
+    #[doc(hidden)]
+    pub fn has_non_swift_route_targets_configured(&self) -> bool {
         self.has_ts_route_targets()
             || self
                 .options
@@ -50,13 +53,15 @@ impl PreparedGraphConfig {
     /// Mirror of the graph's route-file eligibility: without configured
     /// project route globs every file may serve routes, with them only
     /// matching files do.
-    pub(crate) fn route_file_may_serve(&self, root: &Path, path: &Path) -> bool {
+    #[doc(hidden)]
+    pub fn route_file_may_serve(&self, root: &Path, path: &Path) -> bool {
         self.options
             .as_ref()
             .is_none_or(|options| route_file_allowed(root, path, options))
     }
 
-    pub(crate) fn has_kafka_queues(&self) -> bool {
+    #[doc(hidden)]
+    pub fn has_kafka_queues(&self) -> bool {
         self.options.as_ref().is_some_and(|options| {
             !options.queue_enqueues.is_empty() || !options.queue_workers.is_empty()
         })

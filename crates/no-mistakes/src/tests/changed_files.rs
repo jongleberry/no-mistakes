@@ -11,8 +11,10 @@ mod paths;
 mod unknown;
 
 pub(super) use diff_inputs::has_explicit_diff_source;
-pub(crate) use git::parse_git_diff_refspec;
-pub(crate) use paths::existing_changed_files;
+#[doc(hidden)]
+pub use git::parse_git_diff_refspec;
+#[doc(hidden)]
+pub use paths::existing_changed_files;
 
 use diff_inputs::{apply_diff_files, collect_diff_files};
 use git::get_git_changed_files;
@@ -53,7 +55,8 @@ pub struct ChangedFiles {
     pub unknown_files: Vec<super::Warning>,
 }
 
-pub(crate) fn collect_changed_files(args: &PlanArgs, root: &Path) -> Result<ChangedFiles> {
+#[doc(hidden)]
+pub fn collect_changed_files(args: &PlanArgs, root: &Path) -> Result<ChangedFiles> {
     let mut files = Vec::new();
     let mut inventory_files = Vec::new();
     let mut manual_aliases = HashMap::new();

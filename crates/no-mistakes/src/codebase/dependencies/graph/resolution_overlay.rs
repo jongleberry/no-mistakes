@@ -149,7 +149,8 @@ impl<'a> ImportNeighborVisibility<'a> {
     }
 }
 
-pub(crate) fn visible_or_escaped_path(
+#[doc(hidden)]
+pub fn visible_or_escaped_path(
     graph_files: &GraphFiles,
     resolution_visible: Option<&dyn VisiblePathLookup>,
     target: &Path,

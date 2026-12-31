@@ -23,7 +23,8 @@ pub(super) struct GitChangedFiles {
 /// different comparison than the equivalent `--base`/`--head` flags. Callers
 /// that want two-dot semantics should keep using `--base`/`--head` directly
 /// (which also only supports the three-dot form today).
-pub(crate) fn parse_git_diff_refspec(spec: &str) -> Result<(String, Option<String>)> {
+#[doc(hidden)]
+pub fn parse_git_diff_refspec(spec: &str) -> Result<(String, Option<String>)> {
     let trimmed = spec.trim();
     if trimmed.is_empty() {
         anyhow::bail!("--from-git-diff requires a non-empty refspec, e.g. origin/main...HEAD");

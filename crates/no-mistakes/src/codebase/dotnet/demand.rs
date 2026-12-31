@@ -3,7 +3,8 @@ use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Copy)]
-pub(crate) enum InvocationDemand<'a> {
+#[doc(hidden)]
+pub enum InvocationDemand<'a> {
     None,
     All,
     ExtensionsOf(&'a Path),

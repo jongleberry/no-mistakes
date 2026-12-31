@@ -63,7 +63,8 @@ pub use domain::{
 #[derive(Debug, Clone, Default)]
 pub struct TsFileFacts {
     /// Type imports, symbol uses, and unreadable gaps collected from JavaScript JSDoc.
-    pub(crate) jsdoc: collect::JsdocFacts,
+    #[doc(hidden)]
+    pub jsdoc: collect::JsdocFacts,
     #[doc(hidden)]
     pub literal_sets: Option<Arc<literal_sets::Sets>>,
     /// Call start offsets whose receiver is a provable built-in value.

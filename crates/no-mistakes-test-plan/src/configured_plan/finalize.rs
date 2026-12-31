@@ -1,9 +1,36 @@
-use no_mistakes_core::tests::configured_plan_candidates::{first_take, merge_selected, stable_take};
-use no_mistakes_core::tests::{SelectedTest, TestPlanGroupResult, Warning};
+use no_mistakes_core::codebase::test_discovery::DiscoveredTests;
+use crate::configured_plan_candidates::{first_take, merge_selected, stable_take};
+use no_mistakes_core::tests::{push_unique_warnings, SelectedTest, TestPlan, TestPlanGroupResult, Warning};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-pub use no_mistakes_core::tests::configured_plan::{attach_command_warnings, attach_targets};
+#[doc(hidden)]
+pub fn attach_targets(plan: &mut TestPlan, root: &Path, discovered: &DiscoveredTests) {
+    for test in &mut plan.selected_tests {
+        if test.targets.is_empty() {
+            let path = no_mistakes_core::config::resolve(root, Path::new(&test.test_file));
+            if let Some(targets) = discovered.targets_by_path.get(&path) {
+                test.targets = targets.clone();
+            }
+        }
+    }
+    attach_command_warnings(plan, root, discovered);
+}
+
+#[doc(hidden)]
+pub fn attach_command_warnings(plan: &mut TestPlan, root: &Path, discovered: &DiscoveredTests) {
+    let command_warnings = plan.selected_tests.iter().filter_map(|test| {
+        let path = no_mistakes_core::config::resolve(root, Path::new(&test.test_file));
+        let warning = discovered.command_warnings.get(&path)?;
+        Some(Warning {
+            r#type: warning.r#type.clone(),
+            message: warning.message.clone(),
+            file: warning.file.clone(),
+            line: None,
+        })
+    });
+    push_unique_warnings(&mut plan.warnings, command_warnings);
+}
 
 pub(super) fn sorted_selected_tests(
     selected_map: BTreeMap<PathBuf, SelectedTest>,

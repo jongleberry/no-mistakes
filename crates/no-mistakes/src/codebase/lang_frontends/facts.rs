@@ -11,13 +11,15 @@ pub(crate) use module_paths::{module_from_path, rust_module_from_path};
 include!("facts_file.rs");
 pub(crate) use super::rust_members::RustMembers;
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct PhpClass {
+#[doc(hidden)]
+pub struct PhpClass {
     pub name: String,
     pub parent: String,
     pub mocks: BTreeSet<String>,
 }
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct SubjectSymbols {
+#[doc(hidden)]
+pub struct SubjectSymbols {
     pub go_import_aliases: BTreeMap<String, BTreeSet<Option<String>>>, // None uses the package name.
     pub go_tests: BTreeSet<String>,
     pub go_methods: BTreeSet<String>,
@@ -47,7 +49,8 @@ pub(crate) struct SubjectSymbols {
     pub references: BTreeSet<String>,
 }
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct MessengerType {
+#[doc(hidden)]
+pub struct MessengerType {
     pub start: usize,
     pub is_trait: bool,
     pub line: usize,
@@ -60,7 +63,8 @@ pub(crate) struct MessengerType {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct MessengerMethod {
+#[doc(hidden)]
+pub struct MessengerMethod {
     pub(super) parameter_defaults: Vec<String>,
     pub(super) routes: Vec<(String, super::http_routes::Mapping)>,
     pub messages: BTreeSet<String>,
@@ -68,7 +72,8 @@ pub(crate) struct MessengerMethod {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum HandlerTarget {
+#[doc(hidden)]
+pub enum HandlerTarget {
     Message(String),
     Method(String),
     Unknown,
@@ -86,7 +91,8 @@ pub(crate) struct KotlinSymbols {
     pub type_references: BTreeSet<String>,
 }
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct LangFactMap {
+#[doc(hidden)]
+pub struct LangFactMap {
     pub python_methods: super::python_method_refs::PythonMethodIndex,
     /// Visible Dart and Python declarations, keyed by source file and referenced type.
     pub resolved_references: BTreeMap<PathBuf, BTreeMap<String, BTreeSet<PathBuf>>>,

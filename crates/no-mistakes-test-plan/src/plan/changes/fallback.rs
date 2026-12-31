@@ -78,7 +78,7 @@ pub(super) fn unplanned_changed_file_reason(
         // tests_plan.facts and tests_plan.graph_build stay top-level serial spans.
         let _ = prepared.graph();
         return no_mistakes_core::perf_trace::trace("tests_plan.fallback", || {
-            no_mistakes_core::tests::configured_plan::lockfile_seeds::first_untraceable_lockfile_dependency(
+            crate::configured_plan::lockfile_seeds::first_untraceable_lockfile_dependency(
                 prepared, discovered, framework,
             )
         });

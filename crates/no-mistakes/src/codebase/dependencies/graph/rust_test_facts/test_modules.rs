@@ -8,9 +8,9 @@ use std::path::{Path, PathBuf};
 pub(super) mod compiled;
 mod fixtures;
 pub(super) use super::literal_includes::FixtureInventory;
-pub(crate) use fixtures::demand::{
-    materialize_rust_fixture_edges, DeferredFixtureReaders, RustFixtureSeeds,
-};
+#[doc(hidden)]
+pub use fixtures::demand::{materialize_rust_fixture_edges, RustFixtureSeeds};
+pub(crate) use fixtures::demand::DeferredFixtureReaders;
 mod libtest;
 mod missing_includes;
 mod targets;

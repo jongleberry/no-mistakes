@@ -36,7 +36,8 @@ impl<T> FileIdMap<T> {
         }
     }
 
-    pub(crate) fn from_iter_with_inventory(
+    #[doc(hidden)]
+    pub fn from_iter_with_inventory(
         entries: impl IntoIterator<Item = (PathBuf, T)>,
         inventory: Arc<FileInventory>,
     ) -> Self {

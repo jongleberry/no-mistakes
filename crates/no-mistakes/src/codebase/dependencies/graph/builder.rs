@@ -67,7 +67,8 @@ pub struct DepGraph {
 }
 include!("builder_request_type.rs");
 impl DepGraph {
-    pub(crate) fn build_with_plan_files_prepared_config_and_all_facts(
+    #[doc(hidden)]
+    pub fn build_with_plan_files_prepared_config_and_all_facts(
         input: PreparedGraphBuild<'_>,
         session: std::sync::Arc<crate::codebase::analysis_session::AnalysisSession>,
         defer_fixtures: bool,

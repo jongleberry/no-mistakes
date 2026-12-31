@@ -5,7 +5,8 @@ use std::sync::Arc;
 mod precollected;
 mod scope;
 mod supplemental;
-pub(crate) use precollected::{
+#[doc(hidden)]
+pub use precollected::{
     collect_check_facts_with_precollected_graph_facts_and_sources, collect_wave_check_file_facts,
 };
 use scope::collect_with_scope;
@@ -130,7 +131,8 @@ pub fn collect_check_facts_with_playwright_and_session(
     )
 }
 
-pub(crate) fn collect_check_facts_with_precollected_file_facts(
+#[doc(hidden)]
+pub fn collect_check_facts_with_precollected_file_facts(
     session: super::super::FactRequest<'_>,
     root: &Path,
     file_scope: (Vec<PathBuf>, Vec<PathBuf>),

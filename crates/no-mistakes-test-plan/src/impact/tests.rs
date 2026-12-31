@@ -193,17 +193,17 @@ fn merge_selected_by_test_file_merges_duplicate_and_preserves_backslash_key() {
         targets: Vec::new(),
     };
 
-    no_mistakes_core::tests::plan::merge_selected_by_test_file(
+    crate::plan::merge_selected_by_test_file(
         base,
         &mut selected_map,
         &make_candidate("suite/a.test.ts", "a.ts"),
     );
-    no_mistakes_core::tests::plan::merge_selected_by_test_file(
+    crate::plan::merge_selected_by_test_file(
         base,
         &mut selected_map,
         &make_candidate(r"suite\a.test.ts", "b.ts"),
     );
-    no_mistakes_core::tests::plan::merge_selected_by_test_file(
+    crate::plan::merge_selected_by_test_file(
         base,
         &mut selected_map,
         &make_candidate("suite/a.test.ts", "c.ts"),

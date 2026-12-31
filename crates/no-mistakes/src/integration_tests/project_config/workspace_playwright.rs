@@ -4,7 +4,7 @@ use std::path::Path;
 /// Nested Playwright configs a repository plan can aggregate when no root
 /// config owns discovery. The filenames stay in `PLAYWRIGHT_CONFIGS`.
 #[doc(hidden)]
-pub(crate) fn workspace_playwright_configs(
+pub fn workspace_playwright_configs(
     root: &Path,
     workspace: &crate::codebase::workspaces::WorkspaceMap,
     inventory: &crate::codebase::ts_source::FileInventory,

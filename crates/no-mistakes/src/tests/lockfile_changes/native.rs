@@ -1,5 +1,4 @@
 use crate::codebase::lockfile::{detect_manager, PackageManager};
-use crate::tests::prepared_plan::{LockfileChangedPackage, PreparedTestPlanRequest};
 use crate::tests::TestFramework;
 use std::path::Path;
 
@@ -26,25 +25,4 @@ pub fn applies(file: &str, framework: Option<TestFramework>) -> bool {
             |owner| owner == runner,
         )
     })
-}
-
-impl PreparedTestPlanRequest {
-    pub fn package_changes(&self) -> std::borrow::Cow<'_, [LockfileChangedPackage]> {
-        self.package_manifest_analysis
-            .with_resolution_seeds(&self.lockfile_changed_packages)
-    }
-
-    pub fn framework_packages(
-        &self,
-        framework: TestFramework,
-    ) -> std::borrow::Cow<'_, [LockfileChangedPackage]> {
-        let packages = self.package_changes();
-        let accepts =
-            |change: &LockfileChangedPackage| applies(&change.lockfile_rel, Some(framework));
-        if packages.iter().all(accepts) {
-            packages
-        } else {
-            std::borrow::Cow::Owned(packages.iter().filter(|p| accepts(p)).cloned().collect())
-        }
-    }
 }

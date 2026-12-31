@@ -1,6 +1,6 @@
 use no_mistakes_core::tests::plan::size::{Limited, ReportSizeLimit, ReportSizePolicy};
 use no_mistakes_core::tests::plan::threshold::PlanOutput;
-use no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest;
+use crate::prepared_plan::PreparedTestPlanRequest;
 use no_mistakes_core::tests::{PlanArgs, PlanFormat, TestPlan, WarningFiles};
 use std::fmt;
 use std::io;

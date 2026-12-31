@@ -3,7 +3,8 @@ use crate::codebase::analysis_session::AnalysisSession;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-pub(crate) fn collect_check_facts_with_precollected_graph_facts_and_sources(
+#[doc(hidden)]
+pub fn collect_check_facts_with_precollected_graph_facts_and_sources(
     root: &Path,
     graph_files: Vec<PathBuf>,
     mut plan: CheckFactPlan,
@@ -34,7 +35,8 @@ pub(crate) fn collect_check_facts_with_precollected_graph_facts_and_sources(
     )
 }
 
-pub(crate) fn collect_wave_check_file_facts(
+#[doc(hidden)]
+pub fn collect_wave_check_file_facts(
     root: &Path,
     files: &[PathBuf],
     plan: &CheckFactPlan,

@@ -1,7 +1,7 @@
 //! What the Python analysis of a prepared request could not prove.
 
 use no_mistakes_core::tests::plan::relative_path;
-use no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest;
+use crate::prepared_plan::PreparedTestPlanRequest;
 use no_mistakes_core::tests::{TestFramework, Warning};
 use std::path::Path;
 

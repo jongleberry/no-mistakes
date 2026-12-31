@@ -13,7 +13,8 @@ pub(crate) mod builtin_receivers;
 mod file_id_map;
 mod file_inventory;
 mod omissions;
-pub(crate) use omissions::checkout_warning;
+#[doc(hidden)]
+pub use omissions::checkout_warning;
 mod fixture_read_index;
 #[doc(hidden)]
 pub mod json_key_uses;
@@ -31,9 +32,12 @@ pub use file_inventory::{FileClassification, FileId, FileInventory};
 pub use no_mistakes_ts_facts::syntax_helpers::{
     is_test_file, starts_with_use_client, static_property_key_name, unwrap_ts_wrappers,
 };
-pub(crate) use path_order::{cmp_os_str_paths, sort_os_str_paths};
+#[doc(hidden)]
+pub use path_order::{cmp_os_str_paths, sort_os_str_paths};
 pub(crate) use path_remapper::FrozenPathRemapper;
 pub(crate) use source_store::{is_csharp_path, parse_python, yaml_error_line, MsbuildError};
+#[doc(hidden)]
+pub use no_mistakes_ts_analysis::source_access::SourceAccess;
 #[doc(hidden)]
 pub use source_store::{JsonLoadError, SourceDisableComments, SourceReadOutcome, SourceStore};
 

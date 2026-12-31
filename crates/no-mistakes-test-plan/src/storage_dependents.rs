@@ -1,8 +1,8 @@
 use no_mistakes_core::codebase::dependencies::graph::{DepGraph, NodeId};
 use no_mistakes_core::codebase::test_filter::TestFileFilter;
+use crate::{configured_plan, plan};
 use no_mistakes_core::tests::{
-    configured_plan, entrypoint_diagnostics, plan, prepared_plan, Confidence, ImpactReason,
-    PlanArgs, SelectedTest, Warning,
+    entrypoint_diagnostics, Confidence, ImpactReason, PlanArgs, SelectedTest, Warning,
 };
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
@@ -32,14 +32,14 @@ pub fn entry_files<'a>(
 }
 
 pub(super) fn for_plan(
-    prepared: &prepared_plan::PreparedTestPlanRequest,
+    prepared: &crate::prepared_plan::PreparedTestPlanRequest,
     args: &PlanArgs,
     changed: &[PathBuf],
     output: Output<'_>,
 ) -> anyhow::Result<()> {
     let files = entry_files(&prepared.root, &args.entrypoints, &args.entrypoint_symbols)
         .chain(changed.iter().cloned())
-        .chain(plan::import_deletions(prepared));
+        .chain(crate::plan::import_deletions(prepared));
     extend(
         &prepared.root,
         prepared.graph()?,
@@ -127,7 +127,7 @@ pub fn extend(
                 ],
                 vec![None; 2],
             );
-            plan::merge_selected_by_test_file(
+            crate::plan::merge_selected_by_test_file(
                 root,
                 selected,
                 &SelectedTest {
@@ -157,7 +157,7 @@ fn trace(
     starts: &[NodeId],
     bridges: &BTreeMap<PathBuf, String>,
 ) {
-    let (tests, parents) = plan::bfs_path_find_from(graph, starts, filter, root);
+    let (tests, parents) = crate::plan::bfs_path_find_from(graph, starts, filter, root);
     for (test, edges) in tests {
         let Some(path) = test.as_file() else { continue };
         let mut chain = vec![plan::slash_node_name(&test, root)];
@@ -180,7 +180,7 @@ fn trace(
         );
         let details = vec![None; via.len()];
         let reason = ImpactReason::new(file.to_owned(), chain, via, details);
-        plan::merge_selected_by_test_file(
+        crate::plan::merge_selected_by_test_file(
             root,
             selected,
             &SelectedTest {

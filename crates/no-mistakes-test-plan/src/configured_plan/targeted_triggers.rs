@@ -1,4 +1,4 @@
-use no_mistakes_core::tests::configured_plan_candidates::merge_selected;
+use crate::configured_plan_candidates::merge_selected;
 use no_mistakes_core::tests::plan::relative_path;
 use no_mistakes_core::tests::{Confidence, ImpactReason, SelectedTest};
 use super::TestFramework;

@@ -138,12 +138,14 @@ impl DepGraph {
         &self.root
     }
 
-    pub(crate) fn has_reverse_node(&self, node: &NodeId) -> bool {
+    #[doc(hidden)]
+    pub fn has_reverse_node(&self, node: &NodeId) -> bool {
         self.traversal_edges().contains_reverse(node)
     }
 
     /// The external modules that some file imports, in unspecified order.
-    pub(crate) fn imported_modules(&self) -> impl Iterator<Item = (&NodeId, &str)> {
+    #[doc(hidden)]
+    pub fn imported_modules(&self) -> impl Iterator<Item = (&NodeId, &str)> {
         let nodes = self.traversal_edges().reverse_keys();
         nodes.filter_map(|node| match node {
             NodeId::Module(specifier) => Some((node, &**specifier)),

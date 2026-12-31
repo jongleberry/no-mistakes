@@ -118,7 +118,8 @@ fn read_optional(path: &Path) -> Result<Option<String>> {
     }
 }
 
-pub(in crate::tests) fn apply_unified_hunks(
+#[doc(hidden)]
+pub fn apply_unified_hunks(
     source: &str,
     diff: &DiffFile,
     reverse: bool,

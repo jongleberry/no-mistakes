@@ -26,7 +26,8 @@ impl SwiftManifestAnalysis {
     }
 }
 
-pub(crate) fn analyze_swift_manifest_changes(
+#[doc(hidden)]
+pub fn analyze_swift_manifest_changes(
     root: &Path,
     config: &NoMistakesConfig,
     changed: &[PathBuf],

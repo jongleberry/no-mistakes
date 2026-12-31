@@ -2,12 +2,12 @@ use super::{
     merge_selected_by_test_file, relative_path, warning_key, GlobMatcher, HashMap, HashSet,
     PathBuf, Result, SelectedTest, Warning, WarningKey,
 };
-use no_mistakes_core::tests::{prepared_plan, TestFramework};
+use no_mistakes_core::tests::TestFramework;
 
 /// Apply Vitest's conservative setup handling after ordinary union tracing so
 /// exact graph candidates retain their established priority.
 pub(super) fn apply_union_fallback(
-    prepared: &prepared_plan::PreparedTestPlanRequest,
+    prepared: &crate::prepared_plan::PreparedTestPlanRequest,
     changed_files: &[PathBuf],
     deleted_files: &[PathBuf],
     include_glob: &GlobMatcher,

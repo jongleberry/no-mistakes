@@ -5,7 +5,7 @@ use super::{
     NoMistakesConfig, NodeId, Path, PathBuf, Result, SelectedTest, TestPlan, WarningKey,
 };
 use crate::storage_dependents;
-use no_mistakes_core::tests::{setup_candidates::Trace, storage_candidates};
+use crate::{setup_candidates::Trace, storage_candidates};
 
 /// Project an impact plan from a request-scoped graph prepared by the caller.
 /// The caller owns the graph's discovery snapshot, facts, and canonical graph.

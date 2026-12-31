@@ -1,5 +1,5 @@
 //! Best-effort per-domain scanners and reverse-index builders that power the
-//! non-selector entries of [`no_mistakes_core::tests::configured_plan_candidates::CoverageHints`].
+//! non-selector entries of [`crate::configured_plan_candidates::CoverageHints`].
 //!
 //! Each domain (route paths, queue jobs, HTTP calls) follows the same shape:
 //! - a regex scanner over a diff `DiffFile`'s `removed_lines` recovers raw

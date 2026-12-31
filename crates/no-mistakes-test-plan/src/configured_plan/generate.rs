@@ -118,13 +118,13 @@ pub fn generate_configured_plan_with_prepared(
         let mut targeted_candidates = targeted_dependency_candidates(root, &all_tests, discovered_tests, &dependency_triggers.targeted);
         targeted_candidates.extend(runner_config::candidates(framework, root, changed_files, discovered_tests));
         targeted_candidates.extend(jest_mapper::candidates(framework, prepared, graph, discovered_tests, &all_test_set, changed_files));
-        let (deleted, possible) = no_mistakes_core::tests::plan::configured_deleted_imports(
+        let (deleted, possible) = crate::plan::configured_deleted_imports(
             prepared, framework, &all_test_set, discovered_tests, &mut targeted_candidates,
         )?;
         let mut continuations = Default::default();
         if framework == TestFramework::Playwright {
-            let removed = no_mistakes_core::tests::plan::import_deletions(prepared);
-            let (projects, confirmed) = no_mistakes_core::tests::configured_plan::setup_projects::candidates(
+            let removed = crate::plan::import_deletions(prepared);
+            let (projects, confirmed) = crate::configured_plan::setup_projects::candidates(
                 root, graph, discovered_tests,
                 changed_files.iter().map(|file| (file, false)).chain(removed.iter().map(|file| (file, true))),
                 &all_test_set, deleted.iter().chain(&possible),
@@ -134,7 +134,7 @@ pub fn generate_configured_plan_with_prepared(
             targeted_candidates.extend(no_mistakes_core::playwright::navigation_warnings::limited_candidates(root, graph, discovered_tests));
             let files = changed_files.iter().chain(&removed);
             targeted_candidates.extend(files.clone().flat_map(|file|
-                no_mistakes_core::tests::setup_candidates::candidates(root, graph, file, Some(discovered_tests), None)));
+                crate::setup_candidates::candidates(root, graph, file, Some(discovered_tests), None)));
             targeted_candidates.extend(storage_state::candidates(root, graph, discovered_tests, files));
         }
         let has_semantic_dependency_candidates = !targeted_candidates.is_empty()
@@ -157,12 +157,12 @@ pub fn generate_configured_plan_with_prepared(
             native_semantic_candidates: &native_semantic_seeds.candidates,
             has_global_limit, remaining_global: if framework == TestFramework::Playwright {
                 let seeds = lockfile_seed_result.iter().flat_map(|result| &result.candidates);
-                no_mistakes_core::tests::setup_candidates::budget(root, discovered_tests, targeted_candidates.iter().chain(seeds), global_limit, has_global_limit)
+                crate::setup_candidates::budget(root, discovered_tests, targeted_candidates.iter().chain(seeds), global_limit, has_global_limit)
             } else { global_limit }, warnings, warnings_seen,
             vitest_setup_fallback: &mut vitest_setup_fallback,
         })?;
         if framework == TestFramework::Playwright {
-            no_mistakes_core::tests::configured_plan::project_traversal::restore_targets(root, discovered_tests, &targeted_candidates, continuations, &mut selection.selected_map);
+            crate::configured_plan::project_traversal::restore_targets(root, discovered_tests, &targeted_candidates, continuations, &mut selection.selected_map);
         }
         Ok((
             native_dependency_candidates, native_semantic_seeds, lockfile_seed_result,

@@ -31,7 +31,8 @@ impl PackageManifestAnalysis {
     }
 
     /// Release visibility-dependent results while preserving catalog selections.
-    pub(in crate::tests) fn clear_resolutions(&self) {
+    #[doc(hidden)]
+    pub fn clear_resolutions(&self) {
         if let Some(cache) = &self.directory_cache {
             cache.clear();
         }

@@ -1,6 +1,6 @@
 use super::{relative_path, HashSet, Path, PathBuf, TestFramework, Warning};
 use no_mistakes_core::codebase::dependencies::graph::{DepGraph, NodeId};
-use no_mistakes_core::tests::configured_plan_candidates::bfs_path_find_set;
+use crate::configured_plan_candidates::bfs_path_find_set;
 
 pub(super) fn collect(
     framework: TestFramework,

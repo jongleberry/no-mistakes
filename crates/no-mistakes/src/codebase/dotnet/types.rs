@@ -105,7 +105,8 @@ pub struct DotnetFileFacts {
     pub has_assembly_attribute: bool,
     pub methods: Vec<String>,
     pub route_handlers: Vec<(String, String)>,
-    pub(crate) routes: Vec<crate::codebase::lang_frontends::NativeRouteFact>,
+    #[doc(hidden)]
+    pub routes: Vec<crate::codebase::lang_frontends::NativeRouteFact>,
     pub http_calls: Vec<String>,
     pub http_call_facts: Vec<crate::codebase::lang_frontends::NativeHttpCallFact>,
     pub(crate) has_extension: bool,
@@ -177,7 +178,8 @@ impl DotnetFactMap {
     }
 
     /// Trace deleted copies as graph roots even when a manual change has no diff status.
-    pub(crate) fn missing_copies(&self, changed: &[PathBuf], live: &[PathBuf]) -> Vec<PathBuf> {
+    #[doc(hidden)]
+    pub fn missing_copies(&self, changed: &[PathBuf], live: &[PathBuf]) -> Vec<PathBuf> {
         let live: std::collections::HashSet<_> = live.iter().collect();
         let copied: std::collections::HashSet<_> = self
             .copy_projects()

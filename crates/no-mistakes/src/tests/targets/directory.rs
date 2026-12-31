@@ -60,15 +60,3 @@ pub(crate) fn relative(cwd: &str, path: &str) -> String {
     }
     file.collect::<Vec<_>>().join("/")
 }
-
-pub fn apply_plan(
-    prepared: &crate::tests::prepared_plan::PreparedTestPlanRequest,
-    plan: &mut crate::tests::TestPlan,
-) {
-    let directories = &prepared.config.tests.vitest.working_directories;
-    if !directories.is_empty() {
-        for test in &mut plan.selected_tests {
-            apply_directory(&prepared.root, &mut test.targets, directories);
-        }
-    }
-}

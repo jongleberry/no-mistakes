@@ -33,7 +33,8 @@ pub struct PlaywrightFactPlan {
     /// When true, skip identifier/helper/cross-file test-id recovery.
     /// Default is false so existing Default plans keep today's analysis.
     pub skip_dynamic_recovery: bool,
-    pub(crate) skip_suite_bindings: bool,
+    #[doc(hidden)]
+    pub skip_suite_bindings: bool,
     pub(crate) navigation_closure: bool,
 }
 

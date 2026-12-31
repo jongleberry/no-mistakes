@@ -37,7 +37,8 @@ pub use no_mistakes_playwright::schema::{
 };
 
 #[derive(Clone, Copy, Default)]
-pub(crate) struct PlaywrightGraphScope<'a> {
+#[doc(hidden)]
+pub struct PlaywrightGraphScope<'a> {
     pub(crate) settings: &'a [Settings],
     pub(crate) unresolved: Option<&'a UnresolvedProjects>,
     /// The imports a spec follows to reach a navigation.
@@ -47,7 +48,8 @@ pub(crate) struct PlaywrightGraphScope<'a> {
         &'a crate::codebase::analysis_session::AnalysisSession,
         &'a SourceStore,
     )>,
-    pub(crate) no_page_specs: bool,
+    #[doc(hidden)]
+    pub no_page_specs: bool,
     pub(crate) integration_routes_only: bool,
 }
 
@@ -165,18 +167,21 @@ type RouteLinks = fn(
     RunnerConfigFacts,
 ) -> PreparedLinks;
 
-pub(crate) struct Hooks {
+#[doc(hidden)]
+pub struct Hooks {
     pub(crate) graph_settings: GraphSettings,
     pub(crate) may_open_pages: fn(&Path, &[Settings], &VisiblePathSnapshot) -> bool,
     pub(crate) graph_fact_plan: GraphFactPlan,
     pub(crate) partial_graph_fact_plan: PartialGraphFactPlan,
     pub(crate) route_edges: RouteEdges,
     pub(crate) selector_edges: SelectorEdges,
-    pub(crate) selector_source_files: SelectorSourceFiles,
+    #[doc(hidden)]
+    pub selector_source_files: SelectorSourceFiles,
     pub(crate) source_facts: CollectSourceFacts,
     pub(crate) test_facts: CollectTestFacts,
     pub(crate) aggregate_facts: AggregateFacts,
-    pub(crate) runner_plan: RunnerPlan,
+    #[doc(hidden)]
+    pub runner_plan: RunnerPlan,
     pub(crate) route_links: RouteLinks,
 }
 
@@ -186,7 +191,8 @@ pub(crate) fn register(hooks: &'static Hooks) {
     HOOKS.get_or_init(|| hooks);
 }
 
-pub(crate) fn hooks() -> &'static Hooks {
+#[doc(hidden)]
+pub fn hooks() -> &'static Hooks {
     HOOKS
         .get()
         .expect("Playwright analysis hooks registered by the facade")

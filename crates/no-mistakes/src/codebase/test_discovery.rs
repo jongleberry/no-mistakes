@@ -162,7 +162,8 @@ pub(crate) fn resolve_tsconfig_lossy(
 
 /// Absent tests cannot occur in the list of discovered test files. Use the
 /// prepared runner patterns, falling back to names only for unconfigured runners.
-pub(crate) fn omitted_test_matches(
+#[doc(hidden)]
+pub fn omitted_test_matches(
     filters: &[(TestRunner, ProjectTestFilter)],
     runner: Option<TestRunner>,
     rel: &str,

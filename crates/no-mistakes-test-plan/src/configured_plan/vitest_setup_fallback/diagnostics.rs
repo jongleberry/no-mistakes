@@ -131,7 +131,7 @@ pub fn fallback_warning(
             },
         )
     };
-    no_mistakes_core::tests::unresolved_config::warning(
+    crate::unresolved_config::warning(
         relative_path(root, &setup.declaration_path),
         setup.declaration_line,
         format!(

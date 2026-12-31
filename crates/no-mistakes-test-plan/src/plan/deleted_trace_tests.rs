@@ -1,6 +1,7 @@
 use super::next_project_root;
 use no_mistakes_core::codebase::dependencies::graph::EdgeKind;
-use no_mistakes_core::tests::plan::{deleted_transitive_via_details, impact_reason_label};
+use crate::plan::deleted_transitive_via_details;
+use no_mistakes_core::tests::plan::impact_reason_label;
 use no_mistakes_core::tests::ImpactEdgeDetail;
 use std::path::Path;
 use no_mistakes_core::codebase::dependencies::graph::VitestSetupField;

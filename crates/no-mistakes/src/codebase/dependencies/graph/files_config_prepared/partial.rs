@@ -4,7 +4,8 @@ impl PreparedGraphConfig {
     ) -> Vec<crate::codebase::playwright_hooks::UnresolvedPlaywrightProject> {
         self.unresolved_projects.lock().unwrap().iter().cloned().collect()
     }
-    pub(crate) fn playwright_scope(
+    #[doc(hidden)]
+    pub fn playwright_scope(
         &self,
     ) -> crate::codebase::playwright_hooks::PlaywrightGraphScope<'_> {
         crate::codebase::playwright_hooks::PlaywrightGraphScope {

@@ -12,7 +12,7 @@ pub(super) fn extend(root: &Path, graph: &DepGraph, plan: &mut TestPlan) {
     let warnings = gaps
         .filter(|gap| changed.iter().any(|file| gap.could_name(Path::new(file))))
         .map(|gap| Warning {
-            r#type: no_mistakes_core::tests::unresolved_config::warning_type(kind).into(),
+            r#type: crate::unresolved_config::warning_type(kind).into(),
             message: format!(
                 "{}. A link to each file it could name is guessed for this test plan",
                 gap.detail()
@@ -40,7 +40,7 @@ pub(super) fn names(root: &Path, graph: &DepGraph, plan: &mut TestPlan) {
             let mut shown = gap.clone();
             shown.target = target.into();
             Some(Warning {
-                r#type: no_mistakes_core::tests::unresolved_config::warning_type(kind).into(),
+                r#type: crate::unresolved_config::warning_type(kind).into(),
                 message: format!("{}. This test plan follows the link", shown.detail()),
                 file: no_mistakes_core::codebase::ts_source::relative_slash_path(root, &gap.source),
                 line: None,
@@ -51,7 +51,7 @@ pub(super) fn names(root: &Path, graph: &DepGraph, plan: &mut TestPlan) {
 }
 
 pub(super) fn graph_warnings(
-    prepared: &no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
+    prepared: &crate::prepared_plan::PreparedTestPlanRequest,
     args: &super::PlanArgs,
     plan: &mut TestPlan,
 ) -> anyhow::Result<()> {
@@ -90,7 +90,7 @@ pub(super) fn graph_warnings(
                 r#type: if gap.file.ends_with(".py") || gap.file.ends_with(".pyi") {
                     "fastapi-route-unresolved".into()
                 } else {
-                    no_mistakes_core::tests::unresolved_config::warning_type(
+                    crate::unresolved_config::warning_type(
                         TsConfigDiagnosticKind::OmittedServerRoute,
                     )
                     .into()
@@ -114,7 +114,7 @@ pub(super) fn graph_warnings(
                 .any(|file| reached.contains(file.as_str()))
         {
             plan.warnings.push(Warning {
-                r#type: no_mistakes_core::tests::unresolved_config::warning_type(
+                r#type: crate::unresolved_config::warning_type(
                     TsConfigDiagnosticKind::OmittedServerRoute,
                 )
                 .into(),

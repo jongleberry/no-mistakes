@@ -25,7 +25,8 @@ pub use entrypoints::{
     collect_check_facts_with_playwright, collect_check_facts_with_playwright_and_session,
     collect_check_facts_with_supplemental_call_sites, collect_prepared_check_facts,
 };
-pub(crate) use entrypoints::{
+#[doc(hidden)]
+pub use entrypoints::{
     collect_check_facts_with_precollected_file_facts,
     collect_check_facts_with_precollected_graph_facts_and_sources, collect_wave_check_file_facts,
 };

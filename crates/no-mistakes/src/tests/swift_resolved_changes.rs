@@ -18,12 +18,14 @@ pub struct SwiftResolvedAnalysis {
 }
 
 impl SwiftResolvedAnalysis {
-    pub(crate) fn handles(&self, path: &Path) -> bool {
+    #[doc(hidden)]
+    pub fn handles(&self, path: &Path) -> bool {
         self.handled_files.contains(path)
     }
 }
 
-pub(crate) fn analyze_swift_resolved_changes(
+#[doc(hidden)]
+pub fn analyze_swift_resolved_changes(
     root: &Path,
     config: &NoMistakesConfig,
     changed_files: &[PathBuf],

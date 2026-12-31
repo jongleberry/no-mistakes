@@ -6,7 +6,7 @@ use no_mistakes_core::config::v2::schema::{NoMistakesConfig, TestPlanProjectDepe
 pub(super) fn validate_targeted_targets(
     config: &NoMistakesConfig,
     framework: TestFramework,
-    prepared: &no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
+    prepared: &crate::prepared_plan::PreparedTestPlanRequest,
 ) -> Result<()> {
     let runner = test_runner(framework);
     let projects = prepared.requested_runner_projects(runner)?;
@@ -49,7 +49,7 @@ fn validate_runner_targets(
     targets: &[String],
     projects: &[no_mistakes_core::codebase::test_discovery::PreparedRunnerProject],
     runner: TestRunner,
-    prepared: &no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
+    prepared: &crate::prepared_plan::PreparedTestPlanRequest,
     field_suffix: &str,
 ) -> Result<()> {
     for (index, target) in targets.iter().enumerate() {

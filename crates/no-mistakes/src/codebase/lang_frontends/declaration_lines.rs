@@ -5,7 +5,8 @@ pub(crate) type DeclarationLines = BTreeMap<String, u32>;
 pub(crate) type DeclarationRecords = BTreeMap<(String, &'static str), u32>;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct ReExportAlias {
+#[doc(hidden)]
+pub struct ReExportAlias {
     pub absolute: bool,
     pub scope: Vec<String>,
     pub segments: Vec<String>,

@@ -5,7 +5,7 @@ use super::{
 
 pub(super) fn global_fallback_plan(
     args: &PlanArgs,
-    prepared: &no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
+    prepared: &crate::prepared_plan::PreparedTestPlanRequest,
     changed_files: &[PathBuf],
 ) -> Option<TestPlan> {
     let root = &prepared.root;

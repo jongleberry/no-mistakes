@@ -71,7 +71,8 @@ impl LinkedInputs {
 
     // Go imports and directory reads name a folder. Resolve that prefix first,
     // then intersect its children with the consumer's prepared inventory.
-    pub(crate) fn project(&self, path: &Path) -> Option<PathBuf> {
+    #[doc(hidden)]
+    pub fn project(&self, path: &Path) -> Option<PathBuf> {
         self.project_targets(path).pop()
     }
 

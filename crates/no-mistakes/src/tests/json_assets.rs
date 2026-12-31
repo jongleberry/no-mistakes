@@ -17,9 +17,11 @@ use keys::ChangedKey;
 pub use selection::JsonAssetSelection;
 
 #[derive(Default)]
-pub(super) struct JsonAssetChanges {
+#[doc(hidden)]
+pub struct JsonAssetChanges {
     assets: Vec<AssetChange>,
-    pub(super) uses: Option<Arc<JsonKeyUseIndex>>,
+    #[doc(hidden)]
+    pub uses: Option<Arc<JsonKeyUseIndex>>,
     warnings: Vec<Warning>,
 }
 
@@ -32,7 +34,8 @@ struct AssetChange {
 }
 
 impl JsonAssetChanges {
-    pub(super) fn prepare(
+    #[doc(hidden)]
+    pub fn prepare(
         args: &PlanArgs,
         root: &Path,
         policies: &BTreeMap<String, TestPlanJsonAsset>,

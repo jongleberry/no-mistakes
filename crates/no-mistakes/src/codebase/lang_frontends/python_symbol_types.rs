@@ -1,21 +1,24 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct PythonSymbols {
+#[doc(hidden)]
+pub struct PythonSymbols {
     pub classes: Vec<PythonClass>,
     pub member_calls: Vec<PythonMemberCall>,
     pub module_bindings: BTreeMap<String, Vec<PythonBinding>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum PythonBinding {
+#[doc(hidden)]
+pub enum PythonBinding {
     Invalid,
     Import(String),
     Class(String),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum PythonTypeRef {
+#[doc(hidden)]
+pub enum PythonTypeRef {
     Local(String),
     Module(String),
     Constructed(Box<PythonTypeRef>),
@@ -24,7 +27,8 @@ pub(crate) enum PythonTypeRef {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct PythonClass {
+#[doc(hidden)]
+pub struct PythonClass {
     pub name: String,
     pub bases: Vec<PythonTypeRef>,
     pub unknown_bases: bool,
@@ -37,7 +41,8 @@ pub(crate) struct PythonClass {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct PythonMemberCall {
+#[doc(hidden)]
+pub struct PythonMemberCall {
     pub member: String,
     pub line: u32,
     pub owner: Option<PythonTypeRef>,

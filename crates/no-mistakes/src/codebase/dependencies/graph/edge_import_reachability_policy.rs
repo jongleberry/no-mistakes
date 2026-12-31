@@ -1,4 +1,5 @@
-pub(crate) fn import_kind_edge(kind: ImportKind) -> EdgeKind {
+#[doc(hidden)]
+pub fn import_kind_edge(kind: ImportKind) -> EdgeKind {
     match kind {
         ImportKind::Static => EdgeKind::Import,
         ImportKind::Type => EdgeKind::TypeImport,
@@ -9,7 +10,8 @@ pub(crate) fn import_kind_edge(kind: ImportKind) -> EdgeKind {
 }
 
 /// The module references of one file, including TypeScript `import x = require("./x")`.
-pub(crate) fn module_references(
+#[doc(hidden)]
+pub fn module_references(
     facts: &crate::codebase::ts_source::facts::TsFileFacts,
 ) -> impl Iterator<Item = &ExtractedImport> {
     facts.imports.iter().chain(&facts.namespaces.import_equals)

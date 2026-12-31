@@ -5,7 +5,8 @@ use std::path::{Path, PathBuf};
 
 /// Code that compiles another file, where the file cannot be told.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) struct UnreadInclude {
+#[doc(hidden)]
+pub struct UnreadInclude {
     pub(crate) file: PathBuf,
     /// The file that ends up with it: the one with the call when `file` has it in
     /// the body of a macro.

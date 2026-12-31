@@ -1,7 +1,8 @@
 impl GraphFiles {
     /// Keep the project closure narrow, but preserve ordinary-first resolution
     /// when its imports admitted files from the discovery fallback tier.
-    pub(crate) fn project_skipped_imports(
+    #[doc(hidden)]
+    pub fn project_skipped_imports(
         &mut self,
         discovery: &GraphFiles,
         session: &crate::codebase::analysis_session::AnalysisSession,

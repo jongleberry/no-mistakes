@@ -58,7 +58,7 @@ fn generate_impacted_checks_with_timing_and_cache(
 
     if !args.generic_only || prepared.prepared_request().is_some() {
         warnings.extend(
-            no_mistakes_core::tests::unresolved_config::package_warnings(
+            crate::unresolved_config::package_warnings(
                 prepared.root(),
                 prepared.config(),
                 &prepared.source_store(),

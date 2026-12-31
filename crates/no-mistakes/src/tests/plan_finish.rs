@@ -174,7 +174,8 @@ fn prefix_name(file: &str, prefixes: &[String]) -> Option<String> {
         .map(str::to_string)
 }
 
-pub(crate) fn split_runner_file_arg(
+#[doc(hidden)]
+pub fn split_runner_file_arg(
     target: &TestExecutionTarget,
     test_file: &str,
 ) -> (Vec<String>, Option<String>) {

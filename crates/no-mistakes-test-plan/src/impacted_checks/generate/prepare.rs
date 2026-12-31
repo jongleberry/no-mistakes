@@ -2,7 +2,7 @@ use super::super::frameworks::framework_present;
 use super::super::ImpactedChecksArgs;
 use anyhow::Result;
 use no_mistakes_core::config::v2::schema::NoMistakesConfig;
-use no_mistakes_core::tests::prepared_plan::{PreparedTestPlanInputs, PreparedTestPlanRequest};
+use crate::prepared_plan::{PreparedTestPlanInputs, PreparedTestPlanRequest};
 use no_mistakes_core::tests::TestFramework;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};

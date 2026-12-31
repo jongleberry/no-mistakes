@@ -11,9 +11,10 @@ pub use no_mistakes_config::v2::{
     DisableDirectivePolicy, EffectiveRuleAnalysis, Effort, FrontendApp, NoMistakesConfig,
     Unanalyzable,
 };
+#[doc(hidden)]
+pub use no_mistakes_config::v2::effective_v2_config_path_from_visible;
 pub(crate) use no_mistakes_config::v2::{
-    effective_v2_config_path_from_visible, go_work_modules, validate_low_alias,
-    DEFAULT_POSTGRES_BASELINE_FILE,
+    go_work_modules, validate_low_alias, DEFAULT_POSTGRES_BASELINE_FILE,
 };
 mod postgres_project_scope;
 #[doc(hidden)]

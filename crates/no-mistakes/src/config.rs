@@ -3,7 +3,15 @@ pub use no_mistakes_config::{
     load_config_from_visible, load_config_with, parse_config, resolve, source_locations,
     CONFIG_EXTENSIONS,
 };
-pub(crate) use no_mistakes_config::{jsonc_parse_options, require_in_root};
+#[doc(hidden)]
+pub use no_mistakes_config::{jsonc_parse_options, require_in_root};
+
+#[doc(hidden)]
+pub fn parse_jsonc_value(source: &str) -> Option<serde_json::Value> {
+    jsonc_parser::parse_to_serde_value(source, &jsonc_parse_options())
+        .ok()
+        .flatten()
+}
 
 mod core_loaders;
 pub use core_loaders::{find_automatic_config_path, load_config, resolve_config};

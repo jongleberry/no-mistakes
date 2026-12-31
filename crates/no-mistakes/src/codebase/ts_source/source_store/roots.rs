@@ -45,7 +45,8 @@ impl SourceStore {
             .insert(normalized, error.to_string());
     }
 
-    pub(crate) fn inferred_root_errors(&self) -> Vec<(PathBuf, String)> {
+    #[doc(hidden)]
+    pub fn inferred_root_errors(&self) -> Vec<(PathBuf, String)> {
         let mut errors: Vec<_> = self
             .inferred_roots
             .get()

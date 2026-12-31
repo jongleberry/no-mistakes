@@ -1,5 +1,5 @@
 use super::{warning_key, TestPlan, Warning, WarningKey};
-use no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest;
+use crate::prepared_plan::PreparedTestPlanRequest;
 use no_mistakes_core::tests::TestFramework;
 use std::collections::HashSet;
 

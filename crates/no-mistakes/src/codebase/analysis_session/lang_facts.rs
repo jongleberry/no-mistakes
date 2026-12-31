@@ -166,7 +166,8 @@ impl AnalysisSession {
         )
     }
 
-    pub(crate) fn dotnet_facts_with_options<'a>(
+    #[doc(hidden)]
+    pub fn dotnet_facts_with_options<'a>(
         &self,
         root: &Path,
         files: &Arc<Vec<PathBuf>>,

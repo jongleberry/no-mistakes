@@ -49,7 +49,8 @@ pub struct DiscoveredTests {
     #[doc(hidden)]
     pub failed_projects: Vec<(String, String)>,
     // Indices refer to the prepared runner catalog, independent of execution targets.
-    pub(crate) matcher_fallback_projects_by_path: BTreeMap<PathBuf, Vec<usize>>,
+    #[doc(hidden)]
+    pub matcher_fallback_projects_by_path: BTreeMap<PathBuf, Vec<usize>>,
     #[doc(hidden)]
     pub(crate) project_count: usize,
     /// Tests whose command fails as printed, for a plan that selects them.

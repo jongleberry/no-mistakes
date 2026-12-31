@@ -1,7 +1,7 @@
 //! `go test` compiles a package with its own tests, so finding those says nothing
 //! about a test elsewhere that starts the program without importing it.
 use super::{is_native_source_or_project_change, relative_path, NativeFallbackScope};
-use no_mistakes_core::tests::configured_plan_candidates::dependency_selection_edge_admissible;
+use crate::configured_plan_candidates::dependency_selection_edge_admissible;
 use no_mistakes_core::tests::TestFramework;
 use no_mistakes_core::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId};
 use std::collections::{BTreeMap, BTreeSet, HashSet};

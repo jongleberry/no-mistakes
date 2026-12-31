@@ -1,0 +1,95 @@
+use no_mistakes_core::tests::plan::relative_path;
+use no_mistakes_core::changes::ChangesReport;
+use no_mistakes_core::codebase::ts_source::{FixtureReadIndex, SourceStore};
+use no_mistakes_core::config::v2::NoMistakesConfig;
+use std::path::Path;
+use std::sync::Arc;
+
+#[path = "attributes.rs"]
+#[doc(hidden)]
+pub mod attributes;
+
+pub struct ChangesInput {
+    #[doc(hidden)]
+    pub file: String,
+    #[doc(hidden)]
+    pub report: Result<ChangesReport, String>,
+    fixture_reads: Option<Arc<FixtureReadIndex>>,
+}
+
+impl ChangesInput {
+    pub(crate) fn load_from_parts(
+        args: &no_mistakes_core::tests::PlanArgs,
+        root: &Path,
+        config: &NoMistakesConfig,
+        sources: &SourceStore,
+    ) -> Option<Self> {
+        let path = no_mistakes_core::config::resolve(root, args.changes.as_ref()?);
+        let file = relative_path(root, &path);
+        let report = sources
+            .read_path(&path)
+            .map_err(|_| format!("Cannot read changes report `{file}`"))
+            .and_then(|source| {
+                serde_json::from_str::<ChangesReport>(&source)
+                    .map_err(|error| format!("Invalid changes report `{file}`: {error}"))
+            })
+            .and_then(|report| validate_report(report, config, args.warning_files()));
+        let fixture_reads = report
+            .as_ref()
+            .ok()
+            .and_then(|report| attributes::index(root, config, report));
+        Some(Self {
+            file,
+            report,
+            fixture_reads,
+        })
+    }
+
+    #[doc(hidden)]
+    pub fn fixture_reads(&self) -> Option<&Arc<FixtureReadIndex>> {
+        self.fixture_reads.as_ref().filter(|_| self.report.is_ok())
+    }
+
+    pub fn has_work(&self) -> bool {
+        self.report.as_ref().map_or(true, |report| {
+            !report.changed_files.is_empty()
+                || report.categories.values().any(|ids| {
+                    !(ids.changed.is_empty() && ids.added.is_empty() && ids.removed.is_empty())
+                })
+        })
+    }
+}
+
+fn validate_report(
+    report: ChangesReport,
+    config: &NoMistakesConfig,
+    files: no_mistakes_core::tests::WarningFiles,
+) -> Result<ChangesReport, String> {
+    if report.schema_version != 1 {
+        return Err(format!(
+            "Unsupported changes report schema version {}",
+            report.schema_version
+        ));
+    }
+    if !report.complete {
+        let mut message = "Changes report is incomplete".to_string();
+        if !report.reasons.is_empty() {
+            message.push_str(&format!(": {}", report.reasons.join("; ")));
+        }
+        return Err(message);
+    }
+    if !report.unclassified.is_empty() {
+        return Err(format!(
+            "Changes report has unclassified paths: {}",
+            files.plain(&report.unclassified)
+        ));
+    }
+    if let Some(name) = report
+        .categories
+        .keys()
+        .find(|name| !config.changes.categories.contains_key(*name))
+    {
+        return Err(format!("Changes report uses undeclared category `{name}`"));
+    }
+    Ok(report)
+}

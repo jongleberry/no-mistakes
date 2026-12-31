@@ -3,7 +3,7 @@ use crate::configured_plan::CargoPlanView;
 pub use no_mistakes_core::tests::plan::threshold::{FullSuiteThreshold, PlanOutput};
 use no_mistakes_core::tests::plan::threshold::INSTRUCTION;
 use no_mistakes_core::tests::plan::relative_path;
-use no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest;
+use crate::prepared_plan::PreparedTestPlanRequest;
 use no_mistakes_core::tests::TestPlan;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -77,4 +77,21 @@ pub fn discover_fallback(
             .filter(|test| matcher.is_empty() || matcher.is_match(&test.test_file))
             .count(),
     );
+}
+
+pub fn discover_slice(
+    prepared: &PreparedTestPlanRequest,
+    args: &no_mistakes_core::tests::PlanArgs,
+    tests: &[PathBuf],
+) -> anyhow::Result<()> {
+    let matcher = GlobMatcher::new(&args.include_glob, "includeGlob")?;
+    prepared.output.discover(if matcher.is_empty() {
+        tests.len()
+    } else {
+        tests
+            .iter()
+            .filter(|path| matcher.is_match(&relative_path(&prepared.root, path)))
+            .count()
+    });
+    Ok(())
 }

@@ -1,5 +1,6 @@
 impl PreparedGraphConfig {
-    pub(crate) fn enable_lock_imports<'a>(&mut self, locks: impl Iterator<Item = &'a Path>) {
+    #[doc(hidden)]
+    pub fn enable_lock_imports<'a>(&mut self, locks: impl Iterator<Item = &'a Path>) {
         let Some(options) = self.options.as_mut() else {
             return;
         };

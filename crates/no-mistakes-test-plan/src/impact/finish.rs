@@ -23,7 +23,7 @@ pub(super) fn finish(
             |page| super::bfs_path_find(&impact_graph.graph, page, &impact_graph.test_filter, root),
         );
     for test in &unread_page_tests {
-        no_mistakes_core::tests::plan::merge_selected_by_test_file(root, &mut selected_map, test);
+        crate::plan::merge_selected_by_test_file(root, &mut selected_map, test);
     }
     // The plan lists no changed files, so a warning about a queried page would
     // make it look like one that nobody asked about.
@@ -91,7 +91,7 @@ pub(super) fn finish(
                     .filter(|warning| warnings_seen.insert(warning_key(warning))),
             );
             for test in &fallback.picked {
-                no_mistakes_core::tests::plan::merge_selected_by_test_file(
+                crate::plan::merge_selected_by_test_file(
                     root,
                     &mut selected_map,
                     test,
@@ -126,17 +126,17 @@ pub(super) fn finish(
         fallback_reason: (!fallback_reasons.is_empty()).then(|| fallback_reasons.join("; ")),
         ..Default::default()
     };
-    no_mistakes_core::tests::unresolved_config::apply_project_warnings(
+    crate::unresolved_config::apply_project_warnings(
         root,
         impact_graph.graph.unresolved_playwright_projects(),
         &mut plan,
     );
-    no_mistakes_core::tests::unresolved_config::apply_vitest_project_warnings(
+    crate::unresolved_config::apply_vitest_project_warnings(
         root,
         &impact_graph.vitest_plan_gaps,
         &mut plan,
     );
-    no_mistakes_core::tests::unresolved_config::jest::append(
+    crate::unresolved_config::jest::append(
         root,
         &impact_graph.jest_gaps,
         &impact_graph.jest_projects,

@@ -39,7 +39,7 @@ pub fn run(command: no_mistakes_core::tests::PlanCommand) -> Result<ExitCode> {
     no_mistakes_core::invocation::commit_timeout()?;
     // Before a failed render: the warning can name the tests that made it fail.
     no_mistakes_core::perf_trace::trace("tests_plan.render", || {
-        for warning in no_mistakes_core::tests::unresolved_config::stderr_diagnostics(&plan) {
+        for warning in crate::unresolved_config::stderr_diagnostics(&plan) {
             eprintln!("Warning: {warning}");
         }
         if matches!(format, PlanFormat::Commands | PlanFormat::Paths) {

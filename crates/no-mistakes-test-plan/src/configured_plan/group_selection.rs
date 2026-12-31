@@ -1,10 +1,10 @@
-use no_mistakes_core::tests::configured_plan_candidates::{
+use crate::configured_plan_candidates::{
     group_candidates, merge_selected, CandidateContext,
 };
 use no_mistakes_core::tests::TestPlanGroupResult;
 use super::coverage_support::reject_unsupported_coverage_group;
 use super::group_selection_types::{GroupSelectionInputs, GroupSelectionResult};
-use no_mistakes_core::tests::configured_plan::lockfile_seeds::merge_lockfile_seed_candidates;
+use crate::configured_plan::lockfile_seeds::merge_lockfile_seed_candidates;
 use super::targeted_triggers::{merge_targeted_candidates, TargetedOverlapRecovery};
 use crate::configured_plan::vitest_setup_groups::VitestSetupSelection;
 use no_mistakes_core::config::v2::schema::{TestPlanGroupType, TestPlanLimit};
@@ -93,7 +93,7 @@ pub(super) fn select_configured_groups(
             )
         };
         if !target_only_group && !deleted.is_empty() {
-            let recovered = no_mistakes_core::tests::plan::deleted_group_candidates(deleted, group.type_);
+            let recovered = crate::plan::deleted_group_candidates(deleted, group.type_);
             merge_targeted_candidates(root, &mut candidates, &recovered, &used, &mut selected_map);
         }
         if recover_targeted_overlaps {

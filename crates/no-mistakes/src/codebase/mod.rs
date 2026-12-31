@@ -13,7 +13,8 @@ pub mod dotnet;
 #[doc(hidden)]
 pub mod fact_panic;
 pub(crate) mod generated_sources;
-pub(crate) mod glob_normalize;
+#[doc(hidden)]
+pub mod glob_normalize;
 pub mod import_lookup;
 pub mod import_usages;
 pub mod keyed_diff;
@@ -28,7 +29,8 @@ pub mod package_analysis;
 pub mod package_deps;
 #[doc(hidden)]
 pub mod playwright_facts;
-pub(crate) mod playwright_hooks;
+#[doc(hidden)]
+pub mod playwright_hooks;
 pub mod pnpm_lock;
 pub mod posix_path;
 pub mod postgres;

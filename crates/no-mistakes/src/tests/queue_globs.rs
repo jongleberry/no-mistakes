@@ -6,7 +6,8 @@ use crate::config::v2::NoMistakesConfig;
 use crate::queue::globs::unmatched_globs;
 use std::path::{Path, PathBuf};
 
-pub(super) const WARNING_TYPE: &str = "empty-queue-glob";
+#[doc(hidden)]
+pub const WARNING_TYPE: &str = "empty-queue-glob";
 
 /// What a glob without a file means for a plan. Its TypeScript queue edges do not
 /// follow the globs, but the other ones exist only where a glob matches.

@@ -30,7 +30,8 @@ pub(super) enum EmbedTarget {
 }
 
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
-pub(crate) struct Types {
+#[doc(hidden)]
+pub struct Types {
     package: String,
     sort_calls: Vec<retention_sort::SortArg>,
     concrete: Vec<String>,

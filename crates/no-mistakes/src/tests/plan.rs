@@ -1,43 +1,52 @@
-use super::{
-    push_resource_diagnostics, search_strength::StrongestFirst, via_details_from_edges, Confidence,
-    ImpactEdgeDetail, ImpactReason, PlanArgs, ResourceCallSite, SelectedTest, TestPlan, Warning,
-    WarningKey,
-};
-use anyhow::Result;
+use super::{Confidence, ImpactEdgeDetail, PlanArgs, ResourceCallSite, TestPlan, Warning};
 use no_mistakes::codebase::dependencies::graph::{queue_job_label, DepGraph, EdgeKind, NodeId};
-use no_mistakes::codebase::test_filter::TestFileFilter;
-use std::collections::{HashMap, HashSet, VecDeque};
-use std::path::{Path, PathBuf};
+use std::collections::HashMap;
+use std::path::Path;
 
-include!("plan_extra_inputs.rs");
-pub mod changes;
-pub mod deleted_imports;
-pub use deleted_imports::{configured_deleted_imports, deleted_group_candidates, import_deletions};
 pub mod dotnet_warnings;
 pub mod junit_settings;
 pub mod size;
-pub mod symfony;
 pub mod threshold;
 pub use threshold::FullSuiteThreshold;
-pub mod trace_changed;
 
-/// Key `selected_map` with native OS path semantics so distinct Unix backslash filenames stay separate.
-pub fn merge_selected_by_test_file(
-    root: &Path,
-    selected_map: &mut HashMap<PathBuf, SelectedTest>,
-    candidate: &SelectedTest,
-) {
-    selected_map
-        .entry(crate::config::resolve(
-            root,
-            Path::new(&candidate.test_file),
-        ))
-        .and_modify(|existing| {
-            crate::tests::configured_plan_candidates::merge_selected(existing, candidate);
-        })
-        .or_insert_with(|| candidate.clone());
+pub type ReachableTestPaths = Vec<(NodeId, Vec<EdgeKind>)>;
+pub type PathParents = HashMap<NodeId, (NodeId, EdgeKind)>;
+
+pub fn relative_path(root: &Path, absolute: &Path) -> String {
+    no_mistakes::codebase::ts_source::relative_slash_path(root, absolute)
 }
 
-include!("plan_bfs.rs");
+pub fn path_confidence(edges: &[EdgeKind]) -> Confidence {
+    let mut conf = Confidence::High;
+    for edge in edges {
+        match edge {
+            EdgeKind::HttpCall
+            | EdgeKind::ProcessSpawn
+            | EdgeKind::UnreadableLaunch
+            | EdgeKind::QueueEnqueue
+            | EdgeKind::QueueWorker
+            | EdgeKind::RouteRef
+            | EdgeKind::Layout
+            | EdgeKind::RouteTest
+            | EdgeKind::Selector
+            | EdgeKind::AssetImport
+            | EdgeKind::ReactRender
+            | EdgeKind::PackageDependency
+            | EdgeKind::SwiftPackageDependency
+            | EdgeKind::TerraformReference
+            | EdgeKind::TerraformModuleRef
+            | EdgeKind::TerraformOutputRef => return Confidence::Low,
+            EdgeKind::DynamicImport
+            | EdgeKind::ConditionalDynamicImport
+            | EdgeKind::ConditionalRequire => {
+                conf = Confidence::Medium;
+            }
+            _ => {}
+        }
+    }
+    conf
+}
+
+include!("impact_reason_label.rs");
 include!("plan_node_names.rs");
 include!("plan_resource_details.rs");

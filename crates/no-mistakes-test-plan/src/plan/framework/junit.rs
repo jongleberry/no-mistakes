@@ -3,7 +3,7 @@ use no_mistakes_core::codebase::lang_frontends::configured_roots;
 use no_mistakes_core::codebase::test_discovery::DiscoveredTests;
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use no_mistakes_core::tests::plan::junit_settings as settings;
-use no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest;
+use crate::prepared_plan::PreparedTestPlanRequest;
 use no_mistakes_core::tests::{TestFramework, Warning};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};

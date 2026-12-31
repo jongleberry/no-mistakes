@@ -14,7 +14,8 @@ pub struct JsonAssetSelection {
 }
 
 impl JsonAssetChanges {
-    pub(in crate::tests) fn select(
+    #[doc(hidden)]
+    pub fn select(
         &self,
         root: &Path,
         graph: &DepGraph,

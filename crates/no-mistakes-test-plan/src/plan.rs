@@ -2,25 +2,47 @@ use anyhow::Result;
 use no_mistakes_core::codebase::dependencies::graph::{DepGraph, NodeId};
 use no_mistakes_core::codebase::rules::path_filter::GlobMatcher;
 use no_mistakes_core::codebase::test_filter::TestFileFilter;
-use no_mistakes_core::tests::plan::{
-    bfs_path_find, bfs_path_find_from, bfs_path_find_prefixed, deleted_imports, dotnet_warnings,
-    relative_path, slash_node_name, symbol_aware_start_nodes, symfony, trace_changed,
+pub use no_mistakes_core::tests::plan::{
+    dotnet_warnings, impact_reason_label, path_confidence, relative_path, slash_node_name,
+    PathParents, ReachableTestPaths,
 };
 use no_mistakes_core::tests::{
-    via_details_from_edges, warning_key, Confidence, ImpactReason, PlanArgs, SelectedTest,
-    TestPlan, Warning, WarningKey,
+    push_resource_diagnostics, via_details_from_edges, warning_key, Confidence, ImpactEdgeDetail,
+    ImpactReason, PlanArgs, SelectedTest, TestPlan, Warning, WarningKey,
 };
-use std::collections::{HashMap, HashSet};
+use no_mistakes_core::codebase::dependencies::graph::EdgeKind;
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 
 pub use changed_inventory::generate_plan_with_prepared;
+pub mod deleted_imports;
+pub use deleted_imports::{configured_deleted_imports, deleted_group_candidates, import_deletions};
+include!("plan/bfs.rs");
+include!("plan/extra_inputs.rs");
 use deleted_trace::trace_deleted_files;
 use entrypoints::global_config_fallback;
 pub use global_config::global_config_trigger;
-pub use no_mistakes_core::tests::plan::{
-    impact_reason_label, merge_selected_by_test_file, path_confidence, size, FullSuiteThreshold,
-};
+pub use no_mistakes_core::tests::plan::{size, FullSuiteThreshold};
 pub use run::run;
+pub mod symfony;
+pub mod trace_changed;
+
+/// Key `selected_map` with native OS path semantics so distinct Unix backslash filenames stay separate.
+pub fn merge_selected_by_test_file(
+    root: &Path,
+    selected_map: &mut HashMap<PathBuf, SelectedTest>,
+    candidate: &SelectedTest,
+) {
+    selected_map
+        .entry(no_mistakes_core::config::resolve(
+            root,
+            Path::new(&candidate.test_file),
+        ))
+        .and_modify(|existing| {
+            crate::configured_plan_candidates::merge_selected(existing, candidate);
+        })
+        .or_insert_with(|| candidate.clone());
+}
 
 mod changed_inventory;
 pub mod changes;
@@ -45,7 +67,7 @@ include!("plan/generate.rs");
 
 fn generate_plan_with_prepared_inner(
     args: &PlanArgs,
-    prepared: &no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
+    prepared: &crate::prepared_plan::PreparedTestPlanRequest,
     include_glob: &GlobMatcher,
     cargo_view: &mut Option<crate::configured_plan::CargoPlanView>,
     timing: Option<&mut crate::timing::TimingTracker>,

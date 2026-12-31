@@ -37,7 +37,8 @@ mod kafka_topic_text;
 mod kotlin;
 pub(super) mod native_bases;
 pub(crate) mod native_syntax_gaps;
-pub(crate) mod package_scope;
+#[doc(hidden)]
+pub mod package_scope;
 mod partition;
 mod php;
 #[doc(hidden)]
@@ -125,7 +126,8 @@ pub(crate) use python_method_refs::{
 };
 pub(crate) use ruby::collect_ruby_facts;
 pub use rustlang::extract_rust_routes_from_file;
-pub(crate) use rustlang::{collect_compiled_files, collect_rust_facts};
+#[doc(hidden)]
+pub use rustlang::{collect_compiled_files, collect_rust_facts};
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub(crate) struct LangFrontendConfig {
     pub python_packages: Vec<String>,

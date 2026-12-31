@@ -30,7 +30,8 @@ use crate::codebase::ts_source::SourceStore;
 mod borrowed;
 #[path = "rust_links_fallback.rs"]
 mod fallback_links;
-pub(crate) use borrowed::collect_compiled_files;
+#[doc(hidden)]
+pub use borrowed::collect_compiled_files;
 use borrowed::{find_borrowed, record_borrowed, record_unreadable};
 #[path = "rust_read_paths.rs"]
 mod read_paths;
@@ -43,7 +44,8 @@ use workspace_edges::{apply_workspace_facts, resolve_file_location, unread_paths
 
 pub use http::extract_from_file as extract_rust_routes_from_file;
 
-pub(crate) fn collect_rust_facts(
+#[doc(hidden)]
+pub fn collect_rust_facts(
     root: &Path,
     all_files: &[PathBuf],
     packages: &[String],

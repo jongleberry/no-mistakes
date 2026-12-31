@@ -16,7 +16,7 @@ fn a_changed_file_behind_an_unreadable_folder_is_warned_about() {
             .join("../../test-cases/ast-snippets/ts-process-spawn/launch-forms"),
     );
     let root = root.to_str().unwrap();
-    let kind = no_mistakes_core::tests::unresolved_config::warning_type(
+    let kind = crate::unresolved_config::warning_type(
         TsConfigDiagnosticKind::UnreadableLaunchFolder,
     );
     let warned = |changed: &str| {

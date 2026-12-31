@@ -1,6 +1,6 @@
 use super::cargo_plan_entries::build_cargo_target;
 use no_mistakes_core::codebase::rules::path_filter::GlobMatcher;
-use no_mistakes_core::tests::configured_plan::{compile_globset, configured_environment};
+use crate::configured_plan::{compile_globset, configured_environment};
 use no_mistakes_core::tests::plan::relative_path;
 use no_mistakes_core::tests::PlanArgs;
 use no_mistakes_core::tests::TestFramework;
@@ -25,7 +25,7 @@ pub struct CargoPlanView {
 
 pub fn build_cargo_plan_view(
     args: &PlanArgs,
-    prepared: &no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
+    prepared: &crate::prepared_plan::PreparedTestPlanRequest,
     graph: &DepGraph,
     base: &DiscoveredTests,
     changed_files: &[PathBuf],

@@ -1,5 +1,6 @@
 use super::{plan, Confidence, ImpactReason, Path, PathBuf, SelectedTest, TestFileFilter};
-use no_mistakes_core::tests::{configured_plan, Warning};
+use crate::configured_plan;
+use no_mistakes_core::tests::Warning;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 const POSSIBLE: &str = "possible-playwright-project-dependency";
@@ -37,7 +38,7 @@ pub(super) fn select(
             }
             let mut reason = prefix.clone();
             reason.append_hop(test_file.clone(), POSSIBLE.into());
-            plan::merge_selected_by_test_file(
+            crate::plan::merge_selected_by_test_file(
                 root,
                 selected,
                 &SelectedTest {

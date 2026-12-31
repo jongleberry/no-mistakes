@@ -34,7 +34,8 @@ pub(crate) use resolve::normalize_test_plan_name;
 #[cfg(any(test, feature = "test-support"))]
 #[doc(hidden)]
 pub use test_plan::parse_test_plan;
-pub(crate) use test_plan_match::XcodeTestSelector;
+#[doc(hidden)]
+pub use test_plan_match::XcodeTestSelector;
 #[cfg(any(test, feature = "test-support"))]
 #[doc(hidden)]
 pub use test_plan_match::{evaluate_file_against_binding, XcodeFileTestPlanMatch};

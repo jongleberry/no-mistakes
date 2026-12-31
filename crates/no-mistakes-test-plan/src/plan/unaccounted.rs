@@ -6,8 +6,8 @@ use crate::configured_plan::finalize::attach_command_warnings;
 use crate::configured_plan::{
     discover_framework_tests_from_prepared, environment,
 };
-use no_mistakes_core::tests::configured_plan_candidates::selected_from_paths;
-use no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest;
+use crate::configured_plan_candidates::selected_from_paths;
+use crate::prepared_plan::PreparedTestPlanRequest;
 use no_mistakes_core::tests::{PlanArgs, TestPlan, TestPlanGroupResult};
 use std::collections::{BTreeMap, HashSet};
 use std::path::Path;

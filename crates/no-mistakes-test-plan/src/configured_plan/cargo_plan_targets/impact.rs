@@ -1,6 +1,6 @@
 use super::super::{cargo_fallback_selection, cargo_upgrade_fallback_targets, CargoFallbackInputs};
 use super::{project, CargoPlanView, NoMistakesConfig, Path, PathBuf, TestFramework};
-use no_mistakes_core::tests::configured_plan_candidates::{
+use crate::configured_plan_candidates::{
     group_candidates, merge_selected, CandidateContext, CoverageHints,
 };
 use crate::impact_graph::ImpactGraph;
@@ -86,7 +86,7 @@ impl CargoPlanView {
                 &mut picks,
             );
             for test in &fallback.candidates {
-                no_mistakes_core::tests::plan::merge_selected_by_test_file(root, selected, test);
+                crate::plan::merge_selected_by_test_file(root, selected, test);
             }
         }
         // A tests/ helper matched by filename is not itself a runnable target.
@@ -99,7 +99,7 @@ impl CargoPlanView {
             }
         }
         for test in picks.values() {
-            no_mistakes_core::tests::plan::merge_selected_by_test_file(root, selected, test);
+            crate::plan::merge_selected_by_test_file(root, selected, test);
         }
         fallback.map(|fallback| fallback.reason)
     }

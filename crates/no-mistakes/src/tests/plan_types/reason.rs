@@ -159,7 +159,8 @@ impl super::SelectedTest {
         self.targets.dedup();
     }
 
-    pub(in crate::tests) fn unique_reasons(mut self) -> Self {
+    #[doc(hidden)]
+    pub fn unique_reasons(mut self) -> Self {
         self.dedup_reasons_from(0);
         self
     }

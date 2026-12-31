@@ -2,7 +2,7 @@ use super::*;
 use no_mistakes_core::codebase::dependencies::graph::{GraphBuildPlan, GraphFiles, NodeId};
 use no_mistakes_core::codebase::ts_resolver::TsConfig;
 use no_mistakes_core::codebase::workspaces::WorkspaceMap;
-use no_mistakes_core::tests::configured_plan::lockfile_seeds::package_scope::scoped_importer_start_nodes;
+use crate::configured_plan::lockfile_seeds::package_scope::scoped_importer_start_nodes;
 use no_mistakes_core::tests::Confidence;
 
 #[test]

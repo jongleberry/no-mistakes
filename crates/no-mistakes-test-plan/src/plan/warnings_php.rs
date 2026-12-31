@@ -2,7 +2,7 @@ use no_mistakes_core::codebase::dependencies::graph::{EdgeKind, NodeId};
 use crate::configured_plan::{
     compile_globset, environment::configured_environment,
 };
-use no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest;
+use crate::prepared_plan::PreparedTestPlanRequest;
 use no_mistakes_core::tests::TestFramework;
 use std::collections::HashSet;
 

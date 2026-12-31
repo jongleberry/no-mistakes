@@ -8,13 +8,15 @@ use syn::{Ident, ImplItem, Item, TraitItem, Type, Visibility};
 pub(crate) use written::{Origin, Written};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct Items {
+#[doc(hidden)]
+pub struct Items {
     pub definitions: Vec<Definition>,
     pub uses: Vec<Usage>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Definition {
+#[doc(hidden)]
+pub struct Definition {
     pub written: Written,
     pub origin: Option<Origin>,
     pub name: String,
@@ -27,7 +29,8 @@ pub(crate) struct Definition {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Usage {
+#[doc(hidden)]
+pub struct Usage {
     pub written: Written,
     pub origin: Option<Origin>,
     pub name: String,
@@ -36,7 +39,8 @@ pub(crate) struct Usage {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Form {
+#[doc(hidden)]
+pub enum Form {
     Qualified(Option<String>),
     Path(Option<String>),
     Method(Option<String>),

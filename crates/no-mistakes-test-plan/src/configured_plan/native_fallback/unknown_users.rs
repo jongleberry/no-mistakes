@@ -1,5 +1,5 @@
 // no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
-use no_mistakes_core::tests::configured_plan_candidates::dependency_selection_edge_admissible;
+use crate::configured_plan_candidates::dependency_selection_edge_admissible;
 use no_mistakes_core::codebase::dependencies::graph::{DepGraph, NodeId};
 use no_mistakes_core::codebase::ts_source::SourceStore;
 use std::collections::{BTreeMap, BTreeSet, HashSet};

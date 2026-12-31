@@ -3,7 +3,8 @@ use crate::integration_tests::test_config::jest::mapper::BoundMapper;
 impl PreparedTestProjects {
     /// Jest applies list-wide hooks only when the list is the root config.
     /// Choose it before discovery so config and source edits share one target.
-    pub(crate) fn launch_changed_jest_lists(&mut self, files: &[PathBuf]) {
+    #[doc(hidden)]
+    pub fn launch_changed_jest_lists(&mut self, files: &[PathBuf]) {
         use crate::integration_tests::project_config::resolve_config_path;
         use no_mistakes_testing_engine::vitest_project_merge::RunConfig;
 

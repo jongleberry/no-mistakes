@@ -1,4 +1,4 @@
-use no_mistakes_core::tests::configured_plan_candidates::selected_from_paths;
+use crate::configured_plan_candidates::selected_from_paths;
 use no_mistakes_core::tests::targets_commands::fits_cargo_command;
 use no_mistakes_core::tests::SelectedTest;
 use no_mistakes_core::codebase::dependencies::graph::rust_test_facts::{

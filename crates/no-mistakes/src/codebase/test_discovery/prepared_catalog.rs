@@ -4,7 +4,8 @@ impl PreparedTestProjects {
     }
 
     /// Whether `runner` was requested, also when its configuration failed.
-    pub(crate) fn is_prepared(&self, runner: TestRunner) -> bool {
+    #[doc(hidden)]
+    pub fn is_prepared(&self, runner: TestRunner) -> bool {
         self.projects.contains_key(&runner)
     }
 
@@ -106,7 +107,8 @@ impl PreparedTestProjects {
             .map(Vec::as_slice)
     }
 
-    pub(crate) fn match_changed_dotnet_copies(
+    #[doc(hidden)]
+    pub fn match_changed_dotnet_copies(
         &mut self,
         changed: &[PathBuf],
         config: &NoMistakesConfig,

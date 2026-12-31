@@ -11,7 +11,8 @@ impl FileInventory {
         self.omitted = skipped;
     }
 
-    pub(crate) fn omitted_package_sources(
+    #[doc(hidden)]
+    pub fn omitted_package_sources(
         &self,
         root: &Path,
         config: &crate::config::v2::NoMistakesConfig,
@@ -45,7 +46,8 @@ impl FileInventory {
             .collect()
     }
 
-    pub(crate) fn omitted_sources(&self, root: &Path, skip: &[String]) -> Vec<PathBuf> {
+    #[doc(hidden)]
+    pub fn omitted_sources(&self, root: &Path, skip: &[String]) -> Vec<PathBuf> {
         if self.omitted.is_empty() {
             return Vec::new();
         }
@@ -53,7 +55,8 @@ impl FileInventory {
     }
 }
 
-pub(crate) fn checkout_warning(count: usize) -> String {
+#[doc(hidden)]
+pub fn checkout_warning(count: usize) -> String {
     format!(
         "File list incomplete. Missing tracked source files: {count} (sparse checkout or skip-worktree). \
          Run `git sparse-checkout disable` or, for manually skipped files, \

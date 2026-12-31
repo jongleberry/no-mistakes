@@ -14,7 +14,8 @@ impl GraphFiles {
     ///
     /// This grants authority only to the root target itself. Imports still
     /// resolve against visible paths, so ignored transitive files remain excluded.
-    pub(crate) fn add_explicit_root(&mut self, path: &Path) -> bool {
+    #[doc(hidden)]
+    pub fn add_explicit_root(&mut self, path: &Path) -> bool {
         let path = crate::codebase::ts_resolver::normalize_path(path);
         if !path.is_file() {
             return false;

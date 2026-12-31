@@ -1,6 +1,6 @@
 use super::relative_path;
 use no_mistakes_core::tests::plan_config::framework_name;
-use no_mistakes_core::tests::configured_plan_candidates::{
+use crate::configured_plan_candidates::{
     group_candidates, merge_selected, selected_from_paths, CandidateContext,
 };
 use no_mistakes_core::tests::{SelectedTest, TestFramework, Warning};

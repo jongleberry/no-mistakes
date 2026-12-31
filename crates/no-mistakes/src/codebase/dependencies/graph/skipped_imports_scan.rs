@@ -52,7 +52,8 @@ impl GraphFiles {
 
     /// Jest tries replacements in order, including eligible skipped files, and
     /// keeps the first match. Vitest returns every target its conditions allow.
-    pub(crate) fn runner_targets(
+    #[doc(hidden)]
+    pub fn runner_targets(
         &self,
         source: &Path,
         mapper: &BoundMapper,

@@ -24,7 +24,8 @@ struct PythonReceiverCall {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct PythonMethodIndex {
+#[doc(hidden)]
+pub struct PythonMethodIndex {
     classes: BTreeMap<PythonClassId, PythonClass>,
     ambiguous_classes: BTreeSet<PythonClassId>,
     ambiguous_methods: BTreeMap<PythonClassId, BTreeSet<String>>,

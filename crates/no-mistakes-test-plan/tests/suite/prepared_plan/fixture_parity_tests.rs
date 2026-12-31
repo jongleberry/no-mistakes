@@ -1,7 +1,7 @@
 // no-mistakes-disable-file test-correspondence: unit tests for prepared_plan fixture reachability under src/tests/
 use super::{framework_args, TestFramework};
 use no_mistakes_core::codebase::dependencies::graph::NodeId;
-use no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest;
+use no_mistakes_test_plan::prepared_plan::PreparedTestPlanRequest;
 use no_mistakes_core::tests::{PlanArgs, TestPlan};
 use no_mistakes_test_plan::plan::generate_plan_with_prepared;
 use std::path::PathBuf;

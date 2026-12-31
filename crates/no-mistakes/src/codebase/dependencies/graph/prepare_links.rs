@@ -3,7 +3,8 @@ type ManualLinkLookup<'a> = &'a dyn Fn(&Path) -> Option<PathBuf>;
 impl LinkedInputs {
     // Manual aliases belong exclusively to the planner. In particular pnpm
     // can link a package through node_modules back to an in-root source.
-    pub(crate) fn prepare(
+    #[doc(hidden)]
+    pub fn prepare(
         sources: &crate::codebase::ts_source::SourceStore,
         root: &Path,
         skip: &[String],

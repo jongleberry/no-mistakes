@@ -2,7 +2,8 @@
 use crate::config::v2::NoMistakesConfig;
 use std::path::Path;
 
-pub(crate) fn gap(
+#[doc(hidden)]
+pub fn gap(
     root: &Path,
     config: &NoMistakesConfig,
     file: &Path,

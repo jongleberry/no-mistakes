@@ -1,11 +1,12 @@
 use clap::ValueEnum;
 use no_mistakes_core::changes::ChangesReport;
 use no_mistakes_core::codebase::test_discovery::DiscoveredTests;
-use no_mistakes_core::tests::configured_plan_candidates::merge_selected;
-pub use no_mistakes_core::tests::plan::changes::ChangesInput;
+use crate::configured_plan_candidates::merge_selected;
+mod input;
+pub use input::{attributes, ChangesInput};
 use no_mistakes_core::tests::plan::relative_path;
 use no_mistakes_core::tests::plan_config::{framework_plan, test_runner};
-use no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest;
+use crate::prepared_plan::PreparedTestPlanRequest;
 use no_mistakes_core::tests::{
     Confidence, ImpactReason, SelectedTest, TestFramework, TestPlan, TestPlanGroupResult, Warning,
 };

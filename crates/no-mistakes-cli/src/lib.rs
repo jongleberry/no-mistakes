@@ -111,12 +111,12 @@ pub use no_mistakes_test_plan::impacted_checks::{run as impacted_checks_run, Imp
 #[doc(hidden)]
 pub mod tests {
     pub use no_mistakes_core::tests::{
-        args, changed_files, comment_render, config_invalidation, configured_plan_candidates,
+        args, changed_files, comment_render, config_invalidation,
         diff_parser, dotnet_dependency_changes, entrypoint_diagnostics, git_diff, hooks,
-        json_assets, lockfile_changes, package_manifest_changes, prepared_plan, push_edge_warning,
-        push_resource_diagnostics, push_unique_warnings, run, setup_candidates, storage_candidates,
+        json_assets, lockfile_changes, package_manifest_changes, push_edge_warning,
+        push_resource_diagnostics, push_unique_warnings, run,
         swift_manifest_changes, swift_resolved_changes, targets_commands, targets_directory,
-        unread_markdown, unresolved_config, untraceable_package_dependency_warning,
+        unread_markdown, untraceable_package_dependency_warning,
         via_details_from_edges, warning_key, AuditArgs, AuditFormat, CommentArgs, Confidence,
         GraphArgs, GraphFormat, GroupTruncation, GroupedExecutionTarget, ImpactArgs,
         ImpactEdgeDetail, ImpactFormat, ImpactReason, ImpactedChecksArgs, PlanArgs, PlanCommand,
@@ -130,8 +130,9 @@ pub mod tests {
         ReverseQueryImpactRequest,
     };
     pub use no_mistakes_test_plan::{
-        audit, comment, configured_plan, graph, impact, impact_graph, plan, plan_output,
-        stderr_warnings, storage_dependents, targets, task_inputs, timing, why,
+        audit, comment, configured_plan, configured_plan_candidates, graph, impact, impact_graph,
+        plan, plan_output, prepared_plan, setup_candidates, stderr_warnings, storage_candidates,
+        storage_dependents, targets, task_inputs, timing, unresolved_config, why,
     };
 }
 

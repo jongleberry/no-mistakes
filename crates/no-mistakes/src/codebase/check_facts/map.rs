@@ -192,7 +192,8 @@ pub struct CheckFileFacts {
     pub playwright_app_selectors: HashMap<(PlaywrightSettingsKey, bool), Vec<AppSelector>>,
     pub(crate) playwright_app_text_targets: HashMap<PlaywrightSettingsKey, Vec<AppTextTarget>>,
     pub(crate) playwright_static_exports: Option<StaticExportValues>,
-    pub(crate) integration_route_occurrences: Vec<RouteOccurrence>,
+    #[doc(hidden)]
+    pub integration_route_occurrences: Vec<RouteOccurrence>,
     pub parse_error: Option<String>,
     pub legacy_symbol_parse_error: Option<String>,
     pub parsed: bool,

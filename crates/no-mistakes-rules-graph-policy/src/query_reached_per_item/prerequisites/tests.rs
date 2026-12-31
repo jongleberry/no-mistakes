@@ -70,7 +70,7 @@ fn called_malformed_import_is_incomplete_but_unused_import_is_not() {
     assert!(
         sites
             .iter()
-            .any(|site| site.source_callee == "load"
+            .any(|site| site.source_callee.as_ref() == "load"
                 && graph.failed_call_sources(site).next().is_some()),
         "{sites:?}"
     );
@@ -151,7 +151,8 @@ fn called_malformed_import_is_incomplete_but_unused_import_is_not() {
             assert!(graph
                 .call_sites_in_file(&root.join(file))
                 .iter()
-                .any(|site| site.source_callee == "load" && site.target_nodes().next().is_some()));
+                .any(|site| site.source_callee.as_ref() == "load"
+                    && site.target_nodes().next().is_some()));
         }
     }
     let mut unused = config.clone();
@@ -235,11 +236,11 @@ fn reachable_call_chain_reports_deep_failed_sources_and_honors_exclusions() {
     let sites = graph.call_sites_in_file(&path);
     let entry = sites
         .iter()
-        .find(|site| site.source_callee == "helper")
+        .find(|site| site.source_callee.as_ref() == "helper")
         .unwrap();
     let leaf = sites
         .iter()
-        .find(|site| site.source_callee == "leaf")
+        .find(|site| site.source_callee.as_ref() == "leaf")
         .unwrap();
     let error = require_reachable(&graph, [(entry, None)], &[], None).unwrap_err();
     let failure = error

@@ -1,6 +1,6 @@
 // Resolve each call into a shared helper with just its own argument. Reusing
 // the union here would let a dead caller contribute a scan to a live one.
-type RuntimeSites<'a> = FxHashMap<(&'a std::path::PathBuf, u32, &'a String), &'a ResolvedCallSite>;
+type RuntimeSites<'a> = FxHashMap<(&'a std::path::Path, u32, &'a str), &'a ResolvedCallSite>;
 
 fn independent_inputs(
     candidates: &[&ResolvedCallSite],
@@ -12,12 +12,12 @@ fn independent_inputs(
     let mut result = Vec::new();
     for &call in candidates {
         let Some(id) = call.caller_id else { continue };
-        let key = (call.file.clone(), id);
+        let key = (call.file.to_path_buf(), id);
         let Some(inputs) = incoming.remove(&key) else {
             continue;
         };
         for input in &inputs {
-            let Some(site) = sites.get(&(&input.file, input.offset, &input.callee)) else {
+            let Some(site) = sites.get(&(input.file.as_path(), input.offset, input.callee.as_str())) else {
                 continue;
             };
             let caller = super::site_source_node(site);
@@ -43,7 +43,7 @@ fn wrapper_inputs(
     incoming: &mut ParameterInputs,
     mut resolve: impl FnMut(&mut ParameterInputs, Option<&std::path::Path>) -> Vec<ResolvedCallSite>,
 ) -> Vec<(NodeId, ResolvedCallSite)> {
-    let key = site.caller_id.map(|id| (site.file.clone(), id));
+    let key = site.caller_id.map(|id| (site.file.to_path_buf(), id));
     let inputs = key.as_ref().and_then(|key| incoming.remove(key));
     // A runtime redirect can enter the wrapper without any static caller.
     // Project its own callbacks before restoring caller-specific arguments.
@@ -54,7 +54,7 @@ fn wrapper_inputs(
         .collect();
     if let (Some(key), Some(inputs)) = (key, inputs) {
         for input in &inputs {
-            let Some(source) = sites.get(&(&input.file, input.offset, &input.callee)) else {
+            let Some(source) = sites.get(&(input.file.as_path(), input.offset, input.callee.as_str())) else {
                 continue;
             };
             incoming.insert(key.clone(), vec![input.clone()]);

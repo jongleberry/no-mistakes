@@ -41,7 +41,7 @@ fn workspace_export_constructor_metadata_retains_concrete_class_identity() {
             .resolved_call_sites()
             .iter()
             .find(|site| {
-                site.file.ends_with("app/queues/config.mts") && site.source_callee == callee
+                site.file.ends_with("app/queues/config.mts") && site.source_callee.as_ref() == callee
             })
             .unwrap();
         let target = graph

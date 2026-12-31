@@ -33,6 +33,6 @@ pub(super) fn call_site<'a>(
 ) -> &'a ResolvedCallSite {
     sites_in_caller(graph, file, caller)
         .into_iter()
-        .find(|s| s.source_callee == source_callee)
+        .find(|s| s.source_callee == std::sync::Arc::from(source_callee))
         .unwrap_or_else(|| panic!("no call of `{source_callee}` in `{caller}`"))
 }

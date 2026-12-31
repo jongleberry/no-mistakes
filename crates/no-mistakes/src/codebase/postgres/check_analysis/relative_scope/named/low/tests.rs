@@ -39,7 +39,7 @@ fn facts(path: &Path, profiles: &[EmbeddedSqlOptions]) -> CheckFileFacts {
                 &plan,
             )
             .into_iter()
-            .map(|(profile, sql)| (profile, sql.into()))
+            .map(|(profile, sql)| (std::sync::Arc::new(profile), sql.into()))
             .collect();
         CheckFileFacts {
             parsed: true,

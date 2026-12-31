@@ -7,7 +7,7 @@
 use super::{
     scan_regex_per_file, scan_string_domain, QueueIdent, QUEUE_KIND_JOB, QUEUE_KIND_QUEUE,
 };
-use no_mistakes_core::tests::diff_parser::DiffFile;
+use crate::diff_parser::DiffFile;
 use std::collections::{BTreeMap, HashSet};
 use std::path::PathBuf;
 

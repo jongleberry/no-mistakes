@@ -67,7 +67,7 @@ pub fn project_literals<T: Clone>(
                 );
             }
         }
-        prepared.insert(profile, calls);
+        prepared.insert(profile.as_ref(), calls);
     }
     let mut direct = BTreeMap::new();
     for (profile, calls) in &file.postgres().sql_identifier_syntax.profiles {

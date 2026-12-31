@@ -1,9 +1,6 @@
 use super::super::{CheckFactMap, DepGraph, ResolvedCallSite};
-use super::defaults::Entry;
-use super::{
-    node_callable_key,
-    positions::{Position, Positions},
-};
+use super::positions::{Position, Positions};
+use super::{defaults::Entry, node_callable_key};
 use no_mistakes_core::codebase::dependencies::extract::{CallableId, InvocationKind};
 use no_mistakes_core::codebase::dependencies::graph::DefaultRun;
 use no_mistakes_core::fx::{FxHashMap, FxHashSet};
@@ -36,22 +33,22 @@ impl<'a> Repetition<'a> {
             possible: FxHashMap::default(),
             executed: FxHashMap::default(),
         };
-        // Index the shared resolved sites by enclosing callable. Passing a
-        // function value alone is not evidence that its body runs per item.
+        // Index resolved sites by enclosing callable; passing a function alone is not per-item.
         let mut calls = FileCalls::default();
         let mut pending = Vec::new();
+        let excluded_site = |s: &ResolvedCallSite| {
+            excluded.contains(&(s.file.to_path_buf(), s.offset, s.source_callee.to_string()))
+        };
         for site in graph.resolved_call_sites() {
             let Some(ts) = super::usable_ts(facts, &site.file) else {
                 continue;
             };
-            if !site.is_reachable(ts)
-                || excluded.contains(&(site.file.clone(), site.offset, site.source_callee.clone()))
-            {
+            if !site.is_reachable(ts) || excluded_site(site) {
                 continue;
             }
             let custom = positions
                 .custom
-                .get(&site.file)
+                .get(site.file.as_ref())
                 .and_then(|map| map.get(&position(site)));
             let mut direct = result.direct(site);
             if let Some(offset) = custom {
@@ -59,11 +56,7 @@ impl<'a> Repetition<'a> {
                 else {
                     continue;
                 };
-                if excluded.contains(&(
-                    method.file.clone(),
-                    method.offset,
-                    method.source_callee.clone(),
-                )) {
+                if excluded_site(method) {
                     continue;
                 }
                 direct = result.direct(method);
@@ -87,7 +80,7 @@ impl<'a> Repetition<'a> {
             {
                 if let (Some(id), Some(entry)) = (site.caller_id, Entry::at(site, ts)) {
                     calls
-                        .entry(site.file.as_path())
+                        .entry(site.file.as_ref())
                         .or_default()
                         .entry(id)
                         .or_default()
@@ -148,14 +141,14 @@ impl<'a> Repetition<'a> {
         !self.repeated(site)
             && self
                 .possible
-                .get(&site.file)
+                .get(site.file.as_ref())
                 .is_some_and(|sites| sites.contains(&position(site)))
     }
 
     pub(super) fn direct(&self, site: &ResolvedCallSite) -> bool {
         self.positions
             .sites
-            .get(&site.file)
+            .get(site.file.as_ref())
             .and_then(|map| map.get(&position(site)))
             .is_some_and(|capped| !(self.exempt_capped && *capped))
     }
@@ -168,7 +161,7 @@ impl<'a> Repetition<'a> {
         self.direct(site)
             || self
                 .executed
-                .get(&site.file)
+                .get(site.file.as_ref())
                 .is_some_and(|sites| sites.contains(&position(site)))
     }
 }

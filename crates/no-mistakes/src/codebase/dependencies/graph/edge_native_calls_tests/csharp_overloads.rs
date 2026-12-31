@@ -15,13 +15,13 @@ fn nullable_values_passing_modes_and_external_invoke() {
             ResolvedCallTarget::RepositoryFunction {
                 file: target,
                 scope,
-            } if target == &file => scope.as_str(),
+            } if target.as_ref() == file.as_path() => scope.as_ref(),
             ResolvedCallTarget::ModuleExport {
                 specifier,
                 export_path,
                 repository_target: None,
                 ..
-            } if specifier == "System.Reflection" => export_path.as_str(),
+            } if specifier.as_ref() == "System.Reflection" => export_path.as_ref(),
             _ => "?",
         })
         .collect();
@@ -54,8 +54,8 @@ fn async_new_targets_the_result_type() {
             })
             .unwrap();
         assert!(
-            matches!(&site.target,ResolvedCallTarget::ModuleExport {repository_target: Some((path, scope)), ..}
-            if path==&rel(&root,"Parcel/Delivery.cs") && scope==expected),
+            matches!(&site.target,ResolvedCallTarget::ModuleExport {repository_target: Some(repo_target), ..}
+            if repo_target.0.as_ref() == rel(&root, "Parcel/Delivery.cs").as_path() && repo_target.1.as_ref() == expected),
             "{:?}",
             site.target
         );
@@ -71,13 +71,13 @@ fn access_precedes_overload_ranking_and_builtin_receivers_keep_clr_names() {
         .call_sites_in_file(&file)
         .iter()
         .map(|site| match &site.target {
-            ResolvedCallTarget::RepositoryFunction { scope, .. } => scope.as_str(),
+            ResolvedCallTarget::RepositoryFunction { scope, .. } => scope.as_ref(),
             ResolvedCallTarget::ModuleExport {
                 specifier,
                 export_path,
                 repository_target: None,
                 ..
-            } if specifier == "System" => export_path.as_str(),
+            } if specifier.as_ref() == "System" => export_path.as_ref(),
             _ => "?",
         })
         .collect();
@@ -123,17 +123,17 @@ fn base_calls_respect_interface_and_assembly_boundaries_and_generic_owners() {
             {
                 "misplaced diagnostic"
             }
-            ResolvedCallTarget::RepositoryFunction { scope, .. } => scope.as_str(),
+            ResolvedCallTarget::RepositoryFunction { scope, .. } => scope.as_ref(),
             ResolvedCallTarget::ModuleExport {
-                repository_target: Some((_, scope)),
+                repository_target: Some(repo_target),
                 ..
-            } if scope == "Parcel.Freight.Unload" => scope.as_str(),
+            } if repo_target.1.as_ref() == "Parcel.Freight.Unload" => repo_target.1.as_ref(),
             ResolvedCallTarget::ModuleExport {
                 specifier,
                 export_path,
                 repository_target: None,
                 ..
-            } if specifier == "System" => export_path.as_str(),
+            } if specifier.as_ref() == "System" => export_path.as_ref(),
             ResolvedCallTarget::Unknown => "?",
             _ => "external",
         })

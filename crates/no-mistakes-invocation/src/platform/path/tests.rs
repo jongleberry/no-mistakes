@@ -155,6 +155,91 @@ fn normalize_os_path_rebuilds_only_a_path_that_is_not_normal() {
     }
 }
 
+#[test]
+fn cow_path_helpers_borrow_already_normal_utf8_paths() {
+    let slash = os_path_to_slash_cow(Path::new("src/main.ts"));
+    assert!(matches!(slash, Cow::Borrowed("src/main.ts")));
+
+    let normal = normalize_os_path_cow(Path::new("/repo/src/main.ts"));
+    #[cfg(not(windows))]
+    assert!(matches!(normal, Cow::Borrowed(_)));
+    #[cfg(windows)]
+    assert!(matches!(normal, Cow::Owned(_)));
+
+    let dirty = normalize_os_path_cow(Path::new("/repo/./src/main.ts"));
+    assert!(matches!(dirty, Cow::Owned(_)));
+    assert_eq!(dirty.as_ref(), Path::new("/repo/src/main.ts"));
+}
+
+#[test]
+fn strip_os_path_prefix_matches_std_path_semantics() {
+    for (path, prefix) in [
+        ("/repo/src/main.ts", "/repo"),
+        ("/repo", "/repo"),
+        ("/repo-other/src", "/repo"),
+        ("/repo/src/main.ts", "/repo/src/main.ts"),
+        ("repo/src/main.ts", "repo"),
+        ("/repo//src/main.ts", "/repo"),
+        ("/repo/src/main.ts", "/repo/"),
+        ("/repo/./src/main.ts", "/repo"),
+    ] {
+        let path = Path::new(path);
+        let prefix = Path::new(prefix);
+        assert_eq!(
+            strip_os_path_prefix(path, prefix),
+            path.strip_prefix(prefix).ok(),
+            "{path:?} strip {prefix:?}"
+        );
+        assert_eq!(
+            os_path_starts_with(path, prefix),
+            path.starts_with(prefix),
+            "{path:?} starts {prefix:?}"
+        );
+    }
+    assert_eq!(
+        strip_os_path_prefix(Path::new("/repo/src/main.ts"), Path::new("/repo")),
+        Some(Path::new("src/main.ts"))
+    );
+
+    #[cfg(unix)]
+    {
+        assert_eq!(
+            plain_os_path_bytes(Path::new("/repo/src/main.ts")),
+            Some(&b"/repo/src/main.ts"[..])
+        );
+        assert_eq!(plain_os_path_bytes(Path::new("/repo/./src")), None);
+    }
+    #[cfg(windows)]
+    assert_eq!(plain_os_path_bytes(Path::new("src/main.ts")), None);
+}
+
+#[test]
+fn normalized_strip_prefix_matches_std_path_semantics() {
+    for (path, prefix) in [
+        ("/repo/src/main.ts", "/repo"),
+        ("/repo", "/repo"),
+        ("/repo-other/src", "/repo"),
+        ("repo/src/main.ts", "repo"),
+        ("/repo/src/main.ts", "/"),
+        ("/", "/"),
+        ("../repo/src", "../repo"),
+        ("../repo/src", ".."),
+    ] {
+        let path = normalize_os_path(Path::new(path));
+        let prefix = normalize_os_path(Path::new(prefix));
+        assert_eq!(
+            strip_normalized_os_path_prefix(&path, &prefix),
+            path.strip_prefix(&prefix).ok(),
+            "{path:?} strip {prefix:?}"
+        );
+        assert_eq!(
+            normalized_os_path_starts_with(&path, &prefix),
+            path.starts_with(&prefix),
+            "{path:?} starts {prefix:?}"
+        );
+    }
+}
+
 #[cfg(windows)]
 #[test]
 fn normalize_os_path_keeps_interior_windows_drive_prefixes_contained() {

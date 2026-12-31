@@ -55,7 +55,8 @@ fn resolved_callback_targets(
         Some(ValueExpression::Named { name, offset, .. }) => {
             let mut out = Vec::new();
             for cb_site in at_offset(sites, *offset) {
-                if cb_site.invocation != InvocationKind::Callback || cb_site.source_callee != *name
+                if cb_site.invocation != InvocationKind::Callback
+                    || cb_site.source_callee.as_ref() != *name
                 {
                     continue;
                 }
@@ -95,9 +96,9 @@ pub(super) fn collect_file_iterators(
         if !EAGER_ITERATORS.contains(&method) {
             continue;
         }
-        if at_offset(sites, call.offset)
-            .any(|site| !site.targets().is_empty() && site.source_callee == call.source_callee)
-        {
+        if at_offset(sites, call.offset).any(|site| {
+            !site.targets().is_empty() && site.source_callee.as_ref() == call.source_callee
+        }) {
             if let Some(ValueExpression::Named { offset, .. }) = call.arguments.first() {
                 positions.custom_callback(file, *offset, call);
             }

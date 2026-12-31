@@ -141,7 +141,7 @@ fn resolve_named_sites(
     for cb_site in ctx.graph.call_sites_in_file(ctx.file) {
         if cb_site.offset == offset
             && cb_site.invocation == InvocationKind::Callback
-            && cb_site.source_callee == name
+            && cb_site.source_callee.as_ref() == name
         {
             if let Some(tx) = ctx.sinks.current.match_site(cb_site) {
                 matched = true;

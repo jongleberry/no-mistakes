@@ -38,7 +38,7 @@ pub(super) fn extract_source_with_imports(
                     ts: Arc::new(ts),
                     postgres_file:
                         crate::codebase::postgres::check_analysis::file::PostgresFileFacts {
-                            embedded_sql: vec![(options.clone(), embedded.into())],
+                            embedded_sql: vec![(Arc::new(options.clone()), embedded.into())],
                             query_annotation: vec![(options.clone(), annotation)],
                             ..Default::default()
                         }

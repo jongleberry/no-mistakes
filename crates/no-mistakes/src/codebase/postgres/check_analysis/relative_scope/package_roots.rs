@@ -138,7 +138,7 @@ fn local_factory(
         .embedded_sql
         .iter()
         .any(|(options, facts)| {
-            options == profile
+            options.as_ref() == profile
                 && facts
                     .pending_relative
                     .typed

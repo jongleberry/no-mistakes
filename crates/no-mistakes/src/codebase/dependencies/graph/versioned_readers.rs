@@ -1,4 +1,4 @@
-use super::{DepGraph, EdgeKind, GraphFiles, NodeId};
+use super::{DepGraph, EdgeKind, FileImportTargets, GraphFiles, NodeId};
 use crate::codebase::workspace_resolution::{IndexedWorkspaceMap, VersionGap};
 use std::path::Path;
 
@@ -27,12 +27,15 @@ impl DepGraph {
     }
 
     fn has_possible_import(&self, reader: &Path, target: &Path) -> bool {
-        self.import_targets.get(reader).is_some_and(|imports| {
-            imports
-                .possible_edges
-                .iter()
-                .any(|(_, to, _)| to.as_file() == Some(target))
-        })
+        self.import_targets
+            .get(reader)
+            .and_then(FileImportTargets::extras)
+            .is_some_and(|extras| {
+                extras
+                    .possible_edges
+                    .iter()
+                    .any(|(_, to, _)| to.as_file() == Some(target))
+            })
     }
 
     pub(super) fn visible_version_gaps(
@@ -76,7 +79,9 @@ impl DepGraph {
             }
         }
         for targets in self.import_targets.values() {
-            edges.extend(targets.possible_edges.iter().cloned());
+            if let Some(extras) = targets.extras() {
+                edges.extend(extras.possible_edges.iter().cloned());
+            }
         }
         self.append_canonical_edges(edges);
     }

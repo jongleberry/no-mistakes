@@ -27,7 +27,7 @@ fn node(name: &str, id: u32) -> NodeId {
 
 fn site(name: &str, id: u32) -> ResolvedCallSite {
     ResolvedCallSite {
-        file: "src/fn.mts".into(),
+        file: Arc::from(Path::new("src/fn.mts")),
         caller: Some(name.into()),
         caller_id: Some(CallableId(id)),
         line: 4,
@@ -35,10 +35,7 @@ fn site(name: &str, id: u32) -> ResolvedCallSite {
         invocation: InvocationKind::Call,
         source_callee: name.into(),
         target: ResolvedCallTarget::Unknown,
-        alternatives: Vec::new(),
-        returned_from: Vec::new(),
-        typed_from: Vec::new(),
-        returned_member_from: Vec::new(),
+        extras: None,
         target_node: None,
     }
 }

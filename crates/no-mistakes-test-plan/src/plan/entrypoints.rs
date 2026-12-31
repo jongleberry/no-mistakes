@@ -15,7 +15,7 @@ pub(crate) fn trace_entrypoints(
     include_symbols: bool,
 ) -> Result<()> {
     for (index, raw) in entrypoints.iter().enumerate() {
-        let (raw_file, symbol) = no_mistakes_core::tests::entrypoint_diagnostics::parse(
+        let (raw_file, symbol) = crate::entrypoint_diagnostics::parse(
             raw,
             entrypoint_symbols.get(index).and_then(Option::as_ref),
         );

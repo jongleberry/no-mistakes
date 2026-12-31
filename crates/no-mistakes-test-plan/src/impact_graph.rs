@@ -16,7 +16,7 @@ use std::sync::Arc;
 
 pub struct ImpactGraph {
     pub config_warnings: Vec<no_mistakes_core::tests::Warning>,
-    pub unread_markdown: Vec<no_mistakes_core::tests::unread_markdown::UnreadPage>,
+    pub unread_markdown: Vec<crate::unread_markdown::UnreadPage>,
     pub graph: DepGraph,
     pub test_filter: TestFileFilter,
     pub vitest_projects: Vec<no_mistakes_core::integration_tests::types::ConfigProject>,

@@ -28,7 +28,7 @@ pub(super) fn prepare(session: &AnalysisSession, request: AncestryRequest<'_>) -
         .filter(|site| site.has_unknown_target())
     {
         constructor_sites
-            .entry(site.file.as_path())
+            .entry(site.file.as_ref())
             .or_default()
             .insert(site.offset, site);
     }

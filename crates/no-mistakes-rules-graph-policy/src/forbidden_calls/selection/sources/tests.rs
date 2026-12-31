@@ -8,7 +8,7 @@ use std::path::PathBuf;
 
 fn site(file: &str, caller: Option<&str>, caller_id: Option<CallableId>) -> ResolvedCallSite {
     ResolvedCallSite {
-        file: PathBuf::from(file),
+        file: std::sync::Arc::from(std::path::Path::new(file)),
         caller: caller.map(Into::into),
         caller_id,
         line: 1,
@@ -18,10 +18,7 @@ fn site(file: &str, caller: Option<&str>, caller_id: Option<CallableId>) -> Reso
         target: ResolvedCallTarget::Global {
             name: "fetch".into(),
         },
-        alternatives: Vec::new(),
-        returned_from: Vec::new(),
-        typed_from: Vec::new(),
-        returned_member_from: Vec::new(),
+        extras: None,
         target_node: None,
     }
 }

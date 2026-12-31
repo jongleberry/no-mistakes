@@ -54,7 +54,7 @@ fn run_live_analysis(
         .filter(|warning| {
             !warning.is_unknown_changed_file()
                 && warning.r#type != "unreadable-source"
-                && warning.r#type != no_mistakes_core::tests::unread_markdown::WARNING_TYPE
+                && warning.r#type != crate::unread_markdown::WARNING_TYPE
         })
         .collect();
     if args.framework.is_some() && (!warnings.is_empty() || !plan.incomplete.is_empty()) {

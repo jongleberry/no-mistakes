@@ -7,10 +7,7 @@ pub(in super::super) fn merge_supplied_target(
     let mut merged = call.clone();
     merged.target = supplied.target.clone();
     merged.target_node = supplied.target_node.clone();
-    merged.alternatives = supplied.alternatives.clone();
-    merged.returned_from = supplied.returned_from.clone();
-    merged.typed_from = supplied.typed_from.clone();
-    merged.returned_member_from = supplied.returned_member_from.clone();
+    merged.extras = supplied.extras.clone();
     merged
 }
 

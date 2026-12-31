@@ -15,15 +15,21 @@ fn swift_dispatch() {
         sites_in_caller(&graph, &rel(&root, file), caller)
             .into_iter()
             .map(|site| match &site.target {
-                ResolvedCallTarget::RepositoryFunction { file, scope }
-                | ResolvedCallTarget::ModuleExport {
-                    repository_target: Some((file, scope)),
-                    ..
-                } => format!(
+                ResolvedCallTarget::RepositoryFunction { file, scope } => format!(
                     "{}#{scope}",
                     no_mistakes_invocation::RepoPath::slash_os_display(
                         file.strip_prefix(&root).unwrap()
                     )
+                ),
+                ResolvedCallTarget::ModuleExport {
+                    repository_target: Some(repo_target),
+                    ..
+                } => format!(
+                    "{}#{}",
+                    no_mistakes_invocation::RepoPath::slash_os_display(
+                        repo_target.0.strip_prefix(&root).unwrap()
+                    ),
+                    repo_target.1
                 ),
                 _ => format!("{:?}", site.target),
             })
@@ -142,7 +148,7 @@ fn swift_dispatch() {
         ["Sources/Inbox/Send.swift#LocalWorker.process", "Unknown"]
     );
     assert!(
-        matches!(&calls[0].target, ResolvedCallTarget::ModuleExport {specifier,export_path,repository_target:None,..} if specifier=="Prebuilt" && export_path=="Client.send")
+        matches!(&calls[0].target, ResolvedCallTarget::ModuleExport {specifier,export_path,repository_target:None,..} if specifier.as_ref() =="Prebuilt" && export_path.as_ref() =="Client.send")
     );
     assert!(calls[0].target_node.is_none());
     assert_eq!(

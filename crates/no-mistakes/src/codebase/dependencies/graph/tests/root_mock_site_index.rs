@@ -76,7 +76,7 @@ fn facts(exports: &[(&str, &str)], stars: &[&str]) -> TsFileFacts {
 
 fn site(file: &str, specifier: &str, offset: u32) -> ResolvedCallSite {
     ResolvedCallSite {
-        file: path(file),
+        file: std::sync::Arc::from(path(file)),
         caller: None,
         caller_id: None,
         line: 1,
@@ -89,10 +89,7 @@ fn site(file: &str, specifier: &str, offset: u32) -> ResolvedCallSite {
             repository_target: None,
             callable_id: None,
         },
-        alternatives: Vec::new(),
-        returned_from: Vec::new(),
-        typed_from: Vec::new(),
-        returned_member_from: Vec::new(),
+        extras: None,
         target_node: None,
     }
 }
@@ -220,7 +217,7 @@ fn postings_only_retain_requested_modules_without_pruning_export_walks() {
             graph.resolved_call_sites.len() as u32,
         );
         direct.target = ResolvedCallTarget::RepositoryFunction {
-            file: path(name),
+            file: std::sync::Arc::from(path(name)),
             scope: "run".into(),
         };
         graph.resolved_call_sites.push(direct);

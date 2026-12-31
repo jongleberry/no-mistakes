@@ -28,18 +28,18 @@ fn swift_native_invocations_preserve_identities_shadowing_and_syntax_gaps() {
     assert_eq!(aliased.len(), 3);
     assert!(matches!(
         &aliased[0].target,
-        ResolvedCallTarget::ModuleExport { specifier, export_path, repository_target: Some((f, s)), .. }
-            if specifier == "SafeKit" && export_path == "run" && f == &safe && s == "run"
+        ResolvedCallTarget::ModuleExport { specifier, export_path, repository_target: Some(repo_target), .. }
+            if specifier.as_ref() == "SafeKit" && export_path.as_ref() == "run" && repo_target.0.as_ref() == safe.as_path() && repo_target.1.as_ref() == "run"
     ));
     assert!(matches!(
         &aliased[1].target,
-        ResolvedCallTarget::ModuleExport { specifier, export_path, repository_target: Some((f, s)), .. }
-            if specifier == "RiskyKit" && export_path == "run" && f == &risky && s == "run"
+        ResolvedCallTarget::ModuleExport { specifier, export_path, repository_target: Some(repo_target), .. }
+            if specifier.as_ref() == "RiskyKit" && export_path.as_ref() == "run" && repo_target.0.as_ref() == risky.as_path() && repo_target.1.as_ref() == "run"
     ));
     assert!(matches!(
         &aliased[2].target,
         ResolvedCallTarget::ModuleExport { specifier, export_path, repository_target: None, .. }
-            if specifier == "Foundation" && export_path == "Process.run"
+            if specifier.as_ref() == "Foundation" && export_path.as_ref() == "Process.run"
     ));
 
     let rep = sites_in_caller(&graph, &service, "repeatedCalls");
@@ -58,7 +58,7 @@ fn swift_native_invocations_preserve_identities_shadowing_and_syntax_gaps() {
     assert!(matches!(
         &shadowed[1].target,
         ResolvedCallTarget::RepositoryFunction { file, scope }
-            if file == &service && scope.starts_with("shadowedCall.localHelper#b")
+            if file.as_ref() == service && scope.starts_with("shadowedCall.localHelper#b")
     ));
 
     let non_calls = sites_in_caller(&graph, &service, "nonCallReferences");
@@ -69,8 +69,8 @@ fn swift_native_invocations_preserve_identities_shadowing_and_syntax_gaps() {
     assert_eq!(healthy.len(), 1);
     assert!(matches!(
         &healthy[0].target,
-        ResolvedCallTarget::ModuleExport { repository_target: Some((f, s)), .. }
-            if f == &risky && s == "run"
+        ResolvedCallTarget::ModuleExport { repository_target: Some(repo_target), .. }
+            if repo_target.0.as_ref() == risky.as_path() && repo_target.1.as_ref() == "run"
     ));
     assert!(graph
         .relevant_native_syntax_gaps(&gaps, Some("healthyAfterBroken"), healthy[0].offset as usize)
@@ -91,7 +91,7 @@ fn swift_native_invocations_preserve_identities_shadowing_and_syntax_gaps() {
     );
     assert!(!has_call_edge(&file_only, &service, "sameNameAndAliases", &risky, "run"));
     let local_helper_scope = match &shadowed[1].target {
-        ResolvedCallTarget::RepositoryFunction { scope, .. } => scope.as_str(),
+        ResolvedCallTarget::RepositoryFunction { scope, .. } => scope.as_ref(),
         other => panic!("expected localHelper target, got {other:?}"),
     };
     assert!(has_call_edge(
@@ -124,11 +124,11 @@ fn swift_nested_typealias_unrecognized_calls_local_chains_and_pattern_shadowing(
     let unrec = sites_in_caller(&graph, &review, "unrecognizedSwiftCalls");
     assert_eq!(unrec.len(), 4);
     assert_eq!(
-        unrec.iter().find(|s| s.source_callee == "(getHandler())").unwrap().target,
+        unrec.iter().find(|s| s.source_callee == std::sync::Arc::from("(getHandler())")).unwrap().target,
         ResolvedCallTarget::Unknown
     );
     assert_eq!(
-        unrec.iter().find(|s| s.source_callee == "getClient().send").unwrap().target,
+        unrec.iter().find(|s| s.source_callee == std::sync::Arc::from("getClient().send")).unwrap().target,
         ResolvedCallTarget::Unknown
     );
 
@@ -143,13 +143,13 @@ fn swift_nested_typealias_unrecognized_calls_local_chains_and_pattern_shadowing(
     // if-let => Unknown; else => RiskyKit.run; for => Unknown; switch .some => Unknown; switch .none => RiskyKit.run
     assert_eq!(pats.len(), 5);
     assert_eq!(pats[0].target, ResolvedCallTarget::Unknown);
-    assert!(matches!(&pats[1].target, ResolvedCallTarget::ModuleExport { repository_target: Some((f, s)), .. } if f == &risky && s == "run"));
+    assert!(matches!(&pats[1].target, ResolvedCallTarget::ModuleExport { repository_target: Some(repo_target), .. } if repo_target.0.as_ref() == risky.as_path() && repo_target.1.as_ref() == "run"));
     assert_eq!(pats[2].target, ResolvedCallTarget::Unknown);
     assert_eq!(pats[3].target, ResolvedCallTarget::Unknown);
-    assert!(matches!(&pats[4].target, ResolvedCallTarget::ModuleExport { repository_target: Some((f, s)), .. } if f == &risky && s == "run"));
+    assert!(matches!(&pats[4].target, ResolvedCallTarget::ModuleExport { repository_target: Some(repo_target), .. } if repo_target.0.as_ref() == risky.as_path() && repo_target.1.as_ref() == "run"));
 
     let guard_sites = sites_in_caller(&graph, &review, "swiftGuardShadowing");
     assert_eq!(guard_sites.len(), 2);
-    assert!(matches!(&guard_sites[0].target, ResolvedCallTarget::ModuleExport { repository_target: Some((f, s)), .. } if f == &risky && s == "run"));
+    assert!(matches!(&guard_sites[0].target, ResolvedCallTarget::ModuleExport { repository_target: Some(repo_target), .. } if repo_target.0.as_ref() == risky.as_path() && repo_target.1.as_ref() == "run"));
     assert_eq!(guard_sites[1].target, ResolvedCallTarget::Unknown);
 }

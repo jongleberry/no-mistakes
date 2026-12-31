@@ -112,7 +112,7 @@ pub(super) fn analyze(
     for trace in traces {
         for path in trace.paths {
             let key = (
-                path.hit.site.file.clone(),
+                path.hit.site.file.to_path_buf(),
                 path.hit.site.offset,
                 path.hit.kind.to_string(),
             );
@@ -140,7 +140,7 @@ pub(super) fn analyze(
             continue;
         }
         let mut labels = path.nodes.iter().map(node_label).collect::<Vec<_>>();
-        labels.push(site.source_callee.clone());
+        labels.push(site.source_callee.to_string());
         let call_path = labels.join(" → ");
         let handler = path.root.display_name(root);
         findings.push(RuleFinding {
@@ -152,7 +152,7 @@ pub(super) fn analyze(
             message: format!(
                 "{base_message}: handler `{handler}` reaches `{kind}` via {call_path}"
             ),
-            import: Some(site.source_callee.clone()),
+            import: Some(site.source_callee.to_string()),
             target: Some(format!("{kind}: {call_path}")),
         });
     }

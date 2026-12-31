@@ -25,7 +25,7 @@ fn direct_transaction_and_helper_query_keep_separate_physical_evidence() {
     let helper = graph
         .resolved_call_sites()
         .iter()
-        .find(|site| site.source_callee == "queryHelper")
+        .find(|site| site.source_callee == std::sync::Arc::from("queryHelper"))
         .unwrap();
     let helper_leaf = ResolvedCallCandidate {
         target: match &helper.target {
@@ -37,17 +37,20 @@ fn direct_transaction_and_helper_query_keep_separate_physical_evidence() {
             }
             target => panic!("saved helper must be repository-owned: {target:?}"),
         },
-        node: helper.target_node.clone(),
+        node: helper.target_node.as_deref().cloned(),
     };
     let transaction = graph
         .resolved_call_sites()
         .iter()
-        .find(|site| site.source_callee == "begin")
+        .find(|site| site.source_callee == std::sync::Arc::from("begin"))
         .unwrap();
     let query = graph
         .resolved_call_sites()
         .iter()
-        .find(|site| site.source_callee == "primary.read" && site.file.ends_with("provenance.mts"))
+        .find(|site| {
+            site.source_callee == std::sync::Arc::from("primary.read")
+                && site.file.ends_with("provenance.mts")
+        })
         .unwrap();
     for known in [
         vec![leaf("begin"), helper_leaf.clone()],
@@ -88,7 +91,7 @@ fn runtime_alternative_rows_keep_the_saved_physical_offset() {
     let sites = graph.call_sites_in_file(&fixture.path().join("src/entry.mts"));
     let physical = sites
         .iter()
-        .filter(|site| site.source_callee == "receiver.read")
+        .filter(|site| site.source_callee == std::sync::Arc::from("receiver.read"))
         .collect::<Vec<_>>();
     assert_eq!(physical.len(), 1);
     assert_eq!(

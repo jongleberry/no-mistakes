@@ -140,7 +140,7 @@ impl<'a> DotnetEdgeVisibility<'a> {
         scope: usize,
         targets: &'t std::collections::BTreeSet<PathBuf>,
     ) -> Vec<&'t PathBuf> {
-        #[cfg(test)]
+        #[cfg(any(test, feature = "test-instrumentation"))]
         DOTNET_TARGET_SELECTIONS.with(|count| count.set(count.get() + 1));
         let visible = &self.visible_by_scope[scope];
         targets
@@ -154,17 +154,17 @@ impl<'a> DotnetEdgeVisibility<'a> {
     }
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "test-instrumentation"))]
 thread_local! {
     static DOTNET_TARGET_SELECTIONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "test-instrumentation"))]
 fn reset_dotnet_target_selections() {
     DOTNET_TARGET_SELECTIONS.with(|count| count.set(0));
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "test-instrumentation"))]
 fn dotnet_target_selections() -> usize {
     DOTNET_TARGET_SELECTIONS.with(|count| count.get())
 }

@@ -151,3 +151,7 @@ fn dotnet_path(raw: &str) -> Option<String> {
     }
     static_client_path(raw, false)
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "http_dotnet_tests.rs"]
+mod tests;

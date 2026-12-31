@@ -2,7 +2,9 @@ pub mod config;
 pub mod layouts;
 pub mod routes;
 
-pub use config::{is_config_file, ConfigValue, SvelteKitConfig, SVELTE_CONFIG_NAMES};
+pub use config::{
+    is_config_file, parse_config_from_program, ConfigValue, SvelteKitConfig, SVELTE_CONFIG_NAMES,
+};
 pub use layouts::{
     collect_hook_files, collect_layout_and_hook_files, collect_root_hooks_and_params,
 };

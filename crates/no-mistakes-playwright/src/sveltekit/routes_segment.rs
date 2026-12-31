@@ -106,7 +106,7 @@ fn take_bracket_token(after_open: &str) -> Option<(&str, usize)> {
     while i < bytes.len() {
         if bytes[i] == b']' {
             if i + 1 < bytes.len() && bytes[i + 1] == b']' {
-                return Some((&after_open[..i + 1], i + 2));
+                return Some((&after_open[..=i], i + 2));
             }
             return Some((&after_open[..i], i + 1));
         }

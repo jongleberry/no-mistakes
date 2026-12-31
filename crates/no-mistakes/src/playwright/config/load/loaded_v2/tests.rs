@@ -121,23 +121,32 @@ fn ambiguous_apps_with_no_binding_is_an_error_on_direct_calls() {
 fn default_frontend_root_prefers_a_nested_app_app_when_present() {
     let root = Path::new("/repo");
     let visible = vec![root.join("app/app/page.tsx")];
+    let snapshot = VisiblePathSnapshot::from_paths(root, &visible);
 
-    assert_eq!(default_frontend_root(root, "app", &visible), "app/app");
+    assert_eq!(
+        default_frontend_root(root, "app", &visible, &snapshot),
+        "app/app"
+    );
 }
 
 #[test]
 fn default_frontend_root_falls_back_to_the_bare_literal() {
     let root = Path::new("/repo");
+    let snapshot = VisiblePathSnapshot::from_paths(root, &[]);
 
-    assert_eq!(default_frontend_root(root, "app", &[]), "app");
+    assert_eq!(default_frontend_root(root, "app", &[], &snapshot), "app");
 }
 
 #[test]
 fn default_frontend_root_preserves_escaping_relative_prefix() {
     let root = Path::new("/repo/web");
     let visible = vec![PathBuf::from("/repo/app/page.tsx")];
+    let snapshot = VisiblePathSnapshot::from_paths(root, &visible);
 
-    assert_eq!(default_frontend_root(root, "..", &visible), "../app");
+    assert_eq!(
+        default_frontend_root(root, "..", &visible, &snapshot),
+        "../app"
+    );
 }
 
 /// A rule's own `tests.playwright: [...]` list is enough to opt a repository

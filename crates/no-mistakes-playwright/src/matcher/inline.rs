@@ -15,7 +15,7 @@ pub fn has_inline_param(segment: &str) -> bool {
             return false;
         };
         let (content, next) = if after.as_bytes().get(close + 1) == Some(&b']') {
-            (&after[..close + 1], &after[close + 2..])
+            (&after[..=close], &after[close + 2..])
         } else {
             (&after[..close], &after[close + 1..])
         };
@@ -75,7 +75,7 @@ fn tokenize_inline(pattern: &str) -> Vec<InlinePart<'_>> {
             return parts;
         };
         let (content, next) = if after.as_bytes().get(close + 1) == Some(&b']') {
-            (&after[..close + 1], &after[close + 2..])
+            (&after[..=close], &after[close + 2..])
         } else {
             (&after[..close], &after[close + 1..])
         };

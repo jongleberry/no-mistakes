@@ -9,6 +9,10 @@ use std::path::Path;
 
 mod plan;
 
+// Workers return borrowed destinations. Only the ordered merge builds the
+// larger NodeId pairs, so we never buffer two complete edge lists at once.
+pub(super) type FileLinks<'a> = (Vec<(&'a Path, EdgeKind)>, Vec<&'a Path>);
+
 fn paths(parsed: &Parsed) -> impl Iterator<Item = &ScopedPath> {
     let inline = parsed.inline.iter().flat_map(|test| &test.paths);
     parsed.paths.iter().chain(inline)
@@ -45,8 +49,9 @@ pub(super) fn collect<'a: 'b, 'b>(
             files,
             || {
                 let local = make_resolver();
-                move |file, parsed| local.link(paths(parsed), file, interner)
+                move |file, parsed| local.link(paths(parsed), file)
             },
+            interner,
             facts,
             &mut edges,
         );

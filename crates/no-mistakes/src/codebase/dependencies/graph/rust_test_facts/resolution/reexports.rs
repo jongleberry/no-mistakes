@@ -1,7 +1,8 @@
 //! The files a path consults on its way to what it names. A `use` that the path
 //! goes through decides which item is meant, so its file is used too.
+use super::super::links::FileLinks;
 use super::{Module, Resolver, ScopedPath};
-use crate::codebase::dependencies::graph::{Edge, EdgeKind, NodeId, PathInterner};
+use crate::codebase::dependencies::graph::EdgeKind;
 use crate::fx::FxHashSet;
 use std::path::Path;
 
@@ -12,10 +13,8 @@ impl<'a> Resolver<'a, '_> {
         &self,
         paths: impl Iterator<Item = &'p ScopedPath>,
         file: &'a Path,
-        interner: &PathInterner,
-    ) -> (Vec<Edge>, Vec<&'a Path>) {
+    ) -> FileLinks<'a> {
         let mut edges = Vec::new();
-        let mut from = None;
         let (mut named, mut possible) = (FxHashSet::default(), FxHashSet::default());
         for path in paths {
             let (target, uses) = self.uses(path, file);
@@ -27,13 +26,12 @@ impl<'a> Resolver<'a, '_> {
                 if kind == EdgeKind::RustUse && Some(used) != target {
                     possible.insert(used);
                 }
-                let from = from.get_or_insert_with(|| NodeId::file_in(interner, file));
-                edges.push((from.clone(), NodeId::file_in(interner, used), kind));
+                edges.push((used, kind));
                 for &alias in self.modules.link_aliases(used) {
                     if kind == EdgeKind::RustUse && Some(used) != target {
                         possible.insert(alias);
                     }
-                    edges.push((from.clone(), NodeId::file_in(interner, alias), kind));
+                    edges.push((alias, kind));
                 }
             }
         }

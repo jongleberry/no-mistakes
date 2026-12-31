@@ -1,5 +1,5 @@
 use super::super::owners;
-use super::{direct_edges, paths, plan, EdgeKind, NodeId, PathInterner, RustTestFacts};
+use super::{direct_edges, paths, plan, EdgeKind, PathInterner, RustTestFacts};
 use crate::codebase::ts_source::VisiblePathSnapshot;
 use std::path::PathBuf;
 use std::sync::{Condvar, Mutex};
@@ -52,16 +52,15 @@ fn check_links(plan_mode: bool) {
             plan::extend(
                 &files,
                 || {
-                    |file, parsed| {
+                    |_, parsed| {
                         wait_for_both();
-                        let from = NodeId::file_in(&interner, file);
-                        let to = NodeId::file_in(&interner, &target);
                         let edges = paths(parsed)
-                            .map(|_| (from.clone(), to.clone(), EdgeKind::RustUse))
+                            .map(|_| (target.as_path(), EdgeKind::RustUse))
                             .collect();
                         (edges, vec![target.as_path()])
                     }
                 },
+                &interner,
                 &mut facts,
                 &mut edges,
             );

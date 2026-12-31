@@ -65,6 +65,13 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/routes/use.ts",
+          "line": 17,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "makeCaptured().get(\"/captured\");"
+        },
+        {
+          "file": "src/routes/use.ts",
           "line": 4,
           "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
           "rule": "server-route-client-boundary",

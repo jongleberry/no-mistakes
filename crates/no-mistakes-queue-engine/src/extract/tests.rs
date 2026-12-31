@@ -30,6 +30,32 @@ fn object_bindings_share_the_processor_pass_and_index_only_on_lookup() {
 }
 
 #[test]
+fn commonjs_scheduler_records_template_job() {
+    let allocator = Allocator::default();
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/queue-ast-hop/commonjs-receivers/fixture/src/schedule.js");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let parsed = Parser::new(&allocator, &source, SourceType::mjs()).parse();
+    assert!(parsed.diagnostics.is_empty());
+    let semantic = oxc_semantic::SemanticBuilder::new().build(&parsed.program);
+    let roles = Default::default();
+    let visitor = extract_queue_facts(
+        &path,
+        &source,
+        &parsed.program,
+        &[],
+        &roles,
+        false,
+        Some(semantic.semantic.scoping()),
+    );
+    assert_eq!(visitor.facts.job_option_sites.len(), 1);
+    assert_eq!(
+        visitor.facts.job_option_sites[0].job.as_deref(),
+        Some("daily")
+    );
+}
+
+#[test]
 fn forward_scheduler_bindings_and_worker_processors_are_prepared_together() {
     let allocator = Allocator::default();
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))

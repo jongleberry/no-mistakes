@@ -489,3 +489,11 @@ fn stored_client_calls_match_braced_and_literal_server_routes() {
         kind: EdgeKind::ClientCall,
     }));
 }
+
+#[test]
+fn msw_handlers_leave_shadowed_router_visible() {
+    let report = analyze_project(&fixture("msw-handlers"), None, &[]).unwrap();
+    let mut paths: Vec<_> = report.routes.iter().map(|r| r.route.as_str()).collect();
+    paths.sort_unstable();
+    assert_eq!(paths, ["/direct", "/live", "/nested"]);
+}

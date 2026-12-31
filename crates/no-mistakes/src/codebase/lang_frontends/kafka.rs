@@ -17,6 +17,7 @@ pub(crate) enum KafkaFile {
     Dart,
     CSharp,
     Swift,
+    TypeScript,
     Shared,
 }
 
@@ -33,6 +34,7 @@ impl KafkaFile {
             Some("dart") => Self::Dart,
             Some("cs") => Self::CSharp,
             Some("swift") => Self::Swift,
+            Some("ts" | "tsx" | "mts" | "cts" | "js" | "jsx" | "mjs" | "cjs") => Self::TypeScript,
             _ => Self::Shared,
         }
     }
@@ -60,6 +62,10 @@ pub(crate) fn extract_kafka_topics_for(
     match file {
         KafkaFile::CSharp => return super::kafka_csharp::extract(source),
         KafkaFile::Swift => return super::kafka_swift::extract(source),
+        KafkaFile::TypeScript => {
+            let facts = super::kafka_ts::extract_from_source(source, Path::new("kafka.tsx"));
+            return (facts.produces, facts.consumes);
+        }
         _ => {}
     }
     // The Ruby grammar also ends block comments at longer names starting with "=end".
@@ -123,13 +129,17 @@ pub fn topic_identity(cluster: Option<&str>, topic: &str) -> String {
 }
 
 pub(crate) fn scan_file(path: &Path, sources: &SourceStore) -> Option<(Vec<String>, Vec<String>)> {
-    let file = KafkaFile::from_path(path);
     let source = SourceStore::read_any_encoding(Some(sources), path)
-        .map_err(|error| {
-            sources.record_unread_source(path, SourceLanguage::Queue, &error);
-        })
+        .map_err(|error| sources.record_unread_source(path, SourceLanguage::Queue, &error))
         .ok()?;
-    Some(extract_kafka_topics_for(&source, file))
+    let file = KafkaFile::from_path(path);
+    Some(match file {
+        KafkaFile::TypeScript => {
+            let facts = super::kafka_ts::extract_from_source(&source, path);
+            (facts.produces, facts.consumes)
+        }
+        _ => extract_kafka_topics_for(&source, file),
+    })
 }
 
 fn dedup(values: &mut Vec<String>) {

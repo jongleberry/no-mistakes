@@ -1,0 +1,6 @@
+{
+  "name": "angular-and-tanstack",
+  "dependencies": {
+    "@tanstack/react-start": "^1.0.0"
+  }
+}

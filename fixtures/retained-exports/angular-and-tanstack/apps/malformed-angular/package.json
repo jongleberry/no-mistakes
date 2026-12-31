@@ -1,0 +1,6 @@
+{
+  "name": "malformed-angular",
+  "dependencies": {
+    "@tanstack/react-router": "^1.0.0"
+  }
+}

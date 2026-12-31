@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "projects": {
+    "malformed-tsr": {
+      "root": "",
+      "sourceRoot": "src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "server": "src/entry.server.ts"
+          }
+        }
+      }
+    }
+  }
+}

@@ -3,6 +3,9 @@ use crate::codebase::package_deps::{dependency_entries_from_source_store, ALL_DE
 use nodejs_semver::Range;
 use std::path::Path;
 
+#[cfg(test)]
+mod tests;
+
 /// Frameworks load these names without a source import. Only the nearest
 /// package can opt its default source directories into a contract.
 pub(super) fn contract(target: &Target, export: &Export) -> Option<&'static str> {

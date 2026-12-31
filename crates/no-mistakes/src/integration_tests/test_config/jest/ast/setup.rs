@@ -44,6 +44,14 @@ pub(super) fn replace(
 ) {
     options.setup_files.retain(|dep| dep.field.as_str() != key);
     options.global_setup.retain(|dep| dep.field.as_str() != key);
+    let field = match key {
+        "setupFiles" => VitestSetupField::SetupFiles,
+        "setupFilesAfterEnv" => VitestSetupField::SetupFilesAfterEnv,
+        "globalSetup" => VitestSetupField::GlobalSetup,
+        "globalTeardown" => VitestSetupField::GlobalTeardown,
+        _ => unreachable!(),
+    };
+    options.explicit_setup_fields.insert(field);
     match key {
         "setupFiles" | "setupFilesAfterEnv" => {
             options.setup_files.extend(extract_setup_list(

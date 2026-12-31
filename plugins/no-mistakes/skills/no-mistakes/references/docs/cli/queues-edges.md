@@ -3,6 +3,14 @@
 Print queue dependency edges, including configured language
 `queue-enqueue` / `queue-worker` rows.
 
+Use a string or a template without substitutions for a CommonJS path.
+Follow a queue through a constant namespace, destructuring (including aliases),
+or an inline call such as `require("./jobs").mail.add("send", {})`.
+Export the queue directly with `module.exports = mail`, as a named property,
+in an object literal, or through a whole-module forwarding barrel.
+Use a static key when possible. Computed access to an unclassified export
+such as `module.exports = { mail: chooseQueue() }` goes unreported.
+
 For an imported worker, inspect the selected export's first parameter in
 the defining file, including through barrels. A function literal before
 `||` or `??` makes the right processor unreachable.

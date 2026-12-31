@@ -6,6 +6,12 @@ An export with no known consumers may be a removal candidate. The result
 describes references visible within the analyzed repository. External consumers
 can still exist.
 
+A Svelte or Vue component can be the only consumer of an export, even when
+nothing imports the component itself. Both Svelte script blocks and Vue's
+regular and setup scripts count. A renamed import counts for its original
+name. A namespace import can read every export. If a script cannot be
+analyzed, the report is partial and otherwise dead names remain uncertain.
+
 A TypeScript export can become a removal candidate when its only apparent
 caller used a root alias that does not apply in the caller's nested project.
 The command exits 1 when at least one export is dead. A valid nested mapping counts
@@ -22,6 +28,17 @@ possible use. Neither case sets `anyDead` or contributes a name to paths output.
   framework consumer. A root `app` directory takes precedence over `src/app`.
   In that case, unused page defaults and route methods under `src/app` can
   be reported dead. A named helper in the same file gets no exemption.
+- In a package that declares a TanStack Router or Start package, a value export
+  named `Route` initialized by a TanStack route factory (`createFileRoute`,
+  `createLazyFileRoute`, `createRootRoute`, `createRootRouteWithContext`, or
+  `createServerFileRoute`) inside `routesDirectory` (from `tsr.config.json`, or
+  `src/routes` by default) has reason `tanstack-route`. Files under `-`-prefixed
+  segments and other named exports stay subject to the check. An unreadable or
+  malformed `tsr.config.json` marks the report `partial: true` and keeps a
+  matching `Route` export `uncertain: true`. In a package that declares
+  `@tanstack/react-start` or `@tanstack/solid-start`, `getRouter` and
+  `createRouter` from `src/router.*`, `startInstance` from `src/start.*`, and
+  the default value export of `src/server.*` have reason `tanstack-start-entry`.
 - In a package declaring `@sveltejs/kit`, `sveltekit-route` covers framework
   consumers under `src`. For example, removing a server `load` can leave a page
   without its data. An unused helper beside it still counts as dead.

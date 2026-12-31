@@ -164,6 +164,9 @@ re-exports until it finds the binding or exhausts the graph. An unreadable
 fixture import warns at the request. A URL built from an explicit context
 warns when the project has no origin to compare. A `baseURL` template warns
 when the project URL is unreadable because its path prefix is unknown.
+If a Playwright config fails to load or its projects cannot be discovered,
+requests that depend on that origin warn at the call site and name the config.
+A readable config can still supply a matching origin.
 
 Root-relative paths and templates prefixed with Playwright's `baseURL` fixture
 link directly (preserving any path prefix in a readable `baseURL`). Relative

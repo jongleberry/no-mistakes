@@ -218,3 +218,41 @@ fn playwright_request_warns_on_relative_url_when_base_url_is_unreadable() {
         plan.warnings
     );
 }
+
+#[test]
+fn playwright_request_default_scan_includes_javascript_and_commonjs() {
+    let plan = run_fixture_plan("playwright-request-extensions", "src/routes/api/items.ts");
+    assert!(!plan.fallback_triggered, "{plan:?}");
+    let mut selected = selected_files(&plan);
+    selected.sort_unstable();
+    assert_eq!(
+        selected,
+        [
+            "e2e/fetch.spec.js",
+            "e2e/items.spec.cjs",
+            "e2e/items.spec.cts",
+            "e2e/items.spec.js",
+            "e2e/items.spec.jsx",
+            "e2e/items.spec.mjs",
+        ],
+        "{plan:?}"
+    );
+}
+
+#[test]
+fn playwright_request_failed_config_names_config_at_request_line() {
+    let plan = run_fixture_plan(
+        "playwright-request-failed-config",
+        "src/routes/api/items.ts",
+    );
+    assert!(selected_files(&plan).is_empty(), "{plan:?}");
+    assert_eq!(
+        unreachable_warnings(&plan),
+        [("e2e/items.spec.ts", Some(4))]
+    );
+    assert!(plan.warnings.iter().any(|warning| {
+        warning.file == "e2e/items.spec.ts"
+            && warning.message.contains("playwright.config.ts")
+            && warning.message.contains("baseURL")
+    }));
+}

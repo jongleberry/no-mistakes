@@ -26,3 +26,24 @@ fn server_edges_report_context_calls_without_project_origin() {
             && edge.to == "/api/items/*"
     }));
 }
+
+#[test]
+fn server_edges_keep_readable_origins_when_another_config_fails() {
+    let root = fixture_root().with_file_name("playwright-request-discovery");
+    let report = analyze_project(&root, None, &[]).unwrap();
+    assert!(report
+        .edges
+        .iter()
+        .any(|edge| edge.from == "e2e/items.spec.ts" && edge.to == "/api/items"));
+    assert!(
+        report.diagnostics.iter().any(|warning| {
+            warning.file == "e2e/items.spec.ts"
+                && warning.line == 4
+                && warning.message.contains("playwright.invalid.config.ts")
+                && !warning.message.contains("playwright.config.ts")
+                && warning.message.contains("baseURL")
+        }),
+        "{:?}",
+        report.diagnostics
+    );
+}

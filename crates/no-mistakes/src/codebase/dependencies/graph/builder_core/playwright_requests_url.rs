@@ -120,13 +120,14 @@ pub(super) fn push_warning_once(
     calls: &mut Vec<crate::codebase::ts_source::facts::domain::ProjectHttpCall>,
     warned_lines: &mut rustc_hash::FxHashSet<usize>,
     line: u32,
+    failure: Option<std::sync::Arc<str>>,
 ) {
     use crate::codebase::ts_source::facts::domain::ProjectHttpCall;
     let line = line as usize;
     if warned_lines.insert(line) {
         calls.push(ProjectHttpCall::Skipped(SkippedHttpHelperCall {
             line,
-            reason: SkippedHttpHelperReason::PlaywrightRequest,
+            reason: SkippedHttpHelperReason::PlaywrightRequest(failure),
         }));
     }
 }

@@ -7,13 +7,16 @@ use crate::fx::FxHashSet;
 use crate::playwright::analysis::context::TestProjectDiscovery;
 use dashmap::DashMap;
 use rayon::prelude::*;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 #[path = "playwright_requests_imports.rs"]
 mod imports;
 #[path = "playwright_requests_url.rs"]
 mod urls;
+#[path = "playwright_request_projects.rs"]
+mod projects;
+use projects::load_playwright_projects;
 
 pub(crate) use imports::{load_playwright_projects_for_server, resolved_playwright_route_refs};
 
@@ -84,15 +87,14 @@ pub(super) fn project(
             if file.playwright_routes.requests.is_empty() {
                 return None;
             }
-            let applicable = urls::applicable_projects(edge_inputs.root, path, &projects);
-            let base = urls::base_urls_for(&applicable);
+            let base = projects.base_urls(edge_inputs.root, path);
             let mut output = file.clone();
             let mut warned: FxHashSet<usize> = output
                 .project_http_calls
                 .iter()
                 .filter_map(|call| match call {
                     ProjectHttpCall::Skipped(skipped)
-                        if skipped.reason == SkippedHttpHelperReason::PlaywrightRequest =>
+                        if matches!(skipped.reason, SkippedHttpHelperReason::PlaywrightRequest(_)) =>
                     {
                         Some(skipped.line)
                     }
@@ -111,7 +113,7 @@ pub(super) fn project(
                 match fixture.resolve(&call.target, &base) {
                     urls::TargetResolution::Refs { patterns, warn } => {
                         if warn {
-                            urls::push_warning_once(&mut output.project_http_calls, &mut warned, call.line);
+                            urls::push_warning_once(&mut output.project_http_calls, &mut warned, call.line, projects.failure.clone());
                         }
                         for pattern in patterns {
                             urls::push_route_ref_once(
@@ -121,7 +123,7 @@ pub(super) fn project(
                         }
                     }
                     urls::TargetResolution::Warn => {
-                        urls::push_warning_once(&mut output.project_http_calls, &mut warned, call.line);
+                        urls::push_warning_once(&mut output.project_http_calls, &mut warned, call.line, projects.failure.clone());
                     }
                     urls::TargetResolution::Silent => {}
                 }
@@ -132,65 +134,4 @@ pub(super) fn project(
         })
         .collect();
     (!entries.is_empty()).then(|| TsFactMap::from_iter_with_plan(entries, TsFactPlan::default()))
-}
-
-fn load_playwright_projects(
-    edge_inputs: &GraphEdgeBuildInputs<'_>,
-    sources: &Arc<SourceStore>,
-) -> Vec<TestProjectDiscovery> {
-    let mut specs: Vec<(&[PathBuf], Option<&str>)> = edge_inputs
-        .playwright_settings
-        .settings
-        .iter()
-        .filter(|s| !s.playwright_configs.is_empty())
-        .map(|s| (s.playwright_configs.as_slice(), s.project.as_deref()))
-        .collect();
-    if specs.is_empty() {
-        if let Some(options) = edge_inputs.config_options {
-            if !options.playwright_configs.is_empty() {
-                specs.push((options.playwright_configs.as_slice(), None));
-            }
-        }
-    }
-    load_playwright_projects_from_specs(
-        edge_inputs.root,
-        &specs,
-        edge_inputs.tsconfig,
-        edge_inputs.tsconfig_catalog,
-        sources,
-    )
-}
-
-pub(super) fn load_playwright_projects_from_specs(
-    root: &Path,
-    specs: &[(&[PathBuf], Option<&str>)],
-    tsconfig: &crate::codebase::ts_resolver::TsConfig,
-    catalog: Option<&crate::codebase::ts_resolver::TsConfigCatalog>,
-    sources: &Arc<SourceStore>,
-) -> Vec<TestProjectDiscovery> {
-    if specs.is_empty() {
-        return Vec::new();
-    }
-    let mut graph_projects =
-        crate::playwright::playwright_config::GraphProjects::new(tsconfig, Arc::clone(sources));
-    graph_projects.catalog = catalog;
-    let stub = crate::playwright::config::Settings::default();
-    let mut out = Vec::new();
-    for (configs, project) in specs {
-        let Ok(loaded) = crate::playwright::playwright_config::load_selected(
-            root,
-            configs,
-            *project,
-            Some(sources.as_ref()),
-            Some(&graph_projects),
-        ) else {
-            continue;
-        };
-        if let Ok(built) =
-            crate::playwright::analysis::discover::build_project_discovery(root, &stub, &loaded)
-        {
-            out.extend(built);
-        }
-    }
-    out
 }

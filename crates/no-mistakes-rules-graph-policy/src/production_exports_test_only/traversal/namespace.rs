@@ -58,15 +58,15 @@ pub(super) fn reads_alias(
                 let Some(members) = &binding.namespace_members else {
                     continue;
                 };
-                let types = if binding.type_only {
+                let type_members = if binding.type_only {
                     members
                 } else {
                     &binding.namespace_type_members
                 };
-                if types.iter().any(|member| member == name) {
+                if type_members.iter().any(|member| member == name) {
                     matched = true;
                     let refs = &module.bindings.get(binding.binding_id)?.references;
-                    reads |= namespace_reads_type(types, refs)?;
+                    reads |= namespace_reads_type(type_members, refs)?;
                 } else {
                     matched |= members.iter().any(|member| member == name);
                 }
@@ -96,11 +96,11 @@ pub(super) fn reads_alias(
 
 // The prepared member lists combine annotations and erased value queries.
 // With several names, a query cannot be attributed to a particular member.
-fn namespace_reads_type(types: &[String], refs: &[BindingReference]) -> Option<bool> {
+fn namespace_reads_type(type_members: &[String], refs: &[BindingReference]) -> Option<bool> {
     if !refs.iter().any(|r| r.type_query) {
         return Some(true);
     }
-    if types.windows(2).any(|pair| pair[0] != pair[1]) {
+    if type_members.windows(2).any(|pair| pair[0] != pair[1]) {
         return None;
     }
     Some(refs.iter().any(|r| r.type_only && !r.type_query))

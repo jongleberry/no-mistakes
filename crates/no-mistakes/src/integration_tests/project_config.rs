@@ -160,7 +160,7 @@ pub(super) fn load_config_projects_inner(
             "unsupported Vitest JSON config filename: {}; use vitest.workspace.json or vitest.projects.json",
             path.display()
         );
-        return json::load_vitest_json_projects(input);
+        return json::load_vitest_json_projects(input, mapped);
     }
     crate::integration_tests::runner_config::with_program(path, source, |program, _| {
         load_config_projects_from_program(input, program, visible_files, policy, mapped)

@@ -244,10 +244,8 @@ fn vitest_working_directory_commands() {
         ])
     };
     for (config, command) in [
-        (
-            "before.yml",
-            "vitest --config pkg/vite.config.ts pkg/src/count.test.ts",
-        ),
+        // From the repository root, test.dir "./src" cannot see pkg/src.
+        ("before.yml", ""),
         (
             "root.yml",
             "vitest --config pkg/root.config.ts pkg/src/count.test.ts",

@@ -16,7 +16,8 @@ fn run_vitest_plan(sub: &str, changed: &str, extra: &[&str]) -> Output {
         "--jobs",
         "1",
         "tests",
-        "plan", "vitest",
+        "plan",
+        "vitest",
         "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
@@ -283,4 +284,59 @@ fn vitest_precision_fixtures_match_snapshot_and_strict_mode() {
         "vitest_precision_fixtures_selected_tests",
         serde_json::to_string_pretty(&reports).unwrap()
     );
+}
+
+#[test]
+fn vitest_discovery_directory_limits_globs_without_moving_setup_files() {
+    for changed in ["count.ts", "prepare.ts"] {
+        let output = run_vitest_plan("discovery-dir", changed, &[]);
+        assert!(output.status.success(), "{output:?}");
+        let plan: TestPlan = serde_json::from_str(&stdout(&output)).unwrap();
+        assert_eq!(
+            plan.selected_tests.len(),
+            1,
+            "{changed}: {}",
+            stdout(&output)
+        );
+        assert_eq!(plan.selected_tests[0].test_file, "unit/count.test.ts");
+    }
+}
+
+#[test]
+fn vitest_discovery_directory_falls_back_when_dynamic() {
+    let output = run_vitest_plan("dynamic-dir", "count.ts", &[]);
+    assert!(output.status.success(), "{output:?}");
+    let plan: TestPlan = serde_json::from_str(&stdout(&output)).unwrap();
+    assert!(plan.fallback_triggered);
+    assert_eq!(plan.warnings[0].r#type, "test-config-fallback");
+    assert_eq!(plan.selected_tests[0].test_file, "unit/count.test.ts");
+}
+
+#[test]
+fn vitest_json_discovery_directory_uses_the_runner_cwd() {
+    for fixture in ["json-reference", "json-inline"] {
+        let output = run_vitest_plan(fixture, "pkg/count.ts", &[]);
+        assert!(output.status.success(), "{output:?}");
+        let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+        assert_eq!(plan["fallback_triggered"], false, "{fixture}: {plan}");
+        assert_eq!(plan["warnings"], serde_json::json!([]), "{fixture}: {plan}");
+        let tests = plan["selected_tests"].as_array().unwrap();
+        assert_eq!(tests.len(), 1, "{fixture}: {plan}");
+        assert_eq!(tests[0]["test_file"], "pkg/unit/count.test.ts");
+        assert_eq!(tests[0]["targets"][0]["cwd"], "pkg");
+    }
+}
+
+#[test]
+fn vitest_json_discovery_directory_defaults_to_repository_root() {
+    let config = fixture_root("json-reference").join("unmapped.yml");
+    let output = run_vitest_plan(
+        "json-reference",
+        "pkg/count.ts",
+        &["--config", config.to_str().unwrap()],
+    );
+    assert!(output.status.success(), "{output:?}");
+    let plan: TestPlan = serde_json::from_str(&stdout(&output)).unwrap();
+    assert!(!plan.fallback_triggered);
+    assert!(plan.selected_tests.is_empty(), "{}", stdout(&output));
 }

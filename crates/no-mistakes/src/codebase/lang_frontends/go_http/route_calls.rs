@@ -1,6 +1,7 @@
 use super::calls::first_param_name;
 use super::env::{eval_receiver, seed_params, string_literal, GoHelper, RouterState};
 use super::link::GoLocalGap;
+use super::mount_call::unwrap_parens;
 use super::mounted::{combine_rel, record_mounted_local_calls, resolve_owner_rel, OwnerAlias};
 use super::walk::{visit_node, WalkSink};
 use crate::codebase::lang_frontends::http_evidence::NativeRouteFact;
@@ -27,10 +28,7 @@ pub(super) fn handle_route(
     if !parent.is_router() {
         return;
     }
-    let Some(cb) = args
-        .get(1)
-        .and_then(|n| super::mount_call::unwrap_parens(*n))
-    else {
+    let Some(cb) = args.get(1).and_then(|n| unwrap_parens(*n)) else {
         return;
     };
     let seg = args
@@ -91,7 +89,7 @@ pub(super) fn handle_group_callback(
     if !parent.is_router() {
         return false;
     }
-    let cb = super::mount_call::unwrap_parens(args[0]).unwrap_or(args[0]);
+    let cb = unwrap_parens(args[0]).unwrap_or(args[0]);
     if cb.kind() != "func_literal"
         && (!super::constructors::imports_chi(recv, source) || string_literal(cb, source).is_some())
     {
@@ -130,7 +128,7 @@ fn dispatch_callback(
     out: &mut Vec<NativeRouteFact>,
     line: usize,
 ) {
-    let cb = super::mount_call::unwrap_parens(*cb).unwrap_or(*cb);
+    let cb = unwrap_parens(*cb).unwrap_or(*cb);
     let target = resolve_owner_rel(owner.as_deref(), &sink.owner_aliases, sink.inlining)
         .map(|(root, rel)| (root, combine_rel(rel, rel_seg)));
     if cb.kind() == "func_literal" {
@@ -141,7 +139,14 @@ fn dispatch_callback(
         let closure_params = seed_params(cb, source);
         sub_env.extend(closure_params.clone());
         let alias = first_param_name(cb, source);
-        if let Some(first_param) = alias.clone() {
+        let shadowed = super::mounted_scope::shadow_closure_params(
+            &closure_params,
+            alias.as_deref(),
+            target.as_ref().map(|(root, _)| root.as_str()),
+            sink,
+        );
+        let alias_start = sink.owner_aliases.len();
+        if let Some(first_param) = alias {
             sub_env.insert(first_param.clone(), child);
             sink.owner_aliases.push(OwnerAlias {
                 alias: first_param,
@@ -152,9 +157,8 @@ fn dispatch_callback(
         if let Some(body) = cb.child_by_field_name("body") {
             visit_node(body, source, helpers, &mut sub_env, depth + 1, sink, out);
         }
-        if alias.is_some() {
-            sink.owner_aliases.pop();
-        }
+        sink.owner_aliases.truncate(alias_start);
+        shadowed.restore(sink);
         for (k, v) in sub_env {
             if !closure_params.contains_key(&k) && env.get(&k) != Some(&v) {
                 env.insert(k, v);
@@ -175,17 +179,15 @@ fn dispatch_callback(
         });
         return;
     }
-    let arg_owners = [target];
+    let (args, arg_owners) = (std::slice::from_ref(&child), [target]);
     if !sink.inlining {
-        if let Some(idx) =
-            super::link::record_call(cb, std::slice::from_ref(&child), source, env, line, sink)
-        {
+        if let Some(idx) = super::link::record_call(cb, args, true, source, env, line, sink) {
             record_mounted_local_calls(idx, &arg_owners, sink);
         }
     }
     super::calls::inline_helper(
         cb,
-        std::slice::from_ref(&child),
+        args,
         owner,
         &arg_owners,
         source,

@@ -1,6 +1,6 @@
-use super::env::RouterState;
 use super::walk::WalkSink;
 use crate::codebase::lang_frontends::http_evidence::{join_route_prefix, NativeRouteFact};
+use std::collections::HashSet;
 
 #[derive(Clone, Debug)]
 pub(super) struct OwnerAlias {
@@ -12,8 +12,18 @@ pub(super) struct OwnerAlias {
 #[derive(Clone, Debug)]
 pub(super) struct MountedLocalCall {
     pub(super) call_idx: usize,
-    pub(super) arg_idx: usize,
+    pub(super) arg_idx: Option<usize>,
     pub(super) rel_prefix: String,
+}
+
+pub(super) fn join_rel(base: &str, seg: &str) -> String {
+    if base.is_empty() {
+        seg.to_owned()
+    } else if seg.is_empty() {
+        base.to_owned()
+    } else {
+        join_route_prefix(base, seg)
+    }
 }
 
 pub(super) fn resolve_owner_rel(
@@ -31,37 +41,81 @@ pub(super) fn resolve_owner_rel(
     (!require_alias).then(|| (name.to_owned(), Some(String::new())))
 }
 
-pub(super) fn resolve_owner(owner: Option<String>, aliases: &[OwnerAlias]) -> Option<String> {
-    resolve_owner_rel(owner.as_deref(), aliases, false).map(|(root, _)| root)
+pub(super) fn combine_rel(base: Option<String>, seg: Option<&str>) -> Option<String> {
+    Some(join_rel(&base?, seg?))
 }
 
-pub(super) fn combine_rel(base: Option<String>, seg: Option<&str>) -> Option<String> {
-    let (base, seg) = (base?, seg?);
-    if base.is_empty() {
-        Some(seg.to_owned())
-    } else if seg.is_empty() {
-        Some(base)
-    } else {
-        Some(join_route_prefix(&base, seg))
+pub(super) fn save_mounted_route_to_root(
+    root: &str,
+    rel: &str,
+    raw: NativeRouteFact,
+    sink: &mut WalkSink,
+) {
+    let mut stack = vec![(root.to_owned(), rel.to_owned())];
+    let mut seen = HashSet::new();
+    while let Some((target, prefix)) = stack.pop() {
+        if !seen.insert((target.clone(), prefix.clone())) {
+            continue;
+        }
+        if let Some(saved) = sink.mounted_locals.get_mut(&target) {
+            let mut fact = raw.clone();
+            if !prefix.is_empty() {
+                fact.path = join_route_prefix(&prefix, &fact.path);
+            }
+            saved.push(fact);
+        }
+        if let Some(parents) = sink.mounted_local_parents.get(&target) {
+            for (parent, parent_prefix) in parents {
+                stack.push((parent.clone(), join_rel(parent_prefix, &prefix)));
+            }
+        }
     }
 }
 
-pub(super) fn save_mounted_local(
-    owner: Option<&str>,
-    mut raw: NativeRouteFact,
-    sink: &mut WalkSink,
-) {
+pub(super) fn save_mounted_local(owner: Option<&str>, raw: NativeRouteFact, sink: &mut WalkSink) {
     let Some((root, Some(rel))) = resolve_owner_rel(owner, &sink.owner_aliases, sink.inlining)
     else {
         return;
     };
-    let Some(saved) = sink.mounted_locals.get_mut(&root) else {
-        return;
-    };
-    if !rel.is_empty() {
-        raw.path = join_route_prefix(&rel, &raw.path);
+    save_mounted_route_to_root(&root, &rel, raw, sink);
+}
+
+pub(super) fn record_call_to_ancestors(
+    call_idx: usize,
+    arg_idx: Option<usize>,
+    root: &str,
+    rel: &str,
+    sink: &mut WalkSink,
+) {
+    let mut stack = vec![(root.to_owned(), rel.to_owned())];
+    let mut seen = HashSet::new();
+    while let Some((target, prefix)) = stack.pop() {
+        if !seen.insert((target.clone(), prefix.clone())) {
+            continue;
+        }
+        sink.mounted_local_calls
+            .entry(target.clone())
+            .or_default()
+            .push(MountedLocalCall {
+                call_idx,
+                arg_idx,
+                rel_prefix: prefix.clone(),
+            });
+        if let Some(parents) = sink.mounted_local_parents.get(&target) {
+            for (parent, parent_prefix) in parents {
+                stack.push((parent.clone(), join_rel(parent_prefix, &prefix)));
+            }
+        }
     }
-    saved.push(raw);
+}
+
+pub(super) fn record_mounted_local_mount_call(
+    call_idx: usize,
+    root: &str,
+    rel_prefix: &str,
+    sink: &mut WalkSink,
+) {
+    record_call_to_ancestors(call_idx, None, root, rel_prefix, sink);
 }
 
 pub(super) fn record_mounted_local_calls(
@@ -79,64 +133,7 @@ pub(super) fn record_mounted_local_calls(
             .and_then(|c| c.arguments.get(arg_idx))
             .is_some()
         {
-            sink.mounted_local_calls
-                .entry(root.clone())
-                .or_default()
-                .push(MountedLocalCall {
-                    call_idx,
-                    arg_idx,
-                    rel_prefix: rel_prefix.clone(),
-                });
+            record_call_to_ancestors(call_idx, Some(arg_idx), root, rel_prefix, sink);
         }
     }
-}
-
-pub(super) fn replay_mounted_local_calls(
-    sub_name: &str,
-    child: &RouterState,
-    already_mounted: bool,
-    sink: &mut WalkSink,
-) {
-    let Some(calls) = sink.mounted_local_calls.get(sub_name) else {
-        return;
-    };
-    for mc in calls {
-        let Some(slot) = sink
-            .calls
-            .get_mut(mc.call_idx)
-            .and_then(|c| c.arguments.get_mut(mc.arg_idx))
-        else {
-            continue;
-        };
-        let next = if mc.rel_prefix.is_empty() {
-            child.clone()
-        } else {
-            child.clone().nested(&mc.rel_prefix)
-        };
-        *slot = if already_mounted {
-            slot.clone().combine(next)
-        } else {
-            next
-        };
-    }
-}
-
-pub(super) fn push_param_aliases(
-    params: &std::collections::HashMap<String, RouterState>,
-    arg_owners: &[Option<(String, Option<String>)>],
-    aliases: &mut Vec<OwnerAlias>,
-) -> usize {
-    let start = aliases.len();
-    for (param, state) in params {
-        let Some(idx) = state.slot() else { continue };
-        let Some(Some((root, rel))) = arg_owners.get(idx) else {
-            continue;
-        };
-        aliases.push(OwnerAlias {
-            alias: param.clone(),
-            owner: Some(root.clone()),
-            rel_prefix: rel.clone(),
-        });
-    }
-    start
 }

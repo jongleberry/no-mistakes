@@ -6,6 +6,7 @@ pub(super) struct WalkSink {
     pub(super) owner_aliases: Vec<super::mounted::OwnerAlias>,
     pub(super) mounted_locals: HashMap<String, Vec<NativeRouteFact>>,
     pub(super) mounted_local_calls: HashMap<String, Vec<super::mounted::MountedLocalCall>>,
+    pub(super) mounted_local_parents: HashMap<String, Vec<(String, String)>>,
     pub(super) pending_roots: HashSet<NativeRouteFact>,
     pub(super) gaps: Vec<usize>,
     pub(super) local_gaps: Vec<GoLocalGap>,
@@ -103,6 +104,7 @@ fn visit_var_spec(
     source: &str,
     env: &mut HashMap<String, RouterState>,
     locals: &mut HashSet<String>,
+    shadowed: &mut super::mounted_scope::ShadowedHistory,
     sink: &mut WalkSink,
 ) {
     let mut cursor = node.walk();
@@ -139,6 +141,7 @@ fn visit_var_spec(
         .collect();
     for (name, state) in names.into_iter().zip(states) {
         let wrapped = wrap_return_state(name, state, sink);
+        shadowed.shadow(name, sink);
         locals.insert(name.to_string());
         env.insert(name.to_string(), wrapped);
     }

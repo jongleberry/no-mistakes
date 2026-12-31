@@ -3,7 +3,9 @@ use super::env::{
 };
 use super::link::GoLocalGap;
 use super::mount_call::extract_router_call_ref;
-use super::mounted::resolve_owner;
+use super::mounted::{
+    combine_rel, record_mounted_local_mount_call, resolve_owner_rel, save_mounted_route_to_root,
+};
 use super::walk::{visit_node, WalkSink};
 use crate::codebase::lang_frontends::http_evidence::{join_route_prefix, NativeRouteFact};
 use std::collections::HashMap;
@@ -41,12 +43,16 @@ pub(super) fn handle_mount(
     let Some(sub) = args.get(1) else {
         return true;
     };
-    let owner = resolve_owner(owner, &sink.owner_aliases);
     let prefix = match prefix_override {
         Some(override_val) => override_val,
         None => args.first().and_then(|a| string_literal(*a, source)),
     }
     .filter(|p| p.starts_with('/') || p.is_empty());
+    let parent_target = resolve_owner_rel(owner.as_deref(), &sink.owner_aliases, sink.inlining);
+    let parent_rel = parent_target
+        .as_ref()
+        .map(|(root, rel)| (root.clone(), combine_rel(rel.clone(), prefix.as_deref())));
+    let owner = parent_target.map(|(root, _)| root);
     let child = match prefix {
         Some(seg) => parent.nested(&seg),
         None => RouterState::Tainted(String::new()),
@@ -60,6 +66,7 @@ pub(super) fn handle_mount(
                 call_ref,
                 child.clone(),
                 owner.clone(),
+                parent_rel.as_ref(),
                 source,
                 helpers,
                 depth,
@@ -72,15 +79,43 @@ pub(super) fn handle_mount(
                     .iter()
                     .any(|(ro, _)| ro.as_deref() == Some(sub_name))
             {
-                mount_local(sub_name, child, owner, env, sink, out, line);
+                mount_local(
+                    sub_name,
+                    child,
+                    owner,
+                    parent_rel.as_ref(),
+                    env,
+                    sink,
+                    out,
+                    line,
+                );
             }
             return true;
         }
-        mount_local(sub_name, child, owner, env, sink, out, line);
+        mount_local(
+            sub_name,
+            child,
+            owner,
+            parent_rel.as_ref(),
+            env,
+            sink,
+            out,
+            line,
+        );
         return true;
     }
     if let Some(call_ref) = extract_router_call_ref(*sub, source, env, &sink.var_types) {
-        mount_call_ref(call_ref, child, owner, source, helpers, depth, sink, out);
+        mount_call_ref(
+            call_ref,
+            child,
+            owner,
+            parent_rel.as_ref(),
+            source,
+            helpers,
+            depth,
+            sink,
+            out,
+        );
         return true;
     }
     sink.local_gaps.push(GoLocalGap {
@@ -94,89 +129,6 @@ pub(super) fn handle_mount(
 }
 
 include!("mount_local.rs");
-
-#[expect(
-    clippy::too_many_arguments,
-    reason = "Propagates shared Go route walker state"
-)]
-fn mount_call_ref(
-    call_ref: RouterCallRef,
-    child: RouterState,
-    owner: Option<String>,
-    source: &str,
-    helpers: &HashMap<String, GoHelper<'_>>,
-    depth: usize,
-    sink: &mut WalkSink,
-    out: &mut Vec<NativeRouteFact>,
-) {
-    if !sink.inlining {
-        super::link::record_mount_call(&call_ref, child.clone(), sink);
-    }
-    for branch in child.branches() {
-        mount_call_ref_branch(
-            &call_ref,
-            branch,
-            owner.clone(),
-            source,
-            helpers,
-            depth,
-            sink,
-            out,
-        );
-    }
-}
-
-#[expect(
-    clippy::too_many_arguments,
-    reason = "Propagates shared Go route walker state"
-)]
-fn mount_call_ref_branch(
-    call_ref: &RouterCallRef,
-    child: RouterState,
-    owner: Option<String>,
-    source: &str,
-    helpers: &HashMap<String, GoHelper<'_>>,
-    depth: usize,
-    sink: &mut WalkSink,
-    out: &mut Vec<NativeRouteFact>,
-) {
-    let Some(full_prefix) = child.prefix() else {
-        return;
-    };
-    if call_ref.pkg.is_some() || call_ref.receiver_type.is_some() || depth >= 4 {
-        return;
-    }
-    let Some(helper) = helpers
-        .get(&call_ref.name)
-        .filter(|h| h.returns_router && !h.unknown_return)
-    else {
-        return;
-    };
-    let key = (None, call_ref.name.clone());
-    if sink.caller.as_ref() == Some(&key) || !sink.active.insert(key.clone()) {
-        return;
-    }
-    sink.mounted.insert(key.clone());
-    let (mut sub_out, mut sub_env) = (Vec::new(), HashMap::new());
-    let prev = std::mem::take(&mut sink.owners);
-    let prev_inlining = std::mem::replace(&mut sink.inlining, true);
-    visit_node(
-        helper.body,
-        source,
-        helpers,
-        &mut sub_env,
-        depth + 1,
-        sink,
-        &mut sub_out,
-    );
-    sink.inlining = prev_inlining;
-    sink.owners = prev;
-    sink.active.remove(&key);
-    for mut r in sub_out {
-        r.path = join_route_prefix(full_prefix, &r.path);
-        out.push(r);
-        sink.owners.push((owner.clone(), child.slot()));
-    }
-}
+include!("mount_ref.rs");
 
 pub(super) use super::mount_call::{handler_name, join_if};

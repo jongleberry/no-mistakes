@@ -1,6 +1,9 @@
 use super::super::run;
 use serde_json::Value;
 
+#[path = "go_routers_mounts.rs"]
+mod mounts;
+
 fn query(fixture: &str, args: &[&str]) -> (Value, String) {
     let root = format!(
         "{}/../../fixtures/server-routes/mount-prefixes/{fixture}",
@@ -380,16 +383,31 @@ fn chi_route_callback_warns_only_for_unresolvable_callbacks() {
     let (rows, warnings) = routes("go-chi-route-callback");
     let expected = [
         ("GET", "/direct/ok"),
+        ("GET", "/group-local"),
+        ("GET", "/group-named"),
         ("GET", "/items"),
         ("GET", "/named/known"),
     ]
     .map(|(m, p)| (m.to_owned(), p.to_owned()))
     .to_vec();
     assert_eq!(rows, expected);
-    for site in ["app.go:11", "app.go:12", "app.go:13"] {
+    for site in [
+        "app.go:11",
+        "app.go:12",
+        "app.go:13",
+        "app.go:14",
+        "app.go:18",
+        "app.go:19",
+    ] {
         assert!(warnings.contains(site), "missing {site}: {warnings}");
     }
-    for quiet in ["app.go:15", "app.go:18", "app.go:19"] {
+    for quiet in [
+        "app.go:21",
+        "app.go:24",
+        "app.go:25",
+        "app.go:26",
+        "app.go:27",
+    ] {
         assert!(!warnings.contains(quiet), "unexpected {quiet}: {warnings}");
     }
 }

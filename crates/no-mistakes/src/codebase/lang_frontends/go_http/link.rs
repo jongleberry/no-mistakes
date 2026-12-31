@@ -48,6 +48,7 @@ pub(super) fn resolve_call_args(call: &GoHelperCall, slot: usize) -> Vec<RouterS
 pub(super) fn record_call(
     func: Node<'_>,
     args: &[RouterState],
+    is_callback: bool,
     source: &str,
     env: &HashMap<String, RouterState>,
     line: usize,
@@ -78,6 +79,7 @@ pub(super) fn record_call(
         line,
         arguments,
         mount_prefix: None,
+        is_callback,
     });
     Some(idx)
 }
@@ -117,6 +119,7 @@ fn should_warn_unresolved_go(
         return false;
     }
     call.mount_prefix.is_some()
+        || call.is_callback
         || call
             .arguments
             .iter()

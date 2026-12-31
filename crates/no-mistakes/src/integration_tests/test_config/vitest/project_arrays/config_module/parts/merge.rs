@@ -54,6 +54,9 @@ impl Config {
         self.projects.options.extend(next.projects.options);
         let base = &mut self.options;
         let next = next.options;
+        base.plugins_declared |= next.plugins_declared;
+        base.storybook = next.storybook.or(base.storybook.take());
+        base.unread_storybook = next.unread_storybook.or(base.unread_storybook.take());
         base.conditions = std::mem::take(&mut base.conditions).merged(next.conditions);
         base.aliases = combined_aliases(next.aliases, std::mem::take(&mut base.aliases));
         base.test_aliases =

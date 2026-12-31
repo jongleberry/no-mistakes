@@ -2,7 +2,9 @@ use crate::integration_tests::test_config::vitest::Options;
 use no_mistakes_testing_engine::vitest_project_merge::RuntimeAliases;
 
 pub(super) fn merge_options(base: &mut Options, next: Options) {
-    if next.storybook.is_some() {
+    if next.plugins_declared {
+        base.plugins_declared = true;
+        base.unread_storybook = next.unread_storybook;
         base.storybook = next.storybook;
     }
     base.conditions = std::mem::take(&mut base.conditions).merged(next.conditions);

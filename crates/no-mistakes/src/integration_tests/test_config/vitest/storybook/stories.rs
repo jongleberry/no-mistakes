@@ -14,7 +14,12 @@ pub(super) fn patterns(
     dir: &Path,
     root: &Path,
 ) -> (Vec<String>, bool) {
-    let bindings = shared::top_level_object_bindings(program);
+    let mut bindings = shared::top_level_object_bindings(program);
+    let written =
+        crate::integration_tests::test_config::shared_project_arrays::written_binding_names(
+            program, &bindings,
+        );
+    bindings.retain(|name, _| !written.contains(name));
     let Some(stories) = shared::default_export_object(program, &bindings)
         .and_then(|object| shared::property_expression_deep(object, "stories", &bindings))
     else {

@@ -27,6 +27,12 @@ fn to_project(
         .filter(|dir| !dir.as_os_str().is_empty() && !options.hidden_fields)
         .map(|dir| crate::codebase::ts_resolver::normalize_path(&cwd.join(dir)));
     let discovery = discovery_dir.as_deref().unwrap_or(&project_root);
+    if let Some(path) = &options.unread_storybook {
+        crate::integration_tests::runner_config::record_vitest_pattern_gap(
+            path,
+            "Storybook stories",
+        );
+    }
     let storybook = options.storybook.is_some();
     let mut include_base = discovery;
     if let Some(plugin) = options.storybook.take() {

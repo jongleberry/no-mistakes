@@ -63,6 +63,10 @@ pub(super) fn merge_options(root: &Options, mut project: Options, modern: bool) 
     };
     modules.extend(project.modules);
     Options {
+        plugins_declared: project.plugins_declared || (may_inherit && root.plugins_declared),
+        unread_storybook: project
+            .unread_storybook
+            .or_else(|| root.unread_storybook.clone().filter(|_| may_inherit)),
         storybook: project.storybook.or_else(|| {
             if may_inherit {
                 root.storybook.clone()

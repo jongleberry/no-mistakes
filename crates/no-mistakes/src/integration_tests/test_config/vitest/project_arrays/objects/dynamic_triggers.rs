@@ -126,8 +126,8 @@ fn is_runtime_module(path: &std::path::Path) -> bool {
 }
 
 #[derive(Default)]
-struct IdentifierReferences {
-    names: BTreeSet<String>,
+pub(super) struct IdentifierReferences {
+    pub(super) names: BTreeSet<String>,
 }
 
 impl<'a> Visit<'a> for IdentifierReferences {

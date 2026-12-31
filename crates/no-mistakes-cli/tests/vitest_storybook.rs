@@ -148,3 +148,96 @@ fn storybook_dir_and_partial_exclude_keep_only_the_visible_story() {
         assert_eq!(files[0], "stories/Keep.stories.ts", "{result}");
     }
 }
+
+#[test]
+fn storybook_review_data_props_and_unrelated_plugins_do_not_trigger_fallback() {
+    for (name, file) in [
+        ("vitest-storybook-props", "card.stories.ts"),
+        ("vitest-storybook-external", "plain.test.ts"),
+        ("vitest-storybook-cleared", "plain.test.ts"),
+    ] {
+        for checks in [false, true] {
+            let result = report(name, file, checks);
+            assert_eq!(
+                result["warnings"],
+                serde_json::json!([]),
+                "{name}: {result}"
+            );
+            assert_eq!(result["fallback_triggered"], false, "{name}: {result}");
+            let selected = if checks {
+                &result["checks"][0]["files"][0]
+            } else {
+                &result["selected_tests"][0]["test_file"]
+            };
+            assert_eq!(selected, file, "{name}: {result}");
+        }
+    }
+}
+
+#[test]
+fn storybook_review_indirect_addon_keeps_known_tests_and_warns() {
+    for form in [
+        "namespace",
+        "spread",
+        "wrapper",
+        "factory",
+        "named",
+        "reexport",
+    ] {
+        let name = format!("vitest-storybook-{form}");
+        let result = report(&name, "plain.test.ts", false);
+        assert!(
+            result["warnings"].to_string().contains("Storybook stories"),
+            "{name}: {result}"
+        );
+        assert_eq!(
+            result["selected_tests"][0]["test_file"], "plain.test.ts",
+            "{result}"
+        );
+    }
+}
+
+#[test]
+fn storybook_review_preserves_merged_plugins_and_reports_mutated_lists() {
+    let merged = report("vitest-storybook-merged", "card.stories.ts", false);
+    assert!(
+        merged["warnings"]
+            .to_string()
+            .contains("Storybook test tags"),
+        "{merged}"
+    );
+    assert_eq!(
+        merged["selected_tests"][0]["test_file"], "card.stories.ts",
+        "{merged}"
+    );
+    let mutated = report("vitest-storybook-mutation", "second/card.stories.ts", false);
+    assert!(
+        mutated["warnings"]
+            .to_string()
+            .contains("Storybook stories"),
+        "{mutated}"
+    );
+}
+
+#[test]
+fn storybook_review_strict_policy_fails_for_unreadable_stories_and_tags() {
+    let root = fixture("vitest-storybook-strict");
+    for mut args in [
+        vec!["tests", "plan", "vitest", "--changed-file"],
+        vec!["impacted-checks"],
+    ] {
+        args.extend([
+            "status.stories.ts",
+            "--root",
+            root.to_str().unwrap(),
+            "--format",
+            "json",
+        ]);
+        let output = run(&args);
+        assert_eq!(output.status.code(), Some(2), "{output:?}");
+        let error = String::from_utf8_lossy(&output.stderr);
+        for field in ["Storybook stories", "Storybook test tags"] {
+            assert!(error.contains(field), "{error}");
+        }
+    }
+}

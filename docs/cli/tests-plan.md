@@ -86,6 +86,10 @@ warns about the unread entry. A component edit can select both
 its jsdom test and a browser story, each in its own project. Changing main or
 preview selects the stories for that configuration. When story patterns or
 test tags are uncertain, the plan warns and retains known candidates.
+A repository with `testPlan.unresolvedConfig: error` can now fail on an
+unreadable Storybook pattern or tag filter. Only tags on the default meta,
+an exported story object or the default preview object affect discovery.
+A component's `args.tags` or `argTypes.tags` does not trigger fallback.
 
 A Vitest project with `test.typecheck.enabled: true` runs type tests during
 a plain run. Changing an exported type can therefore select a file such as

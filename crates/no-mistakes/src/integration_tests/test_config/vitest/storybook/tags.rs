@@ -1,7 +1,6 @@
 use super::{read_request_source, shared, with_program, ImportResolution, Path};
 use crate::integration_tests::project_config::build_globset;
-use oxc_ast::ast::{Expression, ObjectProperty};
-use oxc_ast_visit::{walk, Visit};
+use oxc_ast::ast::{Declaration, Expression, Statement};
 
 // The file plan cannot represent per-export filtering. Keep possible tests and
 // disclose skip tags instead of removing a whole file for one skipped export.
@@ -15,7 +14,7 @@ pub(super) fn discover(
     let (Ok(filter), Some(files)) = (build_globset(&patterns), resolver.visible_files()) else {
         return (patterns, true);
     };
-    let mut found = preview.is_some_and(has_filter);
+    let mut found = preview.is_some_and(|path| has_filter(path, false));
     let mut stories = Vec::new();
     files.visit_visible(&mut |path| {
         if (found && discovery.is_none())
@@ -33,7 +32,7 @@ pub(super) fn discover(
             let rel = super::super::relative_slash_path(dir, path);
             stories.push(super::super::patterns::escape_literal(&rel));
         }
-        found = found || has_filter(path);
+        found = found || has_filter(path, true);
     });
     if discovery.is_some() {
         stories.sort();
@@ -43,7 +42,7 @@ pub(super) fn discover(
     }
 }
 
-fn has_filter(path: &Path) -> bool {
+fn has_filter(path: &Path, story: bool) -> bool {
     let Ok(source) = read_request_source(path) else {
         return true;
     };
@@ -51,32 +50,53 @@ fn has_filter(path: &Path) -> bool {
         return false;
     }
     with_program(path, &source, |program, source| {
-        let mut visitor = Tags {
-            source,
-            uncertain: false,
+        let bindings = shared::top_level_object_bindings(program);
+        let filtered = |object| {
+            shared::property_expression_deep(object, "tags", &bindings)
+                .is_some_and(|tags| uncertain(shared::expression_value(tags, &bindings), source))
         };
-        visitor.visit_program(program);
-        visitor.uncertain
+        if shared::default_export_object(program, &bindings).is_some_and(filtered) {
+            return true;
+        }
+        // Preview's other exports are configuration helpers, not stories.
+        let exported = |name: &str| {
+            bindings
+                .get(name)
+                .and_then(|expr| {
+                    shared::plain_config_object(expr, &bindings, &mut Default::default())
+                })
+                .is_some_and(filtered)
+        };
+        story
+            && program.body.iter().any(|stmt| match stmt {
+                Statement::ExportDeclaration(export) => {
+                    let Declaration::VariableDeclaration(vars) = &export.declaration else {
+                        return false;
+                    };
+                    vars.declarations.iter().any(|var| {
+                        var.id
+                            .any_binding_identifiers(&mut |id| exported(id.name.as_str()))
+                    })
+                }
+                Statement::ExportNamedDeclaration(export) if !export.export_kind.is_type() => {
+                    export.specifiers.iter().any(|item| {
+                        !item.export_kind.is_type()
+                            && exported(&crate::ast::module_export_name(&item.local))
+                    })
+                }
+                _ => false,
+            })
     })
     .unwrap_or(true)
 }
 
-struct Tags<'a> {
-    source: &'a str,
-    uncertain: bool,
-}
-impl<'a> Visit<'a> for Tags<'_> {
-    fn visit_object_property(&mut self, property: &ObjectProperty<'a>) {
-        if shared::property_key_name(&property.key).as_deref() == Some("tags") {
-            self.uncertain |= match &property.value {
-                Expression::ArrayExpression(list) => list.elements.iter().any(|item| {
-                    item.as_expression()
-                        .and_then(|expr| shared::optional_string(expr, self.source))
-                        .is_none_or(|tag| matches!(tag.as_str(), "!test" | "skip"))
-                }),
-                _ => true,
-            };
-        }
-        walk::walk_object_property(self, property);
-    }
+fn uncertain(tags: &Expression<'_>, source: &str) -> bool {
+    let Expression::ArrayExpression(list) = tags else {
+        return true;
+    };
+    list.elements.iter().any(|item| {
+        item.as_expression()
+            .and_then(|expr| shared::optional_string(expr, source))
+            .is_none_or(|tag| matches!(tag.as_str(), "!test" | "skip"))
+    })
 }

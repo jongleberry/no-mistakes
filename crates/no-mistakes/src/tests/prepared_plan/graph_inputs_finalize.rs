@@ -22,6 +22,7 @@ pub(super) struct PreliminaryGraphInputs {
 }
 
 pub(super) struct FinalizeGraphInputs<'a> {
+    pub(super) runner_context: crate::codebase::ts_source::facts::TsFactContext,
     pub(super) root: &'a Path,
     pub(super) args: &'a PlanArgs,
     pub(super) tsconfig: &'a TsConfig,
@@ -57,6 +58,7 @@ pub(super) fn finalize_resolver_and_config(
         preliminary_tsconfig_roots,
         preliminary_tsconfig_catalog,
         mut tsconfig_candidate_roots,
+        runner_context,
         mut prepared_test_projects,
         graph_plan,
         codebase_config,
@@ -84,6 +86,7 @@ pub(super) fn finalize_resolver_and_config(
         Arc::clone(&tsconfig_catalog),
         Arc::clone(sources),
     );
+    prepared_test_projects.include_runtime_tests(sources, &runner_context)?;
     let test_filter = no_mistakes::codebase::test_filter::TestFileFilter::from_prepared_projects(
         root,
         config,

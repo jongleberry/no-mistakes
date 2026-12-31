@@ -187,3 +187,15 @@ fn missing_compiler_files_are_null_only_for_checked_imports() {
         assert!(row.get("compilerTarget").is_none(), "{row}");
     }
 }
+
+#[test]
+fn root_dirs_only_satisfy_erased_imports() {
+    let root = roles_root("overlay");
+    let report = check_json(root.clone(), "app/read.ts");
+    assert_eq!(report["allResolve"], true);
+    let row = &report["imports"][0];
+    assert_eq!(row["compilerTarget"], "generated/app/+types/entry.ts");
+    assert!(row.get("runtimeTarget").is_none());
+    let runtime = check_json(root, "app/run.ts");
+    assert_eq!(runtime["allResolve"], false);
+}

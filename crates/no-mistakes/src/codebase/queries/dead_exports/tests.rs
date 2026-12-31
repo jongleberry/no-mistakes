@@ -5,6 +5,7 @@ use std::path::PathBuf;
 
 mod jsdoc;
 mod tanstack;
+mod tanstack_generated;
 
 fn compute(args: &DeadExportsArgs) -> Result<DeadExportsReport> {
     compute_with_config(args, None)

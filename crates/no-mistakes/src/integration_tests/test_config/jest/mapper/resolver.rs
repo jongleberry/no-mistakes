@@ -9,9 +9,16 @@ impl ImportResolution for ModuleNameMapperResolver<'_> {
         importing_file: &Path,
         kind: ImportKind,
     ) -> Option<PathBuf> {
-        apply_compiled_mapper(&self.mappings, specifier)
+        apply_compiled_mapper_with_origin(&self.mappings, specifier)
             .into_iter()
-            .find_map(|mapped| self.resolve_mapped(&mapped, importing_file, kind))
+            .find_map(|(mapped, origin)| {
+                let (from, load) = origin
+                    .filter(|_| !mapped.starts_with('.') && !Path::new(&mapped).is_absolute())
+                    .map_or((importing_file, kind), |origin| {
+                        (origin, ImportKind::RequireResolve)
+                    });
+                self.resolve_mapped(&mapped, from, load)
+            })
             .or_else(|| self.inner.resolve_for_load(specifier, importing_file, kind))
     }
 
@@ -28,12 +35,16 @@ impl ImportResolution for ModuleNameMapperResolver<'_> {
         let mut candidates =
             self.inner
                 .resolution_candidates_for_load(specifier, importing_file, kind);
-        for mapped in apply_compiled_mapper(&self.mappings, specifier) {
-            candidates.extend(self.inner.resolution_candidates_for_load(
-                &mapped,
-                importing_file,
-                kind,
-            ));
+        for (mapped, origin) in apply_compiled_mapper_with_origin(&self.mappings, specifier) {
+            let (from, load) = origin
+                .filter(|_| !mapped.starts_with('.') && !Path::new(&mapped).is_absolute())
+                .map_or((importing_file, kind), |origin| {
+                    (origin, ImportKind::RequireResolve)
+                });
+            candidates.extend(
+                self.inner
+                    .resolution_candidates_for_load(&mapped, from, load),
+            );
             let path = Path::new(&mapped);
             if path.is_absolute() {
                 candidates.extend(extension_candidates(path));

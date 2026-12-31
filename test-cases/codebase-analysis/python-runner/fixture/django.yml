@@ -1,0 +1,5 @@
+tests:
+  python:
+    packages: [service]
+    runner: django
+    settingsModule: settings

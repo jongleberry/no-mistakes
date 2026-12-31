@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 
 mod apply;
 mod diagnostics;
-mod scope;
+pub(super) mod scope;
 pub(super) use apply::apply_selection;
 pub(super) use diagnostics::framework_warnings;
 #[cfg(any(test, feature = "test-support"))]

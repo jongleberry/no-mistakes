@@ -9,6 +9,15 @@ export interface VitestProjectPolicy {
   integration_suites?: Record<string, string[]>;
 }
 
+/** Explicit runner for tests.python in the repository configuration. */
+export type PythonTestRunner = "pytest" | "unittest" | "django";
+
+/** Configuration read by testsPlan and testsTargets from the same config file. */
+export type PythonTestConfig = { packages?: string[] } & (
+  | { runner: "django"; settingsModule: string }
+  | { runner?: Exclude<PythonTestRunner, "django">; settingsModule?: string }
+);
+
 /** Runner binary configured under `tests.rust.runner` in `.no-mistakes.yml`. */
 export type CargoTestRunner = "nextest" | "cargo-test";
 

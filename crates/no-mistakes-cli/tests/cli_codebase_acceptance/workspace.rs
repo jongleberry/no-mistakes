@@ -224,8 +224,29 @@ fn unbuilt_main_keeps_runtime_importers_without_inventing_a_compiler_target() {
     assert_eq!(forward["files"][0]["path"], source);
     assert_eq!(forward["files"][0]["roles"], serde_json::json!(["runtime"]));
     let args = ["dependents", "--symbols", &format!("{source}#value")];
+    let unbuilt = run_json(&root, &args);
+    assert_eq!(unbuilt, run_json(&fixture("workspace-dist-built"), &args));
     assert_eq!(
-        file_paths(&run_json(&root, &args)),
+        file_paths(&unbuilt),
         [dynamic, main, "apps/web/reader.ts", require]
     );
+}
+
+#[test]
+fn split_workspace_reads_keep_declaration_and_runtime_consumers() {
+    let root = fixture("workspace-split-reads");
+    for entry in ["index.d.ts", "index.js"] {
+        let symbol = format!("packages/utils/{entry}#value");
+        let report = run_json(&root, &["dependents", "--symbols", &symbol]);
+        assert_eq!(
+            file_paths(&report),
+            [
+                "apps/web/dynamic.ts",
+                "apps/web/main.ts",
+                "apps/web/reader.ts",
+                "apps/web/require.ts",
+            ],
+            "{symbol}"
+        );
+    }
 }

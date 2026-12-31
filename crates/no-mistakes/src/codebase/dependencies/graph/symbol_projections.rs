@@ -12,7 +12,11 @@ pub(super) fn for_symbol_projections(
     resolver: &dyn ImportResolution,
     mut collect: impl FnMut(&dyn ImportResolution),
 ) {
-    let mut projection = SymbolProjection::new(resolver, false);
+    let mut projection = SymbolProjection {
+        resolver,
+        runtime: false,
+        split: AtomicBool::new(false),
+    };
     collect(&projection);
     if projection.split.load(Ordering::Relaxed) {
         projection.runtime = true;
@@ -24,21 +28,6 @@ struct SymbolProjection<'a> {
     resolver: &'a dyn ImportResolution,
     runtime: bool,
     split: AtomicBool,
-}
-
-impl<'a> SymbolProjection<'a> {
-    fn new(resolver: &'a dyn ImportResolution, runtime: bool) -> Self {
-        Self {
-            resolver,
-            runtime,
-            split: AtomicBool::new(false),
-        }
-    }
-}
-
-// Module reads need only the runtime view. A second pass would repeat every read.
-pub(super) fn module_read_resolver(resolver: &dyn ImportResolution) -> impl ImportResolution + '_ {
-    SymbolProjection::new(resolver, true)
 }
 
 impl ImportResolution for SymbolProjection<'_> {

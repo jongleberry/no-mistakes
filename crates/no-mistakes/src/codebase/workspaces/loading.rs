@@ -122,6 +122,7 @@ fn load_from_files_with_sources(
                 dir.clone(),
                 super::workspace_resolution::TypeScriptPackageManifest {
                     main: package.main.clone(),
+                    unbuilt_entry: unbuilt_entry(root, &dir, &package, &visible),
                     main_missing: package.main.as_ref().is_some_and(|main| {
                         !visible.contains(&normalize_path(&dir.join(main)))
                     }),
@@ -193,3 +194,5 @@ fn load_from_files_with_sources(
 }
 
 include!("loading_reverse.rs");
+
+include!("unbuilt_entry.rs");

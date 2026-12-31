@@ -6,6 +6,8 @@ pub struct TypeScriptPackageManifest {
     /// Exact inventory membership matters even for extensionless files that
     /// TypeScript cannot load and a separate module entry would shadow.
     pub main_missing: bool,
+    /// Legacy entry selected when generated output is outside the resolver's file set.
+    pub unbuilt_entry: Option<PathBuf>,
     pub types: Option<String>,
 }
 
@@ -46,10 +48,12 @@ impl TypeScriptResolutionMode {
 
 impl IndexedWorkspaceMap {
     /// A module-only entry or an exports subpath is not a legacy package main.
-    pub fn has_missing_legacy_main(&self, specifier: &str) -> bool {
+    pub fn uses_unbuilt_legacy_entry(&self, specifier: &str, entry: &Path) -> bool {
         self.package_by_name(specifier)
             .filter(|package| package.exports.is_none())
             .and_then(|package| self.typescript_entries.get(&package.dir))
-            .is_some_and(|manifest| manifest.main_missing)
+            .is_some_and(|manifest| {
+                manifest.main_missing || manifest.unbuilt_entry.as_deref() == Some(entry)
+            })
     }
 }

@@ -118,7 +118,7 @@ fn noncanonical_single_inventories_keep_broad_collection_and_findings() {
     assert_eq!(actual_findings[0].rule, "postgres-no-offset");
     assert_eq!(actual_findings[0].file, "helpers/paging.mts");
     assert!(actual_findings[0].message.contains("OFFSET"));
-    let broken = root.join("unrelated/broken.mts");
+    let broken = no_mistakes_invocation::RepoPath::resolve_os_path(&root, "unrelated/broken.mts");
     assert!(actual.ts[&broken].parse_error.is_some());
     assert_eq!(actual.ts[&broken].parse_error, full.ts[&broken].parse_error);
 }
@@ -126,7 +126,10 @@ fn noncanonical_single_inventories_keep_broad_collection_and_findings() {
 #[test]
 fn conditional_sql_helper_matches_full_collection() {
     let saved = no_mistakes_core::test_support::materialize_saved_fixture(
-        &fixture().join("../../sql-conditions/fixture"),
+        &no_mistakes_invocation::RepoPath::resolve_os_path(
+            &fixture(),
+            "../../sql-conditions/fixture",
+        ),
     );
     let root = no_mistakes_core::codebase::ts_resolver::normalize_path(saved.path());
     let files = no_mistakes_core::codebase::ts_source::discover_files(&root, &[]);

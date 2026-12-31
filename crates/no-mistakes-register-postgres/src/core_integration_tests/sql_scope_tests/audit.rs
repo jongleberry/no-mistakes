@@ -9,7 +9,10 @@ fn active_sql_audit_keeps_excluded_callers_and_imported_directives_broad() {
         }
     }
     let saved = no_mistakes_core::test_support::materialize_saved_fixture(
-        &fixture().join("../../sql-audit-scope/fixture"),
+        &no_mistakes_invocation::RepoPath::resolve_os_path(
+            &fixture(),
+            "../../sql-audit-scope/fixture",
+        ),
     );
     let root = no_mistakes_core::codebase::ts_resolver::normalize_path(saved.path());
     let files = no_mistakes_core::codebase::ts_source::discover_files(&root, &[]);
@@ -85,9 +88,14 @@ fn non_sql_audit_demand_does_not_widen_unaudited_sql_profiles() {
     let root = no_mistakes_core::codebase::ts_resolver::normalize_path(saved.path());
     let files = no_mistakes_core::codebase::ts_source::discover_files(&root, &[]);
     let sql_config = no_mistakes_core::config::v2::load_v2_config(&root, None).unwrap();
-    let no_sql_config =
-        no_mistakes_core::config::v2::load_v2_config(&root, Some(&root.join("no-sql.yml")))
-            .unwrap();
+    let no_sql_config = no_mistakes_core::config::v2::load_v2_config(
+        &root,
+        Some(&no_mistakes_invocation::RepoPath::resolve_os_path(
+            &root,
+            "no-sql.yml",
+        )),
+    )
+    .unwrap();
     assert!(no_sql_config.audits_disable_directives());
     let sql = prepared(&root, &files, &sql_config);
     let no_sql = prepared(&root, &files, &no_sql_config);

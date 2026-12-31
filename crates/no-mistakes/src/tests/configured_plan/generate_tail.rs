@@ -141,7 +141,7 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
                     unknown_users: (framework == TestFramework::Python)
                         .then_some(UnknownUsers { graph, sources: prepared.source_store() }),
                     graph: Some(graph),
-                    sources: prepared.source_store(),
+                    sources: prepared.source_store(), go_module_boundaries: prepared.prepared_test_projects.go_module_boundaries(),
                     links: prepared.source_store().plan_links.get().map(std::sync::Arc::as_ref),
                 },
                 changed_files, deleted_files, selected_map: &selected_map,

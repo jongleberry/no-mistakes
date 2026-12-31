@@ -51,7 +51,6 @@ pub use python_support::split_python_support;
 pub use targets::TestExecutionTarget;
 pub use types::{DiscoveredTests, PreparedRunnerProject, TestRunner};
 /// Like `compile_project_filter`, with the tests that an unread config can also own.
-/// Only the tests it certainly owns are confirmed. For plans, which may be too broad.
 pub(crate) fn runner_candidate_filter(
     runner: TestRunner,
     project: &ConfigProject,
@@ -115,6 +114,7 @@ struct DiscoveryRequest<'a> {
     sources: Option<&'a crate::codebase::ts_source::SourceStore>,
     linked_tests: Option<&'a linked_discovery::LinkedTestMap>,
     retain_lang_facts: bool,
+    go_module_boundaries: Option<&'a crate::codebase::lang_frontends::GoModuleBoundaries>,
 }
 include!("test_discovery/dart_suites.rs");
 

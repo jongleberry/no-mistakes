@@ -5,6 +5,7 @@ use crate::tests::configured_plan_candidates::{
 };
 use crate::tests::{SelectedTest, TestFramework, Warning};
 use no_mistakes::codebase::dependencies::graph::DepGraph;
+use no_mistakes::codebase::lang_frontends::GoModuleBoundaries;
 use no_mistakes::codebase::test_discovery::DiscoveredTests;
 use no_mistakes::config::v2::schema::{NoMistakesConfig, TestPlanGroupType};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
@@ -31,6 +32,7 @@ pub(super) struct NativeFallbackScope<'a> {
     pub(super) unknown_users: Option<UnknownUsers<'a>>,
     pub(super) graph: Option<&'a DepGraph>,
     pub(super) sources: &'a no_mistakes::codebase::ts_source::SourceStore,
+    pub(super) go_module_boundaries: Option<&'a GoModuleBoundaries>,
     pub(super) links: Option<&'a no_mistakes::codebase::dependencies::graph::LinkedInputs>,
 }
 
@@ -177,6 +179,7 @@ mod scope;
 mod targets;
 mod unknown_users;
 use by_module::ModuleTests;
+#[cfg(test)]
 use scope::is_native_source_or_project_change;
 use scope::scoped_tests;
 pub(super) use scope::untraced_deleted_file_warning;

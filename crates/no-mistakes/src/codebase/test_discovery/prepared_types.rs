@@ -22,6 +22,16 @@ pub struct PreparedTestProjects {
     swift_facts: Option<crate::codebase::swift::SwiftFactMap>,
     cargo_targets: Option<cargo_targets::CargoTargets>,
     go_work: Option<go_commands::GoWork>,
+    go_module_boundaries: Option<crate::codebase::lang_frontends::GoModuleBoundaries>,
+}
+
+impl PreparedTestProjects {
+    /// Returns the precomputed Go module boundaries for this request.
+    pub fn go_module_boundaries(
+        &self,
+    ) -> Option<&crate::codebase::lang_frontends::GoModuleBoundaries> {
+        self.go_module_boundaries.as_ref()
+    }
 }
 
 /// Request-local graph inputs and framework demand used during test-project preparation.

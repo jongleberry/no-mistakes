@@ -6,7 +6,7 @@ impl<'a> DiscoveryRequest<'a> {
         visible_paths: &'a [PathBuf],
         tsconfig: &'a crate::codebase::ts_resolver::TsConfig,
     ) -> Self {
-        Self { root, config, runner, visible_paths, tsconfig, swift_facts: None, sources: None, linked_tests: None, retain_lang_facts: false }
+        Self { root, config, runner, visible_paths, tsconfig, swift_facts: None, sources: None, linked_tests: None, retain_lang_facts: false, go_module_boundaries: None }
     }
 
     fn with_sources(mut self, sources: Option<&'a crate::codebase::ts_source::SourceStore>) -> Self {
@@ -24,10 +24,8 @@ impl<'a> DiscoveryRequest<'a> {
         self
     }
 
-    fn with_lang_facts(mut self, retain: bool) -> Self {
-        self.retain_lang_facts = retain;
-        self
-    }
+    fn with_lang_facts(mut self, retain: bool) -> Self { self.retain_lang_facts = retain; self }
+    fn with_go_module_boundaries(mut self, boundaries: Option<&'a crate::codebase::lang_frontends::GoModuleBoundaries>) -> Self { self.go_module_boundaries = boundaries; self }
 }
 
 fn discover_from_projects_from_visible(
@@ -120,14 +118,16 @@ fn discover_from_projects_from_files(
     let mut additional_configs = BTreeMap::<PathBuf, Vec<_>>::new();
     let mut project_scoped_paths = BTreeSet::new();
     let linked_tests = request.linked_tests.filter(|m| !m.is_empty());
+    let go_scope = go_commands::ProjectScope::new(&request, &projects);
     for path in files {
         let rel = crate::codebase::ts_source::relative_slash_path(request.root, path);
         if crate::codebase::testing_analysis::snapshot_files::is_snapshot_path(&rel) {
             continue;
         }
+        let go_file = go_scope.for_path(path);
         let mut matched = Vec::new();
         for (index, (project, filters)) in compiled.iter().enumerate() {
-            if !go_commands::in_project(&request, path, project) { continue; }
+            if !go_scope.in_project(go_file.as_ref(), index) { continue; }
             let (scoped, is_match, confirmed) = match_compiled_project(request.runner, project, filters, &rel);
             if scoped && !inferred {
                 project_scoped_paths.insert(path.clone());

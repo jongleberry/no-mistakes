@@ -60,10 +60,9 @@ fn prepare_projects(
     let cargo_targets = preparation_plan
         .contains(TestRunner::Cargo)
         .then(|| cargo_targets::CargoTargets::prepare(root, config, visible_paths, &sources));
-    let go_work = preparation_plan
-        .contains(TestRunner::Go)
-        .then(|| go_commands::read_go_work(root, visible_paths, &sources))
-        .flatten();
+    let (go_work, go_module_boundaries) = if preparation_plan.contains(TestRunner::Go) {
+        (go_commands::read_go_work(root, visible_paths, &sources), Some(crate::codebase::lang_frontends::GoModuleBoundaries::new(root, &config.tests.go.modules, visible_paths)))
+    } else { (None, None) };
     let sources_ref = std::sync::Arc::clone(&sources);
     let runner_configs = crate::integration_tests::runner_config::prepare_with_catalog_and_sources(
         root,
@@ -183,6 +182,7 @@ fn prepare_projects(
         swift_facts: prepared_swift,
         cargo_targets,
         go_work,
+        go_module_boundaries,
         graph_facts: crate::codebase::ts_source::facts::TsFactMap::from_shared_iter_with_plan(
             helper_facts
                 .iter()

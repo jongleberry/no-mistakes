@@ -112,7 +112,7 @@ fn discover_tests_from_prepared_projects_with_lang_facts(
     let mut discovered = discover_from_projects_from_files(
         DiscoveryRequest::new(root, config, runner, visible_paths, tsconfig)
             .with_swift_facts(prepared.swift_facts.as_ref())
-            .with_sources(sources)
+            .with_sources(sources).with_go_module_boundaries(prepared.go_module_boundaries.as_ref())
             .with_linked_tests((!prepared.linked_discovery_tests.is_empty()).then_some(&prepared.linked_discovery_tests))
             .with_lang_facts(retain_lang_facts),
         projects,

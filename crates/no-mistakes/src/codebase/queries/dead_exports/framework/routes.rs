@@ -39,13 +39,18 @@ pub(super) fn contract(target: &Target, export: &Export) -> Option<&'static str>
         .then_some(reason)
 }
 
-// Kit 3 replaced matcher files and folded validation errors into handleError.
-// A catalog or workspace reference alone cannot rule out Kit 2.
+// Kit 3 replaced matcher files with one params module and folded validation
+// errors into handleError. A catalog or workspace reference alone cannot rule
+// out either major.
 fn supports_export(name: &str, specifier: &str) -> bool {
-    !matches!(name, "match" | "handleValidationError")
-        || Range::parse(specifier).map_or(true, |range| {
-            range.allows_any(&Range::parse("2").expect("valid Kit major"))
-        })
+    let major = match name {
+        "match" | "handleValidationError" => "2",
+        "params" => ">=3",
+        _ => return true,
+    };
+    Range::parse(specifier).map_or(true, |range| {
+        range.allows_any(&Range::parse(major).expect("valid Kit major"))
+    })
 }
 
 fn kit_export(rel: &Path, stem: &str, name: &str, method: bool) -> bool {
@@ -66,6 +71,10 @@ fn kit_export(rel: &Path, stem: &str, name: &str, method: bool) -> bool {
             },
             _ => false,
         };
+    }
+    if name == "params" {
+        let module = rel.with_extension("");
+        return module == Path::new("params") || module == Path::new("params/index");
     }
     if rel.parent() == Some(Path::new("params")) {
         return name == "match" && stem.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_');
@@ -101,12 +110,12 @@ fn astro_endpoint(page: &Path, name: &str, method: bool) -> bool {
             }))
 }
 
-// Astro resolves src/middleware through Vite. A direct file wins over index.
+// Astro resolves src/middleware through Vite. Vite tries each extension in this
+// order, then the directory index, and Astro loads only the first match.
 fn middleware(target: &Target, src: &Path, rel: &Path) -> bool {
-    let module = rel.with_extension("");
-    module == Path::new("middleware")
-        || (module == Path::new("middleware/index")
-            && !["middleware.js", "middleware.ts"]
-                .iter()
-                .any(|file| target.visible_files().contains(&src.join(file))))
+    ["middleware", "middleware/index"]
+        .iter()
+        .flat_map(|module| ["mjs", "js", "mts", "ts"].map(|ext| format!("{module}.{ext}")))
+        .find(|file| target.visible_files().contains(&src.join(file)))
+        .is_some_and(|file| rel == Path::new(&file))
 }

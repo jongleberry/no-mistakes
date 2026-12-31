@@ -48,7 +48,7 @@ keep a zero-importer row out of the dead set with a typed reason.
 
 | Framework | Consumers recognized by both CLI `dead-exports` and Node `deadExports()`                       | Reason                            |
 | --------- | ---------------------------------------------------------------------------------------------- | --------------------------------- |
-| SvelteKit | Page and layout loads and options, form actions, endpoints, hooks and Kit 2 parameter matchers | `sveltekit-route`                 |
+| SvelteKit | Page and layout loads and options, form actions, endpoints, hooks and parameter matchers       | `sveltekit-route`                 |
 | Astro     | Endpoint methods and build options, middleware and content collections                         | `astro-endpoint`, `astro-content` |
 
 See [framework export names and file locations](cli/dead-exports.md) for the

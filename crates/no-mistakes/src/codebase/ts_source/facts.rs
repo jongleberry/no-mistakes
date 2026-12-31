@@ -12,12 +12,12 @@ use crate::fx::{FxHashMap, FxHashSet};
 #[doc(hidden)]
 pub use no_mistakes_ts_analysis::ancestry;
 use std::sync::{atomic::AtomicU64, Arc};
-pub(crate) mod router;
 mod cache_types;
 mod call_demand;
 mod call_demand_injected;
 mod demand_vec;
 mod import_erasure;
+pub(crate) mod router;
 pub use call_demand::VitestReceiverRef;
 pub(crate) use call_demand::{
     classify_vitest_receiver_ref, ImportReachability, VitestImportReceiver,

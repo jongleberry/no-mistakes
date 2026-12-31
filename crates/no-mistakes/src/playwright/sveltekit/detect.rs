@@ -7,52 +7,84 @@ use no_mistakes_playwright::sveltekit::{self, is_config_file, SvelteKitConfig};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+struct ScannedPaths<'a> {
+    manifests: Vec<&'a Path>,
+    package_dirs: Vec<PathBuf>,
+    configs: BTreeMap<PathBuf, PathBuf>,
+    plus_dirs: BTreeSet<PathBuf>,
+}
+
 pub(crate) fn detect_from_paths_and_sources(
     paths: &[PathBuf],
     sources: &SourceStore,
     facts: Option<&dyn TsFactLookup>,
 ) -> DetectedSvelteKitWorkspace {
-    let mut package_json_paths: Vec<&Path> = Vec::new();
-    let mut package_dirs: BTreeSet<PathBuf> = BTreeSet::new();
-    let mut kit_packages: BTreeSet<PathBuf> = BTreeSet::new();
-    let mut configs: BTreeMap<PathBuf, PathBuf> = BTreeMap::new();
-    let mut has_plus_files: BTreeSet<PathBuf> = BTreeSet::new();
+    let scanned = scan_candidates(paths);
+    // Avoid reading package.json manifests when the repo has neither a
+    // SvelteKit config nor any `+` route file.
+    if scanned.configs.is_empty() && scanned.plus_dirs.is_empty() {
+        return DetectedSvelteKitWorkspace {
+            apps: Vec::new(),
+            package_dirs: scanned.package_dirs,
+        };
+    }
+    let kit_packages = collect_kit_packages(&scanned.manifests, sources);
+    let mut candidates = kit_packages.clone();
+    candidates.extend(scanned.configs.keys().cloned());
+    let apps = candidates
+        .into_iter()
+        .filter_map(|pkg| {
+            let has_kit_dep = kit_packages.contains(&pkg);
+            build_detected_app(pkg, has_kit_dep, &scanned, sources, facts)
+        })
+        .collect();
+    DetectedSvelteKitWorkspace {
+        apps,
+        package_dirs: scanned.package_dirs,
+    }
+}
+
+fn scan_candidates(paths: &[PathBuf]) -> ScannedPaths<'_> {
+    let mut manifests = Vec::new();
+    let mut package_dirs = BTreeSet::new();
+    let mut configs = BTreeMap::new();
+    let mut plus_dirs = BTreeSet::new();
     for path in paths {
         let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
             continue;
         };
+        let Some(parent) = path.parent() else {
+            continue;
+        };
         if name == "package.json" {
-            let Some(parent) = path.parent() else {
-                continue;
-            };
             package_dirs.insert(normalize_path(parent));
-            package_json_paths.push(path);
+            manifests.push(path.as_path());
         } else if is_config_file(path) {
-            if let Some(parent) = path.parent() {
-                configs
-                    .entry(normalize_path(parent))
-                    .or_insert_with(|| path.clone());
-            }
-        } else if name.starts_with('+')
-            && (name.starts_with("+page")
-                || name.starts_with("+layout")
-                || name.starts_with("+server")
-                || name.starts_with("+error"))
-        {
-            if let Some(parent) = path.parent() {
-                has_plus_files.insert(normalize_path(parent));
-            }
+            configs
+                .entry(normalize_path(parent))
+                .or_insert_with(|| path.clone());
+        } else if is_sveltekit_route_filename(name) {
+            plus_dirs.insert(normalize_path(parent));
         }
     }
-    // Avoid reading package.json manifests when the repo has neither a
-    // SvelteKit config nor any `+` route file.
-    if configs.is_empty() && has_plus_files.is_empty() {
-        return DetectedSvelteKitWorkspace {
-            apps: Vec::new(),
-            package_dirs: package_dirs.into_iter().collect(),
-        };
+    ScannedPaths {
+        manifests,
+        package_dirs: package_dirs.into_iter().collect(),
+        configs,
+        plus_dirs,
     }
-    for path in package_json_paths {
+}
+
+fn is_sveltekit_route_filename(name: &str) -> bool {
+    name.starts_with("+page")
+        || name.starts_with("+layout")
+        || name.starts_with("+server")
+        || name.starts_with("+error")
+}
+
+fn collect_kit_packages(manifests: &[&Path], sources: &SourceStore) -> BTreeSet<PathBuf> {
+    let mut kit_packages = BTreeSet::new();
+    for path in manifests {
         let Some(parent) = path.parent() else {
             continue;
         };
@@ -63,50 +95,43 @@ pub(crate) fn detect_from_paths_and_sources(
             kit_packages.insert(normalize_path(parent));
         }
     }
-    if kit_packages.is_empty() && configs.is_empty() {
-        return DetectedSvelteKitWorkspace {
-            apps: Vec::new(),
-            package_dirs: package_dirs.into_iter().collect(),
-        };
+    kit_packages
+}
+
+fn build_detected_app(
+    pkg: PathBuf,
+    has_kit_dep: bool,
+    scanned: &ScannedPaths<'_>,
+    sources: &SourceStore,
+    facts: Option<&dyn TsFactLookup>,
+) -> Option<DetectedSvelteKitApp> {
+    let config_path = scanned.configs.get(&pkg).cloned();
+    let config = config_path
+        .as_deref()
+        .map(|cfg| read_config(cfg, sources, facts))
+        .unwrap_or_default();
+    let unreadable_with_routes = config.unreadable_config.is_some()
+        && scanned.plus_dirs.iter().any(|dir| dir.starts_with(&pkg));
+    if !has_kit_dep && !config.has_kit && !unreadable_with_routes {
+        return None;
     }
-    let mut candidates = kit_packages.clone();
-    candidates.extend(configs.keys().cloned());
-    let mut apps = Vec::new();
-    for pkg in candidates {
-        let config_path = configs.get(&pkg).cloned();
-        let config = config_path
-            .as_deref()
-            .map(|cfg| read_config(cfg, sources, facts))
-            .unwrap_or_default();
-        let include = kit_packages.contains(&pkg)
-            || config.has_kit
-            || (config.unreadable_config.is_some()
-                && has_plus_files.iter().any(|dir| dir.starts_with(&pkg)));
-        if !include {
-            continue;
-        }
-        let (routes_dir, routes_unreadable) = match config.effective_routes_dir() {
-            Some(rel) => (normalize_path(&pkg.join(rel)), false),
-            None => (
-                normalize_path(&no_mistakes_invocation::RepoPath::resolve_os_path(
-                    &pkg,
-                    "src/routes",
-                )),
-                true,
-            ),
-        };
-        apps.push(DetectedSvelteKitApp {
-            package_root: pkg,
-            config_path,
-            config,
-            routes_dir,
-            routes_unreadable,
-        });
-    }
-    DetectedSvelteKitWorkspace {
-        apps,
-        package_dirs: package_dirs.into_iter().collect(),
-    }
+    let (routes_dir, routes_unreadable) = match config.effective_routes_dir() {
+        Some(rel) => (normalize_path(&pkg.join(rel)), false),
+        None => (
+            normalize_path(&no_mistakes_invocation::RepoPath::resolve_os_path(
+                &pkg,
+                "src/routes",
+            )),
+            true,
+        ),
+    };
+    Some(DetectedSvelteKitApp {
+        package_root: pkg,
+        config_path,
+        config,
+        routes_dir,
+        routes_unreadable,
+    })
 }
 
 fn read_config(

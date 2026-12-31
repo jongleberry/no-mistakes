@@ -18,13 +18,7 @@ fn is_visible(node: Node<'_>, source: &str, default_visible: bool) -> bool {
             if raw.starts_with("private") || raw.starts_with("fileprivate") {
                 return false;
             }
-            if raw.starts_with("public")
-                || raw.starts_with("open")
-                || raw.starts_with("package")
-                || raw.starts_with("internal")
-            {
-                return true;
-            }
+            return true;
         }
     }
     default_visible
@@ -60,10 +54,9 @@ fn push_ident(
 
 fn is_swift_ident(raw: &str) -> bool {
     let mut chars = raw.chars();
-    let Some(first) = chars.next() else {
-        return false;
-    };
     raw != "_"
-        && (first.is_alphabetic() || first == '_')
+        && chars
+            .next()
+            .is_some_and(|first| first.is_alphabetic() || first == '_')
         && chars.all(|ch| ch.is_alphanumeric() || ch == '_')
 }

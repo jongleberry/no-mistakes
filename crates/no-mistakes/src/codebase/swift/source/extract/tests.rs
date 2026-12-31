@@ -82,6 +82,41 @@ fn ast_declarations_keep_visible_members_and_drop_locals_and_private_items() {
 }
 
 #[test]
+fn ast_declarations_extract_protocols_enums_typealiases_macros_and_tuple_bindings() {
+    let path = fixture_dir().join("Declarations.swift");
+    let (names, has_err) = decl_names(&path);
+    assert!(!has_err, "Declarations.swift must parse without errors");
+    for (expected, expected_kind) in [
+        ("Renderable", "interface"),
+        ("renderedTitle", "var"),
+        ("renderSummary", "function"),
+        ("BannerID", "type"),
+        ("BannerKind", "enum"),
+        ("badge", "var"),
+        ("traceBanner", "macro"),
+        ("leftBound", "let"),
+        ("rightBound", "let"),
+    ] {
+        assert_eq!(
+            kind_of(&path, expected),
+            expected_kind,
+            "unexpected kind for `{expected}` in {names:?}"
+        );
+    }
+    for hidden in [
+        "PrivateRenderable",
+        "secretTitle",
+        "secretSummary",
+        "HiddenAlias",
+    ] {
+        assert!(
+            !names.iter().any(|n| n == hidden),
+            "unexpected `{hidden}` in {names:?}"
+        );
+    }
+}
+
+#[test]
 fn ast_declarations_handle_valid_interpolation_regex_and_balanced_conditional() {
     let interp = fixture_dir().join("InterpolationAndRegex.swift");
     let (names, has_err) = decl_names(&interp);

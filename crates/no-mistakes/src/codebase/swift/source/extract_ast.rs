@@ -72,8 +72,7 @@ fn visit_class_or_extension(
         Some("struct") => "struct",
         Some("class" | "actor") => "class",
         Some("enum") => "enum",
-        Some("extension") => "type",
-        _ => "declaration",
+        _ => "type",
     };
     if visible {
         if let Some((name, start)) = type_decl_name(node, source) {
@@ -104,7 +103,7 @@ fn visit_protocol(
 }
 
 fn visit_property(node: Node<'_>, source: &str, items: &mut Vec<(String, usize, &'static str)>) {
-    let kind = property_kind(node, source);
+    let kind = property_kind(node);
     let mut cursor = node.walk();
     for child in node.named_children(&mut cursor) {
         if child.kind() == "pattern" {
@@ -113,31 +112,23 @@ fn visit_property(node: Node<'_>, source: &str, items: &mut Vec<(String, usize, 
     }
 }
 
-fn property_kind(node: Node<'_>, source: &str) -> &'static str {
+fn direct_child<'a>(node: Node<'a>, kind: &str) -> Option<Node<'a>> {
     let mut cursor = node.walk();
-    for child in node.named_children(&mut cursor) {
-        if child.kind() == "value_binding_pattern" {
-            if let Some(m) = child.child_by_field_name("mutability") {
-                return if m.kind() == "let" { "let" } else { "var" };
-            }
-            return if source[child.byte_range()].trim() == "let" {
-                "let"
-            } else {
-                "var"
-            };
-        }
+    let found = node
+        .named_children(&mut cursor)
+        .find(|child| child.kind() == kind);
+    found
+}
+
+fn property_kind(node: Node<'_>) -> &'static str {
+    let binding = direct_child(node, "value_binding_pattern").or_else(|| {
+        node.child_by_field_name("name")
+            .and_then(|pat| direct_child(pat, "value_binding_pattern"))
+    });
+    match binding.and_then(|b| b.child_by_field_name("mutability")) {
+        Some(m) if m.kind() == "let" => "let",
+        _ => "var",
     }
-    // `protocol_property_declaration` puts `let`/`var` inside the `pattern` field.
-    if let Some(name) = node.child_by_field_name("name") {
-        let mut nc = name.walk();
-        if name.children(&mut nc).any(|c| {
-            c.kind() == "let"
-                || (c.kind() == "value_binding_pattern" && source[c.byte_range()].trim() == "let")
-        }) {
-            return "let";
-        }
-    }
-    "var"
 }
 
 fn collect_pattern_idents(
@@ -152,12 +143,6 @@ fn collect_pattern_idents(
                 push_ident(bound, source, kind, items);
                 return;
             }
-            let mut cursor = node.walk();
-            for child in node.named_children(&mut cursor) {
-                collect_pattern_idents(child, source, kind, items);
-            }
-        }
-        "tuple_pattern" | "pattern_item" => {
             let mut cursor = node.walk();
             for child in node.named_children(&mut cursor) {
                 collect_pattern_idents(child, source, kind, items);

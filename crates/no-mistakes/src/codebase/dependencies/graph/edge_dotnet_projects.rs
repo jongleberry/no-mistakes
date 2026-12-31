@@ -148,3 +148,28 @@ fn push_dotnet_file_edges(
         }
     }
 }
+
+fn configured_dotnet_projects(
+    root: &Path,
+    config_options: Option<&GraphConfigOptions>,
+    plan: GraphBuildPlan,
+) -> Vec<(PathBuf, bool)> {
+    config_options
+        .filter(|_| plan.dotnet)
+        .into_iter()
+        .flat_map(|options| &options.dotnet_projects)
+        .map(|project| {
+            (
+                crate::codebase::ts_resolver::normalize_path(
+                    &no_mistakes_invocation::RepoPath::resolve_os_path(root, &project.project),
+                ),
+                project.test,
+            )
+        })
+        .collect()
+}
+
+fn sort_dotnet_diagnostics(diagnostics: &mut Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>) {
+    diagnostics.sort_by(|left, right| (&left.path, &left.message).cmp(&(&right.path, &right.message)));
+    diagnostics.dedup();
+}

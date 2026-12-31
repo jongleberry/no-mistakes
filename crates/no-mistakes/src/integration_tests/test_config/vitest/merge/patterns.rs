@@ -21,3 +21,13 @@ pub(crate) fn default_include() -> Vec<String> {
     }
     include
 }
+
+fn combine_lists<T>(left: Option<Vec<T>>, right: Option<Vec<T>>) -> Option<Vec<T>> {
+    match (left, right) {
+        (Some(mut left), Some(right)) => {
+            left.extend(right);
+            Some(left)
+        }
+        (left, right) => left.or(right),
+    }
+}

@@ -47,19 +47,18 @@ pub(super) fn visit(node: Node<'_>, scope: &mut Scope<'_>, topics: &mut Topics) 
 
 fn bind(node: Node<'_>, scope: &mut Scope<'_>) {
     let mut cursor = node.walk();
-    let mut names = node
-        .children_by_field_name("name", &mut cursor)
-        .collect::<Vec<_>>();
-    if let Some(left) = node.child_by_field_name("left") {
-        names.extend(children(left));
-    }
+    let left = node
+        .child_by_field_name("left")
+        .into_iter()
+        .flat_map(children);
+    let names = node.children_by_field_name("name", &mut cursor).chain(left);
     let ty = node
         .child_by_field_name("type")
         .map(|n| receiver_type(n, scope));
     let value = node
         .child_by_field_name("right")
         .or_else(|| node.child_by_field_name("value"));
-    for (index, name) in names.into_iter().enumerate() {
+    for (index, name) in names.enumerate() {
         let kind = ty
             .or_else(|| constructor(children(value?).nth(index)?, scope))
             .unwrap_or(Binding::Unknown);

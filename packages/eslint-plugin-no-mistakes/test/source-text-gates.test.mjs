@@ -48,6 +48,20 @@ it("skips visitor registration when rule-specific evidence cannot occur", () => 
   for (const [rule, text] of irrelevant) expect(create(rule, text)).toEqual({});
 });
 
+it("keeps postgres analysis for open-ended transaction factory exports", () => {
+  for (const exportName of ["default", "*"]) {
+    const visitors = create(
+      "postgres-no-external-call-while-holding-client",
+      "async function run() { await fetch('/'); }",
+      undefined,
+      {
+        transactionFactories: [{ module: "./db", export: exportName }],
+      },
+    );
+    expect(Object.keys(visitors).length).toBeGreaterThan(0);
+  }
+});
+
 it("registers visitors when rule-specific evidence can occur", () => {
   const relevant = [
     [

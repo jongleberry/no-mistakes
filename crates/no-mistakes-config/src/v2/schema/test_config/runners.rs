@@ -5,6 +5,8 @@ use std::collections::BTreeMap;
 #[derive(Debug, Clone, Deserialize, Serialize, Default, PartialEq)]
 #[serde(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct PythonConfig {
+    pub runner: Option<String>,
+    pub settings_module: Option<String>,
     pub packages: Vec<String>,
 }
 

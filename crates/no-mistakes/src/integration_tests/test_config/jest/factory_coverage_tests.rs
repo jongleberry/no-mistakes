@@ -46,6 +46,8 @@ pub(super) fn parse_fixture(
         "param-shadow-nested.cjs",
         "factory-post-write.cjs",
         "factory-replace-setup.cjs",
+        "combined-base-assign.cjs",
+        "combined-default-assign-mapper.cjs",
         "setup/a.js",
         "setup/b.js",
         "setup/c.js",

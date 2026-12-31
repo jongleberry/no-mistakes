@@ -88,6 +88,7 @@ pub(super) fn commit_candidate(options: &mut JestRawOptions, candidate: JestRawO
         test_match,
         test_match_has_dynamic,
         test_regex_has_dynamic,
+        unread_mapper_patterns,
         module_extensions,
         callback_defaults,
         widen_for_plan,
@@ -102,6 +103,7 @@ pub(super) fn commit_candidate(options: &mut JestRawOptions, candidate: JestRawO
         mapper_unread,
         explicit_module_name_mapper,
         module_name_mapper,
+        require_resolve_mappers,
         deadlines,
         projects,
         unread,
@@ -155,6 +157,10 @@ pub(super) fn commit_candidate(options: &mut JestRawOptions, candidate: JestRawO
     if explicit_module_name_mapper || !module_name_mapper.is_empty() {
         options.explicit_module_name_mapper = true;
         options.module_name_mapper = module_name_mapper;
+        options.require_resolve_mappers = require_resolve_mappers;
+    }
+    if unread_mapper_patterns.is_some() {
+        options.unread_mapper_patterns = unread_mapper_patterns;
     }
     if deadlines.case.is_some() {
         options.deadlines.case = deadlines.case;

@@ -50,11 +50,18 @@ impl ModuleNameMapperResolver<'_> {
                 if target.contains('$') || Path::new(target).is_absolute() {
                     continue;
                 }
+                let require_from = entry
+                    .require_from
+                    .as_deref()
+                    .filter(|_| !target.starts_with('.') && !Path::new(target).is_absolute());
                 for (name, kind) in [
                     (&mut *target, ImportKind::Dynamic),
                     (&mut *alternate, ImportKind::Require),
                 ] {
-                    if let Some(path) = self.inner.resolve_for_load(name, importer, kind) {
+                    let (from, load) = require_from.map_or((importer, kind), |origin| {
+                        (origin, ImportKind::RequireResolve)
+                    });
+                    if let Some(path) = self.inner.resolve_for_load(name, from, load) {
                         *name = slash_path(&path);
                     }
                 }

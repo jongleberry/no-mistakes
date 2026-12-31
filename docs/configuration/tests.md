@@ -106,3 +106,15 @@ the tests of the wrong target and miss the right ones without a word. Such a
 name or path is left out, and a warning gives its line. When only the name of a
 product is computed, its package is still known, so an `import` in the source
 finds the module there.
+
+## Python test commands
+
+Set `tests.python.runner` to choose the command used by test plans and direct
+targets. Use `pytest` to run files with pytest, `unittest` to run standard
+library test cases, or `django` to initialize Django before running tests.
+For `django`, set `tests.python.settingsModule` to the dotted settings module
+importable from the package directory.
+
+Omitting the runner keeps the existing filename convention. Tests importing
+`django.test` warn when the inferred command runs unittest or when it runs
+pytest without apparent Django setup.

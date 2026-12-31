@@ -22,7 +22,8 @@ impl SymbolBatch {
                 Ok(entry) => entries.push(entry),
                 Err(error) => {
                     let message = format!("{error:#}");
-                    let reason = no_mistakes_ts_facts::syntax_error::unlocated(&message)
+                    let reason = unsupported_symbol_reason(Path::new(file))
+                        .or_else(|| no_mistakes_ts_facts::syntax_error::unlocated(&message))
                         .unwrap_or(&message)
                         .to_owned();
                     unanalyzed.push(SymbolFailure {

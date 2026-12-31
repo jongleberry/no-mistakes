@@ -76,7 +76,7 @@ impl Config {
     pub(super) fn mark_partial(&mut self, offset: u32) {
         self.mark_incomplete(offset);
         self.partial = true;
-        self.options.unread_include = true;
+        self.options.include_gap.unread = true;
         self.options.unread_root = true;
         self.options.proven_only = true;
     }
@@ -163,7 +163,7 @@ fn merge_arguments(
             Some(value) => read(value, Want::Object, scope, ctx)?,
             None => Config::unread(argument.span()),
         };
-        next.options.unread_include |= next.hides_patterns();
+        next.options.include_gap.unread |= next.hides_patterns();
         next.options.unread_root |= next.options.can_hide_root();
         match &mut merged {
             Some(base) => base.merge(next),

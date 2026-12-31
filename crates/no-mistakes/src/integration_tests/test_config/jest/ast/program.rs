@@ -8,9 +8,10 @@ pub(in super::super) fn parse_program_options(
     program: &Program<'_>,
     source: &str,
     path: &std::path::Path,
-    resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
+    input: &crate::integration_tests::project_config::ConfigProjectInput<'_>,
 ) -> Result<JestRawOptions> {
-    let mut scope = Scope::new(program, path, resolver, &BTreeSet::new());
+    let mut scope = Scope::new(program, path, input.resolver, &BTreeSet::new());
+    scope.at_root = path.parent() == Some(input.root);
     let mut bindings = shared::top_level_object_bindings(program);
     let assigned = assign::parse_exported_assign(program, &bindings, source, &scope)?;
     let parsed = match assigned {
@@ -35,6 +36,9 @@ pub(in super::super) fn parse_program_options(
             options
         }
     };
+    if let Some(object) = found.filter(|_| options.mapper_unread && body.is_none()) {
+        super::mapper::recover(program, object, &bindings, source, &scope, &mut options);
+    }
     let names = assignments::exported_names(program, &bindings);
     let changed =
         assignments::apply(program, &names, &bindings, source, &scope, &mut options)?.is_some();

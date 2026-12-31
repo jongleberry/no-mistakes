@@ -1244,6 +1244,37 @@ Limit: a call in a class body of a `conftest.py`, such as `class Settings: db =
 connect()`, does not count as a call at import time, because declarative classes
 make such calls too. Write it at module level when every test depends on it.
 
+### Python runner
+
+For a Django service with `service/tests/test_message.py` and
+`service/settings.py`, set the runner for the configured packages.
+
+```yaml
+tests:
+  python:
+    packages: [service]
+    runner: django
+    settingsModule: settings
+```
+
+Run `no-mistakes tests targets python service/tests/test_message.py --format commands`.
+The target runs `python -m django test tests.test_message --settings=settings`
+in `service`. Use `packages: ["."]` for a root project. Set `runner: pytest`
+or `runner: unittest` to select those runners explicitly. The same config
+applies to `testsPlan` and `testsTargets` in Node.
+
+With no runner the command stays unchanged. For `python-django-runner`,
+check which runner initializes Django. An inferred unittest command warns even
+when pytest is configured. For pytest, the warning checks ancestor pytest
+configuration and `conftest.py` files for `DJANGO_SETTINGS_MODULE`,
+`pytest-django` or `pytest_django`. It also recognizes `--ds=config.settings.test`
+in pytest `addopts`, including `[tool.pytest.ini_options]` in `pyproject.toml`,
+and calls to `django.setup()` or `settings.configure()` with settings imported
+from `django.conf`. Comments and dependency declarations alone do not suppress
+the warning. In pytest options, `-p no:django` disables pytest-django even with
+`--ds` or `DJANGO_SETTINGS_MODULE`. An unreadable ancestor `conftest.py` can
+produce a `python-django-setup` notice. The CLI still prints the command and exits successfully.
+
 ### Python import roots
 
 For a change to package setup, run `tests plan python --changed-file shop/__init__.py`.

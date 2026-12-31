@@ -41,18 +41,24 @@ impl FlowIndex {
             // property can replace a cursor under the same name.
             let carried_slot = self
                 .static_prop_slot(arg)
-                .and_then(|slot| self.cursor_flow.keys.get(&slot).copied());
+                .and_then(|slot| self.cursor_flow.keys.get(&slot))
+                .cloned()
+                .unwrap_or_default();
             let keys = match unwrap_ast(arg) {
                 Expression::ObjectExpression(_) => self.carried(arg),
-                _ if carried_slot.is_some() => Vec::new(),
+                _ if !carried_slot.is_empty() => Vec::new(),
                 _ => self.bare_key(arg).into_iter().collect(),
             };
-            let carried_id = if keys.is_empty() {
-                carried_slot.or_else(|| self.exact_carried_key(arg))
+            let carried_ids = if keys.is_empty() {
+                if !carried_slot.is_empty() {
+                    carried_slot
+                } else {
+                    self.exact_carried_keys(arg)
+                }
             } else {
-                None
+                Vec::new()
             };
-            for key in keys.into_iter().map(|k| k.call).chain(carried_id) {
+            for key in keys.into_iter().map(|k| k.call).chain(carried_ids) {
                 if self.timers.same_binding_at(key, binding) {
                     let state = self.mutations.entry(key).or_default();
                     if !state.cursor_absent {

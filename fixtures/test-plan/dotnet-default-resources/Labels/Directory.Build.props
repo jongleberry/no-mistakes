@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Local/**</DefaultItemExcludes>
+  </PropertyGroup>
+  <ItemGroup><EmbeddedResource Remove="Strings.resx" /></ItemGroup>
+</Project>

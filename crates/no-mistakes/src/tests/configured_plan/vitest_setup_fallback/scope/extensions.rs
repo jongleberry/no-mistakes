@@ -7,6 +7,13 @@ pub(super) fn candidate(framework: TestFramework, project: &ConfigProject, chang
     if framework != TestFramework::Jest {
         return true;
     }
+    is_module(project, changed)
+}
+
+pub(in crate::tests::configured_plan) fn is_module(
+    project: &ConfigProject,
+    changed: &Path,
+) -> bool {
     let extensions = project.jest.as_ref().map(|jest| &jest.module_extensions);
     matches!(extensions, Some(ModuleExtensions::Unknown))
         || oxc_span::SourceType::from_path(changed).is_ok()

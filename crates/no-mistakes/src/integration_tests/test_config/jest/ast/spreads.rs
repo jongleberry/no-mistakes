@@ -12,7 +12,8 @@ pub(super) struct Scope<'a> {
     pub(super) callback: bool,
     pub(super) path: &'a Path,
     resolver: &'a dyn ImportResolution,
-    imports: BTreeMap<String, project_imports::ImportBinding>,
+    pub(super) at_root: bool,
+    pub(super) imports: BTreeMap<String, project_imports::ImportBinding>,
     ancestors: BTreeSet<PathBuf>,
 }
 
@@ -27,6 +28,7 @@ impl<'a> Scope<'a> {
         ancestors.insert(path.to_owned());
         Self {
             callback: false,
+            at_root: false,
             path,
             resolver,
             imports: imports::collect_imports(program),

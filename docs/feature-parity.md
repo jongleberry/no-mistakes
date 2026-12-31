@@ -1018,7 +1018,7 @@ are configured domain extractors on top of it.
 | Module graph     | `import` / `require`      | `import`, `from … import`, relative `.` / `..` imports                    |
 | Package identity | `package.json` workspaces | configured package roots; `pyproject.toml` / `setup.cfg` names            |
 | Symbols          | exports and importers     | module-level `def` / `class` and qualified references                     |
-| Tests            | `tests plan vitest`       | `tests plan python` over pytest / unittest files                          |
+| Tests            | `tests plan vitest`       | `tests plan python` over pytest / unittest / Django files                          |
 | HTTP routes      | Express / Hono / Koa      | Django URLconf → view, plus configured Flask / FastAPI decorator paths |
 | HTTP clients     | `fetch` `http` edge       | `requests` / `httpx`, sessions, Django and Flask test clients with literal, formatted or concatenated paths         |
 | Queues           | BullMQ / glide-mq         | Celery `@shared_task` / `@app.task`, `.delay(` / `.apply_async(`          |
@@ -1030,6 +1030,8 @@ selects the launching test even when another test imports the changed file direc
 
 Python plans follow literal module names in dynamic imports and mock targets.
 A change to a patched module can select tests that never import it directly.
+Python plans and direct targets support an explicit runner. Django targets run from the owning package with a dotted test label and settings module. Both CLI and Node warn when a test imports `django.test` without an explicit runner or evidence of Django setup for pytest. That evidence includes settings passed in pytest options, plugin declarations and Django initialization in conftest files.
+
 Python plans follow pytest-mock and `monkeypatch` through helper parameters,
 fixture returns and yields inside control flow, and attributes stored by
 fixtures that run automatically before teardown. Class fixtures and inherited fixtures
@@ -1402,6 +1404,14 @@ PHP support is Composer/PSR-4 facts plus one configured framework extractor.
 Set `tests.php.framework` to `laravel` or `symfony`. Do not infer the
 framework from files, and do not enable both extractors from a missing value.
 
+Symfony combines class and method attributes with literal directory import
+prefixes from YAML and PHP route configuration. Each known import contributes
+its own public path. A standalone class route requires `__invoke`. Trait routes
+inherit the consuming class prefix. Symfony recognizes `Request::METHOD_*`,
+preserves parameters with inline requirements and includes the short path
+when a trailing parameter has a default. Unknown verbs match all methods and
+unknown prefixes keep local paths, with warnings in both cases.
+
 | Feature          | TS/JS reference     | PHP equivalent                                                                                                                          |
 | ---------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | Module graph     | `import`            | `use`, `require`/`include` of local files, PSR-4 from configured `composer.json`                                                        |
@@ -1420,7 +1430,7 @@ Route::resource('articles', UserController::class)->only(['show']);
 Route::apiResources(['bulk' => UserController::class]);
 SomeJob::dispatch($user);
 #[Route('/health', methods: ['GET'])]
-class HealthController {}
+class HealthController { public function __invoke(): void {} }
 $bus->dispatch(new WelcomeMessage());
 ```
 
@@ -1489,11 +1499,16 @@ types such as `orchard.Pear.Seed` resolve to the enclosing class file when
 there is no closer matching module. These parsed references alone do not
 cancel the scoped fallback.
 
-Spring HTTP v1 combines a class `@RequestMapping("/api")` prefix with method
+Spring combines a class `@RequestMapping("/api")` prefix with method
 `@GetMapping("/users")` / `@PostMapping` / `@PutMapping` / `@PatchMapping` /
 `@DeleteMapping` / `@RequestMapping` literals. Absolute method paths still
-join the class prefix. Computed paths, empty mappings, and `{id}` client
-wildcard translation are non-edges. Same-file controller methods do not emit
+join the class prefix. A bare method mapping inherits a literal class path.
+Literal path and method arrays produce one registration per combination.
+Media types, parameters and headers do not affect these edges. An unreadable
+path or verb produces a warning. An unreadable class prefix preserves the
+method path, and an unreadable verb matches every method. Java and Kotlin
+retain escaped regular expressions in path variables.
+Same-file controller methods do not emit
 `RouteRef` (self-edges are skipped) but still appear in `server routes`.
 
 | Feature          | TS/JS reference     | Java equivalent                                                                                             |
@@ -1559,7 +1574,7 @@ receiver type or the selected overload. Stronger evidence keeps its
 confidence. These possible uses do not establish edges for dependency or
 call-site queries.
 
-Spring HTTP v1 reuses the Java mapping literals on `.kt` files, matching
+Spring reuses the Java mapping literals on `.kt` files, matching
 `fun listUsers()` handlers after `@GetMapping("/users")`.
 
 | Feature          | TS/JS reference     | Kotlin equivalent                                                                                  |

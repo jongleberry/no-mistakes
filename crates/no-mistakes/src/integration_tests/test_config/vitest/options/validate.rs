@@ -14,11 +14,11 @@ impl Options {
         let exclude_gap = retain_readable(&mut self.exclude);
         if include_gap || exclude_gap {
             record_unresolved_vitest_projects(path, 1);
-            self.unread_include |= include_gap;
+            self.include_gap.unread |= include_gap;
             self.unread_exclude |= exclude_gap;
         }
         for (key, unread) in [
-            ("include", self.unread_include && self.include.is_some()),
+            ("include", self.include_gap.unread && self.include.is_some()),
             ("exclude", self.unread_exclude),
         ] {
             if unread {

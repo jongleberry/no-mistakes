@@ -27,6 +27,7 @@ impl Unread {
         }
         if self.key == Some("moduleNameMapper") {
             options.mapper_unread = true;
+            options.unread_mapper_patterns = None;
         }
         if may_set(ROOT_DIR) {
             let reason = if self.key == Some(ROOT_DIR) {

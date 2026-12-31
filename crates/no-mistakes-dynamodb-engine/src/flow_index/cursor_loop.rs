@@ -2,18 +2,25 @@ use super::Fields;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 /// A function-local binding or direct static property slot carrying an intact
-/// `LastEvaluatedKey` on the current live path.
+/// `LastEvaluatedKey` (`Var`, `Prop`), or tracking an item value produced by
+/// `.find()` / `for ... of` (`PendingItem`, `MatchedItem`), on the current live path.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum KeySlot {
     Var(u32),
     Prop(u32, String),
+    PendingItem(u32),
+    MatchedItem(u32),
 }
 
 impl KeySlot {
     pub fn binding(&self) -> u32 {
         match self {
-            Self::Var(b) | Self::Prop(b, _) => *b,
+            Self::Var(b) | Self::Prop(b, _) | Self::PendingItem(b) | Self::MatchedItem(b) => *b,
         }
+    }
+
+    pub fn is_cursor_slot(&self) -> bool {
+        matches!(self, Self::Var(_) | Self::Prop(_, _))
     }
 }
 
@@ -22,7 +29,7 @@ impl KeySlot {
 #[derive(Clone, Default)]
 pub(crate) struct CursorExit {
     pub mutations: FxHashMap<usize, Fields>,
-    pub keys: FxHashMap<KeySlot, usize>,
+    pub keys: FxHashMap<KeySlot, Vec<usize>>,
     pub is_entry_skip: bool,
 }
 
@@ -33,10 +40,11 @@ pub(crate) struct LoopCursor {
     pub continues: Vec<CursorExit>,
 }
 
-/// Function-local MUST-flow state tracking which local variables or direct
-/// object properties definitely hold an intact `LastEvaluatedKey`.
+/// Function-local MUST-flow state tracking cursor slots (`Var`, `Prop`) that
+/// definitely hold an intact `LastEvaluatedKey`, and item slots (`PendingItem`,
+/// `MatchedItem`) from `.find()` / `for ... of`.
 pub(crate) struct CursorFlow {
-    pub keys: FxHashMap<KeySlot, usize>,
+    pub keys: FxHashMap<KeySlot, Vec<usize>>,
     pub live: bool,
     pub local_decls: FxHashSet<u32>,
     pub prop_locals: FxHashSet<u32>,
@@ -79,37 +87,70 @@ impl CursorFlow {
         self.keys.retain(|slot, _| slot.binding() != binding);
     }
 
+    pub fn insert_key(&mut self, slot: KeySlot, call: usize) {
+        self.keys.insert(slot, vec![call]);
+    }
+
     pub fn remove_slot_and_aliases(&mut self, slot: &KeySlot) {
-        if let Some(call) = self.keys.remove(slot) {
-            self.keys.retain(|_, &mut c| c != call);
+        let Some(removed) = self.keys.remove(slot) else {
+            return;
+        };
+        if slot.is_cursor_slot() {
+            self.keys.retain(|other, calls| {
+                !other.is_cursor_slot() || !calls.iter().any(|c| removed.contains(c))
+            });
         }
     }
 }
 
 /// Join two live `(mutations, keys)` states.
 ///
-/// A slot keeps its call origin when both paths agree on it, or when the
-/// other path proves that call's cursor is absent (`cursor_absent`).
+/// A slot keeps a call origin when both paths agree on it, or when the other
+/// path has handled that call's cursor: `cursor_handled()` for cursor slots
+/// (`Var`, `Prop`) and the stricter `cursor_absent` for item slots
+/// (`PendingItem`, `MatchedItem`).
 pub(crate) fn join_cursor_state(
     m1: &mut FxHashMap<usize, Fields>,
-    k1: &mut FxHashMap<KeySlot, usize>,
+    k1: &mut FxHashMap<KeySlot, Vec<usize>>,
     mut m2: FxHashMap<usize, Fields>,
-    k2: FxHashMap<KeySlot, usize>,
+    k2: FxHashMap<KeySlot, Vec<usize>>,
 ) {
     let mut joined = FxHashMap::default();
-    for (slot, &call) in k1.iter() {
-        let keep = k2.get(slot) == Some(&call)
-            || (!k2.contains_key(slot) && m2.get(&call).is_some_and(|f| f.cursor_absent));
-        if keep {
-            joined.insert(slot.clone(), call);
+    let keep = |slot: &KeySlot, m: &FxHashMap<usize, Fields>, c: usize| {
+        m.get(&c).is_some_and(|f| {
+            if slot.is_cursor_slot() {
+                f.cursor_handled()
+            } else {
+                f.cursor_absent
+            }
+        })
+    };
+    for (slot, calls1) in k1.iter() {
+        let other = k2.get(slot);
+        let mut kept: Vec<usize> = calls1
+            .iter()
+            .copied()
+            .filter(|&c| other.is_some_and(|v| v.contains(&c)) || keep(slot, &m2, c))
+            .collect();
+        for &c in other.into_iter().flatten() {
+            if !kept.contains(&c) && keep(slot, m1, c) {
+                kept.push(c);
+            }
+        }
+        if !kept.is_empty() {
+            kept.sort_unstable();
+            kept.dedup();
+            joined.insert(slot.clone(), kept);
         }
     }
-    for (slot, call) in k2 {
-        if !joined.contains_key(&slot)
-            && !k1.contains_key(&slot)
-            && m1.get(&call).is_some_and(|f| f.cursor_absent)
-        {
-            joined.insert(slot, call);
+    for (slot, calls2) in k2 {
+        if !k1.contains_key(&slot) {
+            let mut kept: Vec<usize> = calls2.into_iter().filter(|&c| keep(&slot, m1, c)).collect();
+            if !kept.is_empty() {
+                kept.sort_unstable();
+                kept.dedup();
+                joined.insert(slot, kept);
+            }
         }
     }
     *k1 = joined;
@@ -125,10 +166,10 @@ pub(crate) fn join_cursor_state(
 /// whether the joined point is live.
 pub(crate) fn join_live_cursor(
     m1: &mut FxHashMap<usize, Fields>,
-    k1: &mut FxHashMap<KeySlot, usize>,
+    k1: &mut FxHashMap<KeySlot, Vec<usize>>,
     live1: bool,
     m2: FxHashMap<usize, Fields>,
-    k2: FxHashMap<KeySlot, usize>,
+    k2: FxHashMap<KeySlot, Vec<usize>>,
     live2: bool,
 ) -> bool {
     match (live1, live2) {

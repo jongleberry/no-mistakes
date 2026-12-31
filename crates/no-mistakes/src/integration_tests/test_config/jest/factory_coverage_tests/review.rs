@@ -88,3 +88,36 @@ fn covers_review_regressions() {
         replaced.vitest_setup
     );
 }
+
+#[test]
+fn covers_default_param_base_object_assign_and_mapper_together() {
+    let combined = parse_fixture(
+        "jest.config.cjs",
+        r#"const make = require("./combined-default-assign-mapper.cjs"); module.exports = make();"#,
+    );
+    assert!(
+        combined
+            .vitest_setup
+            .iter()
+            .any(|s| s.specifier.as_deref() == Some("./setup/a.js")),
+        "missing default param setup: {:?}",
+        combined.vitest_setup
+    );
+    assert!(
+        combined
+            .vitest_setup
+            .iter()
+            .any(|s| s.specifier.as_deref() == Some("./setup/b.js")),
+        "missing base Object.assign setup: {:?}",
+        combined.vitest_setup
+    );
+    assert!(
+        combined
+            .module_name_mapper
+            .iter()
+            .any(|m| m.pattern == "^alias$"
+                && m.replacements.iter().any(|r| r.ends_with("setup/c.js"))),
+        "missing #11168 path.join mapper: {:?}",
+        combined.module_name_mapper
+    );
+}

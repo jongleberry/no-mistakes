@@ -3,7 +3,6 @@ use super::{
     dotnet, dotnet_fallback_tests, slash_path, swift_manifest_fallback_tests, NativeFallbackScope,
     NoMistakesConfig, Path, PathBuf, TestFramework as F,
 };
-use no_mistakes::codebase::lang_frontends::GoModuleBoundaries;
 use no_mistakes::codebase::ts_source::SourceStore;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
@@ -46,49 +45,23 @@ pub(super) fn scoped_tests(
     }
 }
 
-pub(super) fn is_native_change(
-    framework: F,
-    root: &Path,
-    config: &NoMistakesConfig,
-    rel: &str,
-    sources: &SourceStore,
-    go_module_boundaries: Option<&GoModuleBoundaries>,
-) -> bool {
-    let rel = slash_path(rel);
-    match framework {
-        F::Dotnet => {
-            rel.ends_with(".csproj")
-                || dotnet::is_configured_solution(root, config, &rel)
-                || matches!(
-                    rel.rsplit('/').next(),
-                    Some(
-                        "Directory.Build.props"
-                            | "Directory.Build.targets"
-                            | "NuGet.config"
-                            | "global.json"
-                    )
-                )
-                || (rel.ends_with(".cs") && !dotnet::is_test_path(&rel))
-        }
-        F::Swift => {
-            let file = Path::new(&rel);
-            rel.rsplit('/')
-                .next()
-                .is_some_and(no_mistakes::codebase::swift::is_swift_manifest_name)
-                || no_mistakes::codebase::swift::is_xcode_manifest_path(file)
-                || (rel.ends_with(".swift")
-                    && !rel.split('/').any(|p| p.eq_ignore_ascii_case("tests")))
-        }
-        F::Playwright | F::Vitest | F::Jest | F::Bun | F::Node => false,
-        _ => lang::is_language_native_change_with_boundaries(
-            framework,
-            root,
-            config,
-            &rel,
-            sources,
-            go_module_boundaries,
-        ),
+fn scope_history(scope: NativeFallbackScope<'_>) -> lang::ChangeHistory<'_> {
+    lang::ChangeHistory {
+        go_module_boundaries: scope.go_module_boundaries,
+        revisions: scope.revisions,
+        diff_files: scope.diff_files,
     }
+}
+
+pub(super) fn is_scoped_native_change(scope: NativeFallbackScope<'_>, rel: &str) -> bool {
+    is_native_change(
+        scope.framework,
+        scope.root,
+        scope.config,
+        rel,
+        scope.sources,
+        scope_history(scope),
+    )
 }
 
 #[cfg(test)]
@@ -99,7 +72,54 @@ pub(super) fn is_native_source_or_project_change(
     rel: &str,
     sources: &SourceStore,
 ) -> bool {
-    is_native_change(framework, root, config, rel, sources, None)
+    is_native_change(
+        framework,
+        root,
+        config,
+        rel,
+        sources,
+        lang::ChangeHistory::default(),
+    )
+}
+
+fn is_native_change(
+    framework: F,
+    root: &Path,
+    config: &NoMistakesConfig,
+    rel: &str,
+    sources: &SourceStore,
+    history: lang::ChangeHistory<'_>,
+) -> bool {
+    let rel = slash_path(rel);
+    match framework {
+        F::Dotnet => {
+            rel.ends_with(".csproj")
+                || dotnet::is_configured_solution(root, config, &rel)
+                || is_dotnet_global_configuration(&rel)
+                || (rel.ends_with(".cs") && !dotnet::is_test_path(&rel))
+        }
+        F::Swift => {
+            rel.rsplit('/')
+                .next()
+                .is_some_and(no_mistakes::codebase::swift::is_swift_manifest_name)
+                || no_mistakes::codebase::swift::is_xcode_manifest_path(Path::new(&rel))
+                || (rel.ends_with(".swift")
+                    && !rel
+                        .split('/')
+                        .any(|part| part.eq_ignore_ascii_case("tests")))
+        }
+        F::Playwright | F::Vitest | F::Jest | F::Bun | F::Node => false,
+        _ => lang::is_language_native_change_with_history(
+            framework, root, config, &rel, sources, history, None,
+        ),
+    }
+}
+
+fn is_dotnet_global_configuration(rel: &str) -> bool {
+    matches!(
+        rel.rsplit('/').next(),
+        Some("Directory.Build.props" | "Directory.Build.targets" | "NuGet.config" | "global.json")
+    )
 }
 
 pub(super) fn untraced_native_changes(
@@ -125,40 +145,30 @@ pub(super) fn untraced_native_changes(
         .collect();
     traced.extend(extra_traced_changed_files.iter().cloned());
     let supplemental_only = super::unknown_users::supplemental_only(scope);
+    let history = scope_history(scope);
     let mut triggers = BTreeMap::new();
-    let s = scope;
     let [modified, deleted] = changed_and_deleted;
-    let files = modified
-        .iter()
-        .map(|p| (p, false))
-        .chain(deleted.iter().map(|p| (p, true)));
-    for (changed, removed) in files {
-        let rel = slash_path(&super::relative_path(s.root, changed));
-        let removed_cs = removed && s.framework == F::Dotnet && rel.ends_with(".cs");
-        let direct = removed_cs
-            || s.discovered.support.contains(changed)
-            || is_native_change(
-                s.framework,
-                s.root,
-                s.config,
-                &rel,
-                s.sources,
-                s.go_module_boundaries,
-            );
-        let linked = !direct
-            && lang::is_linked_language_native_change(
-                s.framework,
-                s.root,
-                s.config,
+    let modified = modified.iter().map(|p| (p, false));
+    for (changed, removed) in modified.chain(deleted.iter().map(|p| (p, true))) {
+        let rel = slash_path(&super::relative_path(scope.root, changed));
+        // A deleted test helper is no longer present in discovery's support set.
+        let removed_cs = removed && scope.framework == F::Dotnet && rel.ends_with(".cs");
+        if !removed_cs
+            && !scope.discovered.support.contains(changed)
+            && !is_scoped_native_change(scope, &rel)
+            && !lang::is_linked_language_native_change(
+                scope.framework,
+                scope.root,
+                scope.config,
                 changed,
-                s.links,
-                s.sources,
-                s.go_module_boundaries,
-            );
-        if !direct && !linked {
+                scope.links,
+                scope.sources,
+                history,
+            )
+        {
             continue;
         }
-        let unknown = s
+        let unknown = scope
             .unknown_users
             .map_or_else(BTreeSet::new, |u| u.reached_by(changed));
         if !unknown.is_empty() || !traced.contains(&rel) || supplemental_only(changed) {
@@ -170,6 +180,6 @@ pub(super) fn untraced_native_changes(
 
 #[path = "scope_deleted.rs"]
 mod deleted;
-pub(in super::super) use deleted::untraced_deleted_file_warning;
-pub(super) use deleted::untraced_deleted_warnings;
+pub(in crate::tests::configured_plan) use deleted::untraced_deleted_file_warning;
+pub(in crate::tests::configured_plan::native_fallback) use deleted::untraced_deleted_warnings;
 pub(in crate::tests) use deleted::UNTRACED_DELETED_FILE_WARNING;

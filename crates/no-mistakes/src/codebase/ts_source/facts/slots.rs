@@ -67,3 +67,9 @@ impl std::fmt::Debug for TsFactMap {
         formatter.debug_map().entries(self.iter()).finish()
     }
 }
+impl TsFileFacts {
+    pub fn cached_dynamic_import_reachers(&self) -> Option<&std::collections::HashSet<CallableId>> {
+        let reachability = self.call_demand.import_reachability.as_ref()?;
+        Some(&reachability.dynamic_import_reachers)
+    }
+}

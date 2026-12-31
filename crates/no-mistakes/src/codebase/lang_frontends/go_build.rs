@@ -3,7 +3,7 @@ use super::{
     folder_only_modules, parse_go_file, vendored_modules, HashMap, LangFactMap, Path, PathBuf,
 };
 use crate::codebase::lang_frontends::source_text::{
-    collect_files_parallel, read_or_record, SourceLanguage,
+    collect_files_parallel, read_frontend_source, read_or_record, SourceLanguage,
 };
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::schema::GoBuild;
@@ -26,31 +26,28 @@ pub(crate) fn collect(
     build: Option<&GoBuild>,
 ) -> LangFactMap {
     let roots = configured_roots(root, modules);
-    let files = exclude_nested_go_modules(files_under(all_files, &roots, "go"), &roots, all_files);
+    let mut files =
+        exclude_nested_go_modules(files_under(all_files, &roots, "go"), &roots, all_files);
     let mut unread_manifests = Vec::new();
     let manifests: HashMap<PathBuf, Option<String>> = roots
         .iter()
-        .map(|folder| {
-            let import_path = folder_import_path(folder, root, sources, &mut unread_manifests);
-            (folder.clone(), import_path)
+        .map(|f| {
+            (
+                f.clone(),
+                folder_import_path(f, root, sources, &mut unread_manifests),
+            )
         })
         .collect();
     let mut failures = Vec::new();
-    let mut files = files;
     if let Some(build) = build {
         files.retain(|path| {
-            if !filename_matches(path, build) {
-                return false;
-            }
-            match read_or_record(path, SourceLanguage::Go, sources)
-                .and_then(|text| matches_header(&text, build))
-            {
-                Some(active) => active,
-                None => {
-                    failures.push(path.clone());
-                    false
-                }
-            }
+            filename_matches(path, build)
+                && read_or_record(path, SourceLanguage::Go, sources)
+                    .and_then(|text| matches_header(&text, build))
+                    .unwrap_or_else(|| {
+                        failures.push(path.clone());
+                        false
+                    })
         });
     }
     let hs = dashmap::DashMap::new();
@@ -62,17 +59,13 @@ pub(crate) fn collect(
     facts.vendored_modules = vendored_modules(&facts, root);
     super::super::go_interfaces::normalize(&mut facts);
     if !failures.is_empty() {
-        let files: Vec<_> = failures
+        let f: Vec<_> = failures
             .iter()
             .map(|p| RepoPath::relative_os_display(root, p))
             .collect();
         eprintln!(
             "{}",
-            serde_json::json!({
-                "level": "warning", "kind": "go_build_constraints",
-                "message": "Cannot read source or evaluate Go build constraints",
-                "unanalyzable": files
-            })
+            serde_json::json!({"level": "warning", "kind": "go_build_constraints", "message": "Cannot read source or evaluate Go build constraints", "unanalyzable": f})
         );
     }
     facts.scanned_files += failures.len();
@@ -86,6 +79,16 @@ pub(crate) fn collect(
     }
     facts.unread_files.extend(unread_manifests);
     facts
+}
+
+/// Whether `path` compiles under `build` (`None` when unreadable or malformed).
+pub(crate) fn file_matches_build(p: &Path, build: &GoBuild, src: &SourceStore) -> Option<bool> {
+    if !filename_matches(p, build) {
+        return Some(false);
+    }
+    read_frontend_source(p, src)
+        .ok()
+        .and_then(|t| matches_header(&t, build))
 }
 
 const UNIX: &str =
@@ -105,7 +108,7 @@ fn platform(build: &GoBuild, tag: &str) -> bool {
         )
 }
 
-fn filename_matches(path: &Path, build: &GoBuild) -> bool {
+pub(crate) fn filename_matches(path: &Path, build: &GoBuild) -> bool {
     let name = RepoPath::slash_os_display(Path::new(path.file_name().unwrap_or_default()));
     if name.starts_with(['.', '_']) {
         return false;
@@ -176,7 +179,7 @@ peg::parser! {
  }
 }
 
-fn matches_header(text: &str, build: &GoBuild) -> Option<bool> {
+pub(crate) fn matches_header(text: &str, build: &GoBuild) -> Option<bool> {
     let mut modern = None;
     let mut legacy = true;
     // Only a blank line in the leading comment prefix commits pending constraints.

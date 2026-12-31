@@ -41,6 +41,7 @@ pub(in super::super) struct Module {
     pub(in super::super) directory: PathBuf,
     pub(in super::super) source_relative: bool,
     pub(in super::super) path: Option<PathBuf>,
+    pub(in super::super) features: Vec<String>,
     /// Paths a `cfg_attr` may give instead, and whether only tests take each.
     pub(in super::super) conditional_paths: Vec<(PathBuf, bool)>,
     pub(in super::super) test_only: bool,
@@ -62,6 +63,7 @@ impl Module {
             directory: directory.clone(),
             source_relative: *source_relative,
             path,
+            features: Vec::new(),
             conditional_paths,
             test_only: false,
         }

@@ -267,7 +267,7 @@ fn shared_graph_file_edges_do_not_widen_symbol_importers() {
         ),
     ]);
     let graph = from_typed_maps(root, Default::default(), reverse);
-    let consumers = super::traversal::consumers(&graph, &file, "createLinkPost");
+    let consumers = super::traversal::consumers(&graph, &file, "createLinkPost", None);
     assert_eq!(consumers.files.into_iter().collect::<Vec<_>>(), vec![test]);
     assert!(consumers.unknown.is_empty());
 }

@@ -15,7 +15,7 @@ pub(super) type ParsedFile<'a> = (&'a PathBuf, &'a Path, Option<Parsed>);
 type IncludeEntry<'a> = (Vec<String>, &'a Path, bool);
 /// Scope, module name, a file it may stand for, and whether only a test build
 /// takes that file. One name has several when `cfg` picks between them.
-type ChildEntry<'a> = (Vec<String>, &'a str, &'a Path, bool);
+type ChildEntry<'a> = (Vec<String>, &'a str, &'a Path, bool, &'a [String]);
 
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub(super) struct Module<'a> {

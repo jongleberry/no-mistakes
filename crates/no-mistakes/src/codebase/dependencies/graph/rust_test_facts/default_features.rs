@@ -12,12 +12,12 @@ impl ConditionalTargets {
 // Cargo test and nextest both activate the package's default feature closure.
 // Follow local feature names once, even when the feature graph contains cycles.
 pub(crate) fn default_features(manifest: &toml::Value) -> (BTreeSet<&str>, ConditionalTargets) {
-    let possible = closure(manifest, true);
+    let possible = closure(manifest, true, ["default"]);
     // The planner need not run on the build target. If a named selector
     // depends on platform forwarding, let Cargo evaluate the gates itself.
     let mut conditional = ConditionalTargets::default();
     if manifest.get("target").is_some() {
-        let certain = closure(manifest, false);
+        let certain = closure(manifest, false, ["default"]);
         for flag in ["--test", "--bin", "--example", "--bench"] {
             let Some(entries) = manifest.get(&flag[2..]).and_then(toml::Value::as_array) else {
                 continue;
@@ -34,10 +34,14 @@ pub(crate) fn default_features(manifest: &toml::Value) -> (BTreeSet<&str>, Condi
     (possible, conditional)
 }
 
-fn closure(manifest: &toml::Value, include_conditional: bool) -> BTreeSet<&str> {
+pub(super) fn closure<'a>(
+    manifest: &'a toml::Value,
+    include_conditional: bool,
+    seeds: impl IntoIterator<Item = &'a str>,
+) -> BTreeSet<&'a str> {
     let mut active = BTreeSet::new();
     let Some(features) = manifest.get("features").and_then(toml::Value::as_table) else {
-        return active;
+        return seeds.into_iter().collect();
     };
     let mut implicit: BTreeSet<_> = super::manifests::workspace_deps::dep_entries(manifest)
         .into_iter()
@@ -56,7 +60,7 @@ fn closure(manifest: &toml::Value, include_conditional: bool) -> BTreeSet<&str> 
             }
         }
     }
-    let mut pending = vec!["default"];
+    let mut pending: Vec<_> = seeds.into_iter().collect();
     while let Some(name) = pending.pop() {
         // A weak dep?/feature only forwards the feature if dep is already active.
         if let Some((alias, _)) = name.split_once('/') {

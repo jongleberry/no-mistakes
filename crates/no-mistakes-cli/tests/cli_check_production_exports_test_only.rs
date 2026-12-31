@@ -415,27 +415,44 @@ fn local_uses_check_json_snapshot() {
 
 #[test]
 fn merged_exports_check_json_snapshot() {
-    let output = check("merged-exports");
-    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
-    assert_eq!(output.status.code(), Some(1), "{report}");
-    // A barrel that only passes `defaulted` on, twice, does not use it. `shared`
-    // is used in production behind a relay that also declares a type `shared`.
-    let targets: Vec<_> = report["rules"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|item| item["target"].as_str().unwrap())
-        .collect();
-    assert_eq!(targets, ["defaulted", "Inline", "Merged"], "{report}");
-    let root = crate::check_json_snapshot::rules_path(RULE, "fixture", "merged-exports");
-    crate::check_json_snapshot::assert_saved_fixture(
+    let cases = ["merged-exports", "merged-barrels"].map(|case| {
+        let root = crate::check_json_snapshot::rules_path(RULE, "fixture", case);
+        (case, root.clone(), root.join(".no-mistakes.yml"))
+    });
+    let snapshots = crate::check_json_snapshot::assert_saved_fixture_report(
         "production_exports_merged_exports",
-        &[(
-            "merged_exports",
-            root.clone(),
-            root.join(".no-mistakes.yml"),
-        )],
+        &cases,
+        &[],
+        &[],
     );
+    // Production reads Label as a value and Code as a type. Both has a
+    // mixed consumer, and typeof Query does not consume the alias.
+    for (case, expected) in [
+        (
+            "merged-exports",
+            vec![("defaulted", 1), ("Inline", 2), ("Merged", 6)],
+        ),
+        ("merged-barrels", vec![("Label", 2), ("Code", 3)]),
+    ] {
+        let report = &snapshots[case]["report"];
+        let expected_gaps = usize::from(case == "merged-barrels");
+        assert_eq!(
+            report["advisories"].as_array().unwrap().len(),
+            expected_gaps
+        );
+        let targets: Vec<_> = report["rules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|item| {
+                (
+                    item["target"].as_str().unwrap(),
+                    item["line"].as_u64().unwrap(),
+                )
+            })
+            .collect();
+        assert_eq!(targets, expected, "{report}");
+    }
 }
 
 #[test]

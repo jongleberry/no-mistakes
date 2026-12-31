@@ -1,0 +1,12 @@
+[package]
+name = "kit"
+version = "0.1.0"
+edition = "2021"
+
+[features]
+host = []
+other = []
+
+[[test]]
+name = "combined"
+required-features = ["host", "other"]

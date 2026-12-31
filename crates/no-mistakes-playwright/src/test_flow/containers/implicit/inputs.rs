@@ -52,7 +52,7 @@ impl<'ast> References<'_, '_, 'ast> {
                     for index in ["0", "1"] {
                         self.literal_member(entry.get_inner_expression(), Some(index), false);
                     }
-                    for item in &pair.properties {
+                    for item in super::super::members::effective_accessors(&pair.properties) {
                         if let ObjectPropertyKind::MethodProperty(method) = item {
                             if method.kind == oxc_ast::ast::ObjectMethodKind::Get
                                 && method.key.static_name().is_none_or(|key| key == "0")

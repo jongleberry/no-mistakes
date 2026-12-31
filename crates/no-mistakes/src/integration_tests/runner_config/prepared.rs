@@ -145,15 +145,6 @@ impl PreparedIntegrationRunnerConfigs {
         })
     }
 
-    fn read_source(&self, path: &Path) -> Result<std::sync::Arc<str>> {
-        match &self.sources {
-            Some(sources) => sources
-                .read_path(path)
-                .map_err(|error| anyhow::anyhow!("reading {}: {}", path.display(), error)),
-            None => super::cache::read_request_source(path),
-        }
-    }
-
     #[doc(hidden)]
     pub fn parse_all(&self) -> Result<ParsedRunnerConfigs> {
         self.with_request_cache(None, || self.parse_all_inner()).0
@@ -173,14 +164,8 @@ impl PreparedIntegrationRunnerConfigs {
                     spec.path.display()
                 );
             }
-            let source = self.read_source(&spec.path).map_err(|error| {
-                anyhow::anyhow!(
-                    "{} config does not exist or could not be read: {}: {}",
-                    spec.framework.as_str(),
-                    spec.path.display(),
-                    error
-                )
-            })?;
+            let source =
+                super::read_runner_config(spec.framework, &spec.path, self.sources.as_deref())?;
             let facts = if spec.path.extension().and_then(|value| value.to_str()) == Some("json") {
                 self.parse_json(&spec.path, &source)
             } else {

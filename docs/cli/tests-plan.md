@@ -679,6 +679,13 @@ of the test name and preserves the full nested path when conditional attributes
 only set lints. Both runners use a whole-target command when the merged module
 filters would push the rendered command over 8,000 UTF-16 code units.
 
+A workspace member can enable another member's integration tests or unit
+test modules. For example, a benchmark crate that requests `serde` from a
+library makes the library's serialization tests part of the workspace run.
+The plan passes the extra features to the selected package so running its
+command alone exercises those tests. A direct change confined to a disabled
+target or module gets a warning naming the missing feature.
+
 Default features can make a test or binary runnable indirectly. If the
 default feature enables `formats` and `formats` forwards `image/png`, Cargo
 also enables the optional `image` dependency. A target requiring its implicit

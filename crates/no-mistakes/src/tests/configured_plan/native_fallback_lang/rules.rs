@@ -123,7 +123,7 @@ pub(super) fn matches_rule(
             && !is_rule_test(rel, name, rule, root, roots, sources))
 }
 
-fn under_roots(rel: &str, roots: &[String]) -> bool {
+pub(super) fn under_roots(rel: &str, roots: &[String]) -> bool {
     roots.iter().any(|root| {
         let root = normalize_root(root);
         root.is_empty() || root == "." || rel == root || rel.starts_with(&format!("{root}/"))

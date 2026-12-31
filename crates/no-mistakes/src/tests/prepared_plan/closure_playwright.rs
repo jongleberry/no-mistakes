@@ -17,7 +17,7 @@ mod nav;
 pub(super) fn collect_playwright_closure(
     request: &PreparedTestPlanRequest,
     fact_plan: TsFactPlan,
-    fact_context: TsFactContext,
+    mut fact_context: TsFactContext,
     discovery_playwright: PlaywrightFactPlan,
     scope: &ClosureScope<'_>,
     files: &mut ClosureFiles,
@@ -92,6 +92,21 @@ pub(super) fn collect_playwright_closure(
         .visible_paths
         .with_request_paths(&request.root, graph_files.all());
     let final_playwright = request.planning_playwright_facts(&final_visible)?;
+    let (parse_inputs, outputs): (Vec<_>, Vec<_>) = graph_files
+        .iter_visible()
+        .cloned()
+        .partition(|path| !scope.lookup.is_unparsed_emitted_output(path));
+    // Resolve through virtual and withheld outputs without parsing them.
+    if !outputs.is_empty() {
+        let mut visible = graph_files.visible_path_set();
+        visible.extend(
+            final_playwright
+                .iter()
+                .flat_map(|plan| plan.files())
+                .cloned(),
+        );
+        fact_context.set_visible_file_set(visible);
+    }
     let final_plan = CheckFactPlan {
         graph: fact_plan,
         graph_context: fact_context,
@@ -104,22 +119,21 @@ pub(super) fn collect_playwright_closure(
             final_playwright,
         );
     }
-    let check_facts = collect_check_facts_with_precollected_file_facts(
+    let mut check_facts = collect_check_facts_with_precollected_file_facts(
         AnalysisSession::disabled().as_ref().into(),
         &request.root,
-        (
-            Vec::new(),
-            graph_files
-                .iter_visible()
-                .filter(|path| !scope.lookup.is_unparsed_emitted_output(path))
-                .cloned()
-                .collect(),
-        ),
+        (Vec::new(), parse_inputs),
         final_plan,
         final_playwright,
         Arc::clone(&request.sources),
         precollected,
     );
+    // The collector records only its inputs. Restore the resolution-only
+    // paths in the sorted inventory without inventing source facts for them.
+    if !outputs.is_empty() {
+        check_facts.graph_files.extend(outputs);
+        crate::codebase::ts_source::sort_os_str_paths(&mut check_facts.graph_files);
+    }
     Ok((graph_files, final_visible, Box::new(check_facts)))
 }
 

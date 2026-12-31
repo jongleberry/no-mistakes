@@ -65,6 +65,7 @@ pub struct RustTestFacts {
     pub computed_fixture_readers: FxHashMap<PathBuf, PathSet>,
     pub(crate) deferred_fixture_readers: Option<test_modules::DeferredFixtureReaders>,
     pub harness_containers: PathSet,
+    pub disabled_features: FxHashMap<PathBuf, String>,
     pub test_module_targets: FxHashMap<PathBuf, Vec<RustTestModuleTarget>>,
     compiled: test_modules::compiled::Compiled,
     stand_ins: PathSet,

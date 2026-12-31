@@ -23,7 +23,8 @@ pub(crate) enum KafkaAbstainReason {
 pub(crate) struct KafkaTsFacts {
     pub produces: Vec<String>,
     pub consumes: Vec<String>,
-    /// `(1-based line, topic, reason)` for sends that cannot be proven Kafka or non-Kafka.
+    /// `(1-based line, topic, reason)` for sends with an undecided receiver or a topic
+    /// that a later spread or computed key may override.
     pub unanalyzable: Vec<(usize, String, KafkaAbstainReason)>,
     /// `(1-based line, topic)` for `subscribe` topics followed by a spread that may override them.
     pub unanalyzable_consumes: Vec<(usize, String)>,
@@ -189,7 +190,7 @@ impl<'a> FrameHandler<'a> for PositionalCollector<'_, 'a, '_> {
                 topic,
                 KafkaAbstainReason::Receiver,
             )),
-            ReceiverStatus::NotKafka => {}
+            ReceiverStatus::NotKafka | ReceiverStatus::HttpReply => {}
         }
     }
 }

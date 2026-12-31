@@ -2,7 +2,6 @@ use super::native_fallback::slash_path;
 use super::relative_path;
 use crate::tests::TestFramework;
 use no_mistakes::codebase::dependencies::graph::LinkedInputs;
-use no_mistakes::codebase::lang_frontends::GoModuleBoundaries;
 use no_mistakes::codebase::test_discovery::DiscoveredTests;
 use no_mistakes::codebase::ts_source::SourceStore;
 use no_mistakes::config::v2::schema::NoMistakesConfig;
@@ -10,6 +9,8 @@ use std::borrow::Cow;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
+mod go_build;
+pub(in crate::tests::configured_plan) use go_build::ChangeHistory;
 mod rules;
 use rules::{language_rule, matches_rule, normalize_root};
 
@@ -26,33 +27,35 @@ pub(super) fn is_language_native_change(
     rel: &str,
     sources: &SourceStore,
 ) -> bool {
-    is_language_native_change_with_boundaries(framework, root, config, rel, sources, None)
+    is_language_native_change_with_history(
+        framework,
+        root,
+        config,
+        rel,
+        sources,
+        ChangeHistory::default(),
+        None,
+    )
 }
 
-pub(super) fn is_language_native_change_with_boundaries(
+pub(super) fn is_language_native_change_with_history(
     framework: TestFramework,
     root: &Path,
     config: &NoMistakesConfig,
     rel: &str,
     sources: &SourceStore,
-    go_module_boundaries: Option<&GoModuleBoundaries>,
+    history: ChangeHistory<'_>,
+    diff_path: Option<&Path>,
 ) -> bool {
     let Some(rule) = language_rule(framework) else {
         return false;
     };
     let rel = slash_path(rel);
     if framework == TestFramework::Go {
-        let path = no_mistakes::config::resolve(root, Path::new(&rel));
-        let owned = go_module_boundaries.map_or_else(
-            || {
-                let visible = sources.inventory().paths();
-                GoModuleBoundaries::from_sources(root, &config.tests.go.modules, &visible, sources)
-                    .contains(&path)
-            },
-            |boundaries| boundaries.contains(&path),
-        );
-        if !owned {
-            return false;
+        match go_build::classify(root, config, &rel, sources, history, diff_path) {
+            go_build::GoBuildFallback::Skip => return false,
+            go_build::GoBuildFallback::ForceFallback => return true,
+            go_build::GoBuildFallback::Normal => {}
         }
     }
     let roots = configured_roots(root, framework, config);
@@ -66,29 +69,24 @@ pub(super) fn is_linked_language_native_change(
     path: &Path,
     links: Option<&LinkedInputs>,
     sources: &SourceStore,
-    go_module_boundaries: Option<&GoModuleBoundaries>,
+    history: ChangeHistory<'_>,
 ) -> bool {
     let rel = slash_path(&relative_path(root, path));
-    if is_language_native_change_with_boundaries(
-        framework,
-        root,
-        config,
-        &rel,
-        sources,
-        go_module_boundaries,
-    ) {
+    if is_language_native_change_with_history(framework, root, config, &rel, sources, history, None)
+    {
         return true;
     }
     links.is_some_and(|inputs| {
         inputs.directory_aliases(path).iter().any(|alias| {
             let alias_rel = slash_path(&relative_path(root, alias));
-            is_language_native_change_with_boundaries(
+            is_language_native_change_with_history(
                 framework,
                 root,
                 config,
                 &alias_rel,
                 sources,
-                go_module_boundaries,
+                history,
+                Some(path),
             )
         })
     })

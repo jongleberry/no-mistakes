@@ -154,7 +154,7 @@ fn built(entry: &Path, modules: &Modules<'_>, with_tests: bool) -> PathSet {
         let children = modules.child_file_links(file).iter();
         queue.extend(
             children
-                .filter(|(_, _, _, test_only)| with_tests || !test_only)
+                .filter(|(_, _, _, test_only, _)| with_tests || !test_only)
                 .map(|link| link.2),
         );
         let includes = modules.includes_for_file(file).iter();
@@ -167,7 +167,7 @@ fn built(entry: &Path, modules: &Modules<'_>, with_tests: bool) -> PathSet {
     files
 }
 
-pub(super) fn fixture_path(file: &Path, owner: &Path, spec: &str) -> Option<PathBuf> {
+pub(in super::super) fn fixture_path(file: &Path, owner: &Path, spec: &str) -> Option<PathBuf> {
     let (base, rel) = spec.split_once(':')?;
     let base = match base {
         "manifest" => owner,

@@ -1,0 +1,10 @@
+export const Label = "label";
+export type Label = string;
+export const Code = 1;
+export type Code = number;
+export const Both = true;
+export type Both = boolean;
+export const Query = 2;
+export type Query = number;
+export const Choice = "yes";
+export type Choice = string;

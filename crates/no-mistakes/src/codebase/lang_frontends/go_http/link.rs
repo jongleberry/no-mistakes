@@ -52,13 +52,11 @@ pub(super) fn record_call(
     env: &HashMap<String, RouterState>,
     line: usize,
     sink: &mut super::walk::WalkSink,
-) {
+) -> Option<usize> {
     if args.is_empty() {
-        return;
+        return None;
     }
-    let Some((callee_pkg, callee_name)) = callee_target(func, source, env) else {
-        return;
-    };
+    let (callee_pkg, callee_name) = callee_target(func, source, env)?;
     // Even an entirely opaque argument list can target a typed router helper
     // in another file. Only a resolved helper can turn that into a warning.
     let arguments = if args.iter().all(|a| {
@@ -71,6 +69,7 @@ pub(super) fn record_call(
     } else {
         args.to_vec()
     };
+    let idx = sink.calls.len();
     sink.calls.push(GoHelperCall {
         caller_helper: sink.caller.clone(),
         callee_pkg,
@@ -80,6 +79,7 @@ pub(super) fn record_call(
         arguments,
         mount_prefix: None,
     });
+    Some(idx)
 }
 
 fn should_warn_unresolved_go(

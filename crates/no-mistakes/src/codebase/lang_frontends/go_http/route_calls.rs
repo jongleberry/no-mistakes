@@ -1,7 +1,7 @@
 use super::calls::first_param_name;
 use super::env::{eval_receiver, seed_params, string_literal, GoHelper, RouterState};
 use super::link::GoLocalGap;
-use super::mount_call::resolve_owner;
+use super::mounted::{combine_rel, record_mounted_local_calls, resolve_owner_rel, OwnerAlias};
 use super::walk::{visit_node, WalkSink};
 use crate::codebase::lang_frontends::http_evidence::NativeRouteFact;
 use std::collections::HashMap;
@@ -33,16 +33,28 @@ pub(super) fn handle_route(
     else {
         return;
     };
-    let prefix = args.first().and_then(|a| string_literal(*a, source));
-    let child = prefix.filter(|s| s.starts_with('/')).map_or_else(
-        || RouterState::Tainted(String::new()),
-        |seg| parent.nested(&seg),
-    );
+    let seg = args
+        .first()
+        .and_then(|a| string_literal(*a, source))
+        .filter(|s| s.starts_with('/'));
+    let child = seg
+        .as_deref()
+        .map_or_else(|| RouterState::Tainted(String::new()), |s| parent.nested(s));
     let start = out.len();
     let gap_start = sink.local_gaps.len();
     let tainted_closure = child.tainted_suffix().is_some() && cb.kind() == "func_literal";
     dispatch_callback(
-        &cb, child, owner, source, helpers, env, depth, sink, out, line,
+        &cb,
+        child,
+        owner,
+        seg.as_deref(),
+        source,
+        helpers,
+        env,
+        depth,
+        sink,
+        out,
+        line,
     );
     if tainted_closure {
         sink.local_gaps.truncate(gap_start);
@@ -86,7 +98,17 @@ pub(super) fn handle_group_callback(
         return false;
     }
     dispatch_callback(
-        &cb, parent, owner, source, helpers, env, depth, sink, out, line,
+        &cb,
+        parent,
+        owner,
+        Some(""),
+        source,
+        helpers,
+        env,
+        depth,
+        sink,
+        out,
+        line,
     );
     true
 }
@@ -99,6 +121,7 @@ fn dispatch_callback(
     cb: &Node<'_>,
     child: RouterState,
     owner: Option<String>,
+    rel_seg: Option<&str>,
     source: &str,
     helpers: &HashMap<String, GoHelper<'_>>,
     env: &mut HashMap<String, RouterState>,
@@ -108,6 +131,8 @@ fn dispatch_callback(
     line: usize,
 ) {
     let cb = super::mount_call::unwrap_parens(*cb).unwrap_or(*cb);
+    let target = resolve_owner_rel(owner.as_deref(), &sink.owner_aliases, sink.inlining)
+        .map(|(root, rel)| (root, combine_rel(rel, rel_seg)));
     if cb.kind() == "func_literal" {
         if depth >= 4 {
             return;
@@ -118,8 +143,11 @@ fn dispatch_callback(
         let alias = first_param_name(cb, source);
         if let Some(first_param) = alias.clone() {
             sub_env.insert(first_param.clone(), child);
-            let target_owner = resolve_owner(owner, &sink.owner_aliases);
-            sink.owner_aliases.push((first_param, target_owner));
+            sink.owner_aliases.push(OwnerAlias {
+                alias: first_param,
+                owner: target.as_ref().map(|(root, _)| root.clone()),
+                rel_prefix: target.as_ref().and_then(|(_, rel)| rel.clone()),
+            });
         }
         if let Some(body) = cb.child_by_field_name("body") {
             visit_node(body, source, helpers, &mut sub_env, depth + 1, sink, out);
@@ -147,13 +175,19 @@ fn dispatch_callback(
         });
         return;
     }
+    let arg_owners = [target];
     if !sink.inlining {
-        super::link::record_call(cb, std::slice::from_ref(&child), source, env, line, sink);
+        if let Some(idx) =
+            super::link::record_call(cb, std::slice::from_ref(&child), source, env, line, sink)
+        {
+            record_mounted_local_calls(idx, &arg_owners, sink);
+        }
     }
     super::calls::inline_helper(
         cb,
         std::slice::from_ref(&child),
         owner,
+        &arg_owners,
         source,
         helpers,
         depth,

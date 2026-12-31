@@ -418,3 +418,45 @@ fn chi_named_return_bare_return_preserves_mount_prefixes() {
         assert!(!warnings.contains(quiet), "unexpected {quiet}: {warnings}");
     }
 }
+
+#[test]
+fn chi_multi_mount_between_mounts_preserves_closures_helpers_with_and_dynamic() {
+    let (rows, warnings) = routes("go-chi-multi-mount-between");
+    let expected = [
+        ("GET", "/a/ext"),
+        ("GET", "/a/ext-cb/ext-route"),
+        ("GET", "/a/grouped"),
+        ("GET", "/a/helper"),
+        ("GET", "/a/local-cb/helper"),
+        ("GET", "/a/sub/deep/item"),
+        ("GET", "/a/sub/leaf"),
+        ("GET", "/a/sub/nested-group"),
+        ("GET", "/b/ext"),
+        ("GET", "/b/ext-cb/ext-route"),
+        ("GET", "/b/grouped"),
+        ("GET", "/b/helper"),
+        ("GET", "/b/local-cb/helper"),
+        ("GET", "/b/sub/deep/item"),
+        ("GET", "/b/sub/leaf"),
+        ("GET", "/b/sub/nested-group"),
+        ("GET", "/ok/status"),
+        ("GET", "/p1/aliased"),
+        ("GET", "/p2/aliased"),
+        ("GET", "/p3/aliased"),
+        ("GET", "/pre/ext"),
+        ("GET", "/status"),
+        ("GET", "/w1/after-with"),
+        ("GET", "/w1/kept"),
+        ("GET", "/w2/after-with"),
+        ("GET", "/w2/kept"),
+    ]
+    .map(|(m, p)| (m.to_owned(), p.to_owned()))
+    .to_vec();
+    assert_eq!(rows, expected);
+    assert!(warnings.contains("app.go:45"), "missing: {warnings}");
+    assert_eq!(
+        warnings.matches("warning:").count(),
+        1,
+        "unexpected warnings: {warnings}"
+    );
+}

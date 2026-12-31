@@ -122,7 +122,7 @@ pub(super) fn push_state_route(
         }
     }
     if emitted && raw.starts_with('/') {
-        super::calls_verb::save_mounted_local(
+        super::mounted::save_mounted_local(
             owner.as_deref(),
             NativeRouteFact {
                 method,

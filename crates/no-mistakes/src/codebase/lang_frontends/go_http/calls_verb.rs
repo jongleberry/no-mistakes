@@ -6,12 +6,6 @@ use crate::codebase::lang_frontends::http_evidence::NativeRouteFact;
 use std::collections::HashMap;
 use tree_sitter::Node;
 
-pub(super) fn save_mounted_local(owner: Option<&str>, raw: NativeRouteFact, sink: &mut WalkSink) {
-    if let Some(saved) = owner.and_then(|name| sink.mounted_locals.get_mut(name)) {
-        saved.push(raw);
-    }
-}
-
 #[expect(
     clippy::too_many_arguments,
     reason = "Propagates shared Go route walker state"
@@ -82,7 +76,7 @@ pub(super) fn handle_net_http(
         }
     }
     if recorded {
-        save_mounted_local(
+        super::mounted::save_mounted_local(
             owner.as_deref(),
             NativeRouteFact {
                 method,
@@ -170,7 +164,7 @@ pub(super) fn handle_verb(
         }
     }
     if save_raw {
-        save_mounted_local(
+        super::mounted::save_mounted_local(
             owner.as_deref(),
             NativeRouteFact {
                 method: method.to_string(),

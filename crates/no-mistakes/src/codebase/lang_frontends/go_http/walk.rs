@@ -54,6 +54,7 @@ pub(super) fn extract_with_summary(
             sink.tracked_returns.clear();
             let prev_owners = std::mem::take(&mut sink.owners);
             sink.mounted_locals.clear();
+            sink.mounted_local_calls.clear();
             sink.caller = export_key
                 .as_ref()
                 .map(|(r, n)| (r.clone(), (*n).to_owned()));
@@ -142,11 +143,14 @@ fn visit_node_scoped(
                 node.child_by_field_name("left"),
                 node.child_by_field_name("right"),
             ) {
-                for (name, binding) in assignment_bindings(left, right, source, env, sink) {
+                for (name, binding, same_router) in
+                    assignment_bindings(left, right, source, env, sink)
+                {
                     if node.kind() == "short_var_declaration" {
                         locals.insert(name.clone());
-                    } else {
+                    } else if !same_router {
                         sink.mounted_locals.remove(&name);
+                        sink.mounted_local_calls.remove(&name);
                     }
                     env.insert(name, binding);
                 }

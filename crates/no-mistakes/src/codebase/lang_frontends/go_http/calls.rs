@@ -94,10 +94,29 @@ pub(super) fn handle_call(
         .iter()
         .map(|arg| eval_receiver(*arg, source, env))
         .collect();
+    let arg_owners: Vec<_> = args
+        .iter()
+        .map(|arg| {
+            let raw_owner = super::constructors::router_owner(*arg, source, env);
+            super::mounted::resolve_owner_rel(raw_owner, &sink.owner_aliases, sink.inlining)
+        })
+        .collect();
     if !sink.inlining {
-        super::link::record_call(func, &states, source, env, line, sink);
+        if let Some(idx) = super::link::record_call(func, &states, source, env, line, sink) {
+            super::mounted::record_mounted_local_calls(idx, &arg_owners, sink);
+        }
     }
-    inline_helper(func, &states, None, source, helpers, depth, sink, out);
+    inline_helper(
+        func,
+        &states,
+        None,
+        &arg_owners,
+        source,
+        helpers,
+        depth,
+        sink,
+        out,
+    );
 }
 
 #[expect(
@@ -108,6 +127,7 @@ pub(super) fn inline_helper(
     func: Node<'_>,
     states: &[RouterState],
     owner: Option<String>,
+    arg_owners: &[Option<(String, Option<String>)>],
     source: &str,
     helpers: &HashMap<String, GoHelper<'_>>,
     depth: usize,
@@ -134,6 +154,8 @@ pub(super) fn inline_helper(
         return;
     }
     sink.mounted.insert((None, name.to_owned()));
+    let alias_start =
+        super::mounted::push_param_aliases(&helper.params, arg_owners, &mut sink.owner_aliases);
     let mut nested = Vec::new();
     let prev = std::mem::take(&mut sink.owners);
     let prev_inlining = std::mem::replace(&mut sink.inlining, true);
@@ -146,6 +168,7 @@ pub(super) fn inline_helper(
         sink,
         &mut nested,
     );
+    sink.owner_aliases.truncate(alias_start);
     sink.inlining = prev_inlining;
     sink.restore_owners(prev, owner);
     sink.active.remove(&(None, name.to_owned()));

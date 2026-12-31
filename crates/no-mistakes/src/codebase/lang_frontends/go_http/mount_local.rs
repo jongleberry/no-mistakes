@@ -1,9 +1,11 @@
-fn update_mounted_env(
+fn finish_mount(
     sub_name: &str,
     child: RouterState,
     already_mounted: bool,
     env: &mut HashMap<String, RouterState>,
+    sink: &mut WalkSink,
 ) {
+    super::mounted::replay_mounted_local_calls(sub_name, &child, already_mounted, sink);
     let next = if already_mounted {
         env.remove(sub_name)
             .map_or(child.clone(), |prev| prev.combine(child))
@@ -42,17 +44,17 @@ fn mount_local_branch(
             if let Some(saved) = sink.mounted_locals.get(sub_name).cloned() {
                 let collected = saved
                     .into_iter()
-                    .map(|raw| match suffix {
-                        Some(p) => {
-                            let prefixed = NativeRouteFact {
+                    .map(|raw| {
+                        let emitted = match suffix {
+                            Some(p) => NativeRouteFact {
                                 path: join_route_prefix(p, &raw.path),
                                 ..raw
-                            };
-                            out.push(prefixed.clone());
-                            sink.owners.push((owner.clone(), None));
-                            prefixed
-                        }
-                        None => raw,
+                            },
+                            None => raw,
+                        };
+                        out.push(emitted.clone());
+                        sink.owners.push((owner.clone(), None));
+                        emitted
                     })
                     .collect();
                 (collected, true)
@@ -76,7 +78,7 @@ fn mount_local_branch(
                 (collected, false)
             };
         if suffix.is_some() || already_mounted || sink.mounted_locals.contains_key(sub_name) {
-            update_mounted_env(sub_name, child, already_mounted, env);
+            finish_mount(sub_name, child, already_mounted, env, sink);
         }
         sink.local_gaps.push(GoLocalGap {
             line,
@@ -95,7 +97,7 @@ fn mount_local_branch(
             });
             sink.owners.push((owner.clone(), child.slot()));
         }
-        update_mounted_env(sub_name, child, true, env);
+        finish_mount(sub_name, child, true, env, sink);
         return;
     }
     let mut originals = Vec::new();
@@ -109,7 +111,7 @@ fn mount_local_branch(
     }
     if !originals.is_empty() {
         sink.mounted_locals.insert(sub_name.to_owned(), originals);
-        update_mounted_env(sub_name, child, false, env);
+        finish_mount(sub_name, child, false, env, sink);
         return;
     }
     match env.get(sub_name) {
@@ -119,7 +121,7 @@ fn mount_local_branch(
             | RouterState::Returned(_, ReturnedKind::Known(_)),
         ) => {
             sink.mounted_locals.insert(sub_name.to_owned(), Vec::new());
-            update_mounted_env(sub_name, child, false, env);
+            finish_mount(sub_name, child, false, env, sink);
         }
         _ => sink.local_gaps.push(GoLocalGap {
             line,

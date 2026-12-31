@@ -2,7 +2,8 @@ use super::env::{
     eval_receiver, string_literal, GoHelper, ReturnedKind, RouterCallRef, RouterState,
 };
 use super::link::GoLocalGap;
-use super::mount_call::{extract_router_call_ref, resolve_owner};
+use super::mount_call::extract_router_call_ref;
+use super::mounted::resolve_owner;
 use super::walk::{visit_node, WalkSink};
 use crate::codebase::lang_frontends::http_evidence::{join_route_prefix, NativeRouteFact};
 use std::collections::HashMap;

@@ -145,19 +145,6 @@ fn collect_returns(node: Node<'_>, visit: &mut impl FnMut(Option<Node<'_>>)) {
     }
 }
 
-pub(super) fn resolve_owner(
-    owner: Option<String>,
-    aliases: &[(String, Option<String>)],
-) -> Option<String> {
-    let mut current = owner?;
-    for (alias, target) in aliases.iter().rev() {
-        if *alias == current {
-            current = target.clone()?;
-        }
-    }
-    Some(current)
-}
-
 pub(super) fn handler_name(node: Node<'_>, source: &str) -> Option<String> {
     if node.kind() == "func_literal" {
         return Some(String::new());

@@ -5,7 +5,11 @@ use std::path::{Path, PathBuf};
 
 pub(in crate::tests) const UNTRACED_DELETED_FILE_WARNING: &str = "untraced-deleted-file";
 
-pub(in crate::tests) fn untraced_deleted_file_warning(framework: F, root: &Path, path: &Path) -> Warning {
+pub(in crate::tests) fn untraced_deleted_file_warning(
+    framework: F,
+    root: &Path,
+    path: &Path,
+) -> Warning {
     let (name, file) = (framework_name(framework), relative_path(root, path));
     let message = format!("File `{file}` was deleted; {name} users of it could not be determined.");
     Warning {

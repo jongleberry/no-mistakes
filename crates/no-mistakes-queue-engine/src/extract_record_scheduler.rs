@@ -4,6 +4,9 @@ use crate::extract_visitor::QueueVisitor;
 use no_mistakes_ts_analysis::ts_queues::object_bindings::ObjectBindings;
 use oxc_ast::ast::{Argument, CallExpression, Expression, ObjectExpression, ObjectPropertyKind};
 
+#[path = "extract_record_scheduler_scope.rs"]
+mod scope;
+
 const MAX_TEMPLATE_HOPS: u8 = 8;
 
 pub(crate) fn record_scheduler<'a>(
@@ -28,8 +31,9 @@ pub(crate) fn record_scheduler<'a>(
             call,
             binding,
             replaced,
+            bindings: &visitor.object_bindings,
         }
-        .push((None, None), false);
+        .push((None, None), false, false);
     } else if let Some(template) = call
         .arguments
         .get(2)
@@ -61,14 +65,15 @@ fn record_template<'a>(
         call,
         binding,
         replaced,
+        bindings,
     };
     let members = crate::job_options::FlowReader::<true>::new(bindings).expression(template);
     if let Some(objects) = readable_templates(template, bindings, 0) {
-        // Alternatives keep the flow reader's verdict: only named arms are merely possible.
-        let possible = members.possible_job();
+        // Only the job link of a named alternative is uncertain. The queue is certain.
+        let job_possible = members.possible_job();
         for object in objects {
             let name = effective_member(object, "name");
-            sink.push((Some(object), name), possible);
+            sink.push((Some(object), name), job_possible, true);
         }
         return;
     }
@@ -84,7 +89,7 @@ fn record_template<'a>(
         .map(Some)
         .chain(names.is_empty().then_some(None))
     {
-        sink.push((object, name), members.possible_job());
+        sink.push((object, name), members.possible_job(), false);
     }
 }
 
@@ -96,13 +101,15 @@ struct Sink<'v, 'a> {
     call: &'v CallExpression<'a>,
     binding: &'v ProducerBinding,
     replaced: bool,
+    bindings: &'v ObjectBindings<'a>,
 }
 
-impl Sink<'_, '_> {
+impl<'a> Sink<'_, 'a> {
     fn push(
         &mut self,
-        template: (Option<&ObjectExpression<'_>>, Option<&Expression<'_>>),
-        possible: bool,
+        template: (Option<&ObjectExpression<'a>>, Option<&Expression<'a>>),
+        job_possible: bool,
+        scoped: bool,
     ) {
         let mut site = job_object_site(
             self.binding,
@@ -114,13 +121,24 @@ impl Sink<'_, '_> {
             template,
         );
         site.glide_only = true;
-        site.possible = possible || self.replaced;
+        site.possible = self.replaced;
+        site.job_possible = job_possible;
+        if let (true, Some(object)) = (scoped, template.0) {
+            let tables = (self.consts, &self.facts.string_imports);
+            scope::apply(
+                &mut site,
+                object,
+                self.bindings,
+                tables,
+                &self.facts.const_numbers,
+            );
+        }
         self.facts.producers.push(site);
     }
 }
 
 /// Every object a template can be, when each one is a plain object whose keys are all
-/// readable. `None` keeps the caller on the flow reader, which abstains on anything else.
+/// readable. `None` keeps the caller on the flow reader, which reads what it can of other shapes.
 fn readable_templates<'n, 'a>(
     expr: &'n Expression<'a>,
     bindings: &ObjectBindings<'a>,

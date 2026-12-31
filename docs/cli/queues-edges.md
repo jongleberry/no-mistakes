@@ -7,8 +7,11 @@ and imported string constants link to the same job. Scheduler templates can
 be local objects or spreads. When the template name cannot be read, the
 graph reports an unresolved producer so checks can account for it, including
 when a spread argument can supply the template. The `opts.priority` of a local
-or conditional template counts toward `mixed-priority` like an inline one; an
-unreadable template keeps the queue unproven.
+or conditional template counts toward `mixed-priority` like an inline one, even
+when a conditional arm's job name is only possible: the job link stays possible
+while the queue stays certain. Names and priorities in a local template resolve
+where the template is declared, not at the call. An unreadable template keeps the
+queue unproven.
 
 Each literal child in a
 `FlowProducer.add` tree goes to its own `queueName`, even when its parent runs

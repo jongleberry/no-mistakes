@@ -1,0 +1,13 @@
+export const loader = () => null;
+export const clientLoader = () => null;
+export const clientAction = () => null;
+export const middleware = [];
+export const clientMiddleware = [];
+export const links = () => [];
+export const headers = () => ({});
+export const ErrorBoundary = () => null;
+export const HydrateFallback = () => null;
+export const handle = {};
+export const shouldRevalidate = () => true;
+export const Layout = () => null;
+export type action = string;

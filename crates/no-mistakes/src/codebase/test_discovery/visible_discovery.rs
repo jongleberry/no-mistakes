@@ -1,4 +1,5 @@
-pub(crate) fn discover_tests_from_visible_with_sources(
+#[doc(hidden)]
+pub fn discover_tests_from_visible_with_sources(
     root: &Path,
     config: &NoMistakesConfig,
     runner: TestRunner,
@@ -31,7 +32,7 @@ pub(crate) fn discover_tests_from_visible_with_sources(
         None,
     )?;
     if runner == TestRunner::Go {
-        go_commands::run_from_root(&mut discovered, root, visible_paths, go_work.as_ref());
+        go_commands::finish(&mut discovered, root, config, visible_paths, sources, go_work.as_ref());
     }
     Ok(discovered)
 }

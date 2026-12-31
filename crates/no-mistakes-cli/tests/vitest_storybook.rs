@@ -217,6 +217,11 @@ fn storybook_review_preserves_merged_plugins_and_reports_mutated_lists() {
             .contains("Storybook stories"),
         "{mutated}"
     );
+    assert_eq!(
+        mutated["selected_tests"],
+        serde_json::json!([]),
+        "{mutated}"
+    );
     let first = report("vitest-storybook-mutation", "first/card.stories.ts", false);
     assert_eq!(
         first["selected_tests"][0]["test_file"], "first/card.stories.ts",
@@ -226,19 +231,32 @@ fn storybook_review_preserves_merged_plugins_and_reports_mutated_lists() {
 
 #[test]
 fn storybook_config_directory_with_glob_characters_still_matches() {
-    let result = report("vitest-storybook-glob-dir", "[ui]/card.stories.ts", false);
-    assert_eq!(result["warnings"], serde_json::json!([]), "{result}");
+    let name = "vitest-storybook-glob-dir";
+    let sibling = report(name, "u/card.stories.ts", false);
     assert_eq!(
-        result["selected_tests"][0]["test_file"], "[ui]/card.stories.ts",
-        "{result}"
+        sibling["selected_tests"],
+        serde_json::json!([]),
+        "{sibling}"
     );
+    assert_story_selected(name, "[ui]/card.stories.ts");
 }
 
 #[test]
 fn storybook_imported_default_object_warns_about_unread_tags() {
-    let result = report("vitest-storybook-imported-tags", "card.stories.ts", false);
+    assert_unread_tags("vitest-storybook-imported-tags");
+}
+
+#[test]
+fn storybook_preview_spread_warns_about_unread_tags() {
+    assert_unread_tags("vitest-storybook-preview-spread");
+}
+
+fn assert_unread_tags(name: &str) {
+    let result = report(name, "card.stories.ts", false);
     assert!(
-        result["warnings"].to_string().contains("Storybook test tags"),
+        result["warnings"]
+            .to_string()
+            .contains("Storybook test tags"),
         "{result}"
     );
     assert_eq!(
@@ -268,4 +286,31 @@ fn storybook_review_strict_policy_fails_for_unreadable_stories_and_tags() {
             assert!(error.contains(field), "{error}");
         }
     }
+}
+
+fn assert_story_selected(name: &str, changed: &str) {
+    let result = report(name, changed, false);
+    assert_eq!(result["warnings"], serde_json::json!([]), "{name}: {result}");
+    assert_eq!(
+        result["selected_tests"][0]["test_file"], changed,
+        "{name}: {result}"
+    );
+}
+
+#[test]
+fn include_source_below_a_nested_project_root_keeps_its_directory() {
+    assert_story_selected("vitest-storybook-nested-source", "packages/ui/src/widget.ts");
+    assert_story_selected("vitest-storybook-nested-source", "packages/ui/card.stories.ts");
+}
+
+#[test]
+fn storybook_plugin_from_a_named_extends_config_selects_its_stories() {
+    assert_story_selected("vitest-storybook-extends", "card.stories.ts");
+    // Vite joins the base's plugins with the project's own.
+    assert_story_selected("vitest-storybook-extends-plugins", "card.stories.ts");
+}
+
+#[test]
+fn object_entry_directory_with_glob_characters_is_matched_literally() {
+    assert_story_selected("vitest-storybook-object-dir", "[ui]/card.stories.ts");
 }

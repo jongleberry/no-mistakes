@@ -76,7 +76,7 @@ pub(super) fn render(
         file: relative_slash_path(root, &site.file),
         line: site.line as usize,
         message: application.with_message(detail),
-        import: Some(site.source_callee.clone()),
+        import: Some(site.source_callee.to_string()),
         target: Some(target),
     }
 }

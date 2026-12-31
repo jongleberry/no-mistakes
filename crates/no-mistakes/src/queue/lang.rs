@@ -123,7 +123,10 @@ fn language_producer(
             raw_job: Some(job.to_string()),
             worker_index: None,
             ordering_key: None,
+            possible: false,
+            job_possible: false,
             self_dedup: false,
+            glide_only: false,
             priority: crate::queue::extract_model::EnqueuePriority::Dynamic,
         },
         queue: Some(queue_key(root, cluster)),
@@ -133,6 +136,7 @@ fn language_producer(
 
 fn language_worker(root: &Path, path: &Path, job: &str, cluster: Option<&str>) -> InternalWorker {
     InternalWorker {
+        check: Default::default(),
         site: WorkerSite {
             file: path.to_path_buf(),
             line: 0,

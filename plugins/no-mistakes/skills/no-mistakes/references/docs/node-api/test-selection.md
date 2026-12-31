@@ -89,7 +89,7 @@ ordinary static imports/re-exports and literal CommonJS `require(...)` or
 triggers; computed or non-literal forms are not followed. Resolved setup paths
 use `via: ["vitest-setup"]` and may add `viaDetails`, an optional array aligned
 with `via` whose setup edge detail is `{ type: "vitest-setup", field:
-"setupFiles" | "setupFilesAfterEnv" | "globalSetup" | "globalTeardown" | "runner" | "environment" | "snapshotEnvironment" }`.
+"setupFiles" | "setupFilesAfterEnv" | "globalSetup" | "globalTeardown" | "runner" | "environment" | "snapshotEnvironment" | "poolOptions.workers" | "cloudflareTest" }`.
 
 `testsWhy()` and `testsGraph()` expose the same optional structured `detail`,
 and the Mermaid graph renders the setup field in the edge label. The optional
@@ -157,7 +157,7 @@ provenance without a separate API: plan reasons use optional edge-aligned
 `viaDetails`, why steps use optional `detail`, and graph JSON edges use
 optional `detail`. Details are `{ type: "resource", consumerFile,
 callSites: [{ callKind, line }] }` for literal runtime filesystem edges or
-`{ type: "vitest-setup", field: "setupFiles" | "setupFilesAfterEnv" | "globalSetup" | "globalTeardown" | "runner" | "environment" | "snapshotEnvironment" }` for setup
+`{ type: "vitest-setup", field: "setupFiles" | "setupFilesAfterEnv" | "globalSetup" | "globalTeardown" | "runner" | "environment" | "snapshotEnvironment" | "poolOptions.workers" | "cloudflareTest" }` for setup
 edges.
 
 `check(options)` returns the same structured check report as CLI JSON,

@@ -39,20 +39,20 @@ impl EffectParamIndex<'_> {
         // finding: callers report only callbacks that visibly reach a sink,
         // so moving it would drop findings behind unresolved arguments.
         if sink(effect, &site.source_callee).is_some()
-            || !site.typed_from.is_empty()
-            || !site.returned_from.is_empty()
-            || !site.returned_member_from.is_empty()
+            || !site.typed_from().is_empty()
+            || !site.returned_from().is_empty()
+            || !site.returned_member_from().is_empty()
         {
             return false;
         }
         let Some(&param_owner) = self.param_call_sites.get(&(
-            site.file.clone(),
+            site.file.to_path_buf(),
             position_offset,
-            site.source_callee.clone(),
+            site.source_callee.to_string(),
         )) else {
             return false;
         };
-        let key = (site.file.clone(), param_owner);
+        let key = (site.file.to_path_buf(), param_owner);
         let Some(callers) = self
             .params
             .contains_key(&key)

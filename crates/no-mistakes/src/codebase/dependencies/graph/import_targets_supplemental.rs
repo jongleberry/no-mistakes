@@ -41,7 +41,7 @@ impl DepGraph {
                 continue;
             };
             let mut mask = 0u8;
-            for record in spec_targets.by_kind.values() {
+            for record in spec_targets.values_by_kind() {
                 if record.target == expected_target {
                     mask |= record.graph_edges;
                 }
@@ -57,7 +57,7 @@ impl DepGraph {
                 })
                 .collect();
             if !edges.is_empty() {
-                out.push((kind, specifier.as_str(), edges));
+                out.push((kind, specifier.as_ref(), edges));
             }
         }
         out.sort_unstable_by(|a, b| a.1.cmp(b.1));

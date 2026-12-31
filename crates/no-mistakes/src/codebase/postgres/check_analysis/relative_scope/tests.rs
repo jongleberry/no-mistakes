@@ -121,7 +121,7 @@ fn files_without_relative_candidates_are_left_untouched() {
         CheckFileFacts {
             postgres_file: crate::codebase::postgres::check_analysis::file::PostgresFileFacts {
                 embedded_sql: vec![(
-                    options(),
+                    Arc::new(options()),
                     Arc::new(EmbeddedSqlFileFacts {
                         forwarded_sql_slots: Default::default(),
                         sql_outputs: None,
@@ -203,8 +203,14 @@ fn unproven_member_queries_without_relative_candidates_use_the_warning_line() {
         CheckFileFacts {
             postgres_file: crate::codebase::postgres::check_analysis::file::PostgresFileFacts {
                 embedded_sql: vec![
-                    (options(), embedded_facts(&path, spans.clone()).into()),
-                    (other, embedded_facts(&path, vec![(10, 20)]).into()),
+                    (
+                        Arc::new(options()),
+                        embedded_facts(&path, spans.clone()).into(),
+                    ),
+                    (
+                        Arc::new(other),
+                        embedded_facts(&path, vec![(10, 20)]).into(),
+                    ),
                 ],
                 ..Default::default()
             }
@@ -308,7 +314,7 @@ fn missing_source_keeps_an_unsuppressed_relative_member() {
         path.clone(),
         CheckFileFacts {
             postgres_file: crate::codebase::postgres::check_analysis::file::PostgresFileFacts {
-                embedded_sql: vec![(options(), facts.into())],
+                embedded_sql: vec![(Arc::new(options()), facts.into())],
                 ..Default::default()
             }
             .into_payload(),
@@ -453,9 +459,9 @@ fn shared_profiles() -> (PathBuf, FileIdMap<CheckFileFacts>) {
     assert!(shared.pending_relative.export_trust.is_none());
     let mut file = CheckFileFacts::default();
     file.postgres_mut().embedded_sql = vec![
-        (reader, Arc::clone(&shared)),
-        (writer, exporter),
-        (other, shared),
+        (Arc::new(reader), Arc::clone(&shared)),
+        (Arc::new(writer), exporter),
+        (Arc::new(other), shared),
     ];
     (path.clone(), FileIdMap::from_entries([(path, file)]))
 }
@@ -468,4 +474,27 @@ fn export_trust_preserves_unaffected_shared_profiles() {
     let profiles = &files.get(&path).unwrap().postgres().embedded_sql;
     assert!(profiles[1].1.pending_relative.export_trust.is_none());
     assert!(Arc::ptr_eq(&profiles[0].1, &profiles[2].1));
+}
+
+#[test]
+fn finishing_projection_releases_helper_inputs_without_copying_shared_calls() {
+    let (path, mut files) = shared_profiles();
+    let profiles = &files.get(&path).unwrap().postgres().embedded_sql;
+    let shared = Arc::as_ptr(&profiles[0].1);
+    let calls = profiles[1].1.calls.clone();
+    assert!(
+        !profiles[0].1.function_return_fragments.is_empty()
+            || !profiles[0].1.exported_constants.is_empty()
+            || !profiles[0].1.exported_programs.is_empty()
+    );
+    super::finish_projection(&mut files);
+    let profiles = &files.get(&path).unwrap().postgres().embedded_sql;
+    assert_eq!(shared, Arc::as_ptr(&profiles[0].1));
+    assert!(Arc::ptr_eq(&profiles[0].1, &profiles[2].1));
+    assert_eq!(calls, profiles[1].1.calls);
+    for (_, record) in profiles {
+        assert!(record.function_return_fragments.is_empty());
+        assert!(record.exported_constants.is_empty());
+        assert!(record.exported_programs.is_empty());
+    }
 }

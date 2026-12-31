@@ -90,7 +90,7 @@ pub(super) fn prepared_fixture_with_profiles(
                         .iter()
                         .map(|options| {
                             (
-                                options.clone(),
+                                Arc::new(options.clone()),
                                 extract_embedded_sql_from_program(&path, program, &source, options)
                                     .into(),
                             )

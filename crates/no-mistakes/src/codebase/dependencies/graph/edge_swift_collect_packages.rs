@@ -48,43 +48,14 @@ fn collect_swift_package_edges(
             for (owner, member) in swift_target_dependencies(facts, package, target) {
                 dependencies.extend(swift_target_members(facts, owner, member));
             }
+            let nodes: Vec<_> = dependencies.into_iter()
+                .map(|path| (path.as_path(), NodeId::file_in(interner, path)))
+                .collect();
             for source in source_files {
-                for dependency in &dependencies {
-                    if source != *dependency {
-                        edges.push((
-                            NodeId::file_in(interner, source),
-                            NodeId::file_in(interner, dependency),
-                            EdgeKind::SwiftPackageDependency,
-                        ));
-                    }
-                }
+                push_swift_file_edges(edges, source, &nodes, EdgeKind::SwiftPackageDependency, interner);
             }
         }
     }
-}
-
-fn swift_dependency_roots(
-    facts: &crate::codebase::swift::SwiftFactMap,
-    source_package: &crate::codebase::swift::SwiftPackageFacts,
-    target: &crate::codebase::swift::SwiftTargetFacts,
-) -> Vec<PathBuf> {
-    let mut packages = vec![source_package];
-    for dependency in &target.dependencies {
-        let found = swift_dependency_packages(facts, source_package, target, dependency);
-        packages.extend(found);
-    }
-    packages.extend(swift_local_packages(facts, source_package, |identity| {
-        target.import_packages.contains(identity)
-    }));
-    let mut roots = Vec::new();
-    for package in packages {
-        roots.push(package.package_root.clone());
-        let targets = package.targets.values();
-        roots.extend(targets.flat_map(|t| t.roots.iter().cloned()));
-    }
-    roots.sort();
-    roots.dedup();
-    roots
 }
 
 pub(crate) fn swift_dependency_targets(
@@ -131,6 +102,8 @@ fn swift_dependency_packages<'a>(
     })
     .filter(|package| {
         explicit_identity.is_some()
+            // An unread product name cannot rule out an unqualified dependency.
+            || package.has_unread_products
             || package.products.contains_key(dependency)
             || package.targets.contains_key(dependency)
     })

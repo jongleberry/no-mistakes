@@ -37,7 +37,7 @@ fn provider_argument_shapes_invalidate_only_the_written_member() {
         let sites = graph.call_sites_in_file(&root.join(format!("src/{name}.mts")));
         let changed = sites
             .iter()
-            .find(|site| site.source_callee == "replica.get")
+            .find(|site| site.source_callee == std::sync::Arc::from("replica.get"))
             .unwrap();
         assert!(
             changed.has_unknown_target() && changed.targets().next().is_none(),
@@ -46,11 +46,11 @@ fn provider_argument_shapes_invalidate_only_the_written_member() {
         for expected in ["primary.info", "replica.info", "unrelated.get"] {
             let site = sites
                 .iter()
-                .find(|site| site.source_callee == expected)
+                .find(|site| site.source_callee == std::sync::Arc::from(expected))
                 .unwrap();
             assert!(
                 matches!(&site.target,
-                ResolvedCallTarget::ModuleExport { export_path, .. } if export_path == expected),
+                ResolvedCallTarget::ModuleExport { export_path, .. } if export_path.as_ref() == expected),
                 "{name}: {site:?}"
             );
         }
@@ -80,23 +80,23 @@ fn multiple_for_of_values_keep_ordinary_calls_unknown() {
     let ordinary = graph.call_sites_in_file(&root.join("src/provider-for-of-ordinary.mts"));
     let loop_call = ordinary
         .iter()
-        .find(|site| site.source_callee == "client.get")
+        .find(|site| site.source_callee == std::sync::Arc::from("client.get"))
         .unwrap();
     assert!(loop_call.has_unknown_target() && loop_call.targets().next().is_none());
     for expected in ["primary.info", "replica.info"] {
         let site = ordinary
             .iter()
-            .find(|site| site.source_callee == expected)
+            .find(|site| site.source_callee == std::sync::Arc::from(expected))
             .unwrap();
         assert!(matches!(
             &site.target,
-            ResolvedCallTarget::ModuleExport { export_path, .. } if export_path == expected
+            ResolvedCallTarget::ModuleExport { export_path, .. } if export_path.as_ref() == expected
         ));
     }
     let provider = graph.call_sites_in_file(&root.join("src/provider-for-of-multiple.mts"));
     let primary = provider
         .iter()
-        .find(|site| site.source_callee == "primary.get")
+        .find(|site| site.source_callee == std::sync::Arc::from("primary.get"))
         .unwrap();
     assert!(primary.has_unknown_target() && primary.targets().next().is_none());
 }
@@ -125,11 +125,11 @@ fn unsupported_for_of_heads_do_not_mutate_imported_methods() {
     for expected in ["primary.get", "replica.get"] {
         let site = sites
             .iter()
-            .find(|site| site.source_callee == expected)
+            .find(|site| site.source_callee == std::sync::Arc::from(expected))
             .unwrap();
         assert!(matches!(
             &site.target,
-            ResolvedCallTarget::ModuleExport { export_path, .. } if export_path == expected
+            ResolvedCallTarget::ModuleExport { export_path, .. } if export_path.as_ref() == expected
         ));
     }
 }

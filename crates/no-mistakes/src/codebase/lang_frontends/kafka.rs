@@ -1,7 +1,5 @@
 use super::kafka_match::CodePattern;
 use super::kafka_topic_text::DollarScope;
-use super::source_text::SourceLanguage;
-use crate::codebase::ts_source::SourceStore;
 use std::path::Path;
 use std::sync::OnceLock;
 
@@ -128,19 +126,9 @@ pub fn topic_identity(cluster: Option<&str>, topic: &str) -> String {
     }
 }
 
-pub(crate) fn scan_file(path: &Path, sources: &SourceStore) -> Option<(Vec<String>, Vec<String>)> {
-    let source = SourceStore::read_any_encoding(Some(sources), path)
-        .map_err(|error| sources.record_unread_source(path, SourceLanguage::Queue, &error))
-        .ok()?;
-    let file = KafkaFile::from_path(path);
-    Some(match file {
-        KafkaFile::TypeScript => {
-            let facts = super::kafka_ts::extract_from_source(&source, path);
-            (facts.produces, facts.consumes)
-        }
-        _ => extract_kafka_topics_for(&source, file),
-    })
-}
+#[path = "kafka_scan.rs"]
+mod scan;
+pub(crate) use scan::{scan_file, Topics};
 
 fn dedup(values: &mut Vec<String>) {
     values.sort();
@@ -156,8 +144,7 @@ fn extract_named(source: &str, code: &str, re: &CodePattern, scope: DollarScope)
             super::kafka_topic_text::closed_literal(source, start, end, matched.as_str(), scope)
         })
         .collect();
-    values.sort();
-    values.dedup();
+    dedup(&mut values);
     values
 }
 
@@ -178,8 +165,7 @@ fn extract_kafka_consumes(source: &str, code: &str, dollar_scope: DollarScope) -
             }
         }
     }
-    values.sort();
-    values.dedup();
+    dedup(&mut values);
     values
 }
 

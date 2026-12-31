@@ -4,7 +4,7 @@ use super::{parse_entrypoint, ImpactArgs, Path, PathBuf};
 pub(super) fn add(
     root: &Path,
     args: &ImpactArgs,
-    impact_graph: &mut no_mistakes_core::tests::impact_graph::ImpactGraph,
+    impact_graph: &mut crate::impact_graph::ImpactGraph,
 ) {
     let queried = args.entrypoints.iter().enumerate().map(|(index, raw)| {
         let structured = args.entrypoint_symbols.get(index).cloned().flatten();

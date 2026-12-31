@@ -24,6 +24,10 @@ mod kafka_csharp;
 mod kafka_csharp_calls;
 mod kafka_csharp_scopes;
 mod kafka_csharp_types;
+mod kafka_go_consume;
+mod kafka_go_fields;
+mod kafka_go_imports;
+pub(crate) use kafka_go_fields::GoPackages;
 mod kafka_go_record;
 mod kafka_literals;
 mod kafka_match;
@@ -48,7 +52,8 @@ mod kafka_ts_types;
 mod kotlin;
 pub(super) mod native_bases;
 pub(crate) mod native_syntax_gaps;
-pub(crate) mod package_scope;
+#[doc(hidden)]
+pub mod package_scope;
 mod partition;
 mod php;
 #[doc(hidden)]
@@ -118,8 +123,13 @@ pub(crate) use elixir::collect_elixir_facts;
 pub use facts::configured_roots;
 pub(crate) use facts::{module_from_path, LangFactMap, LangFileFacts, RustMembers, SubjectSymbols};
 pub(crate) use go::build::collect_go_facts;
+#[doc(hidden)]
+pub use go::build::{
+    file_matches_build as go_file_matches_build, filename_matches as go_filename_matches_build,
+    matches_header as go_header_matches_build,
+};
 pub(crate) use go_testing::test_function as go_test_function;
-pub(crate) use http_clients::{extract_dotnet_facts, normalize_route_pattern};
+pub(crate) use http_clients::{extract_dotnet_facts_from_tree, normalize_route_pattern};
 pub use http_evidence::NativeRouteFact;
 pub(crate) use http_evidence::{
     call_paths_from_facts, join_route_prefix, methods_compatible, normalize_http_method,
@@ -143,7 +153,8 @@ pub(crate) use python_method_refs::{
 };
 pub(crate) use ruby::collect_ruby_facts;
 pub use rustlang::extract_rust_routes_from_file;
-pub(crate) use rustlang::{collect_compiled_files, collect_rust_facts};
+#[doc(hidden)]
+pub use rustlang::{collect_compiled_files, collect_rust_facts};
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub(crate) struct LangFrontendConfig {
     pub python_packages: Vec<String>,

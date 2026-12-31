@@ -1,5 +1,5 @@
 use super::{warning_key, TestPlan, Warning, WarningKey};
-use no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest;
+use crate::prepared_plan::PreparedTestPlanRequest;
 use no_mistakes_core::tests::TestFramework;
 use std::collections::HashSet;
 
@@ -87,7 +87,7 @@ pub(super) fn warn_unaccounted_environment(
             }
         }
     }
-    if !no_mistakes_core::tests::prepared_plan::javascript_dependency_framework(Some(framework)) {
+    if !crate::prepared_plan::javascript_dependency_framework(Some(framework)) {
         return Ok(());
     }
     for file in &plan.unaccounted_changed_files {
@@ -108,6 +108,11 @@ pub(super) fn warn_unaccounted_environment(
             "Prisma schema"
         } else if file.ends_with(".sql") && file.split('/').any(|part| part == "migrations") {
             "SQL migration"
+        } else if file.ends_with(".sql") {
+            let Some(input) = prepared.unaccounted_sql_input(file) else {
+                continue;
+            };
+            input
         } else if file.ends_with("package.json")
             && prepared
                 .package_manifest_analysis
@@ -118,8 +123,7 @@ pub(super) fn warn_unaccounted_environment(
         } else {
             continue;
         };
-        let runner =
-            no_mistakes_core::tests::configured_plan::environment::framework_name(framework);
+        let runner = no_mistakes_core::tests::plan_config::framework_name(framework);
         plan.warnings.push(warn(
             "unaccounted-change",
             file,

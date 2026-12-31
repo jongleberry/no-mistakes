@@ -16,7 +16,10 @@ fn site(worker_index: Option<usize>) -> ProducerSite {
         raw_job: None,
         worker_index,
         ordering_key: None,
+        possible: false,
+        job_possible: false,
         self_dedup: false,
+        glide_only: false,
         priority: EnqueuePriority::Unprioritized,
     }
 }
@@ -43,6 +46,7 @@ fn cycle_edges_skip_a_missing_worker_and_an_unresolved_worker_queue() {
         },
     ];
     let workers = vec![InternalWorker {
+        check: Default::default(),
         site: WorkerSite {
             file,
             line: 2,
@@ -86,7 +90,10 @@ fn cycle_walk_visits_a_queue_that_does_not_enqueue() {
             raw_job: None,
             worker_index: Some(0),
             ordering_key: None,
+            possible: false,
+            job_possible: false,
             self_dedup: false,
+            glide_only: false,
             priority: EnqueuePriority::Unprioritized,
         },
         queue: Some(QueueKey {
@@ -96,6 +103,7 @@ fn cycle_walk_visits_a_queue_that_does_not_enqueue() {
         library: None,
     }];
     let workers = vec![InternalWorker {
+        check: Default::default(),
         site: WorkerSite {
             file,
             line: 2,

@@ -4,10 +4,7 @@ pub(super) fn unknown_projection(site: &ResolvedCallSite) -> ResolvedCallSite {
     let mut site = site.clone();
     site.target = ResolvedCallTarget::Unknown;
     site.target_node = None;
-    site.alternatives.clear();
-    site.returned_from.clear();
-    site.typed_from.clear();
-    site.returned_member_from.clear();
+    site.clear_all_extras();
     site
 }
 
@@ -23,7 +20,7 @@ pub(in super::super) fn invoked_parameter(
     let call = value_call(site, &index)?;
     let parameter = invocation_argument::direct_parameter(&index, &call.callee)?;
     if call.bound
-        || parameter.name != site.source_callee
+        || parameter.name != site.source_callee.as_ref()
         || (index.values.generator_callables.contains(&parameter.owner)
             && !site.in_conditional_parameters(facts.get_ts_facts(&site.file)?))
     {
@@ -46,7 +43,7 @@ pub(super) fn value_call<'a>(
         .values
         .sites
         .get(&site.offset)?
-        .get(&site.source_callee)?;
+        .get(site.source_callee.as_ref())?;
     index.values.calls.get(key).map(std::sync::Arc::as_ref)
 }
 
@@ -69,7 +66,7 @@ pub(super) fn record_edges(
     let table_targets = members
         .into_iter()
         .flatten()
-        .zip(&callback.alternatives)
+        .zip(callback.alternatives())
         .filter(|(_, member)| !member.has_unknown_target())
         .flat_map(|(proof, member)| {
             member
@@ -129,7 +126,7 @@ pub(super) fn parameter_calls<'a>(
     for site in sites {
         let Some(owner) = site.caller_id else { continue };
         if let Some(parameter) = invoked_parameter(site, facts, indexes) {
-            assertions.parameter_invocations.entry(site.file.clone()).or_default().insert(
+            assertions.parameter_invocations.entry(site.file.to_path_buf()).or_default().insert(
                 site.offset,
                 ForwardedAssertionSite {
                     site: unknown_projection(site),
@@ -138,7 +135,7 @@ pub(super) fn parameter_calls<'a>(
                     canonical_parameter: None,
                 },
             );
-            calls.entry((site.file.clone(), owner)).or_default().callbacks.push((site, parameter));
+            calls.entry((site.file.to_path_buf(), owner)).or_default().callbacks.push((site, parameter));
         }
     }
     // Include synthetic accessor and built-in callback occurrences as well
@@ -149,7 +146,7 @@ pub(super) fn parameter_calls<'a>(
         let Some(initializers) = file.value_flow.initializers.get(&owner) else { continue };
         if let Some(init) = initializers.iter().find(|init| init.span.contains(&site.offset)) {
             if site.is_reachable(file) {
-                calls.entry((site.file.clone(), owner)).or_default().slots.insert(init.slot);
+                calls.entry((site.file.to_path_buf(), owner)).or_default().slots.insert(init.slot);
             }
         }
     }

@@ -38,7 +38,8 @@ fn unique_caller_phase_work_is_shared_across_repeated_parameter_reads() {
             let calls: Vec<_> = sites
                 .iter()
                 .filter(|site| {
-                    site.caller.as_deref() == Some("consume") && site.source_callee == "fn"
+                    site.caller.as_deref() == Some("consume")
+                        && site.source_callee == std::sync::Arc::from("fn")
                 })
                 .collect();
             assert_eq!(calls.len(), reads);
@@ -51,7 +52,7 @@ fn unique_caller_phase_work_is_shared_across_repeated_parameter_reads() {
                     "{calls:?}"
                 );
             } else {
-                assert!(calls.iter().all(|site| matches!(&site.target, ResolvedCallTarget::ModuleExport { export_path, .. } if export_path == "sharedPhase.get")), "{calls:?}");
+                assert!(calls.iter().all(|site| matches!(&site.target, ResolvedCallTarget::ModuleExport { export_path, .. } if export_path.as_ref() == "sharedPhase.get")), "{calls:?}");
             }
             #[cfg(feature = "test-instrumentation")]
             {
@@ -98,7 +99,7 @@ fn repeated_binding_acquisition_work_is_shared_across_physical_reads() {
         let calls = sites
             .iter()
             .filter(|site| {
-                site.source_callee == "fn" && site.caller.as_deref() == Some("run/consume")
+                site.source_callee.as_ref() == "fn" && site.caller.as_deref() == Some("run/consume")
             })
             .collect::<Vec<_>>();
         assert_eq!(calls.len(), expected);

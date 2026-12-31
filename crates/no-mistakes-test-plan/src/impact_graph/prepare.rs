@@ -104,7 +104,8 @@ pub(super) fn build_test_impact_graph_for_request(
             config,
             visible,
             no_mistakes_core::codebase::test_filter::TestFileFilter::fallback_only(),
-        )?;
+        )?
+        .with_all_queue_edges();
     let (mut runner_fact_plan, runner_fact_context) =
         no_mistakes_core::codebase::dependencies::graph::ts_fact_plan_and_context_for_plan_with_prepared(
             root,

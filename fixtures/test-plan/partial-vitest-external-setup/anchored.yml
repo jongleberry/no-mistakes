@@ -1,0 +1,3 @@
+tests:
+  vitest:
+    configs: [owner/anchored.config.mjs, sibling/vitest.config.mjs]

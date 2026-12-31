@@ -1,5 +1,36 @@
 # `no-mistakes queues edges`
 
+A glide-mq `Producer` publishes to the same worker as a `Queue` of the
+same name. The graph follows `add`, literal `addBulk` items, `Queue.addAndWait`,
+and named templates in `upsertJobScheduler`. Literal names, local constants
+and imported string constants link to the same job. Scheduler templates can
+be local objects or spreads. When the template name cannot be read, the
+graph reports an unresolved producer so checks can account for it, including
+when a spread argument can supply the template. The `opts.priority` of a local
+or conditional template counts toward `mixed-priority` like an inline one, even
+when a conditional arm's job name is only possible: the job link stays possible
+while the queue stays certain. Names and priorities in a local template resolve
+where the template is declared, not at the call. An unreadable template keeps the
+queue unproven.
+
+Each literal child in a
+`FlowProducer.add` tree goes to its own `queueName`, even when its parent runs
+on another queue. A later opaque spread or unknown computed key keeps
+earlier literal flow names and children as possible matches. The graph follows unchanged
+constant object children. Unknown children leave an unresolved producer so
+checks cannot declare a worker unused. If a spread object was modified, its
+initial flow or scheduler values supply possible links only. A definite path
+to a shared child still counts as a match. Bulk jobs still need a proven name.
+
+Clearing a queue or flow producer with `null` or `undefined` at shutdown
+keeps its producer links. Assigning another value makes links through the
+original receiver possible. When a changed or conditional spread could either supply a
+property or leave an earlier value intact, traversal keeps both candidates.
+An opaque spread or computed key that might supply `children` leaves an
+unresolved producer even after an empty array. Conditional spreads limited
+to `opts` add no such warning. Spreading global `undefined` or `void 0` sets
+no keys. A local binding named `undefined` follows normal scope rules.
+
 Print queue dependency edges, including configured language
 `queue-enqueue` / `queue-worker` rows.
 

@@ -57,6 +57,21 @@ pub(crate) fn index(visitor: &mut QueueVisitor<'_>, program: &Program<'_>) {
     }
     let mut names = FxHashMap::default();
     visitor.facts.commonjs = commonjs::processor(program, visitor, &mut aliases, &mut names);
+    // A named require selects the property directly, without BullMQ's
+    // default-module unwrapping. Only accept unambiguous global writes.
+    if let Some(scope) = visitor.scoping {
+        for (name, value) in no_mistakes_ts_facts::commonjs::exports(program, scope) {
+            if matches!(name.as_str(), "*" | "default") {
+                continue;
+            }
+            if value.is_function() {
+                visitor.facts.exported_values.insert(name.clone());
+                names.insert(value.span().start, name);
+            } else if let Expression::Identifier(id) = value {
+                aliases.insert(id.name.to_string());
+            }
+        }
+    }
     for stmt in &program.body {
         let declaration = match stmt {
             Statement::ExportDefaultDeclaration(export) => {

@@ -80,3 +80,29 @@ pub(super) fn emit_gaps(
         });
     }
 }
+
+/// A receiver of unknown type may not be a Kafka client at all. Abstain on
+/// that specific topic without introducing even a candidate worker edge.
+pub(super) fn unresolved_receiver(
+    root: &Path,
+    sites: &mut LanguageSites,
+    path: &Path,
+    line: usize,
+    topic: &str,
+    cluster: Option<&str>,
+) {
+    let queue = queue_key(root, cluster);
+    sites.gaps.block_queue_job(
+        "unmatched-producer",
+        relative_string(root, &queue.queue_file),
+        queue.queue_name,
+        topic_identity(cluster, topic),
+    );
+    sites.gaps.push_note(Diagnostic {
+        severity: Severity::Warning,
+        file: relative_string(root, path),
+        line,
+        kind: DiagnosticKind::KafkaGap,
+        message: format!("Cannot determine whether the receiver of .Subscribe({topic:?}) is a Confluent consumer."),
+    });
+}

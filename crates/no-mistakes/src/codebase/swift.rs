@@ -1,7 +1,7 @@
 pub mod exports;
 #[doc(hidden)]
 pub mod imports;
-mod manifest;
+pub(crate) mod manifest;
 mod manifest_files;
 mod package_loader;
 mod resolved;
@@ -20,8 +20,9 @@ pub use manifest_files::{
 };
 use target_membership::{collect_swift_source_files, index_parsed_swift_files, target_index};
 pub use types::{SwiftFactMap, SwiftFileFacts, SwiftPackageFacts};
-pub(crate) use types::{SwiftTargetFacts, SwiftTestMethod};
-pub(crate) use xcode::is_xcode_manifest_path;
+pub(crate) use types::{SwiftResource, SwiftResourcePath, SwiftTargetFacts, SwiftTestMethod};
+#[doc(hidden)]
+pub use xcode::is_xcode_manifest_path;
 
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::schema::XcodeConfig;
@@ -31,10 +32,12 @@ use rayon::prelude::*;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-pub(crate) use manifest::{
+#[doc(hidden)]
+pub use manifest::{
     dependency_only_manifest_change, formatting_only_manifest_change, SwiftManifestDiagnostic,
 };
-pub(crate) use resolved::{diff_resolved_pins, parse_resolved_pins, SwiftResolvedDiagnostic};
+#[doc(hidden)]
+pub use resolved::{diff_resolved_pins, parse_resolved_pins, SwiftResolvedDiagnostic};
 #[doc(hidden)]
 pub use source::http::{extract_routes_from_tree, labeled_args, trailing_closure};
 pub(crate) use source::invocations::resolve_swift_invocations;
@@ -135,7 +138,7 @@ fn collect_projected_swift_facts_inner(
     include_invocations: bool,
     project: impl FnOnce(&mut [SwiftPackageFacts], &[PathBuf], &mut SwiftOwners),
 ) -> SwiftFactMap {
-    #[cfg(any(test, feature = "test-instrumentation"))]
+    #[cfg(any(test, feature = "test-support", feature = "test-instrumentation"))]
     test_support::record_fact_collection(root);
     if packages.is_empty() && xcode.is_empty() {
         return SwiftFactMap {
@@ -159,7 +162,6 @@ fn collect_projected_swift_facts_inner(
         };
     }
     let swift_files = collect_swift_source_files(all_files, &package_facts);
-
     let mut target_by_file = target_index(&mut package_facts, &swift_files);
     project(&mut package_facts, &swift_files, &mut target_by_file);
     let mut parsed: Vec<(PathBuf, Option<SwiftFileFacts>)> = swift_files
@@ -192,7 +194,7 @@ fn collect_projected_swift_facts_inner(
     facts
 }
 
-#[cfg(any(test, feature = "test-instrumentation"))]
+#[cfg(any(test, feature = "test-support", feature = "test-instrumentation"))]
 pub mod test_support;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

@@ -22,7 +22,7 @@ fn rust_nested_fn_pattern_shadowing_unrecognized_callees_and_cargo_targets() {
         ResolvedCallTarget::RepositoryFunction { scope, .. }
             if scope.starts_with("outer_with_nested::run#b") =>
         {
-            scope.as_str()
+            scope.as_ref()
         }
         other => panic!("expected outer_with_nested::run#b* target, got {other:?}"),
     };
@@ -36,14 +36,14 @@ fn rust_nested_fn_pattern_shadowing_unrecognized_callees_and_cargo_targets() {
     // struct pattern: run => Unknown, renamed => Unknown, other => other
     assert_eq!(pats.len(), 9);
     assert_eq!(pats[0].target, ResolvedCallTarget::Unknown);
-    assert!(matches!(&pats[1].target, ResolvedCallTarget::RepositoryFunction { scope, .. } if scope == "run"));
+    assert!(matches!(&pats[1].target, ResolvedCallTarget::RepositoryFunction { scope, .. } if scope.as_ref() == "run"));
     assert_eq!(pats[2].target, ResolvedCallTarget::Unknown);
     assert_eq!(pats[3].target, ResolvedCallTarget::Unknown);
-    assert!(matches!(&pats[4].target, ResolvedCallTarget::RepositoryFunction { scope, .. } if scope == "run"));
+    assert!(matches!(&pats[4].target, ResolvedCallTarget::RepositoryFunction { scope, .. } if scope.as_ref() == "run"));
     assert_eq!(pats[5].target, ResolvedCallTarget::Unknown);
     assert_eq!(pats[6].target, ResolvedCallTarget::Unknown);
     assert_eq!(pats[7].target, ResolvedCallTarget::Unknown);
-    assert!(matches!(&pats[8].target, ResolvedCallTarget::RepositoryFunction { scope, .. } if scope == "other"));
+    assert!(matches!(&pats[8].target, ResolvedCallTarget::RepositoryFunction { scope, .. } if scope.as_ref() == "other"));
 
     let unrec = sites_in_caller(&graph, &review, "unrecognized_callee");
     assert_eq!(unrec.len(), 1);

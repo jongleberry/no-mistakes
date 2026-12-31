@@ -1,3 +1,5 @@
+use super::swift_fixture_roots::{analysis_fixture_root, plan_fixture_root};
+use super::edge_swift_collect_imports_tests::collect_swift_import_edges;
 use super::*;
 use crate::codebase::ts_source::{discover_files_from_visible, VisiblePathSnapshot};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -154,23 +156,6 @@ fn assert_fixture_parity(root: &Path, config: Option<&Path>) {
     }
 }
 
-fn plan_fixture_root(name: &str) -> PathBuf {
-    crate::codebase::ts_resolver::normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../fixtures/test-plan")
-            .join(name),
-    )
-}
-
-fn analysis_fixture_root(name: &str) -> PathBuf {
-    crate::codebase::ts_resolver::normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../test-cases/codebase-analysis")
-            .join(name)
-            .join("fixture"),
-    )
-}
-
 #[test]
 fn seeded_edges_match_full_builders_on_saved_swift_fixtures() {
     for root in [
@@ -179,6 +164,8 @@ fn seeded_edges_match_full_builders_on_saved_swift_fixtures() {
         plan_fixture_root("swift-plan-graph-bounce-seed-to-seed"),
         plan_fixture_root("swift-membership"),
         plan_fixture_root("swift-prefix-packages"),
+        plan_fixture_root("swift-cross-package-target-visibility"),
+        plan_fixture_root("swift-declaration-scoping"),
         plan_fixture_root("swift-resolved-plan").join("fixture"),
     ] {
         assert_fixture_parity(&root, None);

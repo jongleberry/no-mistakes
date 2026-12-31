@@ -48,11 +48,14 @@ fn mutable_receiver_origins_invalidate_without_becoming_value_bindings() {
         );
         let site = sites
             .iter()
-            .find(|site| site.caller.as_deref() == Some("consume") && site.source_callee == callee)
+            .find(|site| {
+                site.caller.as_deref() == Some("consume")
+                    && site.source_callee == std::sync::Arc::from(callee)
+            })
             .unwrap();
         match expected {
             Some(expected) => assert!(
-                matches!(&site.target, ResolvedCallTarget::ModuleExport { export_path, .. } if export_path == expected),
+                matches!(&site.target, ResolvedCallTarget::ModuleExport { export_path, .. } if export_path.as_ref() == expected),
                 "{case}: {site:?}"
             ),
             None => assert!(
@@ -67,7 +70,8 @@ fn mutable_receiver_origins_invalidate_without_becoming_value_bindings() {
     let inside = parameter_sites
         .iter()
         .find(|site| {
-            site.caller.as_deref() == Some("write") && site.source_callee == "receiver.get"
+            site.caller.as_deref() == Some("write")
+                && site.source_callee == std::sync::Arc::from("receiver.get")
         })
         .unwrap();
     assert!(matches!(inside.target, ResolvedCallTarget::Unknown));

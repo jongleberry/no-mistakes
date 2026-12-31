@@ -26,7 +26,7 @@ fn swift_sibling_and_nested_local_functions_have_distinct_identities() {
         let scopes: Vec<&str> = sites
             .iter()
             .map(|s| match &s.target {
-                ResolvedCallTarget::RepositoryFunction { scope, .. } => scope.as_str(),
+                ResolvedCallTarget::RepositoryFunction { scope, .. } => scope.as_ref(),
                 other => panic!("expected local helper target in {caller}, got {other:?}"),
             })
             .collect();
@@ -42,7 +42,7 @@ fn swift_sibling_and_nested_local_functions_have_distinct_identities() {
     let outer_scopes: Vec<&str> = nested_sites
         .iter()
         .map(|s| match &s.target {
-            ResolvedCallTarget::RepositoryFunction { scope, .. } => scope.as_str(),
+            ResolvedCallTarget::RepositoryFunction { scope, .. } => scope.as_ref(),
             other => panic!("expected local outer target, got {other:?}"),
         })
         .collect();
@@ -52,11 +52,11 @@ fn swift_sibling_and_nested_local_functions_have_distinct_identities() {
     assert_eq!(leaf0.len(), 1);
     assert_eq!(leaf1.len(), 1);
     let leaf0_scope = match &leaf0[0].target {
-        ResolvedCallTarget::RepositoryFunction { scope, .. } => scope.as_str(),
+        ResolvedCallTarget::RepositoryFunction { scope, .. } => scope.as_ref(),
         other => panic!("expected leaf0 target, got {other:?}"),
     };
     let leaf1_scope = match &leaf1[0].target {
-        ResolvedCallTarget::RepositoryFunction { scope, .. } => scope.as_str(),
+        ResolvedCallTarget::RepositoryFunction { scope, .. } => scope.as_ref(),
         other => panic!("expected leaf1 target, got {other:?}"),
     };
     assert_ne!(leaf0_scope, leaf1_scope);
@@ -68,11 +68,11 @@ fn swift_sibling_and_nested_local_functions_have_distinct_identities() {
     let shadowed_sites = sites_in_caller(&graph, &file, "shadowedOuterLocalFn");
     assert_eq!(shadowed_sites.len(), 2);
     let inner_scope = match &shadowed_sites[0].target {
-        ResolvedCallTarget::RepositoryFunction { scope, .. } => scope.as_str(),
+        ResolvedCallTarget::RepositoryFunction { scope, .. } => scope.as_ref(),
         other => panic!("expected inner helper target, got {other:?}"),
     };
     let outer_scope = match &shadowed_sites[1].target {
-        ResolvedCallTarget::RepositoryFunction { scope, .. } => scope.as_str(),
+        ResolvedCallTarget::RepositoryFunction { scope, .. } => scope.as_ref(),
         other => panic!("expected outer helper target, got {other:?}"),
     };
     assert_ne!(inner_scope, outer_scope);
@@ -88,7 +88,7 @@ fn swift_sibling_and_nested_local_functions_have_distinct_identities() {
     let method_sites = sites_in_caller(&graph, &file, "ScopedMethodHost.runBranches");
     assert_eq!(method_sites.len(), 2);
     let local_branch_scope = match &method_sites[0].target {
-        ResolvedCallTarget::RepositoryFunction { scope, .. } => scope.as_str(),
+        ResolvedCallTarget::RepositoryFunction { scope, .. } => scope.as_ref(),
         other => panic!("expected method-local helper target, got {other:?}"),
     };
     assert!(local_branch_scope.starts_with("ScopedMethodHost.runBranches.helper#b"));
@@ -96,6 +96,6 @@ fn swift_sibling_and_nested_local_functions_have_distinct_identities() {
     assert!(!has_call_edge(&graph, &file, local_branch_scope, &safe, "run"));
     assert!(matches!(
         &method_sites[1].target,
-        ResolvedCallTarget::RepositoryFunction { scope, .. } if scope == "ScopedMethodHost.helper"
+        ResolvedCallTarget::RepositoryFunction { scope, .. } if scope.as_ref() == "ScopedMethodHost.helper"
     ));
 }

@@ -53,7 +53,7 @@ impl ValueFlowResolution<'_, '_> {
                         scope,
                         id,
                     } => FlowValue::Target(
-                        module_export_target(file, base, Some((target, scope)), Some(id))
+                        module_export_target(&self.inputs.interner, file, base, Some((target, scope)), Some(id))
                             .expect("import binding"),
                     ),
                     FlowValue::Returned {
@@ -77,21 +77,21 @@ impl ValueFlowResolution<'_, '_> {
                 })
             }
             Some(ExportedCallableResolution::Callable(target, scope, id)) => FlowValue::Target(
-                module_export_target(file, base, Some((target, scope)), id)
+                module_export_target(&self.inputs.interner, file, base, Some((target, scope)), id)
                     .expect("import binding"),
             ),
             Some(ExportedCallableResolution::ExternalNamespace(specifier)) => {
                 FlowValue::Target(ResolvedCallTarget::ModuleExport {
-                    specifier,
-                    export_path: String::new(),
+                    specifier: self.inputs.interner.intern_str(specifier),
+                    export_path: self.inputs.interner.intern_str(""),
                     repository_target: None,
                     callable_id: None,
                 })
             }
             Some(ExportedCallableResolution::ExternalModuleExport(specifier, export_path)) => {
                 FlowValue::Target(ResolvedCallTarget::ModuleExport {
-                    specifier,
-                    export_path,
+                    specifier: self.inputs.interner.intern_str(specifier),
+                    export_path: self.inputs.interner.intern_str(export_path),
                     repository_target: None,
                     callable_id: None,
                 })

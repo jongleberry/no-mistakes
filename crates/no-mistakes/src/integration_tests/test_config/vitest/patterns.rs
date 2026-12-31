@@ -86,12 +86,11 @@ pub(super) fn expand<'a>(patterns: impl IntoIterator<Item = &'a String>) -> Vec<
 // Vitest checks the literal marker before collecting a matching source file.
 // Use the request inventory and source store so helpers stay ordinary dependencies.
 pub(super) fn include_source(
-    include: &mut Vec<String>,
     lists: &[super::suites::SourceList],
     exclude: &[String],
     project: &Path,
     resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
-) {
+) -> Vec<String> {
     use crate::integration_tests::runner_config::record_vitest_source_gap;
     use crate::integration_tests::{project_config::build_globset, runner_config::cached_sources};
     use no_mistakes_ts_facts::glob_braces::has_extglob;
@@ -112,10 +111,10 @@ pub(super) fn include_source(
         }
     }
     if filters.is_empty() {
-        return;
+        return Vec::new();
     }
     let Some(files) = resolver.visible_files() else {
-        return;
+        return Vec::new();
     };
     let excluded = build_globset(&expand(exclude)).ok();
     let sources = cached_sources();
@@ -142,7 +141,7 @@ pub(super) fn include_source(
         }
     });
     matches.sort();
-    include.extend(matches);
+    matches
 }
 
 pub(crate) fn is_vitest_project_array_path(path: &Path) -> bool {

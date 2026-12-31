@@ -3,12 +3,14 @@ use no_mistakes_core::codebase::dependencies::graph::TsFactLookup;
 use no_mistakes_core::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId};
 use no_mistakes_core::codebase::ts_source::facts::TsFileFacts;
 use no_mistakes_core::codebase::ts_symbols::ExportKind;
-use no_mistakes_core::fx::{fx_set, FxHashSet};
-use std::collections::{BTreeSet, VecDeque};
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
+
+pub(super) mod namespace;
 
 #[derive(Default)]
 pub(super) struct Consumers {
+    pub(super) ambiguous: BTreeSet<PathBuf>,
     pub(super) files: BTreeSet<PathBuf>,
     pub(super) unknown: BTreeSet<(PathBuf, NodeId)>,
     /// The export and its re-exports, which a load of their module exposes.
@@ -52,56 +54,8 @@ impl Consumers {
     }
 }
 
-pub(super) fn consumers(graph: &DepGraph, file: &Path, name: &str) -> Consumers {
-    let start = NodeId::symbol(file, name);
-    let mut visited: FxHashSet<(NodeId, bool)> = fx_set();
-    let mut queue = VecDeque::from([(start.clone(), false)]);
-    visited.insert((start, false));
-    let mut result = Consumers::default();
-    while let Some((node, typed)) = queue.pop_front() {
-        let file = node
-            .as_file()
-            .expect("selector relay nodes have source files");
-        if let Some(edges) = graph.dependents_of_node(&NodeId::file(file)) {
-            for (importer, kind) in edges {
-                if *kind == EdgeKind::SymbolImportUnknown {
-                    let path = importer
-                        .as_file()
-                        .expect("unknown selector importers are files");
-                    result
-                        .unknown
-                        .insert((path.to_path_buf(), NodeId::file(file)));
-                }
-            }
-        }
-        if !typed {
-            result.exposed.insert(node.clone());
-        }
-        let Some(edges) = graph.dependents_of_node(&node) else {
-            continue;
-        };
-        for (importer, kind) in edges {
-            match kind {
-                EdgeKind::SymbolImport | EdgeKind::SymbolTypeImport => {
-                    let path = importer.as_file().expect("selector importers are files");
-                    if typed || *kind == EdgeKind::SymbolTypeImport {
-                        result.typed.insert((path.to_path_buf(), node.clone()));
-                    } else {
-                        result.files.insert(path.to_path_buf());
-                    }
-                }
-                EdgeKind::SymbolReexport | EdgeKind::SymbolTypeReexport => {
-                    let typed = typed || *kind == EdgeKind::SymbolTypeReexport;
-                    if visited.insert((importer.clone(), typed)) {
-                        queue.push_back((importer.clone(), typed));
-                    }
-                }
-                _ => {}
-            }
-        }
-    }
-    result
-}
+mod walk;
+pub(super) use walk::consumers;
 
 /// Unbounded unknown targets can hide a production consumer of any export.
 pub(super) fn incomplete_sources(

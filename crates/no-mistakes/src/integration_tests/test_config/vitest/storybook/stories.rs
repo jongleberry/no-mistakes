@@ -1,4 +1,3 @@
-use super::super::patterns;
 use super::shared::{self, PropertyLookup};
 use crate::codebase::{
     ts_resolver::normalize_path,
@@ -15,38 +14,31 @@ pub(super) fn patterns(
     dir: &Path,
     root: &Path,
 ) -> (Vec<String>, bool) {
-    let all = shared::top_level_object_bindings(program);
+    let initial = shared::top_level_object_bindings(program);
     let written =
         crate::integration_tests::test_config::shared_project_arrays::written_binding_names(
-            program, &all,
+            program, &initial,
         );
-    let mut bindings = all.clone();
+    let mut bindings = initial.clone();
     bindings.retain(|name, _| !written.contains(name));
-    let Some(mut stories) = shared::default_export_object(program, &bindings)
+    let Some(stories) = shared::default_export_object(program, &bindings)
         .and_then(|object| shared::property_expression_deep(object, "stories", &bindings))
     else {
         return (vec![], true);
     };
-    // A list changed after its creation keeps its literal entries, but the
-    // later writes are unread.
-    let mut mutated = false;
-    if let Expression::Identifier(id) = unwrap_ts_wrappers(stories) {
-        if let (true, Some(initial)) = (
-            written.contains(id.name.as_str()),
-            all.get(id.name.as_str()),
-        ) {
-            stories = initial;
-            mutated = true;
-        }
-    }
     let resolve = |expr| unwrap_ts_wrappers(shared::expression_value(expr, &bindings));
-    let Expression::ArrayExpression(list) = resolve(stories) else {
+    // Recover only the list initializer. Its entries must still resolve
+    // through stable bindings, and later writes make the list incomplete.
+    let mutated = matches!(resolve(stories), Expression::Identifier(_));
+    let Expression::ArrayExpression(list) =
+        unwrap_ts_wrappers(shared::expression_value(stories, &initial))
+    else {
         return (vec![], true);
     };
     let string = |expr| shared::optional_string(resolve(expr), source);
     let pattern = |expr| {
         let value = resolve(expr);
-        let authored = if let Expression::ObjectExpression(object) = value {
+        let glob = if let Expression::ObjectExpression(object) = value {
             let directory = string(shared::property_expression_deep(
                 object,
                 "directory",
@@ -59,15 +51,12 @@ pub(super) fn patterns(
                     PropertyLookup::Value(files) => string(files)?,
                     _ => return None,
                 };
-            format!("{directory}/{files}")
+            // The directory is a literal path. Only `files` is a glob.
+            literal_directory(root, &normalize_path(&dir.join(directory)), &files)?
         } else {
-            let mut glob = string(value)?;
-            if !glob.contains(['*', '?', '[', '{', '(']) && Path::new(&glob).extension().is_none() {
-                glob = format!("{glob}/{DEFAULT_FILES}");
-            }
-            glob
+            let glob = string(value)?;
+            string_pattern(root, dir, &glob)?
         };
-        let glob = from_root(&authored, dir, root)?;
         // Storybook's generated filename pattern ends in .@(js|jsx|ts|tsx).
         let glob = if let Some((stem, suffix)) = glob.rsplit_once(".@(") {
             format!("{stem}.{{{}}}", suffix.strip_suffix(')')?.replace('|', ","))
@@ -90,27 +79,38 @@ pub(super) fn patterns(
     (globs, incomplete || mutated)
 }
 
-// The config directory is a literal path; only the authored pattern is a glob.
-fn from_root(authored: &str, dir: &Path, root: &Path) -> Option<String> {
-    if Path::new(authored).is_absolute() {
-        let path = normalize_path(Path::new(authored));
-        path.strip_prefix(root).ok()?;
-        return Some(relative_slash_path(root, &path));
+fn literal_directory(root: &Path, dir: &Path, files: &str) -> Option<String> {
+    dir.strip_prefix(root).ok()?;
+    let prefix = super::super::patterns::escape_literal(&relative_slash_path(root, dir));
+    if prefix.is_empty() {
+        return Some(files.to_owned());
     }
-    let relative = relative_slash_path(root, dir);
-    let mut parts: Vec<String> = relative
-        .split('/')
-        .filter(|part| !part.is_empty() && *part != ".")
-        .map(patterns::escape_literal)
-        .collect();
-    for part in authored.split('/') {
-        match part {
-            "" | "." => {}
-            ".." => {
-                parts.pop()?;
-            }
-            _ => parts.push(part.to_owned()),
-        }
-    }
-    Some(parts.join("/"))
+    let files = no_mistakes_rule_kernel::paths::without_dot_slash(files);
+    Some(format!("{prefix}/{files}"))
 }
+
+fn string_pattern(root: &Path, mut dir: &Path, glob: &str) -> Option<String> {
+    let mut pattern = normalize_path(Path::new(glob));
+    if !glob.contains(['*', '?', '[', '{', '(']) && Path::new(glob).extension().is_none() {
+        pattern.push(DEFAULT_FILES);
+    }
+    if pattern.is_absolute() {
+        pattern.strip_prefix(root).ok()?;
+        return Some(relative_slash_path(root, &pattern));
+    }
+    // Only the surviving config directory is literal. Preserve glob syntax
+    // even if the author names a directory that matches the config path.
+    let mut suffix = pattern.as_path();
+    while let Ok(rest) = suffix.strip_prefix("..") {
+        dir = dir.parent()?;
+        suffix = rest;
+    }
+    literal_directory(
+        root,
+        dir,
+        &no_mistakes_invocation::RepoPath::slash_os_display(suffix),
+    )
+}
+
+#[cfg(test)]
+mod tests;

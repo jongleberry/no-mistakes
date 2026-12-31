@@ -141,7 +141,7 @@ fn embedded_sql<'a>(
     options: &EmbeddedSqlOptions,
 ) -> Option<&'a EmbeddedSqlFileFacts> {
     let mut profiles = shared.files.get(path)?.postgres().embedded_sql.iter();
-    let (_, embedded) = profiles.find(|(profile, _)| profile == options)?;
+    let (_, embedded) = profiles.find(|(profile, _)| profile.as_ref() == options)?;
     Some(embedded)
 }
 

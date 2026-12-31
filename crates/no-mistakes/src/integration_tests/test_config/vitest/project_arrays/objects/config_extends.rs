@@ -75,6 +75,7 @@ pub(super) fn resolve_config_extends(options: &mut Options, ctx: &mut Ctx<'_, '_
 }
 
 fn merge_inherited_options(options: &mut Options, mut inherited: Options, path: &Path) {
+    helpers::merge_inherited_plugins(options, &mut inherited);
     deadline_inheritance::inherit_named_deadlines(options, &mut inherited, path);
     options.incomplete_projects |= inherited.incomplete_projects;
     options.hidden_fields |= inherited.hidden_fields;
@@ -112,14 +113,14 @@ fn merge_inherited_options(options: &mut Options, mut inherited: Options, path: 
     options.modules = inherited.modules;
     if !options.setup_files_cleared {
         options.setup_files =
-            crate::integration_tests::test_config::vitest::merge::inherit_setup_files(
+            crate::integration_tests::test_config::vitest::merge_setups::inherit_setup_files(
                 inherited.setup_files,
                 options.setup_files.take(),
             );
     }
     if !options.global_setup_cleared {
         options.global_setup =
-            crate::integration_tests::test_config::vitest::merge::inherit_setup_files(
+            crate::integration_tests::test_config::vitest::merge_setups::inherit_setup_files(
                 inherited.global_setup,
                 options.global_setup.take(),
             );

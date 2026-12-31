@@ -95,14 +95,14 @@ fn index_callers(
             let Some(key) = node_callable_key(facts, target) else {
                 continue;
             };
-            if site.invocation == InvocationKind::Call && key.0 == site.file {
+            if site.invocation == InvocationKind::Call && key.0.as_path() == site.file.as_ref() {
                 if let Some(caller) = site.caller_id.filter(|caller| *caller != key.1) {
                     let is_gen = usable_ts(facts, &site.file)
                         .is_some_and(|ts| ts.value_flow.generator_callables.contains(&key.1));
                     if !is_gen {
-                        let edge = Some((site.offset, site.source_callee.clone()));
+                        let edge = Some((site.offset, site.source_callee.to_string()));
                         push_eager_edge(
-                            file_eager.entry(site.file.clone()).or_default(),
+                            file_eager.entry(site.file.to_path_buf()).or_default(),
                             key.1,
                             (caller, edge),
                         );

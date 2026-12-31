@@ -33,14 +33,15 @@ pub struct UrlExtraction {
     pub is_unsupported: bool,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SkippedHttpHelperCall {
     pub line: usize,
     pub reason: SkippedHttpHelperReason,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub enum SkippedHttpHelperReason {
+    PlaywrightRequest(Option<std::sync::Arc<str>>),
     DynamicUrl,
     UnsupportedUrl,
     SpreadBeforeUrl,

@@ -8,10 +8,13 @@
 //! so `--jobs` cannot change the committed file. Each finding with a file and
 //! line also gets `sourceLine`, the trimmed text of that fixture line, so a
 //! finding on the wrong line shows up in a snapshot diff. A stale baseline finding
-//! whose line does not name its entry fails the helper. The child passes
+//! whose line does not name its entry fails the helper. A CLI child passes
 //! `--lock-timeout 0` and waits for the machine-wide invocation lock. A report
 //! whose `error.exitCode` is 75 fails the helper: a lock timeout is not a
-//! snapshot difference. The redaction tokens are part
+//! snapshot difference. The batched helper keeps one harness child process per
+//! shard and job count, then makes the same check as a library call; it covers
+//! successful checks without extra CLI arguments or environment. The redaction
+//! tokens are part
 //! of the contract: dropping them would make Linux, macOS, and Windows
 //! snapshots diverge.
 
@@ -33,7 +36,7 @@ use check_json_normalize::sort_value;
 #[path = "check_json_snapshot_path.rs"]
 mod paths;
 #[path = "check_json_runtime.rs"]
-mod runtime;
+pub(crate) mod runtime;
 #[path = "check_json_stale_rows.rs"]
 mod stale_rows;
 use runtime::{assert_job_parity, run_normalized, snapshot_limiter};
@@ -105,8 +108,7 @@ pub fn assert_saved_fixture_checked(
         }
     });
     let mut outputs = outputs.into_iter();
-    let mut document = serde_json::Map::new();
-    for (label, _, _) in cases {
+    finish_snapshot(name, cases, clean, prepare, |_| {
         let jobs_one = outputs
             .next()
             .unwrap()
@@ -119,6 +121,20 @@ pub fn assert_saved_fixture_checked(
             .into_inner()
             .unwrap_or_else(|e| e.into_inner())
             .unwrap();
+        (jobs_one, jobs_two)
+    })
+}
+
+pub(crate) fn finish_snapshot(
+    name: &str,
+    cases: &[(&str, PathBuf, PathBuf)],
+    clean: bool,
+    prepare: &mut dyn FnMut(&mut Value),
+    mut pair_at: impl FnMut(usize) -> (Value, Value),
+) -> Value {
+    let mut document = serde_json::Map::new();
+    for (index, (label, _, _)) in cases.iter().enumerate() {
+        let (jobs_one, jobs_two) = pair_at(index);
         assert_job_parity(label, &jobs_one, &jobs_two);
         stale_rows::assert_stale_rows(label, &jobs_one);
         if clean {

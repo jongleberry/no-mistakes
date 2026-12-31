@@ -236,9 +236,9 @@ test("both candidate jobs use the source SHA resolved once in setup", () => {
   }
 });
 
-test("the summary requires every job", () => {
+test("the summary requires every blocking job", () => {
   const summary = workflow.jobs.summary;
-  assert.deepEqual(summary.needs, Object.keys(workflow.jobs).filter((name) => name !== "summary"));
+  assert.deepEqual(summary.needs, Object.keys(workflow.jobs).filter((name) => name !== "summary" && name !== "outside"));
   const run = summary.steps[0].run;
   for (const name of summary.needs) {
     assert.match(summary.steps[0].env[`${name.toUpperCase()}_RESULT`], new RegExp(`needs\\.${name}\\.result`));
@@ -420,4 +420,83 @@ test("catalog recovery follows only the executed builder with matching resolutio
   const unrelated = structuredClone(report);
   unrelated.rules[0].message = unrelated.rules[0].message.replace(":15#", ":20#");
   check(unrelated, /Cannot prove newly resolved SQL/);
+});
+
+test("catalog growth needs evidence beyond identical exhaustive unions at a call", (t) => {
+  const cwd = mkdtempSync(path.join(os.tmpdir(), "catalog-union-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  cpSync(path.join(import.meta.dirname, "fixtures/consumer-check/catalog"), cwd, { recursive: true });
+  symlinkSync(path.resolve(import.meta.dirname, "../../node_modules"), path.join(cwd, "node_modules"));
+  const verifier = path.join(import.meta.dirname, "consumer-catalog.mts");
+  const main = JSON.parse(readFileSync(path.join(cwd, "garden.json"), "utf8"));
+  const pinned = JSON.parse(readFileSync(path.join(cwd, "garden-pinned.json"), "utf8"));
+  const [first] = main.sqlVerdicts;
+
+  function verify() {
+    writeFileSync(path.join(cwd, "release.json"), JSON.stringify(pinned));
+    return spawnSync(process.execPath, [verifier, "garden.json", "release.json", "baseline.json"], {
+      cwd, encoding: "utf8",
+    });
+  }
+
+  // Both added objects are attributable when both executors previously abstained.
+  const control = verify();
+  assert.equal(control.status, 0, control.stderr);
+
+  // A union verdict summarizes an obligation. It gives neither the number
+  // nor the identity of the alternatives, even at the same byte span.
+  pinned.sqlVerdicts[0] = first;
+  function expectUnexplainedGrowth() {
+    const result = verify();
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, /Cannot prove newly resolved SQL at garden\.mts:4/);
+  }
+  expectUnexplainedGrowth();
+
+  // Evidence for the other call in the same file cannot cover the first.
+  pinned.sqlVerdicts.shift();
+  expectUnexplainedGrowth();
+});
+
+test("catalog growth accepts an arm the release left out of a conditional it had resolved", (t) => {
+  const cwd = mkdtempSync(path.join(os.tmpdir(), "catalog-arm-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  cpSync(path.join(import.meta.dirname, "fixtures/consumer-check/catalog"), cwd, { recursive: true });
+  symlinkSync(path.resolve(import.meta.dirname, "../../node_modules"), path.join(cwd, "node_modules"));
+  const verifier = path.join(import.meta.dirname, "consumer-catalog.mts");
+  const report = JSON.parse(readFileSync(path.join(cwd, "trellis.json"), "utf8"));
+  function verify({ line = 7, target = "buds", main = report.sqlVerdicts, pinned = report.sqlVerdicts } = {}) {
+    const [rule] = report.rules;
+    const message = rule.message.replace("buds:", `${target}:`).replace(":7#", `:${line}#`);
+    writeFileSync(path.join(cwd, "main.json"), JSON.stringify({ rules: [{ ...rule, target, message }], sqlVerdicts: main }));
+    writeFileSync(path.join(cwd, "release.json"), JSON.stringify({ rules: [], sqlVerdicts: pinned }));
+    writeFileSync(path.join(cwd, "counts.json"), JSON.stringify({ [target]: ["sprout.mts:9#1"] }));
+    return spawnSync(process.execPath, [verifier, "main.json", "release.json", "counts.json"], { cwd, encoding: "utf8" });
+  }
+  const accepted = verify();
+  assert.equal(accepted.status, 0, accepted.stderr);
+
+  const [pick, mixed, chained, wrapped] = report.sqlVerdicts;
+  const unproven = { ...pick, evidence: undefined, status: "abstain" };
+  const abstained = (verdict) => ({
+    ...verdict, rule: "postgres-catalog-counts", subcheck: "sql-counts", status: "abstain", advisory: true,
+    residualReasons: ["executed SQL is not statically recoverable"],
+  });
+
+  // A chain of `append` calls still executes the statement it starts with.
+  const recovered = verify({ line: 21, pinned: [abstained(chained)] });
+  assert.equal(recovered.status, 0, recovered.stderr);
+  for (const [name, options] of Object.entries({
+    "the other arm lacks the shape": { line: 5 },
+    "no arm has the shape": { target: "roots" },
+    "an arm is not a static template": { line: 15 },
+    "a chained call can return something else": { line: 27, pinned: [abstained(wrapped)] },
+    "the release never resolved the call": { pinned: [mixed] },
+    "the release abstained at the call": { pinned: [unproven, mixed] },
+    "main does not resolve the call": { main: [mixed] },
+  })) {
+    const refused = verify(options);
+    assert.equal(refused.status, 1, name);
+    assert.match(refused.stderr, /Cannot prove newly resolved SQL at trellis\.mts/, name);
+  }
 });

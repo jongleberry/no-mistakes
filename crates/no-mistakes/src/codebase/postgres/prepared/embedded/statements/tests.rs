@@ -141,6 +141,68 @@ fn a_profile_keeps_only_the_facts_its_rules_read() {
 }
 
 #[test]
+fn only_locally_indistinguishable_executor_types_share_a_walk() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/postgres/executor-type-walks"),
+    );
+    let path = root.join("src/consumers.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let allocator = oxc_allocator::Allocator::default();
+    let program = oxc_parser::Parser::new(&allocator, &source, oxc_span::SourceType::ts())
+        .parse()
+        .program;
+    let typed = |name: &str| profile("./report").with_scoped_executors(&[], &[name.into()]);
+    let first = typed("First");
+    let second = typed("Second");
+    let head = typed("Head");
+    let scan = |rule| vec![EmbeddedSqlRuleScan::new(rule, &[], &[]).unwrap()];
+    let plan = CheckFactPlan {
+        embedded_sql: true,
+        embedded_sql_options: vec![
+            first.clone(),
+            second.clone(),
+            head.clone(),
+            profile("./report").with_scoped_executors(&[], &[]),
+            typed("Reader"),
+            typed("accounts"),
+        ],
+        embedded_sql_head_calls_only: vec![head],
+        embedded_sql_rule_ids: [
+            (first, scan("postgres-required-predicates")),
+            (second, scan("postgres-no-offset")),
+        ]
+        .into(),
+        ..Default::default()
+    };
+    let run = |plan: &CheckFactPlan| prepared_embedded_sql(&root, &path, &source, &program, plan);
+    let observer = crate::diagnostics::InvocationObserver::new(true);
+    let together = crate::diagnostics::with_observer(Some(observer.clone()), || run(&plan));
+    assert_eq!(together.len(), 6);
+    if no_mistakes_postgres_engine::TEST_INSTRUMENTATION_ENABLED {
+        assert_eq!(
+            observer
+                .snapshot()
+                .work
+                .get("postgres.embedded.collections"),
+            Some(&5)
+        );
+        assert_eq!(
+            observer
+                .snapshot()
+                .work
+                .get("postgres.embedded.function_summaries"),
+            Some(&5)
+        );
+    }
+    for (options, facts) in together {
+        let mut single = plan.clone();
+        single.embedded_sql_options = vec![options.clone()];
+        assert!(facts == run(&single)[0].1, "profile {options:?}");
+    }
+}
+
+#[test]
 fn declared_types_are_kept_once_per_file_and_released_after_projection() {
     let (root, path) = fixture();
     let plan = CheckFactPlan {
@@ -188,4 +250,186 @@ fn equal_embedded_facts_share_storage_across_rule_profiles() {
     assert_eq!(embedded(&plain).calls.len(), 1);
     assert!(embedded(&other).calls.is_empty());
     assert!(std::ptr::eq(embedded(&plain), embedded(&appends)));
+}
+
+#[cfg(feature = "test-instrumentation")]
+#[test]
+fn exported_literal_retry_reuses_helper_summaries() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/postgres/exported-paired-find-demo"),
+    );
+    let path = root.join("pairs.mts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let allocator = oxc_allocator::Allocator::default();
+    let source_type = oxc_span::SourceType::from_path(&path).unwrap();
+    let program = oxc_parser::Parser::new(&allocator, &source, source_type)
+        .parse()
+        .program;
+    let plan = CheckFactPlan {
+        embedded_sql: true,
+        embedded_sql_options: vec![profile("@example/db")],
+        ..Default::default()
+    };
+    let observer = crate::diagnostics::InvocationObserver::new(true);
+    let extracted = crate::diagnostics::with_observer(Some(observer.clone()), || {
+        prepared_embedded_sql(&root, &path, &source, &program, &plan)
+    });
+    assert!(extracted[0].1.pending_relative.export_trust.is_some());
+    assert_eq!(
+        observer
+            .snapshot()
+            .work
+            .get("postgres.embedded.function_summaries"),
+        Some(&1)
+    );
+}
+
+#[test]
+fn walk_only_inventory_scratch_is_empty_and_projection_fields_release() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/postgres-lock-written-rows-only/fixture/helper-imported-written"),
+    );
+    let helper_path = root.join("src/helper.ts");
+    let query_path = root.join("src/query.ts");
+    let mut tracked = EmbeddedSqlOptions::configured("@example/db", &[])
+        .with_scoped_executors(&["beginTransaction".into()], &["TransactionQuery".into()]);
+    tracked.track_transaction_helpers = true;
+    let source = std::fs::read_to_string(&helper_path).unwrap();
+    let allocator = oxc_allocator::Allocator::default();
+    let source_type = oxc_span::SourceType::from_path(&helper_path).unwrap();
+    let program = oxc_parser::Parser::new(&allocator, &source, source_type)
+        .parse()
+        .program;
+    let plan = CheckFactPlan {
+        embedded_sql: true,
+        embedded_sql_options: vec![tracked.clone()],
+        ..Default::default()
+    };
+    let extracted = prepared_embedded_sql(&root, &helper_path, &source, &program, &plan);
+    let before = &extracted[0].1;
+    let inv = &before.inventory_helpers;
+    assert!(inv.imports.is_empty());
+    assert!(inv.library_statements.is_empty());
+    assert!(inv.module_objects.is_empty());
+    assert_eq!(inv.object_changes, Default::default());
+    assert!(inv.value_uses.is_empty());
+    assert!(inv.identity_stores.is_empty());
+    assert!(inv.left_slots.is_empty());
+    assert!(inv.opened_sql.is_empty());
+    assert!(!inv.top_level.is_empty());
+    assert!(!inv.sql_names.summaries.is_empty() || !inv.sql_names.imports.is_empty());
+    assert!(!before.lock_helper_summaries.is_empty());
+
+    let files = vec![helper_path.clone(), query_path];
+    let sources = crate::codebase::rules::source_store_for_files(&files);
+    let facts = collect_check_facts_with_graph_files_playwright_and_sources(
+        &root,
+        files,
+        vec![],
+        plan,
+        None,
+        sources,
+    );
+    let after = facts.embedded_sql(&helper_path, &tracked).unwrap();
+    assert!(after.inventory_helpers.top_level.is_empty());
+    assert!(after.inventory_helpers.scoped.is_empty());
+    assert!(after.inventory_helpers.library.is_empty());
+    assert!(after.inventory_helpers.sql_names.summaries.is_empty());
+    assert!(after.inventory_helpers.sql_names.imports.is_empty());
+    assert!(after.inventory_helpers.collections.is_empty());
+    assert!(after.inventory_helpers.repeated.is_empty());
+    assert!(after.inventory_helpers.deferred_member_calls.is_empty());
+    assert!(after.inventory_helpers.queries.is_empty());
+    assert!(after.lock_helper_summaries.is_empty());
+    assert!(after.imported_lock_helpers.is_empty());
+    assert!(after.inventory_helper_invocations.is_empty());
+    assert!(after.exported_helpers.is_empty());
+    assert!(after.exported_programs.is_empty());
+    assert!(after.silent_functions.is_empty());
+    assert!(after.function_return_fragments.is_empty());
+    assert!(after.exported_constants.is_empty());
+    assert!(after.exported_const_records.is_empty());
+    assert!(after.imported_record_escapes.is_empty());
+    assert!(after.pending_imported.is_empty());
+    assert!(after.forwarded_sql_slots.is_empty());
+    assert!(!after.record_unproven_spans);
+    assert_eq!(after.pending_relative, Default::default());
+}
+
+#[test]
+fn profiles_differing_only_in_released_fields_reshare_storage() {
+    let (_, path) = fixture();
+    let included = profile("@db/a");
+    let excluded = appends_profile();
+    let scan_included = EmbeddedSqlRuleScan::new("postgres-no-offset", &[], &[]).unwrap();
+    let scan_excluded =
+        EmbeddedSqlRuleScan::new("postgres-no-offset", &["other/**".into()], &[]).unwrap();
+    let facts = collect(CheckFactPlan {
+        embedded_sql: true,
+        embedded_sql_options: vec![included.clone(), excluded.clone()],
+        embedded_sql_rule_ids: [
+            (included.clone(), vec![scan_included]),
+            (excluded.clone(), vec![scan_excluded]),
+        ]
+        .into(),
+        ..Default::default()
+    });
+    let first = facts.embedded_sql(&path, &included).unwrap();
+    let second = facts.embedded_sql(&path, &excluded).unwrap();
+    assert!(!first.record_unproven_spans);
+    assert!(!second.record_unproven_spans);
+    assert!(std::ptr::eq(first, second));
+}
+
+#[test]
+fn release_projection_state_retains_inventory_queries_only_when_requested() {
+    let mut facts = crate::codebase::postgres::EmbeddedSqlFileFacts::default();
+    facts
+        .inventory_helpers
+        .queries
+        .insert((1, 2), Default::default());
+    let vacant_module = Arc::default();
+    assert!(facts.has_projection_state(false));
+    assert!(!facts.has_projection_state(true));
+
+    let mut kept = facts.clone();
+    kept.release_projection_state(true, &vacant_module);
+    assert_eq!(kept.inventory_helpers.queries.len(), 1);
+
+    let mut dropped = facts;
+    dropped.release_projection_state(false, &vacant_module);
+    assert!(dropped.inventory_helpers.queries.is_empty());
+}
+
+#[test]
+fn embedded_sql_profile_options_share_arc_across_files_after_projection() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/postgres-lock-written-rows-only/fixture/helper-imported-written"),
+    );
+    let helper_path = root.join("src/helper.ts");
+    let query_path = root.join("src/query.ts");
+    let mut tracked = EmbeddedSqlOptions::configured("@example/db", &[])
+        .with_scoped_executors(&["beginTransaction".into()], &["TransactionQuery".into()]);
+    tracked.track_transaction_helpers = true;
+    let plan = CheckFactPlan {
+        embedded_sql: true,
+        embedded_sql_options: vec![tracked],
+        ..Default::default()
+    };
+    let files = vec![helper_path.clone(), query_path.clone()];
+    let sources = crate::codebase::rules::source_store_for_files(&files);
+    let facts = collect_check_facts_with_graph_files_playwright_and_sources(
+        &root,
+        files,
+        vec![],
+        plan,
+        None,
+        sources,
+    );
+    let helper_opts = &facts.ts.get(&helper_path).unwrap().postgres().embedded_sql[0].0;
+    let query_opts = &facts.ts.get(&query_path).unwrap().postgres().embedded_sql[0].0;
+    assert!(Arc::ptr_eq(helper_opts, query_opts));
 }

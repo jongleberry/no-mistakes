@@ -1003,7 +1003,26 @@ list unreadable. Both runners also read `path.join(__dirname, "setup.js")`.
 Vitest retains its existing fallback for `path.resolve` setup entries.
 
 Vitest `setupFiles` and `globalSetup` are included in the test dependency
-graph automatically. Literal setup paths resolve from each effective Vitest project
+graph automatically. Cloudflare Workers pool configs (`poolOptions.workers` in
+`defineWorkersConfig` / `defineWorkersProject`, and `cloudflareTest(...)` from
+`@cloudflare/vitest-pool-workers` or `@cloudflare/vitest-plugin`, including
+namespace imports such as `cf.cloudflareTest(...)`) also link
+their static `wrangler.configPath` (`.json`, `.jsonc`, `.toml`), Worker `main`
+(including `env.<environment>.main` overrides when `wrangler.environment` is
+set), and transitive runtime imports of `main` to the project's tests. Literal
+computed property keys such as `["configPath"]` match the corresponding plain
+key. Readable object spreads in `poolOptions`, `workers`, `wrangler`, `plugins`,
+and `cloudflareTest(...)` options (plus `const`-bound `cloudflareTest(...)`
+plugins) are followed, with later spreads overriding earlier keys; unreadable,
+reassigned, or member-mutated bindings and spreads fall back conservatively.
+Replacing a `test` object drops `poolOptions.workers` inputs from the replaced
+`test` while keeping outer `plugins` inputs. A computed `wrangler.environment`
+(such as `process.env.CF_ENV` or a reassigned variable) follows both the
+top-level `main` and every `env.<name>.main` in that Wrangler file and marks
+the input as dynamic so the plan warns. A Wrangler file without an explicit
+`main` that cannot be read or parsed, or a dynamic `workers`, `wrangler`,
+`configPath`, `config`, or `main` expression, falls back conservatively with
+field `poolOptions.workers` or `cloudflareTest` instead of omitting tests. Literal setup paths resolve from each effective Vitest project
 root, with or without a leading `./`; package and tsconfig alias resolution takes
 precedence over a project-relative fallback. A change to either configured module, or to a static
 import/re-export reachable from one, selects only the tests owned by that
@@ -1397,6 +1416,23 @@ combined plan. See [JSON asset configuration](../configuration/test-plan.md#json
 no-mistakes tests plan cargo --root . --changed-file crates/core/src/alpha.rs --format json
 no-mistakes tests plan cargo --root . --changed-file crates/app/fixtures/sample/input.txt --format commands
 ```
+
+Run every `execution_targets` command. `selected_tests` has one entry per
+file. When ordinary tests and doctests select the same library root, that entry
+carries both targets and both reasons; `execution_targets` still uses a
+separate `cargo test` command for `--doc`, including in Nextest plans. Use
+`--full-suite-threshold=off` to inspect individual commands in a large plan.
+Doctest selections are added after file limits and grouping. `--limit-files`
+does not bound the number of affected libraries whose documentation is
+selected, and a doctest addition is not reported separately in `groups` or
+truncation.
+
+The planner counts Rust code blocks including `rust`, `no_run`,
+`should_panic`, `compile_fail`, `test_harness` and target-specific
+`ignore-<target>` tags. It skips plain `ignore`, `text`, other languages and
+libraries with `doctest = false`. For a `cargo-doctest-path` warning, replace
+a computed path with a literal `#[doc = include_str!("../README.md")]` or run
+`cargo test --doc -p <package>` for the affected library.
 
 Configure Rust workspace packages and the runner in `.no-mistakes.yml`:
 

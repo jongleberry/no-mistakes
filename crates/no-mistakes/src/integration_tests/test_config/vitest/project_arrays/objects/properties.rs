@@ -29,6 +29,7 @@ pub(super) fn merge_property(
             options.unread_storybook = (options.storybook.is_none()
                 && super::plugin::references_addon(resolved, ctx))
             .then(|| ctx.path.to_owned());
+            options.workers_plugin_inputs = Some(super::workers_inputs::from_plugins(value, ctx));
         }
         Some("alias") if ctx.test_scope.is_nested() => {
             options.test_alias_sources.clear();
@@ -153,6 +154,13 @@ fn merge_test_property(
         Some("sequence") => options.concurrent = super::concurrent::sequence(value, ctx),
         Some("testTimeout") => options.deadlines.case = Some(declaration(value, ctx.path)),
         Some("hookTimeout") => options.deadlines.hook = Some(declaration(value, ctx.path)),
+        Some("pool") => {
+            options.workers_pool = super::workers_inputs::is_workers_pool_expr(value, ctx);
+        }
+        Some("poolOptions") => {
+            options.workers_pool_inputs =
+                Some(super::workers_inputs::from_pool_options(value, ctx));
+        }
         Some("setupFiles") => {
             let setups = setup_dependencies(value, VitestSetupField::SetupFiles, ctx);
             options.setup_files_cleared = setups.is_empty();
@@ -168,27 +176,5 @@ fn merge_test_property(
     }
 }
 
-fn merge_suite(options: &mut Options, key: &str, value: &Expression<'_>, ctx: &mut Ctx<'_, '_>) {
-    // An explicit empty include disables this suite without invalidating its project.
-    let previous = std::mem::replace(&mut ctx.test_scope, TestScope::Suite);
-    let parsed = super::expression_object_options(value, ctx);
-    ctx.test_scope = previous;
-    let nested = parsed.ok().flatten().unwrap_or_else(|| Options {
-        incomplete_projects: true,
-        ..Options::default()
-    });
-    let suite = options.suites.get_mut(key);
-    suite.unresolved = (nested.incomplete_projects
-        || nested.hidden_fields
-        || nested.unread_exclude
-        || nested.include_gap.unread
-        || nested.unresolved_entry)
-        .then(|| ctx.path.to_owned());
-    suite.enabled = nested
-        .enabled
-        .map(|flag| flag.map_err(|()| ctx.path.to_owned()));
-    suite.include = nested.include;
-    suite.exclude = nested.exclude;
-}
-
+include!("properties/suite.rs");
 include!("properties/name.rs");

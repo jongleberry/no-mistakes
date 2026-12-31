@@ -7,6 +7,7 @@ use super::val::{Obj, Path, Val};
 use super::Machine;
 
 mod member;
+mod sql_choice;
 
 type Forks = Vec<(Path, Val)>;
 
@@ -29,7 +30,7 @@ impl Machine<'_> {
         path: Path,
     ) -> Option<Forks> {
         let mut out = Vec::new();
-        for (path, truth) in self.test(test, path)? {
+        for (path, truth) in self.sql_choice(test, then, otherwise, path)? {
             out.extend(self.eval(if truth { then } else { otherwise }, path)?);
         }
         Some(out)

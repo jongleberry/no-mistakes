@@ -63,11 +63,12 @@ When the plan warns about Storybook patterns or tags, run the browser project
 without file filters. Keep patterns literal to make the list readable. A
 file with a skipped story can still contain runnable stories. Declare the
 addon call directly in the array. A namespace call, wrapper or spread can
-hide its options. Declare stories in the initial list instead of mutating it:
-the literal entries of a mutated list are kept and the plan warns about the
-rest. Declare `tags` in the meta object itself: a default object that is
-imported or spread from another module warns that its tags are unread. A
-config directory name with glob characters, such as `[ui]/`, is matched literally.
+hide its options. Declare stories in the initial list. The plan keeps
+those candidates and warns about later mutations. If no pattern is readable,
+the project contributes no stories. Run the browser project without file
+filters even when the selection is empty. Declare tags directly on the
+default object. Importing it or spreading an unknown object into it can hide
+the filter. Config directory names such as `[ui]` match literally.
 With `testPlan.unresolvedConfig: error`, an unreadable Storybook pattern or
 tag filter can now fail the command. Check the meta, story exports and
 preview default export for tags. Component props named `tags` are ignored.
@@ -362,8 +363,13 @@ fallback. Environment filters and limits run afterward. Legacy `true` and path
 list entries remain broad fallbacks. Trigger paths are ordered: later `!`
 patterns exclude earlier matches and later positive patterns can re-include.
 
-For an `unaccounted-change` warning about a Prisma schema, SQL migration or
-package test script, add the relevant paths to the owning project's trigger.
+For an `unaccounted-change` warning about a Prisma schema, SQL migration,
+SQL object definition or package test script, add the relevant paths to the owning project's trigger.
+If a setup step applies `db/views/*.sql`, include that path in the trigger.
+Pass `--base HEAD` with a working-tree edit or supply a unified diff to
+detect removed definitions even when the file still exists. With `--diff`,
+`--diff-stdin` or `--diff-command` and no `--head`, the planner uses the
+checkout and the patch. Check both sides for parse errors.
 For example, use `paths: ["db/**/*.prisma", "db/migrations/**/*.sql", "package.json"]`
 only if that project uses all three inputs. Supply `--base HEAD` for a working
 tree edit to compare `scripts.test`. The trigger matches the manifest path,
@@ -733,7 +739,7 @@ still strict: discovery errors such as invalid include patterns are returned.
 
 Resolved setup edges use `via: ["vitest-setup"]`; optional aligned
 `via_details` records `{ type: "vitest-setup", field: "setupFiles" |
-"globalSetup" | "runner" | "environment" | "snapshotEnvironment" }`. `tests why` and `tests graph` expose the same structured
+"globalSetup" | "runner" | "environment" | "snapshotEnvironment" | "poolOptions.workers" | "cloudflareTest" }`. `tests why` and `tests graph` expose the same structured
 `detail`.
 
 ### Rails mixins
@@ -991,8 +997,10 @@ Run separate commands for exact and substring filters because libtest applies
 `--exact` to every filter in a command.
 
 To check Cargo feature gating, run `no-mistakes tests plan cargo --root <workspace> --changed-file Cargo.toml --format commands`.
-Compare the selected `--test` and `--bin` targets with the package's resolved
-features in `cargo metadata --offline --format-version 1` from that workspace.
+Compare the selected targets with `cargo test --workspace -- --list` in the
+workspace. Keep the printed `--features` when running a package in isolation.
+Check `cargo-target-unresolved` for missing features. With resolver 2 or 3,
+a build dependency alone does not enable the package's normal test targets.
 For example, the saved `test-cases/test-plan/cargo-workspace-plan/optional-deps`
 fixture selects `enabled` and `explicit`. Strong forwarding through
 `image/png` and `hidden/png` enables those gates, while `weak?/png` alone

@@ -7,8 +7,8 @@ use std::path::Path;
 
 pub fn generate_plan_with_prepared(
     args: &PlanArgs,
-    prepared: &no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
-    timing: Option<&mut no_mistakes_core::tests::timing::TimingTracker>,
+    prepared: &crate::prepared_plan::PreparedTestPlanRequest,
+    timing: Option<&mut crate::timing::TimingTracker>,
 ) -> Result<TestPlan> {
     let include_glob = if args.framework.is_none() || args.direct_test_owner {
         &args.include_glob[..]
@@ -56,14 +56,17 @@ pub fn generate_plan_with_prepared(
             retain_include_glob(&mut plan, &matcher);
         }
         prepared.attribute_links(&mut plan);
-        let total = prepared.output.total(prepared, &plan, cargo_view.as_ref());
-        if !prepared.output.exceeded(plan.selected_tests.len(), total) {
-            super::unaccounted::apply(args, prepared, &mut plan, cargo_view)?;
+        let total = super::threshold::total(&prepared.output, prepared, &plan, cargo_view.as_ref());
+        if !prepared
+            .output
+            .exceeded(super::threshold::selected_file_count(&plan), total)
+        {
+            super::unaccounted::apply(args, prepared, &mut plan, cargo_view.as_ref())?;
         }
         // A package pick explains a run but does not prove dependency coverage.
         // Keep it out of the accounting that decides whether to widen the plan.
         plan.attribute_cargo_fallback();
-        no_mistakes_core::tests::unresolved_config::apply(args, prepared, &mut plan)?;
+        crate::unresolved_config::apply(args, prepared, &mut plan)?;
         if let Some(framework) = args.framework {
             warn_about_truncation(&mut plan, framework);
         }
@@ -75,7 +78,7 @@ pub fn generate_plan_with_prepared(
             }
         }
         if !args.entrypoints.is_empty() {
-            use no_mistakes_core::tests::entrypoint_diagnostics::SymbolScope;
+            use crate::entrypoint_diagnostics::SymbolScope;
             let scope = if args.framework.is_some() {
                 SymbolScope::Framework
             } else if args.include_symbols && prepared.graph_is_initialized() {
@@ -83,7 +86,7 @@ pub fn generate_plan_with_prepared(
             } else {
                 SymbolScope::Disabled
             };
-            let warnings = no_mistakes_core::tests::entrypoint_diagnostics::warnings(
+            let warnings = crate::entrypoint_diagnostics::warnings(
                 &prepared.root,
                 &args.entrypoints,
                 &args.entrypoint_symbols,
@@ -99,12 +102,24 @@ pub fn generate_plan_with_prepared(
         plan.warnings.extend(unread);
         super::unconfigured_runner::apply(args, prepared, &mut plan);
         resolve_kotlin_tasks(prepared, &mut plan);
-        prepared.output.compact(&mut plan, total);
-        directory::apply_plan(prepared, &mut plan);
-        prepared.output.finish_prepared(prepared, &mut plan, args)?;
+        super::threshold::compact(&prepared.output, &mut plan, total);
+        apply_directory_plan(prepared, &mut plan);
+        super::size_comment::finish_prepared(&prepared.output, prepared, &mut plan, args)?;
         Ok(())
     })?;
     Ok(plan)
+}
+
+fn apply_directory_plan(
+    prepared: &crate::prepared_plan::PreparedTestPlanRequest,
+    plan: &mut TestPlan,
+) {
+    let directories = &prepared.config.tests.vitest.working_directories;
+    if !directories.is_empty() {
+        for test in &mut plan.selected_tests {
+            directory::apply_directory(&prepared.root, &mut test.targets, directories);
+        }
+    }
 }
 
 fn append_unique_warnings(target: &mut Vec<Warning>, extra: &[Warning]) {
@@ -121,7 +136,7 @@ fn retain_include_glob(plan: &mut TestPlan, matcher: &GlobMatcher) {
 
 // Include the framework because impacted-checks deduplicates warnings across plans.
 fn warn_about_truncation(plan: &mut TestPlan, framework: TestFramework) {
-    let name = no_mistakes_core::tests::configured_plan::framework_name(framework);
+    let name = crate::configured_plan::framework_name(framework);
     for (index, group) in plan.groups.iter().enumerate() {
         if let Some(cut) = &group.truncation {
             plan.warnings.push(Warning {
@@ -138,7 +153,7 @@ fn warn_about_truncation(plan: &mut TestPlan, framework: TestFramework) {
 }
 
 fn resolve_kotlin_tasks(
-    prepared: &no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest,
+    prepared: &crate::prepared_plan::PreparedTestPlanRequest,
     plan: &mut TestPlan,
 ) {
     let sources = prepared.source_store();

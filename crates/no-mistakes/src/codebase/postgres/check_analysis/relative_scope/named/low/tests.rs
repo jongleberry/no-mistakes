@@ -25,10 +25,27 @@ fn facts(path: &Path, profiles: &[EmbeddedSqlOptions]) -> CheckFileFacts {
             None,
         );
         let syntax = sql_identifier_syntax::tests::collect(program, &ts, &source, profiles);
+        let plan = crate::codebase::check_facts::CheckFactPlan {
+            embedded_sql: true,
+            embedded_sql_options: profiles.to_vec(),
+            ..Default::default()
+        };
+        let embedded_sql =
+            crate::codebase::postgres::check_analysis::file::embedded::prepared_embedded_sql(
+                path.parent().unwrap(),
+                path,
+                &source,
+                program,
+                &plan,
+            )
+            .into_iter()
+            .map(|(profile, sql)| (std::sync::Arc::new(profile), sql.into()))
+            .collect();
         CheckFileFacts {
             parsed: true,
             ts: ts.into(),
             postgres_file: PostgresFileFacts {
+                embedded_sql,
                 sql_identifier_syntax: syntax,
                 ..Default::default()
             }
@@ -48,11 +65,13 @@ fn repeated_named_calls_trace_once_per_profile_and_cache_misses() {
         EmbeddedSqlOptions::configured("@synthetic/store", &["read".into()]),
     ];
     let caller = root.join("cache.ts");
-    let mut files = FileIdMap::from_entries(["cache.ts", "bridge.ts", "index.ts"].map(|name| {
-        let path = root.join(name);
-        let file = facts(&path, &profiles);
-        (path, file)
-    }));
+    let mut files = FileIdMap::from_entries(
+        ["cache.ts", "second-caller.ts", "bridge.ts", "index.ts"].map(|name| {
+            let path = root.join(name);
+            let file = facts(&path, &profiles);
+            (path, file)
+        }),
+    );
     let traces = Cell::new(0);
     let misses = Cell::new(0);
     let resolve = |source: &str, _: &Path| match source {
@@ -69,6 +88,14 @@ fn repeated_named_calls_trace_once_per_profile_and_cache_misses() {
         }
         _ => panic!("unexpected resolution of {source}"),
     };
+    super::super::project(&mut files, resolve);
+    assert_eq!(traces.replace(0), profiles.len());
+    assert_eq!(misses.replace(0), profiles.len());
+    for (name, expected) in [("cache.ts", 2), ("second-caller.ts", 1)] {
+        let sql = &files.get(&root.join(name)).unwrap().postgres().embedded_sql;
+        assert_eq!(sql[0].1.pending_relative.typed.proven.len(), expected);
+        assert!(sql[1].1.pending_relative.typed.proven.is_empty());
+    }
     let mut support = LiteralSupport {
         facts: FileIdMap::default(),
         load: &|_| None,
@@ -76,6 +103,13 @@ fn repeated_named_calls_trace_once_per_profile_and_cache_misses() {
     project(&mut support, &mut files, &resolve);
     let syntax = &files.get(&caller).unwrap().postgres().sql_identifier_syntax;
     assert_eq!(syntax.named_calls.len(), 8);
+    let second = &files
+        .get(&root.join("second-caller.ts"))
+        .unwrap()
+        .postgres()
+        .sql_identifier_syntax;
+    assert_eq!(second.profiles[0].1.len(), 1);
+    assert!(second.profiles[1].1.is_empty());
     assert_eq!(traces.get(), profiles.len());
     assert_eq!(misses.get(), profiles.len());
     assert_eq!(syntax.profiles[0].1.len(), 2);

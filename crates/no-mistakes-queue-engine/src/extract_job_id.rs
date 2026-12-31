@@ -9,9 +9,6 @@ mod message;
 #[path = "extract_job_id_reader.rs"]
 mod reader;
 use reader::{Evidence, JobLabel, Reader};
-
-const KIND: &str = "invalid-job-id";
-
 #[path = "extract_job_id_scope.rs"]
 mod scope;
 use scope::imported;
@@ -19,6 +16,8 @@ pub(super) use scope::referenced_symbol;
 pub(super) use scope::{
     is_imported_callee, note_const, note_flow_binding, note_queue_binding, queue_identifier,
 };
+
+const KIND: &str = "invalid-job-id";
 
 /// What shows that a receiver is a queue: its symbol, or its class field.
 #[derive(Clone, Copy)]
@@ -109,7 +108,10 @@ pub(super) fn note_call(visitor: &mut QueueVisitor<'_>, call: &CallExpression<'_
         return;
     };
     let method = member.property.name.as_str();
-    if !matches!(method, "add" | "addBulk" | "upsertJobScheduler") {
+    if !matches!(
+        method,
+        "add" | "addAndWait" | "addBulk" | "upsertJobScheduler"
+    ) {
         return;
     }
     let Some(receiver @ Receiver::Queue { owner, .. }) = queue_receiver(visitor, &member.object)
@@ -132,7 +134,7 @@ pub(super) fn note_call(visitor: &mut QueueVisitor<'_>, call: &CallExpression<'_
     }
     let mut reader = Reader::new(visitor);
     match method {
-        "add" => {
+        "add" | "addAndWait" => {
             let job = call
                 .arguments
                 .first()

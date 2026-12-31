@@ -3,7 +3,7 @@
 ## Workspace crates
 
 - `no-mistakes` in `no-mistakes-cli/` — CLI, public lib, rule registration, integration suites.
-- `no-mistakes-core` in `no-mistakes/` — graph, analysis, check runner ([public API policy](../docs/development/change-classes.md#breaking)).
+- `no-mistakes-core` in `no-mistakes/` — graph, analysis, check runner ([API policy](../docs/development/change-classes.md#breaking)).
 - `no-mistakes-napi` — unpublished N-API `cdylib`.
 - `no-mistakes-invocation` — locks, deadlines, trees, `platform`, `RepoPath`, `macos_invocation` (`hooks.rs`).
 - `no-mistakes-lockfile` — lockfiles, `pnpm_lock`, `swift_resolved`, `keyed_diff`.
@@ -13,7 +13,7 @@
 - `no-mistakes-ts-facts` — OXC TS AST/value-flow (`hooks`). `no-mistakes-ts-analysis` — TS/JS graph/facts (`SourceAccess`, `hooks`).
 - `no-mistakes-postgres-rules`, `no-mistakes-queue-engine`, `no-mistakes-rules-queues`, `no-mistakes-rules-tsconfig-gate`, `no-mistakes-testing-engine`, `no-mistakes-rules-testing`.
 - `no-mistakes-playwright` (Next.js), `no-mistakes-workflow-topology` (CI), `no-mistakes-impacted-checks`, `no-mistakes-dynamodb-engine`, `no-mistakes-coverage` (LCOV), `no-mistakes-actions-engine` (workflows/Docker/shell), `no-mistakes-rules-actions`, `no-mistakes-metrics`, `no-mistakes-rules-quality`.
-- Above core: `no-mistakes-register-postgres`, `no-mistakes-register-ops`, `no-mistakes-register-quality`, `no-mistakes-register-testing`, `no-mistakes-rules-web` (React/Next/Vite/Storybook), `no-mistakes-rules-graph-policy`, `no-mistakes-test-plan`.
+- Above core: `no-mistakes-register-{postgres,ops,quality,testing}`, `no-mistakes-rules-{web,graph-policy}`, `no-mistakes-test-plan` (`prepared_plan`, `configured_plan`/seeds, candidates, `unresolved_config`, `changed_files`, `diff_parser`, `git_diff`, `*_changes`, `ImpactGraph`, `timing`).
 
 ## Performance Guidelines
 
@@ -134,9 +134,8 @@ Results stay correct and only performance regresses. Assert on cache state
 
 ### Hoist per-iteration I/O and parsing out of hot loops
 
-Never read from disk, spawn processes, or parse files inside a loop that runs
-once per test file (or per any other O(N) entity). Instead, compute the
-invariant data once before the loop and pass it in.
+Never read disk, spawn processes, or parse inside a per-file/O(N) loop; hoist
+invariant data before it.
 
 Common violations to watch for:
 

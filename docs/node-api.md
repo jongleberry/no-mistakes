@@ -1,5 +1,11 @@
 # Node/N-API Guide
 
+For Cargo, `testsPlan()` keeps one `selectedTests` entry per file. When a
+library root has both library tests and doctests, that entry carries both
+reasons and both targets. The doctest execution target is a separate
+`executionTargets` command with `baseCommand: ["cargo", "test"]` and `--doc`
+in `runnerArgs`, including when the configured runner is Nextest.
+
 When Playwright navigation reaches its per-spec function limit, `testsPlan()`
 keeps the spec with a `playwright-navigation-unresolved` warning. The limit
 alone leaves changes unaccounted. Both `dependents()` and `dependencies()`
@@ -121,8 +127,10 @@ path is unknown. Its `candidates` list names the affected handler files.
 
 `deadExports()` and its `analyzeProject()` report expose the same optional
 `reason` and `additionalReasons` as [dead-exports](cli/dead-exports.md).
-A retained or uncertain
-result can have zero importers without setting `anyDead`.
+A retained or uncertain result can have zero importers without setting
+`anyDead`. This includes React Router and Remix route modules, roots and
+server entries. An unresolved route factory can produce `react-router-unknown`
+with `uncertain: true`.
 
 `importers()`, `exportsOf()`, `deadExports()` and `callSites()` resolve callers
 with the nested project's `baseUrl` and effective `paths`. Mapped files can

@@ -47,9 +47,6 @@ fn has_filter(path: &Path, story: bool) -> bool {
     let Ok(source) = read_request_source(path) else {
         return true;
     };
-    if !source.contains("tags") {
-        return false;
-    }
     with_program(path, &source, |program, source| {
         let bindings = shared::top_level_object_bindings(program);
         let filtered = |object| match shared::property_lookup_deep(

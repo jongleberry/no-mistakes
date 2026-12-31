@@ -3,7 +3,8 @@ impl GraphBuildPlan {
         self.needs_swift_calls() || self.rust_calls || self.csharp_calls
     }
 
-    fn needs_swift_calls(self) -> bool {
+    #[doc(hidden)]
+    pub fn needs_swift_calls(self) -> bool {
         self.native_calls || self.swift_calls
     }
 

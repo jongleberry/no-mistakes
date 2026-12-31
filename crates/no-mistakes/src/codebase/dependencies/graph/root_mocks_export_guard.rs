@@ -90,10 +90,10 @@ impl DepGraph {
         let sites = self.resolved_call_sites();
         let mut suppressed = fx_set();
         for site in candidates.into_iter().map(|index| &sites[index]) {
-            if site.file.as_path() == root || !site_replaced(site, &chain) {
+            if site.file.as_ref() == root || !site_replaced(site, &chain) {
                 continue;
             }
-            suppressed.insert((site.file.clone(), site.offset));
+            suppressed.insert((site.file.to_path_buf(), site.offset));
         }
         suppressed
     }
@@ -106,7 +106,7 @@ fn site_replaced(site: &ResolvedCallSite, chain: &Chain<'_>) -> bool {
     let mut matched = false;
     for candidate in site.targets() {
         matched = true;
-        if chain_hits(site.file.as_path(), candidate.target, chain) != Some(true) {
+        if chain_hits(site.file.as_ref(), candidate.target, chain) != Some(true) {
             return false;
         }
     }

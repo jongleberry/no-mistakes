@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 
 #[path = "graph_checks.rs"]
 mod checks;
+pub mod planning;
 #[path = "graph_possible.rs"]
 mod possible;
 pub use possible::PossibleSites;
@@ -40,8 +41,18 @@ pub fn build_report_and_relationships<S: TestScopeMatcher>(
     test_scope: &S,
     possible: &PossibleSites,
 ) -> (ProjectReport, Vec<RelationshipEdge>) {
+    let candidates = PossibleSites::take_possible(&mut producers);
+    let possible_jobs = checks::index_producers(&candidates.producers);
     let producer_index = checks::index_producers(&producers);
-    let worker_index = checks::index_workers(&workers, producer_index.keys(), facts);
+    let worker_index = checks::index_workers(
+        &workers,
+        producer_index.keys().chain(
+            possible_jobs
+                .keys()
+                .filter(|job| !producer_index.contains_key(*job)),
+        ),
+        facts,
+    );
     let wildcards = checks::wildcard_queues(&workers);
     let scoped_wildcards = checks::wildcard_queues(
         workers
@@ -95,6 +106,7 @@ pub fn build_report_and_relationships<S: TestScopeMatcher>(
     }
     possible.add_relationships(
         root,
+        possible_jobs,
         &producer_index,
         &worker_index,
         test_scope,

@@ -1,17 +1,20 @@
 pub struct PlaywrightSetup {
     pub name: Option<String>,
     pub dependencies: Vec<Option<String>>,
-    pub(crate) patterns: Option<crate::codebase::playwright_facts::test_patterns::PatternOptions>,
+    #[doc(hidden)]
+    pub patterns: Option<crate::codebase::playwright_facts::test_patterns::PatternOptions>,
     pub certain: bool,
 }
-
 /// Compact Vitest project ownership retained until test-edge traversal.
 pub struct VitestSetupProject {
     pub(crate) playwright_setup: Option<PlaywrightSetup>,
-    pub(crate) runner: crate::codebase::test_discovery::TestRunner,
-    pub(crate) config: Option<String>,
-    pub(crate) scope: Option<String>,
-    pub(crate) filter: crate::codebase::testing_analysis::project_filter::ProjectTestFilter,
+    #[doc(hidden)]
+    pub runner: crate::codebase::test_discovery::TestRunner,
+    pub config: Option<String>,
+    #[doc(hidden)]
+    pub scope: Option<String>,
+    #[doc(hidden)]
+    pub filter: crate::codebase::testing_analysis::project_filter::ProjectTestFilter,
     /// Visible glob matches, linked tests matched by their written paths,
     /// and `any_folder_tests`.
     /// These may be non-TS/JS tests, so they do not necessarily have a base graph
@@ -19,41 +22,38 @@ pub struct VitestSetupProject {
     pub tests: Vec<PathBuf>,
     /// Tests this project could own because its `root` or `testDir` was unreadable.
     /// For Playwright, other projects can also match these tests.
-    pub(crate) any_folder_tests: std::collections::BTreeSet<PathBuf>,
-    pub(crate) setups: Vec<(PathBuf, VitestSetupField)>,
+    pub any_folder_tests: std::collections::BTreeSet<PathBuf>,
+    #[doc(hidden)]
+    pub setups: Vec<(PathBuf, VitestSetupField)>,
     pub(crate) storage_state: Option<Vec<StorageState>>,
-    pub(crate) runner_project: Option<String>,
-    pub(crate) needs_confirmation: bool,
+    pub runner_project: Option<String>,
+    #[doc(hidden)]
+    pub needs_confirmation: bool,
     pub(crate) module_name_mapper: Vec<crate::integration_tests::test_config::jest::mapper::BoundMapper>,
     pub(crate) linked_tests: BTreeMap<PathBuf, (String, Vec<PathBuf>)>,
 }
-
 impl VitestSetupProject {
     fn setups_for<'a>(&'a self, relative: &'a str) -> impl Iterator<Item = &'a (PathBuf, VitestSetupField)> {
         self.setups.iter().filter(move |(_, field)| self.filter.uses_setup(relative, *field))
     }
-
     fn owns_setup(&self, relative: &str, test: &Path) -> bool {
         self.matches_setup(relative)
             || self.linked_tests.contains_key(test)
             || (self.runner != crate::codebase::test_discovery::TestRunner::Playwright
                 && self.any_folder_tests.contains(test))
     }
-
     pub fn matches_setup(&self, relative: &str) -> bool {
         self.filter.is_match(relative)
             && (!self.needs_confirmation || self.filter.matches_after_fallback(relative))
     }
 }
-
 pub struct StorageState {
-    pub(crate) project: Option<String>,
+    pub project: Option<String>,
     pub file: PathBuf,
     pub certain: bool,
     // A configured plan can suppress the graph edge without weakening the evidence.
     pub(crate) projected_by_target: bool,
 }
-
 impl DepGraph {
     pub fn is_playwright_prerequisite(&self, file: &Path) -> bool {
         self.playwright_setup_projects().next().is_some()
@@ -61,13 +61,11 @@ impl DepGraph {
                 edges.iter().any(|(_, kind)| *kind == EdgeKind::PlaywrightProjectDependency)
             })
     }
-
     pub fn playwright_setup_projects(&self) -> impl Iterator<Item = (&VitestSetupProject, &PlaywrightSetup)> {
         self.vitest_setup_projects.iter().filter_map(|project| {
             Some((project, project.playwright_setup.as_ref()?))
         })
     }
-
     fn append_playwright_setup_edges(&self, owners: &[Vec<PathBuf>], edges: &mut Vec<CanonicalEdge<NodeId, EdgeKind>>) {
         let projects = self.vitest_setup_projects.iter().zip(owners).filter_map(|(project, tests)| {
             let setup = project.playwright_setup.as_ref()?;
@@ -121,7 +119,8 @@ impl DepGraph {
 
     // In a configured plan these reads are projected with target provenance.
     // They must not hide an independent, longer path to a shared spec in BFS.
-    pub(crate) fn project_storage_by_target(&mut self) {
+    #[doc(hidden)]
+    pub fn project_storage_by_target(&mut self) {
         for state in self.vitest_setup_projects.iter_mut().filter_map(|p| p.storage_state.as_mut()).flatten() {
             state.projected_by_target = true;
         }
@@ -133,7 +132,8 @@ impl DepGraph {
         })
     }
 
-    pub(crate) fn possible_playwright_hooks(&self) -> impl Iterator<Item = &VitestSetupProject> {
+    #[doc(hidden)]
+    pub fn possible_playwright_hooks(&self) -> impl Iterator<Item = &VitestSetupProject> {
         self.vitest_setup_projects.iter().filter(|project| {
             project.runner == crate::codebase::test_discovery::TestRunner::Playwright
                 && (project.needs_confirmation || !project.any_folder_tests.is_empty())
@@ -141,7 +141,7 @@ impl DepGraph {
         })
     }
 
-    pub(crate) fn unconfirmed_playwright_tests<'a>(&'a self, project: &'a VitestSetupProject) -> impl Iterator<Item = &'a PathBuf> {
+    pub fn unconfirmed_playwright_tests<'a>(&'a self, project: &'a VitestSetupProject) -> impl Iterator<Item = &'a PathBuf> {
         project.tests.iter().filter(move |test| {
             let relative = crate::codebase::ts_source::relative_slash_path(&self.root, test);
             if project.matches_setup(&relative) {
@@ -153,7 +153,8 @@ impl DepGraph {
 
     /// Planning may include an uncertain read. Keep these candidates out of
     /// canonical adjacency and apply the same nested project ownership rule.
-    pub(crate) fn possible_storage_tests<'a>(&'a self, file: &'a Path) -> impl Iterator<Item = (&'a PathBuf, bool)> {
+    #[doc(hidden)]
+    pub fn possible_storage_tests<'a>(&'a self, file: &'a Path) -> impl Iterator<Item = (&'a PathBuf, bool)> {
         self.vitest_setup_projects.iter().filter(move |project| {
             project.storage_state.iter().flatten().any(|s| s.file == file && (!s.certain || project.needs_confirmation))
         }).flat_map(move |project| project.tests.iter().filter_map(move |test| {
@@ -167,7 +168,8 @@ impl DepGraph {
 
     /// Reuse the owning project's mapped traversal with deleted candidates
     /// visible, so a surviving lower-priority replacement cannot mask deletion.
-    pub(crate) fn deleted_jest_importers(
+    #[doc(hidden)]
+    pub fn deleted_jest_importers(
         &self,
         deleted: &std::collections::BTreeSet<PathBuf>,
         importers: &mut std::collections::BTreeMap<PathBuf, std::collections::BTreeSet<PathBuf>>,

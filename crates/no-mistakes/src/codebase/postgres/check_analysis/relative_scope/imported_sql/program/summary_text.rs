@@ -33,7 +33,7 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'_, R> {
             .postgres()
             .embedded_sql
             .iter()
-            .find(|(known, _)| known == options)?;
+            .find(|(known, _)| known.as_ref() == options)?;
         embedded
             .exported_helpers
             .get(&local)?

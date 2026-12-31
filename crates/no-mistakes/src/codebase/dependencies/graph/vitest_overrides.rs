@@ -25,12 +25,12 @@ impl DepGraph {
                     for (source, targets) in &self.import_targets {
                         for (specifier, records) in &targets.records {
                             let mut paths = Vec::new();
-                            for (kind, record) in &records.by_kind {
+                            for (kind, record) in records.iter_by_kind() {
                                 let require = matches!(targets.emitted_load(kind), ImportKind::Require | ImportKind::RequireResolve);
                                 for path in resolver.targets(source, specifier, require, |p| known.contains(p)) {
                                     // Preserve barrel selection when this load already
                                     // reaches the file via the compiler or runtime.
-                                    if matches!(&record.target, ImportTarget::File(target) if target == &path)
+                                    if matches!(&record.target, ImportTarget::File(target) if target.as_ref() == path.as_path())
                                         || record.workspace_entry.as_ref().is_some_and(|entry| entry.as_ref() == path.as_path())
                                         || paths.contains(&path)
                                     {
@@ -40,7 +40,7 @@ impl DepGraph {
                                 }
                             }
                             if !paths.is_empty() {
-                                overrides.insert((source.as_path(), specifier.as_str()), paths);
+                                overrides.insert((source.as_ref(), specifier.as_ref()), paths);
                             }
                         }
                     }

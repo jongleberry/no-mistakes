@@ -315,15 +315,17 @@ and `queues edges` match producers and workers across the project:
 BullMQ and glide-mq keep jobs with a priority and jobs with no priority in
 separate structures. BullMQ processes priority 0 before any priority greater
 than 0, so prioritized jobs can wait behind priority 0. Mixing the two forms
-makes that order apply across producers.
+makes that order apply across producers. In glide-mq 0.20.0 the order is
+reversed. Waiting jobs with positive priority run before priority 0.
 
 The check reports each producer of the smaller form and names the producers of
 the other form. When the two forms have the same count, it reports both forms.
 Each finding's `message` names the other producers.
 
-It reads `queue.add`'s third argument, an `addBulk` item's `opts`, a flow
-job's `opts`, and the `options` argument of a configured enqueue factory. A
-missing priority, a literal `0`, and a same-file `const` whose value is `0`
+It reads the third argument of `add` and `addAndWait`, the `opts` of literal
+bulk items and flow nodes, and the `options` argument of a configured enqueue
+factory. Only glide-mq scheduler templates contribute `opts.priority` to
+this check. A missing priority, a literal `0`, and a same-file `const` whose value is `0`
 are priority 0. This classification also applies when the queue supplies
 a positive `defaultJobOptions.priority`, so the check can report a mix that
 the queue's defaults would avoid. A finite integer greater than 0, including a
@@ -350,7 +352,7 @@ definition file in the shared queue scope. Definitions in configured test
 files count only when `queues.includeTests` includes them. Multiple in-scope
 definition files for that name make the check abstain and emit a not-judged
 warning at each affected enqueue, including direct `Queue` calls and flow
-enqueues. Flow `children` are outside this check. An unresolved queue is not
+enqueues. An unresolved queue is not
 grouped with a resolved one. Give every producer on the queue priority 0, or give every producer a
 priority greater than 0.
 
@@ -762,6 +764,10 @@ Proven non-Kafka receivers stay silent: HTTP reply chains
 `fastify`, `ws`, `socket.io`, etc.) and globals (`Response`, `WebSocket`),
 local classes with no Kafka base, object literals, `ClientTCP`, and
 `Transport.TCP` factories.
+For HTTP chains such as `rep.code(201).send("orders")`, the root must be
+an identifier named `res`, `reply`, or `response`, or have a type that resolves
+to `FastifyReply` from `fastify` or `Response` from `express`. This includes
+typed fields such as `this.res`. An untyped `this.res` remains a possible send.
 
 When a positional `.send("...")` receiver cannot be proven either way
 (untyped parameter, `any`, `unknown`, inline object type, local interface,
@@ -781,9 +787,8 @@ Static rewrites that clear the warning:
   `ClientProxyFactory.create({ transport: Transport.KAFKA })` in the same
   file), instead of an untyped parameter, `any`, `unknown`, `ClientProxy`, or
   a local re-export.
-- For HTTP replies, sockets, or local senders, type the receiver as a known
-  non-Kafka type (for example `FastifyReply`, `Response`, `WebSocket`, or a
-  local class).
+- For reply chains, import the reply type above and annotate the root.
+  For sockets or local senders, use a known type such as `WebSocket` or a local class.
 - Put spreads and computed keys **before** an explicit `topic`, `topics`, or `transport`
   property, or ensure the spread object cannot set that key.
 

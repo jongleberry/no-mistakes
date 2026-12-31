@@ -38,20 +38,17 @@ fn timer_without_an_exact_lexical_call_match_is_uncertain() {
         .find(|call| call.source_callee == "setTimeout")
         .unwrap();
     let site = ResolvedCallSite {
-        file: path,
-        caller: Some("<entry-point>".to_string()),
+        file: std::sync::Arc::from(path.as_path()),
+        caller: Some("<entry-point>".into()),
         caller_id: Some(CallableId(call.offset)),
         line: 1,
         offset: call.offset + 1,
         invocation: InvocationKind::Call,
-        source_callee: "setTimeout".to_string(),
+        source_callee: "setTimeout".into(),
         target: ResolvedCallTarget::Global {
-            name: "setTimeout".to_string(),
+            name: "setTimeout".into(),
         },
-        alternatives: Vec::new(),
-        returned_from: Vec::new(),
-        typed_from: Vec::new(),
-        returned_member_from: Vec::new(),
+        extras: None,
         target_node: None,
     };
     let mut sites = FxHashMap::default();

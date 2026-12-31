@@ -57,17 +57,20 @@ fn facts(path: &Path, profile: &EmbeddedSqlOptions, calls: Vec<EmbeddedSqlCall>)
         Ok(Arc::new(SchemaCatalog::default())),
     );
     let mut file = CheckFileFacts::default();
-    file.postgres_mut().embedded_sql.push((profile.clone(), {
-        let source = std::fs::read_to_string(path).unwrap();
-        let mut embedded = no_mistakes_core::codebase::postgres::extract_embedded_sql_from_source(
-            path,
-            &source,
-            &EmbeddedSqlOptions::configured("@example/db", &[]),
-        );
-        assert_eq!(embedded.calls.len(), calls.len());
-        embedded.calls = calls;
-        embedded.into()
-    }));
+    file.postgres_mut()
+        .embedded_sql
+        .push((Arc::new(profile.clone()), {
+            let source = std::fs::read_to_string(path).unwrap();
+            let mut embedded =
+                no_mistakes_core::codebase::postgres::extract_embedded_sql_from_source(
+                    path,
+                    &source,
+                    &EmbeddedSqlOptions::configured("@example/db", &[]),
+                );
+            assert_eq!(embedded.calls.len(), calls.len());
+            embedded.calls = calls;
+            embedded.into()
+        }));
     facts.ts.insert(path.to_path_buf(), Arc::new(file));
     facts
         .postgres_mut()

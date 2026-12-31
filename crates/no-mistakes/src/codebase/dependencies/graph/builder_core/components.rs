@@ -1,8 +1,15 @@
 use super::{
-    AssertionCallSites, CallExecution, CallPrerequisites, ClassDeclaration, Edge, EdgeMap,
-    EdgeMaps, ExportedCallableResolution, GraphFactDiagnostics, GraphFiles, OpaqueExternalMembers,
-    ParsedImports, ResolvedCallSite, ResourceEdgeDetails, ResourceGraphDiagnostic,
-    SelectorImportSites, TsFactContext, TsFactLookup, TsFactMap, TsFactPlan,
+    AssertionCallSites, CallExecution, CallPrerequisites, CallableExportResolutions,
+    ClassDeclaration, Edge, EdgeMap, EdgeMaps, GraphEdgeBuildInputs, GraphFactDiagnostics,
+    GraphFiles, OpaqueExternalMembers, ParsedImports, ResolvedCallSite, ResourceEdgeDetails,
+    ResourceGraphDiagnostic, SelectorImportSites, TsFactContext, TsFactLookup, TsFactMap,
+    TsFactPlan,
+};
+#[path = "playwright_requests.rs"]
+mod playwright_requests;
+pub(super) use playwright_requests::project_local_facts;
+pub(crate) use playwright_requests::{
+    load_playwright_projects_for_server, resolved_playwright_route_refs,
 };
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::ts_resolver::ImportResolution;
@@ -19,8 +26,7 @@ pub(super) struct EdgeBuildState {
     pub(super) resource_diagnostics: Vec<ResourceGraphDiagnostic>,
     pub(super) playwright_navigations: crate::codebase::playwright_hooks::PlaywrightNavigations,
     pub(super) module_files: FxHashMap<String, FxHashSet<PathBuf>>,
-    pub(super) callable_export_resolutions:
-        FxHashMap<(PathBuf, String), ExportedCallableResolution>,
+    pub(super) callable_export_resolutions: CallableExportResolutions,
     pub(super) resolved_call_sites: Vec<ResolvedCallSite>,
     pub(super) assertion_call_sites: AssertionCallSites,
     pub(super) opaque_external_members: FxHashMap<PathBuf, OpaqueExternalMembers>,

@@ -52,7 +52,7 @@ fn propagated_rhs_writes_preserve_only_before_write_snapshots_and_unrelated_memb
     ] {
         let matches: Vec<_> = sites
             .iter()
-            .filter(|site| site.source_callee == callee)
+            .filter(|site| site.source_callee == std::sync::Arc::from(callee))
             .collect();
         let [site] = matches.as_slice() else {
             panic!("{callee}: {matches:#?}")

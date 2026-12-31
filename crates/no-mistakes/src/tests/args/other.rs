@@ -177,3 +177,13 @@ pub enum AuditFormat {
     Json,
     Text,
 }
+
+impl super::PlanArgs {
+    #[doc(hidden)]
+    pub fn has_explicit_diff_source(&self) -> bool {
+        self.diff.is_some()
+            || self.diff_stdin
+            || self.diff_command.is_some()
+            || self.diff_content.is_some()
+    }
+}

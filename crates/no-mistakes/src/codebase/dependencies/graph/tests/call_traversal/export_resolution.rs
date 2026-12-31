@@ -64,7 +64,7 @@ fn call_export_resolution_deduplicates_external_stars_without_selecting_collisio
     let sites = graph.call_sites_in_file(&consumer);
     let same = sites
         .iter()
-        .find(|site| site.source_callee == "sameOrigin")
+        .find(|site| site.source_callee == std::sync::Arc::from("sameOrigin"))
         .unwrap();
     assert!(
         matches!(&same.target, ResolvedCallTarget::ModuleExport {
@@ -72,7 +72,7 @@ fn call_export_resolution_deduplicates_external_stars_without_selecting_collisio
             export_path,
             repository_target: None,
             callable_id: None,
-        } if specifier == "vitest" && export_path == "mock"),
+        } if specifier.as_ref() == "vitest" && export_path.as_ref() == "mock"),
         "duplicate star paths must retain the one canonical external export: {same:#?}"
     );
     assert!(same.target_node.is_none(), "{same:#?}");
@@ -84,7 +84,7 @@ fn call_export_resolution_deduplicates_external_stars_without_selecting_collisio
     ] {
         let site = sites
             .iter()
-            .find(|site| site.source_callee == callee)
+            .find(|site| site.source_callee == std::sync::Arc::from(callee))
             .unwrap_or_else(|| panic!("missing {callee}: {sites:#?}"));
         assert_eq!(
             site.target,
@@ -100,15 +100,22 @@ fn module_export_selectors_require_exact_cached_targets() {
     let (root, mut graph) = call_fixture_graph();
     let source = root.join("src/aliases.mts");
     let site = graph.call_sites_in_file(&source).iter()
-        .find(|site| site.source_callee == "first").unwrap().clone();
+        .find(|site| site.source_callee == std::sync::Arc::from("first")).unwrap().clone();
     let provider = root.join("src/alias-target.mts");
     let module = "configured-alias";
     let export = "importedTarget";
     graph.module_files.entry(module.into()).or_default().insert(provider.clone());
-    graph.callable_export_resolutions.remove(&(provider.clone(), export.into()));
+    if let Some(exports) = graph.callable_export_resolutions.get_mut(provider.as_path()) {
+        exports.remove(export);
+    }
     assert!(!graph.matches_module_export(module, export, &site));
-    graph.callable_export_resolutions.insert((provider.clone(), export.into()),
-        ExportedCallableResolution::Callable(provider, "differentTarget".into(), None));
+    graph.callable_export_resolutions
+        .entry(Arc::from(provider.as_path()))
+        .or_default()
+        .insert(
+            Arc::from(export),
+            ExportedCallableResolution::Callable(provider, "differentTarget".into(), None),
+        );
     assert!(!graph.matches_module_export(module, export, &site));
 }
 

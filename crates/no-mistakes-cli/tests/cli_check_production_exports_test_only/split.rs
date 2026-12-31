@@ -236,3 +236,16 @@ fn split_review_strict_keeps_independent_type_exports() {
         &[("strict", root.clone(), root.join("strict.yml"))],
     );
 }
+
+#[test]
+fn split_conditions_use_each_type_selector_target() {
+    let root = crate::check_json_snapshot::rules_path(RULE, "fixture", "split-conditions");
+    crate::check_json_snapshot::assert_saved_fixture(
+        "split_conditions",
+        &[(
+            "split_conditions",
+            root.clone(),
+            root.join(".no-mistakes.yml"),
+        )],
+    );
+}

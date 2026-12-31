@@ -1,0 +1,30 @@
+---
+source: crates/no-mistakes-cli/tests/cli_queries/playwright_request.rs
+expression: "serde_json::to_string_pretty(&json(&check)).unwrap()"
+---
+{
+  "advisories": [],
+  "codebase": [],
+  "integration": [],
+  "queues": [],
+  "react": [],
+  "rules": [
+    {
+      "file": "e2e/import.spec.ts",
+      "import": "import",
+      "line": 1,
+      "message": "e2e reaches forbidden file 'src/server/orders.ts' via import, from the import on line 1. Reproduce: no-mistakes dependencies 'e2e/import.spec.ts' --filter 'src/server/orders.ts' --relationship import --format json",
+      "rule": "forbidden-dependencies",
+      "target": "src/server/orders.ts"
+    },
+    {
+      "file": "e2e/import.spec.ts",
+      "import": "import",
+      "line": 1,
+      "message": "e2e reaches forbidden file 'src/server/result.ts' via import, from the import on line 1. Reproduce: no-mistakes dependencies 'e2e/import.spec.ts' --filter 'src/server/result.ts' --relationship import --format json",
+      "rule": "forbidden-dependencies",
+      "target": "src/server/result.ts"
+    }
+  ],
+  "warnings": []
+}

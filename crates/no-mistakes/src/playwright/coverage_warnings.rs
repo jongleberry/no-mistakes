@@ -13,7 +13,7 @@ use anyhow::Result;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-pub(crate) fn for_plan(
+pub fn for_plan(
     root: &Path,
     config: &NoMistakesConfig,
     graph: &DepGraph,
@@ -65,7 +65,7 @@ pub(crate) fn for_plan(
                     warnings.extend(
                         calls
                             .iter()
-                            .map(|call| skipped_helper_warning(&file, call.line, call.reason)),
+                            .map(|call| skipped_helper_warning(&file, call.line, &call.reason)),
                     );
                 }
             }
@@ -85,7 +85,7 @@ pub(crate) fn for_plan(
             .iter()
             .map(|warning| Warning {
                 r#type: "playwright-browser-setting-unreadable".into(),
-                message: warning.message(root),
+                message: warning.plan_message(),
                 file: relative_path(root, &warning.config_file),
                 line: Some(warning.config_line),
             }),
@@ -93,8 +93,16 @@ pub(crate) fn for_plan(
     Ok(warnings)
 }
 
-fn skipped_helper_warning(file: &str, line: usize, reason: SkippedHttpHelperReason) -> Warning {
+fn skipped_helper_warning(file: &str, line: usize, reason: &SkippedHttpHelperReason) -> Warning {
     let reason = match reason {
+        SkippedHttpHelperReason::PlaywrightRequest(detail) => return Warning {
+            r#type: "playwright-backend-unreachable".into(),
+            message: detail.as_deref().unwrap_or(
+                "Cannot link this Playwright request to a backend route. Pass a static root-relative path.",
+            ).into(),
+            file: file.to_owned(),
+            line: Some(line as u32),
+        },
         SkippedHttpHelperReason::DynamicUrl => "the URL is dynamic",
         SkippedHttpHelperReason::UnsupportedUrl => "the URL argument is missing or unsupported",
         SkippedHttpHelperReason::SpreadBeforeUrl => "a spread precedes the configured URL argument",

@@ -57,7 +57,7 @@ fn stage_methods_are_shared_canonical_call_targets() {
     let stage = graph
         .resolved_call_sites()
         .iter()
-        .find(|site| site.file == root.join("src/entry.mts") && site.line == 11)
+        .find(|site| site.file.as_ref() == root.join("src/entry.mts") && site.line == 11)
         .unwrap();
     assert!(!stage.has_unknown_target(), "{stage:?}");
     assert_eq!(stage.target_nodes().count(), 2, "{stage:?}");
@@ -66,7 +66,9 @@ fn stage_methods_are_shared_canonical_call_targets() {
             .resolved_call_sites()
             .iter()
             .find(|site| {
-                site.file == stage.file && site.line == line && site.source_callee == "stage.run"
+                site.file.as_ref() == stage.file.as_ref()
+                    && site.line == line
+                    && site.source_callee.as_ref() == "stage.run"
             })
             .unwrap();
         assert!(site.target_nodes().next().is_none(), "{site:?}");
@@ -95,7 +97,8 @@ fn imported_multi_method_stages_forward_typed_query_parameters() {
     )
     .unwrap();
     for site in graph.resolved_call_sites().iter().filter(|site| {
-        site.file == root.join("src/controls.mts") && site.source_callee == "stage.run"
+        site.file.as_ref() == root.join("src/controls.mts")
+            && site.source_callee.as_ref() == "stage.run"
     }) {
         assert!(site.target_nodes().next().is_none(), "{site:?}");
     }
@@ -103,7 +106,7 @@ fn imported_multi_method_stages_forward_typed_query_parameters() {
         let site = graph
             .resolved_call_sites()
             .iter()
-            .find(|site| site.file == root.join("src/caller.mts") && site.line == line)
+            .find(|site| site.file.as_ref() == root.join("src/caller.mts") && site.line == line)
             .unwrap();
         assert!(!site.has_unknown_target(), "{site:?}");
         assert_eq!(site.target_nodes().count(), 2, "{site:?}");
@@ -199,7 +202,8 @@ fn namespace_members_stars_cycles_and_unresolved_stars_prevent_imported_stage_pr
             .resolved_call_sites()
             .iter()
             .find(|site| {
-                site.file == root.join("src/caller.mts") && site.source_callee == "stage.run"
+                site.file.as_ref() == root.join("src/caller.mts")
+                    && site.source_callee.as_ref() == "stage.run"
             })
             .unwrap();
         assert!(site.target_nodes().next().is_none(), "{name}: {site:?}");
@@ -218,7 +222,7 @@ fn workspace_stage_results_keep_query_reachability_across_terminal_checkpoint_gu
             findings
                 .iter()
                 .map(|finding| (
-                    finding.file.as_str(),
+                    finding.file.as_ref(),
                     finding.line,
                     finding.import.as_deref()
                 ))
@@ -255,11 +259,12 @@ fn terminal_guards_do_not_prove_every_imported_scenario_row_executes() {
     )
     .unwrap();
     assert!(graph.resolved_call_sites().iter().any(|site| {
-        site.file == root.join("src/ownership.mts") && site.source_callee == "stage.run"
+        site.file.as_ref() == root.join("src/ownership.mts")
+            && site.source_callee.as_ref() == "stage.run"
     }));
     assert!(!graph.assertion_call_sites().iter().any(|site| {
-        site.file == root.join("src/ownership.mts")
-            && site.source_callee == "stage.run"
+        site.file.as_ref() == root.join("src/ownership.mts")
+            && site.source_callee.as_ref() == "stage.run"
             && site.target_nodes().next().is_some()
     }));
 }
@@ -298,7 +303,7 @@ fn contextually_typed_stage_arrows_reach_executor_typed_parameters() {
         findings
             .iter()
             .map(|finding| (
-                finding.file.as_str(),
+                finding.file.as_ref(),
                 finding.line,
                 finding.import.as_deref()
             ))
@@ -362,7 +367,9 @@ fn computed_stage_keys_and_aliased_signatures_keep_contextual_targets_conservati
         graph
             .resolved_call_sites()
             .iter()
-            .find(|site| site.file == file && site.source_callee == callee)
+            .find(|site| {
+                site.file.as_ref() == file.as_path() && site.source_callee.as_ref() == callee
+            })
             .unwrap()
     };
     let stage = call("stage.run");

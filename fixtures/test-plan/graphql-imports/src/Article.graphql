@@ -1,0 +1,14 @@
+# Leading ownership comment
+#import './Credentials.graphql'
+#import './Versions.graphql'
+query Article {
+  article {
+    author {
+      ...basicPublicUserFields
+    }
+    versions {
+      ...basicVersionFields
+    }
+  }
+}
+#import './Late.graphql'

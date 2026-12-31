@@ -37,16 +37,16 @@ pub(super) fn classify<'a>(
     }
     let mut out = Callbacks::default();
     if !site.source_callee.contains('.') {
-        if GLOBAL_FUNCTIONS.contains(&site.source_callee.as_str())
+        if GLOBAL_FUNCTIONS.contains(&site.source_callee.as_ref())
             && (!site.has_unknown_target()
                 || !calls.at(site).iter().any(|call| {
-                    call.source_callee == site.source_callee
+                    call.source_callee == site.source_callee.as_ref()
                         && matches!(call.callee, ValueExpression::Named { scope: Some(_), .. })
                 }))
         {
             return Some(out);
         }
-        if TIMERS.contains(&site.source_callee.as_str())
+        if TIMERS.contains(&site.source_callee.as_ref())
             && matches!(&site.target, ResolvedCallTarget::Global { name } if name == &site.source_callee)
         {
             return Some(timers::classify(site, node_sites, calls));
@@ -57,7 +57,7 @@ pub(super) fn classify<'a>(
         .at(site)
         .iter()
         .copied()
-        .filter(|call| call.source_callee == site.source_callee)
+        .filter(|call| call.source_callee == site.source_callee.as_ref())
         .collect::<Vec<_>>();
     let file = facts.get_ts_facts(&site.file)?;
     let mut native = false;
@@ -120,7 +120,7 @@ fn collect_arguments<'a>(
                 None => out.unresolved.push(format!("argument {}", position + 1)),
             },
             ValueExpression::Named { name, offset, .. } => {
-                match callback(&|other| other.source_callee == *name && other.offset == *offset) {
+                match callback(&|other| other.source_callee.as_ref() == name.as_str() && other.offset == *offset) {
                     Some(found) if !found.has_unknown_target() => out.executed.push(found),
                     _ => out.unresolved.push(name.clone()),
                 }

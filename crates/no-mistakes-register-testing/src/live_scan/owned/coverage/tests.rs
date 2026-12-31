@@ -60,18 +60,15 @@ pub(super) fn blank(graph: &DepGraph) -> Fixture<'_> {
 
 pub(super) fn call_site(file: &Path, caller: &str, id: u32) -> ResolvedCallSite {
     ResolvedCallSite {
-        file: file.to_path_buf(),
-        caller: Some(caller.to_string()),
+        file: std::sync::Arc::from(file),
+        caller: Some(std::sync::Arc::from(caller)),
         caller_id: Some(CallableId(id)),
         line: 4,
         offset: 0,
         invocation: InvocationKind::Call,
-        source_callee: caller.to_string(),
+        source_callee: std::sync::Arc::from(caller),
         target: ResolvedCallTarget::Unknown,
-        alternatives: Vec::new(),
-        returned_from: Vec::new(),
-        typed_from: Vec::new(),
-        returned_member_from: Vec::new(),
+        extras: None,
         target_node: None,
     }
 }

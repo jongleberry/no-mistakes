@@ -1,45 +1,24 @@
-use crate::codebase::dependencies::graph::ResolvedCallNodes;
+use crate::codebase::dependencies::graph::{CallSiteExtras, ResolvedCallNodes};
 
 // Refinement mutates resolution only. Keep paths, callers and callee spelling
 // on the physical occurrence, and allocate extra state only when present.
 struct InitialResolution {
     target: ResolvedCallTarget,
-    details: Option<Box<ResolutionDetails>>,
-}
-
-#[derive(Default)]
-struct ResolutionDetails {
-    target_node: Option<NodeId>,
-    alternatives: Vec<ResolvedCallSite>,
-    typed_from: Vec<(String, String)>,
-    returned_from: Vec<(String, String)>,
-    returned_member_from: Vec<(String, String, String)>,
+    target_node: Option<Box<NodeId>>,
+    extras: Option<Box<CallSiteExtras>>,
 }
 
 impl InitialResolution {
     fn capture(site: &ResolvedCallSite) -> Self {
-        let has_details = site.target_node.is_some()
-            || !site.alternatives.is_empty()
-            || !site.typed_from.is_empty()
-            || !site.returned_from.is_empty()
-            || !site.returned_member_from.is_empty();
         Self {
             target: site.target.clone(),
-            details: has_details.then(|| {
-                Box::new(ResolutionDetails {
-                    target_node: site.target_node.clone(),
-                    alternatives: site.alternatives.clone(),
-                    typed_from: site.typed_from.clone(),
-                    returned_from: site.returned_from.clone(),
-                    returned_member_from: site.returned_member_from.clone(),
-                })
-            }),
+            target_node: site.target_node.clone(),
+            extras: site.extras.clone(),
         }
     }
 
     fn target_nodes(&self) -> ResolvedCallNodes<'_> {
-        let node = self.details.as_ref().and_then(|d| d.target_node.as_ref());
-        ResolvedCallNodes::new(&self.target, node)
+        ResolvedCallNodes::new(&self.target, self.target_node.as_deref())
     }
 }
 

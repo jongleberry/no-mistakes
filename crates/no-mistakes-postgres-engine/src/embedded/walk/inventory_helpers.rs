@@ -52,6 +52,7 @@ mod opened_callbacks;
 mod opened_calls;
 mod opened_derived;
 mod opened_sql;
+mod release;
 mod sql_class;
 mod sql_concat;
 mod sql_scan;

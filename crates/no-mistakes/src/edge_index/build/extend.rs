@@ -63,6 +63,7 @@ where
             self.forward_ordinals = fv;
             self.reverse_offsets = ro;
             self.reverse_ordinals = rv;
+            super::shrink_storage(self);
         }
     }
 }

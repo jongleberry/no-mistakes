@@ -6,6 +6,7 @@ use no_mistakes_rule_kernel::call_graph::{
 };
 use no_mistakes_ts_facts::extract::InvocationKind;
 use std::path::Path;
+use std::sync::Arc;
 
 pub struct ResolvedSiteTargetsIter<'a>(ResolvedCallTargets<'a>);
 
@@ -104,7 +105,7 @@ impl CallSiteView for ResolvedCallSite {
     }
 
     fn alternatives(&self) -> &[Self] {
-        &self.alternatives
+        self.alternatives()
     }
 
     fn has_unknown_target(&self) -> bool {
@@ -115,15 +116,15 @@ impl CallSiteView for ResolvedCallSite {
         ResolvedSiteTargetsIter(self.targets())
     }
 
-    fn returned_from(&self) -> &[(String, String)] {
-        &self.returned_from
+    fn returned_from(&self) -> &[(Arc<str>, Arc<str>)] {
+        self.returned_from()
     }
 
-    fn typed_from(&self) -> &[(String, String)] {
-        &self.typed_from
+    fn typed_from(&self) -> &[(Arc<str>, Arc<str>)] {
+        self.typed_from()
     }
 
-    fn returned_member_from(&self) -> &[(String, String, String)] {
-        &self.returned_member_from
+    fn returned_member_from(&self) -> &[(Arc<str>, Arc<str>, Arc<str>)] {
+        self.returned_member_from()
     }
 }

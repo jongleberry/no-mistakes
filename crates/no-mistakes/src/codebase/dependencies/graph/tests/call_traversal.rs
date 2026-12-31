@@ -269,13 +269,13 @@ fn call_roots_are_pure_and_retain_leaf_and_global_only_callables() {
             .is_empty()
     );
     assert!(graph.resolved_call_sites().iter().any(|site| {
-        site.file == unknown_file
-            && site.source_callee == "globalThis.setTimeout"
+        site.file.as_ref() == unknown_file.as_path()
+            && site.source_callee == std::sync::Arc::from("globalThis.setTimeout")
             && matches!(site.target, ResolvedCallTarget::Unknown)
     }));
     assert!(graph.resolved_call_sites().iter().any(|site| {
-        site.file == unknown_file
-            && site.source_callee == "<unknown>"
+        site.file.as_ref() == unknown_file.as_path()
+            && site.source_callee == std::sync::Arc::from("<unknown>")
             && matches!(site.target, ResolvedCallTarget::Unknown)
     }));
 }
@@ -379,7 +379,7 @@ fn exported_function_roots_follow_named_reexport_barrels() {
         graph
             .callable_export_resolutions
             .keys()
-            .filter(|(file, _)| file == &root.join("src/exported-local-aliases.mts"))
+            .filter(|file| file.as_ref() == root.join("src/exported-local-aliases.mts").as_path())
             .collect::<Vec<_>>()
     );
     assert!(has_symbol(

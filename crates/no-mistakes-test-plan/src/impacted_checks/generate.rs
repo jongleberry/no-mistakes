@@ -57,16 +57,14 @@ fn generate_impacted_checks_with_timing_and_cache(
     let mut framework_files: Vec<(TestFramework, Vec<String>)> = Vec::new();
 
     if !args.generic_only || prepared.prepared_request().is_some() {
-        warnings.extend(
-            no_mistakes_core::tests::unresolved_config::package_warnings(
-                prepared.root(),
-                prepared.config(),
-                &prepared.source_store(),
-                prepared.prepared_request(),
-                frameworks.contains(&TestFramework::Cargo),
-                &prepared.changed_files,
-            )?,
-        );
+        warnings.extend(crate::unresolved_config::package_warnings(
+            prepared.root(),
+            prepared.config(),
+            &prepared.source_store(),
+            prepared.prepared_request(),
+            frameworks.contains(&TestFramework::Cargo),
+            &prepared.changed_files,
+        )?);
     }
     if let Some(request) = prepared.prepared_request() {
         if !frameworks.is_empty() {

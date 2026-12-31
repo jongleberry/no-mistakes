@@ -3,6 +3,8 @@ use tree_sitter::{Parser, Tree};
 
 #[path = "go_http/calls.rs"]
 mod calls;
+#[path = "go_http/calls_verb.rs"]
+mod calls_verb;
 #[path = "go_http/constructors.rs"]
 mod constructors;
 #[path = "go_http/env.rs"]
@@ -13,6 +15,22 @@ mod fields;
 mod link;
 #[path = "go_http/mount.rs"]
 mod mount;
+#[path = "go_http/mount_call.rs"]
+mod mount_call;
+#[path = "go_http/mounted.rs"]
+mod mounted;
+#[path = "go_http/mounted_scope.rs"]
+mod mounted_scope;
+#[path = "go_http/returns.rs"]
+mod returns;
+#[path = "go_http/route_calls.rs"]
+mod route_calls;
+#[path = "go_http/route_chain.rs"]
+mod route_chain;
+#[path = "go_http/route_emit.rs"]
+mod route_emit;
+#[path = "go_http/state.rs"]
+mod state;
 #[path = "go_http/walk.rs"]
 mod walk;
 

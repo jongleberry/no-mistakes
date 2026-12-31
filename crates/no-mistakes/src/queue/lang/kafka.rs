@@ -33,6 +33,7 @@ pub(super) fn extend_kafka(
     sites: &mut LanguageSites,
 ) {
     let mut acc = KafkaCollection::default();
+    let mut packages = crate::codebase::lang_frontends::GoPackages::new(all_files);
     for path in all_files {
         if !cli_allows(root, path, cli_filter) {
             continue;
@@ -68,11 +69,11 @@ pub(super) fn extend_kafka(
             );
             continue;
         }
-        let Some((prod, cons)) = scan_kafka_file(path, sources) else {
+        let Some(scan) = scan_kafka_file(path, sources, &mut packages) else {
             continue;
         };
         if let Some(cluster) = enqueue {
-            for topic in prod {
+            for topic in scan.produces {
                 push_producer(
                     root,
                     path,
@@ -84,11 +85,15 @@ pub(super) fn extend_kafka(
             }
         }
         if let Some(cluster) = worker {
-            for topic in cons {
+            for (line, topic) in scan.unresolved {
+                gaps::unresolved_receiver(root, sites, path, line, &topic, cluster.as_deref());
+            }
+            for topic in scan.consumes {
                 push_worker(
                     root,
                     path,
                     &topic,
+                    scan.consumer_lines.get(&topic).copied(),
                     cluster.as_deref(),
                     sites,
                     &mut acc.worker_topics,
@@ -142,6 +147,7 @@ fn collect_ts_kafka(
                 root,
                 path,
                 topic,
+                kafka.consumer_lines.get(topic).copied(),
                 cluster.as_deref(),
                 sites,
                 &mut acc.worker_topics,
@@ -173,13 +179,18 @@ fn push_worker(
     root: &Path,
     path: &Path,
     topic: &str,
+    line: Option<usize>,
     cluster: Option<&str>,
     sites: &mut LanguageSites,
     seen: &mut BTreeSet<(String, String)>,
 ) {
     let qname = cluster.unwrap_or(DEFAULT_CLUSTER).to_string();
     seen.insert((qname, topic_identity(cluster, topic)));
-    sites
-        .workers
-        .push(language_worker(root, path, topic, cluster));
+    use crate::queue::graph_model::WorkerCheck;
+    let mut worker = language_worker(root, path, topic, cluster);
+    worker.check = match topic {
+        "__consumer_offsets" | "__transaction_state" => WorkerCheck::BrokerProduced,
+        _ => line.map_or(WorkerCheck::Site, WorkerCheck::Call),
+    };
+    sites.workers.push(worker);
 }

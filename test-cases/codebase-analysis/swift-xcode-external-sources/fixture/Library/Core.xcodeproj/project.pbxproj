@@ -1,0 +1,17 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	objectVersion = 56;
+	objects = {
+		R1 = { isa = PBXProject; mainGroup = G1; targets = (T_Core, T_Other); };
+		G1 = { isa = PBXGroup; children = (F_MODEL); sourceTree = "<group>"; };
+		F_MODEL = { isa = PBXFileReference; path = "../Shared/Model.swift"; sourceTree = "<group>"; };
+		B_Core = { isa = PBXBuildFile; fileRef = F_MODEL; };
+		P_Core = { isa = PBXSourcesBuildPhase; files = (B_Core); };
+		T_Core = { isa = PBXNativeTarget; name = CoreLib; buildPhases = (P_Core); productType = "com.apple.product-type.framework"; };
+		B_Other = { isa = PBXBuildFile; fileRef = F_MODEL; };
+		P_Other = { isa = PBXSourcesBuildPhase; files = (B_Other); };
+		T_Other = { isa = PBXNativeTarget; name = OtherLib; buildPhases = (P_Other); productType = "com.apple.product-type.framework"; };
+	};
+	rootObject = R1;
+}

@@ -1,7 +1,6 @@
+use super::merge_setups::inherit_setup_files;
 use super::{Extends, Options};
-use crate::integration_tests::types::VitestSetupDependency;
 use no_mistakes_testing_engine::vitest_project_merge::RuntimeAliases;
-use std::{collections::BTreeMap, path::PathBuf};
 pub(super) fn projects(root: &Options, entries: Vec<Options>, modern: bool) -> Vec<Options> {
     entries
         .into_iter()
@@ -62,6 +61,20 @@ pub(super) fn merge_options(root: &Options, mut project: Options, modern: bool) 
         Default::default()
     };
     modules.extend(project.modules);
+    use super::project_arrays::{WorkersPluginInputs, WorkersPoolInputs};
+    let inherit_pool = may_inherit
+        .then(|| root.workers_pool_inputs.clone())
+        .flatten();
+    let inherit_plugins = may_inherit
+        .then(|| root.workers_plugin_inputs.clone())
+        .flatten();
+    let workers_pool_inputs =
+        WorkersPoolInputs::merge_over(inherit_pool, project.workers_pool_inputs);
+    let workers_plugin_inputs =
+        WorkersPluginInputs::combine(inherit_plugins, project.workers_plugin_inputs);
+    let workers_pool = project
+        .workers_pool
+        .or_else(|| may_inherit.then_some(root.workers_pool).flatten());
     Options {
         plugins_declared: project.plugins_declared || (may_inherit && root.plugins_declared),
         unread_storybook: project
@@ -75,6 +88,9 @@ pub(super) fn merge_options(root: &Options, mut project: Options, modern: bool) 
             }
         }),
         modules,
+        workers_pool,
+        workers_pool_inputs,
+        workers_plugin_inputs,
         conditions: if may_inherit {
             let mut conditions = root.conditions.clone().merged(project.conditions);
             conditions.unknown |= matches!(project.extends, Some(Extends::Unknown { .. }));
@@ -147,54 +163,11 @@ pub(super) fn merge_options(root: &Options, mut project: Options, modern: bool) 
     }
 }
 
-pub(super) fn inherit_setup_files(
-    inherited: Option<Vec<VitestSetupDependency>>,
-    local: Option<Vec<VitestSetupDependency>>,
-) -> Option<Vec<VitestSetupDependency>> {
-    match local {
-        // Vitest treats an explicit empty list as an override, not absence.
-        Some(setups) if setups.is_empty() => None,
-        Some(local) => Some(inherited.into_iter().flatten().chain(local).collect()),
-        None => inherited,
-    }
-}
-
-pub(super) fn dedupe_resolved_setups(setups: &mut Vec<VitestSetupDependency>) {
-    let mut retained = Vec::<VitestSetupDependency>::new();
-    let mut resolved_indices = BTreeMap::<PathBuf, usize>::new();
-    for setup in setups.drain(..) {
-        let Some(identity) = setup.resolved_path.clone() else {
-            retained.push(setup);
-            continue;
-        };
-        if let Some(index) = resolved_indices.get(&identity).copied() {
-            let existing = &mut retained[index];
-            existing.trigger_paths.extend(setup.trigger_paths);
-            existing
-                .resolver_candidate_paths
-                .extend(setup.resolver_candidate_paths);
-            existing
-                .transitive_trigger_paths
-                .extend(setup.transitive_trigger_paths);
-        } else {
-            resolved_indices.insert(identity, retained.len());
-            retained.push(setup);
-        }
-    }
-    *setups = retained;
-}
-
 pub(super) fn combine_excludes(
     left: Option<Vec<String>>,
     right: Option<Vec<String>>,
 ) -> Option<Vec<String>> {
-    match (left, right) {
-        (Some(mut left), Some(right)) => {
-            left.extend(right);
-            Some(left)
-        }
-        (left, right) => left.or(right),
-    }
+    combine_lists(left, right)
 }
 
 include!("merge/patterns.rs");

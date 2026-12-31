@@ -50,7 +50,7 @@ fn local_target_scopes(graph: &DepGraph, file: &Path, caller: &str) -> Vec<Strin
     sites_in_caller(graph, file, caller)
         .into_iter()
         .filter_map(|s| match &s.target {
-            ResolvedCallTarget::RepositoryFunction { scope, .. } => Some(scope.clone()),
+            ResolvedCallTarget::RepositoryFunction { scope, .. } => Some(scope.to_string()),
             _ => None,
         })
         .collect()

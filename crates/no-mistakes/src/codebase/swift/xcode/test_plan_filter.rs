@@ -30,7 +30,8 @@ impl XcodeTargetTestFilter {
         self.selected.as_ref().is_some_and(BTreeSet::is_empty)
     }
 
-    pub(crate) fn is_active(&self) -> bool {
+    #[doc(hidden)]
+    pub fn is_active(&self) -> bool {
         self.selected.is_some() || !self.skipped.is_empty()
     }
 

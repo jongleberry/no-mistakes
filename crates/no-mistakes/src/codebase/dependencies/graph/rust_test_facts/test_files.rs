@@ -12,7 +12,8 @@ pub struct InlineTest {
 impl RustTestFacts {
     /// Missing files have no compiled targets. Use the manifest's explicit
     /// test paths and the same discovery rules as for files still on disk.
-    pub(crate) fn integration_entry(&self, path: &Path, owner: &Path) -> bool {
+    #[doc(hidden)]
+    pub fn integration_entry(&self, path: &Path, owner: &Path) -> bool {
         self.explicit_test(path)
             || self
                 .crates
@@ -182,6 +183,10 @@ impl RustTestFacts {
                 .iter()
                 .any(|t| t.target_flag == "--test" && t.package_dir == package)
         })
+    }
+
+    pub fn integration_entries(&self, file: &Path) -> impl Iterator<Item = &PathBuf> {
+        self.compiled.tests.get(file).into_iter().flatten()
     }
 
     pub fn has_integration_tests(&self, package: &Path) -> bool {

@@ -1,0 +1,13 @@
+version: 2
+tests:
+  go:
+    modules:
+      - "."
+projects:
+  app:
+    queues:
+      workers:
+        - "*.go"
+        - "methods/run.go"
+      enqueues:
+        - "producer.go"

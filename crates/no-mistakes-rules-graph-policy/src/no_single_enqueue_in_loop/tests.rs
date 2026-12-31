@@ -445,7 +445,7 @@ fn call_site(
     target: no_mistakes_core::codebase::dependencies::graph::ResolvedCallTarget,
 ) -> no_mistakes_core::codebase::dependencies::graph::ResolvedCallSite {
     no_mistakes_core::codebase::dependencies::graph::ResolvedCallSite {
-        file: PathBuf::from("src/publish.ts"),
+        file: std::sync::Arc::from(std::path::Path::new("src/publish.ts")),
         caller: None,
         caller_id: None,
         line: 1,
@@ -453,10 +453,7 @@ fn call_site(
         invocation: no_mistakes_core::codebase::dependencies::extract::InvocationKind::Call,
         source_callee: "enqueueItem".into(),
         target,
-        alternatives: Vec::new(),
-        returned_from: Vec::new(),
-        typed_from: Vec::new(),
-        returned_member_from: Vec::new(),
+        extras: None,
         target_node: None,
     }
 }
@@ -470,7 +467,10 @@ fn module_call(
         no_mistakes_core::codebase::dependencies::graph::ResolvedCallTarget::ModuleExport {
             specifier: specifier.into(),
             export_path: export.into(),
-            repository_target: Some((PathBuf::from(file), export.into())),
+            repository_target: Some(Box::new((
+                std::sync::Arc::from(std::path::Path::new(file)),
+                export.into(),
+            ))),
             callable_id: None,
         },
     )

@@ -8,12 +8,12 @@ use std::{
     process::Command,
     sync::{Condvar, Mutex, OnceLock},
 };
-pub(super) struct ProcessPermit;
+pub(crate) struct ProcessPermit;
 
-pub(super) struct ConcurrencyLimiter {
+pub(crate) struct ConcurrencyLimiter {
     active: Mutex<usize>,
     ready: Condvar,
-    pub(super) limit: usize,
+    pub(crate) limit: usize,
 }
 
 impl ConcurrencyLimiter {
@@ -28,7 +28,7 @@ impl ConcurrencyLimiter {
         }
     }
 
-    pub(super) fn acquire(&self) -> ProcessPermit {
+    pub(crate) fn acquire(&self) -> ProcessPermit {
         let mut active = self.active.lock().unwrap_or_else(|e| e.into_inner());
         while *active >= self.limit {
             active = self.ready.wait(active).unwrap_or_else(|e| e.into_inner());
@@ -50,7 +50,7 @@ impl Drop for ProcessPermit {
     }
 }
 
-pub(super) fn snapshot_limiter() -> &'static ConcurrencyLimiter {
+pub(crate) fn snapshot_limiter() -> &'static ConcurrencyLimiter {
     static LIMITER: OnceLock<ConcurrencyLimiter> = OnceLock::new();
     LIMITER.get_or_init(ConcurrencyLimiter::new)
 }

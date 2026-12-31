@@ -18,12 +18,16 @@ pub(super) struct PythonFile {
 pub(super) struct Diagnostics {
     errors: OnceLock<DashMap<PathBuf, String>>,
     import_gaps: OnceLock<Vec<(PathBuf, String)>>,
+    unread_apps: OnceLock<BTreeSet<PathBuf>>,
+    django_fallbacks: OnceLock<BTreeSet<PathBuf>>,
     unknown_fixture_users: OnceLock<BTreeSet<PathBuf>>,
     unknown_test_users: OnceLock<BTreeSet<PathBuf>>,
     in_report: OnceLock<()>,
     client_gaps: OnceLock<BTreeSet<(PathBuf, usize)>>,
     route_gaps: OnceLock<Vec<(PathBuf, usize, String)>>,
 }
+
+include!("django_fallbacks.rs");
 
 impl SourceStore {
     pub(crate) fn record_python_error(&self, path: &Path, message: String) {
@@ -105,6 +109,7 @@ impl SourceStore {
             self.print_django_gaps(root);
             self.print_client_gaps(root);
         }
+        self.print_unread_apps(root);
         let gaps = self.python_import_gaps().iter();
         let entries: Vec<_> = gaps
             .map(|(file, message)| {

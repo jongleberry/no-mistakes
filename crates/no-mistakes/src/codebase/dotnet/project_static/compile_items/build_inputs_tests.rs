@@ -1,5 +1,6 @@
-use super::{normalize_path, parse_saved, saved_plan};
-use crate::codebase::dotnet::DotnetFactMap;
+use super::super::super::review_tests::{parse_saved, saved_plan};
+use super::is_build_input;
+use crate::codebase::dotnet::{normalize_path, DotnetFactMap};
 
 #[test]
 fn build_input_discovery_keeps_unconfigured_test_owners() {
@@ -43,4 +44,11 @@ fn build_input_defaults_keep_distinct_xaml_memberships() {
             "{name}"
         );
     }
+}
+
+#[test]
+fn recognizes_build_input_names_case_insensitively_without_matching_prefixes() {
+    assert!(is_build_input("additionalfiles"));
+    assert!(is_build_input("MAUIXAML"));
+    assert!(!is_build_input("PageMetadata"));
 }

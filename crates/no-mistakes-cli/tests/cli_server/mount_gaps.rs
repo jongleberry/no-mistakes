@@ -1,6 +1,9 @@
 use super::run;
 use serde_json::Value;
 
+#[path = "go_routers.rs"]
+mod go_routers;
+
 fn query(fixture: &str, args: &[&str]) -> (Value, String) {
     let root = format!(
         "{}/../../fixtures/server-routes/mount-prefixes/{fixture}",
@@ -304,4 +307,115 @@ fn cargo_without_web_dependencies_keeps_ordinary_ownership() {
             .contains("only by unit tests"),
         "{report}"
     );
+}
+
+#[test]
+fn mount_calls_ignore_go_comments_around_group_literals() {
+    let (paths, warnings) = routes("mount-calls");
+    assert_eq!(paths, ["/v1/shop/bins", "/v1/shop/bins", "/v2/shop/bins"]);
+    assert!(!warnings.contains("Go router"), "{warnings}");
+}
+
+#[test]
+fn mount_calls_require_unique_go_helpers_across_build_variants() {
+    let (paths, warnings) = routes("go-ambiguous");
+    assert_eq!(
+        paths,
+        ["/app/darwin", "/app/linux", "/sub/darwin", "/sub/linux"]
+    );
+    for name in ["Attach", "sub.Attach"] {
+        assert!(warnings.contains(&format!("call `{name}`")), "{warnings}");
+    }
+}
+
+#[test]
+fn mount_calls_follow_fastapi_reexports_to_the_original_handler() {
+    let (edges, warnings) = query("fastapi-reexport", &["server", "edges"]);
+    assert_eq!(
+        edges,
+        serde_json::json!([
+            {"from":"api.py","to":"/v1/shop/bins","kind":"server-route"},
+            {"from":"client.py","to":"/v1/shop/bins","kind":"client-call"}
+        ])
+    );
+    assert!(!warnings.contains("FastAPI"), "{warnings}");
+}
+
+#[test]
+fn mount_calls_do_not_guess_a_fastapi_router_from_a_reexport_cycle() {
+    let (paths, warnings) = routes("fastapi-reexport-cycle");
+    assert_eq!(paths, ["/bins"]);
+    assert!(
+        warnings.contains("Cannot resolve FastAPI include_router target"),
+        "{warnings}"
+    );
+}
+
+#[test]
+fn mount_calls_exclude_methods_named_like_package_functions() {
+    let (paths, warnings) = routes("go-method-name");
+    assert_eq!(
+        paths,
+        [
+            "/app/method",
+            "/sub/method",
+            "/v1/app/function",
+            "/v2/sub/function"
+        ]
+    );
+    assert!(!warnings.contains("Go route registration"), "{warnings}");
+}
+
+#[test]
+fn mount_calls_warn_for_forwarded_groups_at_ambiguous_helpers() {
+    let (_, warnings) = routes("go-ambiguous");
+    for line in [15, 16] {
+        assert!(warnings.contains(&format!("app.go:{line}")), "{warnings}");
+    }
+}
+
+#[test]
+fn mount_calls_report_ambiguous_sites_for_each_changed_candidate() {
+    for (dir, lines) in [("", [9, 15]), ("sub/", [10, 16])] {
+        for platform in ["darwin", "linux"] {
+            let changed = format!("{dir}routes_{platform}.go");
+            assert_mount_sites("go-ambiguous", &changed, lines);
+        }
+    }
+}
+
+#[test]
+fn mount_calls_prefer_local_fastapi_routers_despite_conditional_star_imports() {
+    let (paths, warnings) = routes("fastapi-local-star");
+    assert_eq!(paths, ["/v1/shop/bins"]);
+    assert!(!warnings.contains("FastAPI"), "{warnings}");
+}
+
+#[test]
+fn mount_calls_report_forwarded_handlers() {
+    let (paths, _) = routes("go-forwarded");
+    assert_eq!(paths, ["/app/items", "/sub/items"]);
+    for (changed, lines) in [
+        ("routes_linux.go", [9, 15]),
+        ("routes_darwin.go", [9, 15]),
+        ("shared.go", [9, 15]),
+        ("sub/routes_linux.go", [10, 16]),
+        ("sub/routes_darwin.go", [10, 16]),
+        ("sub/relay.go", [10, 16]),
+        ("sub/shared.go", [10, 16]),
+    ] {
+        assert_mount_sites("go-forwarded", changed, lines);
+    }
+}
+
+fn assert_mount_sites(fixture: &str, changed: &str, lines: [u64; 2]) {
+    let report = plan(fixture, "go", changed);
+    let sites: Vec<_> = report["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|w| w["type"] == "omitted-server-route" && w["file"] == "app.go")
+        .map(|w| w["line"].as_u64().unwrap())
+        .collect();
+    assert_eq!(sites, lines, "{changed}: {report}");
 }

@@ -40,6 +40,7 @@ pub(super) fn package_json_is_project(source: &str) -> bool {
 
 fn parse_json_object(object: &Map<String, Value>, path: &Path) -> Result<JestRawOptions> {
     let mut options = JestRawOptions::default();
+    options.transforms.read_json(object);
     if let Some(value) = object.get("moduleFileExtensions") {
         options.module_extensions =
             ModuleExtensions::Known(json_string_array(value, "moduleFileExtensions")?);

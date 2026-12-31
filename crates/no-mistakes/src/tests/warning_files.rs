@@ -59,10 +59,9 @@ impl WarningFiles {
         let shown = files.take(LIMIT).collect::<Vec<_>>().join(separator);
         let remaining = count - LIMIT;
         let runner = match self {
-            Self::Framework(framework) => format!(
-                " {}",
-                super::configured_plan::environment::framework_name(framework)
-            ),
+            Self::Framework(framework) => {
+                format!(" {}", super::plan_config::framework_name(framework))
+            }
             _ => String::new(),
         };
         format!("{shown} and {remaining} more (see all {count} with `no-mistakes tests plan{runner} --format explain` using the same inputs)")

@@ -7,7 +7,7 @@ use anyhow::{bail, ensure, Context, Result};
 use no_mistakes::codebase::ts_source::SourceStore;
 use std::path::Path;
 
-pub(super) fn endpoints(
+pub(in crate::tests) fn endpoints(
     args: &PlanArgs,
     collected: &ChangedFiles,
     sources: &SourceStore,

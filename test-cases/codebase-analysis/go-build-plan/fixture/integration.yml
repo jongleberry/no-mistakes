@@ -1,0 +1,7 @@
+tests:
+  go:
+    modules: ["."]
+    build:
+      goos: linux
+      goarch: amd64
+      tags: [integration]

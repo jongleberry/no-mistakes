@@ -22,6 +22,10 @@ impl<'a> Visit<'a> for ResourceVisitor<'a> {
             if declaration.kind == VariableDeclarationKind::Const {
                 self.bind_module_directory(declarator);
                 self.bind_script_path(declarator);
+                self.bind_file_base(declarator);
+                if !self.file_bases.is_empty() {
+                    self.bind_file_helper(declarator);
+                }
             }
         }
     }
@@ -157,6 +161,10 @@ impl<'a> Visit<'a> for ResourceVisitor<'a> {
         self.pop_lexical_scope();
     }
 
+    fn visit_identifier_reference(&mut self, id: &oxc_ast::ast::IdentifierReference<'a>) {
+        self.record_reader_reference(id.name.as_str(), id.span.start);
+    }
+
     fn visit_call_expression(&mut self, call: &oxc_ast::ast::CallExpression<'a>) {
         if !self.mock_candidate && call.arguments.len() == 1 {
             let method = call
@@ -182,6 +190,7 @@ impl<'a> Visit<'a> for ResourceVisitor<'a> {
 
     fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {
         for name in assignment_target_names(&assignment.left) {
+            self.record_reader_reference(&name, assignment.span.start);
             self.invalidate_binding(&name);
         }
         walk::walk_assignment_expression(self, assignment);

@@ -1,0 +1,24 @@
+diff --git a/imports/gone/.babelrc.js b/imports/gone/.babelrc.js
+deleted file mode 100644
+--- a/imports/gone/.babelrc.js
++++ /dev/null
+@@ -1 +0,0 @@
+-module.exports = {};
+diff --git a/deleted/plugin.js b/deleted/plugin.js
+deleted file mode 100644
+--- a/deleted/plugin.js
++++ /dev/null
+@@ -1 +0,0 @@
+-module.exports = () => ({});
+diff --git a/deleted/preset.js b/deleted/preset.js
+deleted file mode 100644
+--- a/deleted/preset.js
++++ /dev/null
+@@ -1 +0,0 @@
+-module.exports = () => ({});
+diff --git a/deleted/base.json b/deleted/base.json
+deleted file mode 100644
+--- a/deleted/base.json
++++ /dev/null
+@@ -1 +0,0 @@
+-{}

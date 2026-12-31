@@ -11,7 +11,7 @@ impl PreparedTestPlanRequest {
     }
 
     /// The unread pages that can hide a test from this plan.
-    pub(crate) fn unread_markdown(
+    pub fn unread_markdown(
         &self,
         graph: &no_mistakes::codebase::dependencies::graph::DepGraph,
     ) -> Vec<crate::tests::unread_markdown::UnreadPage> {
@@ -155,7 +155,7 @@ impl PreparedTestPlanRequest {
             .map_err(anyhow::Error::msg)
     }
 
-    pub(crate) fn discover_runner_tests(&self, runner: TestRunner) -> Result<DiscoveredTests> {
+    pub fn discover_runner_tests(&self, runner: TestRunner) -> Result<DiscoveredTests> {
         self.discover_tests(test_framework(runner))
     }
 
@@ -192,7 +192,7 @@ impl PreparedTestPlanRequest {
         }
     }
 
-    pub(crate) fn requested_runner_projects(
+    pub fn requested_runner_projects(
         &self,
         runner: TestRunner,
     ) -> Result<Vec<no_mistakes::codebase::test_discovery::PreparedRunnerProject>> {

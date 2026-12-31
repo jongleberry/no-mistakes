@@ -29,6 +29,44 @@ pub(super) fn read_go_work(
     }
 }
 
+/// Drop Go tests excluded by `build`. Keep unreadable or malformed constraint files.
+pub(super) fn retain_build_matching_tests(
+    discovered: &mut DiscoveredTests,
+    build: Option<&crate::config::v2::schema::GoBuild>,
+    sources: &SourceStore,
+) {
+    let Some(build) = build else { return };
+    let keep = |path: &PathBuf| {
+        crate::codebase::lang_frontends::go_file_matches_build(path, build, sources) != Some(false)
+    };
+    discovered.tests.retain(&keep);
+    discovered.targets_by_path.retain(|path, _| keep(path));
+}
+
+pub(super) fn finish(
+    discovered: &mut DiscoveredTests,
+    root: &Path,
+    config: &crate::config::v2::schema::NoMistakesConfig,
+    visible_paths: &[PathBuf],
+    sources: Option<&SourceStore>,
+    go_work: Option<&GoWork>,
+) {
+    if let Some(build) = config.tests.go.build.as_ref() {
+        match sources {
+            Some(store) => retain_build_matching_tests(discovered, Some(build), store),
+            None => {
+                let owned = crate::codebase::ts_source::VisiblePathSnapshot::from_paths(
+                    root,
+                    visible_paths,
+                );
+                let store = owned.source_store_for(root);
+                retain_build_matching_tests(discovered, Some(build), &store);
+            }
+        }
+    }
+    run_from_root(discovered, root, visible_paths, go_work);
+}
+
 /// Make every Go command run from `root`.
 ///
 /// Go looks for `go.mod` from the folder it runs in, so a module in a subfolder

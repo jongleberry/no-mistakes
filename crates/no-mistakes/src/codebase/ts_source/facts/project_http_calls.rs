@@ -24,6 +24,21 @@ pub(super) fn collect(
     file: &str,
     context: &TsFactContext,
     scoping: Option<&Scoping>,
+    configured: bool,
+) -> Vec<ProjectHttpCall> {
+    if configured {
+        configured_calls(program, source, file, context, scoping)
+    } else {
+        Vec::new()
+    }
+}
+
+fn configured_calls(
+    program: &Program<'_>,
+    source: &str,
+    file: &str,
+    context: &TsFactContext,
+    scoping: Option<&Scoping>,
 ) -> Vec<ProjectHttpCall> {
     let mut visitor = FetchVisitor::new(source, file, false, false);
     visitor.helpers_only = true;

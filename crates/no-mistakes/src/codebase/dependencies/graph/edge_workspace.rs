@@ -12,7 +12,7 @@ fn collect_workspace_edges(
     let collected: Vec<(Vec<Edge>, EdgeRoles)> = parsed_imports
         .par_iter()
         .map(|(path, facts, reachable)| {
-            let emit = graph_files.role_emit(path, plan.import_roles);
+            let mut emit = None;
             let mut edges = Vec::new();
             let mut roles = fx_map();
             for (index, extracted) in graph_module_references(facts, plan.jsdoc_imports).enumerate() {
@@ -29,7 +29,7 @@ fn collect_workspace_edges(
                     let found =
                         resolver.classify_import(spec, path, workspace, graph_files, imp.kind);
                     let entries =
-                        workspace_edge_targets(&found, resolver, imp, path, plan.runtime_workspace_entries, |l| {
+                        workspace_edge_targets(&found, resolver, workspace, imp, path, plan.runtime_workspace_entries, |l| {
                             !plan.runtime_workspace_entries && graph_files.visible_path(l).is_some()
                         });
                     let kind = if imp.kind == ImportKind::Type {
@@ -47,6 +47,7 @@ fn collect_workspace_edges(
                             NodeId::file_in(interner, entry),
                             kind,
                         );
+                        let emit = emit.get_or_insert_with(|| graph_files.role_emit_with(path, plan.import_roles, Some(resolver)));
                         append_import_edge(
                             (&mut edges, &mut roles),
                             edge,

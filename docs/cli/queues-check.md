@@ -7,6 +7,11 @@ explanations with their locations, and ends with a count summary. A capped
 location group names the same invocation rerun with `--format json` as the
 complete list; structured output keeps one entry per finding.
 
+Kafka brokers write `__consumer_offsets` and `__transaction_state`. Consumers
+of those two topics need no application producer. They keep their queue and
+graph edges. A worker in another library, such as an Asynq handler for
+`__consumer_offsets`, still needs a producer.
+
 Job option checks follow a queue through namespace imports and re-exports.
 For example, `all.jobs.mail.add("send", {})` uses the defaults from the
 `mail` queue. A computed member that could select a queue produces an

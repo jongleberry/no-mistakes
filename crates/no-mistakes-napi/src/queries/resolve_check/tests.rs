@@ -106,7 +106,10 @@ fn compact_plan_documents_restore_messages_for_node_renderers() {
             "includeComment": true, "fullSuiteThreshold": "off" }),
     );
     let expected = plan["comment"].as_str().unwrap().to_owned();
-    assert!(expected.contains("at line 5"));
+    for line in [5, 9] {
+        let location = format!("(`dynamic.test.mjs:{line}`)");
+        assert_eq!(expected.matches(&location).count(), 1, "{expected}");
+    }
     assert!(plan["warnings"][0].get("message").is_none());
     let version = plan
         .as_object_mut()

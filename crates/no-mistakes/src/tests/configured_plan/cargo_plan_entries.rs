@@ -11,17 +11,18 @@ use no_mistakes::codebase::ts_source::relative_slash_path;
 use no_mistakes::config::v2::schema::CargoTestRunner;
 use std::path::{Path, PathBuf};
 
-pub(super) struct CargoTargetSpec<'a> {
+pub struct CargoTargetSpec<'a> {
     pub(super) pkg_dir: &'a Path,
     pub(super) pkg_name: &'a str,
     pub(super) manifest_path: &'a Path,
     pub(super) flag: Option<&'static str>,
     pub(super) target_name: &'a str,
+    pub(super) features: &'a [String],
     pub(super) exact_tests: &'a [String],
     pub(super) module_path: Option<&'a str>,
 }
 
-pub(super) fn build_cargo_target_entry(
+pub fn build_cargo_target_entry(
     root: &Path,
     runner: CargoTestRunner,
     spec: CargoTargetSpec<'_>,
@@ -35,6 +36,9 @@ pub(super) fn build_cargo_target_entry(
         "-p".into(),
         spec.pkg_name.to_string(),
     ];
+    if !spec.features.is_empty() {
+        runner_args.extend(["--features".into(), spec.features.join(",")]);
+    }
     if let Some(flag) = spec.flag {
         runner_args.push(flag.into());
         if flag != "--lib" {
@@ -74,7 +78,7 @@ pub(super) fn build_cargo_target_entry(
     }
 }
 
-pub(super) fn build_cargo_target(
+pub fn build_cargo_target(
     root: &Path,
     runner: CargoTestRunner,
     facts: &RustTestFacts,
@@ -98,6 +102,7 @@ pub(super) fn build_cargo_target(
             manifest_path: &target.manifest_path,
             flag: (!package_only).then_some(target.target_flag),
             target_name: &target.target_name,
+            features: &target.features,
             exact_tests: &target.exact_tests,
             module_path: (with_filter && !package_only)
                 .then_some(target.module_path.as_deref())
@@ -107,7 +112,7 @@ pub(super) fn build_cargo_target(
     )
 }
 
-pub(super) fn entry_targets_for_path(
+pub fn entry_targets_for_path(
     root: &Path,
     runner: CargoTestRunner,
     facts: &RustTestFacts,
@@ -127,6 +132,7 @@ pub(super) fn entry_targets_for_path(
                         flag: (!meta.conditional.contains(target.flag, &target.name))
                             .then_some(target.flag),
                         target_name: &target.name,
+                        features: meta.features.required(target.flag, &target.name),
                         exact_tests: &[],
                         module_path: None,
                     },
@@ -137,7 +143,7 @@ pub(super) fn entry_targets_for_path(
     out
 }
 
-pub(super) fn fallback_candidates_for_tests(
+pub fn fallback_candidates_for_tests(
     root: &Path,
     runner: CargoTestRunner,
     facts: &RustTestFacts,

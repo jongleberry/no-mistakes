@@ -22,7 +22,7 @@ pub(super) fn inline_base<'a>(mut expr: Node<'a>, source: &str) -> Option<Node<'
     let mut inline = false;
     loop {
         match expr.kind() {
-            "parenthesized_expression" => expr = expr.named_child(0)?,
+            "parenthesized_expression" => expr = super::env::first_expression(expr)?,
             "call_expression" => {
                 let func = expr.child_by_field_name("function")?;
                 if &source[func.child_by_field_name("field")?.byte_range()] != "With" {
@@ -53,9 +53,51 @@ pub(super) fn router_owner<'a>(
     }
 }
 
-fn imports_chi(expr: Node<'_>, source: &str) -> bool {
+pub(super) fn imports_chi(expr: Node<'_>, source: &str) -> bool {
     matches_import(root(expr), source, |_, path| {
         matches!(path, "github.com/go-chi/chi" | "github.com/go-chi/chi/v5")
+    })
+}
+
+fn framework_default_alias(path: &str) -> Option<&'static str> {
+    match path {
+        "github.com/go-chi/chi" | "github.com/go-chi/chi/v5" => Some("chi"),
+        "github.com/gorilla/mux" => Some("mux"),
+        "github.com/gin-gonic/gin" => Some("gin"),
+        "github.com/labstack/echo" | "github.com/labstack/echo/v4" => Some("echo"),
+        "github.com/gofiber/fiber/v2" | "github.com/gofiber/fiber/v3" => Some("fiber"),
+        _ => None,
+    }
+}
+
+pub(super) fn imports_router_framework(expr: Node<'_>, source: &str) -> bool {
+    matches_import(root(expr), source, |_, path| {
+        framework_default_alias(path).is_some()
+    })
+}
+
+pub(super) fn is_router_framework_alias(expr: Node<'_>, source: &str, pkg: &str) -> bool {
+    matches_import(root(expr), source, |node, path| {
+        let Some(default) = framework_default_alias(path) else {
+            return false;
+        };
+        node.child_by_field_name("name")
+            .map_or(default, |n| &source[n.byte_range()])
+            == pkg
+    })
+}
+
+pub(super) fn imports_net_http(expr: Node<'_>, source: &str) -> bool {
+    matches_import(root(expr), source, |_, path| path == "net/http")
+}
+
+pub(super) fn is_net_http_alias(expr: Node<'_>, source: &str, pkg: &str) -> bool {
+    matches_import(root(expr), source, |node, path| {
+        path == "net/http"
+            && node
+                .child_by_field_name("name")
+                .map_or("http", |n| &source[n.byte_range()])
+                == pkg
     })
 }
 

@@ -127,19 +127,28 @@ function scopedImports(program, options, filename) {
   const { importSpecifier, executorFactoryNames, executorTypeNames } = options;
   for (const statement of program?.body ?? []) {
     if (statement.type !== "ImportDeclaration") continue;
-    if (!matchesConfiguredModule(statement.source?.value, importSpecifier, filename)) continue;
+    const source = statement.source?.value;
+    let matches;
     for (const specifier of statement.specifiers ?? []) {
       if (specifier.type !== "ImportSpecifier") continue;
       const imported = importedName(specifier);
       const typeOnly = statement.importKind === "type" || specifier.importKind === "type";
-      if (!typeOnly && executorFactoryNames.includes(imported)) factories.add(specifier.local.name);
+      const local = specifier.local.name;
       if (
         !typeOnly &&
-        (!importSpecifier || statement.source?.value === importSpecifier) &&
+        (!importSpecifier || source === importSpecifier) &&
         options.executorNames.includes(imported)
       )
-        executors.add(specifier.local.name);
-      if (executorTypeNames.includes(imported)) types.add(specifier.local.name);
+        executors.add(local);
+      // Resolving a relative module can walk the filesystem. Only factory
+      // and type candidates need that broader match, once per declaration.
+      const factory = !typeOnly && executorFactoryNames.includes(imported);
+      const type = executorTypeNames.includes(imported);
+      if (!factory && !type) continue;
+      matches ??= matchesConfiguredModule(source, importSpecifier, filename);
+      if (!matches) break;
+      if (factory) factories.add(local);
+      if (type) types.add(local);
     }
   }
   return { factories, types, executors };

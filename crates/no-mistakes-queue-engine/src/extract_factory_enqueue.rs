@@ -52,6 +52,7 @@ pub(super) fn note_enqueue<'a>(
         raw_job,
         worker_index: None,
         ordering_key: None,
+        possible: false,
         self_dedup: false,
         priority,
     });

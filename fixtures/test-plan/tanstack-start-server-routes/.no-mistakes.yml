@@ -1,0 +1,31 @@
+projects:
+  app:
+    type: server
+    root: .
+    routes:
+      - src/routes/api/**/*.ts
+tests:
+  vitest:
+    configs:
+      - vitest.config.ts
+  playwright:
+    configs:
+      - playwright.config.ts
+test_plan:
+  vitest:
+    fullSuiteTriggers:
+      projects: {}
+    environments:
+      prePush:
+        groups:
+          - type: direct
+          - type: dependencies
+  playwright:
+    fullSuiteTriggers:
+      projects: {}
+    environments:
+      prePush:
+        groups:
+          - type: direct
+          - type: coverage
+          - type: dependencies

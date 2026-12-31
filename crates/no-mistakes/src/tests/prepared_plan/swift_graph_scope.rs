@@ -1,7 +1,6 @@
-use super::swift_graph_scope_dotnet::{
-    dotnet_may_serve_a_route, dotnet_path_is_possible, extract_dotnet_route_scan,
-};
+use super::swift_graph_scope_dotnet::dotnet_may_affect_swift_plan;
 use super::{PreparedTestPlanRequest, TestFramework};
+use no_mistakes::codebase::analysis_session::AnalysisSession;
 use no_mistakes::codebase::swift::{is_swift_manifest_file, is_xcode_manifest_path, SwiftFactMap};
 use no_mistakes::codebase::ts_resolver::normalize_path;
 use std::path::{Path, PathBuf};
@@ -10,24 +9,18 @@ use std::path::{Path, PathBuf};
 /// Swift file or manifest, and no queue or Swift server route connects a Swift
 /// consumer to another language. Such a plan needs only the Swift edges its
 /// starts can reach and no .NET edges. `None` keeps the whole graph.
-/// The second element carries .NET facts extracted for the route scan, so a
-/// whole-graph build can reuse them.
 pub(super) fn swift_only_seeds(
     request: &PreparedTestPlanRequest,
     graph_files: &no_mistakes::codebase::dependencies::graph::GraphFiles,
-) -> (
-    Option<no_mistakes::codebase::dependencies::graph::SwiftReverseSeeds>,
-    Option<std::sync::Arc<no_mistakes::codebase::dotnet::DotnetFactMap>>,
-) {
+    session: &AnalysisSession,
+) -> Option<no_mistakes::codebase::dependencies::graph::SwiftReverseSeeds> {
     if request.args.framework != Some(TestFramework::Swift)
         || request.changes_input.is_some()
         || request.prepared_graph_config.has_kafka_queues()
     {
-        return (None, None);
+        return None;
     }
-    let Some(facts) = request.prepared_test_projects.swift_facts() else {
-        return (None, None);
-    };
+    let facts = request.prepared_test_projects.swift_facts()?;
     let entrypoints = request
         .args
         .entrypoints
@@ -46,10 +39,10 @@ pub(super) fn swift_only_seeds(
     // input, and a deletion's impact is carried by phantom nodes outside the
     // seeded closure.
     if seeds.iter().any(|path| !path.exists()) {
-        return (None, None);
+        return None;
     }
     if !seeds.iter().all(|path| is_swift_input(path, facts)) {
-        return (None, None);
+        return None;
     }
     let http_clients = || {
         facts
@@ -62,7 +55,7 @@ pub(super) fn swift_only_seeds(
         && http_clients().next().is_some()
         && facts.files.values().any(|file| !file.routes.is_empty())
     {
-        return (None, None);
+        return None;
     }
     let mut expansion: Vec<PathBuf> = request.swift_manifest_analysis.seeds.clone();
     for (resolved, manifest) in &request.swift_resolved_analysis.seeds {
@@ -85,27 +78,19 @@ pub(super) fn swift_only_seeds(
     unique.sort();
     unique.dedup();
     if unique.len() > SWIFT_SEED_INPUT_CAP {
-        return (None, None);
+        return None;
     }
     // The narrowed graph drops every .NET fact. A C# route can carry the
     // reverse path back into Swift, and so can a C# HTTP client, so keep the
     // whole graph when either may.
-    let dotnet_extracted = extract_dotnet_route_scan(request, graph_files, facts);
-    if let Some(extracted) = &dotnet_extracted {
-        if dotnet_may_serve_a_route(request, extracted)
-            || dotnet_path_is_possible(request, extracted)
-        {
-            return (None, dotnet_extracted);
-        }
+    if dotnet_may_affect_swift_plan(request, graph_files, facts, session) {
+        return None;
     }
-    (
-        Some(
-            no_mistakes::codebase::dependencies::graph::SwiftReverseSeeds {
-                inputs: seeds,
-                expansion,
-            },
-        ),
-        dotnet_extracted,
+    Some(
+        no_mistakes::codebase::dependencies::graph::SwiftReverseSeeds {
+            inputs: seeds,
+            expansion,
+        },
     )
 }
 

@@ -7,6 +7,9 @@ use crate::embedded::walk::resolve::functions::provenance::RecoveredSql;
 
 #[derive(Clone, PartialEq, Eq)]
 pub struct ExportedConstant {
+    /// Static default export read to verify against a namespace in the importing pass.
+    #[doc(hidden)]
+    pub member_read: Option<Box<(String, String)>>,
     #[doc(hidden)]
     pub sql: RecoveredSql,
     /// `sql\`...\`` statement object, not a string literal. A constant that

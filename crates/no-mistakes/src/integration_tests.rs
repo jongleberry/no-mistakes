@@ -14,7 +14,8 @@ mod resolve;
 #[doc(hidden)]
 pub mod runner_config;
 mod standalone;
-pub(crate) mod test_config;
+#[doc(hidden)]
+pub mod test_config;
 pub(crate) use test_config::playwright::graph_project_options;
 #[cfg(test)]
 mod test_support;

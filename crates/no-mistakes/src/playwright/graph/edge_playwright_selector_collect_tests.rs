@@ -9,6 +9,15 @@ use std::path::Path;
 
 #[test]
 fn empty_playwright_discovery_skips_app_selector_reads() {
+    assert_no_reads(false);
+}
+
+#[test]
+fn discovered_specs_without_selector_sources_skip_occurrence_reads() {
+    assert_no_reads(true);
+}
+
+fn assert_no_reads(with_spec: bool) {
     let root = normalize_path(
         &Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/codebase-analysis/no-playwright-selector-scan/fixture"),
@@ -16,7 +25,22 @@ fn empty_playwright_discovery_skips_app_selector_reads() {
     let all_files = discover_files(&root, &[]);
     let snapshot = VisiblePathSnapshot::from_paths(&root, &all_files);
     let tsconfig = TsConfig::default();
-    let settings = load_settings(&root, None, &[], None).unwrap();
+    let mut settings = load_settings(&root, None, &[], None).unwrap();
+    let facts = crate::codebase::ts_source::facts::TsFactMap::default();
+    if with_spec {
+        settings.test_include = vec!["src/entry.ts".into()];
+        settings.selector_roots = vec!["absent".into()];
+        let (tests, _) = crate::playwright::analysis::pipeline_setup::discover_graph_tests(
+            &root,
+            &settings,
+            Some(&facts),
+            &snapshot,
+            None,
+        )
+        .unwrap();
+        assert_eq!(tests.len(), 1);
+        assert_eq!(tests[0].path, root.join("src/entry.ts"));
+    }
     let interner = PathInterner::new();
     let scope = PlaywrightGraphScope {
         settings: std::slice::from_ref(&settings),
@@ -29,7 +53,7 @@ fn empty_playwright_discovery_skips_app_selector_reads() {
         None,
         PlaywrightSelectorEdgeInputs {
             all_files: &all_files,
-            facts: None,
+            facts: with_spec.then_some(&facts),
             partial_graph: None,
             catalog: None,
             graph_tsconfig: Some(&tsconfig),

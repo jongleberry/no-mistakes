@@ -12,6 +12,7 @@ use std::sync::Arc;
 pub(crate) use no_mistakes_playwright::analysis::pipeline_finish::PlaywrightSetup;
 
 pub(crate) struct AppSelectorSetup {
+    pub(crate) may_have_selector_sources: bool,
     pub(crate) app_selectors: Vec<AppSelector>,
     pub(crate) app_selector_occurrences: Arc<Vec<AppSelector>>,
 }
@@ -56,7 +57,8 @@ pub(crate) fn collect_app_selectors(
     snapshot: &VisiblePathSnapshot,
     prepared_regexes: Option<&selectors::SelectorRegexes>,
 ) -> Result<AppSelectorSetup> {
-    validate_prepared_selector_source_errors(root, settings, facts, snapshot)?;
+    let may_have_selector_sources =
+        validate_prepared_selector_source_errors(root, settings, facts, snapshot)?;
     let unique_html_id_scan = unique_selector_policy.html_ids && !settings.html_ids;
     let need_html_ids = settings.html_ids || unique_html_id_scan;
     let compiled_regexes;
@@ -127,6 +129,7 @@ pub(crate) fn collect_app_selectors(
         same
     });
     Ok(AppSelectorSetup {
+        may_have_selector_sources,
         app_selectors,
         app_selector_occurrences,
     })
@@ -137,9 +140,10 @@ pub(crate) fn validate_prepared_selector_source_errors(
     settings: &Settings,
     facts: Option<&dyn TsFactLookup>,
     snapshot: &VisiblePathSnapshot,
-) -> Result<()> {
+) -> Result<bool> {
     let Some(facts) = facts else {
-        return Ok(());
+        // Standalone analysis has no prepared source inventory to validate.
+        return Ok(true);
     };
     let include = crate::playwright::fsutil::build_config_globset(&settings.selector_include)?;
     let exclude = crate::playwright::fsutil::build_config_globset(&settings.selector_exclude)?;
@@ -152,13 +156,13 @@ pub(crate) fn validate_prepared_selector_source_errors(
             settings.selector_include.is_empty(),
             snapshot,
         );
-    for path in source_files {
-        if let Some(error) = facts.get_playwright_parse_error(&path) {
+    for path in &source_files {
+        if let Some(error) = facts.get_playwright_parse_error(path) {
             anyhow::bail!(no_mistakes_ts_facts::syntax_error::located(
                 path.display(),
                 error
             ));
         }
     }
-    Ok(())
+    Ok(!source_files.is_empty())
 }

@@ -2,7 +2,7 @@ use no_mistakes_ts_facts::ast::js_literal;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::Expression;
 
-pub(super) const HTTP_CHAIN_METHODS: &[&str] = &[
+const HTTP_CHAIN_METHODS: &[&str] = &[
     "status",
     "code",
     "header",
@@ -15,6 +15,30 @@ pub(super) const HTTP_CHAIN_METHODS: &[&str] = &[
     "json",
     "end",
 ];
+
+// A method name alone says nothing about the return value of registry.status().
+pub(super) fn is_http_reply_chain(
+    mut call: &oxc_ast::ast::CallExpression<'_>,
+    typed_reply: impl Fn(&Expression<'_>) -> bool,
+) -> bool {
+    loop {
+        let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
+            return false;
+        };
+        if !HTTP_CHAIN_METHODS.contains(&member.property.name.as_str()) {
+            return false;
+        }
+        match unwrap_ts_wrappers(&member.object) {
+            Expression::CallExpression(inner) => call = inner,
+            Expression::Identifier(id)
+                if matches!(id.name.as_str(), "res" | "reply" | "response") =>
+            {
+                return true
+            }
+            root => return typed_reply(root),
+        }
+    }
+}
 
 pub(super) const NON_KAFKA_GLOBAL_TYPES: &[&str] = &[
     "Response",
@@ -37,7 +61,6 @@ pub(super) const NON_KAFKA_GLOBAL_TYPES: &[&str] = &[
     "Error",
     "Buffer",
     "Uint8Array",
-    "Record",
 ];
 
 pub(super) const NON_KAFKA_GLOBALS: &[&str] = &[

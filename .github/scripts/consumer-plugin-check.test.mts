@@ -236,9 +236,9 @@ test("both candidate jobs use the source SHA resolved once in setup", () => {
   }
 });
 
-test("the summary requires every job", () => {
+test("the summary requires every blocking job", () => {
   const summary = workflow.jobs.summary;
-  assert.deepEqual(summary.needs, Object.keys(workflow.jobs).filter((name) => name !== "summary"));
+  assert.deepEqual(summary.needs, Object.keys(workflow.jobs).filter((name) => name !== "summary" && name !== "outside"));
   const run = summary.steps[0].run;
   for (const name of summary.needs) {
     assert.match(summary.steps[0].env[`${name.toUpperCase()}_RESULT`], new RegExp(`needs\\.${name}\\.result`));
@@ -420,4 +420,40 @@ test("catalog recovery follows only the executed builder with matching resolutio
   const unrelated = structuredClone(report);
   unrelated.rules[0].message = unrelated.rules[0].message.replace(":15#", ":20#");
   check(unrelated, /Cannot prove newly resolved SQL/);
+});
+
+test("catalog growth needs evidence beyond identical exhaustive unions at a call", (t) => {
+  const cwd = mkdtempSync(path.join(os.tmpdir(), "catalog-union-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  cpSync(path.join(import.meta.dirname, "fixtures/consumer-check/catalog"), cwd, { recursive: true });
+  symlinkSync(path.resolve(import.meta.dirname, "../../node_modules"), path.join(cwd, "node_modules"));
+  const verifier = path.join(import.meta.dirname, "consumer-catalog.mts");
+  const main = JSON.parse(readFileSync(path.join(cwd, "garden.json"), "utf8"));
+  const pinned = JSON.parse(readFileSync(path.join(cwd, "garden-pinned.json"), "utf8"));
+  const [first] = main.sqlVerdicts;
+
+  function verify() {
+    writeFileSync(path.join(cwd, "release.json"), JSON.stringify(pinned));
+    return spawnSync(process.execPath, [verifier, "garden.json", "release.json", "baseline.json"], {
+      cwd, encoding: "utf8",
+    });
+  }
+
+  // Both added objects are attributable when both executors previously abstained.
+  const control = verify();
+  assert.equal(control.status, 0, control.stderr);
+
+  // A union verdict summarizes an obligation. It gives neither the number
+  // nor the identity of the alternatives, even at the same byte span.
+  pinned.sqlVerdicts[0] = first;
+  function expectUnexplainedGrowth() {
+    const result = verify();
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, /Cannot prove newly resolved SQL at garden\.mts:4/);
+  }
+  expectUnexplainedGrowth();
+
+  // Evidence for the other call in the same file cannot cover the first.
+  pinned.sqlVerdicts.shift();
+  expectUnexplainedGrowth();
 });

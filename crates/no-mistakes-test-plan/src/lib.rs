@@ -1,7 +1,12 @@
 //! Test planning, impacted checks, and test-plan reporting above `no-mistakes-core`.
 
+#[cfg(test)]
+#[path = "test_support/allocations.rs"]
+mod allocations;
+
 pub mod audit;
 pub mod comment;
+pub mod configured_plan;
 pub mod graph;
 pub mod impact;
 pub mod impact_graph;
@@ -14,6 +19,10 @@ mod runner_presence;
 pub mod stderr_warnings;
 pub mod storage_dependents;
 pub mod targets;
+#[doc(hidden)]
+pub mod task_inputs;
+#[doc(hidden)]
+pub mod timing;
 pub mod why;
 
 /// Registered CLI dispatch hooks wired by the `no-mistakes` facade.

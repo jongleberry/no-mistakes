@@ -29,6 +29,8 @@ pub(super) struct ResourceVisitor<'a> {
     /// Start of the URL that the last worker constructor takes as its script.
     pub(super) worker_url: Option<u32>,
     pub(super) facts: ResourceFacts,
+    pub(super) file_bases: Vec<String>,
+    pub(super) file_helpers: HashMap<u32, super::visitor_file_helpers::FileHelper>,
     pub(super) script_paths: Vec<String>,
     pub(super) html: HashMap<String, String>,
     pub(super) mock_candidate: bool,
@@ -48,6 +50,8 @@ impl Default for ResourceVisitor<'_> {
             read_arguments: Vec::new(),
             worker_url: None,
             facts: ResourceFacts::default(),
+            file_bases: Vec::new(),
+            file_helpers: HashMap::new(),
             script_paths: Vec::new(),
             html: HashMap::new(),
             mock_candidate: false,

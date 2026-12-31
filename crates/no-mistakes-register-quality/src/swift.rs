@@ -38,6 +38,7 @@ pub(super) fn run_swift_masked_diagnostics<Opt, Compiled>(
     compile: fn(Opt) -> Result<Compiled>,
     allow_of: fn(&Compiled) -> &FileAllow,
     allow_mut_of: fn(&mut Compiled) -> &mut FileAllow,
+    mask: fn(&str) -> String,
     detect: fn(&Compiled, &str, &str, &str) -> Vec<RuleFinding>,
 ) -> Result<AnalysisDiagnostics>
 where
@@ -65,7 +66,7 @@ where
                     scan_masked_file_checked(
                         MaskedFileContext::new(r, path, rule_id, allow_of(o), s, defer),
                         sess,
-                        swift_code_mask,
+                        mask,
                         |source, code, rel| detect(o, source, code, rel),
                     )
                 },
@@ -74,8 +75,18 @@ where
     )
 }
 
+// Masking only replaces bytes with spaces, so it cannot introduce a required
+// keyword. An empty scan still records allow entries and applies suppression.
+fn mask_candidate(source: &str, required: &str) -> String {
+    if source.contains(required) {
+        swift_code_mask(source)
+    } else {
+        String::new()
+    }
+}
+
 macro_rules! swift_masked_diagnostics {
-    ($rule_id:expr, $compile:ident, $detect:path) => {
+    ($rule_id:expr, $compile:ident, $required:literal, $detect:path) => {
         pub fn diagnostics_prepared(
             root: &std::path::Path,
             config: &no_mistakes_core::config::v2::NoMistakesConfig,
@@ -97,6 +108,7 @@ macro_rules! swift_masked_diagnostics {
                 $compile,
                 |opts| &opts.allow,
                 |opts| &mut opts.allow,
+                |source| super::mask_candidate(source, $required),
                 $detect,
             )
         }
@@ -120,3 +132,6 @@ fn validate_no_unguarded_darwin_import(rule: &RuleDef) -> Result<()> {
 fn validate_viewmodel_main_actor(rule: &RuleDef) -> Result<()> {
     viewmodel_main_actor::compile_options(rule.strict_rule_options()?).map(drop)
 }
+
+#[cfg(test)]
+mod tests;

@@ -1,105 +1,79 @@
-use super::PreparedTestPlanRequest;
-use no_mistakes::codebase::dependencies::graph::GraphFiles;
-use no_mistakes::codebase::dotnet::{DotnetFactMap, DotnetFileFacts};
+use super::{PreparedTestPlanRequest, TestFramework};
+use no_mistakes::codebase::analysis_session::AnalysisSession;
+use no_mistakes::codebase::dependencies::graph::{GraphBuildPlan, GraphFiles};
+use no_mistakes::codebase::dotnet::DotnetFactMap;
 use no_mistakes::codebase::swift::SwiftFactMap;
-use std::sync::Arc;
 
-/// Extract .NET facts for a Swift plan, but only when the repository can carry
-/// a Swift HTTP call into .NET at all: Swift HTTP clients exist, .NET projects
-/// are configured, and .cs files are present. Without a Swift client no path
-/// leads from a non-Swift file back to a Swift test.
-pub(super) fn extract_dotnet_route_scan(
+/// True when a `.NET` test plan cannot use any Swift fact: Swift edges and
+/// calls are disabled, no non-Swift route targets are configured (which also
+/// disables Swift server routes), and no configured `.NET` file may serve a
+/// route that a Swift HTTP client could call.
+pub(super) fn dotnet_plan_needs_no_swift_facts(
+    request: &PreparedTestPlanRequest,
+    plan: GraphBuildPlan,
+    dotnet_facts: Option<&DotnetFactMap>,
+) -> bool {
+    if request.args.framework != Some(TestFramework::Dotnet)
+        || plan.swift
+        || plan.needs_swift_calls()
+        || request
+            .prepared_graph_config
+            .has_non_swift_route_targets_configured()
+    {
+        return false;
+    }
+    dotnet_facts.is_some_and(|facts| {
+        !facts.files.values().any(|file| {
+            (!file.routes.is_empty() || !file.route_handlers.is_empty())
+                && request
+                    .prepared_graph_config
+                    .route_file_may_serve(&request.root, &file.path)
+        })
+    })
+}
+
+/// Lightweight check for whether any C# file in a configured `.NET` project
+/// can carry a Swift plan back out of Swift: serves a route (or is unread /
+/// gutted by a parse error where routes are allowed), or calls a non-Swift
+/// route when such targets are configured.
+pub(super) fn dotnet_may_affect_swift_plan(
     request: &PreparedTestPlanRequest,
     graph_files: &GraphFiles,
     swift_facts: &SwiftFactMap,
-) -> Option<Arc<DotnetFactMap>> {
+    session: &AnalysisSession,
+) -> bool {
     let projects = request.prepared_graph_config.dotnet_projects();
     if projects.is_empty() {
-        return None;
+        return false;
     }
     let has_swift_clients = swift_facts
         .files
         .values()
         .any(|file| !file.http_call_facts.is_empty() || !file.endpoint_paths.is_empty());
     if !has_swift_clients {
-        return None;
+        return false;
     }
     let files = graph_files.all_shared();
     if !files
         .iter()
         .any(|path| path.extension().and_then(|ext| ext.to_str()) == Some("cs"))
     {
-        return None;
+        return false;
     }
-    let session = no_mistakes::codebase::analysis_session::AnalysisSession::new(
-        crate::diagnostics::current(),
-    );
-    let sources = request.visible_paths.source_store_for(&request.root);
-    Some(session.dotnet_facts_with_options(
+    let check_http_calls = request
+        .prepared_graph_config
+        .has_non_swift_route_targets_configured();
+    no_mistakes::codebase::dotnet::dotnet_may_affect_swift_plan(
         &request.root,
         &files,
         projects,
-        &sources,
-        request.graph_plan.native_calls,
-    ))
-}
-
-/// A parse error alone does not make a file uncertain: the scan reads the same
-/// extraction the whole graph would, so a route error recovery hides is one the
-/// whole graph cannot see either. A file recovery gutted entirely, or one that
-/// could not be read at all, cannot prove it serves no routes.
-pub(super) fn dotnet_may_serve_a_route(
-    request: &PreparedTestPlanRequest,
-    facts: &DotnetFactMap,
-) -> bool {
-    let may_serve = |path: &std::path::Path| {
-        request
-            .prepared_graph_config
-            .route_file_may_serve(&request.root, path)
-    };
-    facts.files.values().any(|file| {
-        may_serve(&file.path) && (!file.routes.is_empty() || dotnet_file_facts_gutted(file))
-    }) || facts.unread_files.iter().any(|path| may_serve(path))
-}
-
-/// Whether a path can go into .NET, which a narrowed graph without .NET edges
-/// cannot follow: a C# file calls a route that is not C#. Whether any file then
-/// leads back out, by reading or importing a C# source, is known only from a
-/// built graph, and building the narrowed one just to ask made every such plan
-/// pay for two builds. So the possible way in is enough to keep the whole graph.
-pub(super) fn dotnet_path_is_possible(
-    request: &PreparedTestPlanRequest,
-    facts: &DotnetFactMap,
-) -> bool {
-    request
-        .prepared_graph_config
-        .has_non_swift_route_targets_configured()
-        && facts
-            .files
-            .values()
-            .any(|file| !file.http_calls.is_empty() || !file.http_call_facts.is_empty())
-}
-
-/// Error recovery gutted the file: the parser flagged errors and extraction
-/// recovered none of the content a C# file carries — no type or member
-/// declarations, no imports, no references. Partial facts are not enough to
-/// keep the whole graph: they are the same facts the whole graph itself would
-/// plan from.
-fn dotnet_file_facts_gutted(file: &DotnetFileFacts) -> bool {
-    // Evaluate every emptiness check unconditionally — a short-circuiting
-    // conjunction leaves the later branches untestable, since real files
-    // almost always fail one of the first two conditions.
-    file.has_parse_error
-        && [
-            file.declarations.is_empty(),
-            file.usings.is_empty(),
-            file.global_usings.is_empty(),
-            file.references.is_empty(),
-            file.methods.is_empty(),
-            file.routes.is_empty(),
-            file.route_handlers.is_empty(),
-            file.namespaces.is_empty(),
-        ]
-        .into_iter()
-        .all(|empty| empty)
+        &request.sources,
+        session,
+        check_http_calls,
+        |path| {
+            request
+                .prepared_graph_config
+                .route_file_may_serve(&request.root, path)
+        },
+    )
 }

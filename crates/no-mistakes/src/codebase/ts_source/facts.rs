@@ -6,7 +6,9 @@ use crate::codebase::dependencies::extract::{
 use crate::codebase::ts_http_calls::HttpCall;
 use crate::codebase::ts_process_spawn::{LaunchGap, PendingShell, SpawnEdge};
 use crate::codebase::ts_resources::{ResourceCall, ResourceDiagnostic};
-use crate::codebase::ts_routes::refs::{RouteHelper, RouteHelperImport, RouteHelperRef, RouteRef};
+use crate::codebase::ts_routes::refs::{
+    PlaywrightRouteFacts, RouteHelper, RouteHelperImport, RouteHelperRef, RouteRef,
+};
 use crate::codebase::ts_symbols::FileSymbols;
 use crate::fx::{FxHashMap, FxHashSet};
 #[doc(hidden)]
@@ -17,6 +19,7 @@ mod call_demand;
 mod call_demand_injected;
 mod demand_vec;
 mod import_erasure;
+pub(crate) mod router;
 pub use call_demand::VitestReceiverRef;
 pub(crate) use call_demand::{
     classify_vitest_receiver_ref, ImportReachability, VitestImportReceiver,
@@ -150,9 +153,11 @@ pub struct TsFileFacts {
     pub is_pure_reexport_module: bool,
     pub(crate) inert_module_body: bool,
     pub(crate) has_goto_member: bool,
+    pub(crate) router: Option<Box<router::Config>>,
     pub symbols: Option<Arc<FileSymbols>>,
     pub cross_module: Option<Arc<cross_module::FileFacts>>,
     pub route_refs: Vec<RouteRef>,
+    pub playwright_routes: PlaywrightRouteFacts,
     pub route_helpers: Vec<RouteHelper>,
     pub route_helper_imports: Vec<RouteHelperImport>,
     pub route_helper_refs: Vec<RouteHelperRef>,
@@ -178,12 +183,6 @@ pub struct TsFileFacts {
         Option<Box<no_mistakes_playwright::nextjs_redirect_destinations::mappings::Mappings>>,
 }
 include!("facts/slots.rs");
-impl TsFileFacts {
-    pub fn cached_dynamic_import_reachers(&self) -> Option<&std::collections::HashSet<CallableId>> {
-        let reachability = self.call_demand.import_reachability.as_ref()?;
-        Some(&reachability.dynamic_import_reachers)
-    }
-}
 #[derive(Clone)]
 pub struct TsFactMap {
     pub integration_route_links: crate::codebase::playwright_facts::integration::PreparedLinks,

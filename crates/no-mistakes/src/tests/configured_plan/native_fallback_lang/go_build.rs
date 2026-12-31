@@ -22,7 +22,8 @@ pub(super) enum GoBuildFallback {
     ForceFallback,
 }
 
-/// Skip fallback for a build-excluded Go file only when it was already excluded
+/// Skip fallback for a path no configured module owns. Otherwise, skip a
+/// build-excluded Go file only when it was already excluded
 /// (by filename, by `--base` header, by unified diff before-state, or newly added
 /// as excluded). When prior state shows it previously compiled or cannot be read,
 /// keep fallback so removals from the build still run package tests — including

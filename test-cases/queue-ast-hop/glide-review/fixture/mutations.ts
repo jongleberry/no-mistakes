@@ -31,3 +31,7 @@ queue.upsertJobScheduler("indirect", {}, { ...indirect });
 const nested = { children: [{ queueName: "press", name: "nestedMutation" }] };
 nested.children.push(makeChild());
 flow.add({ ...nested, queueName: "press", name: "outer" });
+const original = { queueName: "press", name: "original" };
+let reference = original;
+reference = root;
+flow.add({ ...original });

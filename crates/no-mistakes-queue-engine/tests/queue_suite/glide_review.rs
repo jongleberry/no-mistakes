@@ -133,6 +133,10 @@ fn flow_audit_mutations_preserve_only_possible_links() {
         .check
         .iter()
         .any(|f| f.kind == "unmatched-producer" && f.job.as_deref() == Some("restored")));
+    assert!(report
+        .check
+        .iter()
+        .any(|f| f.kind == "unmatched-producer" && f.job.as_deref() == Some("original")));
     assert!(!report.check.iter().any(|f| f.kind == "unmatched-producer"
         && matches!(f.job.as_deref(), Some("stale" | "oldQueue" | "obsolete"))));
 }

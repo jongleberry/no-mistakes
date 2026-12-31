@@ -37,7 +37,7 @@ fn record_assignment_target<'a>(bindings: &mut ObjectBindings<'a>, target: &Assi
         for property in &object.properties {
             match property {
                 AssignmentTargetProperty::AssignmentTargetPropertyIdentifier(id) => {
-                    bindings.record_mutated_root(id.binding.name.as_str(), id.binding.span.start);
+                    bindings.record_reassignment(id.binding.name.as_str(), id.binding.span.start);
                 }
                 AssignmentTargetProperty::AssignmentTargetPropertyProperty(prop) => {
                     record_maybe_default(bindings, &prop.binding);
@@ -67,7 +67,7 @@ fn record_simple_target<'a>(
 ) {
     match target {
         SimpleAssignmentTarget::AssignmentTargetIdentifier(id) => {
-            bindings.record_mutated_root(id.name.as_str(), id.span.start);
+            bindings.record_reassignment(id.name.as_str(), id.span.start);
         }
         other => {
             if let Some(expr) = other

@@ -11,6 +11,7 @@ pub struct ObjectBindings<'a> {
     declarations: RefCell<Vec<ObjectBinding<'a>>>,
     mutable_objects: FxHashMap<u32, &'a Expression<'a>>,
     mutated_roots: RefCell<Vec<(&'a str, u32)>>,
+    reassignments: RefCell<Vec<(&'a str, u32)>>,
     mutated_bindings: OnceCell<FxHashSet<u32>>,
 }
 
@@ -37,6 +38,13 @@ impl<'a> ObjectBindings<'a> {
                             .or_else(|| self.possible_object(binding.resolve_at))
                             .and_then(expr_root)
                             .and_then(|(name, at)| self.mutation_binding(name, at));
+                    }
+                }
+                // Rebinding changes only the variable. Process it last so it cannot
+                // stop a separate member write from reaching the aliased object.
+                for (name, at) in self.reassignments.take() {
+                    if let Some(binding) = self.mutation_binding(name, at) {
+                        mutated.insert(binding.resolve_at);
                     }
                 }
                 mutated
@@ -108,6 +116,10 @@ impl<'a> ObjectBindings<'a> {
 
     pub(super) fn insert(&mut self, binding: ObjectBinding<'a>) {
         self.declarations.get_mut().push(binding);
+    }
+
+    pub(super) fn record_reassignment(&mut self, name: &'a str, at: u32) {
+        self.reassignments.get_mut().push((name, at));
     }
 
     pub(super) fn record_mutated_root(&mut self, name: &'a str, at: u32) {

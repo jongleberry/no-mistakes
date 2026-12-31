@@ -10,7 +10,7 @@ pub(super) fn discover_plan_scope_files(
     config: &no_mistakes_core::config::v2::NoMistakesConfig,
     visible_paths: &no_mistakes_core::codebase::ts_source::VisiblePathSnapshot,
     root_visible_paths: &[std::path::PathBuf],
-    collected: &no_mistakes_core::tests::changed_files::ChangedFiles,
+    collected: &crate::changed_files::ChangedFiles,
     excluded_configs: &std::collections::HashSet<std::path::PathBuf>,
     links: Option<&no_mistakes_core::codebase::dependencies::graph::LinkedInputs>,
 ) -> PlanScopeFiles {

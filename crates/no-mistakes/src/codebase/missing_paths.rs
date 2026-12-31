@@ -19,20 +19,26 @@ const PATHS_PER_COMMAND: usize = 500;
 
 /// The warning for a changed file or a missing path when Git history cannot
 /// distinguish an earlier deletion from a typo.
-pub(crate) const UNKNOWN_CHANGED_FILE: &str =
+#[doc(hidden)]
+pub const UNKNOWN_CHANGED_FILE: &str =
     "not on disk and not known to Git: deleted earlier or misspelled";
 
 /// The warning for a query file that Git deleted in an earlier commit.
-pub(crate) const DELETED_EARLIER_FILE: &str = "not on disk; deleted in an earlier commit";
+#[doc(hidden)]
+pub const DELETED_EARLIER_FILE: &str = "not on disk; deleted in an earlier commit";
 
-pub(crate) struct MissingPathClassification {
-    pub(crate) warned: HashMap<PathBuf, &'static str>,
-    pub(crate) unknown: HashSet<PathBuf>,
+#[doc(hidden)]
+pub struct MissingPathClassification {
+    #[doc(hidden)]
+    pub warned: HashMap<PathBuf, &'static str>,
+    #[doc(hidden)]
+    pub unknown: HashSet<PathBuf>,
 }
 
 /// Splits missing paths into warned paths (deleted earlier, or unreadable/shallow
 /// Git history) and paths Git never knew.
-pub(crate) fn classify_missing_paths(
+#[doc(hidden)]
+pub fn classify_missing_paths(
     root: &Path,
     paths: impl IntoIterator<Item = PathBuf>,
     base: Option<&str>,
@@ -82,7 +88,8 @@ fn warn_all(
 
 /// The absolute `paths` that are neither on disk nor known to Git. Outside a
 /// Git repository only the disk can answer.
-pub(crate) fn unknown_paths(
+#[doc(hidden)]
+pub fn unknown_paths(
     root: &Path,
     paths: impl IntoIterator<Item = PathBuf>,
     base: Option<&str>,
@@ -107,7 +114,8 @@ pub(crate) fn unknown_paths(
 }
 
 /// The error of a query for a file that does not exist.
-pub(crate) fn not_a_file(path: &Path) -> anyhow::Error {
+#[doc(hidden)]
+pub fn not_a_file(path: &Path) -> anyhow::Error {
     anyhow::anyhow!("not a file: {}", path.display())
 }
 

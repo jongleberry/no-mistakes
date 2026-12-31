@@ -1,11 +1,11 @@
 use super::{test_framework, test_runner, PreparedTestPlanRequest, TestFramework};
+use crate::config_invalidation;
 use crate::plan;
 use anyhow::Result;
 use no_mistakes_core::codebase::test_discovery::{
     configure_python_tests, discover_tests_from_prepared_projects, DiscoveredTests,
     PreparedRunnerProject, TestRunner,
 };
-use no_mistakes_core::tests::config_invalidation;
 use std::path::{Path, PathBuf};
 
 impl PreparedTestPlanRequest {
@@ -13,14 +13,14 @@ impl PreparedTestPlanRequest {
     pub fn unread_markdown(
         &self,
         graph: &no_mistakes_core::codebase::dependencies::graph::DepGraph,
-    ) -> Vec<no_mistakes_core::tests::unread_markdown::UnreadPage> {
+    ) -> Vec<crate::unread_markdown::UnreadPage> {
         if self.changed_files.is_empty()
             && self.collected.deleted.is_empty()
             && self.args.entrypoints.is_empty()
         {
             return Vec::new();
         }
-        no_mistakes_core::tests::unread_markdown::unread_pages_with_dependents(
+        crate::unread_markdown::unread_pages_with_dependents(
             &self.root_visible_paths,
             &self.sources,
             graph,

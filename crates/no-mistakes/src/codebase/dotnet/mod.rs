@@ -33,12 +33,15 @@ use std::path::{Path, PathBuf};
 
 pub(crate) use central_packages::central_package_imports;
 pub use config::configured_projects;
+pub(crate) use config::configured_projects_with_diagnostics;
+#[doc(hidden)]
+pub use config::is_dotnet_lockfile;
 pub use config::MALFORMED_SLNX_PREFIX;
-pub(crate) use config::{configured_projects_with_diagnostics, is_dotnet_lockfile};
 #[doc(hidden)]
 pub use config::{is_solution_path, parse_solution_projects_for_path};
 use csharp::parse_csharp_file_with_sources;
-pub(crate) use dependency_diff::{
+#[doc(hidden)]
+pub use dependency_diff::{
     dependency_only_central_packages_change, dependency_only_lockfile_change,
     dependency_only_project_change, DotnetDependencyDiagnostic,
 };

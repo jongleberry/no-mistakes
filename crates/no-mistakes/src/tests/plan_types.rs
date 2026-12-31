@@ -139,6 +139,7 @@ impl Confidence {
 
 mod node;
 mod reason;
+mod warning;
 pub use node::PathNode;
 pub use reason::PackageReasons;
 pub use reason::{ImpactReason, ReasonEdges, ReasonPath};

@@ -48,13 +48,13 @@ use vitest_setup_groups::{VitestSetupFallback, VitestSetupFallbackInputs, Vitest
 mod jest_mapper;
 mod manual_warnings;
 use crate::configured_plan_candidates::CandidateContext;
+use crate::diff_parser::DiffFile;
 use crate::prepared_plan::{LockfileChangedPackage, PreparedTestPlanRequest};
 use anyhow::Result;
 use no_mistakes_core::codebase::test_discovery::DiscoveredTests;
 use no_mistakes_core::codebase::workspaces::WorkspaceMap;
 use no_mistakes_core::config::v2::schema::NoMistakesConfig;
 use no_mistakes_core::playwright::coverage_warnings as playwright_coverage_warnings;
-use no_mistakes_core::tests::diff_parser::DiffFile;
 use no_mistakes_core::tests::plan::relative_path;
 use no_mistakes_core::tests::{
     push_resource_diagnostics, push_unique_warnings, untraceable_package_dependency_warning,

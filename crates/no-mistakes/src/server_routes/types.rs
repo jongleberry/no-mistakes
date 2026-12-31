@@ -23,6 +23,17 @@ pub struct ServerRoute {
 }
 
 impl ServerRoute {
+    pub(crate) fn has_affixed_parameter(&self, path: &str) -> bool {
+        self.framework == Framework::TanstackStart && path.contains('<')
+    }
+
+    pub(crate) fn is_project_http_pattern(&self, path: &str) -> bool {
+        self.has_affixed_parameter(path)
+            || path
+                .split('/')
+                .any(|part| part.starts_with(':') || matches!(part, "*" | "**"))
+    }
+
     pub(crate) fn serves_head_for_get(&self) -> bool {
         self.implicit_head
             || matches!(

@@ -21,6 +21,9 @@ pub struct BindingReference {
     pub type_only: bool,
     #[serde(skip)]
     pub read: bool,
+    /// An erased reference to a value, distinct from a type alias use.
+    #[serde(skip)]
+    pub type_query: bool,
 }
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -184,6 +187,9 @@ pub struct TypeScriptModuleFacts {
     #[serde(skip)]
     pub path_provenance: Option<std::sync::Arc<super::arguments::PathProvenance>>,
     pub imports: Vec<ModuleImport>,
+    /// Qualified inline imports under `typeof` select a value, not an alias.
+    #[serde(skip)]
+    pub import_type_queries: Vec<u32>,
     pub exports: Vec<ModuleExport>,
     pub bindings: Vec<ModuleBinding>,
     pub scopes: Vec<ModuleScope>,

@@ -83,16 +83,16 @@ pub(crate) fn link_cross_file(
         return;
     }
     bind_imports(&mut summaries, facts);
-    let mut by_dir_pkg = HashMap::new();
+    let mut by_dir_pkg = HelperIndex::new();
     for (path, sum) in &summaries {
         let (Some(dir), Some(pkg)) = (path.parent(), sum.package_name.as_deref()) else {
             continue;
         };
         for h in &sum.helpers {
-            by_dir_pkg.insert(
-                (dir.to_path_buf(), pkg.to_owned(), h.name.clone()),
-                (path.clone(), h.name.clone()),
-            );
+            by_dir_pkg
+                .entry((dir.to_path_buf(), pkg.to_owned(), h.name.clone()))
+                .or_default()
+                .push((path, h));
         }
     }
     let mut incoming = Incoming::new();
@@ -113,26 +113,26 @@ pub(crate) fn link_cross_file(
             )
         }));
         for call in &sum.calls {
-            let target = resolve_target(caller, call, &summaries, &by_dir_pkg, facts);
-            match target {
-                Some(key) => incoming.entry(key).or_default().push((caller, call)),
-                None if !call.arguments.is_empty()
-                    && should_warn_unresolved_go(call, sum, facts) =>
-                {
-                    let name = match &call.callee_pkg {
-                        Some(pkg) => format!("{pkg}.{}", call.callee_name),
-                        None => call.callee_name.clone(),
-                    };
-                    gaps.push((
-                        caller.clone(),
-                        call.line,
-                        format!(
-                            "Cannot resolve Go route registration call `{name}` on line {}. Mounted route prefixes may be missing.",
-                            call.line
-                        ),
-                    ));
-                }
-                _ => {}
+            let candidates =
+                helper_candidates(caller, call, &summaries, &by_dir_pkg, facts).unwrap_or_default();
+            if let [(path, helper)] = candidates.as_slice() {
+                let key = (path.to_path_buf(), helper.name.clone());
+                incoming.entry(key).or_default().push((caller, call));
+                continue;
+            }
+            // A forwarded parameter may acquire its prefix at an outer call.
+            let ambiguous_parameter =
+                candidates.len() > 1 && call.arguments.iter().any(is_forwarded_router);
+            if ambiguous_parameter || should_warn_unresolved_go(call, sum, facts) {
+                record_unresolved_call(
+                    facts,
+                    &mut gaps,
+                    caller,
+                    call,
+                    candidates,
+                    &summaries,
+                    &by_dir_pkg,
+                );
             }
         }
     }

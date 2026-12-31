@@ -299,3 +299,70 @@ fn typescript_kafka_members_and_computed_keys_keep_possible_queue_edges() {
         }
     }
 }
+
+fn assert_unmatched_workers(args: &[&str], expected: &[(&str, &str, u64)]) {
+    let root = fixture("test-cases/lang-frontends/kafka-internal/fixture");
+    let output = run(&root, args);
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let findings = report.get("queues").unwrap_or(&report).as_array().unwrap();
+    let jobs: Vec<_> = findings
+        .iter()
+        .map(|f| {
+            assert_eq!(f["kind"], "unmatched-worker");
+            (
+                f["file"].as_str().unwrap(),
+                f["job"].as_str().unwrap(),
+                f["line"].as_u64().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(jobs, expected, "{args:?}");
+    assert_eq!(output.status.code(), Some(1));
+}
+
+#[test]
+fn kafka_internal_topics_only_exempt_broker_consumers() {
+    for args in [&["queues", "check"][..], &["check"]] {
+        assert_unmatched_workers(
+            args,
+            &[
+                ("consumer.go", "__consumer_offsets_backup", 9),
+                ("consumer.go", "orders", 12),
+                ("listen.ts", "events", 4),
+                ("tasks.go", "__consumer_offsets", 0),
+            ],
+        );
+    }
+}
+
+#[test]
+fn kafka_workers_without_enqueues_keep_subscription_lines() {
+    assert_unmatched_workers(
+        &["queues", "check", "--config", "workers.yml"],
+        &[
+            ("consumer.go", "__consumer_offsets_backup", 9),
+            ("consumer.go", "paired", 9),
+            ("consumer.go", "orders", 12),
+            ("listen.ts", "events", 4),
+        ],
+    );
+}
+
+#[test]
+fn kafka_internal_topics_keep_matched_edges() {
+    let root = fixture("test-cases/lang-frontends/kafka-internal/fixture");
+    let output = run(&root, &["queues", "edges", "--config", "paired.yml"]);
+    assert!(output.status.success());
+    let edges: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(edges.len(), 6);
+    for topic in ["default#__consumer_offsets", "default#__transaction_state"] {
+        assert!(edges
+            .iter()
+            .any(|e| e["from"] == "send.ts" && e["to"] == topic));
+        for worker in ["consumer.go", "listen.ts"] {
+            assert!(edges
+                .iter()
+                .any(|e| e["from"] == topic && e["to"] == worker));
+        }
+    }
+}

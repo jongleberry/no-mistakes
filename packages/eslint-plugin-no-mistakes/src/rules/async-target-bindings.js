@@ -11,9 +11,17 @@ const {
 const UNSTABLE_BINDING_DEF_TYPES = new Set(["Parameter", "CatchClause", "FunctionName"]);
 const reassignmentByContext = new WeakMap();
 
+function variableInScope(scope, name) {
+  // Parser-provided scopes have a name index. The source proof adapter
+  // supplies array-only scopes. A miss in either still checks the parent.
+  return typeof scope.set?.get === "function"
+    ? scope.set.get(name)
+    : scope.variables.find((candidate) => candidate.name === name);
+}
+
 function findVariable(scope, name) {
   while (scope) {
-    const variable = scope.variables.find((candidate) => candidate.name === name);
+    const variable = variableInScope(scope, name);
     if (variable) return variable;
     scope = scope.upper;
   }
@@ -35,7 +43,7 @@ function resolveVariable(node, context) {
 function resolveRuntimeVariable(node, context) {
   let scope = context.sourceCode.getScope(node);
   while (scope) {
-    const variable = scope.variables.find((item) => item.name === node.name);
+    const variable = variableInScope(scope, node.name);
     if (
       variable?.defs.some(
         (definition) =>

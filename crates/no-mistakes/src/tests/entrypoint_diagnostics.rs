@@ -25,6 +25,20 @@ pub fn parse(raw: &str, structured: Option<&String>) -> (PathBuf, Option<String>
     }
 }
 
+/// Whole-file entrypoints can name setup or storage files. A single export cannot.
+pub fn entry_files<'a>(
+    root: &'a Path,
+    inputs: &'a [String],
+    symbols: &'a [Option<String>],
+) -> impl Iterator<Item = PathBuf> + 'a {
+    inputs.iter().enumerate().filter_map(move |(index, raw)| {
+        let (path, symbol) = parse(raw, symbols.get(index).and_then(Option::as_ref));
+        symbol
+            .is_none()
+            .then(|| normalize_path(&crate::config::resolve(root, &path)))
+    })
+}
+
 /// A missing seed can still select tests through a deleted import or setup.
 /// Keep those tests and report the input alongside the result.
 pub fn warnings(

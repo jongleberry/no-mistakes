@@ -1,0 +1,6 @@
+diff --git a/babel.config.js b/babel.config.js
+deleted file mode 100644
+--- a/babel.config.js
++++ /dev/null
+@@ -1 +0,0 @@
+-module.exports = {};

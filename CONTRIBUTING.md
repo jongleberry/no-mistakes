@@ -153,8 +153,8 @@ exception, and state its invariant; fix the warning when practical. Every unsafe
 block states its safety invariant in a `// SAFETY:` comment immediately before
 the block.
 
-The published crate's minimum Rust version is 1.97, matching the locked OXC
-dependencies. Verify it with `cargo +1.97.0 check --locked --workspace
+The published crate's minimum Rust version is 1.100, matching the locked raffia
+dependency. Verify it with `cargo +1.100.0 check --locked --workspace
 --all-features --lib --bins`; lint validation uses the current stable toolchain.
 
 `clippy.toml` bans type-resolved `std::time::Instant::now`, including imported

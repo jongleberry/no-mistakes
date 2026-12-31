@@ -15,8 +15,10 @@ mod display;
 mod factory_call;
 mod json_merge;
 mod setup;
+mod transform;
 use crate::integration_tests::runner_config::record_unresolved_jest_config;
 mod factory;
+pub(super) use factory::exported_expression;
 mod mapper;
 mod patterns;
 mod projects;
@@ -25,7 +27,7 @@ mod spreads;
 mod written;
 use display::extract_display_name;
 use projects::extract_projects;
-use spreads::Scope;
+pub(super) use spreads::Scope;
 
 mod program;
 pub(super) use program::parse_program_options;
@@ -120,6 +122,10 @@ fn apply_property(
         record_unresolved_jest_config(path, line_number(source, value.span().start) as u32);
     };
     match key {
+        "transform" => transform::read(value, bindings, source, scope, options),
+        "preset" | "transformIgnorePatterns" => {
+            options.transforms.read(key, value, bindings, source, path);
+        }
         "displayName" => options.display_name = extract_display_name(value, bindings, source),
         "rootDir" => {
             options.root_dir = root_dir::evaluate(value, bindings, source, path);
@@ -161,4 +167,22 @@ fn apply_property(
         _ => {}
     }
     Ok(())
+}
+
+/// The supplying module contributes the options, but Babel still resolves
+/// plugin and preset names from the config it loaded.
+pub(super) fn exported_module(
+    program: &Program<'_>,
+    path: &std::path::Path,
+    resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
+) -> Option<std::path::PathBuf> {
+    let scope = Scope::new(program, path, resolver, &BTreeSet::new());
+    if let Some(expr) = factory::exported_expression(program) {
+        return scope
+            .resolve_local_import(expr)
+            .filter(|(_, name)| name == "default")
+            .map(|(path, _)| path);
+    }
+    let import = super::super::shared_project_arrays::sourced_reexport(program, "default")?;
+    resolver.resolve(&import.source, path)
 }

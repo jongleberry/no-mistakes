@@ -81,7 +81,15 @@ module.exports = Object.assign(
       const suppressed = ruleSuppression(context, "postgres-no-manual-transaction");
       if (isOwnerFile(context.filename, options.owners)) return {};
       let bindings = new Set();
-      let statements = new Map();
+      let statements;
+      function queryText(argument) {
+        // Only identifiers can fall back to the whole-program SQL table.
+        if (unwrapTs(argument)?.type === "Identifier")
+          statements ??= sqlStatementBindings(context.sourceCode.ast);
+        return (
+          executedQueryText(argument, statements, context) ?? constChainText(argument, context)
+        );
+      }
 
       const config = context.options?.[0] ?? {};
       function taggedExecutor(expression) {
@@ -110,7 +118,6 @@ module.exports = Object.assign(
         Program(node) {
           // Transaction control must not disappear when a selected query receiver is unknown.
           bindings = executorBindings(node, options, context.filename, context, true);
-          statements = sqlStatementBindings(node);
         },
         CallExpression(node) {
           if (suppressed(node)) return;
@@ -122,8 +129,7 @@ module.exports = Object.assign(
             taggedExecutor(callee.object)
           ) {
             const sql = node.arguments[0];
-            const text =
-              executedQueryText(sql, statements, context) ?? constChainText(sql, context);
+            const text = queryText(sql);
             if (text == null) {
               reportUnanalyzable(
                 context,
@@ -137,15 +143,13 @@ module.exports = Object.assign(
             return;
           }
           const disposition = callDisposition(node, bindings);
-          const argument = firstCallArgument(node, bindings);
-          const text =
-            executedQueryText(argument, statements, context) ?? constChainText(argument, context);
+          if (!disposition) return;
+          const text = queryText(firstCallArgument(node, bindings));
           if (disposition === "unresolved") {
             if (text != null && !isManualTransactionText(text)) return;
             reportUnanalyzable(context, node, unanalyzablePolicy(context.options?.[0]));
             return;
           }
-          if (disposition !== "call") return;
           reportManual(node, text);
         },
       };

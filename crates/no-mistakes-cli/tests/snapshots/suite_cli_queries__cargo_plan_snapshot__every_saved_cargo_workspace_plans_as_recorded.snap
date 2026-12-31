@@ -3956,6 +3956,36 @@ rivals-beside-module engine/src/unix/paths.rs
   reason: `engine/src/unix/paths.rs` did not trace to any specific Cargo test
 rivals-beside-module engine/tests/other.rs
   --manifest-path engine/Cargo.toml -p engine --test other
+rust-embeds Cargo.toml
+  --manifest-path Cargo.toml -p probe --lib
+  --manifest-path Cargo.toml -p probe --test bytes
+  --manifest-path Cargo.toml -p probe --test computed
+  --manifest-path Cargo.toml -p probe --test manifest
+  reason: `Cargo.toml` manifest changed
+rust-embeds src/lib.rs
+  --manifest-path Cargo.toml -p probe --lib
+  --manifest-path Cargo.toml -p probe --test bytes
+  --manifest-path Cargo.toml -p probe --test computed
+  --manifest-path Cargo.toml -p probe --test manifest
+  reason: `src/lib.rs` did not trace to a Cargo test outside its own inline tests
+rust-embeds tests/bytes.rs
+  --manifest-path Cargo.toml -p probe --lib
+  --manifest-path Cargo.toml -p probe --test bytes
+  --manifest-path Cargo.toml -p probe --test computed
+  --manifest-path Cargo.toml -p probe --test manifest
+  reason: `tests/computed.rs` has an unresolved fixture read at line 3
+rust-embeds tests/computed.rs
+  --manifest-path Cargo.toml -p probe --lib
+  --manifest-path Cargo.toml -p probe --test bytes
+  --manifest-path Cargo.toml -p probe --test computed
+  --manifest-path Cargo.toml -p probe --test manifest
+  reason: `tests/computed.rs` has an unresolved fixture read at line 3
+rust-embeds tests/manifest.rs
+  --manifest-path Cargo.toml -p probe --lib
+  --manifest-path Cargo.toml -p probe --test bytes
+  --manifest-path Cargo.toml -p probe --test computed
+  --manifest-path Cargo.toml -p probe --test manifest
+  reason: `tests/computed.rs` has an unresolved fixture read at line 3
 script-modules Cargo.toml
   --manifest-path glint/Cargo.toml -p glint --lib
   --manifest-path kite/Cargo.toml -p kite --lib

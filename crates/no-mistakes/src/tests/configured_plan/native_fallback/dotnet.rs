@@ -185,3 +185,7 @@ pub(super) fn add_deleted_owners(
     }
     scoped
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+#[path = "dotnet_tests.rs"]
+mod tests;

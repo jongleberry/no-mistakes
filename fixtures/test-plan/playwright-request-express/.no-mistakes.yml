@@ -1,0 +1,20 @@
+projects:
+  api:
+    type: server
+    root: .
+    routes:
+      - src/server/**/*.ts
+tests:
+  playwright:
+    configs:
+      - playwright.config.ts
+test_plan:
+  playwright:
+    fullSuiteTriggers:
+      projects: {}
+    environments:
+      prePush:
+        groups:
+          - type: direct
+          - type: coverage
+          - type: dependencies

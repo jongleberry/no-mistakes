@@ -1,10 +1,15 @@
-use super::super::{domain, TsFactContext, TsFactPlan, TsFileFacts};
-use crate::codebase::ts_source::builtin_receivers;
+use super::super::{
+    domain, literal_sets, react_analysis, router, sql_relations, static_calls, string_literals,
+    TsFactContext, TsFactPlan, TsFileFacts,
+};
+use crate::codebase::lang_frontends::kafka_ts;
 use crate::codebase::ts_symbols::{extract_planned_symbols, is_pure_reexport_program};
+use crate::codebase::{ts_resources, ts_source::builtin_receivers};
 use crate::playwright::analysis::mount;
 use std::{path::Path, sync::Arc};
 mod ancestry;
 mod angular;
+mod domain_fields;
 mod imports;
 mod jsdoc;
 mod manual_mocks;
@@ -55,7 +60,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         mapper_bindings_needed,
     );
     let (resources, may_mock) = if plan.resources {
-        crate::codebase::ts_resources::extract_with_mock_candidate(program, source)
+        ts_resources::extract_with_mock_candidate(program, source)
     } else {
         Default::default()
     };
@@ -67,39 +72,36 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         domain::DomainFacts::default()
     };
     let react_components = if plan.react {
-        (super::super::react_analysis::hooks().extract_components)(
-            path,
-            source,
-            program,
-            context,
-            semantic.map(|s| s.semantic.scoping()),
-        )
+        let scoping = semantic.map(|s| s.semantic.scoping());
+        (react_analysis::hooks().extract_components)(path, source, program, context, scoping)
     } else {
         Default::default()
     };
     let builtin_calls = builtin_receivers::collect_for_plan(plan, program);
+    let sql_relations =
+        sql_relations::for_plan(plan, context, path, program, source, parse_error.as_deref());
+    let erased_imports =
+        no_mistakes_ts_facts::erased_imports::for_plan(program, plan.erased_imports);
+    let router = (parsed && plan.symbols)
+        .then(|| router::collect(path, program))
+        .flatten();
+    let effect_calls = if plan.effect_calls {
+        domain::collect_effect_calls(&import_facts.function_calls, &context.effect_functions)
+    } else {
+        Vec::new()
+    };
+    let string_literals = plan
+        .string_literals
+        .then(|| Arc::new(string_literals::collect(program)));
     let mut facts = TsFileFacts {
-        kafka_ts: crate::codebase::lang_frontends::kafka_ts::for_plan(
-            plan, context, path, source, program, semantic,
-        ),
-        sql_relations: super::super::sql_relations::for_plan(
-            plan,
-            context,
-            path,
-            program,
-            source,
-            parse_error.as_deref(),
-        ),
+        router,
+        kafka_ts: kafka_ts::for_plan(plan, context, path, source, program, semantic),
+        sql_relations,
         next_mappings: domain::next_mappings(path, program, plan.next_mappings, !parsed),
-        literal_sets: super::super::literal_sets::for_file(context, path, program),
-        string_literals: plan
-            .string_literals
-            .then(|| Arc::new(super::super::string_literals::collect(program))),
-        erased_imports: no_mistakes_ts_facts::erased_imports::for_plan(
-            program,
-            plan.erased_imports,
-        ),
-        static_calls: super::super::static_calls::for_plan(plan, context, path, program, semantic),
+        literal_sets: literal_sets::for_file(context, path, program),
+        string_literals,
+        erased_imports,
+        static_calls: static_calls::for_plan(plan, context, path, program, semantic),
         builtin_receiver_calls: builtin_calls.calls,
         builtin_callback_calls: builtin_calls.callbacks,
         known_nonbuiltin_receiver_calls: builtin_calls.known_nonbuiltin,
@@ -125,17 +127,11 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         star_reexport_specifiers: import_facts.star_reexport_specifiers,
         per_item_calls: import_facts.per_item_calls,
         table_calls: import_facts.table_calls,
-        effect_calls: if plan.effect_calls {
-            domain::collect_effect_calls(&import_facts.function_calls, &context.effect_functions)
-        } else {
-            Vec::new()
-        },
+        effect_calls,
         function_calls: import_facts.function_calls.into(),
         unreachable_call_ranges: import_facts.unreachable_call_ranges,
         import_inactive_call_ranges: import_facts.import_inactive_call_ranges,
         unknown_calls: import_facts.unknown_calls,
-        call_sites: domain.call_sites,
-        call_owners: domain.call_owners,
         resource_calls: resources.calls,
         resource_diagnostics: resources.diagnostics,
         symbol_references: import_facts.symbol_references.into(),
@@ -172,28 +168,12 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
             .symbols
             .then(|| Arc::new(extract_planned_symbols(program, source, plan.member_reads))),
         cross_module,
-        route_refs: domain.route_refs,
-        route_helpers: domain.route_helpers,
-        route_helper_imports: domain.route_helper_imports,
-        route_helper_refs: domain.route_helper_refs,
-        backend_routes: domain.backend_routes,
-        queue_usage: domain.queue.usage,
-        queue_definitions: domain.queue.definitions,
-        queue_project: domain.queue.project,
-        http_calls: domain.http_calls,
-        project_http_calls: domain.project_http_calls,
-        process_spawns: domain.process_spawns,
-        pending_shells: domain.pending_shells,
-        process_spawn_gaps: domain.process_spawn_gaps,
-        server_routes: domain.server_routes.map(Box::new),
         react_components,
-        rsc_environment: domain.rsc_environment,
-        trpc_procedures: domain.trpc_procedures,
-        trpc_calls: domain.trpc_calls,
         playwright_navigation,
         next_mount: mount::prepared(path, plan.next_mappings && parsed, program, source),
         ..Default::default()
     };
+    domain_fields::apply(&mut facts, domain);
     angular::apply_resources(&mut facts, program);
     facts.apply_call_demand(plan, context.injected_require);
     facts

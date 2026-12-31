@@ -117,8 +117,18 @@ pub struct ProcessorTargets {
     pub all: Vec<PathBuf>,
 }
 
+/// Finding-only metadata. The graph and scope checks use the original site.
+#[derive(Debug, Clone, Copy, Default)]
+pub enum WorkerCheck {
+    #[default]
+    Site,
+    Call(usize),
+    BrokerProduced,
+}
+
 #[derive(Debug, Clone)]
 pub struct InternalWorker {
+    pub check: WorkerCheck,
     pub site: crate::extract::WorkerSite,
     pub queue: Option<QueueKey>,
     pub alternative_targets: ProcessorTargets,

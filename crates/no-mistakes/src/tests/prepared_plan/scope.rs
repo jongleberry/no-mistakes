@@ -158,6 +158,7 @@ fn visible_seed_inventory(request: &SeedScopeRequest<'_>) -> Result<SeedInventor
             .into_iter()
             .filter(|project| requested_runner.is_none_or(|runner| project.runner == runner))
             .flat_map(|project| project.setups.into_iter().map(|(path, _)| path))
+            .chain(super::scope_test_inventory::jest_transform_inputs(request))
             .filter(|path| {
                 path.is_file()
                     && !is_under_configured_skip_directories(

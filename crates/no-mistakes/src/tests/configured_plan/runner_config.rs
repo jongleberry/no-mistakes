@@ -1,4 +1,6 @@
+mod transforms;
 use super::{relative_path, DiscoveredTests, Path, PathBuf, SelectedTest, TestFramework};
+use crate::codebase::dependencies::graph::{DepGraph, NodeId};
 use crate::integration_tests::project_config::resolve_config_path;
 use crate::tests::{Confidence, ImpactReason};
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -11,9 +13,24 @@ pub fn candidates(
     changed: &[PathBuf],
     discovered: &DiscoveredTests,
 ) -> Vec<SelectedTest> {
+    with_graph(framework, root, changed, discovered, None)
+}
+
+pub(super) fn with_graph(
+    framework: TestFramework,
+    root: &Path,
+    changed: &[PathBuf],
+    discovered: &DiscoveredTests,
+    analysis: Option<(
+        &DepGraph,
+        &crate::tests::prepared_plan::PreparedTestPlanRequest,
+    )>,
+) -> Vec<SelectedTest> {
     if !matches!(framework, TestFramework::Vitest | TestFramework::Jest) {
         return Vec::new();
     }
+    let analysis = analysis.filter(|_| framework == TestFramework::Jest);
+    let graph = analysis.map(|(graph, _)| graph);
     let changed: HashSet<_> = changed
         .iter()
         .map(|path| {
@@ -22,6 +39,10 @@ pub fn candidates(
             )
         })
         .collect();
+    let affected = analysis
+        .map(|(graph, prepared)| transforms::affected_tests(prepared, graph, &changed, discovered))
+        .unwrap_or_default();
+    let mut imported = HashMap::new();
     let mut resolved = HashMap::new();
     let mut candidates = Vec::new();
     for test in &discovered.tests {
@@ -41,11 +62,28 @@ pub fn candidates(
                 .flatten()
                 .filter(|input| input.command == command && input.project == target.project)
                 .map(|input| input.path.as_str());
-            let mut selected = false;
+            let prior = (!affected.is_empty())
+                .then(|| affected.get(&(test.clone(), command.to_owned(), target.project.clone())))
+                .flatten();
+            configs.extend(prior.into_iter().flatten().cloned());
+            let mut selected = prior.is_some();
             for raw in std::iter::once(command).chain(additional) {
                 let path = resolved
                     .entry(raw)
                     .or_insert_with(|| resolve_config_path(root, raw));
+                if let Some(graph) = graph.filter(|_| raw != command) {
+                    // One canonical graph walk per config, shared across its tests.
+                    let inputs = imported.entry(raw).or_insert_with(|| {
+                        graph
+                            .runtime_import_sources_with_root_mocks(&[NodeId::file(&*path)], None)
+                            .into_iter()
+                            .filter(|p| changed.contains(p))
+                            .map(|p| relative_path(root, &p))
+                            .collect::<Vec<_>>()
+                    });
+                    configs.extend(inputs.iter().cloned());
+                    selected |= !inputs.is_empty();
+                }
                 if changed.contains(path) {
                     configs.insert(relative_path(root, path));
                     selected = true;

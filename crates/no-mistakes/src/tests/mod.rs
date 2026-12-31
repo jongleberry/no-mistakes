@@ -24,6 +24,8 @@ pub mod json_assets;
 pub mod lockfile_changes;
 pub mod package_manifest_changes;
 pub mod plan;
+#[doc(hidden)]
+pub mod plan_config;
 pub mod prepared_plan;
 mod search_strength;
 pub mod setup_candidates;

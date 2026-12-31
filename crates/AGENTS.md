@@ -13,7 +13,7 @@
 - `no-mistakes-ts-facts` — OXC TS AST/value-flow (`hooks`). `no-mistakes-ts-analysis` — TS/JS graph/facts (`SourceAccess`, `hooks`).
 - `no-mistakes-postgres-rules`, `no-mistakes-queue-engine`, `no-mistakes-rules-queues`, `no-mistakes-rules-tsconfig-gate`, `no-mistakes-testing-engine`, `no-mistakes-rules-testing`.
 - `no-mistakes-playwright` (Next.js), `no-mistakes-workflow-topology` (CI), `no-mistakes-impacted-checks`, `no-mistakes-dynamodb-engine`, `no-mistakes-coverage` (LCOV), `no-mistakes-actions-engine` (workflows/Docker/shell), `no-mistakes-rules-actions`, `no-mistakes-metrics`, `no-mistakes-rules-quality`.
-- Above core: `no-mistakes-register-postgres`, `no-mistakes-register-ops`, `no-mistakes-register-quality`, `no-mistakes-register-testing`, `no-mistakes-rules-web` (React/Next/Vite/Storybook), `no-mistakes-rules-graph-policy`, `no-mistakes-test-plan`.
+- Above core: `no-mistakes-register-postgres`, `no-mistakes-register-ops`, `no-mistakes-register-quality`, `no-mistakes-register-testing`, `no-mistakes-rules-web` (React/Next/Vite/Storybook), `no-mistakes-rules-graph-policy`, `no-mistakes-test-plan` (plan `changes`/`global_config`/`deleted_trace`/`threshold`/`size_comment`).
 
 ## Performance Guidelines
 
@@ -134,9 +134,8 @@ Results stay correct and only performance regresses. Assert on cache state
 
 ### Hoist per-iteration I/O and parsing out of hot loops
 
-Never read from disk, spawn processes, or parse files inside a loop that runs
-once per test file (or per any other O(N) entity). Instead, compute the
-invariant data once before the loop and pass it in.
+Never read disk, spawn processes, or parse inside a per-file/O(N) loop; hoist
+invariant data before it.
 
 Common violations to watch for:
 

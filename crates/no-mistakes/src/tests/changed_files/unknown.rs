@@ -25,7 +25,7 @@ impl Warning {
             self.r#type.as_str(),
             "dotnet-msbuild-fallback"
                 | "source-parse-error"
-                | crate::tests::configured_plan::UNTRACED_DELETED_FILE_WARNING
+                | crate::tests::plan_config::UNTRACED_DELETED_FILE_WARNING
                 | "go-module-not-in-go-work"
                 | "go-work-unreadable"
                 | "junit-extension-autodetection"
@@ -45,7 +45,8 @@ impl Warning {
                 | "vitest-substring-filter"
                 | crate::tests::queue_globs::WARNING_TYPE
                 | crate::tests::unread_markdown::WARNING_TYPE
-        ) || self.is_unknown_changed_file()
+        ) || (self.r#type == "unaccounted-change" && self.file.ends_with(".sql"))
+            || self.is_unknown_changed_file()
     }
 
     #[doc(hidden)]

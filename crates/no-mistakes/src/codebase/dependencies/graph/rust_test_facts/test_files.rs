@@ -184,6 +184,10 @@ impl RustTestFacts {
         })
     }
 
+    pub fn integration_entries(&self, file: &Path) -> impl Iterator<Item = &PathBuf> {
+        self.compiled.tests.get(file).into_iter().flatten()
+    }
+
     pub fn has_integration_tests(&self, package: &Path) -> bool {
         self.test_module_targets
             .keys()

@@ -1,8 +1,15 @@
 use super::{
     AssertionCallSites, CallExecution, CallPrerequisites, ClassDeclaration, Edge, EdgeMap,
-    EdgeMaps, ExportedCallableResolution, GraphFactDiagnostics, GraphFiles, OpaqueExternalMembers,
-    ParsedImports, ResolvedCallSite, ResourceEdgeDetails, ResourceGraphDiagnostic,
-    SelectorImportSites, TsFactContext, TsFactLookup, TsFactMap, TsFactPlan,
+    EdgeMaps, ExportedCallableResolution, GraphEdgeBuildInputs, GraphFactDiagnostics, GraphFiles,
+    OpaqueExternalMembers, ParsedImports, ResolvedCallSite, ResourceEdgeDetails,
+    ResourceGraphDiagnostic, SelectorImportSites, TsFactContext, TsFactLookup, TsFactMap,
+    TsFactPlan,
+};
+#[path = "playwright_requests.rs"]
+mod playwright_requests;
+pub(super) use playwright_requests::project_local_facts;
+pub(crate) use playwright_requests::{
+    load_playwright_projects_for_server, resolved_playwright_route_refs,
 };
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::ts_resolver::ImportResolution;

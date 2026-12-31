@@ -28,7 +28,7 @@ pub(super) fn is_collection(
                 .postgres()
                 .embedded_sql
                 .iter()
-                .find(|(profile, _)| profile == options)
+                .find(|(profile, _)| profile.as_ref() == options)
                 .is_some_and(|(_, embedded)| {
                     embedded.inventory_helpers.collections.contains(&local)
                 })
@@ -118,7 +118,7 @@ fn sql_names<'a>(
         .postgres()
         .embedded_sql
         .iter()
-        .find(|(profile, _)| parsed && profile == options)?;
+        .find(|(profile, _)| parsed && profile.as_ref() == options)?;
     Some(&embedded.inventory_helpers.sql_names)
 }
 

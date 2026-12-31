@@ -23,6 +23,7 @@ pub(super) fn finish(mut visitor: ScopeVisitor<'_>) -> CollectedCalls {
         Default::default()
     };
     let lists = std::mem::take(&mut visitor.arrays.lists);
+    visitor.inventory_helpers.release_walk_state();
     CollectedCalls {
         #[cfg(feature = "test-instrumentation")]
         lock_summary_passes: visitor.lock_summary_passes,

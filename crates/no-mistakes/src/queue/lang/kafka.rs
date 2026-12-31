@@ -33,6 +33,7 @@ pub(super) fn extend_kafka(
     sites: &mut LanguageSites,
 ) {
     let mut acc = KafkaCollection::default();
+    let mut packages = crate::codebase::lang_frontends::GoPackages::new(all_files);
     for path in all_files {
         if !cli_allows(root, path, cli_filter) {
             continue;
@@ -68,11 +69,11 @@ pub(super) fn extend_kafka(
             );
             continue;
         }
-        let Some((prod, cons)) = scan_kafka_file(path, sources) else {
+        let Some(scan) = scan_kafka_file(path, sources, &mut packages) else {
             continue;
         };
         if let Some(cluster) = enqueue {
-            for topic in prod {
+            for topic in scan.produces {
                 push_producer(
                     root,
                     path,
@@ -84,7 +85,10 @@ pub(super) fn extend_kafka(
             }
         }
         if let Some(cluster) = worker {
-            for topic in cons {
+            for (line, topic) in scan.unresolved {
+                gaps::unresolved_receiver(root, sites, path, line, &topic, cluster.as_deref());
+            }
+            for topic in scan.consumes {
                 push_worker(
                     root,
                     path,

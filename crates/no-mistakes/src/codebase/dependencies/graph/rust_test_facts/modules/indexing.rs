@@ -58,7 +58,7 @@ impl<'a> Modules<'a> {
                 let declared = files.declared_files(file, declaration, directory_owned, plan_mode);
                 let mut pending_aliases = Vec::new();
                 for child in &declared {
-                    self.record_child_link(parent.clone(), &declaration.name, child);
+                    self.record_child_link(parent.clone(), declaration, child);
                     if child.link_alias {
                         pending_aliases.push(child.file);
                     } else {
@@ -136,14 +136,26 @@ impl<'a> Modules<'a> {
         }
     }
 
-    fn record_child_link(&mut self, parent: Module<'a>, name: &'a str, child: &DeclaredFile<'a>) {
+    fn record_child_link(
+        &mut self,
+        parent: Module<'a>,
+        declaration: &'a super::super::syntax::Module,
+        child: &DeclaredFile<'a>,
+    ) {
+        let name = declaration.name.as_str();
         let test_only = child.test_only;
         if !child.link_alias {
             let nested = self.children.entry(parent.clone()).or_default();
             let files = nested.entry(name).or_default();
             files.add(child.file, child.conditional);
         }
-        let link = (parent.inline.clone(), name, child.file, test_only);
+        let link = (
+            parent.inline.clone(),
+            name,
+            child.file,
+            test_only,
+            declaration.features.as_slice(),
+        );
         let links = self.children_by_file.entry(parent.file).or_default();
         if !links.contains(&link) {
             links.push(link);

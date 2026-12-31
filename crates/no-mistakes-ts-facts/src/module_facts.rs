@@ -71,7 +71,7 @@ pub fn extract_selected(
         let flags = scoping.symbol_flags(id);
         let origins = separate::origins(semantic, id);
         if origins.is_none() && !scoping.symbol_redeclarations(id).is_empty() {
-            if importer_precision::overload(semantic, id) {
+            if importer_precision::importer_safe(semantic, id) {
                 let span = scoping.symbol_span(id);
                 facts.importer_safe.push((span.start, span.end));
             }
@@ -95,13 +95,12 @@ pub fn extract_selected(
                     span: semantic.nodes().kind(reference.node_id()).span().into(),
                     runtime: flags.is_value() && !flags.is_value_as_type(),
                     read: flags.is_read(),
+                    type_query: flags.is_value_as_type()
+                        || (flags.is_type()
+                            && separate::in_type_query(semantic, reference.node_id())),
                     type_only: flags.is_type() || flags.is_value_as_type(),
                 };
-                if origins.is_some()
-                    && flags.is_type()
-                    && !flags.is_value_as_type()
-                    && !separate::in_type_query(semantic, reference.node_id())
-                {
+                if origins.is_some() && usage.type_only && !usage.type_query {
                     types.push(usage);
                     None
                 } else {

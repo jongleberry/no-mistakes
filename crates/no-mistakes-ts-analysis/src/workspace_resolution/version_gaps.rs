@@ -30,6 +30,11 @@ impl IndexedWorkspaceMap {
             }
         }
         self.resolve_with_conditions(specifier, importer, visible, load, conditions)
+            .or_else(|| {
+                let package = self.package_by_name(specifier)?;
+                let manifest = self.typescript_entries.get(&package.dir)?;
+                visible.visible_alias(manifest.unbuilt_entry.as_deref()?)
+            })
     }
 
     fn record_version_gap(

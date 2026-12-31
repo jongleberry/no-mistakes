@@ -31,7 +31,7 @@ impl KafkaEnv<'_> {
         }
         match unwrap_expr(expr) {
             Expression::NewExpression(new_expr) => self.classify_ctor(&new_expr.callee),
-            Expression::CallExpression(call) => self.classify_call(call),
+            Expression::CallExpression(call) => self.classify_call(call, frame),
             Expression::Identifier(id) => self.classify_ident(id),
             Expression::StaticMemberExpression(m)
                 if matches!(unwrap_expr(&m.object), Expression::ThisExpression(_)) =>
@@ -81,7 +81,8 @@ impl KafkaEnv<'_> {
         match self.imports.get(&sym) {
             Some(ImportedKind::KafkaClient | ImportedKind::KafkaPackageNs) => ReceiverStatus::Kafka,
             Some(
-                ImportedKind::NonKafka
+                ImportedKind::HttpReply
+                | ImportedKind::NonKafka
                 | ImportedKind::Transport
                 | ImportedKind::ClientProxyFactory
                 | ImportedKind::NestMicroservicesNs,
@@ -113,11 +114,13 @@ impl KafkaEnv<'_> {
         ReceiverStatus::Unanalyzable
     }
 
-    fn classify_call(&self, call: &CallExpression<'_>) -> ReceiverStatus {
+    fn classify_call(&self, call: &CallExpression<'_>, frame: Option<Frame>) -> ReceiverStatus {
         if let Some(status) = self.classify_factory_call(call) {
             return status;
         }
-        if is_http_reply_chain(call) {
+        if is_http_reply_chain(call, |root| {
+            self.classify_expr(root, frame) == ReceiverStatus::HttpReply
+        }) {
             return ReceiverStatus::NotKafka;
         }
         match unwrap_expr(&call.callee) {

@@ -32,6 +32,7 @@ pub(super) struct Parsed {
     pub(super) formatting: macros::Dispatch,
     pub(super) std_feature_cfg: bool,
     pub(super) test_only: bool,
+    pub(super) feature_modules: Vec<(Vec<String>, Vec<String>)>,
     pub(super) uncertain_modules: Vec<Vec<String>>,
     pub(super) test_names: Option<Vec<String>>,
     pub(super) has_test_functions: bool,

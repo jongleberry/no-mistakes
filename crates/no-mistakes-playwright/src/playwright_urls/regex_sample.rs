@@ -11,6 +11,10 @@ pub fn regex_path_sample(pattern: &str) -> Option<String> {
             let Some(next) = chars.next() else {
                 break;
             };
+            // A literal query delimiter ends the route. An alternative may name another path.
+            if started && next == '?' && !pattern.contains('|') {
+                break;
+            }
             if started && is_literal_path_char(next) && !next.is_ascii_alphanumeric() {
                 sample.push(next);
             } else if started {

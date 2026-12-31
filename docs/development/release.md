@@ -90,7 +90,7 @@ partial publication, resume the same tagged version.
 Pushes to `main` trigger the `Consumer check` workflow
 (`.github/workflows/consumer-check.yml`), which checks the newest `main` tip
 of each merge burst so regressions do not break the repositories that depend
-on `no-mistakes`, replacing local pre-release validation. The consumer
+on `no-mistakes`, replacing local pre-release validation. The blocking consumer
 repositories are listed in the
 `CONSUMER_REPOS` repository variable, a JSON array of public `owner/repo`
 strings, so the matrix list lives outside the workflow source; only
@@ -179,6 +179,43 @@ the new tip's run. A `resume_version` dispatch publishes an older tag, so
 confirm a green run for that tag first: dispatch `Consumer check` from `main`
 with `source_ref` set to the tag. It builds and checks that source with the
 current workflow, so it works for tags that predate the workflow. Reproduce a failure with the consumer SHA printed in the leg's log.
+
+### Outside project diagnostics
+
+Only setup, the CLI build, and the configured consumer and plugin checks
+decide the release gate. On pushes to `main`, a separate job compares the
+same optimized CLI with the latest published Linux release on public source
+archives. It runs alongside the blocking consumers. No outside result or
+download failure blocks a release. Manual dispatches skip this comparison.
+
+Downloads and commands share a 270-second limit across all projects. The
+summary lists `problem` rows first and warns about each one. If the published
+and candidate CLIs both time out, each gets its own `problem` row. Other
+matching failures count as a `known failure`. A command that finished without
+a comparison is `completed`. Commands that never started appear last as
+`not run`. A change shows added and removed rows, including duplicates. An
+unavailable comparison means the job could not prepare its inputs.
+The `outside-project-reports` artifact
+keeps the manifest and raw output for seven days. Within each repository
+directory, the number after `main-` or `published-` is the zero-based command
+index in the manifest.
+
+To add a project or move a pin, edit
+[`outside-projects.json`](../../.github/scripts/outside-projects.json) in a
+pull request. Use a public repository and a full commit SHA. Check the saved
+configuration, runner, changed file and any queue or route commands against
+that revision. Use space-separated arguments without shell quoting. The
+script writes the configuration as `.no-mistakes.yml` in a fresh archive
+and appends `--root . --format json`. It never installs dependencies or runs
+project scripts. Omit projects that need a build tool or exceed two minutes
+per version. Each command has a 30-second limit.
+
+On Linux x64 with Node 24, run
+`node .github/scripts/outside-check.mts /path/to/candidate reports /path/to/published`
+and review the timings and `reports/summary.md`. Omit the last argument to
+download the latest release and verify its digest. To repeat one row, unpack
+the pinned archive, save its `config` object as `.no-mistakes.yml` at the
+root and run the displayed command there with each binary.
 
 ## Recover validation after preparation
 

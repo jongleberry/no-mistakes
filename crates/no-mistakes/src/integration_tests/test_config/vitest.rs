@@ -12,6 +12,7 @@ pub(crate) mod defaults;
 mod json_projects;
 mod mappings;
 mod merge;
+mod merge_setups;
 mod modules;
 mod options;
 mod patterns;

@@ -77,16 +77,16 @@ fn to_project(
         resolver,
     );
     if let Some(setups) = options.setup_files.as_mut() {
-        merge::dedupe_resolved_setups(setups);
+        merge_setups::dedupe_resolved_setups(setups);
     }
     if let Some(setups) = options.global_setup.as_mut() {
-        merge::dedupe_resolved_setups(setups);
+        merge_setups::dedupe_resolved_setups(setups);
     }
     if let Some(setups) = workers_pool.as_mut() {
-        merge::dedupe_resolved_setups(setups);
+        merge_setups::dedupe_resolved_setups(setups);
     }
     if let Some(setups) = workers_plugins.as_mut() {
-        merge::dedupe_resolved_setups(setups);
+        merge_setups::dedupe_resolved_setups(setups);
     }
     // An explicit test.exclude replaces the runner defaults, even when empty.
     let mut exclude = options

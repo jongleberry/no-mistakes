@@ -29,6 +29,11 @@ test("counts duplicate rows, ignoring collection order and object key order", ()
 });
 
 test("reports command failures separately from findings and identical failures", () => {
+  const waiting = parse({
+    status: 2,
+    stderr: "waiting for lock held by pid 123 for 1s\nerror: bad config",
+  });
+  assert.equal(compare(result("error: bad config", 2), waiting)[0], "known failure");
   const fail = result("broken", 2);
   assert.deepEqual(compare(fail, fail), ["known failure", "exit 2: broken"]);
   for (const error of [

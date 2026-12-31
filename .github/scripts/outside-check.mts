@@ -10,7 +10,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import projects from "./outside-projects.json" with { type: "json" };
 
 export function download(url, path) {
@@ -52,6 +52,7 @@ function checkout({ repo, sha, config }, dir, fetchFile) {
 export function parse({ status, error, signal, stdout, stderr }) {
   if (error?.code === "ETIMEDOUT") return { failure: "timeout" };
   if (error || signal) return { failure: error?.message ?? `crash (${signal})` };
+  stderr = stderr.replace(/^waiting for lock held by pid .*$/gm, "").trim();
   if (status !== 0 && status !== 1)
     return { failure: `exit ${status}: ${stderr.trim() || stdout.trim()}` };
   try {
@@ -77,7 +78,13 @@ function run(cli, command, cwd, file, timeout) {
     killSignal: "SIGKILL",
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
-    env: { PATH: "/nonexistent", HOME: tmpdir(), TMPDIR: tmpdir(), RAYON_NUM_THREADS: "4" },
+    env: {
+      PATH: "/nonexistent",
+      HOME: dirname(cwd),
+      XDG_RUNTIME_DIR: dirname(cwd),
+      TMPDIR: dirname(cwd),
+      RAYON_NUM_THREADS: "4",
+    },
   });
   writeFileSync(file + ".json", result.stdout ?? "");
   writeFileSync(file + ".stderr", result.stderr ?? "");

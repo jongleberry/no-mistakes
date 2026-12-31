@@ -6,7 +6,8 @@ fn saved_go_kafka_client(name: &str) -> crate::codebase::lang_frontends::kafka::
         .join(name);
     let sources =
         crate::codebase::lang_frontends::test_support::store_for(std::slice::from_ref(&path));
-    crate::codebase::lang_frontends::scan_kafka_file(&path, &sources).unwrap()
+    crate::codebase::lang_frontends::scan_kafka_file(&path, &sources, &mut Default::default())
+        .unwrap()
 }
 
 #[test]
@@ -106,4 +107,47 @@ fn go_kafka_collection_elements_and_default_produce_topic() {
     assert_eq!(readers.consumes, expected);
     assert!(readers.produces.is_empty());
     assert!(readers.unresolved.is_empty());
+}
+
+fn assert_go_workers(file: &str, expected: &[&str], warnings: &[usize]) {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/lang-frontends/go-kafka-fields/fixture")
+        .canonicalize()
+        .unwrap();
+    let report = crate::queue::analyze_project(&root, None, &[]).unwrap();
+    let mut workers: Vec<_> = report
+        .edges
+        .iter()
+        .filter(|edge| edge.to == file)
+        .map(|edge| edge.from.as_str())
+        .collect();
+    workers.sort_unstable();
+    assert_eq!(workers, expected);
+    let lines: Vec<_> = report
+        .diagnostics
+        .iter()
+        .filter(|note| note.file == file)
+        .map(|note| note.line)
+        .collect();
+    assert_eq!(lines, warnings);
+}
+
+#[test]
+fn go_kafka_fields_across_package_files() {
+    assert_go_workers("worker.go", &["default#orders.created"], &[8]);
+}
+
+#[test]
+fn go_kafka_fields_distinguish_same_named_non_client() {
+    assert_go_workers("local.go", &["default#orders.local"], &[]);
+}
+
+#[test]
+fn go_kafka_fields_short_initializer() {
+    assert_go_workers("short.go", &["default#orders.short"], &[]);
+}
+
+#[test]
+fn go_kafka_fields_var_initializer() {
+    assert_go_workers("var.go", &["default#orders.var"], &[]);
 }

@@ -33,6 +33,7 @@ pub(super) fn extend_kafka(
     sites: &mut LanguageSites,
 ) {
     let mut acc = KafkaCollection::default();
+    let mut packages = crate::codebase::lang_frontends::GoPackages::new(all_files);
     for path in all_files {
         if !cli_allows(root, path, cli_filter) {
             continue;
@@ -68,7 +69,7 @@ pub(super) fn extend_kafka(
             );
             continue;
         }
-        let Some(scan) = scan_kafka_file(path, sources) else {
+        let Some(scan) = scan_kafka_file(path, sources, &mut packages) else {
             continue;
         };
         if let Some(cluster) = enqueue {

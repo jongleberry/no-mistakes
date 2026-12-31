@@ -155,3 +155,36 @@ fn broad_scope_parses_explicit_ignored_seed_with_discovery() {
         .final_files
         .contains(&request.root.join("shared/dep.ts")));
 }
+
+#[test]
+fn cargo_keeps_embedded_typescript_and_read_policy_without_collecting_js_facts() {
+    let source =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/cargo-scoped-ts");
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let resource = root.join("web/data.ts");
+    for scoped in [true, false] {
+        let mut args = framework_args(&root, TestFramework::Cargo);
+        args.changed_file = vec![resource.clone()];
+        if !scoped {
+            args.config = Some(root.join("repo-only.yml"));
+        }
+        let request = PreparedTestPlanRequest::prepare(&args).unwrap();
+        assert_eq!(request.seed_inventory.needs_import_closure, scoped);
+        let observer = crate::diagnostics::InvocationObserver::new(true);
+        let graph = crate::diagnostics::with_observer(Some(Arc::clone(&observer)), || {
+            request.graph().unwrap()
+        });
+        assert!(graph.contains_file(&resource));
+        assert_eq!(request.sources.skipped_source(&resource), !scoped);
+        assert_eq!(
+            observer
+                .snapshot()
+                .work
+                .get("ts_facts.files")
+                .copied()
+                .unwrap_or(0),
+            0
+        );
+    }
+}

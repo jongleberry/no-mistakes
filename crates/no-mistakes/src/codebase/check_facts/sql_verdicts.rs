@@ -3,6 +3,10 @@ use crate::codebase::postgres::SqlObligationVerdict;
 mod skipped_statements;
 use std::sync::{Arc, Mutex};
 
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "sql_verdicts/tests.rs"]
+mod tests;
+
 impl CheckFactMap {
     #[doc(hidden)]
     pub fn enable_baseline_sql_gaps(&mut self) {

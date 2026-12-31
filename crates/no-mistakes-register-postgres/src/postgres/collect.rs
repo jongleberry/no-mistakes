@@ -76,3 +76,9 @@ pub fn collect_postgres_facts(
         statements,
     })
 }
+
+#[cfg(test)]
+mod tests;
+
+#[cfg(test)]
+mod lossy_sql_tests;

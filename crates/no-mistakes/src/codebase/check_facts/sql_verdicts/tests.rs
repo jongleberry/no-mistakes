@@ -1,5 +1,6 @@
 use super::*;
-use crate::postgres::{EmbeddedSqlOptions, SqlVerdictStatus};
+use crate::codebase::postgres_analysis::options::EmbeddedSqlOptions;
+use crate::codebase::postgres_analysis::verdict::{SqlRuleApplication, SqlVerdictStatus};
 
 fn verdict(subcheck: &str) -> SqlObligationVerdict {
     SqlObligationVerdict {
@@ -56,7 +57,7 @@ fn application_advisories_keep_identity_with_regular_sink_disabled() {
     assert!(advisory.advisory);
     assert_eq!(
         advisory.application,
-        Some(crate::postgres::SqlRuleApplication {
+        Some(SqlRuleApplication {
             index: 2,
             name: Some("annotation".to_string()),
         })

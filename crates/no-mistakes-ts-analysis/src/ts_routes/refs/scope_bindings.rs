@@ -103,6 +103,10 @@ fn collect_router_bindings_from_var_decl<'a>(
                 if let BindingPattern::BindingIdentifier(id) = &decl.id {
                     insert_shared(&mut bindings.playwright_request, id.name.as_str());
                 }
+            } else if is_playwright_extend_call(init, bindings) {
+                if let BindingPattern::BindingIdentifier(id) = &decl.id {
+                    insert_shared(&mut bindings.playwright_tests, id.name.as_str());
+                }
             }
         }
     }

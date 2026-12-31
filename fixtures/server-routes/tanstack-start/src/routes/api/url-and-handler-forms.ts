@@ -99,3 +99,18 @@ export const SpreadHandlersRoute = createFileRoute("/api/spread-handlers")({
 export const ComputedKeyRoute = createFileRoute("/api/computed-key")({
   server: { handlers: { [dynamicMethod]: async () => new Response("dyn") } },
 });
+
+// 4-deep spread chains exceed MAX_CONST_DEPTH and must warn:
+const optL0 = { server: { handlers: { GET: async () => new Response("deep-opt") } } };
+const optL1 = { ...optL0 };
+const optL2 = { ...optL1 };
+const optL3 = { ...optL2 };
+export const DeepOptSpreadRoute = createFileRoute("/api/deep-opt")({ ...optL3 });
+
+const hL0 = { GET: async () => new Response("deep-h") };
+const hL1 = { ...hL0 };
+const hL2 = { ...hL1 };
+const hL3 = { ...hL2 };
+export const DeepHandlersSpreadRoute = createFileRoute("/api/deep-handlers")({
+  server: { handlers: { ...hL3 } },
+});

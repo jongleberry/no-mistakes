@@ -53,6 +53,21 @@ fn tanstack_start_extracts_handlers_and_matches_client_edges() {
         .find(|r| r.route == "/*/api/items")
         .unwrap();
     assert_eq!(optional.matching_paths, vec!["/:locale?/api/items"]);
+    let expected_dynamic = report
+        .routes
+        .iter()
+        .filter(|r| r.route.contains('*') || r.route.contains('<'))
+        .count();
+    assert_eq!(report.summary.dynamic_routes, expected_dynamic);
+    assert!(
+        report.summary.dynamic_routes
+            > report
+                .routes
+                .iter()
+                .filter(|r| r.route.contains('*'))
+                .count(),
+        "affixed parameter routes must count toward summary.dynamic_routes"
+    );
     assert!(
         report
             .diagnostics

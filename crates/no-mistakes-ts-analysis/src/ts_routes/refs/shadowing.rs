@@ -8,6 +8,7 @@ fn router_method_binding_name<'a>(pattern: &BindingPattern<'a>) -> Option<&'a st
 
 fn remove_shadowed_name(name: &str, bindings: &mut RouterBindings<'_>) {
     remove_shared(&mut bindings.axios, name);
+    remove_shared(&mut bindings.playwright_tests, name);
     remove_shared(&mut bindings.playwright_request, name);
     remove_shared(&mut bindings.playwright_request_factory, name);
     remove_shared(&mut bindings.playwright_namespaces, name);
@@ -51,25 +52,5 @@ fn remove_shadowed_parameters<'a>(
     }
     if let Some(rest) = &params.rest {
         remove_shadowed_binding(&rest.rest.argument, bindings);
-    }
-    if bindings.playwright_test {
-        for param in &params.items {
-            let BindingPattern::ObjectPattern(obj) = &param.pattern else {
-                continue;
-            };
-            for prop in &obj.properties {
-                let Some(key) = no_mistakes_ts_facts::ast::property_key_name(&prop.key) else {
-                    continue;
-                };
-                let Some(local) = router_method_binding_name(&prop.value) else {
-                    continue;
-                };
-                match key.as_ref() {
-                    "request" => insert_shared(&mut bindings.playwright_request, local),
-                    "page" | "context" => insert_shared(&mut bindings.playwright_pages, local),
-                    _ => {}
-                }
-            }
-        }
     }
 }

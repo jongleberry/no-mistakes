@@ -149,7 +149,7 @@ fn build_report_and_relationships(
     diagnostics.dedup();
     let dynamic_routes = routes
         .iter()
-        .filter(|route| route.route.contains('*'))
+        .filter(|route| route.route.contains('*') || route.route.contains('<'))
         .count();
     (ProjectReport {
         summary: Summary {

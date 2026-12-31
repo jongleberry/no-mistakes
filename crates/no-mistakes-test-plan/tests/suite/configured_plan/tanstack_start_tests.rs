@@ -76,5 +76,9 @@ fn playwright_request_calls_select_specs_for_express_routes_without_local_shadow
     let plan = no_mistakes_test_plan::plan::generate_plan(&args).unwrap();
     assert!(!plan.fallback_triggered, "{plan:?}");
     let files = selected_files(&plan);
-    assert_eq!(files, vec!["e2e/orders.spec.ts"], "{plan:?}");
+    assert_eq!(
+        files,
+        vec!["e2e/before-all.spec.ts", "e2e/orders.spec.ts"],
+        "{plan:?}"
+    );
 }

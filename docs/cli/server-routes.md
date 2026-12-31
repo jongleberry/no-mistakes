@@ -130,8 +130,17 @@ to `all`. Later `server`, `handlers`, or method entries override earlier ones.
 UI-only `createFileRoute` calls without `server` (and static options without
 unresolvable spreads or computed keys) emit neither routes nor warnings.
 Unanalyzable route paths, route options or spreads, `server` objects or
-spreads, handler objects or spreads, or computed handler keys produce a warning
-at the registration.
+spreads, handler objects or spreads, or computed handler keys (including spreads
+past the depth limit) produce a warning at the registration.
+
+Playwright `request.<verb>("/...")`, `page.request.<verb>("/...")`,
+`context.request.<verb>("/...")`, and `request.newContext()` client calls (from
+`request`, `playwright.request`, or a `@playwright/test` namespace import,
+including `let api; test.beforeAll(async ({ playwright }) => { api = await playwright.request.newContext(); })`)
+link only when derived from a callback passed to `test`, one of its hooks, or
+`test.extend`, or from a parameter with an explicit `@playwright/test` type
+annotation (`APIRequestContext`, `Page`, `BrowserContext`, or `Playwright`).
+Unrelated destructured `{ request }` helpers and shadowed locals are ignored.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/server-routes.md)
 

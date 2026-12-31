@@ -33,6 +33,11 @@ impl<'a> Visit<'a> for RouteRefVisitor<'a, '_> {
                 &mut self.helper_refs,
             );
         }
+        mark_playwright_fixture_callbacks(
+            call,
+            &self.router,
+            &mut self.playwright_fixture_callbacks,
+        );
         walk::walk_call_expression(self, call);
     }
 
@@ -76,6 +81,7 @@ impl<'a> Visit<'a> for RouteRefVisitor<'a, '_> {
 
     fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {
         register_helper_assignment_alias(assignment, &mut self.helpers);
+        register_playwright_assignment_binding(assignment, &mut self.router);
         walk::walk_assignment_expression(self, assignment);
     }
 
@@ -83,16 +89,14 @@ impl<'a> Visit<'a> for RouteRefVisitor<'a, '_> {
         self.walk_function_scope(|this| {
             remove_shadowed_function_binding(function, &mut this.router);
             remove_shadowed_helper_function_binding(function, &mut this.helpers);
-            remove_shadowed_parameters(&function.params, &mut this.router);
-            remove_shadowed_helper_parameters(&function.params, &mut this.helpers);
+            this.bind_fn_params(&function.params, function.span.start);
             walk::walk_function(this, function, flags);
         });
     }
 
     fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {
         self.walk_function_scope(|this| {
-            remove_shadowed_parameters(&arrow.params, &mut this.router);
-            remove_shadowed_helper_parameters(&arrow.params, &mut this.helpers);
+            this.bind_fn_params(&arrow.params, arrow.span.start);
             walk::walk_arrow_function_expression(this, arrow);
         });
     }

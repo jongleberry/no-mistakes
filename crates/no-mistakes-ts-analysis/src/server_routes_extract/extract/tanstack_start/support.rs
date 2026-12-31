@@ -109,9 +109,6 @@ fn collect_named_object<'a>(
     found: &mut Option<&'a Expression<'a>>,
     warnings: &mut Vec<u32>,
 ) {
-    if depth >= MAX_CONST_DEPTH {
-        return;
-    }
     for prop in &obj.properties {
         match prop {
             ObjectPropertyKind::ObjectProperty(entry) => {
@@ -128,7 +125,7 @@ fn collect_named_object<'a>(
             }
             ObjectPropertyKind::SpreadProperty(spread) => {
                 match resolve_const(&spread.argument, consts) {
-                    Expression::ObjectExpression(inner) => {
+                    Expression::ObjectExpression(inner) if depth + 1 < MAX_CONST_DEPTH => {
                         collect_named_object(inner, target, consts, depth + 1, found, warnings);
                     }
                     _ => warnings.push(spread.span.start),

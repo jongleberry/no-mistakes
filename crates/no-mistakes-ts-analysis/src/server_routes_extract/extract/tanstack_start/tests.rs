@@ -193,13 +193,13 @@ fn follows_same_file_consts_and_warns_on_unanalyzable_forms() {
         vec![69]
     );
     let messages: Vec<_> = facts.diagnostics.iter().map(|(_, m)| m.as_str()).collect();
-    assert_eq!(messages.len(), 6, "unexpected diagnostics: {messages:?}");
+    assert_eq!(messages.len(), 8, "unexpected diagnostics: {messages:?}");
     assert_eq!(
         messages
             .iter()
             .filter(|m| m.contains("route options.") && !m.contains("server route options."))
             .count(),
-        2
+        3
     );
     assert_eq!(
         messages
@@ -208,6 +208,12 @@ fn follows_same_file_consts_and_warns_on_unanalyzable_forms() {
             .count(),
         2
     );
-    assert!(messages.iter().any(|m| m.contains("handlers spread.")));
+    assert_eq!(
+        messages
+            .iter()
+            .filter(|m| m.contains("handlers spread."))
+            .count(),
+        2
+    );
     assert!(messages.iter().any(|m| m.contains("handler key.")));
 }

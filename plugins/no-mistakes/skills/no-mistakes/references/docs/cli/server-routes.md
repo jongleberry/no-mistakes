@@ -12,7 +12,11 @@ TanStack Start server routes registered with
 `createServerFileRoute("/api/...").methods({ ... })` are reported under
 framework `tanstack-start` (`$id` → `:id`, `$` → `**`, `[.]` unescaped, `_`
 segments stripped, `ANY` → `all`). Dynamic paths or handler expressions emit a
-warning; UI-only routes without `server.handlers` emit nothing.
+warning; UI-only routes without `server.handlers` emit nothing. Playwright
+`request.<verb>` / `page.request.<verb>` / `context.request.<verb>` /
+`request.newContext()` calls (including `beforeAll` assignments from
+`playwright.request.newContext()`) link only when bound from `test`, a hook,
+`test.extend`, or an explicit `@playwright/test` type annotation.
 
 Use literal Spring `value` or `path` strings or arrays and explicit
 `RequestMethod` values. Conditions such as `produces` do not filter callers.

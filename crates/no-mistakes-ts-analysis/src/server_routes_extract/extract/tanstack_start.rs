@@ -122,14 +122,11 @@ impl ServerRouteVisitor<'_> {
         depth: usize,
         sites: &mut Vec<RouteSite>,
     ) {
-        if depth >= MAX_CONST_DEPTH {
-            return;
-        }
         for prop in &obj.properties {
             match prop {
                 ObjectPropertyKind::SpreadProperty(spread) => match unwrap_create_handlers_or_object(&spread.argument, consts) {
-                    Some(inner) => self.record_handler_props(inner, normalized, consts, depth + 1, sites),
-                    None => self.warn(spread.span.start, "Unanalyzable TanStack Start server route handlers spread. Use a same-file const object so methods can be indexed."),
+                    Some(inner) if depth + 1 < MAX_CONST_DEPTH => self.record_handler_props(inner, normalized, consts, depth + 1, sites),
+                    _ => self.warn(spread.span.start, "Unanalyzable TanStack Start server route handlers spread. Use a same-file const object so methods can be indexed."),
                 },
                 ObjectPropertyKind::ObjectProperty(entry) => {
                     let qp = self.query_params_from_handler(&entry.value);

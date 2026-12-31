@@ -14,6 +14,7 @@ struct RouteRefVisitor<'a, 's> {
     nested: bool,
     route_refs: Vec<RouteRef>,
     helper_refs: Vec<RouteHelperRef>,
+    playwright_fixture_callbacks: HashSet<u32>,
 }
 
 fn collect_program_refs<'a, 's>(
@@ -41,6 +42,7 @@ fn collect_program_refs<'a, 's>(
         nested: false,
         route_refs: Vec::new(),
         helper_refs: Vec::new(),
+        playwright_fixture_callbacks: HashSet::new(),
     };
     visitor.visit_program(program);
     let mut helper_refs = visitor.helper_refs;
@@ -99,6 +101,13 @@ impl<'a> RouteRefVisitor<'a, '_> {
     fn visit_loop_head(&mut self, left: &ForStatementLeft<'a>, right: &Expression<'a>) {
         self.visit_for_statement_left(left);
         self.visit_expression(right);
+    }
+
+    fn bind_fn_params(&mut self, params: &oxc_ast::ast::FormalParameters<'a>, span_start: u32) {
+        remove_shadowed_parameters(params, &mut self.router);
+        let is_pw = self.playwright_fixture_callbacks.contains(&span_start);
+        bind_playwright_parameters(params, is_pw, &mut self.router);
+        remove_shadowed_helper_parameters(params, &mut self.helpers);
     }
 
     fn visit_loop_body(&mut self, left: Option<&ForStatementLeft<'a>>, body: &Statement<'a>) {

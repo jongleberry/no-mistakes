@@ -37,6 +37,11 @@ fn workspace_features_follow_the_resolver() {
             "kit/src/alternative.rs",
             "--lib -- choice::",
         ),
+        (
+            "cargo-unified",
+            "kit/src/inline.rs",
+            "--features dev --lib -- inline::",
+        ),
         ("cargo-unified", "kit/tests/basic.rs", "--test basic"),
         (
             "cargo-resolver-one",
@@ -70,6 +75,7 @@ fn disabled_features_explain_the_omission() {
         ("kit/tests/unused.rs", "unused"),
         ("kit/tests/unused/helper.rs", "unused"),
         ("kit/src/disabled.rs", "unused"),
+        ("kit/src/dormant.rs", "unused"),
     ] {
         let plan = plan_cargo_in(&fixture("cargo-unified"), &["--changed-file", file]);
         assert_eq!(plan["selected_tests"], serde_json::json!([]), "{plan:#}");

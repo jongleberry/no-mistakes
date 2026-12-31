@@ -9,3 +9,6 @@ mod choice;
 #[cfg(not(feature = "unused"))]
 #[path = "alternative.rs"]
 mod choice;
+
+mod inline;
+mod dormant;

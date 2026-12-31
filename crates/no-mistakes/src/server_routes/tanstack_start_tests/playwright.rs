@@ -74,5 +74,44 @@ fn server_edges_distinguish_dynamic_paths_from_failed_origins() {
         ("broken/dynamic.spec.ts", 4, dynamic),
         ("broken/relative.spec.ts", 4, "Cannot read Playwright baseURL from playwright.broken.config.ts. Check the config and its projects."),
         ("readable/dynamic.spec.ts", 4, dynamic),
+        ("readable/dynamic.spec.ts", 8, "Cannot resolve Playwright request. Check the static path and which project owns this file. The baseURL may be unreadable in playwright.broken.config.ts."),
     ]);
+}
+
+#[test]
+fn server_edges_warn_on_project_overrides_and_keep_readable_sibling_links() {
+    let root = no_mistakes_invocation::RepoPath::resolve_os_path(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/test-plan/playwright-request-overrides",
+    )
+    .canonicalize()
+    .unwrap();
+    let report = analyze_project(&root, None, &[]).unwrap();
+    let clients: Vec<_> = report
+        .edges
+        .iter()
+        .filter(|edge| edge.kind == EdgeKind::ClientCall)
+        .map(|edge| (edge.from.as_str(), edge.to.as_str()))
+        .collect();
+    assert_eq!(clients, [("sibling/items.spec.ts", "/api/items")]);
+    let mut warned: Vec<_> = report
+        .diagnostics
+        .iter()
+        .filter(|d| {
+            d.message.contains("playwright.broken.config.ts") && d.message.contains("baseURL")
+        })
+        .map(|d| (d.file.as_str(), d.line))
+        .collect();
+    warned.sort_unstable();
+    assert_eq!(
+        warned,
+        [
+            ("e2e/ignored.spec.ts", 4),
+            ("e2e/items.test.ts", 4),
+            ("other/items.spec.ts", 4),
+            ("sibling/items.spec.ts", 4),
+        ],
+        "{:?}",
+        report.diagnostics
+    );
 }

@@ -26,30 +26,25 @@ impl RequestProjects {
                     .is_some()
         };
         let known = readable.iter().any(|p| owns(p));
-        let mut uncertain = false;
-        let mut matched = false;
-        let names: Vec<_> = self
+        // A project can override testDir, testMatch and testIgnore, including
+        // a literal project next to an unresolved entry. A recovered root
+        // match helps explain the failure, but a miss cannot exclude it.
+        let matched = self.failed.values().flatten().any(owns);
+        let configs = self
             .failed
-            .iter()
-            .filter_map(|(name, scopes)| {
-                let hit = scopes.iter().any(&owns);
-                matched |= hit;
-                uncertain |= scopes.is_empty();
-                (hit || scopes.is_empty()).then_some(name.as_str())
-            })
-            .collect();
+            .keys()
+            .map(String::as_str)
+            .collect::<Vec<_>>()
+            .join(", ");
         // A readable project's fallback for shared helpers must not supply
         // an origin for a spec matched only by a failed config.
         let mut base = urls::base_urls_for(if matched && !known { &[] } else { &readable });
-        if !names.is_empty() {
-            base.any_unreadable = true;
-            let configs = names.join(", ");
-            base.failure = Some(if known || uncertain || names.len() > 1 {
-                format!("Cannot resolve Playwright request. Check the static path and which project owns this file. The baseURL may be unreadable in {configs}.")
-            } else {
-                format!("Cannot read Playwright baseURL from {configs}. Check the config and its projects.")
-            }.into());
-        }
+        base.any_unreadable = true;
+        base.failure = Some(if known || !matched || self.failed.len() > 1 {
+            format!("Cannot resolve Playwright request. Check the static path and which project owns this file. The baseURL may be unreadable in {configs}.")
+        } else {
+            format!("Cannot read Playwright baseURL from {configs}. Check the config and its projects.")
+        }.into());
         base
     }
 }

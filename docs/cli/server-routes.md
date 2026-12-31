@@ -166,9 +166,11 @@ warns when the project has no origin to compare. A `baseURL` template warns
 when the project URL is unreadable because its path prefix is unknown.
 If a Playwright config fails to load or its projects cannot be discovered,
 requests that depend on that origin warn at the call site and name the config.
-Dynamic paths still warn about the path itself. If more than one config
-could own the spec, the warning mentions both the path and the possible
-config problem. A readable config can still supply a matching origin.
+Dynamic paths still warn about the path itself. A project can override
+`testDir`, `testMatch` and `testIgnore`, so a spec outside the root scope
+may still belong to an unresolved project. When ownership is uncertain,
+the warning mentions both the path and the possible config problem.
+A readable config can still supply a matching origin.
 
 Root-relative paths and templates prefixed with Playwright's `baseURL` fixture
 link directly (preserving any path prefix in a readable `baseURL`). Relative

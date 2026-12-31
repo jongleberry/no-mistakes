@@ -6,11 +6,7 @@ type Fields<'a> = HashMap<&'a str, Vec<(&'a str, RouterState)>>;
 
 pub(super) fn declared_router(ty: &str) -> RouterState {
     match ty.trim_start_matches('*') {
-        "echo.Group"
-        | "gin.RouterGroup"
-        | "gin.IRouter"
-        | "gin.IRoutes"
-        | "fiber.Router"
+        "echo.Group" | "gin.RouterGroup" | "gin.IRouter" | "gin.IRoutes" | "fiber.Router"
         | "fiber.Group" => RouterState::PartialGroup(String::new()),
         _ if is_router_type(ty) => RouterState::Prefix(String::new()),
         _ => RouterState::NotRouter,
@@ -74,9 +70,7 @@ pub(super) fn infer_expr_type(expr: Node<'_>, source: &str) -> Option<(Option<St
                 None
             }
         }
-        "parenthesized_expression" => {
-            infer_expr_type(super::env::first_expression(expr)?, source)
-        }
+        "parenthesized_expression" => infer_expr_type(super::env::first_expression(expr)?, source),
         "composite_literal" => {
             let ty = expr.child_by_field_name("type")?;
             let raw = source[ty.byte_range()].trim().trim_start_matches('*');

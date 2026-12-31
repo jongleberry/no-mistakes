@@ -119,7 +119,10 @@ fn chi_unknown_warns_and_surfaces_omitted_server_routes_in_test_plan() {
     }
     assert!(!warnings.contains("app.go:14"), "duplicate gap: {warnings}");
     for changed in ["admin/routes.go", "client/client_test.go"] {
-        let (plan, _) = query("chi-unknown", &["tests", "plan", "go", "--changed-file", changed]);
+        let (plan, _) = query(
+            "chi-unknown",
+            &["tests", "plan", "go", "--changed-file", changed],
+        );
         let found = plan["warnings"].as_array().unwrap().iter().any(|w| {
             w["type"] == "omitted-server-route" && w["file"] == "app.go" && w["line"] == 12
         });

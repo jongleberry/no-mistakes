@@ -110,7 +110,10 @@ pub(super) fn has_unknown_return(
 }
 
 fn collect_returns(node: Node<'_>, source: &str, visit: &mut impl FnMut(Node<'_>)) {
-    if matches!(node.kind(), "func_literal" | "function_declaration" | "method_declaration") {
+    if matches!(
+        node.kind(),
+        "func_literal" | "function_declaration" | "method_declaration"
+    ) {
         return;
     }
     if node.kind() == "return_statement" {

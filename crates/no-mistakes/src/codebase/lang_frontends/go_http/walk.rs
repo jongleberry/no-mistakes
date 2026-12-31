@@ -1,27 +1,11 @@
 use super::calls::handle_call;
 use super::env::{eval_receiver, is_router_type, seed_params, GoHelper, RouterState, RETURN_SLOT};
-use super::link::{populate_file_meta, GoExportedHelper, GoFileHttpSummary, GoHelperCall, GoLocalGap};
+use super::link::{
+    populate_file_meta, GoExportedHelper, GoFileHttpSummary, GoHelperCall, GoLocalGap,
+};
 use crate::codebase::lang_frontends::http_evidence::NativeRouteFact;
 use std::collections::{HashMap, HashSet};
 use tree_sitter::{Node, Tree};
-
-#[derive(Default)]
-pub(super) struct WalkSink {
-    pub(super) active: HashSet<(Option<String>, String)>,
-    pub(super) mounted: HashSet<(Option<String>, String)>,
-    pub(super) owners: Vec<(Option<String>, Option<usize>)>,
-    pub(super) owner_aliases: Vec<(String, Option<String>)>,
-    pub(super) mounted_locals: HashMap<String, Vec<NativeRouteFact>>,
-    pub(super) pending_roots: HashSet<NativeRouteFact>,
-    pub(super) gaps: Vec<usize>,
-    pub(super) local_gaps: Vec<GoLocalGap>,
-    pub(super) calls: Vec<GoHelperCall>,
-    pub(super) caller: Option<(Option<String>, String)>,
-    pub(super) inlining: bool,
-    pub(super) var_types: HashMap<String, (Option<String>, String)>,
-    pub(super) returned_vars: HashSet<String>,
-    pub(super) tracked_returns: HashSet<String>,
-}
 
 pub(super) fn extract_with_summary(
     tree: &Tree,
@@ -45,8 +29,9 @@ pub(super) fn extract_with_summary(
                 .child_by_field_name("result")
                 .and_then(|r| source.get(r.byte_range()))
                 .is_some_and(is_router_type);
-            let receiver_type =
-                is_method.then(|| super::fields::extract_receiver_type(child, source)).flatten();
+            let receiver_type = is_method
+                .then(|| super::fields::extract_receiver_type(child, source))
+                .flatten();
             let raw_name = child
                 .child_by_field_name("name")
                 .map(|n| &source[n.byte_range()]);
@@ -68,7 +53,9 @@ pub(super) fn extract_with_summary(
             sink.tracked_returns.clear();
             let prev_owners = std::mem::take(&mut sink.owners);
             sink.mounted_locals.clear();
-            sink.caller = export_key.as_ref().map(|(r, n)| (r.clone(), (*n).to_owned()));
+            sink.caller = export_key
+                .as_ref()
+                .map(|(r, n)| (r.clone(), (*n).to_owned()));
             visit_node(body, source, &helpers, &mut env, 0, &mut sink, &mut routes);
             sink.caller = None;
             let unknown_return = returns_router
@@ -76,7 +63,15 @@ pub(super) fn extract_with_summary(
             let owners = std::mem::replace(&mut sink.owners, prev_owners);
             groups.push((export_key, routes, owners, unknown_return));
         } else {
-            visit_node(child, source, &helpers, &mut top_env, 0, &mut sink, &mut out);
+            visit_node(
+                child,
+                source,
+                &helpers,
+                &mut top_env,
+                0,
+                &mut sink,
+                &mut out,
+            );
         }
     }
     for (export_key, routes, owners, unknown_return) in groups {
@@ -93,7 +88,11 @@ pub(super) fn extract_with_summary(
             });
         }
         if !locally_mounted {
-            out.extend(routes.into_iter().filter(|r| !sink.pending_roots.contains(r)));
+            out.extend(
+                routes
+                    .into_iter()
+                    .filter(|r| !sink.pending_roots.contains(r)),
+            );
         }
     }
     summary.gaps = sink.gaps;
@@ -161,7 +160,14 @@ fn visit_node_scoped(
             let mut cursor = node.walk();
             for child in node.named_children(&mut cursor) {
                 visit_node_scoped(
-                    child, source, helpers, &mut block_env, &mut block_locals, depth, sink, out,
+                    child,
+                    source,
+                    helpers,
+                    &mut block_env,
+                    &mut block_locals,
+                    depth,
+                    sink,
+                    out,
                 );
             }
             for (k, v) in block_env {

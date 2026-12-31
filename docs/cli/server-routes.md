@@ -1,3 +1,5 @@
+<!-- cspell:ignore Subrouter -->
+
 # `no-mistakes server routes`
 
 The inventory lists routes the analyzer can identify from server registrations.
@@ -225,7 +227,7 @@ cannot be resolved while keeping raw routes visible. Chi also reads
 `Method` and `MethodFunc` registrations with literal or `http.Method*`
 verbs. Gorilla `mux` reads `PathPrefix`, `Subrouter`, and chained
 `Methods` calls, and `net/http` follows `http.StripPrefix` around local or
-in-module sub-muxes without warning on `http.FileServer`.
+in-module `ServeMux` instances without warning on `http.FileServer`.
 
 ### Django URL configurations
 

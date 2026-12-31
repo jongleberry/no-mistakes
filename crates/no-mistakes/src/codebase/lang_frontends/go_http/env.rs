@@ -154,9 +154,10 @@ pub(super) fn eval_receiver(
             }
             RouterState::NotRouter
         }
-        "parenthesized_expression" => first_expression(expr).map_or(RouterState::Tainted, |inner| {
-            eval_receiver(inner, source, env)
-        }),
+        "parenthesized_expression" => first_expression(expr)
+            .map_or(RouterState::Tainted, |inner| {
+                eval_receiver(inner, source, env)
+            }),
         _ => RouterState::NotRouter,
     }
 }

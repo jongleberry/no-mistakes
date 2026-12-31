@@ -1,3 +1,21 @@
+#[derive(Default)]
+pub(super) struct WalkSink {
+    pub(super) active: HashSet<(Option<String>, String)>,
+    pub(super) mounted: HashSet<(Option<String>, String)>,
+    pub(super) owners: Vec<(Option<String>, Option<usize>)>,
+    pub(super) owner_aliases: Vec<(String, Option<String>)>,
+    pub(super) mounted_locals: HashMap<String, Vec<NativeRouteFact>>,
+    pub(super) pending_roots: HashSet<NativeRouteFact>,
+    pub(super) gaps: Vec<usize>,
+    pub(super) local_gaps: Vec<GoLocalGap>,
+    pub(super) calls: Vec<GoHelperCall>,
+    pub(super) caller: Option<(Option<String>, String)>,
+    pub(super) inlining: bool,
+    pub(super) var_types: HashMap<String, (Option<String>, String)>,
+    pub(super) returned_vars: HashSet<String>,
+    pub(super) tracked_returns: HashSet<String>,
+}
+
 fn collect_helpers<'a>(root: Node<'a>, source: &str) -> HashMap<String, GoHelper<'a>> {
     let mut helpers = HashMap::new();
     let mut cursor = root.walk();

@@ -3,6 +3,8 @@ use tree_sitter::{Parser, Tree};
 
 #[path = "go_http/calls.rs"]
 mod calls;
+#[path = "go_http/calls_verb.rs"]
+mod calls_verb;
 #[path = "go_http/constructors.rs"]
 mod constructors;
 #[path = "go_http/env.rs"]

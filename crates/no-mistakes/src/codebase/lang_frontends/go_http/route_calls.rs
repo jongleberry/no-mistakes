@@ -2,7 +2,6 @@ use super::calls::first_param_name;
 use super::env::{eval_receiver, seed_params, string_literal, GoHelper, RouterState};
 use super::link::GoLocalGap;
 use super::mount_call::resolve_owner;
-use super::route_emit::{parse_http_method, push_state_route};
 use super::walk::{visit_node, WalkSink};
 use crate::codebase::lang_frontends::http_evidence::NativeRouteFact;
 use std::collections::HashMap;
@@ -32,15 +31,24 @@ pub(super) fn handle_route(
         return;
     };
     let prefix = args.first().and_then(|a| string_literal(*a, source));
-    let child = prefix.filter(|s| s.starts_with('/')).map_or(RouterState::Tainted, |seg| parent.nested(&seg));
+    let child = prefix
+        .filter(|s| s.starts_with('/'))
+        .map_or(RouterState::Tainted, |seg| parent.nested(&seg));
     let start = out.len();
     let gap_start = sink.local_gaps.len();
     let tainted_closure = matches!(child, RouterState::Tainted) && cb.kind() == "func_literal";
-    dispatch_callback(cb, child, owner, source, helpers, env, depth, sink, out, line);
+    dispatch_callback(
+        cb, child, owner, source, helpers, env, depth, sink, out, line,
+    );
     if tainted_closure {
         sink.local_gaps.truncate(gap_start);
-        let message = format!("Cannot resolve Go route prefix on line {line}. Keeping the unmounted routes.");
-        sink.local_gaps.push(GoLocalGap { line, message, routes: out[start..].to_vec() });
+        let message =
+            format!("Cannot resolve Go route prefix on line {line}. Keeping the unmounted routes.");
+        sink.local_gaps.push(GoLocalGap {
+            line,
+            message,
+            routes: out[start..].to_vec(),
+        });
     }
 }
 
@@ -126,8 +134,13 @@ fn dispatch_callback(
         return;
     };
     let mut sub_env = helper.bind(&[child]);
-    if !sub_env.values().any(|s| s.prefix().is_some() || matches!(s, RouterState::Bound(_)))
-        || sink.caller.as_ref().is_some_and(|(r, n)| r.is_none() && n == name)
+    if !sub_env
+        .values()
+        .any(|s| s.prefix().is_some() || matches!(s, RouterState::Bound(_)))
+        || sink
+            .caller
+            .as_ref()
+            .is_some_and(|(r, n)| r.is_none() && n == name)
         || !sink.active.insert((None, name.to_owned()))
     {
         return;
@@ -149,43 +162,4 @@ fn dispatch_callback(
     sink.restore_owners(prev_owners, owner);
     sink.active.remove(&(None, name.to_owned()));
     out.extend(nested);
-}
-
-#[expect(
-    clippy::too_many_arguments,
-    reason = "Propagates shared Go route walker state"
-)]
-pub(super) fn handle_chi_method(
-    recv: Node<'_>,
-    args: &[Node<'_>],
-    owner: Option<String>,
-    source: &str,
-    env: &HashMap<String, RouterState>,
-    sink: &mut WalkSink,
-    out: &mut Vec<NativeRouteFact>,
-    line: usize,
-) -> bool {
-    if !super::constructors::imports_chi(recv, source) || args.len() < 3 {
-        return false;
-    }
-    let state = eval_receiver(recv, source, env);
-    if matches!(state, RouterState::NotRouter) {
-        return false;
-    }
-    let (Some(raw), Some(h)) = (
-        string_literal(args[1], source).filter(|s| s.starts_with('/')),
-        super::mount::handler_name(args[2], source),
-    ) else {
-        return true;
-    };
-    let method = parse_http_method(args[0], source).unwrap_or_else(|| {
-        sink.local_gaps.push(GoLocalGap {
-            line,
-            message: format!("Cannot resolve Chi HTTP method on line {line}. Matching all methods."),
-            routes: Vec::new(),
-        });
-        "*".to_owned()
-    });
-    push_state_route(state, method, &raw, h, owner, line, sink, out);
-    true
 }

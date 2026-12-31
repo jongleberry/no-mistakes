@@ -139,13 +139,13 @@ fn dispatch_callback(
         let closure_params = seed_params(cb, source);
         sub_env.extend(closure_params.clone());
         let alias = first_param_name(cb, source);
+        let alias_start = sink.owner_aliases.len();
         let shadowed = super::mounted_scope::shadow_closure_params(
             &closure_params,
             alias.as_deref(),
             target.as_ref().map(|(root, _)| root.as_str()),
             sink,
         );
-        let alias_start = sink.owner_aliases.len();
         if let Some(first_param) = alias {
             sub_env.insert(first_param.clone(), child);
             sink.owner_aliases.push(OwnerAlias {

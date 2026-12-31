@@ -87,3 +87,49 @@ fn chi_reassign_cycle_terminates_without_stale_parent_links() {
         "unexpected warnings: {warnings}"
     );
 }
+
+#[test]
+fn chi_nested_callback_between_mounts_keeps_routes_after_nested_callbacks() {
+    let (rows, warnings) = routes("go-chi-nested-callback-between");
+    let expected = [
+        ("GET", "/a/after-route"),
+        ("GET", "/a/g/in-route"),
+        ("GET", "/a/helper-after-group"),
+        ("GET", "/a/helper-in-group"),
+        ("GET", "/a/r/after-group"),
+        ("GET", "/a/r/in-group"),
+        ("GET", "/b/after-route"),
+        ("GET", "/b/g/in-route"),
+        ("GET", "/b/helper-after-group"),
+        ("GET", "/b/helper-in-group"),
+        ("GET", "/b/r/after-group"),
+        ("GET", "/b/r/in-group"),
+    ]
+    .map(|(m, p)| (m.to_owned(), p.to_owned()))
+    .to_vec();
+    assert_eq!(rows, expected);
+    assert!(
+        !warnings.contains("warning:"),
+        "unexpected warnings: {warnings}"
+    );
+}
+
+#[test]
+fn chi_short_redecl_clears_history_only_when_replacing_router() {
+    let (rows, warnings) = routes("go-chi-short-redecl");
+    let expected = [
+        ("GET", "/a/old"),
+        ("GET", "/b/fresh"),
+        ("GET", "/c/after"),
+        ("GET", "/c/before"),
+        ("GET", "/d/after"),
+        ("GET", "/d/before"),
+    ]
+    .map(|(m, p)| (m.to_owned(), p.to_owned()))
+    .to_vec();
+    assert_eq!(rows, expected);
+    assert!(
+        !warnings.contains("warning:"),
+        "unexpected warnings: {warnings}"
+    );
+}

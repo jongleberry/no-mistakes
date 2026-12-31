@@ -9,6 +9,7 @@ pub(super) fn visit_node(
 ) {
     let mut locals = HashSet::new();
     let mut shadowed = super::mounted_scope::ShadowedHistory::default();
+    let alias_start = sink.owner_aliases.len();
     visit_node_scoped(
         node,
         source,
@@ -20,6 +21,7 @@ pub(super) fn visit_node(
         sink,
         out,
     );
+    sink.owner_aliases.truncate(alias_start);
     shadowed.restore(sink);
 }
 
@@ -47,10 +49,8 @@ fn visit_node_scoped(
                 for (name, binding, same_router) in
                     assignment_bindings(left, right, source, env, sink)
                 {
-                    if node.kind() == "short_var_declaration" {
-                        if locals.insert(name.clone()) {
-                            shadowed.shadow(&name, sink);
-                        }
+                    if node.kind() == "short_var_declaration" && locals.insert(name.clone()) {
+                        shadowed.shadow(&name, sink);
                     } else if !same_router {
                         super::mounted::clear_var_history(&name, sink);
                     }

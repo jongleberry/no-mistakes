@@ -758,7 +758,16 @@ passed to a call (`register({ load: () => readFileSync("data/order.json") })`).
 A test plan lists such a changed data file under `unaccounted_changed_files`
 unless something else links it.
 
-Computed paths, patterns, or cwd values intentionally produce no edge. Test
+Node file reads can also use a constant directory derived from the module URL.
+For example, given `const base = fileURLToPath(new URL("../", import.meta.url))`,
+both `readFileSync(join(base, "palette.txt"))` and
+`` readFileSync(`${base}/palette.txt`) `` depend on the palette one directory
+above the module. A local one-parameter reader can supply the last path segment
+from a literal call such as `load("palette.txt")`. If another call supplies a
+runtime value, the known file keeps its edge and the unknown read keeps its
+diagnostic.
+
+Paths, patterns, or cwd values that remain unknown produce no edge. Test
 planning reports a source-location warning (`dynamic-resource-path`,
 `dynamic-resource-pattern`, or `dynamic-resource-cwd`) when that call is on a
 selected impact path; configured triggers remain the explicit way to widen
@@ -1034,7 +1043,7 @@ page-object fixture shows each form.
   when the recorded specifier string happens to match a path or alias.
   `resolve-check` reports those specifiers as unresolved instead of omitting
   them.
-- `resource` edges are literal-only. Files outside the visible inventory,
+- `resource` edges require statically known paths or patterns. Files outside the visible inventory,
   ignored files, and symlinks resolving outside the analysis root are
   excluded; untracked files that Git does not ignore are ordinary new work and
   join the inventory exactly as they do for import resolution. `readdir`

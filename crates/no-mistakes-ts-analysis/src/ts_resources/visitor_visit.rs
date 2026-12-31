@@ -22,6 +22,10 @@ impl<'a> Visit<'a> for ResourceVisitor<'a> {
             if declaration.kind == VariableDeclarationKind::Const {
                 self.bind_module_directory(declarator);
                 self.bind_script_path(declarator);
+                self.bind_file_base(declarator);
+                if !self.file_bases.is_empty() {
+                    self.bind_file_helper(declarator);
+                }
             }
         }
     }

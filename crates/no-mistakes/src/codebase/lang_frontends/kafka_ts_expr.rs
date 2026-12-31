@@ -119,7 +119,12 @@ impl KafkaEnv<'_> {
         }
         match unwrap_expr(&call.callee) {
             Expression::Identifier(id) => {
-                if self.classify_ident(id) == ReceiverStatus::NotKafka {
+                // A local function's own status says nothing about its return value.
+                let known_non_kafka = match referenced_symbol(self.scoping, id) {
+                    Some(sym) => matches!(self.imports.get(&sym), Some(ImportedKind::NonKafka)),
+                    None => NON_KAFKA_GLOBALS.contains(&id.name.as_str()),
+                };
+                if known_non_kafka {
                     ReceiverStatus::NotKafka
                 } else {
                     ReceiverStatus::Unanalyzable

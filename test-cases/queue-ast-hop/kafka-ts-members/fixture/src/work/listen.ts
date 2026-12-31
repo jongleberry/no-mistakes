@@ -4,4 +4,5 @@ export function listen(consumer: { subscribe(options: object): void }, key: stri
   });
   consumer.subscribe({ topic: "orders.subscribe", [key]: "other" });
   consumer.subscribe({ topics: ["orders.list"], [key]: ["other"] });
+  consumer.subscribe({ topic: "orders.local" });
 }

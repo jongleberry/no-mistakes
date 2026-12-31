@@ -251,6 +251,7 @@ fn typescript_kafka_members_and_computed_keys_keep_possible_queue_edges() {
             ("src/api/send.ts", 16),
             ("src/api/send.ts", 18),
             ("src/api/send.ts", 20),
+            ("src/api/send.ts", 25),
             ("src/work/listen.ts", 5),
             ("src/work/listen.ts", 6),
         ]
@@ -273,6 +274,7 @@ fn typescript_kafka_members_and_computed_keys_keep_possible_queue_edges() {
         );
         let edges: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout).unwrap();
         for name in [
+            "local",
             "module",
             "object",
             "field",

@@ -20,5 +20,8 @@ export class Orders {
     producer.send({ topic: "orders.send", [key]: "other" }, {});
     producer.send({ [key]: "other", topic: "orders.subscribe" }, {});
     producer.send("orders.list", {});
+    const make = () => new ClientKafka({});
+    const client = make();
+    client.send("orders.local", {});
   }
 }

@@ -28,9 +28,8 @@ pub(super) fn read(
                             _ => None,
                         }),
                 };
-            if enabled == Some(true) {
-                conditions.browser = enabled;
-            } else if enabled.is_none() {
+            conditions.browser = enabled;
+            if enabled.is_none() {
                 conditions.unknown = true;
             }
         }

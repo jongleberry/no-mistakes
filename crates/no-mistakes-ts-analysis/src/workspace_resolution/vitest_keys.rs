@@ -3,19 +3,22 @@
 type VitestKeys = std::collections::BTreeMap<PathBuf, std::collections::BTreeSet<String>>;
 
 impl IndexedWorkspaceMap {
-    fn vitest_key(&self, package: &WorkspacePackage, key: &str) -> bool {
-        self.vitest_keys()
+    fn vitest_key(&self, package: &WorkspacePackage, key: &str, browser: bool) -> bool {
+        self.vitest_keys(browser)
             .get(&package.dir)
             .is_some_and(|keys| keys.contains(key))
     }
 
     // The admission pass and every project share the same loaded manifests.
-    fn vitest_keys(&self) -> &VitestKeys {
-        self.indexes.vitest_conditions.get_or_init(|| {
+    fn vitest_keys(&self, browser: bool) -> &VitestKeys {
+        // Node-only workspaces never index node/default maps. Browser mode
+        // can skip a node branch even without any custom condition keys.
+        let index = &self.indexes.vitest_conditions[usize::from(browser)];
+        index.get_or_init(|| {
             let mut keys = VitestKeys::new();
             for package in self.packages.iter().chain(&self.root_package) {
                 let mut record = |key: &str, value: &serde_json::Value| {
-                    if has_runner_key(value) {
+                    if has_runner_key(value, browser) {
                         keys.entry(package.dir.clone())
                             .or_default()
                             .insert(key.to_owned());
@@ -48,14 +51,15 @@ impl IndexedWorkspaceMap {
     }
 }
 
-fn has_runner_key(value: &serde_json::Value) -> bool {
+fn has_runner_key(value: &serde_json::Value, browser: bool) -> bool {
     match value {
-        serde_json::Value::Array(items) => items.iter().any(has_runner_key),
+        serde_json::Value::Array(items) => items.iter().any(|item| has_runner_key(item, browser)),
         serde_json::Value::Object(map) => map.iter().any(|(key, target)| {
-            !matches!(
-                key.as_str(),
-                "import" | "require" | "node" | "types" | "default"
-            ) || has_runner_key(target)
+            match key.as_str() {
+                "node" if browser => true,
+                "import" | "require" | "node" | "types" | "default" => has_runner_key(target, browser),
+                _ => true,
+            }
         }),
         _ => false,
     }

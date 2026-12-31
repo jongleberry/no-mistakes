@@ -5,6 +5,7 @@ pub struct VitestResolver {
     workspace: IndexedWorkspaceMap,
     conditions: Vec<String>,
     unknown: bool,
+    project_node_keys: bool,
 }
 
 impl IndexedWorkspaceMap {
@@ -14,7 +15,8 @@ impl IndexedWorkspaceMap {
         browser: bool,
         unknown: bool,
     ) -> Option<VitestResolver> {
-        if self.vitest_keys().is_empty() {
+        let project_node_keys = browser || unknown;
+        if self.vitest_keys(project_node_keys).is_empty() {
             return None;
         }
         let mut conditions = names.to_vec();
@@ -23,6 +25,7 @@ impl IndexedWorkspaceMap {
             workspace: self.clone(),
             conditions,
             unknown,
+            project_node_keys,
         })
     }
 }
@@ -77,7 +80,7 @@ impl VitestResolver {
             } else {
                 (".", exports.get(".").unwrap_or(exports), None)
             };
-            if !redirected && !self.workspace.vitest_key(package, key) {
+            if !redirected && !self.workspace.vitest_key(package, key, self.project_node_keys) {
                 return;
             }
             self.visit(value, false, capture, require, |target| {
@@ -91,7 +94,7 @@ impl VitestResolver {
                     .as_ref()
                     .and_then(|imports| matched_entry(imports, specifier))
                 {
-                    let conditional = self.workspace.vitest_key(package, key);
+                    let conditional = self.workspace.vitest_key(package, key, self.project_node_keys);
                     let mut redirects = Vec::new();
                     self.visit(value, true, capture, require, |target| {
                         redirects.push(target);

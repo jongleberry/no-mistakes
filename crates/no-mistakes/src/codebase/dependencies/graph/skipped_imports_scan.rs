@@ -50,8 +50,8 @@ impl GraphFiles {
         }
     }
 
-    /// Try replacements in Jest order, including eligible skipped files before
-    /// moving on to the next replacement. Only the winning path joins the graph.
+    /// Jest tries replacements in order, including eligible skipped files, and
+    /// keeps the first match. Vitest returns every target its conditions allow.
     pub(crate) fn runner_targets(
         &self,
         source: &Path,

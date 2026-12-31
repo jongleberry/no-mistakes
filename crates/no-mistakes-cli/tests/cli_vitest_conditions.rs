@@ -111,3 +111,27 @@ fn vitest_conditions_follow_private_redirects_in_json_workspaces() {
         ["packages/app/use.test.js"]
     );
 }
+
+#[test]
+fn vitest_browser_projects_skip_node_branches_in_exports_and_imports() {
+    for source in ["packages/ui/browser.js", "packages/ui/view.js", "local.js"] {
+        assert_eq!(
+            selected("node", source),
+            ["first.test.js", "inherited.test.js", "last.test.js"],
+            "{source}"
+        );
+    }
+    for source in ["packages/ui/node.js", "node.js"] {
+        let files = selected("node", source);
+        for test in ["dom.test.js", "happy.test.js"] {
+            assert!(files.iter().any(|file| file == test), "{source}: {files:?}");
+        }
+    }
+}
+
+#[test]
+fn vitest_dynamic_extends_keeps_both_condition_lists() {
+    for source in ["foo.js", "bar.js"] {
+        assert_eq!(selected("extends", source), ["use.test.js"], "{source}");
+    }
+}

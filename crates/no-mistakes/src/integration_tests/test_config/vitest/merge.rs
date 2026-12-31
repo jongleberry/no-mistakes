@@ -65,7 +65,9 @@ pub(super) fn merge_options(root: &Options, mut project: Options, modern: bool) 
     Options {
         modules,
         conditions: if may_inherit {
-            root.conditions.clone().merged(project.conditions)
+            let mut conditions = root.conditions.clone().merged(project.conditions);
+            conditions.unknown |= matches!(project.extends, Some(Extends::Unknown { .. }));
+            conditions
         } else {
             project.conditions
         },

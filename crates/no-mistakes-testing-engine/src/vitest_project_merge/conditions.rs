@@ -10,8 +10,9 @@ pub struct VitestConditions {
 impl VitestConditions {
     pub fn set_environment(&mut self, name: Option<&str>) {
         match name {
-            Some("node" | "edge-runtime") => self.browser = Some(false),
-            Some("jsdom" | "happy-dom" | "browser") => self.browser = Some(true),
+            // DOM emulators still resolve modules in Node. Only browser.enabled
+            // switches the project to the browser provider.
+            Some("node" | "edge-runtime" | "jsdom" | "happy-dom") => {}
             _ => self.unknown = true,
         }
     }

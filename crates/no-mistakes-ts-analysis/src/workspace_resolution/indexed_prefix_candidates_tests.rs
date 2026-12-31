@@ -154,6 +154,8 @@ fn vitest_projection_skips_ordinary_workspace_targets() {
     let package = load_package(&fixture_dir("ordinary"));
     let map = IndexedWorkspaceMap::from_packages(vec![package]);
     assert!(map.vitest_resolver(&[], false, false).is_none());
+    assert!(map.vitest_resolver(&[], true, false).is_some());
+    assert!(map.vitest_resolver(&[], false, false).is_none());
 }
 
 #[test]

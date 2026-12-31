@@ -14,7 +14,7 @@ export default {
         test: { name: "opaque", include: ["**/opaque.test.js"] },
       },
       {
-        test: { name: "mode", environment: "jsdom", include: ["**/mode.test.js"] },
+        test: { name: "mode", browser: { enabled: true }, include: ["**/mode.test.js"] },
       },
     ],
   },

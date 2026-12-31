@@ -114,12 +114,8 @@ fn read_conditions(entry: &Value, options: &mut Options) {
     if let Some(env) = test.get("environment") {
         conditions.set_environment(env.as_str());
     }
-    if test
+    conditions.browser = test
         .pointer("/browser/enabled")
         .or_else(|| test.get("browser"))
-        .and_then(Value::as_bool)
-        == Some(true)
-    {
-        conditions.browser = Some(true);
-    }
+        .and_then(Value::as_bool);
 }

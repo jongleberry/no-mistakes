@@ -89,7 +89,12 @@ fn sass_assets_keep_valid_edges_and_scope_failures() {
     let root = fixture.path();
     let forward = report(root, &["dependencies", "card.ts"]);
     let files = paths(&forward);
-    for path in ["theme/_good.scss", "_broken.scss", "_first.scss", "_second.scss"] {
+    for path in [
+        "theme/_good.scss",
+        "_broken.scss",
+        "_first.scss",
+        "_second.scss",
+    ] {
         assert!(files.contains(&path), "{forward}");
     }
     assert!(!files.contains(&"_both.scss") && !files.contains(&"both.scss"));

@@ -15,7 +15,9 @@ pub(super) fn resolve(
             .into_iter()
             .chain(roots.iter().map(PathBuf::as_path))
         {
-            let base = normalize_path(&root.join(url));
+            let base = normalize_path(&no_mistakes_invocation::RepoPath::resolve_os_path(
+                root, url,
+            ));
             if let Some(path) = find(files, &base, import, url)? {
                 return Ok(path);
             }

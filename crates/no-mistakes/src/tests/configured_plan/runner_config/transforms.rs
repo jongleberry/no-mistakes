@@ -74,7 +74,7 @@ pub(super) fn affected_tests(
         .filter(|p| p.ends_with("package.json") && prepared.previous_babel_key(p))
         .cloned()
         .collect();
-    let mut changes = Changes {
+    let mut impact = Changes {
         root: &prepared.root,
         graph,
         changed: changed.clone(),
@@ -95,7 +95,7 @@ pub(super) fn affected_tests(
         for (file, inputs) in &jest.transform_inputs {
             let affected = cache
                 .entry(std::sync::Arc::as_ptr(inputs))
-                .or_insert_with(|| changes.affected(inputs));
+                .or_insert_with(|| impact.affected(inputs));
             for path in affected.iter() {
                 starts
                     .entry(path.clone())

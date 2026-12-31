@@ -25,6 +25,7 @@ pub(super) struct Babel {
     root: PathBuf,
     search: Vec<PathBuf>,
     config: Option<PathBuf>,
+    possible_config: Option<PathBuf>,
     rc: bool,
     roots: Option<Vec<globset::GlobMatcher>>,
 }
@@ -71,6 +72,9 @@ impl Babel {
         if options["configFile"].is_string() || options["configFile"] == false {
             search.clear();
         }
+        // The literal reader retains a known configFile before a dynamic spread
+        // as a candidate alongside the default search.
+        let possible_config = options["configFile"][0].as_str().map(|s| join(&cwd, s));
         let config = match &options["configFile"] {
             Value::Bool(false) => None,
             Value::String(raw) => {
@@ -127,6 +131,7 @@ impl Babel {
             root,
             search,
             config,
+            possible_config,
             rc,
             roots,
         }
@@ -140,7 +145,12 @@ impl Babel {
         configs: &mut super::files::Configs,
     ) -> Vec<PathBuf> {
         replay.roots.clone_from(&self.search);
-        let mut result: Vec<_> = self.config.iter().cloned().collect();
+        let mut result: Vec<_> = self
+            .config
+            .iter()
+            .chain(&self.possible_config)
+            .cloned()
+            .collect();
         if !self.rc {
             return result;
         }

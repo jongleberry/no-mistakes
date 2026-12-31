@@ -126,7 +126,12 @@ fn nested<'a>(
                             result.extend(fields);
                         } else {
                             // Dynamic options cannot prove that the default lookup is disabled.
-                            result.remove("configFile");
+                            // A later unknown spread can also leave an explicit path intact.
+                            if let Some(file) = result.get_mut("configFile") {
+                                if !file.is_array() {
+                                    *file = Value::Array(vec![file.take()]);
+                                }
+                            }
                             result.remove("babelrc");
                         }
                     }

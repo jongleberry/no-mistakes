@@ -291,6 +291,8 @@ fn jest_babel_inputs_reach_source_and_setup_modules_and_inline_projects() {
                 &["parent/child/file.test.js"],
             ),
             ("options/babel.config.json", &[]),
+            ("partial.json", &["partial/file.test.js"]),
+            ("partial/babel.config.json", &["partial/file.test.js"]),
             (
                 "custom.json",
                 &["options/file.test.js", "wrapper/file.test.js"],

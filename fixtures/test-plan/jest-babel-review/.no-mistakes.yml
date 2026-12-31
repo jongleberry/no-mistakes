@@ -10,3 +10,4 @@ tests:
       - reexport/jest.config.js
       - esm/jest.config.js
       - deleted/jest.config.js
+      - partial/jest.config.js

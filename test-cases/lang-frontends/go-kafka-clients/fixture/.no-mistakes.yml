@@ -8,5 +8,8 @@ projects:
     queues:
       enqueues:
         - "producer.go"
+        - "aliased.go"
       workers:
         - "consumer.go"
+        - "aliased.go"
+        - "nats.go"

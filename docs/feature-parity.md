@@ -1,4 +1,4 @@
-<!-- cspell:ignore psycopg pgxpool Npgsql npgsql asyncpg executemany postgresnio xcstrings stringsdict resx xcodeproj xcworkspace xctestplan noqa nolint monkeypatch -->
+<!-- cspell:ignore psycopg pgxpool Npgsql npgsql asyncpg executemany postgresnio xcstrings stringsdict resx xcodeproj xcworkspace xctestplan noqa nolint monkeypatch segmentio twmb -->
 
 # Feature Parity
 
@@ -1258,6 +1258,16 @@ _ = kgo.ConsumeTopics("mail.welcome")
 consumer.Subscribe("mail.welcome", nil)
 consumer.SubscribeTopics([]string{`mail.welcome`}, nil)
 ```
+
+In Go files, `WriterConfig`, `ReaderConfig`, `GroupTopics`, `kafka.Message`,
+`kgo.Record`, `kgo.ConsumeTopics`, and `Subscribe` require a matching client
+import (`github.com/segmentio/kafka-go`, `github.com/twmb/franz-go/pkg/kgo`,
+or `github.com/confluentinc/confluent-kafka-go/kafka` including versioned paths
+such as `/v2/kafka`). `Subscribe` applies only when `confluent-kafka-go` is
+imported, so NATS and MQTT subscriptions are ignored. Import aliases are
+followed for `kafka.Message`, `kgo.Record`, and `kgo.ConsumeTopics`.
+`ProducerMessage`, `Writer`, and `SubscribeTopics` remain recognized without
+requiring an import.
 
 ```rust
 FutureRecord::to("mail.welcome")

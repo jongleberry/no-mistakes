@@ -1,10 +1,12 @@
+use super::kafka_go_imports::GoKafkaImports;
+
 pub(super) struct GoTopicSpans {
     pub(super) produces: Vec<(usize, usize)>,
     pub(super) consumes: Vec<(usize, usize)>,
 }
 
 /// `Topic` fields at brace depth 1 inside supported Go Kafka producer/consumer records.
-pub(super) fn go_outer_topic_spans(source: &str) -> GoTopicSpans {
+pub(super) fn go_outer_topic_spans(source: &str, imports: &GoKafkaImports<'_>) -> GoTopicSpans {
     let mut produces = Vec::new();
     let mut consumes = Vec::new();
     let mut i = 0;
@@ -15,7 +17,7 @@ pub(super) fn go_outer_topic_spans(source: &str) -> GoTopicSpans {
             skip_go_string(source, &mut i, ch);
             continue;
         }
-        if let Some((brace, is_consume)) = go_record_brace(source, i) {
+        if let Some((brace, is_consume)) = go_record_brace(source, i, imports) {
             i = brace + 1;
             let target = if is_consume {
                 &mut consumes
@@ -30,23 +32,23 @@ pub(super) fn go_outer_topic_spans(source: &str) -> GoTopicSpans {
     GoTopicSpans { produces, consumes }
 }
 
-fn go_record_brace(source: &str, i: usize) -> Option<(usize, bool)> {
+fn go_record_brace(source: &str, i: usize, imports: &GoKafkaImports<'_>) -> Option<(usize, bool)> {
     if !ident_start(source, i) {
         return None;
     }
     let rest = &source[i..];
     let (name_len, is_consume) = if rest.starts_with("ProducerMessage") {
         ("ProducerMessage".len(), false)
-    } else if rest.starts_with("WriterConfig") {
+    } else if imports.has_kafka_go && rest.starts_with("WriterConfig") {
         ("WriterConfig".len(), false)
     } else if rest.starts_with("Writer") {
         ("Writer".len(), false)
-    } else if rest.starts_with("kafka.Message") {
-        ("kafka.Message".len(), false)
-    } else if rest.starts_with("kgo.Record") {
-        ("kgo.Record".len(), false)
-    } else if rest.starts_with("ReaderConfig") {
+    } else if imports.has_kafka_go && rest.starts_with("ReaderConfig") {
         ("ReaderConfig".len(), true)
+    } else if let Some(len) = aliased_type_len(rest, &imports.kafka_go_aliases, ".Message") {
+        (len, false)
+    } else if let Some(len) = aliased_type_len(rest, &imports.kgo_aliases, ".Record") {
+        (len, false)
     } else {
         return None;
     };
@@ -59,6 +61,17 @@ fn go_record_brace(source: &str, i: usize) -> Option<(usize, bool)> {
         i + name_len + (after_name.len() - trimmed.len()),
         is_consume,
     ))
+}
+
+fn aliased_type_len(rest: &str, aliases: &[&str], suffix: &str) -> Option<usize> {
+    for alias in aliases {
+        if let Some(after_alias) = rest.strip_prefix(alias) {
+            if after_alias.starts_with(suffix) {
+                return Some(alias.len() + suffix.len());
+            }
+        }
+    }
+    None
 }
 
 fn collect_depth_one_topics(source: &str, i: &mut usize, spans: &mut Vec<(usize, usize)>) {

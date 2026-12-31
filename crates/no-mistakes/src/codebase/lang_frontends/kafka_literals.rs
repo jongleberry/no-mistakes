@@ -1,4 +1,5 @@
 use super::kafka::KafkaFile;
+use super::kafka_go_imports::GoKafkaImports;
 use super::kafka_go_record::go_outer_topic_spans;
 use super::kafka_match::CodePattern;
 use super::kafka_topic_text::{bare_subscribe_literal, closed_literal, go_raw_topic, DollarScope};
@@ -14,8 +15,9 @@ pub(super) fn extend_topics(
 ) {
     match file {
         KafkaFile::Go => {
-            push_go_records(produces, consumes, source);
-            super::kafka_go_consume::extend_consumes(consumes, source, code);
+            let imports = GoKafkaImports::extract(source, code);
+            push_go_records(produces, consumes, source, &imports);
+            super::kafka_go_consume::extend_consumes(consumes, source, code, &imports);
         }
         KafkaFile::Php => {
             push_group(produces, source, code, php_topic_re(), file.dollar_scope());
@@ -63,8 +65,13 @@ pub(super) fn extend_topics(
     }
 }
 
-fn push_go_records(produces: &mut Vec<String>, consumes: &mut Vec<String>, source: &str) {
-    let spans = go_outer_topic_spans(source);
+fn push_go_records(
+    produces: &mut Vec<String>,
+    consumes: &mut Vec<String>,
+    source: &str,
+    imports: &GoKafkaImports<'_>,
+) {
+    let spans = go_outer_topic_spans(source, imports);
     push_go_spans(produces, source, spans.produces);
     push_go_spans(consumes, source, spans.consumes);
 }

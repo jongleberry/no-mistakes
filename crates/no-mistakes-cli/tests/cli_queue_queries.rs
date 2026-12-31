@@ -465,3 +465,26 @@ fn glide_flow_spreads_keep_literal_jobs_and_apply_static_overrides() {
         assert!(edges.contains(&serde_json::json!({"from":node,"to":worker,"kind":"queue-worker"})));
     }
 }
+
+#[test]
+fn glide_flow_computed_keys_keep_earlier_literals_and_children() {
+    let root = fixture("glide-flow-computed");
+    let output = run(&[
+        "queues",
+        "edges",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success());
+    assert_eq!(
+        json(&output),
+        serde_json::json!([
+            {"from":"send.ts","to":"send.ts#cover","kind":"queue-enqueue"},
+            {"from":"send.ts","to":"send.ts#render","kind":"queue-enqueue"},
+            {"from":"send.ts#cover","to":"layout.ts","kind":"queue-worker"},
+            {"from":"send.ts#render","to":"print.ts","kind":"queue-worker"}
+        ])
+    );
+}

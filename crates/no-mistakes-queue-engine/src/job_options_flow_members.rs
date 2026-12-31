@@ -14,9 +14,13 @@ enum Member<'node, 'ast> {
 }
 
 impl<'node, 'ast> Member<'node, 'ast> {
-    fn overlay(&mut self, next: Self) {
-        if !matches!(next, Self::Absent) {
-            *self = next;
+    fn overlay<const KEEP_LITERALS: bool>(&mut self, next: Self) {
+        // For graph reachability an opaque key can preserve an earlier value.
+        // Option checks require proof, and absent keys become uncertain in both modes.
+        match next {
+            Self::Absent => {}
+            Self::Unknown if KEEP_LITERALS && matches!(self, Self::Value(_)) => {}
+            _ => *self = next,
         }
     }
 
@@ -62,10 +66,10 @@ impl<'node, 'ast> FlowMembers<'node, 'ast> {
         self.children.value()
     }
 
-    fn overlay(&mut self, next: Self) {
-        self.queue_name.overlay(next.queue_name);
-        self.job.overlay(next.job);
-        self.children.overlay(next.children);
+    fn overlay<const KEEP_LITERALS: bool>(&mut self, next: Self) {
+        self.queue_name.overlay::<KEEP_LITERALS>(next.queue_name);
+        self.job.overlay::<KEEP_LITERALS>(next.job);
+        self.children.overlay::<KEEP_LITERALS>(next.children);
     }
 }
 
@@ -99,7 +103,7 @@ impl<'ast, const KEEP_LITERALS: bool> Reader<'_, 'ast, KEEP_LITERALS> {
                         Some("name") => members.job = value,
                         Some("children") => members.children = value,
                         Some(_) => {}
-                        None => members = FlowMembers::UNKNOWN,
+                        None => members.overlay::<KEEP_LITERALS>(FlowMembers::UNKNOWN),
                     }
                 }
                 ObjectPropertyKind::MethodProperty(property) => {
@@ -108,48 +112,38 @@ impl<'ast, const KEEP_LITERALS: bool> Reader<'_, 'ast, KEEP_LITERALS> {
                         Some("name") => members.job = Member::Unknown,
                         Some("children") => members.children = Member::Unknown,
                         Some(_) => {}
-                        None => members = FlowMembers::UNKNOWN,
+                        None => members.overlay::<KEEP_LITERALS>(FlowMembers::UNKNOWN),
                     }
                 }
                 ObjectPropertyKind::SpreadProperty(spread) => {
-                    members.overlay(self.expression(&spread.argument));
+                    members.overlay::<KEEP_LITERALS>(self.expression(&spread.argument));
                 }
             }
         }
         members
     }
 
-    // Graph reachability keeps an earlier candidate across an opaque spread.
-    // Option checks still need proof that a later spread cannot replace it.
-    fn unresolved_spread() -> FlowMembers<'ast, 'ast> {
-        if KEEP_LITERALS {
-            FlowMembers::default()
-        } else {
-            FlowMembers::UNKNOWN
-        }
-    }
-
     fn expression<'node>(&mut self, expr: &'node Expression<'ast>) -> FlowMembers<'node, 'ast> {
         match expr.get_inner_expression() {
             Expression::ObjectExpression(object) => self.object(object),
             Expression::Identifier(id) => self.binding(id.name.as_str(), expr.span().start),
-            _ => Self::unresolved_spread(),
+            _ => FlowMembers::UNKNOWN,
         }
     }
 
     fn binding(&mut self, name: &str, at: u32) -> FlowMembers<'ast, 'ast> {
         let Some(binding) = self.bindings.lookup(name, at) else {
-            return Self::unresolved_spread();
+            return FlowMembers::UNKNOWN;
         };
         let Some(value) = binding.value() else {
-            return Self::unresolved_spread();
+            return FlowMembers::UNKNOWN;
         };
         let declaration = binding.resolve_at;
         if let Some(members) = self.memo.get(&declaration) {
             return *members;
         }
         let Some(cycle_count) = self.traversal.enter(declaration) else {
-            return Self::unresolved_spread();
+            return FlowMembers::UNKNOWN;
         };
         let members = self.expression(value);
         if self.traversal.complete(declaration, cycle_count) {

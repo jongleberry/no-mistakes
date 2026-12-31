@@ -95,8 +95,8 @@
         let mut edge_state = builder_core_components::EdgeBuildState::default();
         let edge_sources = graph_edge_sources(&session, &edge_inputs);
         let needs_workspace = plan.imports || plan.resources || plan.workspace || plan.package
-            || plan.symbols || plan.symbol_import_selectors || plan.barrel_reexport_selectors
-            || plan.calls || plan.extends;
+            || plan.assets || plan.symbols || plan.symbol_import_selectors
+            || plan.barrel_reexport_selectors || plan.calls || plan.extends;
         let owned_workspace = (needs_workspace && edge_inputs.workspace.is_none()).then(|| {
             load_indexed_from_files(root, graph_files.all()).unwrap_or_default()
         });

@@ -128,7 +128,7 @@ pub fn effective_v2_config_path_from_visible(
     } else {
         let path = find_automatic_config_path_from_visible(root, V2_STEMS, visible_paths)?;
         if path.is_none() {
-            legacy_guardrails::reject_automatic(root)?;
+            legacy_guardrails::reject_automatic_when_no_modern_config(root, visible_paths)?;
         }
         path
     })

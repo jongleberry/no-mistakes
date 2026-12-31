@@ -294,6 +294,77 @@ fn modern_config_takes_precedence_and_config_free_commands_ignore_legacy_files()
 }
 
 #[test]
+fn config_fragments_count_as_modern_configuration_when_a_legacy_file_remains() {
+    let root = fixture()
+        .join("../../legacy-guardrails/fixture/fragments")
+        .canonicalize()
+        .unwrap();
+    let cases: &[&[&str]] = &[
+        &["check", "--format", "json"],
+        &["config", "resolve"],
+        &["dependents", "src/b.ts", "--format", "json"],
+        &["react", "analyze"],
+        &["react", "check"],
+        &["react", "usages", "src/component.tsx"],
+    ];
+    for args in cases {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_no-mistakes"));
+        command
+            .args(["--jobs", "1"])
+            .args(*args)
+            .arg("--root")
+            .arg(&root);
+        let out = command.output().unwrap();
+        let name = args.join(" ");
+        assert_eq!(
+            out.status.code(),
+            Some(0),
+            "{name}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+}
+
+#[test]
+fn empty_or_baseline_only_config_directories_still_reject_a_legacy_file() {
+    let base = fixture()
+        .join("../../legacy-guardrails/fixture")
+        .canonicalize()
+        .unwrap();
+    for directory in ["empty-config-dir", "baseline-only"] {
+        let root = base.join(directory);
+        for args in [
+            vec!["check", "--format", "json"],
+            vec!["config", "resolve"],
+            vec!["react", "check"],
+        ] {
+            let mut command = Command::new(env!("CARGO_BIN_EXE_no-mistakes"));
+            command
+                .args(["--jobs", "1"])
+                .args(&args)
+                .arg("--root")
+                .arg(&root);
+            let out = command.output().unwrap();
+            let stderr = String::from_utf8(out.stderr).unwrap();
+            let name = args.join(" ");
+            assert_eq!(out.status.code(), Some(2), "{directory} {name}: {stderr}");
+            assert!(
+                out.stdout.is_empty(),
+                "{directory} {name}: printed a partial report"
+            );
+            assert!(
+                stderr.contains(".guardrailsrc.yml"),
+                "{directory} {name}: {stderr}"
+            );
+            assert!(
+                stderr.contains("no longer read"),
+                "{directory} {name}: {stderr}"
+            );
+        }
+    }
+}
+
+#[test]
 fn inherited_annotation_policy_uses_normalized_project_value() {
     let root = fixture().join("../../../codebase-analysis/rule-analysis-policy/fixture");
     let output = check(&root, Some("project-annotation-ignore.yml"));

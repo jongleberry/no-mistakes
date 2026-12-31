@@ -247,6 +247,73 @@ fn legacy_guardrails_config_rejects_config_loading_node_functions() {
 }
 
 #[test]
+fn config_fragments_count_as_modern_configuration_for_node_functions() {
+    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/config-v2/legacy-guardrails/fixture/fragments"),
+    );
+    let input = |fields: serde_json::Value| {
+        let mut fields = fields;
+        fields["root"] = json!(root);
+        fields
+    };
+    let cases: Vec<ConfigLoadingCase> = vec![
+        ("check", check_json_impl, input(json!({}))),
+        ("resolveConfig", resolve_config_json_impl, input(json!({}))),
+        (
+            "dependents",
+            dependents_json_impl,
+            input(json!({"files": ["src/b.ts"], "relationships": ["import"]})),
+        ),
+        ("reactAnalyze", react_analyze_json_impl, input(json!({}))),
+        ("reactCheck", react_check_json_impl, input(json!({}))),
+        (
+            "reactUsages",
+            react_usages_json_impl,
+            input(json!({"target": "src/component.tsx"})),
+        ),
+        (
+            "analyzeProject",
+            crate::analyze_project::analyze_project_json_impl,
+            input(json!({"reports": [{"type": "check"}]})),
+        ),
+    ];
+    for (name, function, input) in cases {
+        assert!(
+            function(input).is_ok(),
+            "{name} rejected fragment configuration"
+        );
+    }
+}
+
+#[test]
+fn empty_or_baseline_only_config_directories_reject_legacy_files_for_node_functions() {
+    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/config-v2/legacy-guardrails/fixture");
+    for directory in ["empty-config-dir", "baseline-only"] {
+        let root = no_mistakes::codebase::ts_resolver::normalize_path(&base.join(directory));
+        for (name, function) in [
+            (
+                "check",
+                check_json_impl as fn(serde_json::Value) -> napi::Result<String>,
+            ),
+            ("resolveConfig", resolve_config_json_impl),
+            ("reactCheck", react_check_json_impl),
+        ] {
+            let error = function(json!({"root": root})).unwrap_err().to_string();
+            assert!(
+                error.contains(".guardrailsrc.yml"),
+                "{directory} {name}: {error}"
+            );
+            assert!(
+                error.contains("no longer read"),
+                "{directory} {name}: {error}"
+            );
+        }
+    }
+}
+
+#[test]
 fn config_locations_check_and_project_keep_authored_entries_and_rule_names() {
     for (name, file, lines) in [
         ("locations", ".no-mistakes.yml", vec![4, 11, 12, 17, 19]),

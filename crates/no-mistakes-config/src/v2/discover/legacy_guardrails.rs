@@ -40,13 +40,34 @@ pub fn reject_explicit(path: &Path) -> Result<()> {
 }
 
 pub fn reject_automatic(root: &Path) -> Result<()> {
-    for extension in crate::CONFIG_EXTENSIONS {
-        let path = RepoPath::resolve_os_path(root, &format!(".guardrailsrc.{extension}"));
-        if path.exists() {
-            reject(&path)?;
-        }
+    if let Some(path) = automatic_legacy_path(root) {
+        reject(&path)?;
     }
     Ok(())
+}
+
+pub fn reject_automatic_when_no_modern_config(
+    root: &Path,
+    visible_paths: &[PathBuf],
+) -> Result<()> {
+    if !has_modern_config_fragment(root, visible_paths) {
+        reject_automatic(root)?;
+    }
+    Ok(())
+}
+
+pub fn automatic_legacy_path(root: &Path) -> Option<PathBuf> {
+    crate::CONFIG_EXTENSIONS
+        .iter()
+        .map(|extension| RepoPath::resolve_os_path(root, &format!(".guardrailsrc.{extension}")))
+        .find(|path| path.exists())
+}
+
+fn has_modern_config_fragment(root: &Path, visible_paths: &[PathBuf]) -> bool {
+    visible_paths.iter().any(|path| {
+        let absolute = crate::resolve(root, path);
+        super::classify_fragment(root, &absolute).is_ok_and(|section| section.is_some())
+    })
 }
 
 fn reject(path: &Path) -> Result<()> {

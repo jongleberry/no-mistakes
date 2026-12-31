@@ -252,3 +252,67 @@ fn final_scheduler_priority_is_glide_only() {
         .collect();
     assert_eq!(queues, [Some("glide"), Some("glide")]);
 }
+
+#[test]
+fn conditional_empty_arms_preserve_definite_jobs() {
+    let report = analyze_project(&fixture("glide-conditionals"), None, &[]).unwrap();
+    for job in ["send", "child", "logical", "timer", "parent"] {
+        assert!(
+            report
+                .edges
+                .iter()
+                .any(|e| e.from.ends_with(&format!("#{job}"))),
+            "{job}"
+        );
+        assert!(
+            !report.check.iter().any(|f| f.job.as_deref() == Some(job)),
+            "{job}"
+        );
+    }
+}
+
+#[test]
+fn conditional_overrides_preserve_possible_jobs() {
+    let report = analyze_project(&fixture("glide-conditionals"), None, &[]).unwrap();
+    for job in [
+        "shadow", "imported", "old", "new", "route", "first", "second", "early", "late",
+    ] {
+        assert!(
+            report
+                .edges
+                .iter()
+                .any(|e| e.from.ends_with(&format!("#{job}")) && e.to.ends_with("mail.ts")),
+            "{job}"
+        );
+        assert!(
+            report
+                .check
+                .iter()
+                .any(|f| f.kind == "unmatched-worker-unresolved-producers"
+                    && f.job.as_deref() == Some(job)),
+            "{job}"
+        );
+    }
+    assert!(report
+        .edges
+        .iter()
+        .any(|e| e.from.ends_with("#route") && e.to.ends_with("print.ts")));
+}
+
+#[test]
+fn conditional_unreadable_children_warn_once() {
+    let report = analyze_project(&fixture("glide-conditionals"), None, &[]).unwrap();
+    let mut lines: Vec<_> = report
+        .diagnostics
+        .iter()
+        .filter(|d| d.file.ends_with("jobs.ts") && d.message.contains("unresolved queue producer"))
+        .map(|d| d.line)
+        .collect();
+    lines.sort_unstable();
+    assert!(!lines.iter().any(|line| *line <= 8), "{lines:?}");
+    assert_eq!(
+        lines.iter().filter(|line| **line == 17).count(),
+        1,
+        "{lines:?}"
+    );
+}

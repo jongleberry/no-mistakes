@@ -41,9 +41,18 @@ impl<'node, 'ast> Member<'node, 'ast> {
         }
     }
 
-    fn conditional(left: Self, right: Self) -> Self {
-        if matches!((left, right), (Self::Absent, Self::Absent)) {
+    fn conditional<const KEEP: bool>(left: Self, right: Self) -> Self {
+        if matches!((&left, &right), (Self::Absent, Self::Absent)) {
             Self::Absent
+        } else if KEEP {
+            // Both arms are optional. Reuse spread deduplication for shared declarations.
+            let mut result = Self::Unknown;
+            for arm in [left, right] {
+                if !arm.values().is_empty() {
+                    result.overlay::<true>(Self::Possible(arm.values().to_vec()));
+                }
+            }
+            result
         } else {
             Self::Unknown
         }
@@ -64,11 +73,11 @@ impl<'node, 'ast> FlowMembers<'node, 'ast> {
         children: Member::Unknown,
     };
 
-    pub(super) fn conditional(left: Self, right: Self) -> Self {
+    pub(super) fn conditional<const KEEP: bool>(left: Self, right: Self) -> Self {
         Self {
-            queue_name: Member::conditional(left.queue_name, right.queue_name),
-            job: Member::conditional(left.job, right.job),
-            children: Member::conditional(left.children, right.children),
+            queue_name: Member::conditional::<KEEP>(left.queue_name, right.queue_name),
+            job: Member::conditional::<KEEP>(left.job, right.job),
+            children: Member::conditional::<KEEP>(left.children, right.children),
         }
     }
 

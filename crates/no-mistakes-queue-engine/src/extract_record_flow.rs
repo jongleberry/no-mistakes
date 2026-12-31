@@ -144,8 +144,13 @@ pub(crate) fn record_flow<'a>(
             pending.push(Step::Unknown);
         }
         for children in members.child_exprs().iter().rev() {
+            let children = children.get_inner_expression();
+            // The unresolved site above already covers opaque alternatives.
+            if members.unknown_children() && !matches!(children, Expression::ArrayExpression(_)) {
+                continue;
+            }
             pending.push(Step::Children(
-                children.get_inner_expression(),
+                children,
                 inherited || members.unknown_children(),
             ));
         }

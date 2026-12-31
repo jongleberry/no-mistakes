@@ -1,7 +1,9 @@
 use super::super::traversal::DeclarationTraversal;
-use no_mistakes_ts_analysis::ts_queues::object_bindings::ObjectBindings;
+use no_mistakes_ts_analysis::ts_queues::object_bindings::{ObjectBinding, ObjectBindings};
 use no_mistakes_ts_facts::fx::FxHashMap;
-use oxc_ast::ast::{Expression, LogicalOperator, ObjectExpression, ObjectPropertyKind};
+use oxc_ast::ast::{
+    Expression, LogicalOperator, ObjectExpression, ObjectPropertyKind, UnaryOperator,
+};
 use oxc_span::GetSpan;
 
 #[path = "job_options_flow_values.rs"]
@@ -67,13 +69,30 @@ impl<'bindings, 'ast, const KEEP_LITERALS: bool> Reader<'bindings, 'ast, KEEP_LI
     fn expression<'node>(&mut self, expr: &'node Expression<'ast>) -> FlowMembers<'node, 'ast> {
         match expr.get_inner_expression() {
             Expression::ObjectExpression(object) => self.object(object),
+            Expression::UnaryExpression(op) if op.operator == UnaryOperator::Void => {
+                FlowMembers::default()
+            }
+            Expression::Identifier(id)
+                if id.name == "undefined"
+                    && ObjectBinding::in_scope(
+                        self.bindings.named("undefined"),
+                        "undefined",
+                        id.span.start,
+                    )
+                    .is_none() =>
+            {
+                FlowMembers::default()
+            }
             Expression::Identifier(id) => self.binding(id.name.as_str(), expr.span().start),
-            Expression::ConditionalExpression(branch) => FlowMembers::conditional(
+            Expression::ConditionalExpression(branch) => FlowMembers::conditional::<KEEP_LITERALS>(
                 self.expression(&branch.consequent),
                 self.expression(&branch.alternate),
             ),
             Expression::LogicalExpression(expr) if expr.operator == LogicalOperator::And => {
-                FlowMembers::conditional(FlowMembers::default(), self.expression(&expr.right))
+                FlowMembers::conditional::<KEEP_LITERALS>(
+                    FlowMembers::default(),
+                    self.expression(&expr.right),
+                )
             }
             literal if literal.is_literal() => FlowMembers::default(),
             _ => FlowMembers::UNKNOWN,

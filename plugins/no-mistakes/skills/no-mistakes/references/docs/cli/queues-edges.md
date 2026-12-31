@@ -13,11 +13,12 @@ to a shared child still counts as a match. Bulk jobs still need a proven name.
 
 Clearing a queue or flow producer with `null` or `undefined` at shutdown
 keeps its producer links. Assigning another value makes links through the
-original receiver possible. When a changed spread could either supply a
+original receiver possible. When a changed or conditional spread could either supply a
 property or leave an earlier value intact, traversal keeps both candidates.
 An opaque spread or computed key that might supply `children` leaves an
 unresolved producer even after an empty array. Conditional spreads limited
-to `opts` add no such warning.
+to `opts` add no such warning. Spreading global `undefined` or `void 0` sets
+no keys. A local binding named `undefined` follows normal scope rules.
 
 Print queue dependency edges, including configured language
 `queue-enqueue` / `queue-worker` rows.

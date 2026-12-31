@@ -58,10 +58,11 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         module_bindings.as_deref(),
         mapper_bindings_needed,
     );
-    let (resources, may_mock) = plan
-        .resources
-        .then(|| ts_resources::extract_with_mock_candidate(program, source))
-        .unwrap_or_default();
+    let (resources, may_mock) = if plan.resources {
+        ts_resources::extract_with_mock_candidate(program, source)
+    } else {
+        Default::default()
+    };
     let mocks = manual_mocks::specifiers(program, may_mock, semantic, module_bindings.as_deref());
     let domain = if plan.has_domain_facts() || plan.call_sites {
         let queue_waits = (record_waits, semantic.map(|built| &built.semantic));
@@ -69,13 +70,12 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
     } else {
         domain::DomainFacts::default()
     };
-    let react_components = plan
-        .react
-        .then(|| {
-            let scoping = semantic.map(|s| s.semantic.scoping());
-            (react_analysis::hooks().extract_components)(path, source, program, context, scoping)
-        })
-        .unwrap_or_default();
+    let react_components = if plan.react {
+        let scoping = semantic.map(|s| s.semantic.scoping());
+        (react_analysis::hooks().extract_components)(path, source, program, context, scoping)
+    } else {
+        Default::default()
+    };
     let builtin_calls = builtin_receivers::collect_for_plan(plan, program);
     let sql_relations =
         sql_relations::for_plan(plan, context, path, program, source, parse_error.as_deref());
@@ -84,12 +84,11 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
     let router = (parsed && plan.symbols)
         .then(|| router::collect(path, program))
         .flatten();
-    let effect_calls = plan
-        .effect_calls
-        .then(|| {
-            domain::collect_effect_calls(&import_facts.function_calls, &context.effect_functions)
-        })
-        .unwrap_or_default();
+    let effect_calls = if plan.effect_calls {
+        domain::collect_effect_calls(&import_facts.function_calls, &context.effect_functions)
+    } else {
+        Vec::new()
+    };
     let string_literals = plan
         .string_literals
         .then(|| Arc::new(string_literals::collect(program)));

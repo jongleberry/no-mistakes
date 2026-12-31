@@ -38,7 +38,7 @@ pub(in crate::codebase::dependencies::graph) fn project_local_facts(
             let mut merged: Vec<(PathBuf, crate::codebase::ts_source::facts::TsFileFacts)> =
                 Vec::new();
             let mut seen = FxHashSet::default();
-            for (path, mut file) in shells.into_iter() {
+            for (path, mut file) in shells {
                 if let Some(pw_file) = pw.get(&path) {
                     file.route_refs.clone_from(&pw_file.route_refs);
                     file.project_http_calls.clone_from(&pw_file.project_http_calls);
@@ -46,7 +46,7 @@ pub(in crate::codebase::dependencies::graph) fn project_local_facts(
                 seen.insert(path.clone());
                 merged.push((path, file));
             }
-            for (path, file) in pw.into_iter() {
+            for (path, file) in pw {
                 if !seen.contains(&path) {
                     merged.push((path, file));
                 }

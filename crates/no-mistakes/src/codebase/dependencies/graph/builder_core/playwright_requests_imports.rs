@@ -10,13 +10,16 @@ use std::path::{Path, PathBuf};
 pub(super) fn is_playwright_test_import(
     importer: &Path,
     source: &str,
-    imported: &str,
+    export_name: &str,
     facts: &dyn TsFactLookup,
     resolver: &dyn ImportResolution,
 ) -> bool {
     let mut visited: FxHashSet<(PathBuf, String)> = FxHashSet::default();
-    let mut queue =
-        VecDeque::from([(importer.to_path_buf(), source.to_string(), imported.to_string())]);
+    let mut queue = VecDeque::from([(
+        importer.to_path_buf(),
+        source.to_string(),
+        export_name.to_string(),
+    )]);
     let mut steps = 0usize;
     while let Some((from, spec, name)) = queue.pop_front() {
         if steps >= 32 {
@@ -72,16 +75,20 @@ pub(super) fn is_playwright_test_import(
 pub(super) fn is_playwright_test_import_cached(
     importer: &Path,
     source: &str,
-    imported: &str,
+    export_name: &str,
     facts: &dyn TsFactLookup,
     resolver: &dyn ImportResolution,
     cache: &DashMap<(PathBuf, String, String), bool>,
 ) -> bool {
-    let key = (importer.to_path_buf(), source.to_string(), imported.to_string());
+    let key = (
+        importer.to_path_buf(),
+        source.to_string(),
+        export_name.to_string(),
+    );
     if let Some(hit) = cache.get(&key) {
         return *hit;
     }
-    let result = is_playwright_test_import(importer, source, imported, facts, resolver);
+    let result = is_playwright_test_import(importer, source, export_name, facts, resolver);
     cache.insert(key, result);
     result
 }

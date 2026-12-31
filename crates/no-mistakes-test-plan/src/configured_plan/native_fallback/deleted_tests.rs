@@ -171,7 +171,7 @@ fn edited_php_helper_self_reason_still_triggers_package_fallback() {
     let helper_self = php_run(
         &["bakery"],
         &all,
-        &[helper.clone()],
+        std::slice::from_ref(&helper),
         &[],
         &sel(&helper, HELPER, "self"),
     );
@@ -179,7 +179,7 @@ fn edited_php_helper_self_reason_still_triggers_package_fallback() {
     let test_self = php_run(
         &["bakery"],
         &all,
-        &[test.clone()],
+        std::slice::from_ref(&test),
         &[],
         &sel(&test, TEST, "self"),
     );

@@ -13,6 +13,7 @@ mod file_reads;
 mod json;
 pub use json::{JsonLoadError, JsonParseOutcome};
 mod go;
+mod graphql;
 mod msbuild;
 pub(crate) use msbuild::MsbuildError;
 mod optional;
@@ -45,6 +46,7 @@ type YamlDocumentSlots = DashMap<(PathBuf, yaml::YamlProjection), Arc<OnceLock<y
 #[doc(hidden)]
 pub struct SourceStore {
     sass: OnceLock<sass::Slots>,
+    graphql: OnceLock<graphql::Slots>,
     samples: OnceLock<samples::Samples>,
     physical: Option<Arc<SourceStore>>,
     skipped: Arc<OnceLock<DashMap<PathBuf, String>>>,
@@ -108,6 +110,7 @@ impl SourceStore {
     ) -> Self {
         Self {
             sass: OnceLock::new(),
+            graphql: OnceLock::new(),
             samples: OnceLock::new(),
             physical: None,
             skipped: Arc::default(),

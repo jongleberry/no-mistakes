@@ -100,7 +100,20 @@ fn collect_test_edges_for_core(
     pass
 }
 
+mod graphql;
+pub(crate) use graphql::is_graphql_document;
+mod nested_assets;
 mod sass;
+
+fn expand_nested_assets(
+    edge_inputs: &GraphEdgeBuildInputs<'_>,
+    resolution: &EdgeResolutionContext<'_>,
+    assets: &mut Vec<Edge>,
+    diagnostics: &mut GraphFactDiagnostics,
+) {
+    sass::expand(edge_inputs, resolution.sources, assets, diagnostics);
+    graphql::expand(edge_inputs, resolution.sources, resolution.resolver, assets, diagnostics);
+}
 
 fn collect_asset_edges_for_core(
     edge_inputs: &GraphEdgeBuildInputs<'_>,

@@ -1,0 +1,84 @@
+use super::{
+    Edge, GraphEdgeBuildInputs, GraphFactDiagnostics, GraphFiles, ImportResolution, SourceStore,
+};
+use std::path::Path;
+
+pub(crate) fn is_graphql_document(path: &Path) -> bool {
+    path.extension()
+        .and_then(|extension| extension.to_str())
+        .is_some_and(|extension| {
+            ["graphql", "graphqls", "gql"]
+                .iter()
+                .any(|candidate| extension.eq_ignore_ascii_case(candidate))
+        })
+}
+
+pub(super) fn resolve_imports<'a>(
+    specifiers: &[String],
+    path: &Path,
+    graph_files: &'a GraphFiles,
+    resolver: &dyn ImportResolution,
+) -> (Vec<&'a Path>, Vec<String>) {
+    let mut targets = Vec::new();
+    let mut gaps = Vec::new();
+    for specifier in specifiers {
+        let visible = resolver
+            .resolve(specifier, path)
+            .map(|raw| graph_files.visible_paths(&raw))
+            .unwrap_or_default();
+        if visible.is_empty() {
+            gaps.push(format!("Unresolved GraphQL import: {specifier}"));
+        } else {
+            targets.extend(visible);
+        }
+    }
+    (targets, gaps)
+}
+
+// Seed only from asset edges. `#import` emits an ordinary JavaScript `require`
+// in the loader output, so use the project's configured import resolver rather
+// than a separate repository-wide file search.
+pub(super) fn expand(
+    inputs: &GraphEdgeBuildInputs<'_>,
+    sources: &SourceStore,
+    resolver: &dyn ImportResolution,
+    assets: &mut Vec<Edge>,
+    diagnostics: &mut GraphFactDiagnostics,
+) {
+    let mut pending: Vec<_> = assets
+        .iter()
+        .filter_map(|(_, to, _)| to.as_file().filter(|path| is_graphql_document(path)))
+        .map(|path| (path.to_owned(), ()))
+        .collect();
+    pending.sort_unstable();
+    pending.dedup();
+    super::nested_assets::expand(
+        inputs,
+        assets,
+        diagnostics,
+        pending,
+        |path| sources.graphql_imports(path),
+        |path, _, imports| {
+            let mut gaps = imports.gaps.clone();
+            let (targets, unresolved) = resolve_imports(
+                &imports.specifiers,
+                path,
+                inputs.graph_files,
+                resolver,
+            );
+            gaps.extend(unresolved);
+            (targets, gaps)
+        },
+        is_graphql_document,
+    );
+}
+
+impl super::DepGraph {
+    pub(crate) fn graphql_gaps(&self) -> impl Iterator<Item = (&Path, &str)> {
+        super::nested_assets::sorted_gaps(
+            self.component_resource_gaps
+                .iter()
+                .filter(|(file, _)| is_graphql_document(file)),
+        )
+    }
+}

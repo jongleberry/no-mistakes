@@ -98,13 +98,15 @@ impl SymbolIndex {
             session,
         );
         session.record_work("symbol_index.builds", 1);
-        Self::build_index(
+        let mut index = Self::build_index(
             &glob_inputs,
             &resolver,
             facts,
             workspaces.workspace,
             workspaces.created_require,
-        )
+        );
+        index.add_graphql_file_importers(&glob_inputs, &resolver, session);
+        index
     }
 
     pub(crate) fn build_from_facts_with_session(
@@ -195,3 +197,4 @@ impl SymbolIndex {
 }
 
 include!("symbol_index_explicit.rs");
+include!("symbol_index_graphql.rs");

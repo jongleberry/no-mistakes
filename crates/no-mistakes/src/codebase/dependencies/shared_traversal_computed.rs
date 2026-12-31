@@ -45,9 +45,7 @@ fn import_source_diagnostics(
     let mut type_graph = None;
     let lazy_walk = matches!(direction, Direction::Deps) && !args.include_symbols
         && relationships_are_import_only(&args.relationships);
-    if wants(EdgeKind::AssetImport) && shared.dataset.sources_for(&shared.root).has_sass_loads() {
-        gaps.extend(sass_gaps(report_graph(args.include_symbols, shared, allowed)?.as_ref(), direction, &expanded));
-    }
+    gaps.extend(asset_gaps(args, shared, allowed, direction, &expanded)?);
     for file in files {
         let eager = shared.facts.as_ref().and_then(|map| map.get(file));
         let lazy = eager

@@ -1,0 +1,3 @@
+fragment cardFields on Card {
+  id
+}

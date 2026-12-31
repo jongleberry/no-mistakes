@@ -108,3 +108,15 @@ fn incomplete_patterns_and_tags_warn_without_losing_known_stories() {
         );
     }
 }
+
+#[test]
+fn missing_config_warns_and_keeps_unit_owner() {
+    let result = report("vitest-storybook-missing", "plain.test.ts", false);
+    assert!(
+        result["warnings"].to_string().contains("Storybook stories"),
+        "{result}"
+    );
+    let targets = result["selected_tests"][0]["targets"].as_array().unwrap();
+    assert_eq!(targets.len(), 1, "{result}");
+    assert_eq!(targets[0]["project"], "unit");
+}

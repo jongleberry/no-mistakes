@@ -46,6 +46,7 @@ words:
   - buildx
   - unstub
   - unjudged
+  - unconfigured
   - opendir
   - opendirSync
   - UNLOGGED

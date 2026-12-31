@@ -49,6 +49,9 @@ impl EffectiveConfig {
         path: &Path,
         dir: &Path,
     ) -> Result<(), String> {
+        if let Some(suffixes) = compiler.get("moduleSuffixes") {
+            self.module_suffixes = Some(parse_module_suffixes(suffixes, path)?);
+        }
         if let Some(conditions) = compiler.get("customConditions") {
             self.custom_conditions_shadowed = false;
             self.custom_conditions = Some(parse_custom_conditions(conditions));

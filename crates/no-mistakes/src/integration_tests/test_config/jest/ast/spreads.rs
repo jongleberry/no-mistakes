@@ -3,7 +3,7 @@ use super::{apply_object_properties, assign, assignments, json_merge, shared, Je
 use crate::codebase::ts_resolver::ImportResolution;
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use anyhow::Result;
-use oxc_ast::ast::{BindingPattern, Expression, Program, Statement};
+use oxc_ast::ast::{Expression, Program, Statement};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -11,7 +11,8 @@ pub(super) struct Scope<'a> {
     pub(super) callback: bool,
     pub(super) path: &'a Path,
     resolver: &'a dyn ImportResolution,
-    imports: BTreeMap<String, imports::ImportBinding>,
+    pub(super) at_root: bool,
+    pub(super) imports: BTreeMap<String, imports::ImportBinding>,
     ancestors: BTreeSet<PathBuf>,
 }
 
@@ -30,18 +31,14 @@ impl<'a> Scope<'a> {
                 }
                 Statement::VariableDeclaration(decl) => {
                     for declarator in &decl.declarations {
-                        let (BindingPattern::BindingIdentifier(id), Some(init)) =
-                            (&declarator.id, &declarator.init)
-                        else {
-                            continue;
-                        };
-                        if let Some(source) = literal_require_source(init) {
-                            imports.insert(
-                                id.name.to_string(),
-                                imports::ImportBinding {
-                                    source,
-                                    imported: "default".to_string(),
-                                },
+                        if let Some(source) =
+                            declarator.init.as_ref().and_then(literal_require_source)
+                        {
+                            imports::commonjs_bindings(
+                                &declarator.id,
+                                source,
+                                "default".into(),
+                                &mut imports,
                             );
                         }
                     }
@@ -53,6 +50,7 @@ impl<'a> Scope<'a> {
         ancestors.insert(path.to_owned());
         Self {
             callback: false,
+            at_root: false,
             path,
             resolver,
             imports,

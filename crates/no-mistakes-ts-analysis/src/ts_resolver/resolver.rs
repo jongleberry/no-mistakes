@@ -4,6 +4,7 @@ pub struct ImportResolver<'a> {
     alias_order: Vec<usize>,
     bundler: bool,
     module_resolution: crate::workspace_resolution::TypeScriptResolutionMode,
+    module_suffixes: Option<Arc<[String]>>,
     custom_conditions: Option<Arc<[String]>>,
     policy: ImportResolutionPolicy<'a>,
     cache_enabled: bool,
@@ -68,6 +69,7 @@ enum ImportResolutionPolicy<'a> {
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ResolveKey {
+    module_suffixes: Option<Arc<[String]>>,
     importing_file: Arc<Path>,
     specifier: Arc<str>,
 }
@@ -83,6 +85,7 @@ enum ClassificationPolicy {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 struct ClassificationKey {
     local_types: bool,
+    module_suffixes: Option<Arc<[String]>>,
     importing_file: Arc<Path>,
     specifier: Arc<str>,
     policy: ClassificationPolicy,

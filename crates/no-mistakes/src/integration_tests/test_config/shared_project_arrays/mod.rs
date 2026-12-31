@@ -6,6 +6,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 pub(super) mod calls;
+mod commonjs;
+pub(super) use commonjs::commonjs_bindings;
 mod context;
 pub(super) mod declarations;
 pub(super) mod export_scan;

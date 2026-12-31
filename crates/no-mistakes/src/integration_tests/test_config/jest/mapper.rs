@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 pub(crate) struct CompiledModuleNameMapping {
     regex: Regex,
     replacements: Vec<String>,
+    require_from: Option<PathBuf>,
 }
 
 pub(crate) fn compile_mapper(
@@ -28,6 +29,7 @@ pub(crate) fn compile_mapper(
             Ok(CompiledModuleNameMapping {
                 regex,
                 replacements: entry.replacements.clone(),
+                require_from: entry.require_from.clone(),
             })
         })
         .collect()
@@ -47,11 +49,22 @@ pub(crate) fn apply_compiled_mapper(
     entries: &[CompiledModuleNameMapping],
     specifier: &str,
 ) -> Vec<String> {
+    apply_compiled_mapper_with_origin(entries, specifier)
+        .into_iter()
+        .map(|(mapped, _)| mapped)
+        .collect()
+}
+
+pub(crate) fn apply_compiled_mapper_with_origin<'a>(
+    entries: &'a [CompiledModuleNameMapping],
+    specifier: &str,
+) -> Vec<(String, Option<&'a Path>)> {
     let mut mapped = Vec::new();
     for entry in entries {
         if let Some(captures) = entry.regex.find(specifier) {
+            let origin = entry.require_from.as_deref();
             for template in &entry.replacements {
-                mapped.push(replace_js_captures(template, specifier, &captures));
+                mapped.push((replace_js_captures(template, specifier, &captures), origin));
             }
             break;
         }

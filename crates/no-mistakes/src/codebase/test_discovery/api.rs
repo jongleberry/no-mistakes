@@ -27,7 +27,7 @@ pub fn discover_tests_with_snapshot(
     }
     let mut discovered = discover_tests_from_visible_with_sources(root, config, runner, &visible_paths, &tsconfig, Some(&sources))?;
     if runner == TestRunner::Python {
-        split_python_support(root, &sources, &mut discovered);
+        configure_python_tests(root, &sources, &config.tests.python, &mut discovered);
     }
     if runner == TestRunner::Kotlin {
         let mut tasks = KotlinTasks::default();

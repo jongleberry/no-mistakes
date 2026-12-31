@@ -43,7 +43,18 @@ pub(super) fn php(node: Node<'_>, source: &str, root: &Path, dir: &Path, loads: 
     }
     if node.kind() == "member_call_expression" && name(node) == Some("import") {
         let resource = arg(node, 0);
-        if controller_resource(resource, arg(node, 1)) {
+        let computed_untyped = resource.is_none()
+            && node.child_by_field_name("arguments").is_some_and(|args| {
+                children(args)
+                    .filter(|arg| arg.kind() == "argument")
+                    .nth(1)
+                    .is_none_or(|arg| {
+                        children(arg)
+                            .last()
+                            .is_some_and(|value| value.kind() == "null")
+                    })
+            });
+        if computed_untyped || controller_resource(resource, arg(node, 1)) {
             let mut prefix = Some("");
             let mut excluded = false;
             let mut parent = node.parent();
@@ -55,7 +66,9 @@ pub(super) fn php(node: Node<'_>, source: &str, root: &Path, dir: &Path, loads: 
                 }
                 parent = call.parent();
             }
-            add(root, dir, resource, prefix, excluded, loads);
+            if !computed_untyped || prefix != Some("") {
+                add(root, dir, resource, prefix, excluded, loads);
+            }
         }
     }
     for child in children(node) {

@@ -58,8 +58,7 @@ impl RevisionSources {
             git_root: OnceLock::new(),
             base: args.base.clone(),
             head: args.head.clone(),
-            diff_only: args.head.is_none()
-                && super::super::changed_files::has_explicit_diff_source(args),
+            diff_only: args.head.is_none() && args.has_explicit_diff_source(),
             sources,
             historical: DashMap::new(),
             existence: DashMap::new(),

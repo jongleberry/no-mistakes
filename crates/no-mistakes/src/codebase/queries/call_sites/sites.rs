@@ -77,7 +77,7 @@ fn sites_for_file(
         .iter()
         .filter(|site| site.invocation == InvocationKind::Call)
         .filter(|site| site.target_nodes().any(|node| targets.contains(node)))
-        .map(|site| (site.offset, site.source_callee.as_str()))
+        .map(|site| (site.offset, site.source_callee.as_ref()))
         .collect();
     if invocations.is_empty() && value.is_none() {
         return Vec::new();

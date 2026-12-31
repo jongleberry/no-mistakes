@@ -111,7 +111,10 @@ pub(super) fn replacement_candidate(
 ) -> Option<ResolvedCallCandidate> {
     let (target, exact) = match value {
         FlowValue::Callable { file, scope, id } => (
-            ResolvedCallTarget::RepositoryFunction { file, scope },
+            ResolvedCallTarget::RepositoryFunction {
+                file: flow.inputs.interner.intern_path(file),
+                scope: flow.inputs.interner.intern_str(scope),
+            },
             Some(id),
         ),
         FlowValue::Target(target) => (target, None),

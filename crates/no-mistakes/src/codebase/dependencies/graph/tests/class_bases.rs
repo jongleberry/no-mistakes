@@ -186,7 +186,8 @@ fn extends_is_purely_additive_to_the_call_graph() {
     assert!(with
         .resolved_call_sites()
         .iter()
-        .all(|site| site.file != classes || site.invocation != InvocationKind::Construct));
+        .all(|site| site.file.as_ref() != classes.as_path()
+            || site.invocation != InvocationKind::Construct));
     let call_edges: Vec<_> = with
         .edges
         .iter_edges()

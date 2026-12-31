@@ -4,9 +4,9 @@ use super::hints_domains::{
 };
 use super::TestFramework;
 use crate::configured_plan_candidates::CoverageHints;
+use crate::diff_parser::DiffFile;
 use no_mistakes_core::codebase::dependencies::graph::DepGraph;
 use no_mistakes_core::config::v2::schema::NoMistakesConfig;
-use no_mistakes_core::tests::diff_parser::DiffFile;
 use std::collections::HashMap;
 use std::path::PathBuf;
 

@@ -20,8 +20,8 @@ fn quote(value: &str) -> String {
     result.push('"');
     result
 }
-fn optional(value: Option<String>) -> String {
-    value.map_or_else(|| "null".into(), |value| quote(&value))
+fn optional(value: Option<impl AsRef<str>>) -> String {
+    value.map_or_else(|| "null".into(), |value| quote(value.as_ref()))
 }
 fn path_key(path: &Path, root: &Path) -> String {
     quote(&path.strip_prefix(root).unwrap_or(path).to_string_lossy())
@@ -168,8 +168,8 @@ pub(super) fn render(graph: &DepGraph, root: &Path) -> serde_json::Value {
         rows.push(format!("{{\"file\":{},\"offset\":{},\"line\":{},\"caller\":{},\"caller_id\":{},\"invocation\":{},\"callee\":{},\"known\":[{}],\"unknown\":{},\"returned_from\":{},\"typed_from\":{},\"returned_members\":{}}}",
                 quote(&site.file.strip_prefix(root).unwrap_or(&site.file).to_string_lossy()), site.offset, site.line,
                 optional(site.caller.clone()), quote(&format!("{:?}", site.caller_id)), quote(&format!("{:?}", site.invocation)),
-                quote(&site.source_callee), known.join(","), unknown, quote(&format!("{:?}", site.returned_from)),
-                quote(&format!("{:?}", site.typed_from)), quote(&format!("{:?}", site.returned_member_from))));
+                quote(&site.source_callee), known.join(","), unknown, quote(&format!("{:?}", site.returned_from())),
+                quote(&format!("{:?}", site.typed_from())), quote(&format!("{:?}", site.returned_member_from()))));
     }
     rows.sort();
     let semantic = format!(

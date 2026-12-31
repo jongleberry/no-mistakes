@@ -115,9 +115,13 @@ fn append_possible_module_urls(
         })
         .collect();
     for (reader, files) in matches {
-        let imports = pass.targets.entry(reader.clone()).or_default();
+        let extras = pass
+            .targets
+            .entry(inputs.interner.intern_path(reader))
+            .or_default()
+            .extras_mut();
         for file in files {
-            imports.possible_edges.push((
+            extras.possible_edges.push((
                 NodeId::file_in(&inputs.interner, reader),
                 NodeId::file_in(&inputs.interner, &file),
                 EdgeKind::Resource,

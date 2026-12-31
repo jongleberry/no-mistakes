@@ -2,7 +2,7 @@
 #[derive(Default)]
 struct RuntimeBodies<'a> {
     bodies: FxHashMap<NodeId, Vec<&'a ResolvedCallSite>>,
-    entries: FxHashMap<(&'a std::path::PathBuf, u32), Vec<&'a NodeId>>,
+    entries: FxHashMap<(&'a std::path::Path, u32), Vec<&'a NodeId>>,
 }
 impl<'a> RuntimeBodies<'a> {
     fn body(&self, node: &NodeId) -> &[&'a ResolvedCallSite] {
@@ -10,7 +10,7 @@ impl<'a> RuntimeBodies<'a> {
     }
     fn entries_for(&self, call: &'a ResolvedCallSite) -> impl Iterator<Item = &'a NodeId> + '_ {
         self.entries
-            .get(&(&call.file, call.offset))
+            .get(&(call.file.as_ref(), call.offset))
             .into_iter()
             .flatten()
             .copied()
@@ -58,7 +58,7 @@ fn runtime_chain<'a>(
                 }
             }
             if dependent && projected.targets().next().is_some() {
-                results.insert((&call.file, call.offset, &call.source_callee), projected);
+                results.insert((call.file.as_ref(), call.offset, call.source_callee.as_ref()), projected);
             }
         }
         let mut changed = std::collections::BTreeSet::new();

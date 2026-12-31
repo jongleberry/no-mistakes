@@ -180,8 +180,8 @@ fn consensus(
     if first.2 == other.2 && first.1 == other.1 {
         if let Some((file, scope)) = &first.1 {
             first.0 = ResolvedCallTarget::RepositoryFunction {
-                file: file.clone(),
-                scope: scope.clone(),
+                file: std::sync::Arc::from(file.as_path()),
+                scope: std::sync::Arc::from(scope.as_str()),
             };
             return first;
         }

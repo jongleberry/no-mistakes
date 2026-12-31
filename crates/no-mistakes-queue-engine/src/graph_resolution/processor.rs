@@ -71,7 +71,9 @@ pub(super) fn resolve<R: ImportResolverFacade>(
         };
         site.dispatch_read = true;
         site.dispatch_uncertain |= dispatch.uncertain;
-        if !dispatch.uncertain && (dispatch.jobs.is_empty() || dispatch.fallback) {
+        if dispatch.uncertain {
+            result.uncertain.push(file.clone());
+        } else if dispatch.jobs.is_empty() || dispatch.fallback {
             site.wildcard = true;
             result.all.push(file.clone());
         }

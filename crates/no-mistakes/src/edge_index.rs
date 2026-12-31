@@ -1,11 +1,10 @@
 use std::cmp::Ordering;
 use std::hash::Hash;
 
-use crate::fx::{fx_map, FxHashMap};
-
 mod adjacency;
 mod aliases;
 mod build;
+mod node_table;
 mod overlay;
 mod prepared;
 mod queries;
@@ -61,7 +60,7 @@ pub(crate) enum EdgeDirection {
 #[derive(Debug, Clone)]
 pub struct EdgeIndex<Node, Kind> {
     nodes: Vec<Node>,
-    node_ids: FxHashMap<Node, u32>,
+    node_ids: node_table::NodeIdTable,
     has_forward: Vec<bool>,
     has_reverse: Vec<bool>,
     edges: Vec<IndexedEdge<Kind>>,
@@ -75,7 +74,7 @@ impl<Node, Kind> Default for EdgeIndex<Node, Kind> {
     fn default() -> Self {
         Self {
             nodes: Vec::new(),
-            node_ids: fx_map(),
+            node_ids: node_table::NodeIdTable::default(),
             has_forward: Vec::new(),
             has_reverse: Vec::new(),
             edges: Vec::new(),

@@ -1,6 +1,6 @@
 use super::PreparedTestPlanRequest;
-use no_mistakes_core::tests::config_invalidation::apply_unified_hunks;
-use no_mistakes_core::tests::diff_parser::{DiffFile, DiffFileStatus};
+use crate::config_invalidation::apply_unified_hunks;
+use crate::diff_parser::{DiffFile, DiffFileStatus};
 use no_mistakes_core::tests::prepared_plan::{classify_sql_source, SqlSourceEvidence};
 use std::path::Path;
 

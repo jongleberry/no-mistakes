@@ -60,7 +60,7 @@ fn rust_generic_calls_require_a_concrete_receiver() {
     let forwarded = sites_in_caller(&graph, &file, "Service::forward");
     assert_eq!(forwarded.len(), 6);
     for site in forwarded {
-        if site.source_callee == "Service::create" {
+        if site.source_callee == std::sync::Arc::from("Service::create") {
             assert_eq!(site.target, ResolvedCallTarget::Unknown);
         } else {
             assert!(site.target_node.is_some(), "{}", site.source_callee);
@@ -78,7 +78,7 @@ fn rust_generic_calls_require_a_concrete_receiver() {
     assert_eq!(imported[1].target, ResolvedCallTarget::Unknown);
     assert!(concrete
         .iter()
-        .any(|site| site.source_callee == "value.select::<u8>"));
+        .any(|site| site.source_callee == std::sync::Arc::from("value.select::<u8>")));
     assert!(concrete
         .iter()
         .all(|site| site.rust_unresolved_reason().is_none()));

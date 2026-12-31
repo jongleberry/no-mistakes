@@ -50,7 +50,7 @@ fn kept_exports(value: FlowValue) -> Vec<String> {
         .known()
         .iter()
         .map(|candidate| match &candidate.target {
-            KnownCallTarget::ModuleExport { export_path, .. } => export_path.clone(),
+            KnownCallTarget::ModuleExport { export_path, .. } => export_path.to_string(),
             _ => panic!("expected module export"),
         })
         .collect()

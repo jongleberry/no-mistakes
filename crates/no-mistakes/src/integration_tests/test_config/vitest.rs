@@ -12,12 +12,14 @@ pub(crate) mod defaults;
 mod json_projects;
 mod mappings;
 mod merge;
+mod merge_setups;
 mod modules;
 mod options;
 mod patterns;
 mod project_arrays;
 #[doc(hidden)]
 pub mod setup_resolution;
+mod storybook;
 mod suites;
 #[cfg(test)]
 pub(in crate::integration_tests) mod tests;

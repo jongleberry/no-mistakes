@@ -3,7 +3,7 @@
 //! Each domain scans removed diff lines (subtracting added lines) and runs
 //! one parallel AST pass over discovered tests. Exact-string matching for v1.
 
-use no_mistakes_core::tests::diff_parser::DiffFile;
+use crate::diff_parser::DiffFile;
 use rayon::prelude::*;
 use std::collections::{BTreeMap, HashSet};
 use std::hash::Hash;

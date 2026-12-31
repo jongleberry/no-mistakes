@@ -164,14 +164,14 @@ fn unresolved_transaction_site<H: TransactionRuleHost>(
     let mods = &ctx.targets.transaction_modules;
     for (module, export) in site.returned_from() {
         if reexports::reaches_module(ctx, file, module, None, mods)
-            && !ctx.targets.has_boundary((module.as_str(), export.as_str()))
+            && !ctx.targets.has_boundary((module.as_ref(), export.as_ref()))
         {
             return true;
         }
     }
     for (module, export, _) in site.returned_member_from() {
         if reexports::reaches_module(ctx, file, module, None, mods)
-            && !ctx.targets.has_boundary((module.as_str(), export.as_str()))
+            && !ctx.targets.has_boundary((module.as_ref(), export.as_ref()))
         {
             return true;
         }

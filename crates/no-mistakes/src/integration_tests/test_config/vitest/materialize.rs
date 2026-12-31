@@ -5,15 +5,8 @@ fn to_project(
     mut options: Options,
     resolver: &dyn ImportResolution,
 ) -> ConfigProject {
-    let config_dir = options.config_base.as_deref().unwrap_or(config_dir);
-    let unproven_include = options.unproven_include();
-    let mut any_folder = options.any_folder();
-    let known_scope = !options.misses_tests() && !options.can_hide_root();
-    let defaults = options.include.is_none() && unproven_include.is_empty();
-    let mut include = options.include.unwrap_or_else(default_include);
-    if options.proven_only || options.unread_exclude {
-        include.retain(|pattern| !unproven_include.contains(pattern));
-    }
+    let config_base = options.config_base.take();
+    let config_dir = config_base.as_deref().unwrap_or(config_dir);
     let project_root = options
         .root
         .as_deref()
@@ -28,11 +21,39 @@ fn to_project(
     let project_root = crate::codebase::ts_resolver::normalize_path(&project_root);
     let discovery_dir = options
         .discovery_dir
+        .take()
         .and_then(Result::ok)
         .flatten()
         .filter(|dir| !dir.as_os_str().is_empty() && !options.hidden_fields)
         .map(|dir| crate::codebase::ts_resolver::normalize_path(&cwd.join(dir)));
     let discovery = discovery_dir.as_deref().unwrap_or(&project_root);
+    if let Some(path) = &options.unread_storybook {
+        crate::integration_tests::runner_config::record_vitest_pattern_gap(
+            path,
+            "Storybook stories",
+        );
+    }
+    let storybook = options.storybook.is_some();
+    let mut include_base = discovery;
+    if let Some(plugin) = options.storybook.take() {
+        // Without a narrower inventory, keep Storybook's repository-relative globs.
+        let scoped = discovery_dir
+            .as_deref()
+            .filter(|dir| *dir != root && resolver.visible_files().is_some());
+        include_base = scoped.unwrap_or(root);
+        options.include = Some(plugin.apply(&mut options, config_dir, root, scoped, resolver));
+    }
+    let unproven_include = options.unproven_include();
+    // Patterns read from Storybook main start at include_base. The runner defaults
+    // and includeSource matches start at the discovery directory.
+    let read_include = options.include.clone().unwrap_or_default();
+    let mut any_folder = options.any_folder();
+    let known_scope = !options.misses_tests() && !options.can_hide_root();
+    let defaults = options.include.is_none() && unproven_include.is_empty();
+    let mut include = options.include.unwrap_or_else(default_include);
+    if options.proven_only || options.unread_exclude {
+        include.retain(|pattern| !unproven_include.contains(pattern));
+    }
     let mut modules = modules::dependencies(options.modules);
     if known_scope && discovery != project_root {
         any_folder.displaced_defaults =
@@ -59,23 +80,26 @@ fn to_project(
         resolver,
     );
     if let Some(setups) = options.setup_files.as_mut() {
-        merge::dedupe_resolved_setups(setups);
+        merge_setups::dedupe_resolved_setups(setups);
     }
     if let Some(setups) = options.global_setup.as_mut() {
-        merge::dedupe_resolved_setups(setups);
+        merge_setups::dedupe_resolved_setups(setups);
     }
     if let Some(setups) = workers_pool.as_mut() {
-        merge::dedupe_resolved_setups(setups);
+        merge_setups::dedupe_resolved_setups(setups);
     }
     if let Some(setups) = workers_plugins.as_mut() {
-        merge::dedupe_resolved_setups(setups);
+        merge_setups::dedupe_resolved_setups(setups);
     }
     // An explicit test.exclude replaces the runner defaults, even when empty.
-    let exclude = options
+    let mut exclude = options
         .exclude
         .unwrap_or_else(|| defaults::exclude(config_dir));
-    patterns::include_source(
-        &mut include,
+    if storybook {
+        // The addon excludes documentation even when main lists it alongside CSF.
+        exclude.push("**/*.mdx".to_owned());
+    }
+    let source_matches = patterns::include_source(
         &options.suites.in_source,
         &exclude,
         discovery,
@@ -83,9 +107,10 @@ fn to_project(
     );
     options.conditions.unknown |= options.hidden_fields || options.unresolved_entry;
     let runtime_aliases = options::combined_aliases(options.test_aliases, options.aliases);
+    let suite_include: Vec<String> = include.iter().chain(&source_matches).cloned().collect();
     let additional_suites = options
         .suites
-        .patterns(root, discovery, defaults.then_some(&include));
+        .patterns(root, discovery, defaults.then_some(&suite_include));
     ConfigProject {
         config: None,
         run_config: options.standalone_config_path.map(|path| {
@@ -97,12 +122,23 @@ fn to_project(
         policy_name: options.name.clone(),
         runner_project_arg: options.name,
         scope: Some(relative_slash_path(root, &project_root)),
-        include: patterns::prefix_globs(root, discovery, &include),
+        include: patterns::prefix_globs(root, include_base, &include)
+            .into_iter()
+            .chain(patterns::prefix_globs(root, discovery, &source_matches))
+            .collect(),
         exclude: patterns::prefix_globs(root, discovery, &exclude),
         jest: None,
         directory_fallback: None,
         declared_deadlines: options.deadlines,
-        unproven_include: patterns::prefix_globs(root, discovery, &unproven_include),
+        unproven_include: {
+            let (read, defaults): (Vec<_>, Vec<_>) = unproven_include
+                .into_iter()
+                .partition(|pattern| read_include.contains(pattern));
+            patterns::prefix_globs(root, include_base, &read)
+                .into_iter()
+                .chain(patterns::prefix_globs(root, discovery, &defaults))
+                .collect()
+        },
         any_folder,
         matcher_warnings: Vec::new(),
         module_name_mapper: mappings::for_project(&runtime_aliases, &project_root),

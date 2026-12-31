@@ -41,8 +41,8 @@ impl ReplacementCatalog {
             return false;
         };
         self.mutated_external
-            .get(specifier)
-            .and_then(|exports| exports.get(export_path))
+            .get(specifier.as_ref())
+            .and_then(|exports| exports.get(export_path.as_ref()))
             .is_some_and(|writers| writers.foreign(member, source))
     }
     pub(super) fn file(&self, path: &std::path::Path) -> Option<&ReplacementFile> {

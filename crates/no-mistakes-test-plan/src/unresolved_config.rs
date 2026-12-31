@@ -71,7 +71,7 @@ pub fn apply(
         return Ok(());
     }
     if matches!(args.framework, None | Some(TestFramework::Playwright)) {
-        let entry_files = no_mistakes_core::tests::entrypoint_diagnostics::entry_files(
+        let entry_files = crate::entrypoint_diagnostics::entry_files(
             &prepared.root,
             &args.entrypoints,
             &args.entrypoint_symbols,

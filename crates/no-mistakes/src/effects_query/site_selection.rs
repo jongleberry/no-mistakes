@@ -8,9 +8,9 @@ pub(super) fn selected_site<'a>(
         &'a crate::config::v2::schema::EffectTargetConfig,
     >,
 ) -> Option<&'a crate::config::v2::schema::EffectTargetConfig> {
-    if !site.alternatives.is_empty() {
+    if !site.alternatives().is_empty() {
         let mut targets = site
-            .alternatives
+            .alternatives()
             .iter()
             .map(|alternative| selected_site(selection, alternative, target_nodes));
         let first = targets.next().flatten()?;
@@ -26,15 +26,15 @@ pub(super) fn selected_site<'a>(
             ..
         } => selection
             .targets
-            .get(specifier)
-            .and_then(|exports| exports.get(export_path)),
+            .get(specifier.as_ref())
+            .and_then(|exports| exports.get(export_path.as_ref())),
         _ => None,
     };
-    let returned = site.returned_from.iter().find_map(|(module, export)| {
+    let returned = site.returned_from().iter().find_map(|(module, export)| {
         selection
             .returned
-            .get(module)
-            .and_then(|exports| exports.get(export))
+            .get(module.as_ref())
+            .and_then(|exports| exports.get(export.as_ref()))
     });
     direct
         .or(returned)
@@ -46,7 +46,7 @@ pub(super) fn selected_site<'a>(
             )
             .then(|| {
                 site.target_node
-                    .as_ref()
+                    .as_deref()
                     .and_then(|node| target_nodes.get(node).copied())
             })
             .flatten()

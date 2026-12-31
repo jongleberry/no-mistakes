@@ -37,7 +37,13 @@ impl PerItemParamIndex {
                                 .is_some_and(|node| excluded.binary_search(node).is_ok())
                         }))
             })
-            .map(|site| (site.file.clone(), site.offset, site.source_callee.clone()))
+            .map(|site| {
+                (
+                    site.file.to_path_buf(),
+                    site.offset,
+                    site.source_callee.to_string(),
+                )
+            })
             .collect();
         let mut params = super::ParamIndices::new();
         let mut param_call_sites: BTreeMap<(PathBuf, u32, String), CallableId> = BTreeMap::new();

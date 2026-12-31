@@ -12,18 +12,15 @@ fn terminal_selectors_use_unresolved_member_source_spelling() {
     let opts =
         options("roots: [{ file: src/selectors.mts }]\nunknownCalls: ignore\ntargets: [{ terminal: waitForTimeout }]");
     let site = ResolvedCallSite {
-        alternatives: Vec::new(),
-        returned_from: Vec::new(),
-        typed_from: Vec::new(),
-        returned_member_from: Vec::new(),
+        extras: None,
         target_node: None,
-        file: root.join("src/selectors.mts"),
-        caller: Some("timeoutCall".to_string()),
+        file: std::sync::Arc::from(root.join("src/selectors.mts")),
+        caller: Some("timeoutCall".into()),
         caller_id: None,
         line: 24,
         offset: 0,
         invocation: InvocationKind::Call,
-        source_callee: "page.waitForTimeout".to_string(),
+        source_callee: "page.waitForTimeout".into(),
         target: ResolvedCallTarget::Unknown,
     };
 
@@ -36,12 +33,9 @@ fn terminal_selectors_use_unresolved_member_source_spelling() {
     );
 
     let bare = ResolvedCallSite {
-        alternatives: Vec::new(),
-        returned_from: Vec::new(),
-        typed_from: Vec::new(),
-        returned_member_from: Vec::new(),
+        extras: None,
         target_node: None,
-        source_callee: "waitForTimeout".to_string(),
+        source_callee: "waitForTimeout".into(),
         ..site
     };
     assert!(

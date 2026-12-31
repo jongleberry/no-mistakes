@@ -1,4 +1,4 @@
-use super::{GraphEdgeBuildInputs, TsFactLookup, ImportResolution, CallableResolutionIndexes, CallPass, FxHashMap, ExportedCallableResolution, refine, execution_phases, ParallelIterator, IntoParallelRefIterator, ValueFlowResolution, fx_set, FlowValue, ResolvedCallTarget, graph_call_target_node, NodeId};
+use super::{GraphEdgeBuildInputs, TsFactLookup, ImportResolution, CallableResolutionIndexes, CallPass, CallableExportResolutions, ExportedCallableResolution, refine, execution_phases, ParallelIterator, IntoParallelRefIterator, ValueFlowResolution, fx_set, FlowValue, ResolvedCallTarget, graph_call_target_node, NodeId};
 
 pub(in super::super) fn resolve_value_exports(
     inputs: &GraphEdgeBuildInputs<'_>,
@@ -6,13 +6,16 @@ pub(in super::super) fn resolve_value_exports(
     resolver: &dyn ImportResolution,
     indexes: &CallableResolutionIndexes,
     pass: &CallPass,
-    exports: &mut FxHashMap<(std::path::PathBuf, String), ExportedCallableResolution>,
+    exports: &mut CallableExportResolutions,
 ) {
     let incoming = refine::incoming_inputs(&pass.sites, &pass.constructor_routes, indexes, facts);
     let module_writer_phases = execution_phases::ModuleWriterPhases::default();
     let target_exports: Vec<_> = exports
         .par_iter()
-        .filter_map(|(key, export)| {
+        .flat_map_iter(|(file_key, file_exports)| {
+            file_exports.iter().map(move |(export_key, export)| (file_key, export_key, export))
+        })
+        .filter_map(|(file_key, export_key, export)| {
             let ExportedCallableResolution::Value(file, local) = export else {
                 return None;
             };
@@ -44,7 +47,7 @@ pub(in super::super) fn resolve_value_exports(
                 member_initializer: None,
                 member_read: None,
             };
-            let mut value = flow.named(file, local, Some(0), u32::MAX, None, None);
+            let mut value = flow.named(file.as_ref(), local, Some(0), u32::MAX, None, None);
             loop {
                 value = match value {
                     FlowValue::Returned { executor, .. } => *executor,
@@ -57,7 +60,10 @@ pub(in super::super) fn resolve_value_exports(
             }
             let (target, exact) = match value {
                 FlowValue::Callable { file, scope, id } => (
-                    ResolvedCallTarget::RepositoryFunction { file, scope },
+                    ResolvedCallTarget::RepositoryFunction {
+                        file: inputs.interner.intern_path(file),
+                        scope: inputs.interner.intern_str(scope),
+                    },
                     Some(id),
                 ),
                 FlowValue::Target(target) => (target, None),
@@ -74,7 +80,8 @@ pub(in super::super) fn resolve_value_exports(
                 return None;
             };
             Some((
-                key.clone(),
+                std::sync::Arc::clone(file_key),
+                std::sync::Arc::clone(export_key),
                 ExportedCallableResolution::Callable(
                     file.to_path_buf(),
                     symbol.to_string(),
@@ -83,5 +90,7 @@ pub(in super::super) fn resolve_value_exports(
             ))
         })
         .collect();
-    exports.extend(target_exports);
+    for (file_key, export_key, resolution) in target_exports {
+        exports.entry(file_key).or_default().insert(export_key, resolution);
+    }
 }

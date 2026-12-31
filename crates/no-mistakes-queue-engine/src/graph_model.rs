@@ -115,6 +115,8 @@ pub struct InternalProducer {
 pub struct ProcessorTargets {
     pub literal: std::collections::HashMap<String, Vec<PathBuf>>,
     pub all: Vec<PathBuf>,
+    /// Possible processor destinations for planning only, never proof of a match.
+    pub uncertain: Vec<PathBuf>,
 }
 
 /// Finding-only metadata. The graph and scope checks use the original site.

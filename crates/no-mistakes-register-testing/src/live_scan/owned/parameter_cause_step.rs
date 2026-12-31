@@ -138,7 +138,7 @@ impl Owners<'_> {
                     argument.segments.truncate(argument.segments.len() - parents);
                 }
                 if linked(Some(&caller.file), &argument, suffix) {
-                    return Step::Block(Cause::new(CauseKind::LinkedDirectory, caller.file.clone(), caller.line, ""));
+                    return Step::Block(Cause::new(CauseKind::LinkedDirectory, caller.file.to_path_buf(), caller.line, ""));
                 }
                 argument.relative |= relative;
                 argument.require_scalar |= require_scalar && argument.value_kind != no_mistakes_core::codebase::ts_source::module_facts::arguments::PathValueKind::Scalar;
@@ -151,7 +151,7 @@ impl Owners<'_> {
                     let block = super::super::argument_step::suffix_block(&argument, true);
                     Step::Block(caller_cause(caller, block, text))
                 } else {
-                    self.argument_step(&argument, caller, facts, fixture_dirs, text, glob_site.map(|site| (site, caller.file.as_path())))
+                    self.argument_step(&argument, caller, facts, fixture_dirs, text, glob_site.map(|site| (site, caller.file.as_ref())))
                         .append_suffix_if(suffix, glob_site.is_some() || require_exact)
                 };
                 if (require_exact || loses_pattern) && matches!(step, Step::Follow(..)) && !plain_parameter(&argument) {
@@ -183,7 +183,7 @@ pub(in super::super) fn caller_cause(
     };
     Cause::new(
         kind,
-        caller.file.clone(),
+        caller.file.to_path_buf(),
         text.map_or(caller.line, |argument| argument.line),
         text.map_or("", |argument| argument.text.as_str()),
     )
@@ -191,6 +191,10 @@ pub(in super::super) fn caller_cause(
 }
 
 pub(super) fn not_named(site: &ResolvedCallSite, origin: &PathOrigin) -> Cause {
-    let line = origin.owner_line.unwrap_or(1);
-    Cause::new(CauseKind::NotNamedFunction, site.file.clone(), line, "")
+    Cause::new(
+        CauseKind::NotNamedFunction,
+        site.file.to_path_buf(),
+        origin.owner_line.unwrap_or(1),
+        "",
+    )
 }

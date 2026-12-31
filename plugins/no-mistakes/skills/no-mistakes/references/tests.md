@@ -49,6 +49,25 @@ that out. Check aliases, containing objects and helpers, including helpers
 passed to other functions. Keep the returned settings separate from that
 work. Unrelated logging, environment loading and plugin setup can stay.
 
+### Storybook browser tests
+
+Import `storybookTest` from `@storybook/addon-vitest/vitest-plugin` and call it
+in the project’s `plugins` array. The planner reads `.storybook/main.*` or the
+directory passed as `configDir`. Story strings and object entries with
+`directory` and optional `files` resolve from that directory. `titlePrefix`
+changes display names only. Resolve a relative `test.dir` from the runner
+working directory and `test.exclude` patterns from that discovery directory.
+If one exclusion is computed, check the warning. Literal exclusions still apply.
+
+When the plan warns about Storybook patterns or tags, run the browser project
+without file filters. Keep patterns literal to make the list readable. A
+file with a skipped story can still contain runnable stories. Declare the
+addon call directly in the array. A namespace call, wrapper or spread can
+hide its options. Declare stories in the initial list instead of mutating it.
+With `testPlan.unresolvedConfig: error`, an unreadable Storybook pattern or
+tag filter can now fail the command. Check the meta, story exports and
+preview default export for tags. Component props named `tags` are ignored.
+
 ## Wide plans
 
 All frameworks and the combined plan recommend running the full suite

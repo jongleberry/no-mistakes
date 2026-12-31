@@ -58,17 +58,17 @@ fn exact_identity(site: &ResolvedCallSite) -> Option<(CallableId, &str)> {
         file: node_file,
         symbol,
         callable_id: Some(target_id),
-    }) = &site.target_node
+    }) = site.target_node.as_deref()
     else {
         return None;
     };
     if target_file != &site.file
-        || node_file.as_ref() != site.file.as_path()
-        || symbol.as_ref() != target_scope.as_str()
+        || node_file.as_ref() != site.file.as_ref()
+        || symbol.as_ref() != target_scope.as_ref()
     {
         return None;
     }
-    Some((*target_id, target_scope.as_str()))
+    Some((*target_id, target_scope.as_ref()))
 }
 fn exact_name(
     file: &CallableFileIndex,
@@ -87,7 +87,7 @@ fn exact_name(
     };
     if call.bound
         || name.contains(['.', '/'])
-        || name != &site.source_callee
+        || name.as_str() != site.source_callee.as_ref()
         || file.imported.contains_key(name)
         || scoped_name(&file.values.bindings, *scope, name).is_some()
         || scoped_name(&file.values.parameters, *scope, name).is_some()

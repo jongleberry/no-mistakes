@@ -8,6 +8,7 @@ use super::resolve_visibility::ModuleLookup;
 use super::types::ResolveScope;
 use crate::codebase::dependencies::graph::ResolvedCallTarget;
 use std::path::Path;
+use std::sync::Arc;
 
 impl RustCallIndex<'_> {
     pub(super) fn resolve_path(
@@ -142,8 +143,8 @@ impl RustCallIndex<'_> {
 fn external(specifier: String, export_path: String) -> TargetPair {
     (
         ResolvedCallTarget::ModuleExport {
-            specifier,
-            export_path,
+            specifier: Arc::from(specifier),
+            export_path: Arc::from(export_path),
             repository_target: None,
             callable_id: None,
         },

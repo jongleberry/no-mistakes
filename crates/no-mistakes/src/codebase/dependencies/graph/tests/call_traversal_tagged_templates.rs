@@ -33,7 +33,7 @@ fn call_traversal_resolves_named_tags_without_guessing_dynamic_tags() {
         graph
             .resolved_call_sites()
             .iter()
-            .filter(|site| site.file == source && site.source_callee == "<unknown>")
+            .filter(|site| site.file.as_ref() == source.as_path() && site.source_callee == std::sync::Arc::from("<unknown>"))
             .count(),
         2,
         "computed and dynamically produced tags remain unresolved instead of gaining edges"

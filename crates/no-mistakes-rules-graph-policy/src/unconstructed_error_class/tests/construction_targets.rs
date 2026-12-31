@@ -82,7 +82,7 @@ fn prepared_unknown_alternatives_are_not_erased_by_constructor_metadata() {
     let constructor = graph
         .resolved_call_sites()
         .iter()
-        .find(|site| site.source_callee == "A.Twin")
+        .find(|site| site.source_callee.as_ref() == "A.Twin")
         .unwrap();
     assert_eq!(
         graph.constructor_class(&constructor.file, constructor.offset),
@@ -93,7 +93,7 @@ fn prepared_unknown_alternatives_are_not_erased_by_constructor_metadata() {
         .resolved_call_sites()
         .iter()
         .find(|site| {
-            site.file.ends_with("src/main.ts") && site.source_callee == "Intl.NumberFormat"
+            site.file.ends_with("src/main.ts") && site.source_callee.as_ref() == "Intl.NumberFormat"
         })
         .unwrap()
         .clone();

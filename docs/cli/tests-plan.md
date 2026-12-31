@@ -79,6 +79,18 @@ If the planner cannot resolve a package's typecheck settings, it reports
 fail the plan even for an unrelated change. This applies to inferred and
 explicitly listed package configs.
 
+A Vitest project that calls Storybook’s `storybookTest` plugin runs the
+stories listed by its Storybook main file within the configured `test.dir`.
+Literal exclusions still apply when another entry is computed, and the plan
+warns about the unread entry. A component edit can select both
+its jsdom test and a browser story, each in its own project. Changing main or
+preview selects the stories for that configuration. When story patterns or
+test tags are uncertain, the plan warns and retains known candidates.
+A repository with `testPlan.unresolvedConfig: error` can now fail on an
+unreadable Storybook pattern or tag filter. Only tags on the default meta,
+an exported story object or the default preview object affect discovery.
+A component's `args.tags` or `argTypes.tags` does not trigger fallback.
+
 A Vitest project with `test.typecheck.enabled: true` runs type tests during
 a plain run. Changing an exported type can therefore select a file such as
 `count.test-d.ts` even when the runtime test patterns exclude it. Each suite

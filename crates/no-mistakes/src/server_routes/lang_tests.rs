@@ -1,6 +1,5 @@
 use crate::codebase::lang_frontends::LangFileFacts;
 use crate::server_routes::{analyze_project, prepare_analysis};
-use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 fn lang_fixture(name: &str) -> PathBuf {
@@ -83,7 +82,7 @@ fn merge_file_routes_skips_files_without_handlers() {
         path: root.join("app.go"),
         ..Default::default()
     };
-    let mut facts = HashMap::new();
+    let mut facts = crate::fx::fx_map();
     super::merge_file_routes(root, &file, &mut facts, None, None, None);
     assert!(facts.is_empty());
 }

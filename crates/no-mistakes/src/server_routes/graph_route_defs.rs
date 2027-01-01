@@ -19,7 +19,7 @@ pub(crate) fn routes_from_prepared_facts_with_catalog(
                 .cloned()
                 .map(|facts| (path.clone(), facts))
         })
-        .collect::<HashMap<_, _>>();
+        .collect::<FileFactsMap>();
     crate::server_routes::next_metadata::merge_next_metadata_facts(
         &root,
         files.metadata_apps,

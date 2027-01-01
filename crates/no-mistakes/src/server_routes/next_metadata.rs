@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use crate::codebase::config::NEXT_CONFIG_NAMES;
-use crate::server_routes::model::{FileFacts, RouteSite};
+use crate::server_routes::model::{FileFactsMap, RouteSite};
 use crate::server_routes::types::Framework;
 use globset::GlobSet;
 use no_mistakes_invocation::RepoPath;
@@ -66,7 +66,7 @@ pub(crate) fn metadata_scan(apps: &[MetadataApp], visible_paths: &[PathBuf]) -> 
 
 pub(crate) fn merge_prepared_next_metadata_facts(
     prepared: &super::graph::PreparedServerAnalysis,
-    facts: &mut std::collections::HashMap<PathBuf, FileFacts>,
+    facts: &mut FileFactsMap,
     cli_filter: Option<&GlobSet>,
 ) {
     let Some(config) = prepared.config.as_ref() else {
@@ -107,7 +107,7 @@ pub(crate) fn merge_next_metadata_facts(
     root: &Path,
     apps: &[MetadataApp],
     visible_paths: &[PathBuf],
-    facts: &mut std::collections::HashMap<PathBuf, FileFacts>,
+    facts: &mut FileFactsMap,
     mut exported: impl FnMut(&Path, &str) -> bool,
     mount_for: impl Fn(&Path) -> Option<AppMount>,
     cli_filter: Option<&GlobSet>,

@@ -86,7 +86,7 @@ pub(super) fn incomplete_files(root: &Path, reads: &Reads) -> Vec<IncompleteFile
                     file: relative_string(root, read.key()),
                     reason: "missing-facts".into(),
                     message: message.clone(),
-                }))
+                }));
             }
         }
     }

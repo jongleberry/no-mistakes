@@ -326,6 +326,7 @@ crates/no-mistakes/src/codebase/dependencies/graph/bfs.rs
 crates/no-mistakes/src/codebase/dependencies/graph/build_plan.rs
 crates/no-mistakes/src/codebase/dependencies/graph/build_plan_facts.rs
 crates/no-mistakes/src/codebase/dependencies/graph/build_plan_queries.rs
+crates/no-mistakes/src/codebase/dependencies/graph/builder.rs
 crates/no-mistakes/src/codebase/dependencies/graph/builder_core.rs
 crates/no-mistakes/src/codebase/dependencies/graph/builder_core/scripts.rs
 crates/no-mistakes/src/codebase/dependencies/graph/builder_edges.rs

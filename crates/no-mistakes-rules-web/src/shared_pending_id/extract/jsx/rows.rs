@@ -37,7 +37,7 @@ pub(super) fn named_callbacks(stmts: &[Statement<'_>], scoping: &Scoping) -> FxH
         names: FxHashSet::default(),
     };
     for stmt in stmts {
-        collector.visit_statement(stmt)
+        collector.visit_statement(stmt);
     }
     collector.names
 }
@@ -86,7 +86,7 @@ impl JsxWalker<'_> {
     }
     fn params(&mut self, params: &FormalParameters<'_>) {
         if let Some(p) = params.items.first() {
-            self.bind(&p.pattern)
+            self.bind(&p.pattern);
         }
     }
     fn renderer(&mut self, e: &Expression<'_>) {
@@ -132,7 +132,7 @@ impl<'a> Visit<'a> for JsxWalker<'_> {
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         let len = self.rows.len();
         if let Some(cb) = callback(call) {
-            self.renderer(cb)
+            self.renderer(cb);
         }
         walk::walk_call_expression(self, call);
         self.rows.truncate(len);
@@ -149,7 +149,7 @@ impl<'a> Visit<'a> for JsxWalker<'_> {
             }
             if let BindingPattern::BindingIdentifier(id) = &decl.id {
                 if self.named.contains(&id.symbol_id()) {
-                    self.renderer(init)
+                    self.renderer(init);
                 }
                 if let Some(eq_row) = self.extract_eq_row(init) {
                     self.row_eq_aliases.insert(id.symbol_id(), eq_row);

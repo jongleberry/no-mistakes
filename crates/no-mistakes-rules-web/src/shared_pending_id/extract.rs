@@ -45,7 +45,7 @@ pub(super) fn collect(
     let react = collect_react_hooks(&program.body);
 
     for top in units {
-        let (name, params, stmts, is_async) = match top {
+        let (name, params, stmts, is_async, expression) = match top {
             TopUnit::Function { name, func } => {
                 let Some(body) = &func.body else {
                     continue;
@@ -55,17 +55,20 @@ pub(super) fn collect(
                     func.params.items.as_slice(),
                     body.statements.as_slice(),
                     func.r#async,
+                    None,
                 )
             }
             TopUnit::Arrow { name, arrow } => {
-                let ArrowFunctionBody::FunctionBody(body) = &arrow.body else {
-                    continue;
+                let stmts = match &arrow.body {
+                    ArrowFunctionBody::FunctionBody(body) => body.statements.as_slice(),
+                    _ => &[],
                 };
                 (
                     name,
                     arrow.params.items.as_slice(),
-                    body.statements.as_slice(),
+                    stmts,
                     arrow.r#async,
+                    arrow.body.as_expression(),
                 )
             }
         };
@@ -75,7 +78,7 @@ pub(super) fn collect(
                 .insert(name, finish::is_read_only_async_body(stmts, scoping));
             continue;
         }
-        let unit = extract_unit(&name, params, stmts, &react, scoping, &facts);
+        let unit = extract_unit(&name, params, stmts, expression, &react, scoping, &facts);
         facts.units.insert(name, unit);
     }
     finish::finish_lines(source, &mut facts);
@@ -86,6 +89,7 @@ fn extract_unit(
     name: &str,
     params: &[FormalParameter<'_>],
     stmts: &[Statement<'_>],
+    expression: Option<&oxc_ast::ast::Expression<'_>>,
     react: &module::ReactHooks,
     scoping: &oxc_semantic::Scoping,
     file_facts: &FilePendingFacts,
@@ -119,6 +123,6 @@ fn extract_unit(
 
     finish::collect_hook_returns(stmts, &scope, scoping, &mut unit);
 
-    jsx::scan_jsx(stmts, &scope, scoping, file_facts, &mut unit);
+    jsx::scan_jsx(stmts, expression, &scope, scoping, file_facts, &mut unit);
     unit
 }

@@ -62,7 +62,6 @@ pub(super) fn analyze_handler(
         global_guard_states: walker.global_guard_states,
         global_guard_transitions: walker.global_guard_transitions,
         row_guards: walker.row_guards,
-        wrapped_transition: walker.wrapped_transition,
         awaited_helpers: walker.awaited_helpers,
     }
 }
@@ -82,7 +81,7 @@ pub(super) struct HandlerWalker<'a> {
     pub(super) global_guard_transitions: Vec<usize>,
     pub(super) row_guards: Vec<HandlerRowGuard>,
     pub(super) wrapped_transition: Option<usize>,
-    pub(super) awaited_helpers: Vec<Option<Target>>,
+    pub(super) awaited_helpers: Vec<(Option<Target>, Option<usize>)>,
 }
 
 impl HandlerWalker<'_> {
@@ -131,11 +130,13 @@ impl HandlerWalker<'_> {
         }
         // A later assignment supersedes the previous key, even when it is opaque.
         self.sets.retain(|set| set.state_id != state_id);
-        if !is_bool && self.awaited_helpers.is_empty() {
+        self.clears.remove(&state_id);
+        if !is_bool {
             if let Some(sp) = calls::sym_path_of(arg, self.scoping) {
                 self.expected_keys.entry(state_id).or_default().push(sp);
             }
             self.sets.push(StateSet {
+                await_count: self.awaited_helpers.len(),
                 state_id,
                 line: call.span.start as usize,
                 param_path: self.param_path_of(arg),

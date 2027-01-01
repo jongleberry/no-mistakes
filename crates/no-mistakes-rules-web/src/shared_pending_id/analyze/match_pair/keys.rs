@@ -46,3 +46,40 @@ pub(super) fn compose_matches(arg_key: &RowKey, prop_path: &[String], guard_key:
         _ => false,
     }
 }
+
+pub(in super::super) fn release_line(
+    link: &Link<'_>,
+    file: &Path,
+    h: &super::HandlerFact,
+    state: usize,
+    transitions: &[usize],
+) -> Option<usize> {
+    use crate::shared_pending_id::facts::ClearKind;
+    if h.global_guard_states.contains(&state) {
+        return None;
+    }
+    let set = h.sets.iter().find(|s| s.state_id == state)?;
+    let (_, ClearKind::Unconditional { line, await_count }) =
+        h.clear_by_state.iter().find(|(id, _)| *id == state)?
+    else {
+        return None;
+    };
+    // Helper effects become known only after the import graph is available.
+    for (index, (target, transition)) in h.awaited_helpers.iter().take(*await_count).enumerate() {
+        if target
+            .as_ref()
+            .is_some_and(|t| link.is_read_only_helper(file, t))
+        {
+            continue;
+        }
+        if index < set.await_count {
+            return None;
+        }
+        if !transition
+            .is_some_and(|id| transitions.contains(&id) || h.global_guard_transitions.contains(&id))
+        {
+            return Some(*line);
+        }
+    }
+    None
+}

@@ -1,8 +1,8 @@
 //! State/handler resolution and global-lock predicates.
 
-mod keys;
+pub(super) mod keys;
 use crate::shared_pending_id::facts::{
-    ActionCall, ClearKind, HandlerFact, RowGuard, RowKey, StateFact, UnitFacts, ValueSource,
+    ActionCall, HandlerFact, RowGuard, RowKey, StateFact, UnitFacts, ValueSource,
 };
 use crate::shared_pending_id::link::Link;
 use keys::compose_matches;
@@ -75,8 +75,10 @@ pub(super) fn check_action_pair(
     st: &ResolvedState<'_>,
     row_key: &RowKey,
     action: &ActionCall,
+    transitions: &[usize],
 ) -> Option<(PathBuf, usize)> {
     match action {
+        ActionCall::Unknown => None,
         ActionCall::Inline { handler } => {
             let resolved = ResolvedHandler {
                 calls: vec![],
@@ -84,12 +86,12 @@ pub(super) fn check_action_pair(
                 owner_unit: unit,
                 handler,
             };
-            check_pair_with_args(link, st, &resolved, row_key, &[])
+            check_pair_with_args(link, st, &resolved, row_key, &[], transitions)
                 .map(|line| (resolved.owner_file, line))
         }
         ActionCall::Ref { source, args } => {
             let resolved = resolve_handler_source(link, file, unit, source)?;
-            check_pair_with_args(link, st, &resolved, row_key, args)
+            check_pair_with_args(link, st, &resolved, row_key, args, transitions)
                 .map(|line| (resolved.owner_file, line))
         }
     }
@@ -105,20 +107,23 @@ pub(super) fn is_globally_locked(
     guard
         .global_locked_sources
         .iter()
-        .any(|lock| lock_matches_state(link, file, unit, lock, st))
+        .any(|lock| resolve_state(link, file, unit, lock).is_some_and(|ls| ls.same_binding(st)))
 }
 
-fn lock_matches_state(
+// A paired handler necessarily belongs to the same unit and hook invocation as the state.
+pub(super) fn transition_for_state(
     link: &Link<'_>,
     file: &Path,
     unit: &UnitFacts,
-    lock: &ValueSource,
+    source: &ValueSource,
     st: &ResolvedState<'_>,
-) -> bool {
-    match lock {
-        ValueSource::TransitionPending(_) => true,
-        _ => resolve_state(link, file, unit, lock).is_some_and(|ls| ls.same_binding(st)),
-    }
+) -> Option<usize> {
+    let (_, owner, calls, ValueSource::TransitionPending(id)) =
+        keys::binding(link, file, unit, source)?
+    else {
+        return None;
+    };
+    (std::ptr::eq(owner, st.owner_unit) && calls == st.calls).then_some(id)
 }
 
 impl ResolvedState<'_> {
@@ -133,6 +138,7 @@ pub(super) fn check_pair_with_args(
     handler: &ResolvedHandler<'_>,
     row_key: &RowKey,
     args: &[Option<RowKey>],
+    transitions: &[usize],
 ) -> Option<usize> {
     if is_quiet_state(st.state)
         || !std::ptr::eq(handler.owner_unit, st.owner_unit)
@@ -141,28 +147,7 @@ pub(super) fn check_pair_with_args(
         return None;
     }
     let h = handler.handler;
-    let (_, ClearKind::Unconditional { line, await_count }) = h
-        .clear_by_state
-        .iter()
-        .find(|(sid, _)| *sid == st.state.id)?
-    else {
-        return None;
-    };
-    if h.awaited_helpers.iter().take(*await_count).all(|target| {
-        target
-            .as_ref()
-            .is_some_and(|t| link.is_read_only_helper(&handler.owner_file, t))
-    }) {
-        return None;
-    }
-    if h.global_guard_states.contains(&st.state.id) {
-        return None;
-    }
-    if let Some(tid) = h.wrapped_transition {
-        if h.global_guard_transitions.contains(&tid) {
-            return None;
-        }
-    }
+    let line = keys::release_line(link, &handler.owner_file, h, st.state.id, transitions)?;
     let sets_this_row = h.sets.iter().any(|s| {
         if s.state_id != st.state.id {
             return false;
@@ -175,5 +160,5 @@ pub(super) fn check_pair_with_args(
         }
         s.row_key.as_ref().is_some_and(|rk| rk == row_key)
     });
-    sets_this_row.then_some(*line)
+    sets_this_row.then_some(line)
 }

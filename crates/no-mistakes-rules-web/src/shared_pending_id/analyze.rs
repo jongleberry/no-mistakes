@@ -20,6 +20,7 @@ pub(super) enum IssueKind {
         release_line: usize,
         same_file: bool,
     },
+    UnanalyzableAction,
     UnanalyzableHook {
         hook_name: String,
     },
@@ -126,20 +127,38 @@ fn check_unit_guard(
     let Some(action) = &guard.action else {
         return;
     };
-    if let ActionCall::Ref { source, .. } = action {
-        if let Some(hook_name) = unresolved_hook_name(link, path, unit, source) {
-            if match_pair::resolve_handler_source(link, path, unit, source).is_none() {
-                issues.push(Issue {
-                    file: path.to_path_buf(),
-                    line: guard.line,
-                    kind: IssueKind::UnanalyzableHook { hook_name },
-                });
-                return;
-            }
-        }
+    if match_pair::is_quiet_state(st.state) {
+        return;
     }
+    let unresolved = match action {
+        ActionCall::Unknown => Some(IssueKind::UnanalyzableAction),
+        ActionCall::Ref { source, .. }
+            if match_pair::resolve_handler_source(link, path, unit, source).is_none() =>
+        {
+            Some(
+                unresolved_hook_name(link, path, unit, source)
+                    .map_or(IssueKind::UnanalyzableAction, |hook_name| {
+                        IssueKind::UnanalyzableHook { hook_name }
+                    }),
+            )
+        }
+        _ => None,
+    };
+    if let Some(kind) = unresolved {
+        issues.push(Issue {
+            file: path.to_path_buf(),
+            line: guard.line,
+            kind,
+        });
+        return;
+    }
+    let transitions: Vec<_> = guard
+        .global_locked_sources
+        .iter()
+        .filter_map(|src| match_pair::transition_for_state(link, path, unit, src, &st))
+        .collect();
     let Some((owner_file, release_line)) =
-        check_action_pair(link, path, unit, &st, row_key, action)
+        check_action_pair(link, path, unit, &st, row_key, action, &transitions)
     else {
         return;
     };

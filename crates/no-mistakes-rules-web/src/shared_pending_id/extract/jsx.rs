@@ -20,6 +20,7 @@ use oxc_semantic::{Scoping, SymbolId};
 
 pub(super) fn scan_jsx(
     stmts: &[Statement<'_>],
+    expression: Option<&Expression<'_>>,
     scope: &UnitScope,
     scoping: &Scoping,
     file_facts: &FilePendingFacts,
@@ -33,6 +34,9 @@ pub(super) fn scan_jsx(
         rows: Vec::new(),
         row_eq_aliases: FxHashMap::default(),
     };
+    if let Some(expr) = expression {
+        walker.visit_expression(expr);
+    }
     for stmt in stmts {
         walker.visit_statement(stmt);
     }
@@ -50,7 +54,7 @@ pub(super) struct JsxWalker<'a> {
 impl JsxWalker<'_> {
     fn inspect_opening(&mut self, opening: &JSXOpeningElement<'_>) {
         let mut guard_eq: Option<(ValueSource, RowKey, u32)> = None;
-        let mut guard_prop: Option<(String, u32)> = None;
+        let mut guard_prop = None;
         let mut global_locks = Vec::new();
         let mut action: Option<ActionCall> = None;
         let mut child_props = Vec::new();
@@ -83,16 +87,11 @@ impl JsxWalker<'_> {
                 if let Some((src, key)) = self.extract_eq_row(expr) {
                     guard_eq = Some((src, key, a.span.start));
                 } else {
-                    guard_prop = global_locks.iter().rev().find_map(|lock| match lock {
-                        ValueSource::Prop(p) => Some((p.clone(), a.span.start)),
-                        _ => None,
-                    });
+                    guard_prop = Some(a.span.start);
                 }
             }
-            if props::is_action_prop(pname) {
-                if let Some(act) = self.extract_action(expr) {
-                    action = Some(act);
-                }
+            if props::is_action_prop(pname) && !self.absent_action(expr) {
+                action = Some(self.extract_action(expr).unwrap_or(ActionCall::Unknown));
             }
             if is_component {
                 child_props.push((
@@ -110,11 +109,11 @@ impl JsxWalker<'_> {
                 global_locked_sources: global_locks,
                 action,
             });
-        } else if let Some((prop, start)) = guard_prop {
+        } else if let Some(start) = guard_prop {
             self.unit.guards.push(RowGuard {
                 line: start as usize,
                 in_list: !self.rows.is_empty(),
-                kind: GuardKind::PropBool { prop },
+                kind: GuardKind::PropBool,
                 global_locked_sources: global_locks,
                 action,
             });

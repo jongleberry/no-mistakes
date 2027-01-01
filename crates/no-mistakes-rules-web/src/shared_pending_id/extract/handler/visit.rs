@@ -46,7 +46,7 @@ impl<'a> Visit<'a> for HandlerWalker<'_> {
                 } else {
                     None
                 };
-                self.awaited_helpers.push(target);
+                self.awaited_helpers.push((target, self.wrapped_transition));
             }
             Expression::CallExpression(call) => {
                 if let Some(sym) = symbol_of(&call.callee, self.scoping) {
@@ -55,12 +55,35 @@ impl<'a> Visit<'a> for HandlerWalker<'_> {
                         return;
                     }
                     if let Some(&tid) = self.scope.transition_start_syms.get(&sym) {
-                        self.wrapped_transition = Some(tid);
+                        self.visit_transition(call, tid);
+                        return;
                     }
                 }
                 self.record_setter_escapes(call);
             }
             _ => {}
         }
+    }
+}
+
+impl HandlerWalker<'_> {
+    // Only a callback passed to this bound starter runs under its pending flag.
+    fn visit_transition(&mut self, call: &oxc_ast::ast::CallExpression<'_>, tid: usize) {
+        let Some(callback) = call.arguments.first().and_then(|arg| arg.as_expression()) else {
+            return;
+        };
+        let previous = self.wrapped_transition.replace(tid);
+        match unwrap_expr(callback) {
+            Expression::ArrowFunctionExpression(arrow) => {
+                self.visit_arrow_function_body(&arrow.body)
+            }
+            Expression::FunctionExpression(f) => {
+                if let Some(body) = &f.body {
+                    self.visit_function_body(body);
+                }
+            }
+            _ => {}
+        }
+        self.wrapped_transition = previous;
     }
 }

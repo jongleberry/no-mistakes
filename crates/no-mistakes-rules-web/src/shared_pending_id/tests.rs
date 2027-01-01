@@ -365,3 +365,53 @@ fn review_regressions() {
         )
     );
 }
+
+#[test]
+fn follow_up_guard_binding_and_write_order() {
+    let diagnostics = run_dir("follow-up", "check.yml");
+    let release = diagnostics
+        .findings
+        .iter()
+        .find(|x| x.file == "clear-first.tsx")
+        .map(|x| x.message.contains("line 11."));
+    let findings: Vec<_> = diagnostics
+        .findings
+        .iter()
+        .map(|x| x.file.as_str())
+        .collect();
+    let unknown: Vec<_> = diagnostics
+        .advisories
+        .iter()
+        .map(|x| x.file.as_str())
+        .collect();
+    assert_eq!(
+        (findings, unknown),
+        (
+            vec![
+                "arrow.tsx",
+                "bool-reversed.tsx",
+                "bool-transition.tsx",
+                "child-local.tsx",
+                "child-transition.tsx",
+                "clear-first.tsx",
+                "forward.tsx",
+                "import-before.tsx",
+                "namespace-before.tsx",
+                "other-transition.tsx",
+                "read-before.tsx",
+                "separate-work.tsx",
+                "unrelated.tsx"
+            ],
+            vec![
+                "curried.tsx",
+                "imported.tsx",
+                "multi-function.tsx",
+                "multi.tsx",
+                "prop-action.tsx",
+                "unknown-child.tsx",
+                "unknown-wrapped-child.tsx"
+            ]
+        )
+    );
+    assert_eq!(release, Some(true));
+}

@@ -1,10 +1,9 @@
 //! Prop binding environment for recursive child component matching.
 
-use super::super::match_pair::{resolve_state, ResolvedState};
+use super::super::match_pair::{resolve_state, transition_for_state, ResolvedState};
 use crate::shared_pending_id::facts::{
     ActionCall, ChildUse, PropVal, RowGuard, RowKey, UnitFacts, ValueSource,
 };
-use crate::shared_pending_id::link::Link;
 use std::path::{Path, PathBuf};
 
 type PropEnv<'a> = [(String, ResolvedProp<'a>)];
@@ -47,6 +46,7 @@ pub(super) fn build_env<'a>(
     let mut env = Vec::new();
     for (name, pval) in &child.props {
         let resolved = match pval {
+            PropVal::Source(ValueSource::Prop(prop)) => env_get(caller_env, prop).cloned(),
             PropVal::Source(src) => resolve_prop_source(src, caller_path, caller_unit, caller_env)
                 .map(|(f, u, s)| ResolvedProp::Source {
                     owner_file: f,
@@ -129,53 +129,56 @@ pub(super) fn resolve_prop_source<'a>(
     }
 }
 
-pub(super) fn env_globally_locks(
-    link: &Link<'_>,
-    env: &PropEnv<'_>,
+// A scalar lock covers every handler. A transition covers only its own writes.
+pub(super) fn transition_locks(
+    ctx: &super::ChildCtx<'_, '_>,
     st: &ResolvedState<'_>,
-    cguard: &RowGuard,
-) -> bool {
-    cguard.global_locked_sources.iter().any(|lock| match lock {
-        ValueSource::TransitionPending(_) => true,
-        ValueSource::Prop(prop) => match env_get(env, prop) {
-            Some(ResolvedProp::GlobalBusy {
-                source: ValueSource::TransitionPending(_),
-                ..
-            })
-            | Some(ResolvedProp::Source {
-                source: ValueSource::TransitionPending(_),
-                ..
-            }) => true,
-            Some(ResolvedProp::Source {
-                owner_file,
-                owner_unit,
-                source,
-            })
-            | Some(ResolvedProp::GlobalBusy {
-                owner_file,
-                owner_unit,
-                source,
-            }) => resolve_state(link, owner_file, owner_unit, source)
-                .is_some_and(|ls| ls.same_binding(st)),
-            _ => false,
-        },
-        _ => false,
-    })
+    guard: &RowGuard,
+) -> Option<Vec<usize>> {
+    let mut transitions = Vec::new();
+    for lock in &guard.global_locked_sources {
+        let (file, unit, source) = match lock {
+            ValueSource::Prop(prop) => match env_get(ctx.caller_env, prop) {
+                Some(
+                    ResolvedProp::Source {
+                        owner_file,
+                        owner_unit,
+                        source,
+                    }
+                    | ResolvedProp::GlobalBusy {
+                        owner_file,
+                        owner_unit,
+                        source,
+                    },
+                ) => (owner_file.as_path(), *owner_unit, source),
+                _ => continue,
+            },
+            _ => (ctx.caller_path, ctx.caller_unit, lock),
+        };
+        if resolve_state(ctx.link, file, unit, source).is_some_and(|ls| ls.same_binding(st)) {
+            return None;
+        }
+        if let Some(id) = transition_for_state(ctx.link, file, unit, source, st) {
+            transitions.push(id);
+        }
+    }
+    Some(transitions)
 }
 
 pub(super) fn report_unresolved_child(
-    path: &Path,
+    ctx: &super::ChildCtx<'_, '_>,
     child: &ChildUse,
     issues: &mut Vec<super::Issue>,
 ) {
     if child.in_list
-        && child
-            .props
-            .iter()
-            .any(|(_, v)| matches!(v, PropVal::EqRow { .. }))
+        && (super::unresolved::passes_pending_action(ctx, child)
+            || child
+                .props
+                .iter()
+                .any(|(_, v)| matches!(v, PropVal::EqRow { .. })))
     {
         issues.push(super::Issue {
-            file: path.to_path_buf(),
+            file: ctx.caller_path.to_path_buf(),
             line: child.line,
             kind: super::IssueKind::UnanalyzableHook {
                 hook_name: "child component".into(),

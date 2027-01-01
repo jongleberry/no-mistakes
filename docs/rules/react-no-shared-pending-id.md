@@ -40,7 +40,7 @@ The following patterns stay outside this finding:
   state, or state queried via `.has`, `.get`, `.includes`, or `[key]`).
 - Lists that lock every row while anything is pending (`pendingId !== null`,
   `Boolean(pendingId)`, `!!pendingId`, a local alias holding one of those, a
-  handler early return, or `useTransition`'s `isPending`).
+  handler early return, or the pending flag of the transition wrapping the write).
 - State that lives inside each mounted row component.
 - Reads through the global `fetch` with a static read method or default GET,
   including latest-only searches, and simple helpers returning such a read.
@@ -126,10 +126,22 @@ export function RowList({ rows }: { rows: { id: string; label: string }[] }) {
 
 ## Limits
 
-The rule follows direct statements and try/finally blocks. It requires the
-row assignment before the first potentially mutating await and the clear
-after that await. It skips nested callbacks, conditional cleanup and complex
-control flow. A conditional clear alone still lets B overwrite A.
+The rule follows direct statements, try/finally blocks and callbacks passed
+to a resolved React transition starter. An unrelated transition cannot lock
+the action, even if its flag reaches the button through several child props.
+The rule skips other nested callbacks, conditional cleanup and complex control
+flow. A conditional clear alone still lets B overwrite A.
+
+An earlier clear does not release a later assignment. The rule checks the
+first clear after that assignment and requires a potentially mutating await
+between them. Proven reads can precede the assignment. An earlier write
+instead suggests a post-write status indicator.
+
+Row components can use block bodies or return JSX directly from an arrow.
+A missing action needs no verdict. A guarded action whose wiring is opaque,
+such as a curried callback or an inline block that delegates the write,
+goes through `unanalyzable`. An unresolved row receiving both the pending
+state and its matching async action also gets an advisory.
 
 For this check, an awaited operation inside that interval counts as a
 potential write unless its binding and body establish a read. The check

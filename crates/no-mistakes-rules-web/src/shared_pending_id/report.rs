@@ -62,6 +62,11 @@ pub(super) fn check_file(
                     ),
                 )
             }
+            IssueKind::UnanalyzableAction => (
+                true,
+                Some("unanalyzable".into()),
+                "Cannot trace the guarded row action to a handler. Pass a local handler directly or inline the pending state update, awaited operation and cleanup.".into(),
+            ),
             IssueKind::UnanalyzableHook { hook_name } => (
                 true,
                 Some("unanalyzable".into()),

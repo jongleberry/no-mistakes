@@ -120,9 +120,7 @@ pub(crate) enum GuardKind {
         source: ValueSource,
         row_key: RowKey,
     },
-    PropBool {
-        prop: String,
-    },
+    PropBool,
 }
 
 #[derive(Clone, Debug)]

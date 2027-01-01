@@ -21,6 +21,16 @@ pub(super) fn is_action_prop(name: &str) -> bool {
 }
 
 impl JsxWalker<'_> {
+    pub(super) fn absent_action(&self, expr: &Expression<'_>) -> bool {
+        match unwrap_expr(expr) {
+            Expression::NullLiteral(_) => true,
+            Expression::Identifier(id) => {
+                id.name == "undefined" && symbol_of(expr, self.scoping).is_none()
+            }
+            _ => false,
+        }
+    }
+
     pub(super) fn extract_eq_row(&self, expr: &Expression<'_>) -> Option<(ValueSource, RowKey)> {
         let expr = unwrap_expr(expr);
         if let Some(sym) = symbol_of(expr, self.scoping) {
@@ -88,7 +98,7 @@ impl JsxWalker<'_> {
                         self.file_facts,
                         self.unit,
                     );
-                    return Some(ActionCall::Inline { handler });
+                    return Some(inline_action(handler, &body.statements));
                 }
                 None
             }
@@ -103,7 +113,7 @@ impl JsxWalker<'_> {
                     self.file_facts,
                     self.unit,
                 );
-                Some(ActionCall::Inline { handler })
+                Some(inline_action(handler, stmts))
             }
             _ => None,
         }
@@ -157,4 +167,27 @@ pub(super) fn map_binding(call: &CallExpression<'_>) -> Option<String> {
         return None;
     };
     Some(format!("sym:{}", id.symbol_id().index()))
+}
+
+fn inline_action(
+    handler: super::super::super::facts::HandlerFact,
+    stmts: &[Statement<'_>],
+) -> ActionCall {
+    // Empty handlers are known no-ops. A statement delegating the action is
+    // opaque unless we could trace the call or analyze the state update inline.
+    if handler.sets.is_empty()
+        && handler.clear_by_state.is_empty()
+        && stmts.iter().any(|stmt| {
+            let expr = match stmt {
+                Statement::ExpressionStatement(e) => Some(&e.expression),
+                Statement::ReturnStatement(r) => r.argument.as_ref(),
+                _ => None,
+            };
+            expr.is_some_and(|e| unwrap_call(e).is_some())
+        })
+    {
+        ActionCall::Unknown
+    } else {
+        ActionCall::Inline { handler }
+    }
 }

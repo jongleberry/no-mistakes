@@ -134,7 +134,7 @@ Choose one of:
 - Track in-flight IDs in a per-key `Set` or `Record` (`pendingIds.has(row.id)`).
 - Lock every row while any write is pending (`disabled={pendingId !== null}`,
   a handler early return `if (pendingId !== null) return`, or `useTransition`'s
-  `isPending`).
+  `isPending` when that same transition wraps the write).
 - Move the `useState` into each mounted row component so rows do not share it.
 
 A conditional clear alone still lets a second row overwrite the first ID and
@@ -159,8 +159,14 @@ reported guard line, or `no-mistakes-disable-file` for the whole file:
 
 Follows local `useState`, in-repo custom hooks, and parent-to-child prop wiring
 in JS/TS/JSX/TSX files. Does not model external state stores, `useReducer`, or
-imperative DOM locks. Unresolved hooks and escaping setters go through
-`options.unanalyzable`.
+imperative DOM locks. Both block and expression-bodied row components work.
+A transition flag must belong to the starter wrapping the write. Reads can
+precede the row assignment and only a subsequent clear can release it.
+
+Unresolved hooks, escaping setters and opaque guarded actions go through
+`options.unanalyzable`. To make a curried or delegated action traceable,
+pass a local handler directly or use `onClick={() => save(row.id)}` with
+a locally defined handler.
 
 ## Analysis
 

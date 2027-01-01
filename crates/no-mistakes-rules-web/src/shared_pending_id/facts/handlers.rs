@@ -5,6 +5,7 @@ use super::{RowKey, Target, ValueSource};
 #[derive(Clone, Debug)]
 pub(crate) struct StateSet {
     pub(crate) state_id: usize,
+    pub(crate) await_count: usize,
     pub(crate) line: usize,
     pub(crate) param_path: Option<(usize, Vec<String>)>,
     pub(crate) row_key: Option<RowKey>,
@@ -29,8 +30,7 @@ pub(crate) struct HandlerFact {
     pub(crate) global_guard_states: Vec<usize>,
     pub(crate) global_guard_transitions: Vec<usize>,
     pub(crate) row_guards: Vec<HandlerRowGuard>,
-    pub(crate) wrapped_transition: Option<usize>,
-    pub(crate) awaited_helpers: Vec<Option<Target>>,
+    pub(crate) awaited_helpers: Vec<(Option<Target>, Option<usize>)>,
 }
 
 impl HandlerFact {
@@ -42,7 +42,6 @@ impl HandlerFact {
             global_guard_states: Vec::new(),
             global_guard_transitions: Vec::new(),
             row_guards: Vec::new(),
-            wrapped_transition: None,
             awaited_helpers: Vec::new(),
         }
     }
@@ -50,6 +49,7 @@ impl HandlerFact {
 
 #[derive(Clone, Debug)]
 pub(crate) enum ActionCall {
+    Unknown,
     Ref {
         source: ValueSource,
         args: Vec<Option<RowKey>>,

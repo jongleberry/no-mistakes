@@ -122,7 +122,7 @@ pub(super) fn record_choice(
     let span = call.callee.span();
     let name = visitor.source[span.start as usize..span.end as usize].to_owned();
     // Source-only extraction consumes confirmed calls without a project resolver.
-    // Confirm local proofs now, then revoke them if a write reaches the lookup.
+    // Confirm local proofs now. Only an unproven reaching write or replacement revokes them.
     if !choice.reads.is_empty()
         && choice.groups.is_empty()
         && choice.gap.is_none()

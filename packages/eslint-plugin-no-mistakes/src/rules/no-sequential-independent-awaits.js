@@ -1,5 +1,6 @@
 "use strict";
 
+const { checkReads } = require("./independent-reads");
 const { rule } = require("../helpers");
 const { directTestFlow } = require("./playwright-direct-test-flow");
 const { ruleSuppression } = require("../rule-suppression");
@@ -120,6 +121,8 @@ module.exports = rule(
         type: "object",
         properties: {
           minRun: { type: "integer", minimum: 2 },
+          readCallees: { type: "array", items: importSelectorSchema },
+          handleNames: { type: "array", items: { type: "string", minLength: 1 } },
           ignoreCallees: {
             type: "array",
             items: { anyOf: [{ type: "string" }, importSelectorSchema] },
@@ -139,6 +142,19 @@ module.exports = rule(
     const ignored = context.options[0]?.ignoreCallees ?? [];
     const suppressed = ruleSuppression(context, "no-sequential-independent-awaits");
     function check(statements) {
+      if (context.options[0]?.readCallees) {
+        checkReads(
+          statements,
+          context,
+          (call) => isIgnoredCall(call, context, ignored),
+          (node, count) => {
+            if (count >= minRun && !suppressed(node)) {
+              context.report({ node, messageId: "sequential", data: { count } });
+            }
+          },
+        );
+        return;
+      }
       let first = null;
       let count = 0;
       let independent = true;

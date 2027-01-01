@@ -2,6 +2,7 @@
 //! find every JSX callsite that renders it, the stories/tests that import it, and
 //! the prop type names it exports.
 
+mod dynamic;
 mod helpers;
 mod link;
 mod prepared;
@@ -30,7 +31,8 @@ pub fn collect_usage_file_facts(
     source: &str,
     program: &oxc_ast::ast::Program<'_>,
 ) -> UsageFileFacts {
-    let import_table = build_import_table(program);
+    let mut import_table = build_import_table(program);
+    dynamic::add_bindings(program, &mut import_table);
     let imports = import_table
         .values()
         .filter_map(|entry| {

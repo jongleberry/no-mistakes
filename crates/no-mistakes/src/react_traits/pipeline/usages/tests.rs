@@ -407,3 +407,21 @@ fn split_workspace_react_usages_follow_main() {
     assert_eq!(report.callsites.len(), 1);
     assert_eq!(report.callsites[0].file, "app.tsx");
 }
+
+#[test]
+fn dynamic_named_exports_keep_jsx_props_and_spreads() {
+    let root = fixture()
+        .join("../../dynamic/fixture")
+        .canonicalize()
+        .unwrap();
+    let report = run_usages(&root, None, "panel.tsx#Panel", &[], &UsagesInclude::all()).unwrap();
+    let sites = report.callsites;
+    assert_eq!(sites.len(), 2);
+    assert_eq!(sites[0].component, "Panel");
+    assert_eq!(sites[0].file, "screen.tsx");
+    assert_eq!(sites[0].line, 11);
+    assert_eq!(sites[0].props, ["compact"]);
+    assert!(!sites[0].has_spread);
+    assert_eq!(sites[1].line, 12);
+    assert!(sites[1].has_spread);
+}

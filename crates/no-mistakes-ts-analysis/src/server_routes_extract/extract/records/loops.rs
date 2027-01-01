@@ -29,7 +29,7 @@ impl ServerRouteVisitor<'_> {
             None => return false,
             Some(Values::Known(paths)) => {
                 for path in paths {
-                    self.push_route(call, binding, method, &path)
+                    self.push_route(call, binding, method, &path);
                 }
             }
             Some(Values::Import(path)) => {
@@ -37,7 +37,7 @@ impl ServerRouteVisitor<'_> {
                 self.facts.loop_paths.push((path, site));
             }
             Some(Values::Unknown) => {
-                self.warn_route(call.span.start, "Cannot resolve route iteration paths")
+                self.warn_route(call.span.start, "Cannot resolve route iteration paths");
             }
         }
         true

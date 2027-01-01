@@ -47,7 +47,7 @@ impl ConstStringScopes {
             _ => return,
         };
         if let Some(first) = params.items.first() {
-            self.prepare(&first.pattern, &member.object, true)
+            self.prepare(&first.pattern, &member.object, true);
         }
     }
 
@@ -89,17 +89,17 @@ impl ConstStringScopes {
             ("keys", _) => bind(pattern, Column::Key),
             ("entries", BindingPattern::ArrayPattern(pair)) => {
                 if let Some(key) = pair.elements.first().and_then(|e| e.as_binding_pattern()) {
-                    bind(key, Column::Key)
+                    bind(key, Column::Key);
                 }
                 if let Some(value) = pair.elements.get(1).and_then(|e| e.as_binding_pattern()) {
                     if let BindingPattern::ObjectPattern(fields) = value {
                         for field in &fields.properties {
                             if let Some(key) = static_property_key_name(&field.key) {
-                                bind(&field.value, Column::Field(key.into_owned()))
+                                bind(&field.value, Column::Field(key.into_owned()));
                             }
                         }
                     } else {
-                        bind(value, Column::Value)
+                        bind(value, Column::Value);
                     }
                 }
             }

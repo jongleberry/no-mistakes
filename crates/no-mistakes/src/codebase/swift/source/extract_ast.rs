@@ -122,7 +122,11 @@ fn visit_protocol(
     }
 }
 
-fn visit_property(node: Node<'_>, source: &str, items: &mut Vec<(String, usize, &'static str)>) {
+pub(super) fn visit_property(
+    node: Node<'_>,
+    source: &str,
+    items: &mut Vec<(String, usize, &'static str)>,
+) {
     let kind = property_kind(node);
     let mut cursor = node.walk();
     for child in node.named_children(&mut cursor) {

@@ -1,4 +1,4 @@
-//! Reads static Vite `resolve.alias` entries returned by `.storybook/main`'s `viteFinal`.
+//! Reads static Vite `resolve.alias` entries configured by `.storybook/main`'s `viteFinal`.
 use super::super::project_arrays::{config_root, with_program_ctx};
 use super::shared;
 use crate::codebase::ts_resolver::ImportResolution;
@@ -8,7 +8,7 @@ use crate::integration_tests::test_config::shared_project_arrays::Context as Ctx
 use crate::integration_tests::types::ModuleNameMapping;
 use oxc_ast::ast::{
     ArrowFunctionBody, ArrowFunctionExpression, Expression, FunctionBody, ObjectExpression,
-    ObjectPropertyKind, Program,
+    ObjectPropertyKind, Program, Statement,
 };
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -17,10 +17,9 @@ mod collect;
 mod config;
 mod entries;
 mod maps;
-mod targets;
 
-use collect::{collect_aliases, collect_returns, with_imported_module};
-use config::visit_returned_config;
+use collect::collect_aliases;
+use config::{visit_config_assignment, visit_returned_config};
 
 const MAX_DEPTH: usize = 6;
 
@@ -42,7 +41,6 @@ pub(super) fn extract(
         match hook {
             ViteFinal::Body(body) => visit_vite_final_body(body, ctx, &mut visited, &mut out),
             ViteFinal::Arrow(arrow) => visit_vite_final_arrow(arrow, ctx, &mut visited, &mut out),
-            ViteFinal::Expr(expr) => visit_vite_final_expr(expr, ctx, 0, &mut visited, &mut out),
         }
         Ok(())
     });
@@ -52,38 +50,30 @@ pub(super) fn extract(
 enum ViteFinal<'a> {
     Body(&'a FunctionBody<'a>),
     Arrow(&'a ArrowFunctionExpression<'a>),
-    Expr(&'a Expression<'a>),
 }
 
 fn find_vite_final<'a>(object: &'a ObjectExpression<'a>) -> Option<ViteFinal<'a>> {
-    let mut found = None;
-    for property in &object.properties {
-        match property {
-            ObjectPropertyKind::MethodProperty(method) => {
+    object
+        .properties
+        .iter()
+        .find_map(|property| match property {
+            ObjectPropertyKind::MethodProperty(method)
                 if no_mistakes_ts_facts::ast::property_key_name(&method.key).as_deref()
-                    == Some("viteFinal")
-                {
-                    found = method.value.body.as_deref().map(ViteFinal::Body);
-                }
+                    == Some("viteFinal") =>
+            {
+                method.value.body.as_deref().map(ViteFinal::Body)
             }
-            ObjectPropertyKind::ObjectProperty(prop) => {
+            ObjectPropertyKind::ObjectProperty(prop)
                 if no_mistakes_ts_facts::ast::property_key_name(&prop.key).as_deref()
-                    != Some("viteFinal")
-                {
-                    continue;
-                }
-                found = match unwrap_ts_wrappers(&prop.value) {
-                    Expression::FunctionExpression(func) => {
-                        func.body.as_deref().map(ViteFinal::Body)
-                    }
+                    == Some("viteFinal") =>
+            {
+                match unwrap_ts_wrappers(&prop.value) {
                     Expression::ArrowFunctionExpression(arrow) => Some(ViteFinal::Arrow(arrow)),
-                    expr => Some(ViteFinal::Expr(expr)),
-                };
+                    _ => None,
+                }
             }
-            ObjectPropertyKind::SpreadProperty(_) => {}
-        }
-    }
-    found
+            _ => None,
+        })
 }
 
 fn visit_vite_final_body(
@@ -92,10 +82,18 @@ fn visit_vite_final_body(
     visited: &mut BTreeSet<(PathBuf, String)>,
     out: &mut Vec<ModuleNameMapping>,
 ) {
-    let mut returns = Vec::new();
-    collect_returns(&body.statements, &mut returns);
-    for expr in returns {
-        visit_returned_config(expr, ctx, 0, visited, out);
+    for stmt in &body.statements {
+        match stmt {
+            Statement::ReturnStatement(ret) => {
+                if let Some(arg) = &ret.argument {
+                    visit_returned_config(arg, ctx, 0, visited, out);
+                }
+            }
+            Statement::ExpressionStatement(expr) => {
+                visit_config_assignment(&expr.expression, ctx, visited, out);
+            }
+            _ => {}
+        }
     }
 }
 
@@ -112,57 +110,5 @@ fn visit_vite_final_arrow(
                 visit_returned_config(expr, ctx, 0, visited, out);
             }
         }
-    }
-}
-
-fn visit_vite_final_expr(
-    expr: &Expression<'_>,
-    ctx: &Ctx<'_, '_>,
-    depth: usize,
-    visited: &mut BTreeSet<(PathBuf, String)>,
-    out: &mut Vec<ModuleNameMapping>,
-) {
-    if depth >= MAX_DEPTH {
-        return;
-    }
-    let Expression::Identifier(id) = unwrap_ts_wrappers(expr) else {
-        return;
-    };
-    let name = id.name.as_str();
-    if let Some(body) = ctx.functions.get(name) {
-        visit_vite_final_body(body, ctx, visited, out);
-        return;
-    }
-    if !ctx.reassigned.contains(name) {
-        if let Some(value) = ctx.bindings.get(name) {
-            visit_fn_value(value, ctx, visited, out);
-            return;
-        }
-    }
-    with_imported_module(name, ctx, visited, |imported, local, visited| {
-        if let Some(body) = local.functions.get(imported) {
-            visit_vite_final_body(body, local, visited, out);
-        } else if let Some(value) = local.bindings.get(imported) {
-            visit_fn_value(value, local, visited, out);
-        }
-    });
-}
-
-fn visit_fn_value(
-    value: &Expression<'_>,
-    ctx: &Ctx<'_, '_>,
-    visited: &mut BTreeSet<(PathBuf, String)>,
-    out: &mut Vec<ModuleNameMapping>,
-) {
-    match unwrap_ts_wrappers(value) {
-        Expression::FunctionExpression(func) => {
-            if let Some(body) = func.body.as_deref() {
-                visit_vite_final_body(body, ctx, visited, out);
-            }
-        }
-        Expression::ArrowFunctionExpression(arrow) => {
-            visit_vite_final_arrow(arrow, ctx, visited, out);
-        }
-        _ => {}
     }
 }

@@ -19,34 +19,35 @@ pub(super) fn for_entries(entries: &[AliasEntry], root: &Path) -> Vec<ModuleName
                     root, target,
                 ))
             });
-            match &entry.find {
-                AliasFind::Prefix(key) => ModuleNameMapping {
-                    pattern: format!("^{}(/.*)?$", regex::escape(key)),
-                    replacements: raw_path
-                        .map(|path| format!("{}$1", path.replace('$', "$$")))
-                        .into_iter()
-                        .collect(),
-                    require_from: None,
-                },
-                AliasFind::Regex(pattern) => {
-                    if !pattern.ends_with('$') && !pattern.contains('(') {
-                        ModuleNameMapping {
-                            pattern: format!("{pattern}(.*)$"),
-                            replacements: raw_path
-                                .map(|path| format!("{}$1", path.replace('$', "$$")))
-                                .into_iter()
-                                .collect(),
-                            require_from: None,
-                        }
-                    } else {
-                        ModuleNameMapping {
-                            pattern: pattern.clone(),
-                            replacements: raw_path.into_iter().collect(),
-                            require_from: None,
-                        }
-                    }
-                }
-            }
+            entry_mapping(&entry.find, raw_path)
         })
         .collect()
+}
+
+pub(super) fn entry_mapping(find: &AliasFind, raw_path: Option<String>) -> ModuleNameMapping {
+    match find {
+        AliasFind::Prefix(key) => ModuleNameMapping {
+            pattern: format!("^{}(/.*)?$", regex::escape(key)),
+            replacements: raw_path
+                .map(|path| format!("{}$1", path.replace('$', "$$")))
+                .into_iter()
+                .collect(),
+            require_from: None,
+        },
+        AliasFind::Regex(pattern) if !pattern.ends_with('$') && !pattern.contains('(') => {
+            ModuleNameMapping {
+                pattern: format!("{pattern}(.*)$"),
+                replacements: raw_path
+                    .map(|path| format!("{}$1", path.replace('$', "$$")))
+                    .into_iter()
+                    .collect(),
+                require_from: None,
+            }
+        }
+        AliasFind::Regex(pattern) => ModuleNameMapping {
+            pattern: pattern.clone(),
+            replacements: raw_path.into_iter().collect(),
+            require_from: None,
+        },
+    }
 }

@@ -5,6 +5,7 @@ const VITE_FIXTURE: &str = "vitest-storybook-vite-aliases";
 const ARRAY_FIXTURE: &str = "vitest-storybook-array-alias";
 const OBJECT_FIXTURE: &str = "vitest-storybook-object-alias";
 const MERGE_CONFIG_FIXTURE: &str = "vitest-storybook-vite-merge-config";
+const MUTATE_ALIAS_FIXTURE: &str = "vitest-storybook-vite-mutate-alias";
 const ALL_STORIES: &[&str] = &[
     "src/Banner.stories.tsx",
     "src/Button.stories.tsx",
@@ -40,6 +41,19 @@ fn assert_project_selection(name: &str, changed: &str, expected: &[&str]) {
     }
 }
 
+fn assert_three_target_forms(fixture: &str) {
+    for (changed, story) in [
+        ("src/components/PanelDetail.tsx", "src/Panel.stories.tsx"),
+        ("mocks/panel-stub.tsx", "src/Panel.stories.tsx"),
+        ("src/components/CardDetail.tsx", "src/Card.stories.tsx"),
+        ("mocks/card-stub.tsx", "src/Card.stories.tsx"),
+        ("src/components/BannerDetail.tsx", "src/Banner.stories.tsx"),
+        ("mocks/banner-stub.tsx", "src/Banner.stories.tsx"),
+    ] {
+        assert_project_selection(fixture, changed, &[story]);
+    }
+}
+
 #[test]
 fn vite_final_alias_replacements_select_only_importing_stories() {
     for (changed, story) in [
@@ -62,10 +76,8 @@ fn storybook_config_and_real_reads_still_select_all_stories() {
 }
 
 #[test]
-fn vitest_object_resolve_alias_selects_only_importing_story() {
-    for changed in ["src/components/PanelDetail.tsx", "mocks/panel-stub.tsx"] {
-        assert_project_selection(OBJECT_FIXTURE, changed, &["src/Panel.stories.tsx"]);
-    }
+fn vitest_object_resolve_alias_selects_only_importing_stories() {
+    assert_three_target_forms(OBJECT_FIXTURE);
 }
 
 #[test]
@@ -75,6 +87,8 @@ fn vitest_array_and_regex_resolve_alias_select_only_importing_stories() {
         ("mocks/card-stub.tsx", "src/Card.stories.tsx"),
         ("src/components/BannerDetail.tsx", "src/Banner.stories.tsx"),
         ("mocks/banner-stub.tsx", "src/Banner.stories.tsx"),
+        ("src/components/TagDetail.tsx", "src/Tag.stories.tsx"),
+        ("mocks/tag-stub.tsx", "src/Tag.stories.tsx"),
     ] {
         let result = parse_report(invoke(
             ARRAY_FIXTURE,
@@ -90,14 +104,10 @@ fn vitest_array_and_regex_resolve_alias_select_only_importing_stories() {
 
 #[test]
 fn vite_final_merge_config_selects_only_importing_stories() {
-    for (changed, story) in [
-        ("src/components/PanelDetail.tsx", "src/Panel.stories.tsx"),
-        ("mocks/panel-stub.tsx", "src/Panel.stories.tsx"),
-        ("src/components/CardDetail.tsx", "src/Card.stories.tsx"),
-        ("mocks/card-stub.tsx", "src/Card.stories.tsx"),
-        ("src/components/BannerDetail.tsx", "src/Banner.stories.tsx"),
-        ("mocks/banner-stub.tsx", "src/Banner.stories.tsx"),
-    ] {
-        assert_project_selection(MERGE_CONFIG_FIXTURE, changed, &[story]);
-    }
+    assert_three_target_forms(MERGE_CONFIG_FIXTURE);
+}
+
+#[test]
+fn vite_final_config_assignment_selects_only_importing_stories() {
+    assert_three_target_forms(MUTATE_ALIAS_FIXTURE);
 }

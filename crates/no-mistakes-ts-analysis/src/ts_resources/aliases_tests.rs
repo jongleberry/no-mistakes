@@ -14,12 +14,13 @@ fn vite_alias_replacements_suppress_module_url_without_affecting_reads_or_worker
         };
         export const regexEntry = {
             find: /^@\/banner$/,
-            replacement: fileURLToPath(new URL('../mocks/banner.tsx', import.meta.url)),
+            replacement: new URL('../mocks/banner.tsx', import.meta.url).pathname,
         };
         export const config = {
             resolve: {
                 alias: {
                     '@/panel': fileURLToPath(new URL('../mocks/panel.tsx', import.meta.url)),
+                    '@/note': new URL('../mocks/note.tsx', import.meta.url).pathname,
                 },
             },
         };
@@ -30,7 +31,15 @@ fn vite_alias_replacements_suppress_module_url_without_affecting_reads_or_worker
                 },
             },
         });
+        export function viteFinal(cfg: { resolve: { alias: Record<string, string> } }) {
+            cfg.resolve.alias = {
+                '@/chip': fileURLToPath(new URL('../mocks/chip.tsx', import.meta.url)),
+                '@/pill': new URL('../mocks/pill.tsx', import.meta.url).pathname,
+            };
+            return cfg;
+        }
         export const standalone = fileURLToPath(new URL('./data.json', import.meta.url));
+        export const standalonePathname = new URL('./meta.json', import.meta.url).pathname;
         export const read = readFileSync(fileURLToPath(new URL('./theme.json', import.meta.url)));
         export const worker = new Worker(new URL('./worker.ts', import.meta.url));
         "#,
@@ -44,6 +53,7 @@ fn vite_alias_replacements_suppress_module_url_without_affecting_reads_or_worker
         actual,
         [
             (ResourceCallKind::ModuleUrl, "./data.json"),
+            (ResourceCallKind::ModuleUrl, "./meta.json"),
             (ResourceCallKind::ReadFileSync, "./theme.json"),
             (ResourceCallKind::WorkerUrl, "./worker.ts"),
         ]

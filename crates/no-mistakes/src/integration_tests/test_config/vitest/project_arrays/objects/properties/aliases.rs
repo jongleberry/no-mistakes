@@ -25,10 +25,9 @@ pub(super) fn read(
         let Some(name) = field.key.static_name() else {
             return VitestAliases::unknown();
         };
-        if name != "alias" {
-            continue;
+        if name == "alias" {
+            aliases = read_map(&field.value, ctx, sources);
         }
-        aliases = read_map(&field.value, ctx, sources);
     }
     aliases
 }
@@ -54,35 +53,31 @@ fn read_object(
     sources: &mut Vec<ListSource>,
 ) -> Result<VitestAliases, ()> {
     let mut pairs: Vec<(String, String)> = Vec::new();
-    let mut entries: Vec<AliasEntry> = Vec::new();
     for property in &map.properties {
         let ObjectPropertyKind::ObjectProperty(property) = property else {
             return Err(());
         };
         let key = property.key.static_name().ok_or(())?;
-        let value = tracked(&property.value, ctx, sources);
         let key = key.as_str().ok_or(())?;
+        let value = tracked(&property.value, ctx, sources);
         let target = no_mistakes_invocation::RepoPath::slash_os_display(
             &super::super::config_root::config_root(value, ctx)?.ok_or(())?,
         );
         // Object assignment replaces the value without moving the key past
         // overlapping prefixes. Separate alias maps still use runner precedence.
         if let Some((_, previous)) = pairs.iter_mut().find(|(name, _)| name == key) {
-            *previous = target.clone();
-            if let Some(entry) = entries
-                .iter_mut()
-                .find(|entry| matches!(&entry.find, AliasFind::Prefix(name) if name == key))
-            {
-                entry.target = target;
-            }
+            *previous = target;
         } else {
-            pairs.push((key.to_owned(), target.clone()));
-            entries.push(AliasEntry {
-                find: AliasFind::Prefix(key.to_owned()),
-                target,
-            });
+            pairs.push((key.to_owned(), target));
         }
     }
+    let entries = pairs
+        .iter()
+        .map(|(key, target)| AliasEntry {
+            find: AliasFind::Prefix(key.clone()),
+            target: target.clone(),
+        })
+        .collect();
     Ok(VitestAliases {
         runtime: RuntimeAliases::Vite(pairs),
         entries,
@@ -98,35 +93,12 @@ fn read_array(
     let mut entries = Vec::new();
     let mut has_regex = false;
     for element in &list.elements {
-        let expr = element.as_expression().ok_or(())?;
-        let Expression::ObjectExpression(entry) = unwrap_ts_wrappers(tracked(expr, ctx, sources))
-        else {
-            return Err(());
-        };
-        let mut find = None;
-        let mut replacement = None;
-        for property in &entry.properties {
-            let ObjectPropertyKind::ObjectProperty(property) = property else {
-                return Err(());
-            };
-            match property.key.static_name().ok_or(())?.as_str().ok_or(())? {
-                "find" => find = Some(read_find(&property.value, ctx, sources)?),
-                "replacement" => {
-                    let value = tracked(&property.value, ctx, sources);
-                    let target = super::super::config_root::config_root(value, ctx)?.ok_or(())?;
-                    replacement = Some(no_mistakes_invocation::RepoPath::slash_os_display(&target));
-                }
-                "customResolver" => {}
-                _ => return Err(()),
-            }
-        }
-        let find = find.ok_or(())?;
-        let target = replacement.ok_or(())?;
-        match &find {
-            AliasFind::Prefix(key) => pairs.push((key.clone(), target.clone())),
+        let entry = read_array_entry(element.as_expression().ok_or(())?, ctx, sources)?;
+        match &entry.find {
+            AliasFind::Prefix(key) => pairs.push((key.clone(), entry.target.clone())),
             AliasFind::Regex(_) => has_regex = true,
         }
-        entries.push(AliasEntry { find, target });
+        entries.push(entry);
     }
     let runtime = if has_regex {
         RuntimeAliases::Unknown
@@ -134,6 +106,37 @@ fn read_array(
         RuntimeAliases::Vite(pairs)
     };
     Ok(VitestAliases { runtime, entries })
+}
+
+fn read_array_entry(
+    expr: &Expression<'_>,
+    ctx: &Ctx<'_, '_>,
+    sources: &mut Vec<ListSource>,
+) -> Result<AliasEntry, ()> {
+    let Expression::ObjectExpression(entry) = unwrap_ts_wrappers(tracked(expr, ctx, sources))
+    else {
+        return Err(());
+    };
+    let mut find = None;
+    let mut replacement = None;
+    for property in &entry.properties {
+        let ObjectPropertyKind::ObjectProperty(property) = property else {
+            return Err(());
+        };
+        match property.key.static_name().ok_or(())?.as_str().ok_or(())? {
+            "find" => find = Some(read_find(&property.value, ctx, sources)?),
+            "replacement" => {
+                let value = tracked(&property.value, ctx, sources);
+                let target = super::super::config_root::config_root(value, ctx)?.ok_or(())?;
+                replacement = Some(no_mistakes_invocation::RepoPath::slash_os_display(&target));
+            }
+            _ => return Err(()),
+        }
+    }
+    Ok(AliasEntry {
+        find: find.ok_or(())?,
+        target: replacement.ok_or(())?,
+    })
 }
 
 fn read_find(

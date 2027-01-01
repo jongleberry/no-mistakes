@@ -1,18 +1,13 @@
-use super::shared;
-use super::targets::{resolve_target, substitute_template};
+use super::super::super::mappings::entry_mapping;
+use super::super::super::options::AliasFind;
+use super::{config_root, shared};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use crate::integration_tests::test_config::jest::mapper::slash_path;
 use crate::integration_tests::test_config::shared_project_arrays::Context as Ctx;
 use crate::integration_tests::types::ModuleNameMapping;
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
-
-pub(super) fn push_unique(out: &mut Vec<ModuleNameMapping>, entry: ModuleNameMapping) {
-    if !out.contains(&entry) {
-        out.push(entry);
-    }
-}
+use std::path::PathBuf;
 
 pub(super) fn collect_object(
     object: &ObjectExpression<'_>,
@@ -21,7 +16,7 @@ pub(super) fn collect_object(
     out: &mut Vec<ModuleNameMapping>,
 ) {
     if let Some((find, replacement)) = rollup_entry(object, ctx, env) {
-        push_unique(out, mapping_for(find, &replacement));
+        push_unique(out, entry_mapping(&find, Some(slash_path(&replacement))));
         return;
     }
     for prop in &object.properties {
@@ -31,49 +26,29 @@ pub(super) fn collect_object(
         let Some(key) = no_mistakes_ts_facts::ast::property_key_name(&prop.key) else {
             continue;
         };
-        if let Some(target) = resolve_target(&prop.value, ctx, env) {
-            push_unique(out, mapping_for(Find::Prefix(key.into_owned()), &target));
+        if let Some(target) = resolve_target(&prop.value, ctx) {
+            let find = AliasFind::Prefix(key.into_owned());
+            push_unique(out, entry_mapping(&find, Some(slash_path(&target))));
         }
     }
 }
 
-enum Find {
-    Prefix(String),
-    Regex(String),
+fn push_unique(out: &mut Vec<ModuleNameMapping>, entry: ModuleNameMapping) {
+    if !out.contains(&entry) {
+        out.push(entry);
+    }
 }
 
-fn mapping_for(find: Find, target: &Path) -> ModuleNameMapping {
-    let raw_path = slash_path(target);
-    let escaped_path = raw_path.replace('$', "$$");
-    match find {
-        Find::Prefix(key) => ModuleNameMapping {
-            pattern: format!("^{}(/.*)?$", regex::escape(&key)),
-            replacements: vec![format!("{escaped_path}$1")],
-            require_from: None,
-        },
-        Find::Regex(pattern) => {
-            if !pattern.ends_with('$') && !pattern.contains('(') {
-                ModuleNameMapping {
-                    pattern: format!("{pattern}(.*)$"),
-                    replacements: vec![format!("{escaped_path}$1")],
-                    require_from: None,
-                }
-            } else {
-                ModuleNameMapping {
-                    pattern,
-                    replacements: vec![raw_path],
-                    require_from: None,
-                }
-            }
-        }
-    }
+fn resolve_target(expr: &Expression<'_>, ctx: &Ctx<'_, '_>) -> Option<PathBuf> {
+    let value = unwrap_ts_wrappers(shared::expression_value(expr, &ctx.bindings));
+    config_root(value, ctx).ok().flatten()
 }
 
 fn rollup_entry(
     object: &ObjectExpression<'_>,
     ctx: &Ctx<'_, '_>,
     env: &BTreeMap<String, String>,
-) -> Option<(Find, PathBuf)> {
+) -> Option<(AliasFind, PathBuf)> {
     let mut find = None;
     let mut replacement = None;
     for prop in &object.properties {
@@ -82,8 +57,7 @@ fn rollup_entry(
         };
         match no_mistakes_ts_facts::ast::property_key_name(&prop.key)?.as_ref() {
             "find" => find = parse_find(&prop.value, ctx, env),
-            "replacement" => replacement = resolve_target(&prop.value, ctx, env),
-            "customResolver" => {}
+            "replacement" => replacement = resolve_target(&prop.value, ctx),
             _ => return None,
         }
     }
@@ -94,17 +68,16 @@ fn parse_find(
     expr: &Expression<'_>,
     ctx: &Ctx<'_, '_>,
     env: &BTreeMap<String, String>,
-) -> Option<Find> {
+) -> Option<AliasFind> {
     match unwrap_ts_wrappers(shared::expression_value(expr, &ctx.bindings)) {
-        Expression::Identifier(id) => env.get(id.name.as_str()).cloned().map(Find::Prefix),
-        Expression::StringLiteral(s) => Some(Find::Prefix(crate::ast::js_literal(s).into_owned())),
+        Expression::Identifier(id) => env.get(id.name.as_str()).cloned().map(AliasFind::Prefix),
+        Expression::StringLiteral(s) => {
+            Some(AliasFind::Prefix(crate::ast::js_literal(s).into_owned()))
+        }
         Expression::RegExpLiteral(rx) if rx.regex.flags.is_empty() => {
             let pattern = rx.regex.pattern.text.as_str();
             regress::Regex::new(pattern).ok()?;
-            Some(Find::Regex(pattern.to_owned()))
-        }
-        Expression::TemplateLiteral(template) => {
-            substitute_template(template, env).map(Find::Prefix)
+            Some(AliasFind::Regex(pattern.to_owned()))
         }
         _ => None,
     }

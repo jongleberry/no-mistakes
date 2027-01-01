@@ -1,11 +1,12 @@
+import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { mergeConfig } from 'vite'
 
 export default {
   framework: '@storybook/react-vite',
   stories: ['../src/**/*.stories.tsx'],
-  async viteFinal(config: Record<string, unknown>) {
-    return mergeConfig(
+  viteFinal: (config: Record<string, unknown>) =>
+    mergeConfig(
       mergeConfig(config, {
         resolve: {
           alias: {
@@ -18,15 +19,14 @@ export default {
           alias: [
             {
               find: '@/components/Card',
-              replacement: fileURLToPath(new URL('../mocks/card-stub.tsx', import.meta.url)),
+              replacement: path.resolve(__dirname, '../mocks/card-stub.tsx'),
             },
             {
               find: /^@\/components\/Banner$/,
-              replacement: fileURLToPath(new URL('../mocks/banner-stub.tsx', import.meta.url)),
+              replacement: new URL('../mocks/banner-stub.tsx', import.meta.url).pathname,
             },
           ],
         },
       },
-    )
-  },
+    ),
 }

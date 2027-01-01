@@ -1,4 +1,3 @@
-use super::assignment_targets::assignment_target_names;
 use super::ResourceVisitor;
 use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentExpression, BlockStatement, CatchClause, Class,
@@ -191,10 +190,6 @@ impl<'a> Visit<'a> for ResourceVisitor<'a> {
     }
 
     fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {
-        for name in assignment_target_names(&assignment.left) {
-            self.record_reader_reference(&name, assignment.span.start);
-            self.invalidate_binding(&name);
-        }
-        walk::walk_assignment_expression(self, assignment);
+        self.visit_assignment_expression_impl(assignment);
     }
 }

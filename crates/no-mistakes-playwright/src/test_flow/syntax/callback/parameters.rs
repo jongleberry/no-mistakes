@@ -55,6 +55,18 @@ fn inspect<'ast>(
         tracked: symbols.into_iter().collect(),
         value_params: super::methods::value_parameters(params, semantic),
         constructed: FxHashSet::default(),
+        event_param: match params.items.as_slice() {
+            [param] if param.initializer.is_none() && params.rest.is_none() => {
+                match &param.pattern {
+                    oxc_ast::ast::BindingPattern::BindingIdentifier(id) => id
+                        .symbol_id
+                        .get()
+                        .filter(|&id| super::events::stable_receiver(semantic, id)),
+                    _ => None,
+                }
+            }
+            _ => None,
+        },
         route_requests: FxHashSet::default(),
         is_async,
         await_depth: 0,

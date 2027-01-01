@@ -107,11 +107,13 @@ pub(crate) fn analyze_program(
             let uses_memo = hits.uses_memo[i];
             let uses_context_provider = hits.uses_context_provider[i];
             let uses_suspense = hits.uses_suspense_jsx[i];
-            let mut unknown = false;
+            let root_span = same_file.render_root(def.span);
+            let missing_instance = timing.missing_instance_call(root_span);
+            let mut unknown = missing_instance;
             let component_fetches = fetches
                 .iter()
                 .filter(|(span, _)| {
-                    let when = timing.when(def.span, *span);
+                    let when = timing.when(root_span, *span);
                     unknown |= when == When::Unknown;
                     when == When::Render
                         || hits.helpers[i]
@@ -149,7 +151,9 @@ pub(crate) fn analyze_program(
                     incomplete_files: vec![no_mistakes_ts_facts::unread::IncompleteFile {
                         file: rel_path.clone(),
                         reason: "missing-facts".into(),
-                        message: if unknown {
+                        message: if missing_instance {
+                            format!("{} calls an instance method that could not be resolved during render. Use a known class and method.", def.name)
+                        } else if unknown {
                             format!("{} may invoke a fetch callback during render. Call it explicitly or move it into an event handler.", def.name)
                         } else { format!("{} calls a helper that may fetch. Use a stable binding and explicit arguments.", def.name) },
                     }],

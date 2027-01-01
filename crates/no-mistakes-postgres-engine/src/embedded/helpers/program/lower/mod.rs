@@ -4,6 +4,7 @@ mod arrays;
 mod columns;
 mod compound;
 mod expr;
+mod filters;
 mod params;
 mod readonly;
 mod readonly_expr;
@@ -96,7 +97,11 @@ pub(crate) fn lower(
     };
     let lowered = params::lower(&mut scope, params)?;
     let mut body = match body {
-        Body::Statements(body) => stmt::block(&mut scope, &body.statements)?,
+        Body::Statements(body) => {
+            let mut stmts = stmt::block(&mut scope, &body.statements)?;
+            filters::normalize(&scope, &body.statements, &mut stmts);
+            stmts
+        }
         Body::Expression(expression) => {
             let mark = scope.mark(expression.span());
             vec![Stmt::Return(

@@ -3,7 +3,7 @@ struct SymbolRuntimeEdgeInputs<'a> {
     caller_exports: &'a [String],
     caller: &'a str,
     calls_by_caller: &'a HashMap<String, Vec<FunctionCall>>,
-    http_route_defs: &'a [(PathBuf, String)],
+    http_route_defs: &'a [RouteDef],
     process_spawns: &'a [crate::codebase::ts_process_spawn::SpawnEdge],
     visible_files: &'a dyn crate::codebase::ts_resolver::VisiblePathLookup,
     interner: &'a PathInterner,
@@ -69,9 +69,9 @@ fn symbol_process_targets(
 fn symbol_http_targets(
     path: &Path,
     calls: &[FunctionCall],
-    route_defs: &[(PathBuf, String)],
+    route_defs: &[RouteDef],
 ) -> Vec<PathBuf> {
-    use crate::codebase::ts_routes::matcher;
+    use crate::codebase::lang_frontends::call_method_matches_route;
 
     let mut targets = Vec::new();
     for call in calls {
@@ -81,9 +81,21 @@ fn symbol_http_targets(
         let Some(static_arg) = call.static_arg.as_deref() else {
             continue;
         };
-        for (def_file, def_pattern) in route_defs {
-            if def_file != path && matcher::matches(static_arg, def_pattern) {
-                targets.push(def_file.clone());
+        let call_method = dotted_callee_parts(&call.callee)
+            .map(|(_, method)| method.to_ascii_uppercase());
+        let (explicit_head, matched) =
+            route_def_matches_call(route_defs, static_arg, call_method.as_deref(), false);
+        for idx in matched {
+            let def = &route_defs[idx];
+            if def.file != path
+                && call_method_matches_route(
+                    call_method.as_deref(),
+                    &def.method,
+                    def.implicit_head,
+                    explicit_head,
+                )
+            {
+                targets.push(def.file.clone());
             }
         }
     }

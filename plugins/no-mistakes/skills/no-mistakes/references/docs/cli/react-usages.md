@@ -59,7 +59,8 @@ Fixed candidate modules use normal import and barrel resolution. A computed
 import can reach any target. An opaque loader without identifiable sources
 is reported for its wrapper or defining file. A loader imported from another
 file stays uncertain for that source and its re-exports. A trailing `.catch()`
-keeps the known success use and reports the fallback separately when relevant.
+or rejection handler in `.then(onLoad, onError)` keeps the known success use and
+reports the fallback separately when relevant.
 
 A scanned file, or a barrel that an import reaches, can fail to be read or
 parsed. The report then lists it in `incompleteFiles` and the CLI adds a warning
@@ -120,8 +121,11 @@ a missing or invalid file rejects the call. The CLI has no flag for it.
   (`*.stories.*`, `*.test.*` / `*.spec.*`).
 - `target.fetches` lists direct render requests when the target identifies one
   component. This field accompanies `props` and is included by default.
-  Use `path#Symbol` to select one export from several.
+  Use `path#Symbol` to select one export from several. For a barrel, fetches
+  follow the selected export to its declaration. The target keeps the public name.
 - `incompleteFiles` names unread files and callbacks whose timing is unknown.
+  For `missing-facts` on a selected export, check the spelling and follow the
+  re-exports for unresolved paths, cycles or conflicting star exports.
   Each entry has `file`, `reason` (`parse-error`, `operational-error` or
   `missing-facts`) and `message`.
 - Each section is omitted when not requested via `--include`.

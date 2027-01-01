@@ -51,7 +51,7 @@ pub struct DepGraph {
     parse_errors: HashMap<PathBuf, String>,
     component_scripts: HashMap<PathBuf, builder_core_components::Scripts>,
     component_resource_gaps: HashMap<PathBuf, String>,
-    pub(crate) config_input_gaps: HashMap<PathBuf, String>,
+    pub(crate) config_input_gaps: std::collections::BTreeMap<PathBuf, (crate::codebase::ts_resolver::TsConfigDiagnosticKind, String)>,
     resource_edge_details: ResourceEdgeDetails,
     selector_import_sites: SelectorImportSites,
     resource_diagnostics: Vec<ResourceGraphDiagnostic>,

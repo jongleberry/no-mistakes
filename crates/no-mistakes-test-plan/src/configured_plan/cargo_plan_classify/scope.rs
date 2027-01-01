@@ -61,7 +61,6 @@ impl CargoTriggerContext<'_> {
         (format!("`{rel}` {reason}"), global)
     }
 
-    /// What Cargo cannot judge about a file.
     pub fn unjudgeable(&self, path: &Path, rel: &str) -> String {
         format!("`{rel}` {}", self.why(path))
     }
@@ -81,11 +80,8 @@ impl CargoTriggerContext<'_> {
             && self.changed.iter().any(|file| file == path)
     }
 
-    /// Bounds an uncertain file of an unlisted crate by the crates that depend
-    /// on it, since only those can use its library. A test can also start their
-    /// binaries without depending on them, so they do not bound a changed file
-    /// when one of them has a binary. Returns the reason when the dependents do
-    /// not bound the file, so the whole suite is selected.
+    /// Skip files compiled only by tests except untraced fixtures. Dependents
+    /// bound library use, but tests can run binaries without a declared dependency.
     pub fn unlisted_trigger(
         &self,
         path: &Path,

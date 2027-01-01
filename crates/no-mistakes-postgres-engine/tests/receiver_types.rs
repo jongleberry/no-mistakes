@@ -9,7 +9,7 @@ fn pending_receiver_supports_external_struct_update() {
 }
 
 #[test]
-fn extraction_without_resolver_keeps_only_the_completed_capture() {
+fn extraction_without_resolver_keeps_proven_completed_reads() {
     use no_mistakes_postgres_engine::{extract_embedded_sql_from_source, EmbeddedSqlOptions};
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
         "../../test-cases/rules/postgres-no-offset/fixture/silent-executors-review/deferred.ts",
@@ -18,8 +18,10 @@ fn extraction_without_resolver_keeps_only_the_completed_capture() {
     let mut options = EmbeddedSqlOptions::configured("@db/psql", &[]);
     options.executor_type_names = vec!["TransactionQuery".into()];
     let facts = extract_embedded_sql_from_source(&path, &source, &options);
-    assert_eq!(facts.calls.len(), 1);
-    assert_eq!(facts.calls[0].line, 12);
+    assert_eq!(
+        facts.calls.iter().map(|call| call.line).collect::<Vec<_>>(),
+        [12, 18]
+    );
 }
 
 #[test]
@@ -33,7 +35,7 @@ fn reference_order_keeps_completed_reads() {
     let facts = extract_embedded_sql_from_source(&path, &source, &options);
     assert_eq!(
         facts.calls.iter().map(|call| call.line).collect::<Vec<_>>(),
-        [7, 28, 36]
+        [7, 16, 28, 36]
     );
 }
 
@@ -62,6 +64,6 @@ fn immediate_write_only_reaches_repeated_reads() {
     let facts = extract_embedded_sql_from_source(&path, &source, &options);
     assert_eq!(
         facts.calls.iter().map(|call| call.line).collect::<Vec<_>>(),
-        [6]
+        [6, 15]
     );
 }

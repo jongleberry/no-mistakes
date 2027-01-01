@@ -1,3 +1,4 @@
+use super::native;
 use oxc_ast::ast::{
     Expression, JSXAttribute, JSXAttributeItem, JSXAttributeName, JSXAttributeValue, JSXChild,
     JSXElementName, JSXExpression, JSXOpeningElement, JSXSpreadAttribute,
@@ -22,6 +23,7 @@ pub(crate) enum UnanalyzableReason {
     UncertainHref,
     UncertainPlacement,
     ChildExpression,
+    InnerHtml,
     ChildSpread,
     DynamicLoad,
     UnreadGlob,
@@ -40,6 +42,7 @@ pub(crate) enum UnanalyzableReason {
 impl UnanalyzableReason {
     pub(crate) fn message(&self) -> String {
         match self {
+            Self::InnerHtml => "HTML supplied by dangerouslySetInnerHTML inside a button or link cannot be proven free of nested controls. Render static JSX or suppress with a reason.".into(),
             Self::UncertainHref => "<a> has a non-literal or spread-overwritten href, so control nesting cannot be proven. Use a literal href string, remove the trailing spread, or suppress with a reason.".into(),
             Self::UncertainPlacement => "A link or button is passed to a component that may render its children inside a button or link, so control nesting cannot be proven. Pass the control as a sibling, or suppress with a reason.".into(),
             Self::ChildExpression => "JSX child expression inside a button or link cannot be proven free of nested controls. Render static sibling elements or suppress with a reason.".into(),
@@ -49,14 +52,14 @@ impl UnanalyzableReason {
             Self::UnfollowedDynamicLoad { file, line, has_prefix: false } => format!("JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at {file}:{line} cannot be followed. Give the load a literal path prefix, use static imports, or suppress here with a reason."),
             Self::UnfollowedDynamicLoad { file, line, has_prefix: true } => format!("JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at {file}:{line} cannot be followed. Use static imports or literal specifiers, or suppress here with a reason."),
             Self::UnfollowedUnreadGlob { file, line } => format!("JSX child expression inside a button or link cannot be proven free of nested controls because an import.meta.glob() call at {file}:{line} cannot be read. Use static literal patterns and configured aliases, or suppress here with a reason."),
-            Self::WrapperTag(Some(name)) => format!("<{name}> inside a button or link is outside the supported static wrapper tags (a, button, div, em, span, strong), so nested controls cannot be proven absent. Use a supported native wrapper, move controls to siblings, or suppress with a reason."),
+            Self::WrapperTag(Some(name)) => format!("<{name}> inside a button or link cannot be proven free of nested buttons or links. Use a supported native wrapper, move controls to siblings, or suppress with a reason."),
             Self::WrapperTag(None) => "Unresolved JSX element inside a button or link cannot be proven free of nested controls. Use a supported native wrapper, move controls to siblings, or suppress with a reason.".into(),
         }
     }
 }
 
 #[derive(Clone, Copy)]
-pub(super) enum Ancestor {
+pub(crate) enum Ancestor {
     Definite(&'static str),
     UncertainLink,
     /// Children passed to a component: its file decides what surrounds them.
@@ -77,7 +80,15 @@ pub(super) enum ChildrenProp<'b, 'a> {
 }
 
 pub(super) fn is_allowed_wrapper(tag: Option<&str>) -> bool {
-    matches!(tag, Some("a" | "button" | "div" | "em" | "span" | "strong"))
+    native::html(tag)
+}
+
+pub(super) fn has_inner_html(opening: &JSXOpeningElement<'_>) -> bool {
+    opening.attributes.iter().any(|item| {
+        matches!(item, JSXAttributeItem::Attribute(attr)
+            if matches!(&attr.name, JSXAttributeName::Identifier(name)
+                if name.name == "dangerouslySetInnerHTML"))
+    })
 }
 
 pub(super) fn tag_name<'a>(opening: &'a JSXOpeningElement<'_>) -> Option<&'a str> {
@@ -177,5 +188,5 @@ pub(super) fn is_safe_literal_child(expr: &Expression<'_>) -> bool {
             | Expression::BooleanLiteral(_)
             | Expression::NullLiteral(_)
             | Expression::BigIntLiteral(_)
-    ) || matches!(expr, Expression::Identifier(id) if id.name == "undefined")
+    )
 }

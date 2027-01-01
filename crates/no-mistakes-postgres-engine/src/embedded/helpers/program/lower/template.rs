@@ -59,16 +59,24 @@ pub(super) fn tagged(scope: &mut Scope<'_, '_>, tagged: &TaggedTemplateExpressio
         .iter()
         .map(|quasi| piece(scope, quasi, false))
         .collect();
+    let binds_all = scope.ctx.tags.parameterizes_all(&tagged.tag);
     let holes = tagged
         .quasi
         .expressions
         .iter()
-        .map(|hole| (bind_expression(scope, hole), scope.mark(hole.span())))
+        .map(|hole| {
+            let value = if binds_all && super::arrays::projected_list(scope, hole) {
+                Expr::Num
+            } else {
+                bind_expression(scope, hole)
+            };
+            (value, scope.mark(hole.span()))
+        })
         .collect();
     if scope.ctx.tags.raw(&tagged.tag) {
         Expr::RawSql(pieces, holes)
     } else {
-        Expr::Sql(pieces, holes, scope.ctx.tags.parameterizes_all(&tagged.tag))
+        Expr::Sql(pieces, holes, binds_all)
     }
 }
 

@@ -102,7 +102,7 @@ pub fn unread_findings<'a>(
     file: &'a str,
     embedded: &'a EmbeddedSqlFileFacts,
     columns: &'a JsonColumns<'a>,
-) -> impl Iterator<Item = RuleFinding> + 'a {
+) -> impl Iterator<Item = ((u32, u32), RuleFinding)> + 'a {
     embedded
         .calls
         .iter()
@@ -116,7 +116,7 @@ pub fn unread_findings<'a>(
             }
             let guidance = advice(call, embedded, span, columns)?;
             let line = call.line.max(1) as usize;
-            Some(RuleFinding {
+            Some((span, RuleFinding {
                 rule: RULE_ID.to_string(),
                 file: file.to_string(),
                 line,
@@ -127,6 +127,6 @@ pub fn unread_findings<'a>(
                 target: Some("unanalyzable".to_string()),
                 causes: Vec::new(),
                 uncovered_lines: Vec::new(),
-            })
+            }))
         })
 }

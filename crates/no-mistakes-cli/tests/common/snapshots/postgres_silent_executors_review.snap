@@ -1,5 +1,6 @@
 ---
 source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+assertion_line: 172
 ---
 {
   "review": {
@@ -20,6 +21,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "offset"
         },
         {
+          "file": "assignment.ts",
+          "line": 7,
+          "message": "assignment.ts:7: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "after('SELECT id FROM replacement OFFSET 1')",
+          "target": "offset#2"
+        },
+        {
           "file": "consumer.ts",
           "line": 7,
           "message": "consumer.ts:7: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
@@ -36,12 +45,36 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "offset"
         },
         {
+          "file": "deferred.ts",
+          "line": 18,
+          "message": "deferred.ts:18: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "run('SELECT id FROM callbacks OFFSET 1')",
+          "target": "offset#2"
+        },
+        {
           "file": "nested.ts",
           "line": 8,
           "message": "nested.ts:8: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
           "rule": "postgres-no-offset",
           "sourceLine": "before('SELECT id FROM before_parent OFFSET 1')",
           "target": "offset"
+        },
+        {
+          "file": "nested.ts",
+          "line": 9,
+          "message": "nested.ts:9: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "after('SELECT id FROM after_parent OFFSET 1')",
+          "target": "offset#2"
+        },
+        {
+          "file": "ordered.ts",
+          "line": 10,
+          "message": "ordered.ts:10: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "run('SELECT id FROM posts OFFSET 1')",
+          "target": "offset#3"
         },
         {
           "file": "ordered.ts",
@@ -118,16 +151,9 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       ],
       "unprovenMemberQuerySites": [
         {
-          "file": "assignment.ts",
-          "line": 7,
-          "reason": "unproven fallback left operand",
-          "receiver": "after",
-          "sourceLine": "after('SELECT id FROM replacement OFFSET 1')"
-        },
-        {
           "file": "consumer.ts",
           "line": 14,
-          "reason": "unproven conditional alternate",
+          "reason": "unproven conditional consequent",
           "receiver": "run",
           "sourceLine": "run('SELECT id FROM partial OFFSET 1')"
         },
@@ -137,13 +163,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "reason": "unproven conditional consequent",
           "receiver": "mixed",
           "sourceLine": "mixed('SELECT id FROM incomplete OFFSET 1')"
-        },
-        {
-          "file": "deferred.ts",
-          "line": 18,
-          "reason": "unproven fallback left operand",
-          "receiver": "run",
-          "sourceLine": "run('SELECT id FROM callbacks OFFSET 1')"
         },
         {
           "file": "deferred.ts",
@@ -158,20 +177,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "reason": "unproven fallback left operand",
           "receiver": "run",
           "sourceLine": "run('SELECT id FROM uncertain OFFSET 1')"
-        },
-        {
-          "file": "nested.ts",
-          "line": 9,
-          "reason": "unproven fallback left operand",
-          "receiver": "after",
-          "sourceLine": "after('SELECT id FROM after_parent OFFSET 1')"
-        },
-        {
-          "file": "ordered.ts",
-          "line": 10,
-          "reason": "unproven conditional consequent",
-          "receiver": "run",
-          "sourceLine": "run('SELECT id FROM posts OFFSET 1')"
         },
         {
           "file": "preview.ts",
@@ -230,7 +235,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "sourceLine": "run('SELECT id FROM shadowed OFFSET 1')"
         }
       ],
-      "unprovenMemberQuerySql": 16,
+      "unprovenMemberQuerySql": 12,
       "warnings": []
     }
   }

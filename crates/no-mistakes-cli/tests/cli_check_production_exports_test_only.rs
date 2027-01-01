@@ -322,10 +322,12 @@ fn type_references_do_not_consume_value_exports_snapshot() {
 fn dynamic_imports_check_json_snapshot() {
     let output = check("dynamic-imports");
     let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
-    assert!(output.status.success(), "{report}");
-    // Proven dynamic selectors (`.then` member and destructure, a loader
-    // returning the import, awaited member and destructure) are production use.
-    assert!(report["rules"].as_array().unwrap().is_empty(), "{report}");
+    assert_eq!(output.status.code(), Some(1), "{report}");
+    // Both named imports remain test-only when a test also loads their namespaces.
+    let findings = report["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 2, "{report}");
+    assert_eq!(findings[0]["target"], "InfiniteScroll");
+    assert_eq!(findings[1]["target"], "Target");
     // A computed member read, an unresolved module, a missing member, an unproven
     // import sharing a proven import's line, and a wrapper result that is
     // parenthesized, cast or stored before being chained keep their advisories.
@@ -350,9 +352,6 @@ fn dynamic_imports_check_json_snapshot() {
             "src/unresolved-consumer.mts",
             "src/wrapper-consumer.mts",
             "src/wrapper-consumer.mts",
-            // A whole-module `vi.mock` factory is a namespace use, not `default`.
-            "tests/mock-factory.test.mts",
-            "tests/mock-factory.test.mts",
         ],
         "{report}"
     );

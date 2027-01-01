@@ -16,3 +16,7 @@ read(`SELECT ${(options.lower ? 0 : 4) && 3}`);
 read(`SELECT ${options.lower ? 0 : unknown}`);
 read(`SELECT ${(options.lower ? 1 : 2) + 3}`);
 read(sql`SELECT id FROM orders WHERE id = ${options.lower ? 4 : 3}`);
+
+const hex = 0x10;
+const zero = 0;
+read(`SELECT ${zero || hex} LIMIT ${options.lower ? zero : hex}`);

@@ -42,7 +42,7 @@ fn unproven_member_spans_follow_rule_path_filters() {
         &parsed.program,
         &CheckFactPlan {
             embedded_sql_options: vec![profile.clone()],
-            embedded_sql_rule_ids: [(profile.clone(), vec![excluded])].into(),
+            embedded_sql_rule_ids: [(profile.clone().into(), vec![excluded])].into(),
             ..Default::default()
         },
     );
@@ -62,7 +62,7 @@ fn unproven_member_spans_follow_rule_path_filters() {
         &parsed.program,
         &CheckFactPlan {
             embedded_sql_options: vec![profile.clone()],
-            embedded_sql_rule_ids: [(profile, vec![included, again])].into(),
+            embedded_sql_rule_ids: [(profile.into(), vec![included, again])].into(),
             ..Default::default()
         },
     );

@@ -6,6 +6,7 @@ use crate::server_routes::model::{FileFacts, FileFactsMap, ImportBinding, RouteS
 use std::path::{Path, PathBuf};
 
 mod extra;
+mod method_and_affix;
 
 pub(super) fn fixture(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))

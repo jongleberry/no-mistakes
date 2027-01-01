@@ -42,7 +42,6 @@ pub(super) fn expand(
     super::nested_assets::expand(
         inputs,
         assets,
-        &mut diagnostics.component_resource_gaps,
         pending,
         |path| sources.sass_loads(path),
         |path, roots, loads| {
@@ -57,6 +56,13 @@ pub(super) fn expand(
             (targets, gaps)
         },
         is_sass,
+        |path, gaps| {
+            super::nested_assets::record_string_gaps(
+                &mut diagnostics.component_resource_gaps,
+                path,
+                gaps,
+            );
+        },
     );
 }
 

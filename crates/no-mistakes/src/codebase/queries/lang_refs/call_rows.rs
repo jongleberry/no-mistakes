@@ -74,11 +74,20 @@ pub(super) fn build_call_rows(view: &view::View, export_name: &str) -> Result<Ca
                 .or_insert(found_line);
         },
     );
+    let mut possible = super::receivers::candidates(view, export_name);
+    possible.retain(|path| !site_lines.contains_key(path));
+    for path in &possible {
+        site_lines.insert(
+            path.clone(),
+            Some(lines::reference_line(&view.sources, path, export_name)),
+        );
+    }
     let mut sites: Vec<CallSiteRow> = site_lines
         .into_iter()
         .map(|(path, line)| CallSiteRow {
             file: crate::codebase::queries::shared::rel_str(&path, &view.root),
             line: line.unwrap_or(1),
+            possible: possible.contains(&path),
         })
         .collect();
     sites.sort_by(|left, right| (&left.file, left.line).cmp(&(&right.file, right.line)));

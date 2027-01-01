@@ -493,3 +493,6 @@ fn query_row_calls_keep_sql_fragments_out_of_bound_ids() {
         );
     }
 }
+
+#[path = "cli_postgres_lock_inventory_static_append.rs"]
+mod static_append;

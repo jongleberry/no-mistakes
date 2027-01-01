@@ -79,8 +79,10 @@ pub(in crate::embedded::walk) fn classify<'a>(
             // A fresh global Date binds as data. A shadowing constructor
             // can return a fragment instead.
             Expression::NewExpression(new)
-                if new.arguments.is_empty()
-                    && matches!(unwrap_ts_wrappers(&new.callee), Expression::Identifier(id)
+                if matches!(
+                    new.arguments.as_slice(),
+                    [] | [oxc_ast::ast::Argument::NumericLiteral(_)]
+                ) && matches!(unwrap_ts_wrappers(&new.callee), Expression::Identifier(id)
                     if id.name == "Date" && !visitor.functions.imported_sql_tags().locally_bound(id.span.start)
                         && visitor.binding("Date").is_none()) =>
             {

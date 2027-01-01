@@ -55,6 +55,7 @@ pub struct CheckFactMap {
         Option<Arc<crate::codebase::rules::test_no_duplicate_bodies::TestBodySelection>>,
     pub duplicate_body_identities:
         Option<Arc<crate::codebase::rules::test_no_duplicate_bodies::baseline::Identities>>,
+    pub(crate) query_gaps: Arc<Mutex<Vec<super::QueryGap>>>,
     pub sql_advisories: Arc<OnceLock<Mutex<Vec<pg::verdict::SqlObligationVerdict>>>>,
     pub accepted_statement_bounds: Arc<Mutex<Vec<super::accepted_bounds::AcceptedStatementBound>>>,
     pub companion_import_plans: Arc<Vec<Arc<super::PreparedCompanionImportPlan>>>,
@@ -111,22 +112,6 @@ impl CheckFactMap {
                 crate::codebase::fact_panic::record(session, path, error);
             }
         }
-    }
-
-    /// SQL-looking member `.query` calls that were not proven to be executors.
-    #[doc(hidden)]
-    pub fn unproven_member_query_sql(&self) -> u32 {
-        self.unproven_member_query_sql
-    }
-
-    pub fn unproven_member_query_sites(
-        &self,
-        root: &std::path::Path,
-    ) -> Vec<crate::codebase::postgres_analysis::UnprovenMemberQuerySite> {
-        if self.unproven_member_query_sql == 0 {
-            return Vec::new();
-        }
-        (crate::codebase::postgres_analysis::hooks().unproven_sites)(root, &self.ts)
     }
 
     pub fn queue_source_files(&self) -> Option<Vec<PathBuf>> {

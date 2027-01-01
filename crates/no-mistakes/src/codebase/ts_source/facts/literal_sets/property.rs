@@ -55,15 +55,17 @@ fn collect(collector: &mut Collector<'_, '_>, name: &str, start: u32, root: Opti
         if wanted != name {
             continue;
         }
-        let set = collector
-            .sets
-            .entry(target.clone())
-            .or_insert_with(|| LiteralSet {
-                line: line_number(collector.source, start),
+        let set = collector.sets.entry(target.clone()).or_insert_with(|| {
+            let line = line_number(collector.source, start);
+            LiteralSet {
+                line,
+                declaration_line: line,
                 ..Default::default()
-            });
+            }
+        });
         if !set.values.is_empty() || !set.unsupported.is_empty() {
             set.values.clear();
+            set.exclusions.clear();
             set.unsupported.insert(set.line);
             continue;
         }
@@ -88,6 +90,7 @@ fn collect(collector: &mut Collector<'_, '_>, name: &str, start: u32, root: Opti
         });
         if let Err(reason) = result {
             set.values.clear();
+            set.exclusions.clear();
             set.unsupported.insert(set.line);
             set.property_error = Some(reason);
         }

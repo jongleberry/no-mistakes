@@ -125,8 +125,12 @@ apply only to `ts-literal-union` with a property.
   Add `ignoreNull: true` separately for nullable string unions. Variant
   tags must still be required.
 - For `Metadata & { state: 'new' | 'ready' }`, use `property: state`.
-  Declare the field exactly once. Keep object aliases in the same file and
-  non-generic so every member can be checked.
+  Declare the field on one side only. Define non-generic `Metadata` locally
+  or use a named relative import with the explicit TypeScript extension.
+  The rule checks direct exports of object type aliases
+  and simple interfaces, including local aliases to those declarations.
+  Inherited or merged interfaces, mapped or generic types, re-exports,
+  index signatures and unresolved imports remain unanalyzable.
 - For a tagged union, add `variant: {property: kind, value: issue}` beside
   `property: state`. Give every branch a required single string literal
   tag and make exactly one match. Without a selector the union is unanalyzable.
@@ -135,13 +139,6 @@ apply only to `ts-literal-union` with a property.
   write one `[]` step per array dimension.
   This covers `T[]`, `readonly T[]`, `Array<T>` and `ReadonlyArray<T>`. Rename
   any local or imported type that shadows a built-in array type.
-
-- For an intersection, declare the selected field on one side only.
-  Use a named relative import with the explicit TypeScript extension for
-  the other side. The rule checks direct exports of object type aliases
-  and simple interfaces, including local aliases to those declarations.
-  Inherited or merged interfaces, mapped or generic types, re-exports,
-  index signatures and unresolved imports remain unanalyzable.
 
 ## Valid example
 
@@ -306,7 +303,7 @@ named by `target` from the parsed file:
 | `ts-const-object-values` | module-level `const` object | every value |
 | `ts-const-object-keys` | `const` object | every key, with shorthand properties and methods |
 | `ts-const-object-property` | `const` object of objects | `property` of each entry that has it |
-| `ts-array-literal` | `const` array | string elements; other literals are ignored |
+| `ts-array-literal` | `const` array | top-level arrays ignore non-string literals; nested arrays accept only string literals or templates without `${}` |
 | `ts-const-array-property` | `const` array of objects | `property` of each entry that has it |
 
 `Object.freeze(...)`, `as const`, `satisfies` and parentheses are read through.
@@ -369,7 +366,10 @@ could widen the tuple.
 For `const X = { a: ['oak', 'ash'] }`, neither property extractor flattens
 the array. Both report `target: X` with `property: a` as unanalyzable. Use `ts-array-literal` with
 `target: X` and `property: a` (or `target: X.a`) for one literal array on a
-module-level const object. Avoid spreads, computed keys and dynamic elements. Use static outer keys for `ts-const-object-property`. If a
+module-level const object. List only string literals or templates without
+`${}` in nested arrays. Even a same-file const reference or a non-string
+literal makes the array unanalyzable. Avoid spreads and computed keys.
+Use static outer keys for `ts-const-object-property`. If a
 key repeats, only its last entry supplies the selected property.
 
 A declaration that does not exist is an empty set, so set `minSize: 1` to fail

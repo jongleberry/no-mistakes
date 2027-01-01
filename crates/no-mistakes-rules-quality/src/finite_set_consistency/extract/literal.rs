@@ -40,9 +40,9 @@ pub(super) fn extract(
         }
         return 1;
     };
-    if let Some(error) = file.error {
-        report(1, error);
-        return 1;
+    if let Some((line, error)) = file.error {
+        report(line, error);
+        return line;
     }
     let Some(set) = file.set else {
         // For the other kinds this is an empty set, which `minSize` can reject.

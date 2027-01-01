@@ -30,3 +30,11 @@ type WithCycle = Cycle & { status: 'a' | 'b' }
 type WithMethod = Method & { status: 'a' | 'b' }
 type WithInvalid = Invalid & { status: 'a' | 'b' }
 type WithHiddenClass = HiddenClass & { status: 'a' | 'b' }
+type Unproven = Child & {
+  status: 'a' | 'b'
+}
+// no-mistakes-disable-next-line finite-set-consistency
+type Suppressed = Child & {
+  status: 'a' | 'b'
+}
+type MissingStatus = Child & { id: string }

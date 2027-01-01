@@ -30,6 +30,9 @@ rules:
         - {name: WithMethod, file: t.mts, kind: ts-literal-union, target: WithMethod, property: status, minSize: 2}
         - {name: WithInvalid, file: t.mts, kind: ts-literal-union, target: WithInvalid, property: status, minSize: 2}
         - {name: WithHiddenClass, file: t.mts, kind: ts-literal-union, target: WithHiddenClass, property: status, minSize: 2}
+        - {name: Unproven, file: t.mts, kind: ts-literal-union, target: Unproven, property: status, minSize: 2}
+        - {name: Suppressed, file: t.mts, kind: ts-literal-union, target: Suppressed, property: status, minSize: 2}
+        - {name: MissingStatus, file: t.mts, kind: ts-literal-union, target: MissingStatus, property: status, minSize: 2}
       comparisons:
         - {left: Three, right: list}
         - {left: Four, right: list}
@@ -56,3 +59,6 @@ rules:
         - {left: WithMethod, right: list}
         - {left: WithInvalid, right: list}
         - {left: WithHiddenClass, right: list}
+        - {left: Unproven, right: list}
+        - {left: Suppressed, right: list}
+        - {left: MissingStatus, right: list}

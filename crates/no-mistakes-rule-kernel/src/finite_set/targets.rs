@@ -11,6 +11,8 @@ pub struct ImportedField {
 #[derive(Debug, Default, Clone)]
 pub struct LiteralSet {
     pub line: usize,
+    /// Type declaration before property selection moves line to the field.
+    pub declaration_line: usize,
     /// Explicit module, exported type and field requiring an absence proof.
     pub exclusions: Vec<ImportedField>,
     pub values: BTreeSet<String>,

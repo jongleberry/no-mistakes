@@ -10,6 +10,36 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "playwright-test-flow",
+          "file": "cases/response.spec.ts",
+          "message": "test on line 20: could not analyze Playwright operations inside an inline callback at the statement on line 21"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/response.spec.ts",
+          "message": "test on line 24: could not analyze Playwright operations inside an inline callback at the statement on line 25"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/response.spec.ts",
+          "message": "test on line 31: could not analyze Playwright operations inside an inline callback at the statement on line 33"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/response.spec.ts",
+          "message": "test on line 36: could not analyze Playwright operations inside an inline callback at the statement on line 37"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/response.spec.ts",
+          "message": "test on line 40: could not analyze Playwright operations inside an inline callback at the statement on line 41"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/response.spec.ts",
+          "message": "test on line 48: could not analyze Playwright operations inside an inline callback at the statement on line 49"
+        },
+        {
+          "consumer": "playwright-test-flow",
           "file": "cases/return.spec.ts",
           "message": "test on line 26: could not establish which value the helper returns at the statement on line 29, in the call to `choose`"
         }
@@ -17,7 +47,23 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "cases/response.spec.ts",
+          "line": 16,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `enter`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await enter(page);"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-test-flow"
+          ]
+        }
+      ],
       "warnings": []
     }
   }

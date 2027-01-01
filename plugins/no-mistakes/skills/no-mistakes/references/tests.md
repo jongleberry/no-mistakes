@@ -72,8 +72,13 @@ in a template string or with Node's `resolve` or `join` for paths relative to
 the planned command. A namespace call or wrapper can hide the options.
 Declare stories in the initial list. If a list is incomplete, the plan warns
 and keeps both readable stories and the project's explicit `include` matches.
-An unrelated unit test can keep a targeted plan despite that warning. Config directory names such as
-`[ui]` match literally.
+The hidden-story check includes both `--entrypoint file` and
+`--entrypoint file#symbol`. A selected test without dependents can keep a
+targeted plan. Config directory names such as `[ui]` match literally.
+
+Storybook ignores MDX globs in main. If the addon can be absent, list any
+ordinary MDX tests in the Vitest project's own `include`. A guaranteed addon
+in a merged or inherited plugin array keeps Storybook active on every branch.
 
 If `Storybook test tags` warns or fails a strict plan, check the story and
 preview default exports. Replace imported or re-exported metadata with a

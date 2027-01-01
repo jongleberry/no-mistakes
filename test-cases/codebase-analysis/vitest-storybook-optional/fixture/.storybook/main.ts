@@ -1,1 +1,1 @@
-export default { stories: ['../*.stories.ts'] }
+export default { stories: ['../*.stories.ts', '../**/*.mdx'] }

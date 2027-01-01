@@ -69,9 +69,11 @@ pub(super) fn push_runner_warnings<'a>(
 }
 
 pub(super) fn apply_vitest_plan_warnings(
+    args: &super::PlanArgs,
     prepared: &super::PreparedTestPlanRequest,
     plan: &mut TestPlan,
 ) {
+    let seeds = crate::entrypoint_diagnostics::seed_files(&prepared.root, args).collect::<Vec<_>>();
     apply_vitest_project_warnings(
         &prepared.root,
         prepared.vitest_plan_gaps(),
@@ -79,7 +81,8 @@ pub(super) fn apply_vitest_plan_warnings(
             .collected
             .inventory_files
             .iter()
-            .chain(&prepared.collected.deleted),
+            .chain(&prepared.collected.deleted)
+            .chain(&seeds),
         || prepared.graph().ok(),
         plan,
     );

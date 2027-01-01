@@ -33,16 +33,19 @@ fn to_project(
             "Storybook stories",
         );
     }
-    let storybook = options
-        .storybook
-        .as_ref()
-        .is_some_and(|plugins| !plugins.optional);
+    let mut exclude_mdx = options.storybook.is_some();
     let mut include_base = discovery;
     if let Some(plugins) = options.storybook.take() {
-        // Without a narrower inventory, keep Storybook's repository-relative globs.
-        let scoped = discovery_dir
+        // Storybook never collects MDX. When ordinary Vitest globs can also
+        // apply, filter the story matches before unioning the two lists so a
+        // project-wide exclusion cannot erase an explicit MDX test.
+        let mut scoped = discovery_dir
             .as_deref()
             .filter(|dir| *dir != root && resolver.visible_files().is_some());
+        if plugins.optional && options.include.is_some() {
+            scoped = Some(scoped.unwrap_or(root));
+            exclude_mdx = false;
+        }
         include_base = scoped.unwrap_or(root);
         let mut stories = Vec::new();
         let mut incomplete = options.unread_storybook.is_some();
@@ -111,7 +114,7 @@ fn to_project(
     let mut exclude = options
         .exclude
         .unwrap_or_else(|| defaults::exclude(config_dir));
-    if storybook {
+    if exclude_mdx {
         // The addon excludes documentation even when main lists it alongside CSF.
         exclude.push("**/*.mdx".to_owned());
     }

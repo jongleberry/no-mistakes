@@ -3,7 +3,7 @@ import { defineConfig } from 'vitest/config'
 
 const on = process.env.STORIES === '1'
 const addon = [storybookTest()]
-const include = ['ordinary.check.ts', '*.stories.ts']
+const include = ['ordinary.check.ts', '*.stories.ts', '*.test.mdx']
 
 export default defineConfig({
   test: {

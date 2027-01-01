@@ -8,7 +8,15 @@ const UNIT: &str = "packages/ui/action.test.ts";
 const SAMPLE: &str = "examples/card.sample.tsx";
 
 fn report(name: &str, changed: &str, checks: bool) -> Value {
-    let output = invoke(name, changed, checks, None);
+    let args: &[&str] = if checks {
+        &["impacted-checks", changed]
+    } else {
+        &["tests", "plan", "vitest", "--changed-file", changed]
+    };
+    parse_report(invoke(name, args, None))
+}
+
+fn parse_report(output: std::process::Output) -> Value {
     assert!(
         output.status.success(),
         "{}",
@@ -17,21 +25,12 @@ fn report(name: &str, changed: &str, checks: bool) -> Value {
     serde_json::from_str(&stdout(&output)).unwrap()
 }
 
-fn invoke(name: &str, changed: &str, checks: bool, config: Option<&str>) -> std::process::Output {
+fn invoke(name: &str, input: &[&str], config: Option<&str>) -> std::process::Output {
     let root = fixture(name);
-    let mut args = if checks {
-        vec!["impacted-checks", changed]
-    } else {
-        vec![
-            "tests",
-            "plan",
-            "vitest",
-            "--changed-file",
-            changed,
-            "--full-suite-threshold",
-            "off",
-        ]
-    };
+    let mut args = input.to_vec();
+    if args[0] == "tests" {
+        args.extend(["--full-suite-threshold", "off"]);
+    }
     args.extend(["--root", root.to_str().unwrap(), "--format", "json"]);
     let config = config.map(|file| root.join(file));
     if let Some(path) = &config {
@@ -184,14 +183,8 @@ fn storybook_review_indirect_addon_keeps_known_tests_and_warns() {
     ] {
         let name = format!("vitest-storybook-{form}");
         let result = report(&name, "plain.test.ts", false);
-        assert!(
-            result["warnings"].to_string().contains("Storybook stories"),
-            "{name}: {result}"
-        );
-        assert_eq!(
-            result["selected_tests"][0]["test_file"], "plain.test.ts",
-            "{result}"
-        );
+        assert_story_warning(&result);
+        assert_eq!(selected_files(&result), ["plain.test.ts"], "{result}");
     }
 }
 
@@ -199,12 +192,7 @@ fn storybook_review_indirect_addon_keeps_known_tests_and_warns() {
 fn storybook_review_preserves_merged_plugins_and_reports_mutated_lists() {
     assert_unread_tags("vitest-storybook-merged");
     let mutated = report("vitest-storybook-mutation", "second/card.stories.ts", false);
-    assert!(
-        mutated["warnings"]
-            .to_string()
-            .contains("Storybook stories"),
-        "{mutated}"
-    );
+    assert_story_warning(&mutated);
     assert_eq!(mutated["selected_tests"], json!([]), "{mutated}");
     let first = report("vitest-storybook-mutation", "first/card.stories.ts", false);
     assert_eq!(
@@ -222,52 +210,33 @@ fn storybook_config_directory_with_glob_characters_still_matches() {
 }
 
 #[test]
-fn storybook_imported_default_object_warns_about_unread_tags() {
-    assert_unread_tags("vitest-storybook-imported-tags");
-}
-
-#[test]
-fn storybook_preview_spread_warns_about_unread_tags() {
-    assert_unread_tags("vitest-storybook-preview-spread");
-}
-
-#[test]
-fn storybook_metadata_svelte_uses_tag_text_on_parse_failure() {
-    assert_component_tags("svelte");
-}
-
-#[test]
-fn storybook_metadata_vue_uses_tag_text_on_parse_failure() {
-    assert_component_tags("vue");
-}
-
-fn assert_component_tags(extension: &str) {
-    let name = format!("vitest-storybook-{extension}");
-    let file = format!("card.stories.{extension}");
-    let tagged = report(&format!("{name}-tags"), &file, false);
-    assert!(
-        tagged["warnings"]
-            .to_string()
-            .contains("Storybook test tags"),
-        "{tagged}"
-    );
-    assert_story_selected(&name, &file);
-}
-
-#[test]
-fn storybook_metadata_reexport_warns_but_local_alias_is_readable() {
+fn storybook_metadata_warns_for_unreadable_tags_and_reexports() {
+    for name in [
+        "imported-tags",
+        "preview-spread",
+        "meta-reexport",
+        "preview-alias",
+        "preview-local",
+    ] {
+        assert_unread_tags(&format!("vitest-storybook-{name}"));
+    }
     assert_story_selected("vitest-storybook-local-alias", "card.stories.ts");
-    assert_unread_tags("vitest-storybook-meta-reexport");
 }
 
 #[test]
-fn storybook_metadata_imported_preview_alias_warns() {
-    assert_unread_tags("vitest-storybook-preview-alias");
-}
-
-#[test]
-fn storybook_metadata_local_preview_alias_reads_skip_tags() {
-    assert_unread_tags("vitest-storybook-preview-local");
+fn storybook_component_metadata_uses_tag_text_on_parse_failure() {
+    for extension in ["svelte", "vue"] {
+        let name = format!("vitest-storybook-{extension}");
+        let file = format!("card.stories.{extension}");
+        let tagged = report(&format!("{name}-tags"), &file, false);
+        assert!(
+            tagged["warnings"]
+                .to_string()
+                .contains("Storybook test tags"),
+            "{tagged}"
+        );
+        assert_story_selected(&name, &file);
+    }
 }
 
 fn assert_story_warning(result: &Value) {
@@ -293,19 +262,17 @@ fn assert_unread_tags(name: &str) {
 
 #[test]
 fn storybook_review_strict_policy_fails_for_unreadable_stories_and_tags() {
-    let root = fixture("vitest-storybook-strict");
-    for mut args in [
-        vec!["tests", "plan", "vitest", "--changed-file"],
-        vec!["impacted-checks"],
-    ] {
-        args.extend([
+    for args in [
+        &[
+            "tests",
+            "plan",
+            "vitest",
+            "--changed-file",
             "status.stories.ts",
-            "--root",
-            root.to_str().unwrap(),
-            "--format",
-            "json",
-        ]);
-        let output = run(&args);
+        ][..],
+        &["impacted-checks", "status.stories.ts"],
+    ] {
+        let output = invoke("vitest-storybook-strict", args, None);
         assert_eq!(output.status.code(), Some(2), "{output:?}");
         let error = String::from_utf8_lossy(&output.stderr);
         for field in ["Storybook stories", "Storybook test tags"] {
@@ -317,22 +284,14 @@ fn storybook_review_strict_policy_fails_for_unreadable_stories_and_tags() {
 fn assert_story_selected(name: &str, changed: &str) {
     let result = report(name, changed, false);
     assert_eq!(result["warnings"], json!([]), "{name}: {result}");
-    assert_eq!(
-        result["selected_tests"][0]["test_file"], changed,
-        "{name}: {result}"
-    );
+    assert_eq!(selected_files(&result), [changed], "{name}: {result}");
 }
 
 #[test]
 fn include_source_below_a_nested_project_root_keeps_its_directory() {
-    assert_story_selected(
-        "vitest-storybook-nested-source",
-        "packages/ui/src/widget.ts",
-    );
-    assert_story_selected(
-        "vitest-storybook-nested-source",
-        "packages/ui/card.stories.ts",
-    );
+    for file in ["packages/ui/src/widget.ts", "packages/ui/card.stories.ts"] {
+        assert_story_selected("vitest-storybook-nested-source", file);
+    }
 }
 
 #[test]
@@ -384,9 +343,11 @@ fn selected_files(plan: &Value) -> Vec<&str> {
 #[test]
 fn storybook_plan_alternate_branch() {
     for name in ["vitest-storybook-literal", "vitest-storybook-dirname"] {
-        let output = invoke(name, "web/shared.ts", false, Some("conditional.yml"));
-        assert!(output.status.success(), "{output:?}");
-        let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let plan = parse_report(invoke(
+            name,
+            &["tests", "plan", "vitest", "--changed-file", "web/shared.ts"],
+            Some("conditional.yml"),
+        ));
         assert_eq!(plan["fallback_triggered"], false, "{plan}");
         assert_eq!(selected_files(&plan), [ROW_STORY], "{plan}");
     }
@@ -422,8 +383,7 @@ fn storybook_plan_command_directory_differs_from_root_and_config() {
 fn storybook_plan_strict_rejects_even_a_targeted_warning() {
     let output = invoke(
         "vitest-storybook-unread",
-        ROW_UNIT,
-        false,
+        &["tests", "plan", "vitest", "--changed-file", ROW_UNIT],
         Some("strict.yml"),
     );
     assert_eq!(output.status.code(), Some(2), "{output:?}");
@@ -433,6 +393,7 @@ fn storybook_plan_strict_rejects_even_a_targeted_warning() {
 #[test]
 fn optional_storybook_keeps_ordinary_discovery_only_where_needed() {
     for (file, projects) in [
+        ("ordinary.test.mdx", vec!["and", "choice", "or", "spread"]),
         ("ordinary.check.ts", vec!["and", "choice", "or", "spread"]),
         ("regular.test.ts", vec!["defaults"]),
         (
@@ -488,5 +449,43 @@ fn only_an_untraceable_plugin_list_leaves_storybook_discovery_incomplete() {
         } else {
             assert_eq!(result["warnings"], json!([]), "{name}: {result}");
         }
+    }
+}
+
+#[test]
+fn storybook_entrypoints_guard_against_hidden_stories() {
+    let name = "vitest-storybook-unread";
+    for entry in ["web/shared.ts", "web/shared.ts#title"] {
+        let plan = parse_report(invoke(
+            name,
+            &["tests", "plan", "vitest", "--entrypoint", entry],
+            None,
+        ));
+        assert_story_warning(&plan);
+        assert_eq!(plan["fallback_triggered"], true, "{plan}");
+    }
+    let plan = parse_report(invoke(
+        name,
+        &["tests", "plan", "--entrypoint", ROW_UNIT],
+        None,
+    ));
+    assert_story_warning(&plan);
+    assert_eq!(selected_files(&plan), [ROW_UNIT]);
+    assert_eq!(plan["fallback_triggered"], false, "{plan}");
+}
+
+#[test]
+fn storybook_docs_and_always_enabled_merged_plugins_skip_ordinary_files() {
+    let merged = "vitest-storybook-merged-optional";
+    for (name, file) in [
+        ("vitest-storybook-optional", "guide.mdx"),
+        (merged, "ordinary.test.ts"),
+    ] {
+        let plan = report(name, file, false);
+        assert_eq!(plan["selected_tests"], json!([]), "{plan}");
+        assert_eq!(plan["fallback_triggered"], false, "{plan}");
+    }
+    for file in ["base.stories.ts", "extra.stories.ts"] {
+        assert_story_selected(merged, file);
     }
 }

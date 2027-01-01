@@ -105,7 +105,7 @@ pub fn apply(
         }
     }
     if matches!(args.framework, None | Some(TestFramework::Vitest)) {
-        runner_warnings::apply_vitest_plan_warnings(prepared, plan);
+        runner_warnings::apply_vitest_plan_warnings(args, prepared, plan);
     }
     if args
         .unresolved_config

@@ -21,6 +21,19 @@ pub(super) struct Plugins {
     pub(super) optional: bool,
 }
 
+// Vite concatenates plugin arrays. A guaranteed call in either array
+// prevents ordinary Vitest discovery even if the other array is optional.
+pub(super) fn join(base: Option<Plugins>, next: Option<Plugins>) -> Option<Plugins> {
+    match (base, next) {
+        (Some(mut base), Some(next)) => {
+            base.calls.extend(next.calls);
+            base.optional &= next.optional;
+            Some(base)
+        }
+        (base, next) => base.or(next),
+    }
+}
+
 #[derive(Clone)]
 pub(super) struct Plugin {
     pub(super) config: PathBuf,

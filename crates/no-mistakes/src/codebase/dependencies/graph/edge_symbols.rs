@@ -32,6 +32,7 @@ fn collect_symbol_edges(
                     graph_files,
                     http_route_defs: &http_route_defs,
                     jsdoc_imports,
+                    signature_impact: config_options.is_some_and(|options| options.signature_impact),
                     interner,
                 });
                 edges.extend(found);
@@ -55,6 +56,7 @@ struct SymbolFileEdgeInputs<'a> {
     graph_files: &'a GraphFiles,
     http_route_defs: &'a [(PathBuf, String)],
     jsdoc_imports: bool,
+    signature_impact: bool,
     interner: &'a PathInterner,
 }
 

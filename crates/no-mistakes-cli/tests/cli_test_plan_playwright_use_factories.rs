@@ -73,3 +73,14 @@ fn use_factories_unreadable_return_preserves_fallback() {
         "{result}"
     );
 }
+
+#[test]
+fn use_factories_module_call_ignores_project_shadow() {
+    let result = plan("scope.yml", "session.data");
+    assert_eq!(result["warnings"], json!([]), "{result}");
+    assert_eq!(
+        result["selected_tests"].as_array().unwrap().len(),
+        4,
+        "{result}"
+    );
+}

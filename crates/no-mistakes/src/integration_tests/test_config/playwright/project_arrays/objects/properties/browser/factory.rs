@@ -30,7 +30,11 @@ pub(super) fn collect(
     calls: Vec<&CallExpression<'_>>,
     ctx: &mut Ctx<'_, '_>,
     options: &mut Options,
+    in_module: bool,
 ) {
+    if in_module {
+        return ctx.with_module_scope(|scope| collect(calls, scope, options, false));
+    }
     for call in calls {
         if !collect_call(call, ctx, options) {
             options.storage_state.unread_line = Some(super::byte_offset_to_line(

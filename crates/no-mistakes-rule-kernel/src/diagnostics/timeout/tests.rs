@@ -41,6 +41,28 @@ fn partial_snapshot_preserves_work_counts_when_timings_lock_is_held() {
 }
 
 #[test]
+fn publishes_work_counts_before_collecting_progress() {
+    let observer = progress_observer(true);
+    observer.increment("source.reads", 7);
+    let (output, captured) = captured_output();
+    let gate = Mutex::new(SnapshotPhase::Open);
+
+    std::thread::scope(|scope| {
+        let _held = observer.progress.as_ref().unwrap().lock().unwrap();
+        scope.spawn(|| publish_timeout_snapshot(&observer, &output, &gate));
+
+        // Only bound a deadlock. The lock stays held until we check the first write.
+        let first = captured
+            .recv_timeout(Duration::from_secs(2))
+            .expect("work counts must be queued before progress collection");
+        assert!(
+            first.contains("[PARTIAL work] source.reads: 7\n"),
+            "{first}"
+        );
+    });
+}
+
+#[test]
 fn basic_timings_do_not_create_work_counts() {
     let observer = InvocationObserver::new(false);
     observer.increment("source.reads", 7);

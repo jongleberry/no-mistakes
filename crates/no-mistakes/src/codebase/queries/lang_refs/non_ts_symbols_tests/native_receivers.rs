@@ -86,10 +86,7 @@ fn native_receiver_impact_follows_initializer_values_only() {
     for caller in goblet["productionCallers"].as_array().unwrap() {
         assert_eq!(caller["possible"], true);
     }
-    assert!(goblet["warnings"][0]["message"]
-        .as_str()
-        .unwrap()
-        .contains("branches"));
+    assert_eq!(goblet["warnings"][0]["type"], "inferred-receiver");
 }
 
 #[test]

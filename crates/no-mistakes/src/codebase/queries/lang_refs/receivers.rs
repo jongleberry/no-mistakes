@@ -1,14 +1,15 @@
 use super::view::{Facts, View};
 use crate::codebase::symbols::ImpactWarning;
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use crate::fx::{FxHashMap, FxHashSet};
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 mod dotnet;
 
 #[derive(Default)]
 pub(super) struct Index {
-    callers: HashMap<String, BTreeSet<PathBuf>>,
-    retained: HashSet<String>,
+    callers: FxHashMap<String, BTreeSet<PathBuf>>,
+    retained: FxHashSet<String>,
 }
 
 impl Index {
@@ -18,20 +19,23 @@ impl Index {
             Facts::Dotnet(facts) => dotnet::collect(facts, &view.abs_file, &mut index),
             Facts::Swift(facts) => {
                 let target = &facts.files[&view.abs_file];
-                let mut properties = HashMap::<&str, HashSet<&str>>::new();
-                for (owner, name) in &target.property_owners {
-                    properties.entry(owner).or_default().insert(name);
+                if target.property_owners.is_empty() {
+                    return index;
                 }
-                for (owner, names) in properties {
-                    // The declaration index stores simple names. Check the full
-                    // type chain after lookup, allowing the declaring module.
-                    let simple = owner.rsplit('.').next().unwrap_or(owner);
-                    for path in view.reference_files(simple) {
-                        for (ty, reads) in &facts.files[&path].extension_reads {
-                            let qualified = ty.split_once('.').is_some_and(|(module, rest)| {
-                                Some(module) == target.target.as_deref() && rest == owner
-                            });
-                            if ty == owner || qualified {
+                let visible = crate::codebase::dependencies::graph::swift_reference_scope(facts);
+                let module = target.target.as_deref();
+                let mut properties = FxHashMap::<&str, FxHashSet<&str>>::default();
+                for (owner, name) in &target.property_owners {
+                    properties
+                        .entry(local_owner(owner, module))
+                        .or_default()
+                        .insert(name);
+                }
+                // A dotted extension need not declare the simple type name.
+                for (path, file) in &facts.files {
+                    for (ty, reads) in &file.extension_reads {
+                        if let Some(names) = properties.get(local_owner(ty, module)) {
+                            if visible(path, &view.abs_file) {
                                 for name in reads.iter().filter(|n| names.contains(n.as_str())) {
                                     index
                                         .callers
@@ -99,5 +103,12 @@ pub(super) fn swift_callers(
                 r#type: "ambiguous-member",
                 message: "Several Swift files declare this name. A name reference alone cannot establish which member the receiver selects.".into(),
             });
+    }
+}
+
+fn local_owner<'a>(owner: &'a str, module: Option<&str>) -> &'a str {
+    match owner.split_once('.') {
+        Some((prefix, rest)) if Some(prefix) == module => rest,
+        _ => owner,
     }
 }

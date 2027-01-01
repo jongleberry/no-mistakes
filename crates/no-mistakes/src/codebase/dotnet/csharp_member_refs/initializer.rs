@@ -127,6 +127,16 @@ impl<'a> Values<'a> {
         let Some(method) = node.child_by_field_name("function") else {
             return;
         };
+        if awaited
+            && method
+                .child_by_field_name("name")
+                .is_some_and(|n| &source[n.byte_range()] == "ConfigureAwait")
+        {
+            if let Some(task) = method.child_by_field_name("expression") {
+                stack.push((task, true));
+                return;
+            }
+        }
         if awaited && is_completed_task(method, source) {
             if let Some(ty) = method
                 .child_by_field_name("name")
@@ -170,7 +180,7 @@ fn generic_argument(node: Node<'_>) -> Option<Node<'_>> {
     node.named_child(1)?.named_child(0)
 }
 
-fn is_completed_task(method: Node<'_>, source: &str) -> bool {
+pub(super) fn is_completed_task(method: Node<'_>, source: &str) -> bool {
     let Some(owner) = method.child_by_field_name("expression") else {
         return false;
     };

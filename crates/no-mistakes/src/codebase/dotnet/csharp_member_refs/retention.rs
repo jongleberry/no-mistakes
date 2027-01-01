@@ -1,10 +1,11 @@
-use super::{clean_ident, extract_type_name, BTreeSet, HashMap, Node, Visibility};
+use super::{clean_ident, extract_type_name, BTreeSet, Node, Visibility};
+use crate::fx::FxHashMap;
 
 // A constructor in a var initializer is weak evidence about the local's
 // type. Use it only to veto deletion. Wrap(new A()) can return B, so the
 // argument alone cannot identify a caller of A.
 #[derive(Default)]
-pub(super) struct Constructions(HashMap<String, BTreeSet<String>>);
+pub(super) struct Constructions(FxHashMap<String, BTreeSet<String>>);
 
 impl Constructions {
     pub(super) fn bind(&mut self, binding: Node<'_>, source: &str, name: &str) {

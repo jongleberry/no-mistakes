@@ -33,10 +33,10 @@ impl<'a> Factories<'a> {
         member: &str,
         visibility: &mut Visibility,
     ) {
-        let mut pending = vec![expr];
-        let mut seen = std::collections::HashSet::new();
-        while let Some(read) = pending.pop() {
-            if !seen.insert(read.id()) {
+        let mut pending = vec![(expr, false)];
+        let mut seen = crate::fx::FxHashSet::default();
+        while let Some((read, outer_await)) = pending.pop() {
+            if !seen.insert((read.id(), outer_await)) {
                 continue;
             }
             let key = &source[read.byte_range()];
@@ -49,7 +49,14 @@ impl<'a> Factories<'a> {
                         visibility.inferred.insert((ty.clone(), member.into()));
                     }
                     Candidate::Factory(method, awaited) => {
-                        self.record_return(*method, *awaited, owner, source, member, visibility);
+                        self.record_return(
+                            *method,
+                            outer_await || *awaited,
+                            owner,
+                            source,
+                            member,
+                            visibility,
+                        );
                     }
                     Candidate::Local(node, awaited) => {
                         for (binding, ty) in self
@@ -59,12 +66,12 @@ impl<'a> Factories<'a> {
                             .flatten()
                         {
                             if visible(*binding, *node, scope) {
-                                if let Some(ty) = value_type(*ty, source, *awaited) {
+                                if let Some(ty) = value_type(*ty, source, outer_await || *awaited) {
                                     visibility.inferred.insert((ty, member.into()));
                                 }
                             }
                         }
-                        pending.push(*node);
+                        pending.push((*node, outer_await || *awaited));
                     }
                 }
             }

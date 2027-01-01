@@ -127,7 +127,8 @@ A dynamic Playwright `storageState` dependency produces a
 `playwright-storage-state-unresolved` warning. Check changed `.json` and
 extensionless files for top-level `cookies`, `origins` or `credentials` keys.
 Only those files, deleted or unreadable candidates, invalid JSON and diffs
-removing a state key trigger this fallback. The planner excludes `package.json`, recognized lockfiles and `tsconfig` or `jsconfig`
+removing a state key trigger this fallback. Files with no extension whose text
+does not start with `{`, such as scripts, are skipped. The planner excludes `package.json`, recognized lockfiles and `tsconfig` or `jsconfig`
 JSON configs. The warning stays advisory in error mode. Use a literal or a Node path join on the config directory
 to make the dependency visible.
 

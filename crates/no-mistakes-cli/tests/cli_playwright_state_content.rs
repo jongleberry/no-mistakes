@@ -33,7 +33,13 @@ fn check(input: &[&str], fallback: bool) {
 
 #[test]
 fn storage_state_content_checks_only_top_level_keys() {
-    for file in ["api/schema.json", "array.json", "session"] {
+    for file in [
+        "api/schema.json",
+        "array.json",
+        "session",
+        "launch",
+        "Dockerfile",
+    ] {
         check(&["--changed-file", file], false);
     }
     for file in [
@@ -57,6 +63,8 @@ fn storage_state_content_retains_deletions_and_removed_keys() {
     let root = fixture("playwright-state-content");
     for (file, fallback) in [
         ("title.diff", false),
+        ("launch.diff", false),
+        ("replaced.diff", true),
         ("delete.diff", true),
         ("cookies.diff", true),
         ("credentials.diff", true),

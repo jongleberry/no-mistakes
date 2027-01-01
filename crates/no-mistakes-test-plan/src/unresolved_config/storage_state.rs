@@ -24,6 +24,11 @@ pub(super) fn may_have_changed<'a>(
 
 fn possible_state(sources: &SourceStore, path: &Path) -> anyhow::Result<bool> {
     let source = sources.read_path(path)?;
+    // State is a JSON object. Without an extension to say a file is JSON,
+    // scripts, Dockerfiles and ignore files would otherwise count as broken state.
+    if path.extension().is_none() && !source.trim_start().starts_with('{') {
+        return Ok(false);
+    }
     let value = serde_json::from_str::<serde_json::Value>(&source)?;
     Ok(STATE_KEYS.iter().any(|key| value.get(*key).is_some()))
 }

@@ -1,0 +1,7 @@
+diff --git a/launch b/launch
+--- a/launch
++++ b/launch
+@@ -1,2 +1,2 @@
+ #!/bin/sh
+-echo waiting
++echo ready

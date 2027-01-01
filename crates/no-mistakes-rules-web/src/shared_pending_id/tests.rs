@@ -147,3 +147,103 @@ fn check_with_files_matches_single_file_findings_and_missing_facts_error() {
     };
     assert!(err.to_string().contains(RULE_ID), "{err}");
 }
+
+fn run_dir(
+    dir: &str,
+    config_name: &str,
+) -> no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics {
+    let base = fixture_dir();
+    let root = normalize_path(&base.join(dir));
+    let config = load_v2_config(&root, Some(&base.join("configs").join(config_name))).unwrap();
+    let files = discover_files(&root, &[]);
+    let sources = Arc::new(SourceStore::new(Arc::new(FileInventory::from_paths(
+        &files,
+    ))));
+    let plan = CheckFactPlan {
+        shared_pending_id_paths: required_files(&config, &files).unwrap(),
+        ..Default::default()
+    };
+    let facts = collect_check_facts_with_graph_files_playwright_and_sources(
+        &root,
+        plan.shared_pending_id_paths.iter().cloned().collect(),
+        Vec::new(),
+        plan,
+        None,
+        Arc::clone(&sources),
+    );
+    let graph_files = GraphFiles::from_files(files.clone());
+    let graph = DepGraph::build_with_plan_files_config_and_facts(
+        &root,
+        &TsConfig::default(),
+        GraphBuildPlan {
+            imports: true,
+            ..Default::default()
+        },
+        &graph_files,
+        None,
+        Some(&facts),
+    )
+    .unwrap();
+    diagnostics_with_graph(
+        &root,
+        &config,
+        &files,
+        (Some(&facts), Some(&graph)),
+        &sources,
+        None,
+        false,
+    )
+    .unwrap()
+}
+
+#[test]
+fn coverage_fixture_exercises_cross_module_locks_clears_and_escapes() {
+    let diagnostics = run_dir("coverage", "check.yml");
+    let findings: Vec<(&str, usize)> = diagnostics
+        .findings
+        .iter()
+        .map(|f| (f.file.as_str(), f.line))
+        .collect();
+    let advisories: Vec<(&str, usize)> = diagnostics
+        .advisories
+        .iter()
+        .map(|a| (a.file.as_str(), a.line))
+        .collect();
+    assert_eq!(
+        findings,
+        vec![
+            ("barrel-and-namespace.tsx", 20),
+            ("barrel-and-namespace.tsx", 105),
+            ("barrel-and-namespace.tsx", 120),
+            ("inline-and-prop-bool.tsx", 69),
+            ("inline-and-prop-bool.tsx", 83),
+            ("inline-and-prop-bool.tsx", 114),
+            ("inline-and-prop-bool.tsx", 117),
+            ("prop-bool-row.tsx", 25),
+        ],
+        "findings: {:#?}\nadvisories: {:#?}",
+        diagnostics.findings,
+        diagnostics.advisories
+    );
+    assert_eq!(
+        advisories,
+        vec![
+            ("barrel-and-namespace.tsx", 59),
+            ("inline-and-prop-bool.tsx", 128),
+        ],
+        "advisories: {:#?}",
+        diagnostics.advisories
+    );
+    assert!(diagnostics
+        .advisories
+        .iter()
+        .any(|a| a.file == "barrel-and-namespace.tsx" && a.message.contains("useOpaqueHook")));
+    assert!(diagnostics
+        .advisories
+        .iter()
+        .any(|a| a.file == "inline-and-prop-bool.tsx" && a.message.contains("setter")));
+
+    let disabled = run_dir("coverage-disabled-parse-error", "parse-error.yml");
+    assert!(disabled.findings.is_empty(), "{:#?}", disabled.findings);
+    assert!(disabled.advisories.is_empty(), "{:#?}", disabled.advisories);
+}

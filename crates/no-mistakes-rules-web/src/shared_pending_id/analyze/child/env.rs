@@ -7,6 +7,12 @@ use crate::shared_pending_id::facts::{
 use crate::shared_pending_id::link::Link;
 use std::path::{Path, PathBuf};
 
+type PropEnv<'a> = [(String, ResolvedProp<'a>)];
+
+pub(super) fn env_get<'a, 'b>(env: &'b PropEnv<'a>, name: &str) -> Option<&'b ResolvedProp<'a>> {
+    env.iter().find(|(k, _)| k == name).map(|(_, v)| v)
+}
+
 #[derive(Clone)]
 pub(super) enum ResolvedProp<'a> {
     Source {
@@ -42,29 +48,29 @@ pub(super) fn build_env<'a>(
     for (name, pval) in &child.props {
         let resolved = match pval {
             PropVal::Source(src) => resolve_prop_source(src, caller_path, caller_unit, caller_env)
-                .map(|(owner_file, owner_unit, source)| ResolvedProp::Source {
-                    owner_file,
-                    owner_unit,
-                    source,
+                .map(|(f, u, s)| ResolvedProp::Source {
+                    owner_file: f,
+                    owner_unit: u,
+                    source: s,
                 }),
             PropVal::EqRow {
                 source, row_key, ..
             } => resolve_prop_source(source, caller_path, caller_unit, caller_env).map(
-                |(owner_file, owner_unit, source)| ResolvedProp::EqRow {
-                    owner_file,
-                    owner_unit,
-                    source,
+                |(f, u, s)| ResolvedProp::EqRow {
+                    owner_file: f,
+                    owner_unit: u,
+                    source: s,
                     row_key: row_key.clone(),
                 },
             ),
             PropVal::GlobalBusy(src) => {
-                resolve_prop_source(src, caller_path, caller_unit, caller_env).map(
-                    |(owner_file, owner_unit, source)| ResolvedProp::GlobalBusy {
-                        owner_file,
-                        owner_unit,
-                        source,
-                    },
-                )
+                resolve_prop_source(src, caller_path, caller_unit, caller_env).map(|(f, u, s)| {
+                    ResolvedProp::GlobalBusy {
+                        owner_file: f,
+                        owner_unit: u,
+                        source: s,
+                    }
+                })
             }
             PropVal::Action(action) => Some(ResolvedProp::Action {
                 owner_file: caller_path.to_path_buf(),
@@ -84,10 +90,10 @@ pub(super) fn resolve_prop_source<'a>(
     source: &ValueSource,
     file: &Path,
     unit: &'a UnitFacts,
-    env: &[(String, ResolvedProp<'a>)],
+    env: &PropEnv<'a>,
 ) -> Option<(PathBuf, &'a UnitFacts, ValueSource)> {
     match source {
-        ValueSource::Prop(prop) => match env.iter().find(|(k, _)| k == prop).map(|(_, v)| v)? {
+        ValueSource::Prop(prop) => match env_get(env, prop)? {
             ResolvedProp::Source {
                 owner_file,
                 owner_unit,
@@ -105,16 +111,17 @@ pub(super) fn resolve_prop_source<'a>(
                 owner_file,
                 owner_unit,
                 source: ValueSource::WholeHook(call_id),
-            } = env.iter().find(|(k, _)| k == prop).map(|(_, v)| v)?
+            } = env_get(env, prop)?
             else {
                 return None;
             };
+            let slot = slot.clone();
             Some((
                 owner_file.clone(),
                 owner_unit,
                 ValueSource::HookSlot {
                     call_id: *call_id,
-                    slot: slot.clone(),
+                    slot,
                 },
             ))
         }
@@ -124,13 +131,13 @@ pub(super) fn resolve_prop_source<'a>(
 
 pub(super) fn env_globally_locks(
     link: &Link<'_>,
-    env: &[(String, ResolvedProp<'_>)],
+    env: &PropEnv<'_>,
     st: &ResolvedState<'_>,
     cguard: &RowGuard,
 ) -> bool {
     cguard.global_locked_sources.iter().any(|lock| match lock {
         ValueSource::TransitionPending(_) => true,
-        ValueSource::Prop(prop) => match env.iter().find(|(k, _)| k == prop).map(|(_, v)| v) {
+        ValueSource::Prop(prop) => match env_get(env, prop) {
             Some(ResolvedProp::GlobalBusy {
                 source: ValueSource::TransitionPending(_),
                 ..

@@ -100,13 +100,38 @@ pub(super) fn is_globally_locked(
     guard: &RowGuard,
     st: &ResolvedState<'_>,
 ) -> bool {
-    guard.global_locked_sources.iter().any(|lock| match lock {
+    guard
+        .global_locked_sources
+        .iter()
+        .any(|lock| lock_matches_state(link, file, unit, lock, st))
+}
+
+fn lock_matches_state(
+    link: &Link<'_>,
+    file: &Path,
+    unit: &UnitFacts,
+    lock: &ValueSource,
+    st: &ResolvedState<'_>,
+) -> bool {
+    match lock {
         ValueSource::TransitionPending(_) => true,
         ValueSource::GlobalBusyOf(inner) => resolve_state(link, file, unit, inner)
             .is_some_and(|ls| ls.owner_file == st.owner_file && ls.state.id == st.state.id),
+        ValueSource::HookSlot { call_id, slot } => {
+            let Some(call) = unit.hook_calls.get(*call_id) else {
+                return false;
+            };
+            let Some(((hook_file, _), hook_unit)) = link.resolve_unit(file, &call.target) else {
+                return false;
+            };
+            let Some(ret) = hook_unit.returns.iter().find(|r| &r.key == slot) else {
+                return false;
+            };
+            lock_matches_state(link, &hook_file, hook_unit, &ret.value, st)
+        }
         other => resolve_state(link, file, unit, other)
             .is_some_and(|ls| ls.owner_file == st.owner_file && ls.state.id == st.state.id),
-    })
+    }
 }
 
 pub(super) fn check_pair_with_args(

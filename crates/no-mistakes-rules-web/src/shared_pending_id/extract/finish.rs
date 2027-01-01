@@ -22,55 +22,8 @@ pub(super) fn collect_hook_returns(
             continue;
         };
         match expr::unwrap_expr(arg) {
-            Expression::ObjectExpression(obj) => {
-                for prop in &obj.properties {
-                    match prop {
-                        ObjectPropertyKind::ObjectProperty(p) => {
-                            let Some(key_val) = p.key.static_name() else {
-                                unit.has_opaque_return = true;
-                                continue;
-                            };
-                            let Some(key) = key_val.as_str() else {
-                                unit.has_opaque_return = true;
-                                continue;
-                            };
-                            if let Some(val) = expr::resolve_source(&p.value, scope, scoping) {
-                                unit.returns.push(ReturnSlot {
-                                    key: SlotKey::Named(key.to_owned()),
-                                    value: val,
-                                });
-                            } else if let Some(sym) = expr::symbol_of(&p.value, scoping) {
-                                if let Some(locks) = scope.global_lock_aliases.get(&sym) {
-                                    if let Some(first) = locks.first() {
-                                        unit.returns.push(ReturnSlot {
-                                            key: SlotKey::Named(key.to_owned()),
-                                            value: ValueSource::GlobalBusyOf(Box::new(
-                                                first.clone(),
-                                            )),
-                                        });
-                                    }
-                                }
-                            }
-                        }
-                        ObjectPropertyKind::SpreadProperty(_) => {
-                            unit.has_opaque_return = true;
-                        }
-                        ObjectPropertyKind::MethodProperty(_) => {}
-                    }
-                }
-            }
-            Expression::ArrayExpression(arr) => {
-                for (idx, elem) in arr.elements.iter().enumerate() {
-                    if let Some(e) = elem.as_expression() {
-                        if let Some(val) = expr::resolve_source(e, scope, scoping) {
-                            unit.returns.push(ReturnSlot {
-                                key: SlotKey::Index(idx),
-                                value: val,
-                            });
-                        }
-                    }
-                }
-            }
+            Expression::ObjectExpression(obj) => collect_object_return(obj, scope, scoping, unit),
+            Expression::ArrayExpression(arr) => collect_array_return(arr, scope, scoping, unit),
             other => {
                 if let Some(val) = expr::resolve_source(other, scope, scoping) {
                     unit.returns.push(ReturnSlot {
@@ -79,6 +32,68 @@ pub(super) fn collect_hook_returns(
                     });
                 }
             }
+        }
+    }
+}
+
+fn collect_object_return(
+    obj: &oxc_ast::ast::ObjectExpression<'_>,
+    scope: &UnitScope,
+    scoping: &Scoping,
+    unit: &mut UnitFacts,
+) {
+    for prop in &obj.properties {
+        match prop {
+            ObjectPropertyKind::ObjectProperty(p) => {
+                let Some(key) = p
+                    .key
+                    .static_name()
+                    .and_then(|v| v.as_str().map(str::to_owned))
+                else {
+                    unit.has_opaque_return = true;
+                    continue;
+                };
+                if let Some(value) = return_value_for(&p.value, scope, scoping) {
+                    unit.returns.push(ReturnSlot {
+                        key: SlotKey::Named(key),
+                        value,
+                    });
+                }
+            }
+            ObjectPropertyKind::SpreadProperty(_) => unit.has_opaque_return = true,
+            ObjectPropertyKind::MethodProperty(_) => {}
+        }
+    }
+}
+
+fn return_value_for(
+    value_expr: &Expression<'_>,
+    scope: &UnitScope,
+    scoping: &Scoping,
+) -> Option<ValueSource> {
+    if let Some(val) = expr::resolve_source(value_expr, scope, scoping) {
+        return Some(val);
+    }
+    let sym = expr::symbol_of(value_expr, scoping)?;
+    let first = scope.global_lock_aliases.get(&sym)?.first()?;
+    Some(ValueSource::GlobalBusyOf(Box::new(first.clone())))
+}
+
+fn collect_array_return(
+    arr: &oxc_ast::ast::ArrayExpression<'_>,
+    scope: &UnitScope,
+    scoping: &Scoping,
+    unit: &mut UnitFacts,
+) {
+    for (idx, elem) in arr.elements.iter().enumerate() {
+        if let Some(value) = elem
+            .as_expression()
+            .and_then(|e| expr::resolve_source(e, scope, scoping))
+        {
+            unit.returns.push(ReturnSlot {
+                key: SlotKey::Index(idx),
+                value,
+            });
         }
     }
 }

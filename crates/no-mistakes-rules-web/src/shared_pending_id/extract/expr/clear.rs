@@ -63,15 +63,20 @@ pub(in super::super) fn is_block_conditional_clear(
     then_ret.is_some_and(is_clear_literal)
 }
 
+fn single_param_sym(params: &[oxc_ast::ast::FormalParameter<'_>]) -> Option<SymbolId> {
+    let [param] = params else {
+        return None;
+    };
+    let BindingPattern::BindingIdentifier(id) = &param.pattern else {
+        return None;
+    };
+    Some(id.symbol_id())
+}
+
 fn single_param_return_expr<'a>(arg: &'a Expression<'a>) -> Option<(SymbolId, &'a Expression<'a>)> {
     match unwrap_expr(arg) {
         Expression::ArrowFunctionExpression(arrow) => {
-            let [param] = arrow.params.items.as_slice() else {
-                return None;
-            };
-            let BindingPattern::BindingIdentifier(id) = &param.pattern else {
-                return None;
-            };
+            let sym = single_param_sym(&arrow.params.items)?;
             let expr = match &arrow.body {
                 ArrowFunctionBody::FunctionBody(body) => match body.statements.as_slice() {
                     [Statement::ReturnStatement(r)] => r.argument.as_ref(),
@@ -79,19 +84,14 @@ fn single_param_return_expr<'a>(arg: &'a Expression<'a>) -> Option<(SymbolId, &'
                 },
                 body => body.as_expression(),
             }?;
-            Some((id.symbol_id(), expr))
+            Some((sym, expr))
         }
         Expression::FunctionExpression(func) => {
-            let [param] = func.params.items.as_slice() else {
-                return None;
-            };
-            let BindingPattern::BindingIdentifier(id) = &param.pattern else {
-                return None;
-            };
+            let sym = single_param_sym(&func.params.items)?;
             let [Statement::ReturnStatement(r)] = func.body.as_ref()?.statements.as_slice() else {
                 return None;
             };
-            Some((id.symbol_id(), r.argument.as_ref()?))
+            Some((sym, r.argument.as_ref()?))
         }
         _ => None,
     }
@@ -100,25 +100,15 @@ fn single_param_return_expr<'a>(arg: &'a Expression<'a>) -> Option<(SymbolId, &'
 fn single_param_stmts<'a>(arg: &'a Expression<'a>) -> Option<(SymbolId, &'a [Statement<'a>])> {
     match unwrap_expr(arg) {
         Expression::ArrowFunctionExpression(arrow) => {
-            let [param] = arrow.params.items.as_slice() else {
-                return None;
-            };
-            let BindingPattern::BindingIdentifier(id) = &param.pattern else {
-                return None;
-            };
+            let sym = single_param_sym(&arrow.params.items)?;
             let ArrowFunctionBody::FunctionBody(body) = &arrow.body else {
                 return None;
             };
-            Some((id.symbol_id(), body.statements.as_slice()))
+            Some((sym, body.statements.as_slice()))
         }
         Expression::FunctionExpression(func) => {
-            let [param] = func.params.items.as_slice() else {
-                return None;
-            };
-            let BindingPattern::BindingIdentifier(id) = &param.pattern else {
-                return None;
-            };
-            Some((id.symbol_id(), func.body.as_ref()?.statements.as_slice()))
+            let sym = single_param_sym(&func.params.items)?;
+            Some((sym, func.body.as_ref()?.statements.as_slice()))
         }
         _ => None,
     }

@@ -10,7 +10,7 @@ use crate::shared_pending_id::facts::{
     ActionCall, ChildUse, GuardKind, RowGuard, UnitFacts, ValueSource,
 };
 use crate::shared_pending_id::link::Link;
-use env::{build_env, env_globally_locks, resolve_prop_source, ResolvedProp};
+use env::{build_env, env_get, env_globally_locks, resolve_prop_source, ResolvedProp};
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use std::path::{Path, PathBuf};
 
@@ -53,29 +53,6 @@ fn analyze_child_env(ctx: &ChildCtx<'_, '_>, child: &ChildUse, issues: &mut Vec<
     };
     let in_list = ctx.caller_in_list || child.in_list;
     let env = build_env(ctx.caller_path, ctx.caller_unit, ctx.caller_env, child);
-
-    for cguard in &child_unit.guards {
-        let hit = check_child_guard(ctx.link, &child_path, child_unit, &env, in_list, cguard);
-        if let Some((handler_owner, release_line)) = hit {
-            let (report_file, report_line) = if ctx.link.is_selected(&child_path) {
-                (child_path.clone(), cguard.line)
-            } else {
-                (ctx.caller_path.to_path_buf(), child.line)
-            };
-            let same_file = handler_owner == report_file;
-            let release_file = relative_slash_path(ctx.link.root(), &handler_owner);
-            issues.push(Issue {
-                file: report_file,
-                line: report_line,
-                kind: IssueKind::SharedPendingId {
-                    release_file,
-                    release_line,
-                    same_file,
-                },
-            });
-        }
-    }
-
     let next_ctx = ChildCtx {
         link: ctx.link,
         caller_path: &child_path,
@@ -84,89 +61,118 @@ fn analyze_child_env(ctx: &ChildCtx<'_, '_>, child: &ChildUse, issues: &mut Vec<
         caller_in_list: in_list,
         depth: ctx.depth + 1,
     };
+
+    for cguard in &child_unit.guards {
+        if let Some((handler_owner, release_line)) = check_child_guard(&next_ctx, cguard) {
+            let (report_file, report_line) = if ctx.link.is_selected(&child_path) {
+                (child_path.clone(), cguard.line)
+            } else {
+                (ctx.caller_path.to_path_buf(), child.line)
+            };
+            issues.push(Issue {
+                file: report_file.clone(),
+                line: report_line,
+                kind: IssueKind::SharedPendingId {
+                    release_file: relative_slash_path(ctx.link.root(), &handler_owner),
+                    release_line,
+                    same_file: handler_owner == report_file,
+                },
+            });
+        }
+    }
+
     for nested in &child_unit.child_uses {
         analyze_child_env(&next_ctx, nested, issues);
     }
 }
 
-fn check_child_guard<'a>(
-    link: &Link<'a>,
-    child_path: &Path,
-    child_unit: &'a UnitFacts,
-    env: &[(String, ResolvedProp<'a>)],
-    in_list: bool,
-    cguard: &RowGuard,
-) -> Option<(PathBuf, usize)> {
+fn check_child_guard(ctx: &ChildCtx<'_, '_>, cguard: &RowGuard) -> Option<(PathBuf, usize)> {
     match &cguard.kind {
-        GuardKind::EqRow { source, row_key } => {
-            if !matches!(source, ValueSource::Prop(_) | ValueSource::PropSlot { .. }) {
-                return None;
-            }
-            if !cguard.in_list && !child_unit.has_list_iteration && !in_list {
-                return None;
-            }
-            let (s_file, s_unit, s_src) = resolve_prop_source(source, child_path, child_unit, env)?;
-            let st = resolve_state(link, &s_file, s_unit, &s_src)?;
-            if env_globally_locks(link, env, &st, cguard) {
-                return None;
-            }
-            let Some(ActionCall::Ref {
-                source: act_src,
-                args,
-            }) = &cguard.action
-            else {
-                return None;
-            };
-            let (a_file, a_unit, a_src) =
-                resolve_prop_source(act_src, child_path, child_unit, env)?;
-            let handler = resolve_handler_source(link, &a_file, a_unit, &a_src)?;
-            check_pair_with_args(link, &st, &handler, row_key, args)
-                .map(|line| (handler.owner_file, line))
-        }
-        GuardKind::PropBool { prop: guard_prop } if in_list => {
-            let Some(ResolvedProp::EqRow {
-                owner_file,
-                owner_unit,
-                source,
-                row_key,
-            }) = env.iter().find(|(k, _)| k == guard_prop).map(|(_, v)| v)
-            else {
-                return None;
-            };
-            let st = resolve_state(link, owner_file, owner_unit, source)?;
-            if env_globally_locks(link, env, &st, cguard) {
-                return None;
-            }
-            let Some(ActionCall::Ref {
-                source: ValueSource::Prop(act_prop),
-                ..
-            }) = &cguard.action
-            else {
-                return None;
-            };
-            let (a_file, a_unit, action) = match env.iter().find(|(k, _)| k == act_prop)?.1.clone()
-            {
-                ResolvedProp::Action {
-                    owner_file,
-                    owner_unit,
-                    action,
-                } => (owner_file, owner_unit, action),
-                ResolvedProp::Source {
-                    owner_file,
-                    owner_unit,
-                    source,
-                } => (
-                    owner_file,
-                    owner_unit,
-                    ActionCall::Ref {
-                        source,
-                        args: Vec::new(),
-                    },
-                ),
-                _ => return None,
-            };
-            check_action_pair(link, &a_file, a_unit, &st, row_key, &action)
+        GuardKind::EqRow { source, row_key } => check_child_eq_row(ctx, cguard, source, row_key),
+        GuardKind::PropBool { prop } if ctx.caller_in_list => {
+            check_child_prop_bool(ctx.link, ctx.caller_env, cguard, prop)
         }
         _ => None,
     }
+}
+
+fn check_child_eq_row(
+    ctx: &ChildCtx<'_, '_>,
+    cguard: &RowGuard,
+    source: &ValueSource,
+    row_key: &crate::shared_pending_id::facts::RowKey,
+) -> Option<(PathBuf, usize)> {
+    if !matches!(source, ValueSource::Prop(_) | ValueSource::PropSlot { .. }) {
+        return None;
+    }
+    if !cguard.in_list && !ctx.caller_unit.has_list_iteration && !ctx.caller_in_list {
+        return None;
+    }
+    let (s_file, s_unit, s_src) =
+        resolve_prop_source(source, ctx.caller_path, ctx.caller_unit, ctx.caller_env)?;
+    let st = resolve_state(ctx.link, &s_file, s_unit, &s_src)?;
+    if env_globally_locks(ctx.link, ctx.caller_env, &st, cguard) {
+        return None;
+    }
+    let Some(ActionCall::Ref {
+        source: act_src,
+        args,
+    }) = &cguard.action
+    else {
+        return None;
+    };
+    let (a_file, a_unit, a_src) =
+        resolve_prop_source(act_src, ctx.caller_path, ctx.caller_unit, ctx.caller_env)?;
+    let handler = resolve_handler_source(ctx.link, &a_file, a_unit, &a_src)?;
+    check_pair_with_args(ctx.link, &st, &handler, row_key, args)
+        .map(|line| (handler.owner_file, line))
+}
+
+fn check_child_prop_bool(
+    link: &Link<'_>,
+    env: &[(String, ResolvedProp<'_>)],
+    cguard: &RowGuard,
+    guard_prop: &str,
+) -> Option<(PathBuf, usize)> {
+    let ResolvedProp::EqRow {
+        owner_file,
+        owner_unit,
+        source,
+        row_key,
+    } = env_get(env, guard_prop)?.clone()
+    else {
+        return None;
+    };
+    let st = resolve_state(link, &owner_file, owner_unit, &source)?;
+    if env_globally_locks(link, env, &st, cguard) {
+        return None;
+    }
+    let Some(ActionCall::Ref {
+        source: ValueSource::Prop(act_prop),
+        ..
+    }) = &cguard.action
+    else {
+        return None;
+    };
+    let (a_file, a_unit, action) = match env_get(env, act_prop)?.clone() {
+        ResolvedProp::Action {
+            owner_file: f,
+            owner_unit: u,
+            action,
+        } => (f, u, action),
+        ResolvedProp::Source {
+            owner_file: f,
+            owner_unit: u,
+            source,
+        } => (
+            f,
+            u,
+            ActionCall::Ref {
+                source,
+                args: Vec::new(),
+            },
+        ),
+        _ => return None,
+    };
+    check_action_pair(link, &a_file, a_unit, &st, &row_key, &action)
 }

@@ -25,65 +25,81 @@ pub(super) fn read_module<'a>(
     facts: &mut FilePendingFacts,
 ) -> Option<TopUnit<'a>> {
     match stmt {
-        Statement::ImportDeclaration(import) => {
-            let source = js_literal(&import.source).into_owned();
-            for spec in import.specifiers.iter().flatten() {
-                let (local, imported) = match spec {
-                    ImportDeclarationSpecifier::ImportSpecifier(n) => {
-                        (&n.local, module_export_name(&n.imported))
-                    }
-                    ImportDeclarationSpecifier::ImportDefaultSpecifier(d) => {
-                        (&d.local, "default".into())
-                    }
-                    ImportDeclarationSpecifier::ImportNamespaceSpecifier(ns) => {
-                        (&ns.local, "*".into())
-                    }
-                };
-                facts.imports.insert(
-                    local.name.to_string(),
-                    (source.clone(), imported.into_owned()),
-                );
-            }
-            None
-        }
-        Statement::ExportAllDeclaration(all) => {
-            let source = js_literal(&all.source).into_owned();
-            match &all.exported {
-                Some(name) => {
-                    facts.exports.insert(
-                        module_export_name(name).into_owned(),
-                        Export::Namespace(source),
-                    );
-                }
-                None => facts.stars.push(source),
-            }
-            None
-        }
-        Statement::ExportNamedDeclaration(named) => {
-            for spec in &named.specifiers {
-                facts.exports.insert(
-                    module_export_name(&spec.exported).into_owned(),
-                    Export::Local(module_export_name(&spec.local).into_owned()),
-                );
-            }
-            None
-        }
-        Statement::ExportFromDeclaration(from) => {
-            let source = js_literal(&from.source).into_owned();
-            for spec in &from.specifiers {
-                facts.exports.insert(
-                    module_export_name(&spec.exported).into_owned(),
-                    Export::From(source.clone(), module_export_name(&spec.local).into_owned()),
-                );
-            }
-            None
-        }
+        Statement::ImportDeclaration(import) => read_import(import, facts),
+        Statement::ExportAllDeclaration(all) => read_export_all(all, facts),
+        Statement::ExportNamedDeclaration(named) => read_export_named(named, facts),
+        Statement::ExportFromDeclaration(from) => read_export_from(from, facts),
         Statement::ExportDeclaration(e) => decls::read_decl(&e.declaration, true, facts),
         Statement::FunctionDeclaration(f) => decls::read_fn(f, false, facts),
         Statement::VariableDeclaration(v) => decls::read_var(v, false, facts),
         Statement::ExportDefaultDeclaration(e) => decls::read_default(e, facts),
         _ => None,
     }
+}
+
+fn read_import<'a>(
+    import: &oxc_ast::ast::ImportDeclaration<'_>,
+    facts: &mut FilePendingFacts,
+) -> Option<TopUnit<'a>> {
+    let source = js_literal(&import.source).into_owned();
+    for spec in import.specifiers.iter().flatten() {
+        let (local, imported) = match spec {
+            ImportDeclarationSpecifier::ImportSpecifier(n) => {
+                (&n.local, module_export_name(&n.imported))
+            }
+            ImportDeclarationSpecifier::ImportDefaultSpecifier(d) => (&d.local, "default".into()),
+            ImportDeclarationSpecifier::ImportNamespaceSpecifier(ns) => (&ns.local, "*".into()),
+        };
+        facts.imports.insert(
+            local.name.to_string(),
+            (source.clone(), imported.into_owned()),
+        );
+    }
+    None
+}
+
+fn read_export_all<'a>(
+    all: &oxc_ast::ast::ExportAllDeclaration<'_>,
+    facts: &mut FilePendingFacts,
+) -> Option<TopUnit<'a>> {
+    let source = js_literal(&all.source).into_owned();
+    match &all.exported {
+        Some(name) => {
+            facts.exports.insert(
+                module_export_name(name).into_owned(),
+                Export::Namespace(source),
+            );
+        }
+        None => facts.stars.push(source),
+    }
+    None
+}
+
+fn read_export_named<'a>(
+    named: &oxc_ast::ast::ExportNamedDeclaration<'_>,
+    facts: &mut FilePendingFacts,
+) -> Option<TopUnit<'a>> {
+    for spec in &named.specifiers {
+        facts.exports.insert(
+            module_export_name(&spec.exported).into_owned(),
+            Export::Local(module_export_name(&spec.local).into_owned()),
+        );
+    }
+    None
+}
+
+fn read_export_from<'a>(
+    from: &oxc_ast::ast::ExportFromDeclaration<'_>,
+    facts: &mut FilePendingFacts,
+) -> Option<TopUnit<'a>> {
+    let source = js_literal(&from.source).into_owned();
+    for spec in &from.specifiers {
+        facts.exports.insert(
+            module_export_name(&spec.exported).into_owned(),
+            Export::From(source.clone(), module_export_name(&spec.local).into_owned()),
+        );
+    }
+    None
 }
 
 pub(super) fn unwrap_wrapper<'a>(mut expr: &'a Expression<'a>) -> &'a Expression<'a> {

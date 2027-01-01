@@ -20,41 +20,42 @@ impl HandlerWalker<'_> {
         let mut locks = Vec::new();
         collect_bare_global_locks(test, self.scope, self.scoping, &mut locks);
         for lock in locks {
-            match lock {
-                ValueSource::LocalState(id) => self.global_guard_states.push(id),
-                ValueSource::TransitionPending(id) => self.global_guard_transitions.push(id),
-                ValueSource::GlobalBusyOf(inner) => match *inner {
-                    ValueSource::LocalState(id) => self.global_guard_states.push(id),
-                    ValueSource::TransitionPending(id) => self.global_guard_transitions.push(id),
-                    _ => {}
-                },
-                _ => {}
-            }
+            self.record_global_lock(lock);
         }
         let Some((l, r, true)) = eq_operands(test) else {
             return;
         };
-        let (st_expr, key_expr) = if matches!(
-            resolve_source(l, self.scope, self.scoping),
-            Some(ValueSource::LocalState(_))
-        ) {
-            (l, r)
-        } else if matches!(
-            resolve_source(r, self.scope, self.scoping),
-            Some(ValueSource::LocalState(_))
-        ) {
-            (r, l)
+        let key_expr = if self.is_local_state(l) {
+            r
+        } else if self.is_local_state(r) {
+            l
         } else {
             return;
         };
-        if matches!(
-            resolve_source(st_expr, self.scope, self.scoping),
-            Some(ValueSource::LocalState(_))
-        ) && self.param_path_of(key_expr).is_some()
-        {
+        if self.param_path_of(key_expr).is_some() {
             self.row_guards.push(HandlerRowGuard {
                 line: self.current_if_line,
             });
+        }
+    }
+
+    fn is_local_state(&self, expr: &Expression<'_>) -> bool {
+        matches!(
+            resolve_source(expr, self.scope, self.scoping),
+            Some(ValueSource::LocalState(_))
+        )
+    }
+
+    fn record_global_lock(&mut self, lock: ValueSource) {
+        match lock {
+            ValueSource::LocalState(id) => self.global_guard_states.push(id),
+            ValueSource::TransitionPending(id) => self.global_guard_transitions.push(id),
+            ValueSource::GlobalBusyOf(inner) => match *inner {
+                ValueSource::LocalState(id) => self.global_guard_states.push(id),
+                ValueSource::TransitionPending(id) => self.global_guard_transitions.push(id),
+                _ => {}
+            },
+            _ => {}
         }
     }
 
@@ -69,35 +70,28 @@ impl HandlerWalker<'_> {
         if !is_member_current(l) && !is_member_current(r) {
             return false;
         }
-        let check_stmt = |s: &Statement<'_>| match s {
-            Statement::ExpressionStatement(e) => {
-                if let Expression::CallExpression(call) = unwrap_expr(&e.expression) {
-                    if let Some(sym) = symbol_of(&call.callee, self.scoping) {
-                        if let Some(&state_id) = self.scope.setter_syms.get(&sym) {
-                            if call
-                                .arguments
-                                .first()
-                                .and_then(|a| a.as_expression())
-                                .is_some_and(is_clear_literal)
-                            {
-                                return Some(state_id);
-                            }
-                        }
-                    }
-                }
-                None
-            }
-            _ => None,
+        let target = match consequent {
+            Statement::BlockStatement(b) if b.body.len() == 1 => &b.body[0],
+            other => other,
         };
-        let matched = match consequent {
-            Statement::BlockStatement(b) if b.body.len() == 1 => check_stmt(&b.body[0]),
-            other => check_stmt(other),
+        let Some(state_id) = self.clear_call_state_id(target) else {
+            return false;
         };
-        if let Some(state_id) = matched {
-            self.clears.insert(state_id, ClearKind::ConditionalOnOwnId);
-            return true;
-        }
-        false
+        self.clears.insert(state_id, ClearKind::ConditionalOnOwnId);
+        true
+    }
+
+    fn clear_call_state_id(&self, stmt: &Statement<'_>) -> Option<usize> {
+        let Statement::ExpressionStatement(e) = stmt else {
+            return None;
+        };
+        let Expression::CallExpression(call) = unwrap_expr(&e.expression) else {
+            return None;
+        };
+        let sym = symbol_of(&call.callee, self.scoping)?;
+        let &state_id = self.scope.setter_syms.get(&sym)?;
+        let first = call.arguments.first()?.as_expression()?;
+        is_clear_literal(first).then_some(state_id)
     }
 }
 

@@ -126,6 +126,20 @@ fn collect_test_module_targets(
     }
 }
 
+impl RustTestFacts {
+    pub fn compiled_only_by_tests(&self, path: &Path) -> bool {
+        let targets = self.test_module_targets.get(path);
+        let targets = targets.map_or(&[][..], Vec::as_slice);
+        path.extension().is_some_and(|ext| ext == "rs")
+            && !self.compiled.product.contains(path)
+            && (self.test_only_module(path)
+                || self.explicit_test_helper(path)
+                || self.test_only_files.contains(path)
+                || self.explicit_test(path)
+                || targets.iter().any(|t| t.target_flag == "--test"))
+    }
+}
+
 fn record_file_flags(facts: &mut RustTestFacts, modules: &Modules<'_>) {
     for (&file, (_, parsed)) in &modules.inventory {
         if parsed.has_macro_def {

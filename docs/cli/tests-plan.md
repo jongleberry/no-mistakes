@@ -807,7 +807,10 @@ them.
 A workspace can list only some of its packages in `tests.rust.packages`. A file
 that Cargo cannot judge in an unlisted package, changed or not, counts for the
 listed packages that depend on it. With no listed dependent it adds nothing
-unless the planner selects the whole configured suite.
+unless the planner selects the whole configured suite. Apart from an untraced
+fixture, a file compiled only into that package's test targets does not use
+this unlisted-package fallback: neither a configured package nor a product
+binary builds it.
 
 In an unlisted package, a changed file under `test-cases/` or `fixtures/` selects
 the whole configured suite if no test traces it, regardless of its extension.
@@ -816,9 +819,10 @@ A deleted `.rs` file that no test traces also selects the whole suite.
 Even when Cargo can judge a changed `.rs` file in an unlisted package, the
 planner selects the whole suite if a dependency override can hide dependents
 or if the package or any of its dependents has a binary. A test can start
-that binary without declaring a dependency. For files Cargo cannot judge, a
-dependency override or an untraced fixture selects the suite even if the file
-did not change.
+that binary without declaring a dependency. This binary widening applies only
+to files in the product build, not to files compiled only into test targets.
+For other files Cargo cannot judge, a dependency override or an untraced
+fixture selects the suite even if the file did not change.
 
 Cargo’s default test harness matches substrings. A filter for `first::`
 can also run `other::the_first::case`. When module names overlap in one

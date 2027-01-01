@@ -2191,7 +2191,7 @@ legacy-patch tool/src/lib.rs
 legacy-patch tool/tests/tool.rs
   --manifest-path app/Cargo.toml -p app --test a
   --manifest-path app/Cargo.toml -p app --test b
-  reason: `tool/tests/tool.rs` changed; crate `tool`, which is not in `tests.rust.packages`, owns it, and a dependency override can hide its dependents, so the configured Cargo suite is selected
+  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; crate `tool`, which is not in `tests.rust.packages`, owns it, and a dependency override can hide its dependents, so the configured Cargo suite is selected
 library-alias Cargo.toml
   --manifest-path Cargo.toml -p subject --test read
   reason: `Cargo.toml` manifest changed
@@ -2564,7 +2564,7 @@ member-config-patch tool/src/lib.rs
 member-config-patch tool/tests/tool.rs
   --manifest-path app/Cargo.toml -p app --test a
   --manifest-path app/Cargo.toml -p app --test b
-  reason: `tool/tests/tool.rs` changed; crate `tool`, which is not in `tests.rust.packages`, owns it, and a dependency override can hide its dependents, so the configured Cargo suite is selected
+  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; crate `tool`, which is not in `tests.rust.packages`, owns it, and a dependency override can hide its dependents, so the configured Cargo suite is selected
 member-fixture Cargo.toml
   --manifest-path engine/Cargo.toml -p engine --bin standard
   --manifest-path engine/Cargo.toml -p engine --lib
@@ -3628,7 +3628,7 @@ patched-reader tool/src/lib.rs
 patched-reader tool/tests/tool.rs
   --manifest-path app/Cargo.toml -p app --test a
   --manifest-path app/Cargo.toml -p app --test b
-  reason: `tool/tests/tool.rs` changed; crate `tool`, which is not in `tests.rust.packages`, owns it, and a dependency override can hide its dependents, so the configured Cargo suite is selected
+  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; crate `tool`, which is not in `tests.rust.packages`, owns it, and a dependency override can hide its dependents, so the configured Cargo suite is selected
 paths-override Cargo.toml
   --manifest-path app/Cargo.toml -p app --test a
   reason: `Cargo.toml` affects Cargo workspace dependencies
@@ -5209,10 +5209,21 @@ unlisted-binary tool/Cargo.toml
   --manifest-path other/Cargo.toml -p other --test unit
   --manifest-path starts/Cargo.toml -p starts --test cli
   reason: `tool/Cargo.toml` affects Cargo workspace dependencies
+unlisted-binary tool/src/lib.rs
+  --manifest-path other/Cargo.toml -p other --test unit
+  --manifest-path starts/Cargo.toml -p starts --test cli
+  reason: `tool/src/lib.rs` changed; crate `tool`, which is not in `tests.rust.packages`, owns it, and a test can start its binary, so the configured Cargo suite is selected
 unlisted-binary tool/src/main.rs
   --manifest-path other/Cargo.toml -p other --test unit
   --manifest-path starts/Cargo.toml -p starts --test cli
   reason: `tool/src/main.rs` changed; crate `tool`, which is not in `tests.rust.packages`, owns it, and a test can start its binary, so the configured Cargo suite is selected
+unlisted-binary tool/src/testonly.rs
+unlisted-binary tool/tests/fixtures/opaque_fixture.rs
+  --manifest-path other/Cargo.toml -p other --test unit
+  --manifest-path starts/Cargo.toml -p starts --test cli
+  reason: `tool/tests/fixtures/opaque_fixture.rs` has an unresolved fixture read at line 2; crate `tool`, which is not in `tests.rust.packages`, owns it, and a test of any crate can read a fixture, so the configured Cargo suite is selected
+unlisted-binary tool/tests/integration.rs
+unlisted-binary tool/tests/opaque.rs
 unlisted-fixture-reader Cargo.toml
   --manifest-path app/Cargo.toml -p app --test a
   --manifest-path client/Cargo.toml -p client --test a

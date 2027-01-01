@@ -96,6 +96,11 @@ fn an_unlisted_crates_changed_binary_keeps_the_whole_suite() {
         ("library-beside-main", "mixed/src/lib.rs"),
         ("library-only", "plain/src/lib.rs"),
         ("library-under-binary", "base/src/lib.rs"),
+        ("test-only", "tool/tests/integration.rs"),
+        ("test-only-unresolved", "tool/tests/opaque.rs"),
+        ("test-only-fixture", "tool/tests/fixtures/opaque_fixture.rs"),
+        ("unit-test-only", "tool/src/testonly.rs"),
+        ("unchanged-unresolved", "other/README.md"),
         ("unchanged", "other/tests/unit.rs"),
         ("autobins-off", "manual/src/bin/x.rs"),
     ] {

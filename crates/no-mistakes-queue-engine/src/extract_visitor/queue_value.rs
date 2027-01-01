@@ -112,7 +112,7 @@ impl<'a> QueueVisitor<'a> {
         let (queue_name, queue_import) = new_expr
             .arguments
             .first()
-            .map(|arg| self.declared_queue_name(arg, declaration))
+            .map(|arg| self.resolve_queue_name_arg(arg))
             .unwrap_or((None, None));
         let queue = queue_name
             .map(LocalQueue::Known)

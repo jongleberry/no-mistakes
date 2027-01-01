@@ -55,7 +55,10 @@ impl<'a> QueueVisitor<'a> {
                 method,
                 self.path,
                 self.source,
-                &self.const_strings,
+                crate::string_name::Names {
+                    bindings: &self.object_bindings,
+                    scoping: self.scoping,
+                },
                 &mut self.facts,
                 call,
             );

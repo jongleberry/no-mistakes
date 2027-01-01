@@ -1,5 +1,4 @@
 use oxc_ast::ast::{BindingPattern, Expression, ModuleExportName};
-use std::collections::HashMap;
 
 pub(super) use no_mistakes_ts_analysis::ts_queues::values::{
     literal_expr, static_string, JobFrame,
@@ -31,24 +30,6 @@ pub(crate) fn is_queue_class(source: &str, name: &str) -> bool {
 
 pub(crate) fn is_worker_class(source: &str, name: &str) -> bool {
     matches!(name, "Worker" | "TestWorker") || (source == "glide-mq" && name == "BroadcastWorker")
-}
-
-pub(super) fn literal_or_import(
-    expr: &Expression<'_>,
-    consts: &HashMap<String, String>,
-    imports: &HashMap<String, (String, String)>,
-) -> (Option<String>, Option<String>) {
-    if let Some(value) = literal_expr(expr, consts) {
-        return (Some(value), None);
-    }
-    let Expression::Identifier(id) = expr else {
-        return (None, None);
-    };
-    if imports.contains_key(id.name.as_str()) {
-        (None, Some(id.name.to_string()))
-    } else {
-        (None, None)
-    }
 }
 
 pub(super) fn processor_path(

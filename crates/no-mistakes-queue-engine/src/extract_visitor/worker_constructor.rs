@@ -1,6 +1,5 @@
 use super::QueueVisitor;
 use crate::class_worker::{is_processor, PROCESSOR_PACKAGE};
-use crate::extract_helpers::literal_or_import;
 use crate::extract_model::QueueLibrary;
 use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
 use oxc_ast::ast::{Argument, CallExpression, Expression, ObjectPropertyKind};
@@ -53,7 +52,7 @@ impl<'a> QueueVisitor<'a> {
         });
         match name {
             Some(value) => self.resolve_queue_name_expr(value),
-            None => literal_or_import(first, &self.const_strings, &self.facts.string_imports),
+            None => self.string_name(first),
         }
     }
 

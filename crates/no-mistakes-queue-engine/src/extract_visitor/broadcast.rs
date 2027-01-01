@@ -1,5 +1,4 @@
 use super::QueueVisitor;
-use crate::extract_helpers::static_string;
 use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
 use oxc_ast::ast::{Argument, Expression, ObjectPropertyKind};
 
@@ -133,11 +132,7 @@ impl<'a> QueueVisitor<'a> {
                 filter.unreadable = true;
                 continue;
             };
-            let subject = match expression {
-                Expression::Identifier(id) => self.lexical_name(&id.name, id.span.start, 0),
-                _ => (static_string(expression), None),
-            };
-            match subject {
+            match self.string_name(expression) {
                 (Some(subject), _) => filter.subjects.push(subject),
                 (None, Some(local)) => filter.imports.push(local),
                 (None, None) => filter.unreadable = true,

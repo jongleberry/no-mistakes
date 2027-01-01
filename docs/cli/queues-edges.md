@@ -3,7 +3,13 @@
 A glide-mq `Producer` publishes to the same worker as a `Queue` of the
 same name. The graph follows `add`, literal `addBulk` items, `Queue.addAndWait`,
 and named templates in `upsertJobScheduler`. Literal names, local constants
-and imported string constants link to the same job. Scheduler templates can
+and imported string constants link to the same job. The graph uses the binding
+visible at each queue, stream, job or subject reference. A closure can read a
+constant declared later. A parameter, loop variable or catch binding that
+hides a constant keeps the name unresolved, preventing a false edge or an
+unmatched finding based on the hidden value.
+
+Scheduler templates can
 be local objects or spreads. When the template name cannot be read, the
 graph reports an unresolved producer so checks can account for it, including
 when a spread argument can supply the template. The `opts.priority` of a local

@@ -1,6 +1,5 @@
 //! A queue held as, or called directly on, a default import or a member of a namespace import.
 use super::QueueVisitor;
-use crate::extract_helpers::literal_expr;
 use crate::extract_model::{LocalQueue, ProducerBinding};
 use crate::facts::class_fields::BOUND_DEFAULT;
 use oxc_ast::ast::{Argument, Expression};
@@ -106,7 +105,7 @@ impl<'a> QueueVisitor<'a> {
             return;
         }
         let name = queue.arguments.first().and_then(Argument::as_expression);
-        if let Some(name) = name.and_then(|name| literal_expr(name, &self.const_strings)) {
+        if let Some(name) = name.and_then(|name| self.string_name(name).0) {
             self.fields.claimed.insert(queue.span.start);
             self.facts
                 .queue_declarations

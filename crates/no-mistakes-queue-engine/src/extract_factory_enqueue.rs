@@ -1,5 +1,4 @@
 use super::super::identifier_arg;
-use crate::extract_helpers::literal_or_import;
 use crate::extract_model::{
     EnqueuePriority, ProducerBinding, ProducerSite, WorkerFactory, WorkerSite,
 };
@@ -29,7 +28,7 @@ pub(super) fn note_enqueue<'a>(
     let job_arg = call.arguments.get(job_index);
     let (job, job_import) = job_arg
         .and_then(Argument::as_expression)
-        .map(|expr| literal_or_import(expr, &visitor.const_strings, &visitor.facts.string_imports))
+        .map(|expr| visitor.string_name(expr))
         .unwrap_or((None, None));
     let raw_job = job_arg
         .map(|arg| no_mistakes_ts_facts::ast::span_text(visitor.source, arg.span()).to_string());

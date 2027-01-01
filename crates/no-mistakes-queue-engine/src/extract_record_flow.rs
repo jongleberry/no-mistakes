@@ -1,5 +1,4 @@
 use super::span;
-use crate::extract_helpers::{literal_expr, literal_or_import};
 use crate::extract_model::{ProducerBinding, ProducerSite};
 use crate::job_options::{resolve_child_binding, ChildBinding, FlowReader};
 use crate::source::line_number;
@@ -19,7 +18,14 @@ pub(crate) fn record_flow<'a>(
     call: &CallExpression<'a>,
     possible: bool,
 ) {
-    let (path, source, consts) = (visitor.path, visitor.source, &visitor.const_strings);
+    let (path, source, names) = (
+        visitor.path,
+        visitor.source,
+        crate::string_name::Names {
+            bindings: &visitor.object_bindings,
+            scoping: visitor.scoping,
+        },
+    );
     let facts = &mut visitor.facts;
     let Some(Expression::ObjectExpression(root)) = call
         .arguments
@@ -124,11 +130,11 @@ pub(crate) fn record_flow<'a>(
             let first_site = facts.producers.len();
             let priority = crate::extract_priority::from_job_object(object, &facts.const_numbers);
             for queue in alternatives(members.queue_exprs()) {
-                let queue = queue.and_then(|e| literal_expr(e, consts));
+                let queue = queue.and_then(|e| names.read(e, &facts.string_imports).0);
                 for name in alternatives(members.job_exprs()) {
                     let raw_job = name.map(|expr| span(source, expr.span()));
                     let (job, job_import) = name
-                        .map(|expr| literal_or_import(expr, consts, &facts.string_imports))
+                        .map(|expr| names.read(expr, &facts.string_imports))
                         .unwrap_or_default();
                     facts.producers.push(ProducerSite {
                         binding: queue

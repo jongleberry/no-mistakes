@@ -13,7 +13,7 @@ pub(super) fn relative<'a>(app: &MetadataApp, file: &'a Path) -> Option<&'a Path
     let relative = file.strip_prefix(&app.route_root).ok()?;
     (!relative
         .iter()
-        .any(|part| part.to_string_lossy().starts_with('_')))
+        .any(|part| part.as_encoded_bytes().starts_with(b"_")))
     .then_some(relative)
 }
 

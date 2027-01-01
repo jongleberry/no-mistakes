@@ -62,6 +62,27 @@ fn signature_impact_keeps_dynamic_import_file_callers() {
 }
 
 #[test]
+fn signature_impact_keeps_real_calls_beside_side_effect_imports() {
+    let out = run_capture(impact_file_args("side-effects/source.mts", "measure", Format::Json));
+    let report: serde_json::Value = serde_json::from_str(&out).unwrap();
+    let callers: Vec<_> = report["productionCallers"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| (entry["file"].as_str().unwrap(), entry["symbol"].as_str()))
+        .collect();
+    assert_eq!(
+        callers,
+        [
+            ("side-effects/middle.mts", Some("wrapper")),
+            ("side-effects/mixed.mts", Some("real")),
+        ],
+        "{out}"
+    );
+    assert_eq!(report["testCallers"], serde_json::json!([]), "{out}");
+}
+
+#[test]
 fn signature_impact_keeps_independent_reads_of_mocked_modules() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/napi/signature-selected-reads")

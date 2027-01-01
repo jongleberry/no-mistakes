@@ -21,6 +21,8 @@ struct SelectorImportSites {
     inert_modules: Option<FxHashSet<FileNode>>,
     /// Edges from `collect_module_read_edges`, for traversals that leave them out.
     module_read_edges: FxHashSet<Edge>,
+    /// Symbol-to-file edges supported only by a bare import.
+    bare_import_edges: FxHashSet<Edge>,
     glob_loads: GlobLoads,
 }
 
@@ -28,6 +30,7 @@ impl SelectorImportSites {
     fn extend(&mut self, other: Self) {
         self.type_targets.extend(other.type_targets);
         self.module_read_edges.extend(other.module_read_edges);
+        self.bare_import_edges.extend(other.bare_import_edges);
         self.glob_loads.extend(other.glob_loads);
         self.unknown_sites.extend(other.unknown_sites);
         self.unknown_symbol_targets

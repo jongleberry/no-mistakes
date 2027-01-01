@@ -1,8 +1,8 @@
 use super::rule_option_package_manifests::allowed_package_manifests_at;
 use super::rule_option_repository_globs::dockerfile_globs_at;
-use super::{Field, Kind, Ref, path_kind, push, string_values};
+use super::{path_kind, push, string_values, Field, Kind, Ref};
+use crate::config::v2::schema::RuleOptions as Value;
 use crate::config::v2::NoMistakesConfig;
-use serde_yaml::Value;
 
 pub(super) fn collect(config: &NoMistakesConfig, refs: &mut Vec<Ref>, origins: bool) {
     for (index, rule) in config.rules.iter().enumerate() {
@@ -40,7 +40,7 @@ fn collect_rule_paths(rule: &str, value: &Value, field: &Field, refs: &mut Vec<R
             paths_at(value, "excludeRoots", field, Kind::Selector, refs);
             paths_at(value, "forbiddenFiles", field, Kind::Glob, refs);
             if let Some(exceptions) = value.get("exceptions").and_then(Value::as_sequence) {
-                for (index, exception) in exceptions.iter().enumerate() {
+                for (index, exception) in exceptions.enumerate() {
                     let nested = field.key("exceptions").index(index);
                     paths_at(exception, "roots", &nested, Kind::Selector, refs);
                     paths_at(exception, "allowedFiles", &nested, Kind::Glob, refs);
@@ -117,7 +117,7 @@ fn banned_pattern_globs(value: &Value, field: &Field, refs: &mut Vec<Ref>) {
     let Some(patterns) = value.get("bannedPatterns").and_then(Value::as_sequence) else {
         return;
     };
-    for (index, item) in patterns.iter().enumerate() {
+    for (index, item) in patterns.enumerate() {
         let Some(files) = item.get("files") else {
             continue;
         };
@@ -156,7 +156,7 @@ fn object_paths_at(
     let Some(values) = value.get(key).and_then(Value::as_sequence) else {
         return;
     };
-    for (index, item) in values.iter().enumerate() {
+    for (index, item) in values.enumerate() {
         let Some(path) = item.get(nested_key).and_then(Value::as_str) else {
             continue;
         };

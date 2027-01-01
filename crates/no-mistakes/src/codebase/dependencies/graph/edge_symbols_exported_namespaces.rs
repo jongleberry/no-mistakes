@@ -68,7 +68,7 @@ fn passes_on(
         exports.all(|export| {
             !is_exported_as(export, symbol)
                 || matches!(export.kind, ExportKind::ReExport { .. })
-                || {
+                || !export.separate_from_type_import(symbols) && {
                     let local = export_local_name(export);
                     symbols.imports.iter().any(|import| import.local == local)
                 }

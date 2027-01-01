@@ -3,6 +3,7 @@
 #[derive(Default)]
 struct RouteProjection {
     project: OnceLock<ProjectRoutes>,
+    mounts: OnceLock<Vec<crate::server_routes::Diagnostic>>,
     clients: std::sync::Mutex<BTreeSet<(NodeId, EdgeKind)>>,
 }
 
@@ -55,6 +56,7 @@ impl RouteProjection {
 
     fn finish(&self) -> RouteGaps {
         RouteGaps {
+            mounts: self.mounts.get().cloned().unwrap_or_default(),
             omissions: self
                 .project
                 .get()
@@ -67,11 +69,16 @@ impl RouteProjection {
 
 #[derive(Default)]
 struct RouteGaps {
+    mounts: Vec<crate::server_routes::Diagnostic>,
     omissions: Vec<crate::server_routes::Diagnostic>,
     clients: BTreeSet<(NodeId, EdgeKind)>,
 }
 
 impl DepGraph {
+    pub fn mount_gaps(&self) -> &[crate::server_routes::Diagnostic] {
+        &self.route_gaps.mounts
+    }
+
     pub fn route_omissions(&self) -> &[crate::server_routes::Diagnostic] {
         &self.route_gaps.omissions
     }
@@ -106,7 +113,7 @@ impl DepGraph {
         wants: impl Fn(EdgeKind) -> bool,
     ) -> Vec<crate::codebase::ts_resolver::TsConfigDiagnostic> {
         use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
-        if self.route_omissions().is_empty() {
+        if self.route_omissions().is_empty() && self.mount_gaps().is_empty() {
             return Vec::new();
         }
         let paths: FxHashSet<_> = answered.iter().copied().collect();
@@ -118,6 +125,11 @@ impl DepGraph {
         }
         self.route_omissions()
             .iter()
+            .chain(self.mount_gaps().iter().filter(|gap| {
+                !dependencies
+                    && wants(EdgeKind::HttpCall)
+                    && (gap.file.ends_with(".go") || gap.file.ends_with(".rs"))
+            }))
             .filter_map(|gap| {
                 let candidates: Vec<_> = gap
                     .affected_files

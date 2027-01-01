@@ -31,7 +31,7 @@ impl TestRuntimeEdges {
         let mut sites = fx_map();
         let mut pending = Vec::new();
         for file in self.call_entries.keys() {
-            let Some(indices) = graph.call_sites_by_file.get(file) else {
+            let Some(indices) = graph.call_sites_by_file.get(file.as_path()) else {
                 continue;
             };
             for index in indices.clone() {
@@ -52,7 +52,7 @@ impl TestRuntimeEdges {
                     targets
                         .into_iter()
                         .map(|target| ResolvedCallSite {
-                            target_node: Some(target),
+                            target_node: Some(Box::new(target)),
                             ..site.clone()
                         })
                         .collect(),
@@ -101,15 +101,28 @@ impl TestRuntimeCalls {
         &'a self,
         graph: &'a DepGraph,
     ) -> impl Iterator<Item = &'a ResolvedCallSite> + Clone {
+        self.effective_sites_with_base(graph).map(|(_, site)| site)
+    }
+
+    /// Only unchanged occurrences have a usable base index. Runtime callbacks
+    /// can replace one site with zero or more sites with different callers.
+    #[doc(hidden)]
+    pub fn effective_sites_with_base<'a>(
+        &'a self,
+        graph: &'a DepGraph,
+    ) -> impl Iterator<Item = (Option<usize>, &'a ResolvedCallSite)> + Clone {
         graph
             .resolved_call_sites
             .iter()
             .enumerate()
             .flat_map(move |(i, site)| {
-                self.sites
-                    .get(&i)
+                let replacement = self.sites.get(&i);
+                let base = replacement.is_none().then_some(i);
+                replacement
                     .map(Vec::as_slice)
                     .unwrap_or_else(|| std::slice::from_ref(site))
+                    .iter()
+                    .map(move |effective| (base, effective))
             })
     }
 
@@ -123,7 +136,7 @@ impl TestRuntimeCalls {
         replacement
             .into_iter()
             .flatten()
-            .filter_map(|call| call.target_node.as_ref().map(|target| (target, call)))
+            .filter_map(|call| call.target_node.as_deref().map(|target| (target, call)))
             .chain(
                 site.target_nodes()
                     .filter(move |_| replacement.is_none())

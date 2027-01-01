@@ -187,3 +187,4 @@ fn capped_cursor_counter<'a>(
     }
     Some((counter, bound))
 }
+include!("extract_recursion.rs");

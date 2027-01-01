@@ -13,16 +13,33 @@ impl ImportCollector {
     pub(in crate::extract) fn note_identifier_local(
         &mut self,
         kind: VariableDeclarationKind,
+        ambient: bool,
         declarator: &VariableDeclarator<'_>,
     ) {
         if !self.collect_value_flow {
             return;
+        }
+        if self.collect_identifier_provenance
+            && ambient
+            && declarator
+                .id
+                .get_binding_identifier()
+                .is_some_and(|id| id.name == "process")
+        {
+            let scope = self.current_lexical_scope_id();
+            self.value_flow
+                .identifiers
+                .ambient_process_scopes
+                .insert(scope);
         }
         self.note_default_origins(&declarator.id, declarator.span.start);
         let rebindable = kind == VariableDeclarationKind::Let;
         let Some(init) = &declarator.init else {
             return;
         };
+        if self.collect_identifier_provenance {
+            self.note_template_local(kind, &declarator.id, init);
+        }
         // A `const` already has a binding unless `||` made its value opaque.
         // `var` can redeclare a parameter, so it keeps the ordinary binding.
         if kind == VariableDeclarationKind::Var || !rebindable && !logical_or(init) {

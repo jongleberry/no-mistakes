@@ -1,5 +1,6 @@
 struct CoreIndependentEdges {
     imports: Vec<Edge>,
+    edge_roles: EdgeRoles,
     import_targets: ImportTargetMap,
     route_imports: Vec<Edge>,
     workspace: Vec<Edge>,
@@ -7,6 +8,7 @@ struct CoreIndependentEdges {
     assets: Vec<Edge>,
     symbols: (Vec<Edge>, SelectorImportSites),
     tests: Vec<Edge>,
+    emitted_outputs: Vec<Edge>,
 }
 
 /// Import, route-import, workspace, package, asset, symbol, and test
@@ -141,18 +143,31 @@ fn collect_independent_core_edges(
             },
         );
     let mut import_targets = imports.targets;
-    for (path, specifiers) in tests.manual_mocks {
-        import_targets.entry(path).or_default().manual_mocks = specifiers;
+    let mut edge_roles = imports.edge_roles;
+    merge_edge_roles_map(&mut edge_roles, workspace_edges.1);
+    merge_edge_roles_map(&mut edge_roles, assets.1);
+    for (path, specifiers, lines) in tests.manual_mocks {
+        let extras = import_targets
+            .entry(edge_inputs.interner.intern_path(path))
+            .or_default()
+            .extras_mut();
+        extras.manual_mocks = specifiers;
+        extras.unknown_mock_lines = lines;
     }
+    let emitted_outputs = traced_parallel_edges(observer, "graph.emitted_outputs", || {
+        collect_emitted_output_edges(edge_inputs)
+    });
     CoreIndependentEdges {
         imports: imports.edges,
+        edge_roles,
         import_targets,
         route_imports,
-        workspace: workspace_edges,
+        workspace: workspace_edges.0,
         package,
-        assets,
+        assets: assets.0,
         symbols,
         tests: tests.edges,
+        emitted_outputs,
     }
 }
 
@@ -174,4 +189,5 @@ fn merge_independent_core_edges(forward: &mut EdgeMap, edges: CoreIndependentEdg
     merge_edges(forward, edges.assets);
     merge_edges(forward, edges.symbols.0);
     merge_edges(forward, edges.tests);
+    merge_edges(forward, edges.emitted_outputs);
 }

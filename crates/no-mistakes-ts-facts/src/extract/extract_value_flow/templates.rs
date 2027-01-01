@@ -6,6 +6,8 @@ use super::{
 
 #[path = "text_origin_facts.rs"]
 pub(super) mod origins;
+#[path = "returned_holes.rs"]
+mod returned_holes;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct TaggedTemplateInfo {
@@ -65,6 +67,11 @@ impl ImportCollector {
                 .map(std::sync::Arc::new);
         }
         let origins = std::sync::Arc::new(std::mem::take(&mut self.text_origins));
+        // The scalar projection retains only composed first arguments. A helper
+        // may instead receive a literal identifier at any argument position.
+        if !self.value_flow.identifiers.parameter_holes.is_empty() {
+            self.value_flow.identifiers.helper_arguments = Some(std::sync::Arc::clone(&origins));
+        }
         for info in self.value_flow.tagged_templates.values_mut() {
             info.opaque_parameter_defaults.clone_from(&indices);
             info.origins = Some(std::sync::Arc::clone(&origins));
@@ -142,8 +149,7 @@ pub(super) fn literal_argument(value: &Expression<'_>) -> bool {
 }
 
 impl ImportCollector {
-    /// Unknown represents both literals and unsupported expressions. Only
-    /// literal returns can prove a closed set of identifiers.
+    /// `Unknown` also stands for literals, so only a non-literal one marks the owner opaque.
     pub(super) fn note_opaque_identifier_return(
         &mut self,
         owner: super::CallableId,
@@ -153,9 +159,22 @@ impl ImportCollector {
         if !self.collect_identifier_provenance {
             return;
         }
-        if let Some(Expression::ComputedMemberExpression(member)) =
-            expression.map(crate::syntax_helpers::unwrap_ts_wrappers)
-        {
+        let raw = expression.map(crate::syntax_helpers::unwrap_ts_wrappers);
+        if let Some(Expression::TemplateLiteral(template)) = raw {
+            if !template.expressions.is_empty()
+                && template
+                    .quasis
+                    .iter()
+                    .all(|part| part.value.cooked.is_some())
+            {
+                self.note_parameter_holes(
+                    owner,
+                    template,
+                    raw.and_then(|expr| origins::origin(expr, value)),
+                );
+            }
+        }
+        if let Some(Expression::ComputedMemberExpression(member)) = raw {
             if let Expression::Identifier(root) =
                 crate::syntax_helpers::unwrap_ts_wrappers(&member.object)
             {

@@ -415,25 +415,85 @@ fn local_uses_check_json_snapshot() {
 
 #[test]
 fn merged_exports_check_json_snapshot() {
-    let output = check("merged-exports");
+    let cases = ["merged-exports", "merged-barrels", "members"].map(|case| {
+        let root = crate::check_json_snapshot::rules_path(RULE, "fixture", case);
+        (case, root.clone(), root.join(".no-mistakes.yml"))
+    });
+    let snapshots = crate::check_json_snapshot::assert_saved_fixture_report(
+        "production_exports_merged_exports",
+        &cases,
+        &[],
+        &[],
+    );
+    for (case, expected) in [
+        (
+            "merged-exports",
+            vec![("defaulted", 1), ("Inline", 2), ("Merged", 6)],
+        ),
+        (
+            "merged-barrels",
+            vec![("Choice", 10), ("Label", 2), ("Code", 3)],
+        ),
+        // Only the mixed query lacks a per-member attribution.
+        (
+            "members",
+            vec![
+                ("Code", 2),
+                ("Other", 3),
+                ("Code", 2),
+                ("Code", 2),
+                ("Code", 2),
+                ("Code", 1),
+            ],
+        ),
+    ] {
+        let report = &snapshots[case]["report"];
+        let gaps = report["advisories"].as_array().unwrap();
+        assert_eq!(gaps.len(), usize::from(case == "members"), "{report}");
+        let targets: Vec<_> = report["rules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|item| {
+                (
+                    item["target"].as_str().unwrap(),
+                    item["line"].as_u64().unwrap(),
+                )
+            })
+            .collect();
+        assert_eq!(targets, expected, "{report}");
+    }
+}
+
+#[test]
+fn separate_namespaces_report_the_test_only_function() {
+    let output = check("separate-namespaces");
     let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(output.status.code(), Some(1), "{report}");
-    // A barrel that only passes `defaulted` on, twice, does not use it. `shared`
-    // is used in production behind a relay that also declares a type `shared`.
-    let targets: Vec<_> = report["rules"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|item| item["target"].as_str().unwrap())
-        .collect();
-    assert_eq!(targets, ["defaulted", "Inline", "Merged"], "{report}");
-    let root = crate::check_json_snapshot::rules_path(RULE, "fixture", "merged-exports");
+    let cases = [
+        ("src/alias.ts", 3, "Caption"),
+        ("src/default-function.ts", 2, "Label"),
+        ("src/default-name.ts", 3, "Label"),
+        ("src/named.ts", 3, "Label"),
+        ("src/view.ts", 2, "Label"),
+    ];
+    let findings = report["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), cases.len(), "{report}");
+    for (finding, (file, line, target)) in findings.iter().zip(cases) {
+        assert_eq!(finding["file"], file, "{report}");
+        assert_eq!(finding["line"], line);
+        assert_eq!(finding["target"], target);
+    }
+    let root = crate::check_json_snapshot::rules_path(RULE, "fixture", "separate-namespaces");
     crate::check_json_snapshot::assert_saved_fixture(
-        "production_exports_merged_exports",
+        "production_exports_separate_namespaces",
         &[(
-            "merged_exports",
+            "separate_namespaces",
             root.clone(),
             root.join(".no-mistakes.yml"),
         )],
     );
 }
+
+#[path = "cli_check_production_exports_test_only/split.rs"]
+mod split;

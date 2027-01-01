@@ -1,0 +1,6 @@
+global using static Relay;
+
+public class Relay {
+    public Hook? Item { get; set; }
+    public static string Serve() => "ok";
+}

@@ -6,7 +6,7 @@ then goes on to `node_modules`, so an alias without a file does not make an impo
 | File | Holds |
 | --- | --- |
 | `src/correct.ts` | Imports that exist: packages, a workspace package, builtins, one file behind the alias |
-| `src/unjudged.ts` | Package imports that this checkout cannot judge, so they are not reported |
+| `src/unjudged.ts` | Only the private paint-kit subpath is excluded by exports. The remaining imports cannot be judged. |
 | `src/missing.ts` | Imports that do not exist, also inside an installed package |
 | `src/shape-types.ts` | Declaration files imported without `type` and used only as types |
 | `src/shape-values.ts` | The same declaration file, used as a value, re-exported and loaded for its effects |

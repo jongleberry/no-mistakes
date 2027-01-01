@@ -317,6 +317,7 @@ fn prepared_projects_share_runner_helpers_with_graph_facts_and_test_filters() {
         &prepared,
         &visible_paths,
         &tsconfig,
+        None,
     )
     .unwrap();
     assert!(discovered.tests.contains(&root.join("src/unit.test.ts")));
@@ -439,6 +440,7 @@ fn framework_preparation_plan_prepares_only_requested_runners() {
         &unrequested,
         &visible_paths,
         &tsconfig,
+        None,
     )
     .unwrap_err();
     assert!(error

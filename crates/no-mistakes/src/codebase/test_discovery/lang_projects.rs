@@ -2,15 +2,19 @@ use crate::config::v2::schema::NoMistakesConfig;
 use crate::integration_tests::project_config::prefix_globs;
 use crate::integration_tests::types::ConfigProject;
 use regex::Regex;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use super::types::TestRunner;
+
+mod rails;
+pub(super) use rails::rails_roots;
 
 pub(super) fn language_projects(
     root: &Path,
     config: &NoMistakesConfig,
     runner: TestRunner,
+    visible_paths: &[PathBuf],
 ) -> Vec<ConfigProject> {
     let (roots, includes, project_arg) = match runner {
         TestRunner::Python => (
@@ -43,10 +47,19 @@ pub(super) fn language_projects(
     if roots.is_empty() {
         return Vec::new();
     }
+    let rails_roots = if runner == TestRunner::Rails {
+        rails::rails_roots(visible_paths)
+    } else {
+        Default::default()
+    };
     roots
         .iter()
-        .map(|entry| project_for(root, runner, entry, includes, project_arg))
+        .map(|entry| project_for(root, runner, entry, includes, project_arg, &rails_roots))
         .collect()
+}
+
+pub(super) fn normalized_root(root: &Path, entry: &str) -> PathBuf {
+    crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, Path::new(entry)))
 }
 
 fn project_for(
@@ -55,19 +68,18 @@ fn project_for(
     entry: &str,
     includes: &[String],
     project_arg: Option<&str>,
+    rails_roots: &std::collections::BTreeSet<PathBuf>,
 ) -> ConfigProject {
     let slash = entry.trim_end_matches('/');
-    let package_root = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
-        root,
-        Path::new(slash),
-    ));
+    let package_root = normalized_root(root, slash);
+    let config_spelling = configured_root_spelling(root, &package_root, slash);
     let runner_project_arg = match runner {
         TestRunner::Cargo => Some(cargo_package_name(&package_root, slash)),
         TestRunner::Php => project_arg.map(str::to_string),
         _ => None,
     };
     ConfigProject {
-        config: Some(slash.to_string()),
+        config: Some(config_spelling),
         run_config: None,
         workspace: false,
         policy_name: Some(slash.to_string()),
@@ -81,8 +93,13 @@ fn project_for(
         unproven_include: Vec::new(),
         any_folder: Default::default(),
         matcher_warnings: Vec::new(),
+        vitest_conditions: Default::default(),
         runtime_aliases: Default::default(),
-        additional_suites: Vec::new(),
+        additional_suites: if runner == TestRunner::Rails {
+            rails::prefix_suites(root, &package_root, rails_roots)
+        } else {
+            Vec::new()
+        },
         vitest_concurrent: false,
         playwright_storage_state: None,
         playwright_patterns: None,
@@ -90,6 +107,24 @@ fn project_for(
         playwright_name_unresolved: false,
         vitest_setup: Vec::new(),
         module_name_mapper: Vec::new(),
+    }
+}
+
+/// The checkout-relative spelling of a configured project root. Discovery
+/// normalizes `..` and absolute spellings inside the checkout the same way,
+/// so target construction can strip this spelling from repository-relative
+/// test paths. A spelling that leaves the checkout keeps its configured form,
+/// as does the checkout root itself.
+fn configured_root_spelling(root: &Path, package_root: &Path, fallback: &str) -> String {
+    let root = crate::codebase::ts_resolver::normalize_path(root);
+    let Ok(relative) = package_root.strip_prefix(&root) else {
+        return fallback.to_string();
+    };
+    let spelling = no_mistakes_invocation::RepoPath::slash_os_display(relative);
+    if spelling.is_empty() {
+        fallback.to_string()
+    } else {
+        spelling
     }
 }
 

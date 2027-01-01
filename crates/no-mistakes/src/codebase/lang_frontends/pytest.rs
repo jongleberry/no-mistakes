@@ -88,7 +88,7 @@ fn has_pytest_markers(source: &str) -> bool {
     .any(|marker| source.contains(marker))
 }
 
-pub(crate) fn parse_gap_message(error: &str) -> String {
+pub fn parse_gap_message(error: &str) -> String {
     format!("Cannot parse Python source: {error}. Import and reference edges may be incomplete.")
 }
 

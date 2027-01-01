@@ -172,13 +172,14 @@ rules:
         assert!(rule.options.get("executorFactoryNames").is_none());
         assert!(rule.options.get("sqlIncludeLocked").is_none());
     }
-    let naming: crate::codebase::rules::postgres_column_naming::Options =
-        config.rules[0].try_rule_options().unwrap();
-    assert_eq!(naming.schema_catalog_path, "catalog.json");
-    let keys: crate::codebase::rules::postgres_key_column_types::Options =
-        config.rules[1].try_rule_options().unwrap();
-    assert_eq!(keys.schema_catalog_path, "catalog.json");
-    assert_eq!(keys.allowed_types, ["uuid"]);
+    assert_eq!(
+        config.rules[0].options["schemaCatalogPath"].as_str(),
+        Some("catalog.json")
+    );
+    assert_eq!(
+        config.rules[1].options["allowedTypes"],
+        crate::config::v2::schema::RuleOptions::new(["uuid"]).unwrap()
+    );
     assert!(config.postgres_project_scope_materialized);
     super::materialize(&mut config).unwrap();
     assert_eq!(

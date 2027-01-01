@@ -1,53 +1,36 @@
 use super::super::{deadlines, shared};
-use super::ast_extract::{
-    extract_module_name_mapper, extract_setup_list, extract_single_setup, extract_string_array,
-};
+use super::ast_extract::{extract_setup_list, extract_single_setup, extract_string_array};
 use super::{JestProjectEntry, JestRawOptions};
 use crate::codebase::ts_source::{line_number, unwrap_ts_wrappers};
 use crate::integration_tests::types::VitestSetupField;
 use anyhow::Result;
+use no_mistakes_testing_engine::vitest_project_merge::ModuleExtensions;
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, Program};
 use oxc_span::GetSpan;
 use std::collections::{BTreeMap, BTreeSet};
 
+mod assign;
 mod assignments;
 mod display;
+mod factory_call;
+mod json_merge;
 mod setup;
+mod transform;
 use crate::integration_tests::runner_config::record_unresolved_jest_config;
 mod factory;
+pub(super) use factory::exported_expression;
+mod mapper;
 mod patterns;
-pub(super) mod root_dir;
+mod projects;
+pub(in super::super) mod root_dir;
 mod spreads;
 mod written;
 use display::extract_display_name;
-use spreads::Scope;
+use projects::extract_projects;
+pub(super) use spreads::Scope;
 
-pub(super) fn parse_program_options(
-    program: &Program<'_>,
-    source: &str,
-    path: &std::path::Path,
-    resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
-) -> Result<JestRawOptions> {
-    let scope = Scope::new(program, path, resolver, &BTreeSet::new());
-    let bindings = shared::top_level_object_bindings(program);
-    let found = shared::default_export_object(program, &bindings)
-        .or_else(|| factory::returned_object(program, &bindings));
-    let mut options = match found {
-        Some(object) => parse_object_options(object, &bindings, source, &scope)?,
-        None => {
-            record_unresolved_jest_config(path, 1);
-            JestRawOptions::default()
-        }
-    };
-    let names = assignments::exported_names(program, &bindings);
-    let changed = assignments::apply(program, &names, &bindings, source, &scope, &mut options)?;
-    options.partly_read |= changed || found.is_none();
-    if options.partly_read || written::merges_objects(program, &bindings) {
-        let written = written::options(program, &names, &bindings, source, &scope, &options)?;
-        options.written = Some(Box::new(written));
-    }
-    Ok(options)
-}
+mod program;
+pub(super) use program::parse_program_options;
 
 fn parse_object_options(
     object: &ObjectExpression<'_>,
@@ -78,8 +61,23 @@ fn apply_object_properties(
     for property in &object.properties {
         match property {
             ObjectPropertyKind::SpreadProperty(spread) => {
-                if let Some(target) =
-                    shared::expression_config_object(&spread.argument, bindings, seen_spreads)
+                let spread_val =
+                    unwrap_ts_wrappers(shared::expression_value(&spread.argument, bindings));
+                if let Some(call) = assign::as_object_assign(spread_val) {
+                    assign::apply_object_assign(
+                        call,
+                        bindings,
+                        source,
+                        scope,
+                        seen_spreads,
+                        options,
+                    )?;
+                } else if factory_call::try_apply_factory_call(
+                    spread_val, bindings, source, scope, options,
+                )? {
+                    continue;
+                } else if let Some(target) =
+                    shared::plain_config_object(&spread.argument, bindings, seen_spreads)
                 {
                     apply_object_properties(
                         target,
@@ -94,8 +92,7 @@ fn apply_object_properties(
                     record_unresolved_jest_config(scope.path, line);
                     options.test_match_has_dynamic = true;
                     options.partly_read = true;
-                    let unread = setup::unread(None, source, &spread.argument, scope.path, line);
-                    setup::add(options, unread);
+                    setup::spread(spread, bindings, source, scope, options);
                 }
             }
             ObjectPropertyKind::ObjectProperty(prop) => {
@@ -125,6 +122,10 @@ fn apply_property(
         record_unresolved_jest_config(path, line_number(source, value.span().start) as u32);
     };
     match key {
+        "transform" => transform::read(value, bindings, source, scope, options),
+        "preset" | "transformIgnorePatterns" => {
+            options.transforms.read(key, value, bindings, source, path);
+        }
         "displayName" => options.display_name = extract_display_name(value, bindings, source),
         "rootDir" => {
             options.root_dir = root_dir::evaluate(value, bindings, source, path);
@@ -134,6 +135,10 @@ fn apply_property(
             if unread.is_some() {
                 record_unresolved_jest_config(path, line);
             }
+        }
+        "moduleFileExtensions" => {
+            options.module_extensions = extract_string_array(value, bindings, source, key)
+                .map_or(ModuleExtensions::Unknown, ModuleExtensions::Known);
         }
         "roots" => {
             options.roots = extract_string_array(value, bindings, source, "roots")
@@ -148,10 +153,8 @@ fn apply_property(
             setup::replace(key, value, bindings, source, path, options);
         }
         "moduleNameMapper" => {
-            let mapper =
-                extract_module_name_mapper(value, bindings, source).inspect_err(unresolved);
-            options.mapper_unread = mapper.is_err();
-            options.module_name_mapper = mapper.unwrap_or_default();
+            mapper::extract(value, bindings, source, scope, options);
+            options.explicit_module_name_mapper = true;
         }
         "testTimeout" => {
             options.deadlines.case = Some(deadlines::declaration(value, path));
@@ -166,35 +169,20 @@ fn apply_property(
     Ok(())
 }
 
-fn extract_projects(
-    value: &Expression<'_>,
-    bindings: &BTreeMap<String, &Expression<'_>>,
-    source: &str,
-    scope: &Scope<'_>,
-) -> Result<Vec<JestProjectEntry>> {
-    let line = line_number(source, value.span().start) as u32;
-    let Expression::ArrayExpression(array) = value else {
-        return Ok(vec![JestProjectEntry::Dynamic { line }]);
-    };
-    let mut entries = Vec::new();
-    for element in &array.elements {
-        let Some(expr) = element.as_expression() else {
-            entries.push(JestProjectEntry::Dynamic { line });
-            continue;
-        };
-        let resolved = unwrap_ts_wrappers(shared::expression_value(expr, bindings));
-        if let Some(path_str) = shared::optional_string(resolved, source) {
-            entries.push(JestProjectEntry::Path(path_str));
-            continue;
-        }
-        let mut seen = BTreeSet::new();
-        if let Some(object) = shared::expression_config_object(resolved, bindings, &mut seen) {
-            let child = parse_object_options(object, bindings, source, scope)?;
-            entries.push(JestProjectEntry::Inline(Box::new(child)));
-        } else {
-            let item_line = line_number(source, expr.span().start) as u32;
-            entries.push(JestProjectEntry::Dynamic { line: item_line });
-        }
+/// The supplying module contributes the options, but Babel still resolves
+/// plugin and preset names from the config it loaded.
+pub(super) fn exported_module(
+    program: &Program<'_>,
+    path: &std::path::Path,
+    resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
+) -> Option<std::path::PathBuf> {
+    let scope = Scope::new(program, path, resolver, &BTreeSet::new());
+    if let Some(expr) = factory::exported_expression(program) {
+        return scope
+            .resolve_local_import(expr)
+            .filter(|(_, name)| name == "default")
+            .map(|(path, _)| path);
     }
-    Ok(entries)
+    let import = super::super::shared_project_arrays::sourced_reexport(program, "default")?;
+    resolver.resolve(&import.source, path)
 }

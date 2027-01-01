@@ -77,7 +77,7 @@ pub fn prepare_vitest_project_catalog(
 }
 
 impl PreparedVitestProjectCatalog {
-    pub(crate) fn config_projects(&self) -> anyhow::Result<Vec<ConfigProject>> {
+    pub fn config_projects(&self) -> anyhow::Result<Vec<ConfigProject>> {
         self.config_projects.clone().map_err(anyhow::Error::from)
     }
 
@@ -102,7 +102,7 @@ impl PreparedVitestProjectCatalog {
 
     /// Reuse parsed Vitest ownership for graph-backed call policy roots. Also says
     /// whether a selected project can own more tests than its config proves.
-    pub(crate) fn matching_files(
+    pub fn matching_files(
         &self,
         root: &Path,
         names: &[String],

@@ -1,6 +1,6 @@
 use crate::text::byte_offset_to_line;
 use no_mistakes_ts_facts::ast;
-use oxc_ast::ast::{Argument, CallExpression, Expression};
+use oxc_ast::ast::{Argument, Expression};
 
 /// A statically named call recorded during the
 /// shared TypeScript fact pass. Query consumers select the relevant callee
@@ -23,8 +23,8 @@ pub struct CallSiteFact {
     pub args: Vec<&'static str>,
 }
 
-fn static_first_string_arg(call: &CallExpression<'_>) -> Option<String> {
-    let mut argument = call.arguments.first()?.as_expression()?;
+fn static_first_string_arg(arguments: &[Argument<'_>]) -> Option<String> {
+    let mut argument = arguments.first()?.as_expression()?;
     while let Expression::ParenthesizedExpression(inner) = argument {
         argument = &inner.expression;
     }
@@ -57,34 +57,35 @@ fn arg_tag(arg: &Argument<'_>) -> &'static str {
 
 pub fn record_call_site(
     source: &str,
-    caller: Option<&str>,
-    call: &CallExpression<'_>,
+    enclosing_function: Option<&str>,
+    callee: &Expression<'_>,
+    arguments: &[Argument<'_>],
+    span: oxc_span::Span,
+    optional: bool,
     sites: &mut Vec<CallSiteFact>,
 ) {
-    let Some(function_name) = no_mistakes_ts_facts::extract::simple_callee_name(&call.callee)
-    else {
+    let Some(function_name) = no_mistakes_ts_facts::extract::simple_callee_name(callee) else {
         return;
     };
-    let is_optional = call.optional
+    let is_optional = optional
         || matches!(
-            &call.callee,
+            callee,
             Expression::StaticMemberExpression(member) if member.optional
         );
     sites.push(CallSiteFact {
         callee: function_name,
-        offset: call.span.start,
-        end: call.span.end,
-        callee_reference_offset: callee_reference_offset(&call.callee),
+        offset: span.start,
+        end: span.end,
+        callee_reference_offset: callee_reference_offset(callee),
         is_optional,
-        line: byte_offset_to_line(source, call.span.start as usize),
-        caller: caller.map(str::to_string),
-        static_string_arg: static_first_string_arg(call),
-        arg_count: call.arguments.len(),
-        has_spread: call
-            .arguments
+        line: byte_offset_to_line(source, span.start as usize),
+        caller: enclosing_function.map(str::to_string),
+        static_string_arg: static_first_string_arg(arguments),
+        arg_count: arguments.len(),
+        has_spread: arguments
             .iter()
             .any(|arg| matches!(arg, Argument::SpreadElement(_))),
-        args: call.arguments.iter().map(arg_tag).collect(),
+        args: arguments.iter().map(arg_tag).collect(),
     });
 }
 

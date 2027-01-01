@@ -12,13 +12,13 @@ pub struct ArgumentFactScope {
     filters: Option<Vec<Arc<RulePathFilter>>>,
 }
 
-pub(crate) fn requires_arguments(application: &RuleDef) -> bool {
+pub fn requires_arguments(application: &RuleDef) -> bool {
     application
         .options
         .get("targets")
-        .and_then(serde_yaml::Value::as_sequence)
-        .is_some_and(|targets| {
-            targets.iter().any(|target| {
+        .and_then(|value| value.as_sequence())
+        .is_some_and(|mut targets| {
+            targets.any(|target| {
                 target
                     .get("whenArguments")
                     .is_some_and(|value| !value.is_null())
@@ -80,12 +80,23 @@ fn for_config(root: &Path, config: &NoMistakesConfig) -> Option<Arc<ArgumentFact
 #[doc(hidden)]
 pub fn configure_argument_facts(root: &Path, config: &NoMistakesConfig, plan: &mut CheckFactPlan) {
     plan.dynamic_imports |= super::super::test_no_live_repository_scan::uses_default_roots(config);
+    let applications = config.rule_applications(super::FORBIDDEN_CALLS_RULE_ID);
+    if !applications.is_empty() {
+        let filters = applications
+            .into_iter()
+            .map(|application| RulePathFilter::new(root, config, application).map(Arc::new))
+            .collect::<anyhow::Result<Vec<_>>>()
+            .ok();
+        let scope = Arc::new(ArgumentFactScope { filters });
+        plan.component_calls =
+            ArgumentFactScope::merge(plan.component_calls.as_ref(), Some(&scope));
+    }
     let requested = for_config(root, config);
     plan.forbidden_call_arguments =
         ArgumentFactScope::merge(plan.forbidden_call_arguments.as_ref(), requested.as_ref());
 }
 
-pub(crate) fn argument_facts_covered(
+pub fn argument_facts_covered(
     root: &Path,
     config: &NoMistakesConfig,
     facts: &CheckFactMap,
@@ -99,7 +110,10 @@ pub(crate) fn argument_facts_covered(
     facts
         .graph_file_universe()
         .iter()
-        .filter(|path| crate::codebase::dependencies::extract::is_indexable(path))
+        .filter(|path| {
+            crate::codebase::dependencies::extract::is_indexable(path)
+                || crate::codebase::ts_source::is_component(path)
+        })
         .filter(|path| required.applies(path))
         .all(|path| {
             facts.ts.get(path).is_some_and(|file| {

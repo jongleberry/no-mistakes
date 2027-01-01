@@ -41,12 +41,12 @@ fn an_unknown_base_revision_fails() {
 #[test]
 fn an_absent_or_null_base_application_has_no_entries() {
     assert!(base_map(None).unwrap().is_empty());
-    assert!(base_map(Some(&serde_yaml::Value::Null)).unwrap().is_empty());
+    assert!(base_map(Some(&Default::default())).unwrap().is_empty());
 }
 
 #[test]
 fn a_base_application_that_does_not_decode_fails() {
-    let value = serde_yaml::Value::String("not-options".to_string());
+    let value = "not-options".into();
     let message = format!("{:#}", base_map(Some(&value)).unwrap_err());
     assert!(
         message.contains("cannot read allow entries from the base config"),

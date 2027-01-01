@@ -18,6 +18,7 @@ fn collect_import_edges(
     resolver: &dyn ImportResolution,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     graph_files: &GraphFiles,
+    plan: GraphBuildPlan,
     interner: &PathInterner,
 ) -> ImportPass {
     let template_index = TemplatePathIndex::new(graph_files);
@@ -25,47 +26,37 @@ fn collect_import_edges(
         .par_iter()
         .map(|(path, facts, reachable)| {
             import_file_pass(
-                path, facts, reachable,
-                resolver, workspace, &template_index, interner,
+                (path, facts, reachable),
+                plan,
+                resolver,
+                workspace,
+                &template_index,
+                interner,
             )
         })
         .collect::<Vec<_>>();
     let mut pass = ImportPass::default();
-    for FileImportPass {
-        importer,
-        edges,
-        possible_edges,
-        targets,
-        template_prefixes,
-    } in grouped
+    for FileImportPass { importer, edges, edge_roles, possible_edges, targets, template_prefixes } in grouped
     {
+        let importer = interner.intern_path(importer);
         pass.edges.extend(edges);
-        for (specifier, kind, include_in_aggregate, target) in targets {
-            merge_import_target_for_kind(
-                &mut pass.targets,
-                &importer,
-                specifier,
-                kind,
-                target,
-                include_in_aggregate,
-            );
+        merge_edge_roles_map(&mut pass.edge_roles, edge_roles);
+        if !targets.is_empty() {
+            let entry = pass.targets.entry(Arc::clone(&importer)).or_default();
+            entry.records.reserve(targets.len());
+            for (specifier, kind, include_in_aggregate, target) in targets {
+                entry.merge(interner.intern_str(specifier), kind, target, include_in_aggregate);
+            }
         }
         if !possible_edges.is_empty() {
-            pass.targets.entry(importer.clone()).or_default().possible_edges = possible_edges;
+            pass.targets.entry(Arc::clone(&importer)).or_default().extras_mut().possible_edges = possible_edges;
         }
-        if let Some(file) = pass.targets.get_mut(&importer) {
-            file.record_static_load(resolver, workspace, &importer);
+        if let Some(file) = pass.targets.get_mut(importer.as_ref()) {
+            file.record_static_load(resolver, workspace, importer.as_ref());
         }
         record_file_template_prefixes(&mut pass.targets, importer, template_prefixes);
     }
-    project_injected_paths(
-        &mut pass,
-        parsed_imports,
-        resolver,
-        workspace,
-        graph_files,
-        interner,
-    );
+    project_injected_paths(&mut pass, parsed_imports, resolver, workspace, graph_files, interner);
     pass
 }
 include!("edge_import_template_index.rs");
@@ -83,26 +74,24 @@ fn project_injected_paths(
             .iter()
             .map(|(path, facts, _)| (path.as_path(), *facts)),
         |path, source, kind| match pass.targets.get(path)?.get_for_kind(source, kind)? {
-            ImportTarget::File(file) => Some(file.clone()),
+            ImportTarget::File(file) => Some(file.to_path_buf()),
             _ => None,
         },
         |path, source| {
-            let classification =
-                resolver.classify_import(source, path, workspace, files, ImportKind::Require);
-            classification
-                .resolver_path()
-                .or_else(|| classification.workspace_path())
-                .and_then(|target| files.visible_path(target))
+            let c = resolver.classify_import(source, path, workspace, files, ImportKind::Require);
+            c.resolver_path().or_else(|| c.workspace_path())
+                .filter(|target| files.visible_path(target).is_some())
                 .map(Path::to_owned)
         },
     );
     for (path, target) in edges {
-        pass.edges.push((
-            NodeId::file_in(interner, &path),
-            NodeId::file_in(interner, &target),
-            EdgeKind::Require,
-        ));
-        pass.targets.entry(path).or_default().injected.push(target);
+        for visible in files.visible_paths(&target) {
+            let edge = (NodeId::file_in(interner, &path), NodeId::file_in(interner, visible), EdgeKind::Require);
+            merge_edge_role(&mut pass.edge_roles, &edge.0, &edge.1, edge.2, ImportRoles::RUNTIME);
+            pass.edges.push(edge);
+        }
+        let recorded = files.visible_path(&target).map(Path::to_owned).unwrap_or(target);
+        pass.targets.entry(interner.intern_path(path)).or_default().extras_mut().injected.push(recorded);
     }
 }
 include!("edge_import_pass.rs");
@@ -112,86 +101,52 @@ fn collect_asset_edges(
     parsed_imports: &ParsedImports<'_>,
     resolver: &dyn ImportResolution,
     graph_files: &GraphFiles,
+    report_roles: bool,
     interner: &PathInterner,
-) -> Vec<Edge> {
-    parsed_imports
-        .par_iter()
-        .flat_map_iter(|(path, facts, reachable)| {
-            module_references(facts)
-                .filter(|imp| import_is_reachable(imp, facts, reachable))
-                .filter(|imp| !matches!(imp.kind, ImportKind::Type | ImportKind::RequireResolve))
-                .filter(|imp| {
+) -> (Vec<Edge>, EdgeRoles) {
+    parsed_imports.par_iter().fold(
+        || (Vec::new(), fx_map()),
+        |(mut edges, mut roles), (path, facts, reachable)| {
+            for (index, imp, target) in module_references(facts).enumerate()
+                .filter(|(_, imp)| import_is_reachable(imp, facts, reachable))
+                .filter(|(_, imp)| !matches!(imp.kind, ImportKind::Type | ImportKind::RequireResolve))
+                .filter(|(_, imp)| {
                     imp.specifier.starts_with('.')
                         || imp.specifier.starts_with('/')
                         || resolver.matches_paths_alias(&imp.specifier, path)
                 })
-                .filter_map(|imp| {
-                    resolver.resolve(&imp.specifier, path).and_then(|target| {
-                        let target = graph_files.visible_path(&target)?;
-                        if is_indexable(target) {
-                            return None;
-                        }
-                        Some((
-                            NodeId::file_in(interner, *path),
-                            NodeId::file_in(interner, target),
-                            EdgeKind::AssetImport,
-                        ))
-                    })
-                })
-                .collect::<Vec<_>>()
-        })
-        .collect()
+                .flat_map(|(index, imp)| resolver.resolve(&imp.specifier, path).into_iter()
+                    .flat_map(|raw| graph_files.visible_paths(&raw))
+                    .filter(|target| !is_indexable(target))
+                    .map(move |target| (index, imp, target)))
+            {
+                let edge = (
+                    NodeId::file_in(interner, *path),
+                    NodeId::file_in(interner, target),
+                    EdgeKind::AssetImport,
+                );
+                if is_json_path(target)
+                    && !crate::codebase::ts_resolver::is_stripped_query_or_fragment(&imp.specifier, target)
+                {
+                    if let Some(emit) = graph_files.role_emit_with(path, report_roles, Some(resolver)) {
+                        let erased = facts.module_reference_is_erased(path, imp, index, &emit);
+                        let role = json_import_roles(erased, emit.resolves_json() && facts.compiler_reference(path, imp.kind, index));
+                        merge_edge_role(&mut roles, &edge.0, &edge.1, edge.2, role);
+                    }
+                }
+                edges.push(edge);
+            }
+            (edges, roles)
+        },
+    ).reduce(
+        || (Vec::new(), fx_map()),
+        |(mut edges, mut roles), (other, additional)| {
+            edges.extend(other);
+            merge_edge_roles_map(&mut roles, additional);
+            (edges, roles)
+        },
+    )
 }
 
-fn collect_workspace_edges(
-    parsed_imports: &ParsedImports<'_>,
-    resolver: &dyn ImportResolution,
-    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
-    graph_files: &GraphFiles,
-    retain_runtime: bool,
-    interner: &PathInterner,
-) -> Vec<Edge> {
-    if !workspace.has_resolvable_packages() {
-        return vec![];
-    }
-    parsed_imports
-        .par_iter()
-        .flat_map_iter(|(path, facts, reachable)| {
-            let mut edges = Vec::new();
-            for extracted in module_references(facts) {
-                for_each_import_operation(extracted, |imp| {
-                    if matches!(
-                        graph_edge_kind_for_extracted_import(imp, facts, reachable),
-                        None | Some(EdgeKind::ConditionalRequire)
-                    ) || imp.kind == ImportKind::RequireResolve
-                    {
-                        return;
-                    }
-                    let spec = &imp.specifier;
-                    if spec.starts_with('.') {
-                        return;
-                    }
-                    let found =
-                        resolver.classify_import(spec, path, workspace, graph_files, imp.kind);
-                    let entries = workspace_edge_targets(&found, resolver, imp, path, retain_runtime, |local| {
-                        !retain_runtime && graph_files.visible_path(local).is_some()
-                    });
-                    let kind = if imp.kind == ImportKind::Type {
-                        EdgeKind::WorkspaceTypeImport
-                    } else {
-                        EdgeKind::WorkspaceImport
-                    };
-                    for entry in entries.into_iter().flatten().filter_map(|p| graph_files.visible_path(p)) {
-                        edges.push((
-                            NodeId::file_in(interner, *path),
-                            NodeId::file_in(interner, entry),
-                            kind,
-                        ));
-                    }
-                });
-            }
-            edges
-        })
-        .collect()
-}
+include!("edge_workspace.rs");
 include!("edge_import_meta_glob.rs");

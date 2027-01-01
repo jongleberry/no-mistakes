@@ -101,26 +101,16 @@ impl<'ast> Visit<'ast> for RustComplexityCollector<'_> {
     }
 
     fn visit_item_fn(&mut self, item: &'ast ItemFn) {
-        self.enter_fn_block(
-            item.sig.ident.to_string(),
-            item.span(),
-            &item.sig,
-            &item.block,
-        );
+        self.enter_fn_block(item.span(), &item.attrs, &item.sig, &item.block);
     }
 
     fn visit_impl_item_fn(&mut self, item: &'ast ImplItemFn) {
-        self.enter_fn_block(
-            item.sig.ident.to_string(),
-            item.span(),
-            &item.sig,
-            &item.block,
-        );
+        self.enter_fn_block(item.span(), &item.attrs, &item.sig, &item.block);
     }
 
     fn visit_trait_item_fn(&mut self, item: &'ast TraitItemFn) {
         if let Some(block) = item.default.as_ref() {
-            self.enter_fn_block(item.sig.ident.to_string(), item.span(), &item.sig, block);
+            self.enter_fn_block(item.span(), &item.attrs, &item.sig, block);
         } else {
             self.with_isolated_frame(|this| visit::visit_signature(this, &item.sig));
         }

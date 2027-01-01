@@ -28,6 +28,7 @@ require("./integration-route-coverage.test.js");
 require("./typescript-module-api.test.js");
 require("./conditional-workspace-api.test.js");
 require("./api-tests/symbol-importers");
+require("./api-tests/jsdoc-imports");
 require("./workspace-resolve-api.test.js");
 require("./nextjs-tracked-routes.test.js");
 require("./inline-owned-member-api.test.js");

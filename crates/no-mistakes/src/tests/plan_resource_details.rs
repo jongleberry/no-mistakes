@@ -1,6 +1,6 @@
 /// The impact BFS runs in the reverse direction, while resource provenance is
 /// keyed by its canonical `consumer → resource` graph edge.
-pub(crate) fn resource_edge_detail(
+pub fn resource_edge_detail(
     graph: &DepGraph,
     reverse_from: &NodeId,
     reverse_to: &NodeId,

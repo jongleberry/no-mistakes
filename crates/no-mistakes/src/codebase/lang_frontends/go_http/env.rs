@@ -1,33 +1,52 @@
-use crate::codebase::lang_frontends::http_evidence::{join_route_prefix, normalize_http_method};
 use std::collections::HashMap;
 use tree_sitter::Node;
+
+pub(super) const RETURN_SLOT: usize = usize::MAX;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct RouterCallRef {
+    pub(super) pkg: Option<String>,
+    pub(super) receiver_type: Option<String>,
+    pub(super) name: String,
+    pub(super) line: usize,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) enum ReturnedKind {
+    Known(String),
+    UnknownFramework,
+    UnknownNetHttp,
+    External,
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum RouterState {
     Prefix(String),
     // A group parameter can already carry a mount from another file.
     PartialGroup(String),
+    // Keep the declaration's receiver semantics when tracing a parameter.
+    Parameter(usize, Box<RouterState>),
+    Variadic(usize),
+    Bound(Vec<RouterState>),
+    Multi(Vec<RouterState>),
+    Returned(RouterCallRef, ReturnedKind),
+    UnknownParameter,
     Inline(String),
-    Tainted,
+    Tainted(String),
     NotRouter,
-}
-
-impl RouterState {
-    pub(super) fn nested(self, segment: &str) -> Self {
-        match self {
-            Self::Prefix(base) => Self::Prefix(join_route_prefix(&base, segment)),
-            Self::PartialGroup(base) => Self::PartialGroup(join_route_prefix(&base, segment)),
-            _ => Self::Tainted,
-        }
-    }
 }
 
 #[derive(Clone)]
 pub(super) struct GoHelper<'a> {
-    pub(super) param_index: usize,
-    pub(super) param_name: String,
+    pub(super) params: HashMap<String, RouterState>,
     pub(super) body: Node<'a>,
     pub(super) returns_router: bool,
+    pub(super) unknown_return: bool,
+}
+
+pub(super) fn first_expression(node: Node<'_>) -> Option<Node<'_>> {
+    node.named_children(&mut node.walk())
+        .find(|n| n.kind() != "comment")
 }
 
 pub(super) fn string_literal(node: Node<'_>, source: &str) -> Option<String> {
@@ -42,92 +61,12 @@ pub(super) fn string_literal(node: Node<'_>, source: &str) -> Option<String> {
             .strip_prefix('`')?
             .strip_suffix('`')
             .map(str::to_string),
-        "parenthesized_expression" => string_literal(node.named_child(0)?, source),
+        "parenthesized_expression" => string_literal(first_expression(node)?, source),
         _ => None,
     }
 }
 
-pub(super) fn mux_verb(name: &str) -> Option<&'static str> {
-    match name {
-        "Get" | "GET" => Some("GET"),
-        "Post" | "POST" => Some("POST"),
-        "Put" | "PUT" => Some("PUT"),
-        "Patch" | "PATCH" => Some("PATCH"),
-        "Delete" | "DELETE" => Some("DELETE"),
-        "Head" | "HEAD" => Some("HEAD"),
-        "Options" | "OPTIONS" => Some("OPTIONS"),
-        "Connect" | "CONNECT" => Some("CONNECT"),
-        "Trace" | "TRACE" => Some("TRACE"),
-        _ => None,
-    }
-}
-
-pub(super) fn parse_go_pattern(raw: &str) -> Option<(String, String)> {
-    let trimmed = raw.trim();
-    if let Some((verb, rest)) = trimmed.split_once(char::is_whitespace) {
-        if matches!(
-            verb,
-            "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS" | "CONNECT" | "TRACE"
-        ) {
-            let path = rest.trim();
-            if path.starts_with('/') {
-                return Some((normalize_http_method(verb), path.to_string()));
-            }
-            return None;
-        }
-    }
-    trimmed
-        .starts_with('/')
-        .then(|| ("*".to_string(), trimmed.to_string()))
-}
-
-pub(super) fn is_router_type(raw: &str) -> bool {
-    let cleaned = raw.trim().trim_start_matches('*');
-    let short = cleaned.rsplit('.').next().unwrap_or(cleaned);
-    matches!(
-        cleaned,
-        "http.ServeMux"
-            | "http.Handler"
-            | "chi.Router"
-            | "chi.Mux"
-            | "gin.Engine"
-            | "gin.IRouter"
-            | "gin.IRoutes"
-            | "gin.RouterGroup"
-            | "echo.Echo"
-            | "echo.Group"
-            | "fiber.App"
-            | "fiber.Router"
-    ) || matches!(
-        short,
-        "Router" | "ServeMux" | "RouterGroup" | "Engine" | "Echo" | "Group" | "App"
-    )
-}
-
-pub(super) fn seed_params(func: Node<'_>, source: &str) -> HashMap<String, RouterState> {
-    let mut env = HashMap::new();
-    let Some(params) = func.child_by_field_name("parameters") else {
-        return env;
-    };
-    let mut cursor = params.walk();
-    for param in params
-        .named_children(&mut cursor)
-        .filter(|n| n.kind() == "parameter_declaration")
-    {
-        let ty = param
-            .child_by_field_name("type")
-            .and_then(|t| source.get(t.byte_range()))
-            .unwrap_or("");
-        let state = super::fields::declared_router(ty);
-        let mut inner = param.walk();
-        for name in param.children_by_field_name("name", &mut inner) {
-            if let Some(id) = source.get(name.byte_range()) {
-                env.insert(id.to_string(), state.clone());
-            }
-        }
-    }
-    env
-}
+include!("parameters.rs");
 
 pub(super) fn eval_receiver(
     expr: Node<'_>,
@@ -135,6 +74,10 @@ pub(super) fn eval_receiver(
     env: &HashMap<String, RouterState>,
 ) -> RouterState {
     match expr.kind() {
+        "index_expression" => indexed_group(expr, source, env),
+        "variadic_argument" => expr
+            .named_child(0)
+            .map_or(RouterState::NotRouter, |n| eval_receiver(n, source, env)),
         "selector_expression" => env
             .get(&source[expr.byte_range()])
             .cloned()
@@ -175,26 +118,36 @@ pub(super) fn eval_receiver(
                     }
                     return eval_receiver(base, source, env);
                 }
-                if field == "Group" {
+                if field == "Group" || field == "PathPrefix" {
                     let Some(recv) = func.child_by_field_name("operand") else {
-                        return RouterState::Tainted;
+                        return RouterState::NotRouter;
                     };
                     let parent = eval_receiver(recv, source, env);
+                    if !parent.is_router() {
+                        return RouterState::NotRouter;
+                    }
                     let Some(seg) = expr
                         .child_by_field_name("arguments")
-                        .and_then(|args| args.named_child(0))
+                        .and_then(first_expression)
                         .and_then(|first| string_literal(first, source))
                     else {
-                        return RouterState::Tainted;
+                        return RouterState::Tainted(String::new());
                     };
                     return parent.nested(&seg);
+                }
+                if field == "Subrouter" {
+                    let Some(recv) = func.child_by_field_name("operand") else {
+                        return RouterState::NotRouter;
+                    };
+                    return eval_receiver(recv, source, env);
                 }
             }
             RouterState::NotRouter
         }
-        "parenthesized_expression" => expr.named_child(0).map_or(RouterState::Tainted, |inner| {
-            eval_receiver(inner, source, env)
-        }),
+        "parenthesized_expression" => first_expression(expr)
+            .map_or(RouterState::NotRouter, |inner| {
+                eval_receiver(inner, source, env)
+            }),
         _ => RouterState::NotRouter,
     }
 }

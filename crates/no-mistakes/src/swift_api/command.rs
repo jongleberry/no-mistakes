@@ -1,6 +1,6 @@
 //! Shell commands for SwiftPM and Xcode test targets.
 
-use crate::impacted_checks::shell_quote;
+use no_mistakes_impacted_checks::render::shell_quote;
 
 pub(super) fn test_command(package: &str, target: &str, base: Option<&[String]>) -> String {
     // `swift test --filter` matches a regex against `<target>.<case>`; anchor to

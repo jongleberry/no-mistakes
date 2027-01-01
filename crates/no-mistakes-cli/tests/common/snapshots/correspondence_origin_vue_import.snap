@@ -1,0 +1,33 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "vue": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Button.spec.ts",
+          "line": 1,
+          "message": "Button.spec.ts: test has no corresponding source in its expected location",
+          "rule": "test-correspondence",
+          "sourceLine": "import Button from './Button.vue'"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

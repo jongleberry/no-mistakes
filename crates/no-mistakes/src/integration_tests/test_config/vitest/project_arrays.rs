@@ -35,6 +35,9 @@ mod function_returns;
 pub(in crate::integration_tests::test_config::vitest) mod imports;
 use crate::integration_tests::test_config::shared_project_arrays::members;
 mod objects;
+pub(in crate::integration_tests::test_config) use objects::{
+    WorkersPluginInputs, WorkersPoolInputs,
+};
 mod project_entries;
 mod root_config;
 mod root_spreads;
@@ -53,6 +56,7 @@ use project_entries::{
     selected_string_project_roots,
 };
 pub(super) use root_config::root_config;
+pub(crate) use string_projects::is_vitest_project_config;
 pub(in crate::integration_tests::test_config::vitest) use string_projects::{
     parse_string_project_with_resolver, string_project_paths_with_resolver,
     string_project_roots_with_resolver,
@@ -124,6 +128,8 @@ pub(super) fn array_options(
     for element in elements {
         match element {
             ArrayExpressionElement::SpreadElement(spread) => {
+                // Sibling projects share a path. Deduplicate only across references.
+                let mut spread_paths = BTreeSet::new();
                 for option in expression_options(&spread.argument, ctx)? {
                     if option.standalone_config
                         && option.standalone_config_path.is_none()
@@ -138,10 +144,12 @@ pub(super) fn array_options(
                         options.push(option);
                         continue;
                     };
-                    if !excluded_paths.contains(path) && parsed_string_paths.insert(path.clone()) {
+                    if !excluded_paths.contains(path) && !parsed_string_paths.contains(path) {
+                        spread_paths.insert(path.clone());
                         options.push(option);
                     }
                 }
+                parsed_string_paths.extend(spread_paths);
             }
             _ => {
                 if let Some(expression) = element.as_expression() {

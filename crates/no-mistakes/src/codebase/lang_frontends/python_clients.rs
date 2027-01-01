@@ -146,8 +146,7 @@ impl Reads<'_, '_> {
         let Some(expr) = url else { return };
         // Direct module literals already have ordinary edges. An unverified
         // receiver may be a mapping, so do not infer HTTP from a stored key.
-        if matches!(expr, Expr::StringLiteral(_)) && (module || (base.is_none() && group.is_none()))
-        {
+        if matches!(expr, Expr::StringLiteral(_)) && base.is_none() && group.is_none() {
             return;
         }
         let value = if group.is_some() || base.is_some() || matches!(expr, Expr::FString(_)) {
@@ -161,6 +160,8 @@ impl Reads<'_, '_> {
             return;
         }
         self.clients.calls.push(Call {
+            method: a.attr.as_str().to_ascii_uppercase(),
+            direct: module && matches!(expr, Expr::StringLiteral(_)),
             value,
             bases: match group {
                 Some(receivers) => receivers

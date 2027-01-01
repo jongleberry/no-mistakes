@@ -17,7 +17,7 @@ struct ParsedProgram<'a> {
     /// The first diagnostic. `panicked` says whether the parser stopped at it.
     syntax_error: Option<String>,
     panicked: bool,
-    diagnostic_offset: Option<usize>,
+    diagnostic: offset::Diagnostic,
 }
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
@@ -26,6 +26,7 @@ enum ParseMode {
     WithTopLevelReturn,
     TypeScriptFallback,
     LegacySymbols,
+    Component { jsx: bool, allow_return: bool },
 }
 
 type CachedPrograms = FxHashMap<(Arc<Path>, ParseMode), Result<Rc<CachedProgram>, String>>;
@@ -43,8 +44,7 @@ mod cell {
     }
 }
 
-/// A same-thread, request-scoped parser cache. OXC programs never cross a
-/// thread boundary; only owned facts derived from them may leave the scope.
+/// Same-thread, request-scoped: OXC programs stay here; only owned facts leave.
 #[derive(Clone, Default)]
 pub struct ParsedProgramCache {
     interned_paths: Rc<RefCell<FxHashMap<Arc<Path>, ()>>>,
@@ -138,7 +138,7 @@ impl ParsedProgramCache {
     ) -> Result<T, String> {
         let cached = self.cached_program(path, source, ParseMode::Standard, on_parse)?;
         Ok(cached.with_dependent(|owner, parsed| {
-            let _offset = offset::scope(parsed.diagnostic_offset);
+            let _offset = offset::scope(&parsed.diagnostic);
             analyze(
                 &parsed.program,
                 owner.source.as_ref(),

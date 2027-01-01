@@ -5,6 +5,7 @@ fn collect_terraform_edges(
     all_files: &[PathBuf],
     config_options: Option<&GraphConfigOptions>,
     sources: Option<&SourceStore>,
+    links: Option<&LinkedInputs>,
     interner: &PathInterner,
 ) -> Vec<Edge> {
     let Some(config_options) = config_options else {
@@ -13,18 +14,28 @@ fn collect_terraform_edges(
     if config_options.terraform.module_roots.is_empty() {
         return Vec::new();
     }
-    let facts = crate::codebase::terraform::collect_terraform_facts(
-        root,
-        all_files,
-        &config_options.terraform,
-        sources,
-    );
+    let mut config = std::borrow::Cow::Borrowed(&config_options.terraform);
+    if let Some(links) = links {
+        for dir in &mut config.to_mut().module_roots {
+            let path = crate::codebase::ts_resolver::normalize_path(
+                &no_mistakes_invocation::RepoPath::resolve_os_path(root, dir),
+            );
+            if let Some(target) = links.project(&path) {
+                *dir = crate::codebase::ts_source::relative_slash_path(root, &target);
+            }
+        }
+    }
+    let mut facts =
+        crate::codebase::terraform::collect_terraform_facts(root, all_files, &config, sources);
     if facts.files.is_empty() {
         return Vec::new();
     }
 
     let mut edges = Vec::new();
     collect_terraform_reference_edges(&facts, &mut edges, interner);
+    if let Some(links) = links {
+        links.project_module_sources(&mut facts);
+    }
     collect_terraform_module_edges(&facts, &mut edges, interner);
     collect_terraform_output_edges(&facts, &mut edges, interner);
     edges

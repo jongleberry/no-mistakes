@@ -41,7 +41,7 @@ needs a test with its own name.
 
 ## Options and defaults
 
-`scopes` limits source/test paths; an empty list uses the rule application. Scope paths normalize leading `./` or `/`, trailing `/`, and repeated separators, so `src/`, `./src`, and `src` select the same directory. Empty or escaping `scopes` entries are reported on the config file.
+`scopes` limits source/test paths; an empty list uses the rule application. Scope paths normalize leading `./` or `/`, trailing `/`, and repeated separators, so `src/`, `./src`, and `src` select the same directory. Empty, missing or escaping `scopes` entries are reported on the config file.
 `testExtensions` defaults to `.test.mts`, `.test.ts`, and `.test.tsx`.
 `testsDir` defaults to `__tests__` and normalizes leading `./` and trailing `/`. `direction` defaults to `both`:
 `source-to-test` reports selected sources without a test, `test-to-source`

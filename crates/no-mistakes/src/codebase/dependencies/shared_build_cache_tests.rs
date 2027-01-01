@@ -51,13 +51,21 @@ fn graph_universe_key_constructor_does_not_clone_path_lists() {
 #[test]
 fn memoizes_successful_and_failed_builds() {
     let cache = SharedBuildCache::<u8, u8>::default();
-    assert_eq!(*cache.get_or_build_status(test_key(1), || Ok(7)).unwrap().0, 7);
-    assert_eq!(*cache.get_or_build_status(test_key(1), || Ok(9)).unwrap().0, 7);
+    assert_eq!(
+        *cache.get_or_build_status(test_key(1), || Ok(7)).unwrap().0,
+        7
+    );
+    assert_eq!(
+        *cache.get_or_build_status(test_key(1), || Ok(9)).unwrap().0,
+        7
+    );
 
     let first = cache
         .get_or_build_status(test_key(2), || anyhow::bail!("first failure"))
         .unwrap_err();
-    let second = cache.get_or_build_status(test_key(2), || Ok(9)).unwrap_err();
+    let second = cache
+        .get_or_build_status(test_key(2), || Ok(9))
+        .unwrap_err();
     assert_eq!(first.to_string(), "first failure");
     assert_eq!(second.to_string(), "first failure");
     assert_eq!(cache.build_count(), 2);

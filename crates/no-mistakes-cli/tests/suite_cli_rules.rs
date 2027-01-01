@@ -432,6 +432,8 @@ mod cli_check_rules_test_no_live_repository_scan_issue_3355;
 #[path = "cli_check_rules_test_no_live_repository_scan_test_origins.rs"]
 mod cli_check_rules_test_no_live_repository_scan_test_origins;
 
+#[path = "cli_check_kafka_ts.rs"]
+mod cli_check_kafka_ts;
 #[path = "cli_check_queue_globs.rs"]
 mod cli_check_queue_globs;
 #[path = "cli_check_queue_waits.rs"]
@@ -503,6 +505,9 @@ mod cli_config_rule_validation;
 #[path = "cli_react_nested_controls_snapshot.rs"]
 mod cli_react_nested_controls_snapshot;
 
+#[path = "cli_react_shared_pending_id_snapshot.rs"]
+mod cli_react_shared_pending_id_snapshot;
+
 #[cfg(unix)]
 #[path = "cli_unreadable_rule_inputs.rs"]
 mod cli_unreadable_rule_inputs;
@@ -534,6 +539,9 @@ mod cli_dynamodb_local_clients;
 mod cli_dynamodb_post_read_filter_snapshot;
 #[path = "cli_dynamodb_rust_static_clients.rs"]
 mod cli_dynamodb_rust_static_clients;
+
+#[path = "cli_component_script_parity.rs"]
+mod cli_component_script_parity;
 
 #[path = "cli_go_workspace.rs"]
 mod cli_go_workspace;

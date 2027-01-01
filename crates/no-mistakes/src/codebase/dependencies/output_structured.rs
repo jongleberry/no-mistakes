@@ -46,6 +46,7 @@ fn build_output(roots: &[String], entries: &[NodeEntry], root_dir: &Path) -> Out
                             path: rel.display().to_string(),
                             depth: entry.depth,
                             via,
+                            roles: entry.roles.as_strs(),
                         })
                     }
                     NodeId::Symbol { file, symbol, .. } => {

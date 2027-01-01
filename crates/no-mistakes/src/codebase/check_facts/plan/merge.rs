@@ -1,13 +1,25 @@
 use super::{rule_scans::merge_embedded_sql_rule_ids, CheckFactPlan};
+use crate::codebase::rules::call_policy::ArgumentFactScope;
+use std::collections::BTreeSet;
+use std::path::PathBuf;
 use std::sync::Arc;
+
+fn merge_paths(dst: &mut Arc<BTreeSet<PathBuf>>, src: &Arc<BTreeSet<PathBuf>>) {
+    if !src.is_empty() && !Arc::ptr_eq(dst, src) {
+        Arc::make_mut(dst).extend(src.iter().cloned());
+    }
+}
 
 impl CheckFactPlan {
     pub fn include(&mut self, other: Self) {
-        self.forbidden_call_arguments =
-            crate::codebase::rules::call_policy::ArgumentFactScope::merge(
-                self.forbidden_call_arguments.as_ref(),
-                other.forbidden_call_arguments.as_ref(),
-            );
+        self.component_calls = ArgumentFactScope::merge(
+            self.component_calls.as_ref(),
+            other.component_calls.as_ref(),
+        );
+        self.forbidden_call_arguments = ArgumentFactScope::merge(
+            self.forbidden_call_arguments.as_ref(),
+            other.forbidden_call_arguments.as_ref(),
+        );
         self.merge_head_calls_only(&other);
         self.merge_location_demand(&other);
         super::super::family_scope::include_scopes(self, &other);
@@ -15,17 +27,12 @@ impl CheckFactPlan {
         self.playwright_fixture_support |= other.playwright_fixture_support;
         self.test_reliability_project_lists |= other.test_reliability_project_lists;
         self.playwright_test_flow |= other.playwright_test_flow;
-        if !other.test_body_paths.is_empty()
-            && !Arc::ptr_eq(&self.test_body_paths, &other.test_body_paths)
-        {
-            Arc::make_mut(&mut self.test_body_paths).extend(other.test_body_paths.iter().cloned());
-        }
-        if !other.nested_control_paths.is_empty()
-            && !Arc::ptr_eq(&self.nested_control_paths, &other.nested_control_paths)
-        {
-            Arc::make_mut(&mut self.nested_control_paths)
-                .extend(other.nested_control_paths.iter().cloned());
-        }
+        merge_paths(&mut self.test_body_paths, &other.test_body_paths);
+        merge_paths(&mut self.nested_control_paths, &other.nested_control_paths);
+        merge_paths(
+            &mut self.shared_pending_id_paths,
+            &other.shared_pending_id_paths,
+        );
         if !other.test_reliability_paths.is_empty() {
             let paths = Arc::make_mut(&mut self.test_reliability_paths);
             for (path, demand) in other.test_reliability_paths.iter() {

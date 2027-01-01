@@ -45,7 +45,7 @@ pub fn escape_finding(rule: &str, configured: &Path, config_file: &str) -> RuleF
 ///
 /// `check` canonicalizes the repository root. On Windows that adds a `\\?\`
 /// prefix, so a lexical config path would otherwise stay absolute.
-pub(crate) fn config_file_for_finding(
+pub fn config_file_for_finding(
     root: &Path,
     config: &crate::config::v2::NoMistakesConfig,
 ) -> String {
@@ -123,7 +123,8 @@ pub fn run_with_origin<O: serde::de::DeserializeOwned + Default>(
     })
 }
 
-pub(crate) fn config_rel(root: &Path, all_files: &[PathBuf]) -> String {
+#[doc(hidden)]
+pub fn config_rel(root: &Path, all_files: &[PathBuf]) -> String {
     all_files
         .iter()
         .find_map(|path| {

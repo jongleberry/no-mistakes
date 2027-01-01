@@ -1,0 +1,6 @@
+version: 2
+tests:
+  dart:
+    packages:
+      - pkg_a
+      - shared

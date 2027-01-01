@@ -121,11 +121,11 @@ fn global_check_verbose_timings_reports_fine_grained_labels() {
     assert_eq!(output.status.code(), Some(1));
     let err = stderr(&output);
 
-    // Ensure core timing labels are present, including Playwright-related labels.
+    // Ensure core timing labels are present, including Playwright graph timing.
     for label in [
         "analysis.rules.forbidden-dependencies:",
         "graph.imports:",
-        "playwright.",
+        "graph.playwright_selectors:",
     ] {
         assert!(
             err.contains(label),
@@ -146,7 +146,7 @@ fn global_check_verbose_timings_reports_fine_grained_labels() {
     for label in [
         "analysis.rules.forbidden-dependencies:",
         "graph.imports:",
-        "playwright.",
+        "graph.playwright_selectors:",
     ] {
         let line = err
             .lines()
@@ -357,6 +357,7 @@ fn global_check_shares_app_selector_scan_between_playwright_rule_and_forbidden_d
     for label in [
         "analysis.rules.playwright-combined:",
         "graph.playwright_selectors:",
+        "playwright.app_selector_occurrences:",
     ] {
         assert!(
             err.contains(label),

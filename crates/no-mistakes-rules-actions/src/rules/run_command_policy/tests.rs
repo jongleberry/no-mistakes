@@ -45,7 +45,10 @@ fn validates_shell_files_and_include_filters() {
 
     let mut valid_config = load_test_config(&base.join("configs/policy-shell.yml"));
     let mut unknown_config = valid_config.clone();
-    unknown_config.rules[0].options["unknownField"] = serde_yaml::Value::Bool(true);
+    unknown_config.rules[0]
+        .options
+        .set("unknownField", true)
+        .unwrap();
     let err = unknown_config.rules[0]
         .try_rule_options::<Options>()
         .unwrap_err();
@@ -53,10 +56,10 @@ fn validates_shell_files_and_include_filters() {
 
     let mut files = discover_yaml_and_files(&root);
     files.push(root.join("scripts/missing.sh"));
-    valid_config.rules[0].options["shellFiles"] = serde_yaml::Value::Sequence(vec![
-        serde_yaml::Value::String("scripts/**/*.sh".into()),
-        serde_yaml::Value::String(".github/workflows/*.yml".into()),
-    ]);
+    valid_config.rules[0]
+        .options
+        .set("shellFiles", ["scripts/**/*.sh", ".github/workflows/*.yml"])
+        .unwrap();
     let host = TestActionsHost::new(&root, &valid_config);
     let diag = diagnostics_with_files_and_sources(&host, &files, false).unwrap();
     assert!(!diag.findings.is_empty() && !diag.advisories.is_empty());
@@ -70,8 +73,10 @@ fn validates_shell_files_and_include_filters() {
     let host = TestActionsHost::new(&reported_root, &config);
     let all = diagnostics_with_files_and_sources(&host, &reported_files, true).unwrap();
     assert_eq!(all.findings.len(), 7);
-    config.rules[0].options["include"] =
-        serde_yaml::Value::Sequence(vec![serde_yaml::Value::String(".github/actions/**".into())]);
+    config.rules[0]
+        .options
+        .set("include", [".github/actions/**"])
+        .unwrap();
     let host = TestActionsHost::new(&reported_root, &config);
     let filtered = diagnostics_with_files_and_sources(&host, &reported_files, true).unwrap();
     assert_eq!(filtered.findings.len(), 1);

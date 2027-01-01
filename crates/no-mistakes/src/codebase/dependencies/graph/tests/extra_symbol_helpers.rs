@@ -349,6 +349,7 @@ fn star_reexport_edges_skip_invalid_default_and_unresolved_targets() {
             all: &[current.clone(), target.clone()],
             visible: &visible,
             graph_files: &GraphFiles::from_files(visible.iter().cloned().collect()),
+            jsdoc_imports: true,
         },
         &facts,
         &resolver,

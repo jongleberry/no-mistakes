@@ -1,5 +1,18 @@
 # `no-mistakes symbols`
 
+A wildcard re-export such as `export * from "./ink"` identifies its source
+without enumerating individual names. The list marks that gap with
+`reExport.namesNotListed`. Named re-exports and `export * as palette`
+already give the exported name and omit the marker.
+
+Signature impact for a JavaScript or TypeScript export includes calls in
+Svelte and Vue scripts, even when no other module imports the component.
+Template expressions alone do not establish a script call.
+
+When a TypeScript or JavaScript file cannot be parsed, a list request still
+shows symbols from the other files. The command exits nonzero because the
+answer is incomplete. A request with no usable file still fails without a list.
+
 When Rust declarations share a name, signature impact reports the ambiguity
 and groups references by declaration. The summary covers all matching items.
 For example, a change to `Printer::emit` can break an implementation even
@@ -11,6 +24,24 @@ reference wins. The line can still be uncertain for another candidate.
 
 Named imports and exports reveal which declarations connect modules.
 Symbol-level results narrow the scope of a change within a file.
+
+Renaming an export can break a named import even if its only use is a
+documentation link. TypeScript and JavaScript signature impact lists these
+files separately in `affectedImports` when present. It follows resolved
+aliases and re-exports and excludes files already listed as exports or
+callers. A barrel can keep its public name, so an importer on this list
+may still compile. Consumers of a different type that embeds the changed
+type can also break without importing it.
+
+When a TypeScript function shares its name with a type import, signature
+impact keeps all callers of that function and their suggested tests. A caller
+can break when the type changes a parameter or an inferred return type, even
+if the caller never names the type. This conservative result can include
+calls that only depend on the value.
+
+A computed namespace read can leave the selected member unknown. The reader
+remains in the callers and also appears in `unanalyzed` when the analysis
+cannot distinguish the imported type from the function.
 
 A TypeScript caller can import a shared function through an alias defined
 only in its own nested project. Signature impact uses the same covering

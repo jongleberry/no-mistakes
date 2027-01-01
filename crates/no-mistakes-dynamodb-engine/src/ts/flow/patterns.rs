@@ -6,6 +6,7 @@ struct PatternNames<'f>(&'f mut FlowIndex);
 
 impl<'a> Visit<'a> for PatternNames<'_> {
     fn visit_identifier_reference(&mut self, id: &IdentifierReference<'a>) {
+        self.0.clear_carried_at(id.span.start);
         self.0.write_untracked(id.name.as_str());
     }
 

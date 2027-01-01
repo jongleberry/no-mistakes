@@ -1,7 +1,7 @@
-use crate::registration::quality::package_config::config_path_references;
 use crate::{codebase, config};
 use codebase::rules::{no_mistakes_config, source_store_for_files, RuleFinding};
 use config::v2::NoMistakesConfig;
+use no_mistakes_register_quality::package_config::config_path_references;
 use std::path::PathBuf;
 
 fn navigation_helper_fixture(name: &str) -> PathBuf {

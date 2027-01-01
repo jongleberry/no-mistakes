@@ -1,5 +1,5 @@
+use crate::postgres::collect_prepared_schema_facts;
 use anyhow::Context;
-use no_mistakes_core::codebase::postgres::collect_prepared_schema_facts;
 use no_mistakes_core::codebase::ts_source::SourceStore;
 pub(crate) use no_mistakes_postgres_rules::no_add_column::{
     compile_options, CompiledOptions, RuleOptions as Options,
@@ -34,12 +34,10 @@ pub(crate) fn check_with_files_sources_and_facts(
                 "allowedMigrations",
                 opts.allowed_migrations.iter().map(|entry| {
                     let globs = selection.get_or_init(|| {
-                        no_mistakes_core::codebase::postgres::compile_sql_include(
-                            &compiled.schema.sql_include,
-                        )
+                        crate::postgres::compile_sql_include(&compiled.schema.sql_include)
                     });
                     let selected = globs.as_ref().is_ok_and(|globs| {
-                        no_mistakes_core::codebase::postgres::matches_sql_include(
+                        crate::postgres::matches_sql_include(
                             root,
                             &no_mistakes_invocation::RepoPath::resolve_os_path(root, &entry.path),
                             globs,

@@ -493,3 +493,6 @@ fn removed_page_hints_keep_the_project_directory() {
 
 #[path = "cli_test_plan_playwright_computed_use.rs"]
 mod computed_use;
+
+#[path = "cli_playwright_navigation_limit.rs"]
+mod navigation_limit;

@@ -1,13 +1,15 @@
+mod aliases;
+mod conditions;
 use super::{
     deadlines::declaration, pattern_arrays::resolve_pattern_array, setup_dependencies, shared, Ctx,
     Extends, Options, VitestSetupField,
 };
+use crate::codebase::ts_source::unwrap_ts_wrappers;
 use crate::integration_tests::test_config::shared_project_arrays::TestScope;
 use anyhow::Result;
 use no_mistakes_testing_engine::vitest_project_merge::RuntimeAliases;
 use oxc_ast::ast::{Expression, ObjectPropertyKind};
 use oxc_span::GetSpan;
-
 pub(super) fn merge_property(
     options: &mut Options,
     name: Option<String>,
@@ -15,11 +17,19 @@ pub(super) fn merge_property(
     nested_test: bool,
     ctx: &mut Ctx<'_, '_>,
 ) -> Result<()> {
+    conditions::read(options, name.as_deref(), value, ctx);
     if !nested_test {
         merge_test_property(options, name.as_deref(), value, ctx);
     }
     let resolved = shared::expression_value(value, &ctx.bindings);
     match name.as_deref() {
+        Some("plugins") if !ctx.test_scope.is_nested() => {
+            options.plugins_declared = true;
+            let (plugins, unread) = super::plugin::read(resolved, ctx);
+            options.storybook = plugins;
+            options.unread_storybook = unread.then(|| ctx.path.to_owned());
+            options.workers_plugin_inputs = Some(super::workers_inputs::from_plugins(value, ctx));
+        }
         Some("alias") if ctx.test_scope.is_nested() => {
             options.test_alias_sources.clear();
             options.test_aliases = aliases::read_map(value, ctx, &mut options.test_alias_sources)
@@ -31,13 +41,17 @@ pub(super) fn merge_property(
                 .map_or(RuntimeAliases::Unknown, RuntimeAliases::Vite);
         }
         Some("name") => options.name = static_project_name(resolved, ctx.source),
+        Some("dir") if ctx.test_scope == TestScope::Test => {
+            options.discovery_dir = Some(super::config_root::config_root(value, ctx));
+        }
         Some("root") => {
             let root = super::config_root::config_root(value, ctx);
-            options.unread_root = root.is_err();
-            options.root = root.unwrap_or_default();
+            let unread = root.is_err();
+            let nested = ctx.test_scope.is_nested();
+            options.set_root(nested, (root.unwrap_or_default(), unread));
         }
         Some("extends") => {
-            options.extends = match crate::codebase::ts_source::unwrap_ts_wrappers(resolved) {
+            options.extends = match unwrap_ts_wrappers(resolved) {
                 Expression::BooleanLiteral(boolean) => Some(if boolean.value {
                     Extends::True
                 } else {
@@ -57,8 +71,10 @@ pub(super) fn merge_property(
             }
         }
         Some("enabled") => {
-            if let Expression::BooleanLiteral(flag) = resolved {
-                options.enabled = Some(flag.value);
+            if let Expression::BooleanLiteral(flag) = unwrap_ts_wrappers(resolved) {
+                options.enabled = Some(Ok(flag.value));
+            } else if ctx.test_scope == TestScope::Suite {
+                options.enabled = Some(Err(()));
             }
         }
         Some(key @ ("include" | "exclude")) => {
@@ -66,8 +82,7 @@ pub(super) fn merge_property(
                 if ctx.test_scope != TestScope::Suite {
                     return Err(error);
                 }
-                // Keep the other patterns and mark this suite incomplete. A dynamic
-                // include is still explicit, so it cannot use the enabled default.
+                // A dynamic suite include is explicit, so it cannot use the enabled default.
                 options.incomplete_projects = true;
                 if key == "include" {
                     options.include = Some(Vec::new());
@@ -80,7 +95,6 @@ pub(super) fn merge_property(
     }
     Ok(())
 }
-
 fn read_patterns(
     options: &mut Options,
     key: &str,
@@ -88,27 +102,29 @@ fn read_patterns(
     ctx: &mut Ctx<'_, '_>,
 ) -> Result<()> {
     use super::pattern_arrays::{sources, Patterns};
+    let list = match resolve_pattern_array(value, ctx, key) {
+        Err(_) if sources::takes_changed_name(value, ctx) => Patterns {
+            changed: true,
+            ..Patterns::default()
+        },
+        result => result?,
+    };
     if key == "include" {
-        let include = resolve_pattern_array(value, ctx, "include")?;
-        if ctx.test_scope != TestScope::Suite && include.values.is_empty() && !include.unread_spread
-        {
+        let unread = list.changed || list.unread_spread;
+        if ctx.test_scope != TestScope::Suite && list.values.is_empty() && !unread {
             anyhow::bail!("expected string literal or string array for include");
         }
-        options.unread_include = include.unread_spread || include.changed;
+        options.include_gap =
+            super::super::super::options::IncludeGap::from_list(unread, list.unread_spread);
         options.include_sources = vec![sources::of_include(value, ctx)];
-        options.include = Some(include.values);
+        options.include = Some(list.values);
     } else {
-        let exclude = match resolve_pattern_array(value, ctx, "exclude") {
-            // The other fields still apply, as for a spread of the same list.
-            Err(_) if sources::takes_changed_name(value, ctx) => Patterns {
-                changed: true,
-                ..Patterns::default()
-            },
-            exclude => exclude?,
-        };
         options.exclude_sources = sources::of_list(value, ctx)?;
-        options.unread_exclude = exclude.changed;
-        options.exclude = Some(exclude.values);
+        options.unread_exclude = list.changed;
+        if list.unread_spread {
+            crate::integration_tests::runner_config::record_vitest_pattern_gap(ctx.path, "exclude");
+        }
+        options.exclude = Some(list.values);
     }
     Ok(())
 }
@@ -137,6 +153,13 @@ fn merge_test_property(
         Some("sequence") => options.concurrent = super::concurrent::sequence(value, ctx),
         Some("testTimeout") => options.deadlines.case = Some(declaration(value, ctx.path)),
         Some("hookTimeout") => options.deadlines.hook = Some(declaration(value, ctx.path)),
+        Some("pool") => {
+            options.workers_pool = super::workers_inputs::is_workers_pool_expr(value, ctx);
+        }
+        Some("poolOptions") => {
+            options.workers_pool_inputs =
+                Some(super::workers_inputs::from_pool_options(value, ctx));
+        }
         Some("setupFiles") => {
             let setups = setup_dependencies(value, VitestSetupField::SetupFiles, ctx);
             options.setup_files_cleared = setups.is_empty();
@@ -152,49 +175,5 @@ fn merge_test_property(
     }
 }
 
-fn merge_suite(options: &mut Options, key: &str, value: &Expression<'_>, ctx: &mut Ctx<'_, '_>) {
-    // An explicit empty include disables this suite without invalidating its project.
-    let previous = std::mem::replace(&mut ctx.test_scope, TestScope::Suite);
-    let parsed = super::expression_object_options(value, ctx);
-    ctx.test_scope = previous;
-    // Suite uncertainty belongs to generic test classification. The ordinary
-    // Vitest project and its execution targets do not depend on these patterns.
-    let nested = parsed.ok().flatten().unwrap_or_else(|| Options {
-        incomplete_projects: true,
-        ..Options::default()
-    });
-    let suite = options.suites.get_mut(key);
-    suite.unresolved = (nested.incomplete_projects
-        || nested.hidden_fields
-        || nested.unread_exclude
-        || nested.unread_include
-        || nested.unresolved_entry)
-        .then(|| ctx.path.to_owned());
-    suite.enabled = nested.enabled;
-    suite.include = nested.include;
-    suite.exclude = nested.exclude;
-}
-
-fn static_project_name(value: &Expression<'_>, source: &str) -> Option<String> {
-    shared::optional_string(value, source).or_else(|| {
-        let Expression::ObjectExpression(object) =
-            crate::codebase::ts_source::unwrap_ts_wrappers(value)
-        else {
-            return None;
-        };
-        object
-            .properties
-            .iter()
-            .find_map(|property| match property {
-                ObjectPropertyKind::ObjectProperty(property)
-                    if !property.key.is_computed()
-                        && shared::property_key_name(&property.key).as_deref() == Some("label") =>
-                {
-                    shared::optional_string(&property.value, source)
-                }
-                _ => None,
-            })
-    })
-}
-
-mod aliases;
+include!("properties/suite.rs");
+include!("properties/name.rs");

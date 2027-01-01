@@ -1,7 +1,9 @@
-use super::{Items, Phase, Visit, IMPORT_VISIT_CAP, POSITIONAL};
+use super::{Items, Phase, Visit, POSITIONAL};
 use crate::codebase::ts_source::SourceStore;
 use roxmltree::{Document, Node};
 use std::path::{Path, PathBuf};
+
+const IMPORT_VISIT_CAP: usize = 64;
 
 impl Items<'_> {
     pub(super) fn note_skipped_import(&mut self, path: &Path, reason: &str, phase: Phase) {
@@ -68,19 +70,11 @@ impl Items<'_> {
                     parent.tag_name().name().eq_ignore_ascii_case("ItemGroup")
                 })
             {
-                if name.eq_ignore_ascii_case("Compile") {
-                    self.item_operations += 1;
-                    self.compile(item, item_uncertainty);
-                } else if name.eq_ignore_ascii_case("PackageReference") {
-                    self.item_operations += 1;
-                    self.package_reference(item, item_uncertainty);
-                } else if name.eq_ignore_ascii_case("GlobalPackageReference") {
-                    self.item_operations += 1;
-                    self.global_package_reference(item, item_uncertainty);
-                } else if name.eq_ignore_ascii_case("ProjectReference") {
-                    self.item_operations += 1;
-                    self.project_reference(item, base, item_uncertainty);
+                if name.eq_ignore_ascii_case("EmbeddedResource") || !self.seen.contains_key(current)
+                {
+                    self.record_copy(item, item_uncertainty);
                 }
+                self.project_item(item, base, item_uncertainty);
             }
         }
     }
@@ -164,6 +158,9 @@ impl Items<'_> {
     }
 
     pub(super) fn setting(&mut self, item: Node<'_, '_>, base: &Path, uncertain: bool) {
+        self.metadata
+            .build_inputs
+            .note_switch(item.tag_name().name());
         super::properties::record(&mut self.properties, item, uncertain);
         let name = item.tag_name().name();
         let text = item.text().unwrap_or("");

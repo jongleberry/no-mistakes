@@ -77,14 +77,18 @@ fn config_parsers_reject_invalid_literals() {
             .is_empty()
     );
 
-    let vitest_path = root.join("vitest.invalid.mts");
-    let vitest_source = std::fs::read_to_string(&vitest_path).unwrap();
-    let vitest_err =
-        test_support::parse_vitest(&vitest_source, &vitest_path, &root, &root, &tsconfig)
-            .unwrap_err();
-    assert!(vitest_err
-        .to_string()
-        .contains("expected string literal array entries"));
+    for file in ["vitest.invalid.mts", "invalid-boolean.vitest.mts"] {
+        let path = root.join(file);
+        let source = std::fs::read_to_string(&path).unwrap();
+        let error =
+            test_support::parse_vitest(&source, &path, &root, &root, &tsconfig).expect_err(file);
+        assert!(
+            error
+                .to_string()
+                .contains("expected string literal array entries"),
+            "{file}: {error}"
+        );
+    }
 }
 
 #[test]

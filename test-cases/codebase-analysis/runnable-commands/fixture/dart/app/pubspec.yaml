@@ -1,0 +1,5 @@
+name: demo
+environment:
+  sdk: ^3.5.0
+dev_dependencies:
+  test: any

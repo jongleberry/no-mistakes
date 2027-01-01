@@ -11,21 +11,22 @@ npm install --save-dev eslint-plugin-no-mistakes
 
 For `async-call-disposition` to inspect imported callback implementations when
 the linter does not provide a TypeScript program (including Oxlint's
-`--type-aware` mode), also install `typescript` in your project:
+`--type-aware` mode), install TypeScript 6. TypeScript 5 also satisfies the
+optional peer range (`>=5 <7`).
 
 ```sh
-npm install --save-dev typescript
+npm install --save-dev typescript@6
 ```
 
 `typescript` and `@typescript-eslint/parser` are optional peers, but only
 `typescript` is required for the cross-file proof. When the ESLint parser is
 absent, the proof parses supported syntax with `ts.createSourceFile`; unsupported
-syntax stays unproven. This fallback requires TypeScript 5 or
-later for Bundler module resolution. With older TypeScript or missing or
-incompatible tooling, calls that rely on this cross-file proof are reported as
-unproven. Same-file proofs and explicitly configured awaiting-consumer
-contracts continue to work. When ESLint provides a typed TypeScript program,
-the rule continues to use that program for its typed proof.
+syntax stays unproven. The fallback needs Bundler module resolution and the
+JavaScript compiler API. TypeScript 7 does not expose that API from
+`typescript`. With missing or incompatible tooling, calls that rely on this
+cross-file proof are reported as unproven. Same-file proofs and explicitly
+configured awaiting-consumer contracts continue to work. When ESLint provides a
+typed TypeScript program, the rule uses it for the typed proof.
 
 Configure the plugin in a flat config and scope rules with `files` globs. For
 example, this checks test files for skipped or exclusive tests while allowing
@@ -57,6 +58,9 @@ for options and examples.
 
 `gh-api-argument-safety` is an opt-in rule for structured endpoint fields and explicit API methods.
 See [options and examples](../../docs/eslint-rules/gh-api-argument-safety.md).
+
+`no-localhost-env-fallback` checks configured public origins for loopback defaults.
+See [examples](../../docs/eslint-rules/no-localhost-env-fallback.md).
 
 `no-argv-main-guard` is an opt-in rule for symlink-sensitive entrypoint comparisons.
 See [options and examples](../../docs/eslint-rules/no-argv-main-guard.md).
@@ -131,3 +135,9 @@ See [options and examples](../../docs/eslint-rules/test-no-nullish-tolerant-asse
 [`restricted-jsx`](../../docs/eslint-rules/restricted-jsx.md) is opt-in. Forbid configured JSX elements or literal attribute values and require props on imported components.
 
 [`no-eager-promise-fanout`](../../docs/eslint-rules/no-eager-promise-fanout.md) is opt-in. An eager iterator starts work before the aggregate waits.
+
+Two opt-in React rules cover form feedback.
+[`react-form-locks-fields-while-saving`](../../docs/eslint-rules/react-form-locks-fields-while-saving.md)
+flags editable fields during a save.
+[`react-result-message-needs-live-region`](../../docs/eslint-rules/react-result-message-needs-live-region.md)
+flags conditional results that screen readers may miss.

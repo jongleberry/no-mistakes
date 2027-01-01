@@ -234,24 +234,26 @@ fn playwright_filters_precede_each_project_even_when_batched() {
 
 #[test]
 fn playwright_moves_trailing_filters_before_all_project_flags() {
-    let targets = ["one", "two"].map(|file| {
+    let files = [("one", "one"), ("two.spec.ts", r"/two\.spec\.ts$")];
+    let targets = files.map(|(file, filter)| {
         OwnedTarget::new(
             file,
             "playwright",
             &["playwright", "test"],
-            &["--project", "chrome", "--project", "webkit", file],
+            &["--project", "chrome", "--project", "webkit", filter],
         )
     });
     let mut checks = Vec::new();
     append_test_checks_with_budget(&mut checks, targets.iter().map(OwnedTarget::as_selected), 1);
     assert_eq!(checks.len(), 2);
-    for (check, file) in checks.iter().zip(["one", "two"]) {
+    for (file, filter) in files {
+        let check = checks.iter().find(|check| check.files == [file]).unwrap();
         assert_eq!(
             check.command,
             [
                 "playwright",
                 "test",
-                file,
+                filter,
                 "--project",
                 "chrome",
                 "--project",
@@ -259,4 +261,63 @@ fn playwright_moves_trailing_filters_before_all_project_flags() {
             ]
         );
     }
+}
+
+#[test]
+fn go_subfolder_module_targets_batch_packages_under_same_c_flag() {
+    let targets = [
+        OwnedTarget::new(
+            "flow/root_test.go",
+            "go",
+            &["go", "-C", "flow", "test"],
+            &["./."],
+        ),
+        OwnedTarget::new(
+            "flow/activities/run_test.go",
+            "go",
+            &["go", "-C", "flow", "test"],
+            &["./activities"],
+        ),
+        OwnedTarget::new(
+            "flow/db/query_test.go",
+            "go",
+            &["go", "-C", "flow", "test"],
+            &["./db"],
+        ),
+        OwnedTarget::new(
+            "other/db/query_test.go",
+            "go",
+            &["go", "-C", "other", "test"],
+            &["./db"],
+        ),
+        OwnedTarget::new(
+            "flow/extra/extra_test.go",
+            "go",
+            &["go", "-C", "flow", "test"],
+            &["-tags", "integration"],
+        ),
+    ];
+
+    let mut checks = Vec::new();
+    append_test_checks(&mut checks, targets.iter().map(OwnedTarget::as_selected));
+    assert_eq!(checks.len(), 3, "{checks:#?}");
+    assert_eq!(
+        checks[0].command,
+        ["go", "-C", "flow", "test", "./.", "./activities", "./db"]
+    );
+    assert_eq!(
+        checks[0].files,
+        [
+            "flow/activities/run_test.go",
+            "flow/db/query_test.go",
+            "flow/root_test.go",
+        ]
+    );
+    assert_eq!(
+        checks[1].command,
+        ["go", "-C", "flow", "test", "-tags", "integration"]
+    );
+    assert_eq!(checks[1].files, ["flow/extra/extra_test.go"]);
+    assert_eq!(checks[2].command, ["go", "-C", "other", "test", "./db"]);
+    assert_eq!(checks[2].files, ["other/db/query_test.go"]);
 }

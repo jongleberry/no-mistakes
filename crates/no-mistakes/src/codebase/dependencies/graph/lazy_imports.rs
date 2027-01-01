@@ -21,7 +21,7 @@ pub fn lazy_import_graph_with_session(
 ) -> (DepGraph, Vec<(PathBuf, TsFileFacts)>) {
     let walk = lazy_import_walk(input, session);
     (
-        DepGraph::from_import_edges(root.to_path_buf(), walk.edges, walk.nodes, session),
+        DepGraph::from_import_edges(root.to_path_buf(), walk.edges, walk.edge_roles, walk.nodes, session),
         walk.facts,
     )
 }
@@ -59,20 +59,12 @@ fn lazy_import_walk(
     let mut frontier: Vec<NodeId> = Vec::new();
     let mut collected_facts = Vec::new();
     let mut edges: Vec<CanonicalEdge<NodeId, EdgeKind>> = Vec::new();
+    let mut edge_roles: EdgeRoles = fx_map();
     let mut emit_order = 0usize;
 
     for root in roots {
-        if intern.contains_key(root) {
-            continue;
-        }
-        intern.insert(
-            root.clone(),
-            LazyVisit {
-                result_order: None,
-                depth: 0,
-                via: Vec::new(),
-            },
-        );
+        if intern.contains_key(root) { continue; }
+        intern.insert(root.clone(), LazyVisit { result_order: None, depth: 0, via: Vec::new(), roles: ImportRoles::EMPTY });
         frontier.push(root.clone());
     }
     let root_nodes: FxHashSet<NodeId> = roots.iter().cloned().collect();
@@ -94,14 +86,16 @@ fn lazy_import_walk(
                             collected: None,
                         };
                     };
-                    if !is_indexable(path)
-                        || !(graph_files.contains_visible(path)
-                            || graph_files
-                                .initialized_tiers()
-                                .is_some_and(|tiers| tiers.contains_reachable(path))
-                            || resolution_visible
-                                .is_some_and(|visible| visible.contains_visible(path)))
-                    {
+                    let is_source = is_indexable(path)
+                        || crate::codebase::ts_source::facts::collect::components::is_component(
+                            path,
+                        );
+                    let visible = graph_files.contains_visible(path)
+                        || graph_files
+                            .initialized_tiers()
+                            .is_some_and(|t| t.contains_reachable(path))
+                        || resolution_visible.is_some_and(|v| v.contains_visible(path));
+                    if !is_source || !visible {
                         return ExpandedImportNode {
                             node: node.clone(),
                             neighbors: Vec::new(),
@@ -112,7 +106,9 @@ fn lazy_import_walk(
                         path,
                         &resolver,
                         workspace,
-                        ImportNeighborVisibility::new(graph_files, resolution_visible),
+                        ImportNeighborVisibility::new(graph_files, resolution_visible)
+                            .with_import_roles(facts.report_roles)
+                            .with_catalog(tsconfig_catalog),
                         allowed,
                         facts,
                         session,
@@ -143,24 +139,17 @@ fn lazy_import_walk(
             if let Some(facts) = collected {
                 collected_facts.push(facts);
             }
-            for (neighbor, kind) in neighbors {
-                if is_symbol_owner_bridge(&node, &neighbor) && !root_nodes.contains(&node) {
-                    continue;
-                }
+            for (neighbor, kind, roles) in neighbors {
+                if is_symbol_owner_bridge(&node, &neighbor) && !root_nodes.contains(&node) { continue; }
+                merge_edge_role(&mut edge_roles, &node, &neighbor, kind, roles);
                 edges.push(CanonicalEdge::new(node.clone(), neighbor.clone(), kind));
                 if let Some(visit) = intern.get_mut(&neighbor) {
                     if visit.result_order.is_some() {
                         add_via_kind_to(&mut visit.via, kind);
+                        visit.roles = visit.roles.union(roles);
                     }
                 } else {
-                    intern.insert(
-                        neighbor.clone(),
-                        LazyVisit {
-                            result_order: Some(emit_order),
-                            depth: next_depth,
-                            via: vec![kind],
-                        },
-                    );
+                    intern.insert(neighbor.clone(), LazyVisit { result_order: Some(emit_order), depth: next_depth, via: vec![kind], roles });
                     emit_order += 1;
                     next_frontier.push(neighbor);
                 }
@@ -176,11 +165,7 @@ fn lazy_import_walk(
         .filter_map(|(node, visit)| {
             Some((
                 visit.result_order?,
-                NodeEntry {
-                    node,
-                    depth: visit.depth,
-                    via: visit.via,
-                },
+                NodeEntry { node, depth: visit.depth, via: visit.via, roles: visit.roles },
             ))
         })
         .collect();
@@ -194,6 +179,7 @@ fn lazy_import_walk(
             .into_iter()
             .collect(),
         edges,
+        edge_roles,
         nodes,
     }
 }

@@ -19,6 +19,16 @@ when they share a complete source span, including its start and end offsets.
 This keeps unrelated copies in the same files separate. The finding lists the
 locations so you can extract a helper once for the entire group.
 
+When [`test-no-duplicate-bodies`](test-no-duplicate-bodies.md) reports the same
+set of whole tests as `duplication`, the duplicate-test finding normally
+replaces the clone finding. An advisory duplicate-test finding can replace
+only an advisory clone finding, and only when `baselineRatchet` is absent.
+
+`duplication` still reports partial clones, larger clones (such as clones that
+also cover shared setup), multi-test clones, and any clone where
+`test-no-duplicate-bodies` is disabled, suppressed for a file or test, or does
+not report the group.
+
 Python `.py` files use the same thresholds as the other languages. Class pattern
 attribute names and keyword argument names stay fixed. Comments add no tokens.
 A docstring or import splits the
@@ -36,10 +46,13 @@ Bash treats a newline between parsed sibling commands like a semicolon.
 A continued argument stays part of the same command.
 
 Two spans in the same file must be disjoint. A repeated statement shifted
-by one line within the same run is not a second copy. In Rust, out-of-line
-module declarations (`pub mod orders;`) and imports or re-exports
-(`pub use orders::Order;`) split the token stream. Inline modules still
-contribute their bodies, so copied functions inside them remain detectable.
+by one line within the same run is not a second copy. Shared `import`,
+`package`, `namespace`, `using`, and `use` headers, out-of-line Rust module
+declarations (`pub mod orders;`), and PHP opening tags split the token stream
+in JavaScript, TypeScript, Python, Rust, Go, Java, Kotlin, C#, Swift, and PHP,
+so identical headers alone do not trigger clones or widen reported line ranges.
+Inline modules still contribute their bodies, so copied functions inside them
+remain detectable.
 
 It ignores formatting and comments and tolerates consistent identifier renaming.
 Member and field names after `.`, `?.`, `&.`,`->`, `?->`, `::`, or `..`, static
@@ -182,6 +195,9 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 [`complexity`](complexity.md) evaluates branching within a function.
 [`crap`](crap.md) combines that complexity with line coverage.
+[`test-no-duplicate-bodies`](test-no-duplicate-bodies.md) reports repeated whole
+test bodies. The severity and baseline conditions above determine when it
+replaces a clone finding.
 
 The rule runs through CLI `check`, async Node `check()`, and
 `analyzeProject()`.
@@ -203,3 +219,7 @@ that check the same files need separate baseline files: each one judges every
 entry in its scope by its own options, and would report an entry that only the
 other one uses. Remove a reported entry from the file it is in. Set
 `reportUnusedAllowEntries: report` to fail the check on stale entries.
+When `test-no-duplicate-bodies` takes over an exact whole-test clone, any
+`duplication` baseline entry, exception, or suppression directive kept only for
+that clone may be reported as unused. Remove the obsolete entry or directive
+after confirming that the duplicate-test finding covers the entire clone.

@@ -1,0 +1,9 @@
+version: 2
+projects:
+  web: {root: web, type: nextjs}
+tests:
+  playwright:
+    configs: web/playwright.config.ts
+    frontendRoot: web/app
+    selectorRoots: [web/app]
+    testInclude: ["web/tests/**/*.spec.ts"]

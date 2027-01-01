@@ -1,0 +1,3 @@
+model Bin {
+  id Int @id
+}

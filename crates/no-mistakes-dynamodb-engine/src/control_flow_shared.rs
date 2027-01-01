@@ -56,7 +56,18 @@ impl FlowIndex {
                 } else if token {
                     Pagination::ContinuationTokenHandled
                 } else if lost || (response.items && !response.ambiguous_items) {
-                    Pagination::ContinuationTokenDropped
+                    // A helper may use the key as ExclusiveStartKey, but it
+                    // cannot undo a known loss on another path.
+                    if !lost
+                        && fact.judged_at_definition
+                        && response.helper_received_key
+                        && !response.exit_owes_key
+                    {
+                        fact.ambiguous_pagination_response = true;
+                        Pagination::Unknown
+                    } else {
+                        Pagination::ContinuationTokenDropped
+                    }
                 } else {
                     Pagination::Unknown
                 };

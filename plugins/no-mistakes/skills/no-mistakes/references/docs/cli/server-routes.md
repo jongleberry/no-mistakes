@@ -6,6 +6,123 @@ forms, Symfony, Rust, ASP.NET, Spring Java/Kotlin, Phoenix verb literals and
 `resources` macros) and Remix file-based route modules under `type: remix` project roots
 (`app/routes/users.$id.tsx` → `/users/:id`). Remix is not a Playwright
 frontend app: this index does not change Next.js coverage or fetches.
+Next.js App Router metadata files found by the existing app discovery
+contribute GET routes under framework `nextjs`. Generated `robots`,
+`manifest`, `sitemap`, icon, and image modules use Next.js public output
+names, including route-group and parallel-route hash suffixes and `-`
+placeholders where Next.js uses them; static metadata files keep their
+literal filenames. A metadata file outside the app route root adds no route.
+Runtime-generated sitemap or image ids and an unreadable `basePath` omit the
+route with a diagnostic. Follow local runtime `export *` chains when checking
+an omitted metadata route. A missing or external star target also causes
+omission because the generator cannot be ruled out. Type-only stars and
+`export * as name` do not forward generators.
+
+TanStack Start server routes registered with
+`createFileRoute("/api/...")({ server: { handlers: { ... } } })` (including
+`({ createHandlers }) => createHandlers({ ... })`) and
+`createServerFileRoute("/api/...").methods({ ... })` are reported under
+framework `tanstack-start` (`$id` → `:id`, `$` → `**`, `[.]` unescaped, `_`
+segments stripped, `ANY` → `all`). Dynamic paths or handler expressions emit a
+warning; UI-only routes without `server.handlers` emit nothing. Playwright `request.<verb>(...)`, `request.fetch(...)`, `page.request.*(...)`,
+`context.request.*(...)`, and `request.newContext()` calls (including
+`beforeAll` assignments from `playwright.request.newContext()`) link only when
+bound from `test`, a hook, `test.extend`, or an explicit `@playwright/test`
+type annotation. Relative `test` imports (including custom fixture names and
+re-exported aliases) are followed through the import graph and accepted only
+when they come from `@playwright/test`, directly or through `test.extend`.
+Unrelated helpers are ignored.
+
+For TanStack Start contracts, query reads in method shorthand and in
+`GET: { middleware, handler }` count toward the handler's contract. An unreadable
+registration names the affected route file so plans can keep possible callers.
+Playwright plans follow relative fixture imports, including helpers imported
+by another helper. A changed server route selects specs whose own requests or
+imported helpers call that route. Importing a shared fixture alone does not
+select a spec.
+
+`server edges` includes Playwright requests from specs while excluding ordinary
+client calls and server registrations in tests.
+Fixture verification follows namespace calls such as `fixtures.test(...)` and
+re-exports until it finds the binding or exhausts the graph. An unreadable
+fixture import warns at the request. A URL built from an explicit context
+warns when the project has no origin to compare. A `baseURL` template warns
+when the project URL is unreadable because its path prefix is unknown.
+
+Root-relative paths and templates prefixed with Playwright's
+`baseURL` fixture link directly (preserving any path prefix in a readable
+`baseURL`). Relative literals resolve through a readable Playwright `baseURL` or
+warn. Literal absolute and protocol-relative URLs (including templates) link
+when their origin equals a readable `baseURL`, warn when an applicable
+`baseURL` cannot be read, and stay silent for other
+sites when applicable `baseURL` values are readable or unset. `server edges`
+reports unreadable requests in diagnostics with file and line.
+Use a literal `baseURL` in `request.newContext` to override the project URL.
+An omitted option inherits the project setting. Other origins stay external.
+For helpers shared across projects, URL resolution uses the helper path before
+importing specs are known. Different project base URLs can therefore miss a
+route. Put `handler` after an unknown spread to make its query contract clear.
+Unknown leading template interpolations (such as
+`` `${process.env.API_URL}/api/items` ``), dynamic or missing URLs, and
+computed methods (`request[method](...)`) produce a
+`playwright-backend-unreachable` warning (at most once per call site) naming the
+calling file without adding tests to the plan.
+
+Use literal Spring `value` or `path` strings or arrays and explicit
+`RequestMethod` values. Conditions such as `produces` do not filter callers.
+For Symfony, set `tests.php.framework: symfony` and include the controller and
+its `config/routes` files under the same app. Use literal directory imports and
+prefixes in YAML or PHP. Directory imports can omit the type and trailing
+slash. Repeated imports retain every known path. A warning
+about a missing prefix means the local route may need an additional mount.
+Use Symfony method strings or `Request::METHOD_*` constants. Use literal paths
+or arrays keyed by locale. A bare `#[Route]` supplies an empty path. Nested
+trait and inherited routes use the consuming class prefix. Check both URL lengths for trailing
+parameters with defaults. For both frameworks an unresolved verb warns and
+matches all methods (`*`), and an unresolved class prefix warns and retains
+the method path.
+
+FastAPI `APIRouter` and `include_router`, Gin and Echo group helpers, Actix
+scopes, Axum nesting and Rocket `mount` calls contribute one row per known
+mounted path. A Go helper can take multiple routers. Each route uses its
+receiver's argument, including groups derived from that parameter and
+forwarded to another helper in the same file, package or an explicitly
+imported package. For a Go import without an alias, the package declaration
+can supply the local name even when the import path ends in `/v2`.
+An empty route path on a Gin or Echo group parameter names the group
+itself. If the caller passes `app.Group("/users")`, then `g.GET("", list)`
+registers `GET /users`. A derived group adds its own prefix.
+
+Rocket mounts and Actix services resolve handlers in the Cargo target
+that owns the registration. A test or example can have its own imports
+and handlers without redirecting a binary's routes. A binary can also
+refer to its library's handlers by crate name. Handler lookup follows
+explicit and glob re-exports in that library or a workspace dependency.
+
+A FastAPI decorator can use a router imported as `from users import router`
+or through a module alias such as `import users as views`. The route keeps
+the decorator's file and line and uses the provider's known mounts. Passing
+that router to a call the analyzer cannot follow keeps the raw path too
+and warns at the call.
+
+When a known router or handler has an unreadable mount prefix, the report
+warns and keeps its unmounted path alongside any readable mounts. FastAPI
+uses `fastapi-route-unresolved`. A Go route whose parameter cannot be
+identified also keeps its raw path with a warning.
+
+Rocket recognizes `routes![...]` and builder chains starting with
+`rocket::build()` or `rocket::custom()`. In a direct builder chain, Rocket can
+also follow an immutable local such as `let extra = routes![index];` in
+the same block. An unreadable list on a recognized mount produces a
+warning. When the analyzer cannot identify the handlers in that list,
+a handler mounted elsewhere may appear only at the known path.
+A variable receiver and variable route list alone do not identify a Rocket
+mount. Handlers with no visible mount keep their original paths.
+
+Check the warning location before using a raw route as an endpoint. For
+Go, match the argument at the receiver parameter's position. For Rust,
+check the module and block imports, including `use crate::handlers::{self}`,
+and disambiguate competing globs with an explicit import.
 
 A destructured router from a fixed awaited import keeps its Express mount
 prefix. For example, `const { default: child } = await import("./items")`
@@ -94,7 +211,21 @@ The router declaration can be exported. Chaining also works, as in
 
 When checking a GET registration, look for the handler. A direct one-argument
 Express or unknown receiver lookup such as `fields.get("shade")` contributes
-no route. A chained `router.route("/cloth").get(list)` has a handler.
+no route, and on an unknown receiver a `.get()` or `.delete()` call whose
+remaining arguments are only literals or options objects with known,
+non-computed keys and no `handler` property or method (including inside `as`
+or `satisfies`, such as `configService.get("mail.host", { infer: true })`)
+contributes no route either. Fastify-style options objects with a `handler`,
+a spread, or a computed key remain extracted. A chained `router.route("/cloth").get(list)` has a handler.
+On a known Express app, chain a handler after `use`, `enable`, `disable`,
+two-argument `set`, `engine`, `param` or a previous registration such as `all`.
+Both `app.set('view engine', 'pug').get('/users', handler)` and
+`app.use(express.json()).route('/users').get(handler)` register `GET /users`.
+You can also save `const users = app.use(middleware).route('/users')`
+and call `users.get(handler)`. Use a literal like `app['use'](middleware)`
+when accessing middleware methods by key.
+One-argument `set` and `get` read settings. Start a new chain on the app
+after either lookup or after `listen`, which returns a server.
 
 For Express, include the path constants, barrel files and router factories
 in the configured route sources. Use a string or a template without

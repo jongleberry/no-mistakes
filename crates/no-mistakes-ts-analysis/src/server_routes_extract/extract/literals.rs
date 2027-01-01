@@ -1,5 +1,9 @@
 use super::ServerRouteVisitor;
-use oxc_ast::ast::{Argument, ArrayExpressionElement};
+use crate::server_routes_extract::model::Framework;
+use no_mistakes_ts_facts::syntax_helpers::{static_property_key_name, unwrap_ts_wrappers};
+use oxc_ast::ast::{
+    Argument, ArrayExpressionElement, Expression, ObjectExpression, ObjectPropertyKind,
+};
 
 impl ServerRouteVisitor<'_> {
     pub(super) fn route_args(&self, args: &[Argument<'_>], allow_named: bool) -> Vec<String> {
@@ -86,4 +90,41 @@ impl ServerRouteVisitor<'_> {
             _ => None,
         }
     }
+}
+
+pub(super) fn is_lookup_or_delete_call(framework: Framework, args: &[Argument<'_>]) -> bool {
+    if args.len() == 1 {
+        return true;
+    }
+    framework == Framework::Heuristic && args.len() >= 2 && args[1..].iter().all(is_non_handler_arg)
+}
+
+fn is_non_handler_arg(arg: &Argument<'_>) -> bool {
+    let Some(expr) = arg.as_expression().map(unwrap_ts_wrappers) else {
+        return false;
+    };
+    match expr {
+        Expression::ObjectExpression(obj) => is_lookup_options_object(obj),
+        Expression::StringLiteral(_)
+        | Expression::NumericLiteral(_)
+        | Expression::BooleanLiteral(_)
+        | Expression::NullLiteral(_)
+        | Expression::BigIntLiteral(_)
+        | Expression::TemplateLiteral(_) => true,
+        _ => false,
+    }
+}
+
+fn is_lookup_options_object(obj: &ObjectExpression<'_>) -> bool {
+    obj.properties.iter().all(|prop| match prop {
+        ObjectPropertyKind::ObjectProperty(p) => {
+            !p.key.is_computed()
+                && static_property_key_name(&p.key).is_some_and(|key| key != "handler")
+        }
+        ObjectPropertyKind::MethodProperty(m) => {
+            !m.key.is_computed()
+                && static_property_key_name(&m.key).is_some_and(|key| key != "handler")
+        }
+        ObjectPropertyKind::SpreadProperty(_) => false,
+    })
 }

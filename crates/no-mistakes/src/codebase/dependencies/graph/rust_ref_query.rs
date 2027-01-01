@@ -4,12 +4,30 @@ fn lang_name_files(
     declaration: &Path,
     name: &str,
     linked: &BTreeSet<PathBuf>,
+    python: &mut crate::codebase::lang_frontends::PythonMethodResolver,
     symbols: Option<&crate::codebase::lang_frontends::CorrespondenceFacts>,
 ) -> BTreeSet<PathBuf> {
     let mut sources = BTreeSet::new();
     let Some(target) = facts.files.get(declaration) else {
         return sources;
     };
+    if kind == EdgeKind::PythonReference {
+        if let Some(method) = crate::codebase::lang_frontends::python_method_target(
+            facts, declaration, name,
+        ) {
+            let matches = python.resolve(facts, &method);
+            sources.extend(
+                matches
+                    .certain
+                    .iter()
+                    .filter(|use_| use_.file != declaration)
+                    .map(|use_| use_.file.clone()),
+            );
+            if name.contains('.') {
+                return sources;
+            }
+        }
+    }
     // A package function and a receiver method can share a name. In that case
     // also collect conservative method references from the exported-name lookup.
     if kind == EdgeKind::GoReference {
@@ -90,14 +108,16 @@ fn rust_name_matches(
     {
         return fallback();
     }
+    // A Cargo override makes the package closure open. A written path
+    // still identifies a candidate for the reference-only projection.
+    let unraw = name.strip_prefix("r#").unwrap_or(name);
+    if src_members.has_named_item(&target.path, unraw) {
+        return true;
+    }
     let source_pkgs = compiling_packages(EdgeKind::RustUse, facts, file, &[]);
     let target_pkgs = compiling_packages(EdgeKind::RustUse, facts, target, &[]);
     if name_match(facts, source_pkgs.as_deref(), target_pkgs.as_deref()) == NameMatch::Open {
         return fallback();
-    }
-    let unraw = name.strip_prefix("r#").unwrap_or(name);
-    if src_members.has_named_item(&target.path, unraw) {
-        return true;
     }
     if dst_members.has_impl_member(name)
         && Written::new(facts, file).impl_proven_with(

@@ -1,13 +1,16 @@
-fn resolve_local_action_descriptor(
+fn resolve_local_action_descriptors(
     root: &Path,
     target: &str,
     universe: &HashSet<PathBuf>,
     action_dirs: &[PathBuf],
-) -> Option<PathBuf> {
+    links: Option<&LinkedInputs>,
+) -> Vec<PathBuf> {
     let root = crate::codebase::ts_resolver::normalize_path(root);
-    let target = target.strip_prefix("./")?;
+    let Some(target) = target.strip_prefix("./") else {
+        return Vec::new();
+    };
     if !is_static_path_token(target) {
-        return None;
+        return Vec::new();
     }
     let directory = crate::codebase::ts_resolver::normalize_path(
         &no_mistakes_invocation::RepoPath::resolve_os_path(&root, target),
@@ -17,10 +20,19 @@ fn resolve_local_action_descriptor(
             .iter()
             .any(|action_dir| directory.starts_with(action_dir))
     {
-        return None;
+        return Vec::new();
     }
-    ["action.yml", "action.yaml"]
-        .into_iter()
-        .map(|name| crate::codebase::ts_resolver::normalize_path(&directory.join(name)))
-        .find(|path| universe.contains(path))
+    let mut targets = Vec::new();
+    for name in ["action.yml", "action.yaml"] {
+        let path = crate::codebase::ts_resolver::normalize_path(&directory.join(name));
+        let found: Vec<_> = LinkedInputs::file_candidates(path, links, |link| targets.push(link.to_owned()))
+            .into_iter()
+            .filter(|p| universe.contains(p))
+            .collect();
+        if !found.is_empty() {
+            targets.extend(found);
+            break;
+        }
+    }
+    targets
 }

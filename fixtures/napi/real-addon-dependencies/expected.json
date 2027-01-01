@@ -4,7 +4,8 @@
     {
       "path": "dependency.ts",
       "depth": 1,
-      "via": ["import"]
+      "via": ["import"],
+      "roles": ["compiler", "runtime"]
     }
   ],
   "diagnostics": [],

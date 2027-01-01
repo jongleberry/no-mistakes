@@ -1,0 +1,28 @@
+version: 2
+projects:
+  web:
+    root: apps/web
+tests:
+  python: {packages: ["."]}
+  vitest:
+    projects:
+      unit:
+        include: ["*.test.ts"]
+testPlan:
+  vitest:
+    fullSuiteTriggers:
+      projects:
+        web: ["shared/fixtures/project.*"]
+      triggers:
+        - name: named
+          paths: ["apps/web/shared/fixtures/named.*"]
+        - name: nx
+          taskInputs:
+            - nx: {project: apps/web/project.json, target: test}
+        - name: turbo
+          taskInputs:
+            - turbo: {config: turbo.json, task: test, package: web, projectRoot: apps/web}
+        - name: repeated
+          paths: ["back/back/apps/web/shared/fixtures/repeated.*"]
+        - name: exclude
+          paths: ["**/fixtures/ignore.*", "!**/fixtures/ignore.*"]

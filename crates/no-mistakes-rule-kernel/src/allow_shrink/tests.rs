@@ -89,7 +89,7 @@ fn commented_jsonc_keeps_enabled_applications_in_document_order() {
     .unwrap();
     assert_eq!(options.len(), 1);
     assert_eq!(
-        options[0]["allowOnlyShrinks"],
+        options[0].0["allowOnlyShrinks"],
         serde_yaml::Value::Bool(true)
     );
 }

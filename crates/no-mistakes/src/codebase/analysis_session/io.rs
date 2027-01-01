@@ -78,6 +78,18 @@ impl AnalysisSession {
         if dataset.sources_for(root).has_read_policy() {
             return Ok(());
         }
+        if path.is_none() {
+            let visible_paths = dataset.paths_for(root);
+            if let Err(error) =
+                crate::config::v2::effective_v2_config_path_from_visible(root, None, &visible_paths)
+            {
+                if no_mistakes_config::v2::discover::legacy_guardrails::is_legacy_guardrails_error(
+                    &error,
+                ) {
+                    return Err(error);
+                }
+            }
+        }
         match dataset.source_config(path) {
             Ok(config) => dataset
                 .sources_for(root)
@@ -127,7 +139,7 @@ impl AnalysisSession {
         self.test_file_filter_with_visible(root, config, None)
     }
 
-    pub(crate) fn test_file_filter_with_visible(
+    pub fn test_file_filter_with_visible(
         &self,
         root: &Path,
         config: &crate::config::v2::NoMistakesConfig,

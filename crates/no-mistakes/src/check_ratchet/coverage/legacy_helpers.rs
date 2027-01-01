@@ -1,6 +1,5 @@
 mod plan;
 mod standalone;
-
 use super::{is_indexable, BaselineCoverage, SqlScopes};
 use crate::check_ratchet::{BaselineDocument, BaselineRun};
 use crate::codebase::{
@@ -177,7 +176,9 @@ fn inspect_prepared_helper(
     }
     let mut has_fragments = false;
     for opts in options {
-        let Ok(embedded) = facts.embedded_sql(path, opts) else {
+        let Ok(embedded) =
+            (crate::codebase::postgres_analysis::hooks().embedded_sql)(facts, path, opts)
+        else {
             return LocalSqlCapability::ExecutesSql;
         };
         if !embedded.calls.is_empty()

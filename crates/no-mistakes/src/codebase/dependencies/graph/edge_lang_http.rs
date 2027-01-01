@@ -1,4 +1,5 @@
 include!("edge_lang_http_cross.rs");
+include!("mount_gaps.rs");
 
 fn collect_lang_http_client_edges(
     inputs: &GraphEdgeBuildInputs<'_>,
@@ -53,6 +54,9 @@ fn collect_lang_http_client_edges(
         options.project_route_globset.is_some(),
         &mut files,
     );
+    if let Some(facts) = &facts {
+        inputs.route_projection.mounts.get_or_init(|| mount_gaps(inputs.root, options, facts));
+    }
     let extra = facts.iter().flat_map(|facts| &facts.python.python_clients);
     let mut edges = match_http_clients(&files, &inputs.interner, |path| {
         route_file_allowed(inputs.root, path, options)

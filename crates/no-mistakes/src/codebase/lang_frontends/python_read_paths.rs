@@ -32,7 +32,17 @@ impl Reads<'_, '_> {
 
     fn read_or_launch(&mut self, call: &ExprCall) {
         let start = self.links.len();
-        if let Some(launch) = self.launch(call) {
+        if self.named(&call.func, "pkgutil.get_data") {
+            let args = &call.arguments;
+            if let (Some(Expr::StringLiteral(package)), Some(Expr::StringLiteral(resource))) = (
+                args.find_argument_value("package", 0),
+                args.find_argument_value("resource", 1),
+            ) {
+                let package: PathBuf = package.value.to_str().split('.').collect();
+                self.package_data
+                    .push(package.join(resource.value.to_str()));
+            }
+        } else if let Some(launch) = self.launch(call) {
             self.launches.push(launch);
         } else if let Some(path) = self.read(call) {
             self.files.push(normalize_path(&path));

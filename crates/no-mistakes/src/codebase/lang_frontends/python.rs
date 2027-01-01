@@ -2,6 +2,8 @@ use super::declaration_lines::named_declarations;
 use super::facts::{configured_roots, files_under, owning_package, LangFactMap, LangFileFacts};
 use super::source_text::{collect_files_parallel, SourceLanguage};
 use super::strip::strip_comments_keep_strings;
+#[path = "python_django.rs"]
+mod django;
 #[path = "python_imports.rs"]
 mod imports;
 use names::Names;
@@ -10,6 +12,8 @@ mod http;
 #[path = "python_names.rs"]
 mod names;
 pub(super) use names::single_assignments;
+#[path = "python_linked_reads.rs"]
+mod linked_reads;
 #[path = "python_reads.rs"]
 mod reads;
 #[path = "python_roots.rs"]
@@ -100,7 +104,7 @@ pub(crate) fn collect_python_facts(
     let fixtures = fixtures.into_iter().collect();
     let super::pytest::Links {
         providers,
-        unknown_users,
+        mut unknown_users,
     } = super::pytest::link(&facts, &fixtures, sources, &layout);
     facts.pytest = providers;
     facts.template_users = super::pytest::templates::users(&fixtures, &roots);
@@ -119,14 +123,22 @@ pub(crate) fn collect_python_facts(
         &absolute,
         (&bindings, &fixtures),
         &mut facts,
-        &sources.inventory().paths(),
+        sources,
     );
     let gaps_http = reads::project(&mut facts, &modules, clients.into_iter().collect());
     sources.record_python_client_gaps(root, gaps_http);
+    linked_reads::project(sources, &layout, &mut facts, &bindings);
     reads::link_launches(root, all_files, &mut facts, &bindings, &packages, &mut gaps);
     http::mount(&mut facts, urls.into_iter().collect(), &packages);
+    django::link(&mut facts, &bindings, &modules, sources, &mut unknown_users);
     sources.record_unknown_fixture_users(unknown_users);
     names::link(&mut facts, &bindings, &modules, &active, &mut gaps);
+    for file in facts.files.values_mut() {
+        if let Some(symbols) = file.python_symbols.take() {
+            let path = file.path.clone();
+            facts.python_methods.add_file(&path, *symbols);
+        }
+    }
     gaps.extend(std::collections::BTreeMap::from_iter(parse_gaps));
     sources.record_python_import_gaps(root, gaps);
     facts
@@ -159,6 +171,13 @@ fn parse_python_file(
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
     let file = LangFileFacts {
         path: path.to_path_buf(),
+        python_symbols: tree.map(|tree| {
+            Box::new(super::python_symbols::read(
+                tree,
+                source,
+                scope.as_ref().map(|scope| &scope.relative_modules),
+            ))
+        }),
         package,
         module,
         imports,
@@ -174,24 +193,4 @@ fn parse_python_file(
     (file, absolute, scope)
 }
 
-fn extract_named(source: &str, re: &Regex) -> Vec<String> {
-    let mut values: Vec<String> = re
-        .captures_iter(source)
-        .filter_map(|cap| cap.get(1).map(|m| m.as_str().to_string()))
-        .collect();
-    values.sort();
-    values.dedup();
-    values
-}
-
-fn python_decl_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r"(?m)^\s*(?:async\s+)?(?:def|class)\s+([A-Za-z_]\w*)").expect("decl")
-    })
-}
-
-fn python_ref_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r"\b([A-Z][A-Za-z0-9_]+)\b").expect("ref"))
-}
+include!("python_patterns.rs");

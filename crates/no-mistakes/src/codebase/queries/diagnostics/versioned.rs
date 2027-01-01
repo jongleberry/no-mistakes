@@ -44,12 +44,6 @@ impl QueryDiagnostics {
         }
     }
 
-    pub(crate) fn has_versioned_reader(&self) -> bool {
-        self.incomplete_files
-            .iter()
-            .any(|gap| gap.reason == Reason::UnknownTypesVersion)
-    }
-
     /// Use the actual catalog projection observed while building the reverse
     /// index, so aliases and shadowed package names never create guessed uses.
     pub(crate) fn record_versioned_readers(&mut self, prepared: &ReversePrepared, target: &Target) {
@@ -65,11 +59,11 @@ impl QueryDiagnostics {
                 .iter()
                 .any(|entry| entry.file == reader && entry.reason == Reason::UnknownTypesVersion)
             {
-                self.incomplete_files.push(QueryIncompleteFile {
-                    file: reader,
-                    reason: Reason::UnknownTypesVersion,
-                    message: "The installed TypeScript version is unknown. A typesVersions mapping or types@ condition may select this declaration.".into(),
-                });
+                self.incomplete_files.push(QueryIncompleteFile::new(
+                    reader,
+                    Reason::UnknownTypesVersion,
+                    "The installed TypeScript version is unknown. A typesVersions mapping or types@ condition may select this declaration.".into(),
+                ));
             }
         }
         self.incomplete_files.sort_by(|a, b| a.file.cmp(&b.file));

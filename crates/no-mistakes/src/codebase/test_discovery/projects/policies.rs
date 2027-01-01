@@ -119,17 +119,22 @@ fn configured_project(
             setup.specifier.clone(),
         ))
     });
+    // Policy includes replace runtime patterns. Exclusions cover type tests too.
+    let exclude = prefix_globs(root, root, &policy.exclude);
+    for suite in &mut runtime.additional_suites {
+        if suite.runs_by_default {
+            suite.exclude.extend_from_slice(&exclude);
+        }
+    }
     Some(ConfigProject {
         config,
         run_config: runtime.run_config,
         workspace,
         policy_name: Some(name.to_string()),
         runner_project_arg: Some(name.to_string()),
-        // Explicit policies replace the ordinary runner patterns. Each setup
-        // retains its parsed resolution base for fallback independently.
         scope: None,
         include: prefix_globs(root, root, &policy.include),
-        exclude: prefix_globs(root, root, &policy.exclude),
+        exclude,
         jest: None,
         directory_fallback: None,
         unproven_include: Vec::new(),
@@ -141,6 +146,7 @@ fn configured_project(
         playwright_dependencies: runtime.dependencies,
         playwright_name_unresolved: runtime.name_unresolved,
         module_name_mapper: runtime.mapper,
+        vitest_conditions: Default::default(),
         runtime_aliases: Default::default(),
         additional_suites: runtime.additional_suites,
         vitest_concurrent: runtime.concurrent,

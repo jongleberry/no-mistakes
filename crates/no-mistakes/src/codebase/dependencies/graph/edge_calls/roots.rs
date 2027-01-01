@@ -36,8 +36,8 @@ pub struct CallTrace {
 
 impl DepGraph {
     /// Expand stable file/module/function roots against this prepared graph.
-    /// Unknown files or symbols simply produce no roots; configuration
-    /// validation belongs to the rule layer that owns diagnostics.
+    /// File and module selectors retain component paths even without known
+    /// call sites so rules can report script gaps. Rules validate paths.
     pub fn expand_call_roots(&self, roots: &[CallRoot]) -> Vec<NodeId> {
         let mut expanded = roots
             .iter()
@@ -72,8 +72,8 @@ impl DepGraph {
         let file = crate::codebase::ts_resolver::normalize_path(file);
         let mut nodes = self
             .callable_nodes_by_file
-            .get(&file)
-            .cloned()
+            .get(file.as_path())
+            .map(|range| self.callable_nodes[range.clone()].to_vec())
             .unwrap_or_default();
         let module = NodeId::file(&file);
         if self.has_call_site_in_file(&file) {
@@ -85,7 +85,7 @@ impl DepGraph {
     }
 
     fn has_call_site_in_file(&self, file: &std::path::Path) -> bool {
-        self.call_sites_by_file.contains_key(file)
+        self.call_sites_by_file.contains_key(file) || crate::codebase::ts_source::is_component(file)
     }
 
     /// Follow canonical call edges with deterministic shortest traces. `File`
@@ -182,7 +182,7 @@ impl DepGraph {
             .callable_nodes_by_file
             .get(file.as_ref())
             .into_iter()
-            .flatten()
+            .flat_map(|range| &self.callable_nodes[range.clone()])
             .filter(|candidate| {
                 matches!(candidate, NodeId::Symbol { symbol: candidate_symbol, .. } if candidate_symbol.as_ref() == symbol)
             })
@@ -198,3 +198,4 @@ impl DepGraph {
 
 include!("roots_export.rs");
 include!("sink_traces.rs");
+include!("call_cycles.rs");

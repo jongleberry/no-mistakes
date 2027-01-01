@@ -1,0 +1,50 @@
+---
+source: crates/no-mistakes-cli/tests/cli_unreadable_selected_files.rs
+expression: normalized
+---
+{
+  "advisories": [
+    {
+      "file": "blocked.yml",
+      "line": 1,
+      "message": "cannot verify config-path-references: cannot read source: <read error>; restore read access and save valid UTF-8 source so this check can verify the file",
+      "rule": "config-path-references",
+      "target": "unanalyzable"
+    },
+    {
+      "file": "sgconfig.yml",
+      "line": 1,
+      "message": "cannot verify config-path-references: cannot read source: <read error>; restore read access and save valid UTF-8 source so this check can verify the file",
+      "rule": "config-path-references",
+      "target": "unanalyzable"
+    }
+  ],
+  "codebase": [],
+  "integration": [],
+  "queues": [],
+  "react": [],
+  "rules": [
+    {
+      "file": "blocked.md",
+      "line": 1,
+      "message": "cannot verify doc-consistency: cannot read source: <read error>; restore read access and save valid UTF-8 source so this check can verify the file",
+      "rule": "doc-consistency",
+      "target": "unanalyzable"
+    },
+    {
+      "file": "notes.md",
+      "line": 1,
+      "message": "cannot verify doc-consistency: cannot read source: <read error>; restore read access and save valid UTF-8 source so this check can verify the file",
+      "rule": "doc-consistency",
+      "target": "unanalyzable"
+    },
+    {
+      "file": "blocked.sh",
+      "line": 1,
+      "message": "cannot verify no-git-identity-mutation: cannot read source: <read error>; restore read access and save valid UTF-8 source so this check can verify the file",
+      "rule": "no-git-identity-mutation",
+      "target": "unanalyzable"
+    }
+  ],
+  "warnings": []
+}

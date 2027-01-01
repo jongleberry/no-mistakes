@@ -24,7 +24,7 @@ fn blocked_check_subprocess_helper() {
         "--config",
         config.to_str().unwrap(),
     ]);
-    no_mistakes::cli::init_rayon_threads(cli.jobs);
+    no_mistakes::cli::init_rayon_threads(cli.jobs).expect("init rayon pool");
     let worker = std::thread::spawn(|| {
         run_command(cli.command).expect("blocked check must not return before its deadline")
     });

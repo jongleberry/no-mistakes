@@ -9,27 +9,65 @@ use std::sync::Arc;
 mod build;
 mod importers;
 pub(crate) use build::{
-    build_reverse_analysis, build_reverse_index_from_prepared, collect_prepared_reverse_facts,
-    collect_reverse_facts, collect_target_import_facts,
+    build_reverse_analysis, collect_prepared_reverse_facts, collect_reverse_facts,
+    collect_target_import_facts, complete_reverse_facts, expand_reverse_components,
+    finish_reverse_analysis,
 };
+
+pub(crate) fn record_missing_resource_gaps(
+    files: &crate::codebase::dependencies::graph::GraphFiles,
+    facts: &crate::codebase::ts_source::facts::TsFactMap,
+    target: &Target,
+    catalog: &crate::codebase::ts_resolver::TsConfigCatalog,
+    diagnostics: &mut super::diagnostics::QueryDiagnostics,
+) {
+    use crate::codebase::dependencies::graph;
+    let resolver = graph::GraphImportResolver::new(
+        catalog.config_for(&target.abs_file),
+        Some(catalog),
+        files,
+        None,
+        None,
+        &target.session,
+    );
+    for (path, file_facts) in facts.iter() {
+        if file_facts.component_resource_gap.is_some() {
+            continue;
+        }
+        if let Some(message) =
+            graph::missing_component_resource(&target.root, path, file_facts, files, &resolver)
+        {
+            diagnostics.record_gap(
+                path,
+                &target.root,
+                super::diagnostics::Reason::ComponentResourceGap,
+                message,
+            );
+        }
+    }
+}
 pub(crate) use importers::{direct_importer_paths, export_importer_paths};
 
 pub(crate) struct ReverseAnalysis {
     pub(crate) index: SymbolIndex,
-    facts: crate::codebase::ts_source::facts::TsFactMap,
+    pub(super) catalog: Arc<crate::codebase::ts_resolver::TsConfigCatalog>,
+    pub(super) facts: crate::codebase::ts_source::facts::TsFactMap,
     pub(crate) diagnostics: super::diagnostics::QueryDiagnostics,
 }
 
 impl ReverseAnalysis {
     pub(crate) fn from_prepared(
         index: SymbolIndex,
+        prepared: &super::shared::ReversePrepared,
         facts: crate::codebase::ts_source::facts::TsFactMap,
-        files: &[std::path::PathBuf],
         root: &Path,
     ) -> Self {
-        let diagnostics = super::diagnostics::QueryDiagnostics::from_prepared(files, &facts, root);
+        let files = prepared.graph_files.import_sources(Some(&facts));
+        let diagnostics =
+            super::diagnostics::QueryDiagnostics::from_prepared(files.as_ref(), &facts, root);
         Self {
             index,
+            catalog: Arc::clone(&prepared.tsconfig_catalog),
             facts,
             diagnostics,
         }

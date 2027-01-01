@@ -15,12 +15,7 @@ impl<'a> ScopeVisitor<'a> {
         let previous_var = self.declaring_var;
         self.declaring_var = declaration.kind == ast::VariableDeclarationKind::Var;
         self.declaring_plain_const = declaration.kind == ast::VariableDeclarationKind::Const;
-        self.declaring_const = declaration.kind == ast::VariableDeclarationKind::Const
-            || (self.executor_options.track_transaction_helpers
-                && matches!(
-                    declaration.kind,
-                    ast::VariableDeclarationKind::Using | ast::VariableDeclarationKind::AwaitUsing
-                ));
+        self.declaring_const = self.is_const_declaration(declaration.kind);
         for declarator in &declaration.declarations {
             if let Some(init) = &declarator.init {
                 // A mutable alias or mixed const result can expose `.query`.

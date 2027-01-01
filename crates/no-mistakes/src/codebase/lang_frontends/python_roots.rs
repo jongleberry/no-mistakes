@@ -38,13 +38,9 @@ pub(super) fn resolve<'a>(
     absolute: &FxHashSet<String>,
     (bindings, fixtures): super::names::PythonScopes<'a, '_>,
     facts: &mut LangFactMap,
-    inventory: &[PathBuf],
+    sources: &super::SourceStore,
 ) -> Resolution<'a> {
-    let regular: FxHashSet<&Path> = all_files
-        .iter()
-        .filter(|path| path.ends_with("__init__.py"))
-        .filter_map(|path| path.parent())
-        .collect();
+    let regular = regular_packages(all_files);
     let packages = packages(root, roots, names, &regular, absolute, facts);
     let files = module_files(all_files, roots, facts);
     let first_segments: FxHashSet<&str> = files
@@ -55,22 +51,12 @@ pub(super) fn resolve<'a>(
         .collect();
     let in_repository =
         |name: &str| first_segments.contains(name.split('.').next().unwrap_or_default());
-    // Namespace packages need no initializer. Index their directories by
-    // owning package so an unrelated service cannot establish locality.
-    let mut folders = FxHashSet::default();
-    for file in facts.files.values() {
-        if let Some(package) = file.package.as_deref() {
-            for dir in file.path.ancestors().skip(1) {
-                if dir == root || !folders.insert((package, dir)) {
-                    break;
-                }
-            }
-        }
-    }
+    let folders = namespace_folders(root, facts.files.values());
     let holders = Holders::new(root, &regular, &files);
     let mut gaps = BTreeMap::new();
     let mut resolved = super::names::Modules::new();
     let mut strings = Vec::new();
+    let mut unresolved = BTreeMap::<PathBuf, Vec<String>>::new();
     for file in facts.files.values() {
         let Some(own) = packages
             .iter()
@@ -122,8 +108,8 @@ pub(super) fn resolve<'a>(
         }
         if let Some(scope) = bindings.get(&file.path) {
             for target in &scope.targets {
-                // Like ordinary imports, external patch targets have no local edge or gap.
                 if !in_repository(&target.value) {
+                    strings.push((file.path.clone(), own, target, Ok(None), BTreeMap::new()));
                     continue;
                 }
                 let mut prefix = target.value.as_str();
@@ -145,8 +131,7 @@ pub(super) fn resolve<'a>(
         }
         resolved.insert(file.path.clone(), targets);
     }
-    // Ordinary import-root advice is shared. A missing patch needs a
-    // location in every file that refers to the target.
+    // Missing patches need a location for each caller.
     let mut missing_patches = BTreeSet::new();
     let active = super::names::receivers(facts, &resolved, bindings, fixtures);
     let mut calls = super::names::Modules::new();
@@ -156,23 +141,34 @@ pub(super) fn resolve<'a>(
         if !target.visible(&resolved, bindings, &source, facts, &active) {
             continue;
         }
+        // A real parent does not rule out a linked child.
+        if result
+            .as_ref()
+            .is_ok_and(|found| found.as_ref().is_none_or(|(name, _)| name != &target.value))
+        {
+            unresolved
+                .entry(source.clone())
+                .or_default()
+                .push(target.value.clone());
+        }
+        if !in_repository(&target.value) {
+            continue;
+        }
         if result
             .as_ref()
             .is_ok_and(|path| target.missing_patch_module(path.as_ref(), bindings))
         {
-            // The repository-wide prefilter only identifies candidates.
-            // A missing patch needs a top-level name on this importer's path.
-            let top = target.value.split('.').next().unwrap_or_default();
             let package = &packages[own];
-            let local = !package.find(facts, top, true).is_empty()
-                || package.roots.iter().any(|(dir, _)| {
-                    folders.contains(&(package.name.as_str(), dir.join(top).as_path()))
-                });
-            if !local {
-                // Unconfigured directories can also contain unrelated names.
+            if !package.local_patch(facts, &folders, &target.value) {
                 diagnostics.retain(|_, (_, candidate)| *candidate);
             } else if diagnostics.is_empty() {
-                missing_patches.insert((source.clone(), format!("Cannot resolve patch target module {}. Check the dotted name or run the package tests.", target.value)));
+                let linked = sources
+                    .plan_links
+                    .get()
+                    .and_then(|links| links.python_prefix(facts, &package.name, &target.value));
+                if target.missing_patch_module(linked.as_ref(), bindings) {
+                    missing_patches.insert((source.clone(), format!("Cannot resolve patch target module {}. Check the dotted name or run the package tests.", target.value)));
+                }
             }
         }
         for (message, (file, candidate)) in diagnostics {
@@ -182,7 +178,9 @@ pub(super) fn resolve<'a>(
             calls.entry(source).or_default().insert(name, path);
         }
     }
-    initializers::link(facts, &resolved, &calls, &packages, inventory);
+    facts.unresolved_modules = unresolved;
+    let inventory = sources.inventory().paths();
+    initializers::link(facts, &resolved, &calls, &packages, &inventory);
     let gaps = gaps
         .into_iter()
         .map(|(message, (file, _))| (file, message))

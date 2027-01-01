@@ -1,0 +1,4 @@
+{
+  "compilerOptions": { "rootDir": ".", "outDir": "temp" },
+  "include": ["*.ts"]
+}

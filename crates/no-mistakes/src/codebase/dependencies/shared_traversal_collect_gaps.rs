@@ -23,9 +23,10 @@ fn native_gaps(
         let parse = parse.filter(|(path, _)| path.extension().is_some_and(|ext| ext == "go"));
         gaps.extend(parse.map(|(path, detail)| (Kind::UnanalyzableGoSource, path, detail.into())));
         let interfaces = graph.go.interface_gaps.iter();
-        gaps.extend(interfaces.map(|(path, detail)| {
-            (Kind::UnanalyzableGoSource, path.as_path(), detail.clone())
-        }));
+        gaps.extend(
+            interfaces
+                .map(|(path, detail)| (Kind::UnanalyzableGoSource, path.as_path(), detail.clone())),
+        );
     }
     if rust {
         // A dependency starts at a file that this report reached, or at the file with
@@ -35,21 +36,138 @@ fn native_gaps(
         let includes = graph.rust_test_facts().hidden_links().filter(|one| {
             matches!(direction, Direction::Dependents) || files.iter().any(|at| one.concerns(at))
         });
-        gaps.extend(includes.map(|one| (Kind::UnreadRustInclude, one.file.as_path(), one.message())));
+        gaps.extend(
+            includes.map(|one| (Kind::UnreadRustInclude, one.file.as_path(), one.message())),
+        );
     }
     gaps.sort_unstable();
     gaps.dedup();
-    let gaps = gaps.into_iter().map(|(kind, path, detail)| TsConfigDiagnostic {
-        kind,
-        config: None,
-        file: Some(path.to_path_buf()),
-        line: None,
-        detail,
-        candidates: Vec::new(),
-    });
+    let gaps = gaps
+        .into_iter()
+        .map(|(kind, path, detail)| TsConfigDiagnostic {
+            kind,
+            config: None,
+            file: Some(path.to_path_buf()),
+            line: None,
+            detail,
+            candidates: Vec::new(),
+        });
     Ok(gaps.collect())
 }
 
 fn is_rust(file: &Path) -> bool {
     file.extension().is_some_and(|extension| extension == "rs")
+}
+
+fn is_stylesheet(file: &Path) -> bool {
+    let extension = file.extension().and_then(|extension| extension.to_str());
+    matches!(extension, Some("scss" | "sass" | "css"))
+}
+
+fn file_source_gap(
+    file: &Path,
+    facts: &crate::codebase::ts_source::facts::TsFileFacts,
+    scripts: bool,
+    shared: &SharedTraversalContext,
+) -> Option<String> {
+    if !scripts {
+        return None;
+    }
+    if let Some(detail) = facts
+        .parse_error
+        .as_deref()
+        .and_then(no_mistakes_ts_facts::syntax_error::unlocated)
+        .or(facts.component_resource_gap.as_deref())
+    {
+        return Some(detail.to_owned());
+    }
+    if facts.component_scripts.is_empty() && facts.angular_resources.is_empty() {
+        return None;
+    }
+    let resolver = graph::GraphImportResolver::new(
+        &shared.tsconfig,
+        Some(&shared.tsconfig_catalog),
+        &shared.graph_files,
+        None,
+        Some(&shared.import_resolution_cache),
+        &shared.session,
+    );
+    graph::missing_component_resource(&shared.root, file, facts, &shared.graph_files, &resolver)
+}
+
+fn source_parse_error_diagnostic(
+    file: &Path,
+    detail: &str,
+) -> crate::codebase::ts_resolver::TsConfigDiagnostic {
+    use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
+    TsConfigDiagnostic {
+        kind: TsConfigDiagnosticKind::SourceParseError,
+        file: Some(file.to_owned()),
+        detail: format!("{detail}. Dependencies may be missing"),
+        config: None,
+        line: None,
+        candidates: Vec::new(),
+    }
+}
+
+fn asset_gaps(
+    args: &TraverseArgs,
+    shared: &SharedTraversalContext,
+    allowed: Option<&std::collections::HashSet<EdgeKind>>,
+    direction: Direction,
+    expanded: &[&NodeId],
+) -> Result<Vec<crate::codebase::ts_resolver::TsConfigDiagnostic>> {
+    if allowed.is_some_and(|kinds| !kinds.contains(&EdgeKind::AssetImport)) {
+        return Ok(Vec::new());
+    }
+    let sources = shared.dataset.sources_for(&shared.root);
+    if !sources.has_sass_loads() && !sources.has_graphql_imports() {
+        return Ok(Vec::new());
+    }
+    let graph = report_graph(args.include_symbols, shared, allowed)?;
+    let mut gaps = Vec::new();
+    if sources.has_sass_loads() {
+        gaps.extend(sass_gaps(graph.as_ref(), direction, expanded));
+    }
+    if sources.has_graphql_imports() {
+        gaps.extend(graphql_gaps(graph.as_ref(), direction, expanded));
+    }
+    Ok(gaps)
+}
+
+fn sass_gaps(
+    graph: &graph::DepGraph,
+    direction: Direction,
+    expanded: &[&NodeId],
+) -> Vec<crate::codebase::ts_resolver::TsConfigDiagnostic> {
+    // Only a stylesheet can be the target of an unread Sass load.
+    let reverse = matches!(direction, Direction::Dependents);
+    if reverse && !expanded.iter().filter_map(|node| node.as_file()).any(is_stylesheet) {
+        return Vec::new();
+    }
+    graph.sass_gaps()
+        .filter(|(file, _)| reverse || expanded.iter().any(|node| node.as_file() == Some(*file)))
+        .map(|(file, detail)| source_parse_error_diagnostic(file, detail))
+        .collect()
+}
+
+fn graphql_gaps(
+    graph: &graph::DepGraph,
+    direction: Direction,
+    expanded: &[&NodeId],
+) -> Vec<crate::codebase::ts_resolver::TsConfigDiagnostic> {
+    // Only a document can be the target of an unread GraphQL `#import`.
+    let reverse = matches!(direction, Direction::Dependents);
+    if reverse
+        && !expanded
+            .iter()
+            .filter_map(|node| node.as_file())
+            .any(graph::is_graphql_document)
+    {
+        return Vec::new();
+    }
+    graph.graphql_gaps()
+        .filter(|(file, _)| reverse || expanded.iter().any(|node| node.as_file() == Some(*file)))
+        .map(|(file, detail)| source_parse_error_diagnostic(file, detail))
+        .collect()
 }

@@ -1,0 +1,7 @@
+generatedSources:
+  - name: openapi
+    inputs:
+      - api.yaml
+      - redocly.yaml
+    outputs:
+      - client.d.ts

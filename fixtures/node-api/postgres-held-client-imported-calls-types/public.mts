@@ -20,6 +20,7 @@ const poolOwningHelper: PostgresHeldClientImportedCallsTransactionHelper = {
 const defaultFactory: PostgresHeldClientImportedCallsTransactionFactory = {
   module: "src/db.ts",
   export: "beginTransaction",
+  pool: "primary",
 };
 
 const customFactory: PostgresHeldClientImportedCallsTransactionFactory = {

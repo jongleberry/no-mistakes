@@ -1,0 +1,2 @@
+package mural
+class Other

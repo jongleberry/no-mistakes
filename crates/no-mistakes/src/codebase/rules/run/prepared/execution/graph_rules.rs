@@ -14,14 +14,10 @@ mod correspondence;
 mod coverage;
 mod cross_module;
 mod entrypoint_barrier;
-mod fragment_escape;
 mod parallel;
 mod part0;
 mod part1;
 mod part2;
-mod postgres;
-mod postgres_explain_write;
-mod postgres_held_client;
 mod queue_transaction;
 mod rate_limit_delay;
 mod relative_imports;
@@ -29,7 +25,6 @@ mod request;
 
 use std::sync::OnceLock;
 
-pub(in crate::codebase::rules) use postgres::collect as collect_postgres_graph_rules;
 use request::collect_diagnostics_rule;
 pub use request::GraphRuleRequest;
 
@@ -171,10 +166,6 @@ fn collect_application(
     coverage::collect(request, session, findings, advisories)
 }
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod postgres_identifier_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod prerequisite_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
 

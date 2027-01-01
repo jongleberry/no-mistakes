@@ -1,8 +1,10 @@
 // no-mistakes-disable-file test-correspondence: CLI subprocess test exercises the compiled no-mistakes binary
-use crate::common::{run, stdout};
+use crate::common::{
+    run, stdout,
+    test_plan_matrix::{json_case, run_json_cases},
+};
 use no_mistakes::tests::TestPlan;
-use std::fmt::Write;
-use std::path::PathBuf;
+use std::{collections::BTreeMap, fmt::Write, path::PathBuf};
 
 const FORMS: &str = "vitest-config-forms";
 const ROOTS: &str = "vitest-config-roots";
@@ -17,7 +19,6 @@ fn fixture(name: &str) -> PathBuf {
         .join(name)
 }
 
-/// One runner config per file in `forms/`, over the same sources.
 fn forms(fixture_name: &str) -> Vec<String> {
     let mut forms = std::fs::read_dir(fixture(fixture_name).join("forms"))
         .unwrap()
@@ -53,6 +54,10 @@ fn describe_runner(runner: &str, fixture_name: &str, form: &str, changed: &str) 
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(output.status.success(), "{form}: {stderr}");
     let report: TestPlan = serde_json::from_str(&stdout(&output)).unwrap();
+    describe_report(&report, changed)
+}
+
+fn describe_report(report: &TestPlan, changed: &str) -> String {
     let mut text = format!("{changed}: fallback={}\n", report.fallback_triggered);
     for test in &report.selected_tests {
         for target in &test.targets {
@@ -66,13 +71,76 @@ fn describe_runner(runner: &str, fixture_name: &str, form: &str, changed: &str) 
     text
 }
 
+fn batch_label(form: &str, changed: &str) -> String {
+    format!("{form}|{changed}")
+}
+
+fn plan_batch(
+    runner: &str,
+    fixture_name: &str,
+    cases: &[(String, String)],
+) -> BTreeMap<String, TestPlan> {
+    let batch_cases = cases
+        .iter()
+        .map(|(form, changed)| {
+            json_case(
+                batch_label(form, changed),
+                &fixture(fixture_name),
+                runner,
+                Some(PathBuf::from(format!("forms/{form}.yml"))),
+                changed,
+            )
+        })
+        .collect::<Vec<_>>();
+    run_json_cases(&batch_cases)
+        .into_iter()
+        .map(|(label, value)| {
+            let plan = serde_json::from_value(value)
+                .unwrap_or_else(|error| panic!("{label}: test plan shape: {error}"));
+            (label, plan)
+        })
+        .collect()
+}
+
+fn describe_batched(
+    plans: &BTreeMap<String, TestPlan>,
+    form: &str,
+    changed: &str,
+) -> String {
+    let label = batch_label(form, changed);
+    let report = plans
+        .get(&label)
+        .unwrap_or_else(|| panic!("missing batched test plan {label}"));
+    describe_report(report, changed)
+}
+
+fn matrix_cases(forms: &[String], changed_files: &[&str]) -> Vec<(String, String)> {
+    forms
+        .iter()
+        .flat_map(|form| {
+            changed_files
+                .iter()
+                .map(|changed| (form.clone(), (*changed).to_string()))
+                .collect::<Vec<_>>()
+        })
+        .collect()
+}
+
 #[test]
 fn every_vitest_config_form_is_read_or_reported() {
+    let forms = forms(FORMS);
+    let changed_files = ["src/price.ts", "vitest.setup.ts"];
+    let plans = plan_batch("vitest", FORMS, &matrix_cases(&forms, &changed_files));
     let mut text = String::new();
-    for form in forms(FORMS) {
+    for form in forms {
         writeln!(text, "## {form}").unwrap();
-        for changed in ["src/price.ts", "vitest.setup.ts"] {
-            text.push_str(&describe(FORMS, &form, changed));
+        for changed in changed_files {
+            let output = describe_batched(&plans, &form, changed);
+            assert!(!output.contains(" vitest.setup.ts\n"), "{form}: {output}");
+            if matches!(form.as_str(), "function" | "function-changed" | "function-initializer" | "function-initializer-push") {
+                assert!(!output.contains("vitest-setup-dynamic"), "{form}: {output}");
+            }
+            text.push_str(&output);
         }
     }
     insta::assert_snapshot!("vitest_config_forms_plan", text);
@@ -81,9 +149,12 @@ fn every_vitest_config_form_is_read_or_reported() {
 /// Every form runs `client/src/price.test.ts`, so no plan may lose it.
 #[test]
 fn every_vitest_config_root_keeps_its_tests() {
+    let forms = forms(ROOTS);
+    let changed_files = ["client/src/price.ts"];
+    let plans = plan_batch("vitest", ROOTS, &matrix_cases(&forms, &changed_files));
     let mut text = String::new();
-    for form in forms(ROOTS) {
-        let described = describe(ROOTS, &form, "client/src/price.ts");
+    for form in forms {
+        let described = describe_batched(&plans, &form, "client/src/price.ts");
         assert!(described.contains("client/src/price.test.ts"), "{form}");
         write!(text, "## {form}\n{described}").unwrap();
     }
@@ -93,16 +164,19 @@ fn every_vitest_config_root_keeps_its_tests() {
 /// A test that both the read and the default patterns match runs once.
 #[test]
 fn an_unread_vitest_config_plans_each_test_once() {
+    let forms = forms(OWNERS);
+    let changed_files = [
+        "src/heavy.ts",
+        "client/src/cart.ts",
+        "packages/ui/src/label.ts",
+        "vitest.setup.ts",
+    ];
+    let plans = plan_batch("vitest", OWNERS, &matrix_cases(&forms, &changed_files));
     let mut text = String::new();
-    for form in forms(OWNERS) {
+    for form in forms {
         writeln!(text, "## {form}").unwrap();
-        for changed in [
-            "src/heavy.ts",
-            "client/src/cart.ts",
-            "packages/ui/src/label.ts",
-            "vitest.setup.ts",
-        ] {
-            text.push_str(&describe(OWNERS, &form, changed));
+        for changed in changed_files {
+            text.push_str(&describe_batched(&plans, &form, changed));
         }
     }
     insta::assert_snapshot!("vitest_config_owners_plan", text);
@@ -111,13 +185,16 @@ fn an_unread_vitest_config_plans_each_test_once() {
 /// `main/<form>.txt` holds what 0.116.0 reported for the form. A test planned there
 /// for one of the `kept` files stays planned, with its `--config` if it had one.
 fn describe_against_saved(fixture_name: &str, kept: &[&str], other: &[&str]) -> String {
+    let forms = forms(fixture_name);
+    let changed_files = kept.iter().chain(other).copied().collect::<Vec<_>>();
+    let plans = plan_batch("vitest", fixture_name, &matrix_cases(&forms, &changed_files));
     let mut text = String::new();
-    for form in forms(fixture_name) {
+    for form in forms {
         writeln!(text, "## {form}").unwrap();
         let saved = fixture(fixture_name).join(format!("main/{form}.txt"));
         let saved = std::fs::read_to_string(saved).unwrap();
         for changed in kept {
-            let described = describe(fixture_name, &form, changed);
+            let described = describe_batched(&plans, &form, changed);
             let (_, before) = saved.split_once(&format!("\n{changed}: ")).unwrap();
             let planned = before.lines().skip(1);
             for args in planned
@@ -133,7 +210,7 @@ fn describe_against_saved(fixture_name: &str, kept: &[&str], other: &[&str]) -> 
             text.push_str(&described);
         }
         for changed in other {
-            text.push_str(&describe(fixture_name, &form, changed));
+            text.push_str(&describe_batched(&plans, &form, changed));
         }
     }
     text
@@ -148,6 +225,8 @@ fn an_ordinary_vitest_config_keeps_the_tests_planned_before() {
         "vitest.setup.ts",
     ];
     let text = describe_against_saved(ORDINARY, &kept, &[]);
+    let asset = describe(ORDINARY, "env-dotenv", "theme.css");
+    assert!(asset.contains("vitest-setup-dynamic") && asset.contains("lib/money.test.ts"), "{asset}");
     insta::assert_snapshot!("vitest_config_ordinary_plan", text);
 }
 
@@ -168,11 +247,18 @@ fn an_unread_vitest_package_keeps_its_tests_next_to_a_read_one() {
 /// that Vitest can run. The `-read` forms are the readable twins.
 #[test]
 fn an_unread_vitest_config_part_keeps_its_tests() {
+    let forms = forms(UNREAD_PARTS);
+    let changed_files = ["client/src/cart.ts", "src/private/token.ts", "vitest.setup.ts"];
+    let plans = plan_batch(
+        "vitest",
+        UNREAD_PARTS,
+        &matrix_cases(&forms, &changed_files),
+    );
     let mut text = String::new();
-    for form in forms(UNREAD_PARTS) {
+    for form in forms {
         writeln!(text, "## {form}").unwrap();
-        for changed in ["client/src/cart.ts", "src/private/token.ts", "vitest.setup.ts"] {
-            text.push_str(&describe(UNREAD_PARTS, &form, changed));
+        for changed in changed_files {
+            text.push_str(&describe_batched(&plans, &form, changed));
         }
     }
     insta::assert_snapshot!("vitest_config_unread_parts_plan", text);
@@ -219,274 +305,4 @@ fn an_unread_vitest_config_fails_a_strict_plan() {
     );
 }
 
-#[test]
-fn vitest_working_directory_commands() {
-    let root = crate::common::fixture("vitest-working-directory");
-    let plan = |config: &str| {
-        run(&[
-            "tests",
-            "plan",
-            "vitest",
-            "--full-suite-threshold=off",
-            "--root",
-            root.to_str().unwrap(),
-            "--config",
-            root.join(config).to_str().unwrap(),
-            "--changed-file",
-            "pkg/src/count.ts",
-            "--format",
-            "commands",
-        ])
-    };
-    for (config, command) in [
-        (
-            "before.yml",
-            "vitest --config pkg/vite.config.ts pkg/src/count.test.ts",
-        ),
-        (
-            "root.yml",
-            "vitest --config pkg/root.config.ts pkg/src/count.test.ts",
-        ),
-        (
-            ".no-mistakes.yml",
-            "(cd ./pkg && vitest --config vite.config.ts src/count.test.ts)",
-        ),
-    ] {
-        let output = plan(config);
-        assert!(output.status.success(), "{output:?}");
-        assert_eq!(stdout(&output).trim(), command);
-    }
-    for config in ["invalid-missing.yml", "outside.yml"] {
-        let output = plan(config);
-        assert!(!output.status.success());
-        let message = String::from_utf8_lossy(&output.stderr);
-        assert!(
-            message.contains("tests.vitest.workingDirectories")
-                && message.contains("root-relative directory"),
-            "{message}"
-        );
-    }
-}
-
-#[test]
-fn vitest_working_directory_config_spellings() {
-    let root = crate::common::fixture("vitest-working-directory");
-    for config in ["dot.yml", "policy.yml", "glob.yml"] {
-        let config_path = root.join(config);
-        let common = [
-            "--root",
-            root.to_str().unwrap(),
-            "--config",
-            config_path.to_str().unwrap(),
-            "--format",
-            "commands",
-        ];
-        for mut args in [
-            vec!["tests", "targets", "vitest", "pkg/src/count.test.ts"],
-            vec![
-                "tests",
-                "plan",
-                "vitest",
-                "--full-suite-threshold=off",
-                "--changed-file",
-                "pkg/src/count.test.ts",
-            ],
-        ] {
-            args.extend(common);
-            let output = run(&args);
-            if config == "glob.yml" {
-                assert!(!output.status.success());
-                assert!(
-                    String::from_utf8_lossy(&output.stderr).contains("explicit config path"),
-                    "{output:?}"
-                );
-            } else {
-                assert!(output.status.success(), "{output:?}");
-                let command = stdout(&output);
-                assert!(!command.is_empty());
-                for line in command.lines() {
-                    assert!(
-                        line.starts_with("(cd ./pkg && vitest --config vite.config.ts "),
-                        "{command}"
-                    );
-                    assert!(line.ends_with("src/count.test.ts)"), "{command}");
-                }
-                if config == "policy.yml" {
-                    assert!(command.contains("--project unit"), "{command}");
-                }
-            }
-        }
-    }
-}
-
-#[test]
-fn vitest_working_directory_impacted_checks_match_plan() {
-    let root = crate::common::fixture("vitest-twin-directories");
-    let common = [
-        "--root",
-        root.to_str().unwrap(),
-        "--changed-file",
-        "one/src/count.test.ts",
-        "--changed-file",
-        "two/src/count.test.ts",
-    ];
-    let mut args = vec![
-        "tests",
-        "plan",
-        "vitest",
-        "--full-suite-threshold=off",
-        "--format",
-        "commands",
-    ];
-    args.extend(common);
-    let plan = run(&args);
-    assert!(plan.status.success(), "{plan:?}");
-    let expected = "(cd ./one && vitest --config vite.config.ts src/count.test.ts)\n(cd ./two && vitest --config vite.config.ts src/count.test.ts)";
-    assert_eq!(stdout(&plan).trim(), expected);
-    for format in ["paths", "human", "md"] {
-        let mut args = vec!["impacted-checks", "--format", format];
-        args.extend(common);
-        let checks = run(&args);
-        assert!(checks.status.success(), "{checks:?}");
-        let rendered = stdout(&checks);
-        let commands = rendered
-            .lines()
-            .filter(|line| line.contains("vitest --config"))
-            .map(|line| line.trim_start_matches("- "))
-            .collect::<Vec<_>>();
-        assert_eq!(commands.join("\n"), expected, "{rendered}");
-    }
-}
-
-#[test]
-fn vitest_mapped_discovery_agrees_across_commands() {
-    let root = crate::common::fixture("vitest-mapped-discovery");
-    let root = root.to_str().unwrap();
-    let file = "pkg/src/count.test.ts";
-    let expected = "(cd ./pkg && vitest --config ../vite.config.ts src/count.test.ts)";
-    for args in [
-        &[
-            "tests",
-            "plan",
-            "vitest",
-            "--full-suite-threshold=off",
-            "--changed-file",
-            file,
-            "--format",
-            "commands",
-        ][..],
-        &["tests", "targets", "vitest", file, "--format", "commands"],
-        &[
-            "impacted-checks",
-            "--changed-file",
-            file,
-            "--format",
-            "paths",
-        ],
-    ] {
-        let output = run(&[args, &["--root", root]].concat());
-        assert!(output.status.success(), "{output:?}");
-        assert_eq!(stdout(&output).trim(), expected, "{args:?}");
-    }
-}
-
-#[test]
-fn vitest_mapped_discovery_scopes_roots_and_exclusions() {
-    let root = crate::common::fixture("vitest-mapped-discovery");
-    for (config, expected) in [
-        (".no-mistakes.yml", "pkg/src/count.test.ts"),
-        ("relative.yml", "pkg/sub/src/count.test.ts"),
-        ("absolute.yml", "sub/src/count.test.ts"),
-        ("unmapped.yml", "sub/src/count.test.ts"),
-        (
-            "workspace.yml",
-            "pkg/src/count.test.ts\npkg/sub/src/count.test.ts",
-        ),
-    ] {
-        let output = run(&[
-            "tests",
-            "plan",
-            "vitest",
-            "--full-suite-threshold=off",
-            "--root",
-            root.to_str().unwrap(),
-            "--config",
-            root.join(config).to_str().unwrap(),
-            "--changed-file",
-            "src/count.test.ts",
-            "--changed-file",
-            "sub/src/count.test.ts",
-            "--changed-file",
-            "pkg/src/count.test.ts",
-            "--changed-file",
-            "pkg/src/skip.test.ts",
-            "--changed-file",
-            "pkg/sub/src/count.test.ts",
-            "--format",
-            "paths",
-        ]);
-        assert!(output.status.success(), "{output:?}");
-        assert_eq!(stdout(&output).trim(), expected, "{config}");
-    }
-}
-
-#[test]
-fn vitest_string_cwd_selects_package_projects() {
-    let root = crate::common::fixture("vitest-string-cwd");
-    let both = "pkg/apps/a/count.test.ts\npkg/sub/count.test.ts";
-    for (config, expected) in [
-        ("ts.yml", both),
-        ("js.yml", both),
-        ("json.yml", both),
-        ("rooted.yml", "pkg/apps/a/count.test.ts"),
-        ("local.yml", "pkg/apps/a/count.test.ts"),
-        ("brace.yml", "pkg/sub/count.test.ts"),
-    ] {
-        let output = run(&[
-            "tests",
-            "plan",
-            "vitest",
-            "--root",
-            root.to_str().unwrap(),
-            "--config",
-            root.join(config).to_str().unwrap(),
-            "--full-suite-threshold=off",
-            "--format",
-            "paths",
-            "--changed-file",
-            "sub/count.test.ts",
-            "--changed-file",
-            "apps/a/count.test.ts",
-            "--changed-file",
-            "pkg/sub/count.test.ts",
-            "--changed-file",
-            "pkg/apps/a/count.test.ts",
-            "--changed-file",
-            "pkg/apps/skip/count.test.ts",
-        ]);
-        assert!(output.status.success(), "{output:?}");
-        assert_eq!(stdout(&output).trim(), expected, "{config}");
-    }
-}
-
-#[test]
-fn vitest_string_cwd_root_check_matches_implicit_root() {
-    let root = crate::common::fixture("vitest-string-cwd");
-    let output = run(&[
-        "impacted-checks",
-        "--root",
-        root.to_str().unwrap(),
-        "--config",
-        root.join("root.yml").to_str().unwrap(),
-        "--changed-file",
-        "sub/count.test.ts",
-        "--format",
-        "json",
-    ]);
-    assert!(output.status.success(), "{output:?}");
-    let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
-    let checks = report["checks"].as_array().unwrap();
-    assert_eq!(checks.len(), 1, "{report}");
-    assert_eq!(checks[0]["cwd"], ".");
-    assert_eq!(checks[0]["kind"], "test");
-}
+include!("cli_test_plan_vitest_config_forms/working_directory.rs");

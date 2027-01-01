@@ -6,7 +6,7 @@ fn mask(
     language: Language,
     literal_kinds: &[&str],
     preserve_interpolation: bool,
-    mut visit: impl FnMut(tree_sitter::Node<'_>),
+    visit: impl FnMut(tree_sitter::Node<'_>),
 ) -> String {
     let mut parser = Parser::new();
     parser
@@ -15,9 +15,24 @@ fn mask(
     let tree = parser
         .parse(source, None)
         .expect("source parse is not cancelled");
+    mask_tree(
+        source,
+        tree.root_node(),
+        literal_kinds,
+        preserve_interpolation,
+        visit,
+    )
+}
 
+fn mask_tree(
+    source: &str,
+    root: tree_sitter::Node<'_>,
+    literal_kinds: &[&str],
+    preserve_interpolation: bool,
+    mut visit: impl FnMut(tree_sitter::Node<'_>),
+) -> String {
     let mut code = source.as_bytes().to_vec();
-    let mut pending = vec![tree.root_node()];
+    let mut pending = vec![root];
     while let Some(node) = pending.pop() {
         visit(node);
         let range = node.byte_range();
@@ -58,10 +73,10 @@ pub(super) fn ruby(source: &str, visit: impl FnMut(tree_sitter::Node<'_>)) -> St
     )
 }
 
-pub(super) fn php(source: &str) -> String {
-    mask(
+pub(super) fn php_from_root(root: tree_sitter::Node<'_>, source: &str) -> String {
+    mask_tree(
         source,
-        tree_sitter_php::LANGUAGE_PHP.into(),
+        root,
         &[
             "comment",
             "string",

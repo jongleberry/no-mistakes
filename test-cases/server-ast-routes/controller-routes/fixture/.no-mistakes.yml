@@ -1,0 +1,4 @@
+tests:
+  java: { packages: [java] }
+  kotlin: { packages: [kotlin] }
+  php: { apps: [php], framework: symfony }

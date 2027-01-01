@@ -62,7 +62,6 @@ pub(super) fn apply_property(
     })?;
     Ok(())
 }
-
 pub(super) fn apply_method_property(
     options: &mut Options,
     property: &ObjectMethodProperty<'_>,
@@ -98,7 +97,10 @@ fn apply_accessor(
     nested_test: bool,
     ctx: &Ctx<'_, '_>,
 ) {
+    options.conditions.unknown |=
+        matches!(name, Some("ssr" | "resolve" | "browser" | "environment"));
     match name {
+        Some("dir") if ctx.test_scope.is_nested() => options.discovery_dir = Some(Err(())),
         Some("alias") if ctx.test_scope.is_nested() => options.test_aliases = Unknown,
         Some("resolve") if !ctx.test_scope.is_nested() => options.aliases = Unknown,
         Some("sequence") if !nested_test => options.concurrent = Some(true),
@@ -117,6 +119,9 @@ fn apply_accessor(
             ));
         }
         Some("test") => {
+            options.clear_test_root();
+            options.discovery_dir = Some(Err(()));
+            options.conditions.unknown = true;
             options.test_aliases = Unknown;
             options.concurrent = Some(true);
             options.nested_test_scope = true;
@@ -142,25 +147,6 @@ fn apply_accessor(
     }
 }
 
-fn clear_replaced_test_fields(options: &mut Options) {
-    options.test_aliases = Default::default();
-    options.test_alias_sources.clear();
-    options.suites = Default::default();
-    options.name = None;
-    options.include = None;
-    options.unread_include = false;
-    options.include_sources.clear();
-    options.exclude = None;
-    options.unread_exclude = false;
-    options.exclude_sources.clear();
-    options.modules = Default::default();
-    options.setup_files = None;
-    options.global_setup = None;
-    options.setup_files_cleared = false;
-    options.global_setup_cleared = false;
-    options.deadlines = Default::default();
-}
-
 fn replace_test_object(
     options: &mut Options,
     property: &ObjectProperty<'_>,
@@ -172,7 +158,7 @@ fn replace_test_object(
     ctx.test_scope = was_test_object;
     match parsed? {
         Some(mut test_options) if !test_options.unresolved_entry => {
-            clear_replaced_test_fields(options);
+            options.clear_replaced_test_fields();
             options.concurrent = None;
             // SDK extends is an outer project field, never test.extends.
             test_options.deadline_extends = None;
@@ -180,7 +166,8 @@ fn replace_test_object(
             merge_options(options, test_options);
         }
         _ => {
-            clear_replaced_test_fields(options);
+            options.clear_replaced_test_fields();
+            options.conditions.unknown = true;
             options.test_aliases = Unknown;
             options.incomplete_projects = true;
             options.concurrent = Some(true);

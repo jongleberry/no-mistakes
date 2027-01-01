@@ -10,7 +10,8 @@ pub(super) struct CallSitesAnalysis {
 }
 
 pub(super) fn prepare(target: &Target) -> anyhow::Result<CallSitesAnalysis> {
-    let mut prepared = target.prepare_reverse()?;
+    let mut prepared = target.prepare_call_sites_base()?;
+    prepared.graph_files.add_explicit_root(&target.abs_file);
     let (facts, omitted_build_output_imports) =
         super::super::reverse::collect_prepared_reverse_facts(target, &mut prepared, fact_plan())?;
     let graph = build_graph(
@@ -20,7 +21,12 @@ pub(super) fn prepare(target: &Target) -> anyhow::Result<CallSitesAnalysis> {
         prepared.workspace.clone(),
         &facts,
     )?;
-    let mut shared = shared_diagnostics(target, &prepared.graph_files, &facts);
+    let mut shared = shared_diagnostics(
+        target,
+        &prepared.graph_files,
+        &facts,
+        &prepared.tsconfig_catalog,
+    );
     shared.record_build_output_imports_skipped(omitted_build_output_imports);
     Ok(CallSitesAnalysis {
         diagnostics: for_target(&shared, target, &prepared.glob_inputs(target), &facts),
@@ -46,9 +52,59 @@ fn shared_diagnostics(
     target: &Target,
     files: &crate::codebase::dependencies::graph::GraphFiles,
     facts: &crate::codebase::ts_source::facts::TsFactMap,
+    catalog: &crate::codebase::ts_resolver::TsConfigCatalog,
 ) -> super::QueryDiagnostics {
     target.session.record_work("query_diagnostics.builds", 1);
-    super::QueryDiagnostics::from_prepared(files.indexable(), facts, &target.root)
+    let sources = files.import_sources(Some(facts));
+    let mut diagnostics =
+        super::QueryDiagnostics::from_prepared(sources.as_ref(), facts, &target.root);
+    super::super::reverse::record_missing_resource_gaps(
+        files,
+        facts,
+        target,
+        catalog,
+        &mut diagnostics,
+    );
+    diagnostics
+}
+
+/// Expand component imports for an ordinary `call-sites` projection and apply
+/// any new facts or unresolved workspace component gaps to `extended`.
+fn expand_ordinary_components(
+    owner: &Target,
+    catalog: &crate::codebase::ts_resolver::TsConfigCatalog,
+    files: &crate::codebase::dependencies::graph::GraphFiles,
+    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+    facts: &crate::codebase::ts_source::facts::TsFactMap,
+    extended: &mut Option<crate::codebase::ts_source::facts::TsFactMap>,
+    plan: TsFactPlan,
+) {
+    let resolver = crate::codebase::dependencies::graph::GraphImportResolver::new(
+        catalog.config_for(&owner.abs_file),
+        Some(catalog),
+        files,
+        None,
+        None,
+        &owner.session,
+    );
+    use crate::codebase::ts_source::facts::collect::components;
+    let context = crate::codebase::ts_source::facts::TsFactContext::default();
+    let expansion = components::expand_missing_with_resolver(components::ExpandMissingRequest {
+        seed_paths: files.indexable(),
+        lookup: extended.as_ref().unwrap_or(facts),
+        resolver: &resolver,
+        workspace,
+        visible: files,
+        session: &owner.session,
+        plan,
+        context: &context,
+        sources: &owner.sources,
+    });
+    if !expansion.extra.is_empty() || !expansion.gaps.is_empty() {
+        let all = extended.get_or_insert_with(|| facts.clone());
+        all.extend(expansion.extra);
+        components::record_expansion_gaps(all, expansion.gaps);
+    }
 }
 
 /// Adds the computed loads that may name this target.

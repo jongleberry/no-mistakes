@@ -4,16 +4,19 @@ use std::path::Path;
 use tree_sitter::Node;
 
 pub(super) fn resolve_directives(
-    facts: &LangFactMap,
+    facts: &mut LangFactMap,
     importer: &Path,
     directives: Vec<Directive>,
 ) -> Vec<Directive> {
     let package = facts.files[importer].package.as_ref();
     let mut resolved = Vec::new();
+    let mut unresolved = Vec::new();
     for mut directive in directives {
         if let Some(path) = &directive.target {
             if facts.files.contains_key(path) {
                 resolved.push(directive);
+            } else {
+                unresolved.push(path.clone());
             }
             continue;
         }
@@ -32,6 +35,13 @@ pub(super) fn resolve_directives(
         }
         directive.target = Some(first.clone());
         resolved.push(directive);
+    }
+    if !unresolved.is_empty() {
+        facts
+            .unresolved_loads
+            .entry(importer.to_path_buf())
+            .or_default()
+            .extend(unresolved);
     }
     resolved
 }

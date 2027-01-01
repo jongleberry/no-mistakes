@@ -59,3 +59,14 @@ fn a_binding_of_any_scope_shadows_the_register_object_only_inside_it() {
 fn a_shadowed_const_key_or_bun_object_gives_no_bun_route() {
     assert_eq!(routes("backend-walk-forms-bun-shadowed.ts", "Bun"), []);
 }
+
+#[test]
+fn express_parameters_keep_only_registrations_on_the_proven_binding() {
+    let source = include_str!(
+        "../../../../../test-cases/codebase-analysis/express-parameters/fixture/routes.ts"
+    );
+    assert_eq!(
+        extract_backend_routes(source, "app"),
+        expected(&[("/catalog/items", 4), ("/catalog/orders", 25)])
+    );
+}

@@ -7,7 +7,6 @@ use crate::integration_tests::test_config::vitest::is_vitest_project_array_path;
 use anyhow::Result;
 use oxc_ast::ast::{CallExpression, Expression, Program};
 use oxc_span::{GetSpan, Span};
-
 mod callback;
 mod calls;
 mod entry;
@@ -16,8 +15,8 @@ mod imports;
 mod parts;
 mod possible;
 mod settle;
-pub(super) use callback::changed_names;
 use callback::Unstable;
+pub(super) use callback::{changed_names, extend_literals, for_each_addition};
 pub(super) use entry::project_entry;
 use objects::spread_keys::selects_tests;
 pub(super) use parts::Config;
@@ -42,6 +41,7 @@ struct Scope<'a, 's> {
     program: Option<&'a Program<'a>>,
     /// Names the module or a callback can change before the runner reads them.
     unstable: &'s Unstable,
+    projects: parts::Expansion,
     argument: Option<&'s oxc_ast::ast::ObjectExpression<'s>>,
     /// The config has a form that is only read when every value is certain: an
     /// unreadable or replaceable field makes it unread instead of failing the run.
@@ -55,6 +55,7 @@ pub(super) fn exported_config(
 ) -> Result<Option<Config>> {
     let object = shared::default_export_object(program, &ctx.bindings);
     let scope = Scope {
+        projects: parts::Expansion::Local,
         program: Some(program),
         unstable: &Unstable::default(),
         argument: None,

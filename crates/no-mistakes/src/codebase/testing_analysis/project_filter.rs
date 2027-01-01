@@ -1,3 +1,5 @@
+mod vitest;
+
 use anyhow::Result;
 use globset::{GlobSet, GlobSetBuilder};
 use no_mistakes_rule_kernel::paths::{runner_glob, without_dot_slash};
@@ -22,6 +24,10 @@ impl Patterns {
 #[derive(Clone)]
 pub struct ProjectTestFilter {
     include: Patterns,
+    /// A type suite has its own exclusions, independent of the runtime tests.
+    typecheck: Option<Box<Self>>,
+    runtime_include: Option<VitestGlobSet>,
+    unread_root: bool,
     /// Tests that an unread config can also own.
     possible: Option<Patterns>,
     exclude: Option<Patterns>,
@@ -32,9 +38,38 @@ impl ProjectTestFilter {
     pub(crate) fn from_patterns(include: &[String], exclude: &[String]) -> Result<Self> {
         Ok(Self {
             include: Patterns::Standard(compile_globset(include)?),
+            typecheck: None,
+            runtime_include: None,
+            unread_root: false,
             possible: None,
             confirmed_include: None,
             exclude: compile_optional_globset(exclude)?.map(Patterns::Standard),
+        })
+    }
+
+    /// Ruby Dir.glob confines a single star to one path component. Only
+    /// double stars can descend through directories in the Minitest suite.
+    pub(crate) fn minitest(include: &[String], exclude: &[String]) -> Result<Self> {
+        fn compile(patterns: &[String]) -> Result<Patterns> {
+            let mut builder = GlobSetBuilder::new();
+            for pattern in patterns {
+                builder.add(
+                    globset::GlobBuilder::new(without_dot_slash(pattern))
+                        .backslash_escape(true)
+                        .literal_separator(true)
+                        .build()?,
+                );
+            }
+            Ok(Patterns::Standard(builder.build()?))
+        }
+        Ok(Self {
+            include: compile(include)?,
+            exclude: Some(compile(exclude)?),
+            typecheck: None,
+            runtime_include: None,
+            unread_root: false,
+            possible: None,
+            confirmed_include: None,
         })
     }
 
@@ -52,23 +87,30 @@ impl ProjectTestFilter {
         Ok(Self {
             confirmed_include: (!possible.is_empty()).then(|| include.clone()),
             include,
+            typecheck: None,
+            runtime_include: None,
+            unread_root: false,
             possible: optional(possible)?,
             exclude: optional(exclude)?,
         })
     }
 
     pub fn is_match(&self, rel_path: &str) -> bool {
-        self.includes(rel_path)
-            && self
-                .exclude
-                .as_ref()
-                .is_none_or(|exclude| !exclude.is_match(rel_path))
+        self.includes(rel_path) && !self.excludes(rel_path)
     }
 
     pub fn includes(&self, rel_path: &str) -> bool {
-        if super::snapshot_files::is_snapshot_path(rel_path) {
-            return false;
+        // Most paths in a workspace miss this project's includes. Only
+        // classify snapshot names for files a suite could actually own.
+        if self.primary_includes(rel_path) {
+            return !super::snapshot_files::is_snapshot_path(rel_path);
         }
+        self.typecheck
+            .as_ref()
+            .is_some_and(|suite| suite.includes(rel_path))
+    }
+
+    fn primary_includes(&self, rel_path: &str) -> bool {
         self.include.is_match(rel_path)
             || self
                 .possible
@@ -102,9 +144,19 @@ impl ProjectTestFilter {
     }
 
     pub fn excludes(&self, rel_path: &str) -> bool {
-        self.exclude
+        let excluded = self
+            .exclude
             .as_ref()
-            .is_some_and(|exclude| exclude.is_match(rel_path))
+            .is_some_and(|exclude| exclude.is_match(rel_path));
+        let Some(suite) = &self.typecheck else {
+            return excluded;
+        };
+        // Either suite can collect a file even when the other excludes it.
+        if suite.includes(rel_path) {
+            suite.excludes(rel_path) && (excluded || !self.primary_includes(rel_path))
+        } else {
+            excluded
+        }
     }
 }
 

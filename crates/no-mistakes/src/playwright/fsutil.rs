@@ -1,12 +1,13 @@
-pub(crate) use crate::codebase::playwright_facts::paths::{
-    build_globset, relative_string, slash_path,
-};
+#[doc(hidden)]
+pub use crate::codebase::playwright_facts::paths::relative_string;
+pub(crate) use crate::codebase::playwright_facts::paths::{build_globset, slash_path};
 use no_mistakes_rule_kernel::paths::without_dot_slash;
 use std::path::{Path, PathBuf};
 
 /// `build_globset` for `testInclude`, `testExclude`, `selectorInclude`,
 /// `selectorExclude` and route coverage globs, which ignore a leading `./`.
-pub(crate) fn build_config_globset(patterns: &[String]) -> anyhow::Result<globset::GlobSet> {
+#[doc(hidden)]
+pub fn build_config_globset(patterns: &[String]) -> anyhow::Result<globset::GlobSet> {
     let patterns: Vec<String> = patterns
         .iter()
         .map(|pattern| without_dot_slash(pattern).to_owned())
@@ -14,14 +15,13 @@ pub(crate) fn build_config_globset(patterns: &[String]) -> anyhow::Result<globse
     build_globset(&patterns)
 }
 
-pub(crate) use crate::codebase::ts_source::VisiblePathSnapshot;
+#[doc(hidden)]
+pub use crate::codebase::ts_source::VisiblePathSnapshot;
 
 /// Collect visible files under `root`, applying Playwright's hardcoded
 /// directory and symlink policies to the shared ignore-aware candidate list.
-pub(crate) fn walk_files_from_snapshot(
-    root: &Path,
-    snapshot: &VisiblePathSnapshot,
-) -> Vec<PathBuf> {
+#[doc(hidden)]
+pub fn walk_files_from_snapshot(root: &Path, snapshot: &VisiblePathSnapshot) -> Vec<PathBuf> {
     let visible_paths = snapshot.paths_for(root);
     let classifier = snapshot.classifier_for(root);
     let mut files = visible_matching_files(root, &visible_paths, |path| {

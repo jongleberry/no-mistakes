@@ -1,5 +1,14 @@
 impl DepGraph {
-    pub(crate) fn java_module_files(&self, name: &str) -> impl Iterator<Item = &Path> {
+    pub fn uncertain_ruby_load(&self, file: &Path) -> bool {
+        self.language_symbols.as_ref()
+            .and_then(|facts| facts.ruby.files.get(file))
+            .is_some_and(|facts| facts.uncertain_ruby_load)
+    }
+
+    pub fn possible_kotlin_callers(&self, path: &Path) -> impl Iterator<Item = &PathBuf> {
+        self.language_symbols.as_ref().and_then(|facts| facts.kotlin_callers(path)).into_iter().flatten()
+    }
+    pub fn java_module_files(&self, name: &str) -> impl Iterator<Item = &Path> {
         self.language_symbols.as_ref()
             .and_then(|facts| facts.java.files_by_module.get(name))
             .into_iter()
@@ -39,7 +48,7 @@ impl DepGraph {
         if kind == EdgeKind::GoReference {
             add_possible_key_users(facts, file, symbol, &mut linked);
         }
-        for user in lang_name_files(facts, kind, file, symbol, &linked, None) {
+        for user in lang_name_files(facts, kind, file, symbol, &linked, &mut Default::default(), None) {
             if !excluded.contains(&user) {
                 direct.users.insert(NodeId::file(&user), vec![kind]);
             }

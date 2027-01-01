@@ -15,7 +15,7 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     ),
     (
         rules::required_entrypoint_reachability::RULE_ID,
-        required_entrypoint_reachability,
+        |rule, _| rules::required_entrypoint_reachability::validate_rule(rule),
     ),
     (rules::required_local_docs::RULE_ID, required_local_docs),
     (
@@ -26,14 +26,7 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
 ];
 
 fn no_git_identity_mutation(rule: &RuleDef, _: &ValidationContext<'_>) -> Result<()> {
-    let options: rules::no_git_identity_mutation::Options = rule.strict_rule_options()?;
-    globs(&rule.rule, "excludePaths", &options.exclude_paths, |p| p)?;
-    globs(
-        &rule.rule,
-        "conditionallyAllowedWorkflows",
-        &options.conditionally_allowed_workflows,
-        |p| p,
-    )
+    rules::no_git_identity_mutation::validate_rule(rule)
 }
 
 fn production_dependency_declarations(rule: &RuleDef, _: &ValidationContext<'_>) -> Result<()> {
@@ -47,36 +40,12 @@ fn production_dependency_declarations(rule: &RuleDef, _: &ValidationContext<'_>)
     )
 }
 
-fn required_entrypoint_reachability(rule: &RuleDef, _: &ValidationContext<'_>) -> Result<()> {
-    let options: rules::required_entrypoint_reachability::Options = rule.strict_rule_options()?;
-    require_entries(rule, "sourceGlobs", &options.source_globs)?;
-    require_entries(rule, "entrypoints", &options.entrypoints)?;
-    globs(
-        &rule.rule,
-        "sourceGlobs",
-        &options.source_globs,
-        |pattern| pattern.trim_start_matches("./"),
-    )
-}
-
 fn required_local_docs(rule: &RuleDef, _: &ValidationContext<'_>) -> Result<()> {
-    let options: rules::required_local_docs::Options = rule.strict_rule_options()?;
-    globs(
-        &rule.rule,
-        "testExcludePatterns",
-        &options.test_exclude_patterns,
-        |p| p,
-    )
+    (rules::rule_set::quality().docs.validate_required_local_docs)(rule)
 }
 
 fn server_route_client_boundary(rule: &RuleDef, _: &ValidationContext<'_>) -> Result<()> {
-    let options: rules::server_route_client_boundary::Options = rule.strict_rule_options()?;
-    use rules::server_route_client_boundary::{compile_exclude_glob, normalize_exclude};
-    for (index, pattern) in options.excludes.iter().enumerate() {
-        compile_exclude_glob(normalize_exclude(pattern))
-            .map_err(|error| invalid(&rule.rule, option("excludes").index(index), error))?;
-    }
-    Ok(())
+    rules::server_route_client_boundary::validate_rule(rule)
 }
 
 fn strict_package_layout(rule: &RuleDef, _: &ValidationContext<'_>) -> Result<()> {

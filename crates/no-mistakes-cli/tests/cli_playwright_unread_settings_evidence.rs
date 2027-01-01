@@ -31,10 +31,19 @@ fn selected(plan: &Value) -> Vec<&str> {
         .collect()
 }
 
+pub(crate) fn assert_standalone_location(report: &Value, warning: &Value) {
+    let file = warning["file"].as_str().unwrap();
+    let line = warning["line"].as_u64().unwrap();
+    let location = format!(" in `{file}` at line {line}");
+    let message = warning["message"].as_str().unwrap();
+    let standalone = message.replacen(" cannot be read", &format!("{location} cannot be read"), 1);
+    assert_eq!(report["browserSettingWarnings"], json!([standalone]));
+}
+
 fn lost_url(spec: &str, usage: &str, others: &str) -> Value {
     json!([{
         "type": "playwright-browser-setting-unreadable",
-        "message": format!("`baseURL` in `playwright.config.ts` at line 5 cannot be read statically. Spec `e2e/{spec}.spec.ts` uses {usage}, whose path is a known route, but the URL matches nothing without `baseURL`.{others} Coverage and test plans can miss these tests. Use a literal value, or open the path without the origin."),
+        "message": format!("`baseURL` cannot be read statically. Spec `e2e/{spec}.spec.ts` uses {usage}, whose path is a known route, but the URL matches nothing without `baseURL`.{others} Coverage and test plans can miss these tests. Use a literal value, or open the path without the origin."),
         "file": "playwright.config.ts",
         "line": 5,
     }])
@@ -120,7 +129,7 @@ fn an_origin_that_the_config_spells_out_is_the_app() {
     assert!(!message.contains("Also affected"), "{plan}");
 
     let report = check(OTHER_SITES, config, &[]);
-    assert_eq!(report["browserSettingWarnings"], json!([message]));
+    assert_standalone_location(&report, &warnings[0]);
 }
 
 #[test]
@@ -128,12 +137,14 @@ fn a_call_that_another_app_answers_gives_no_warning() {
     let page = "apps/shop/app/cart/page.tsx";
     let bound = plan(TWO_APPS, ".no-mistakes.yml", page);
     assert_eq!(selected(&bound), ["e2e/shop/cart.spec.ts"]);
-    assert_eq!(bound["warnings"], json!([]), "{bound}");
+    assert_eq!(bound["warnings"].as_array().unwrap().len(), 1, "{bound}");
+    assert_eq!(bound["warnings"][0]["type"], "playwright-storage-state-unresolved");
 
     let unbound = plan(TWO_APPS, "unbound.no-mistakes.yml", page);
     assert_eq!(selected(&unbound), ["e2e/shop/cart.spec.ts"]);
     let warnings = unbound["warnings"].as_array().unwrap();
-    assert_eq!(warnings.len(), 1, "{unbound}");
+    assert_eq!(warnings.len(), 2, "{unbound}");
+    assert_eq!(warnings[1]["type"], "playwright-storage-state-unresolved");
     assert_eq!(warnings[0]["type"], "playwright-app-binding-ambiguous");
 
     // `--app` reads the specs of both apps, but only the selectors of one.
@@ -146,11 +157,12 @@ fn a_call_that_no_app_answers_is_named_behind_one_that_an_app_answers() {
     let config = "lost.no-mistakes.yml";
     let plan = plan(TWO_APPS, config, "apps/shop/app/cart/page.tsx");
     let warnings = plan["warnings"].as_array().unwrap();
-    assert_eq!(warnings.len(), 1, "{plan}");
+    assert_eq!(warnings.len(), 2, "{plan}");
+    assert_eq!(warnings[1]["type"], "playwright-storage-state-unresolved");
     let message = warnings[0]["message"].as_str().unwrap();
     let call = "Spec `e2e/lost/cart.spec.ts` calls `getByTestId(receipt)` at line 6, which matches no selector in the app. Coverage";
     assert!(message.contains(call), "{plan}");
 
     let report = check(TWO_APPS, config, &["--project", "shop"]);
-    assert_eq!(report["browserSettingWarnings"], json!([message]));
+    assert_standalone_location(&report, &warnings[0]);
 }

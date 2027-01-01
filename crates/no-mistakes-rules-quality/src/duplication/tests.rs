@@ -40,9 +40,9 @@ fn a_baseline_entry_only_exempts_its_original_occurrence() {
             similarity: 1.0,
         })
         .collect::<Vec<_>>();
-    assert!(findings_for_matches(&matches[..1], &[], &baseline, None, None).is_empty());
+    assert!(findings_for_matches(&matches[..1], &[], &baseline, None, None, None).is_empty());
     let reversed = matches.iter().rev().cloned().collect::<Vec<_>>();
-    let findings = findings_for_matches(&reversed, &[], &baseline, None, None);
+    let findings = findings_for_matches(&reversed, &[], &baseline, None, None, None);
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].0.line, 20);
     assert_eq!(findings[0].0.target.as_deref(), Some("b.ts#same:same#2"));
@@ -56,7 +56,7 @@ fn a_baseline_entry_only_exempts_its_original_occurrence() {
         .cloned()
         .collect::<Vec<_>>();
     assert_eq!(
-        findings_for_matches(&active, &matches, &baseline, None, None),
+        findings_for_matches(&active, &matches, &baseline, None, None, None),
         findings
     );
     insta::assert_snapshot!(
@@ -98,7 +98,7 @@ fn shared_spans_connect_transitively_but_disjoint_occurrences_stay_distinct() {
             });
         }
     }
-    let findings = findings_for_matches(&matches, &[], &BaselineIndex::default(), None, None);
+    let findings = findings_for_matches(&matches, &[], &BaselineIndex::default(), None, None, None);
     assert_eq!(findings.len(), 2);
     let (first, spans) = &findings[0];
     assert_eq!(spans.len(), 4);
@@ -112,7 +112,7 @@ fn shared_spans_connect_transitively_but_disjoint_occurrences_stay_distinct() {
     let baseline = BaselineIndex::build(RULE_ID, Some(&baseline), &[]).unwrap();
     matches.reverse();
     assert_eq!(
-        findings_for_matches(&matches, &[], &baseline, None, None),
+        findings_for_matches(&matches, &[], &baseline, None, None, None),
         findings[1..]
     );
 }

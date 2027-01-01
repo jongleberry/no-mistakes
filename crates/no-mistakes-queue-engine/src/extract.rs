@@ -1,11 +1,10 @@
+pub use crate::extract_model::{FileFacts, ProducerSite, WorkerSite};
 use crate::extract_visitor::QueueVisitor;
 use oxc_ast::ast::Program;
 use oxc_ast_visit::Visit;
 use oxc_semantic::Scoping;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
-
-pub use crate::extract_model::{FileFacts, ProducerSite, WorkerSite};
 
 pub fn needs_wait_scoping(
     source: &str,
@@ -20,16 +19,14 @@ pub fn needs_wait_scoping(
 }
 
 pub use super::enqueue_wrapper::needs_scoping as needs_enqueue_scoping;
-
 pub fn needs_dispatch_scoping(source: &str) -> bool {
-    (source.contains("name") || source.contains('\\'))
-        && (source.contains("==") || source.contains("!=") || source.contains("switch"))
+    no_mistakes_ts_facts::commonjs::may_need_scoping(source)
+        || (source.contains("name") || source.contains('\\'))
+            && (source.contains("==") || source.contains("!=") || source.contains("switch"))
 }
-
 pub fn needs_job_id_scoping(source: &str) -> bool {
     source.contains("jobId") || source.contains('\\')
 }
-
 pub fn needs_rate_limit_scoping(source: &str) -> bool {
     let bytes = source.as_bytes();
     super::extract_prefilter::contains_bytes(bytes, b"import")
@@ -90,6 +87,7 @@ fn extract_queue_facts<'a>(
         roles,
         factory_names,
         &index.object_bindings,
+        scoping,
     );
     let scheduler_factories = if scoped_scheduler {
         super::extract_factory::scheduler_factories(program, roles)
@@ -99,11 +97,14 @@ fn extract_queue_facts<'a>(
     let wrapper_mutations = super::enqueue_wrapper::Mutations::collect(
         program,
         &index.object_bindings,
-        roles.enqueue.iter().any(|role| role.positional().is_none()),
+        !index.processor_consts.enums.is_empty()
+            || roles.enqueue.iter().any(|role| role.positional().is_none()),
     );
     let mut visitor = QueueVisitor {
         path,
         source,
+        queue_require: index.queue_require,
+        requires: no_mistakes_ts_facts::commonjs::Requires::new(scoping),
         facts: Default::default(),
         processor_consts: index.processor_consts,
         const_strings: HashMap::new(),
@@ -154,6 +155,7 @@ fn extract_queue_facts<'a>(
     super::extract_processor::exports::index(&mut visitor, program);
     visitor.note_wrapper_replacements(program);
     visitor.visit_program(program);
+    visitor.publish_commonjs(program);
     super::extract_factory::resolve_default_function(&mut visitor.facts, program);
     visitor.workers.settle(
         &mut visitor.facts,
@@ -193,7 +195,6 @@ fn extract_queue_facts<'a>(
 
 #[cfg(test)]
 mod tests;
-
 #[path = "wait_scope.rs"]
 mod wait_scope;
 pub use wait_scope::{waits_in_scope, WaitScopes};

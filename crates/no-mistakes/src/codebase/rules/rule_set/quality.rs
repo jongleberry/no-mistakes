@@ -7,14 +7,18 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::any::Any;
 use std::path::{Path, PathBuf};
 
+mod csharp;
+mod docs;
 mod metrics;
 mod package_config;
 mod path_layout;
 mod rust_manifest;
 mod swift;
 mod ts_graph;
+pub use csharp::*;
+pub use docs::*;
 pub use metrics::*;
-pub use package_config::PackageConfigQualityRules;
+pub use package_config::{ExplicitInputs, PackageConfigQualityRules};
 pub use path_layout::PathLayoutQualityRules;
 pub use rust_manifest::*;
 pub use swift::*;
@@ -72,6 +76,8 @@ pub struct QualityRules {
     pub run_markdown_mermaid_validation: MarkdownFactsRule,
     pub run_markdown_reachability: MarkdownFactsSourcesRule,
     pub run_markdown_structure_budget: MarkdownFactsSourcesRule,
+    pub csharp: &'static CsharpQualityRules,
+    pub docs: &'static DocsQualityRules,
     pub metrics: &'static MetricsQualityRules,
     pub package_config: &'static PackageConfigQualityRules,
     pub path_layout: &'static PathLayoutQualityRules,

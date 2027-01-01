@@ -275,3 +275,14 @@ fn a_name_that_reads_as_pathspec_magic_reaches_git_as_a_path() {
     let root = Path::new("root");
     assert_eq!(git_path(root, &root.join(":odd/x.ts")), b"./:odd/x.ts");
 }
+
+#[test]
+fn root_dirs_inherited_from_base_include_ignored_types() {
+    let fixture = repository();
+    let value = report(fixture.path(), &["overlay/read.ts"]);
+    assert_eq!(value["allResolve"], true);
+    assert_eq!(
+        rows(&value["results"][0]),
+        ["./types ignored src/gen/types.ts .gitignore:8 gen/"]
+    );
+}

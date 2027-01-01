@@ -11,6 +11,8 @@ export interface FlowOptions {
   direction?: TraversalDirection;
   depth?: number;
   relationships?: Relationship[];
+  /** Output JSON shape. Defaults to `"json"`. */
+  format?: "json";
 }
 
 export interface FlowNode {

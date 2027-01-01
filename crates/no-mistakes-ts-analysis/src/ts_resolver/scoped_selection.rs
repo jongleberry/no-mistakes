@@ -14,7 +14,10 @@ impl<'a> ScopedImportResolver<'a> {
                 self.importer_selections
                     .builds
                     .fetch_add(1, ScopedOrdering::Relaxed);
-                let selection = self.catalog.resolver_scope_index_for(&importing_file);
+                let selection = match self.session {
+                    Some(session) => self.catalog.scoped_selection(&importing_file, session),
+                    None => self.catalog.resolver_scope_index_for(&importing_file),
+                };
                 entry.insert(selection);
                 selection
             }
@@ -29,6 +32,15 @@ impl<'a> ScopedImportResolver<'a> {
     fn compiler_module_for(&self, importing_file: &ScopedPath) -> Option<&str> {
         self.catalog
             .module_at(self.importer_selection(importing_file))
+    }
+
+    fn emit_options_for_catalog<'s>(
+        &'s self,
+        catalog: &TsConfigCatalog,
+        importing_file: &ScopedPath,
+    ) -> Option<Option<&'s EmitOptions>> {
+        std::ptr::eq(self.catalog, catalog)
+            .then(|| self.catalog.emit_at(self.importer_selection(importing_file)))
     }
 
     #[doc(hidden)]
@@ -58,10 +70,15 @@ impl<'a> ScopedImportResolver<'a> {
         let Some((root, config_dir)) = &self.automatic_fixed_roots else {
             return Some(resolver);
         };
-        let importer = match importing_file.canonicalize() {
-            Ok(path) => normalize_path(&path),
-            Err(_) => normalize_path(importing_file),
-        };
-        (importer.starts_with(root) || importer.starts_with(config_dir)).then_some(resolver)
+        let inside = |path: &ScopedPath| path.starts_with(root) || path.starts_with(config_dir);
+        if let Some(session) = self.session {
+            // Resolve parent steps through symlinks before lexical normalization.
+            let normalized = normalize_path(importing_file);
+            if normalized.as_os_str() == importing_file.as_os_str() {
+                let alias = session.importer_alias(importing_file);
+                return inside(alias.as_deref().unwrap_or(importing_file)).then_some(resolver);
+            }
+        }
+        inside(&canonical_or_normalized(importing_file)).then_some(resolver)
     }
 }

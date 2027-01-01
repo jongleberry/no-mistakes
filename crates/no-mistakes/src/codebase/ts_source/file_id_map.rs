@@ -27,16 +27,17 @@ impl<T> Default for FileIdMap<T> {
 }
 
 impl<T> FileIdMap<T> {
-    pub(crate) fn with_inventory(inventory: Arc<FileInventory>) -> Self {
-        let slots = (0..inventory.len()).map(|_| None).collect();
+    #[doc(hidden)]
+    pub fn with_inventory(inventory: Arc<FileInventory>) -> Self {
         Self {
             inventory,
-            slots,
+            slots: Vec::new(),
             overflow: fx_map(),
         }
     }
 
-    pub(crate) fn from_iter_with_inventory(
+    #[doc(hidden)]
+    pub fn from_iter_with_inventory(
         entries: impl IntoIterator<Item = (PathBuf, T)>,
         inventory: Arc<FileInventory>,
     ) -> Self {
@@ -47,7 +48,8 @@ impl<T> FileIdMap<T> {
         map
     }
 
-    pub(crate) fn from_entries(entries: impl IntoIterator<Item = (PathBuf, T)>) -> Self {
+    #[doc(hidden)]
+    pub fn from_entries(entries: impl IntoIterator<Item = (PathBuf, T)>) -> Self {
         let entries: Vec<_> = entries.into_iter().collect();
         let inventory = Arc::new(FileInventory::from_lookup_paths(
             entries.iter().map(|(path, _)| path.clone()),
@@ -74,7 +76,7 @@ impl<T> FileIdMap<T> {
     #[doc(hidden)]
     pub fn get_mut(&mut self, path: &Path) -> Option<&mut T> {
         if let Some(index) = self.slot_index(path) {
-            if let Some(value) = self.slots[index].as_mut() {
+            if let Some(value) = self.slots.get_mut(index).and_then(Option::as_mut) {
                 return Some(value);
             }
         }
@@ -88,27 +90,26 @@ impl<T> FileIdMap<T> {
     }
 
     #[cfg(not(any(test, feature = "test-support")))]
-    pub(crate) fn insert(&mut self, path: PathBuf, value: T) -> Option<T> {
+    #[doc(hidden)]
+    pub fn insert(&mut self, path: PathBuf, value: T) -> Option<T> {
         self.insert_inner(path, value)
     }
 
     fn insert_inner(&mut self, path: PathBuf, value: T) -> Option<T> {
         if let Some(index) = self.slot_index(&path) {
-            let previous = self.slots.get_mut(index).and_then(Option::take);
-            self.slots[index] = Some(value);
+            // A scoped check can leave entire fact maps empty. Avoid initializing
+            // a wide slot for every repository file until we store a fact.
+            if self.slots.is_empty() {
+                self.slots.resize_with(self.inventory.len(), || None);
+            }
+            let previous = self.slots[index].replace(value);
             return previous.or_else(|| self.overflow.remove(&path));
         }
         self.overflow.insert(path, value)
     }
 
-    #[cfg(any(test, feature = "test-support"))]
     #[doc(hidden)]
     pub fn remove(&mut self, path: &Path) -> Option<T> {
-        self.remove_inner(path)
-    }
-
-    #[cfg(not(any(test, feature = "test-support")))]
-    pub(crate) fn remove(&mut self, path: &Path) -> Option<T> {
         self.remove_inner(path)
     }
 
@@ -135,7 +136,7 @@ impl<T> FileIdMap<T> {
         self.slots.iter().filter(|slot| slot.is_some()).count() + self.overflow.len()
     }
 
-    pub(crate) fn keys(&self) -> impl Iterator<Item = &PathBuf> {
+    pub fn keys(&self) -> impl Iterator<Item = &PathBuf> {
         self.inventory
             .as_paths()
             .iter()
@@ -144,7 +145,7 @@ impl<T> FileIdMap<T> {
             .chain(self.overflow.keys())
     }
 
-    pub(crate) fn iter(&self) -> FileIdMapIter<'_, T> {
+    pub fn iter(&self) -> FileIdMapIter<'_, T> {
         self.into_iter()
     }
 
@@ -170,13 +171,13 @@ impl<T> FileIdMap<T> {
     }
 
     pub(crate) fn map_values<U>(self, mut map: impl FnMut(T) -> U) -> FileIdMap<U> {
+        // In-place collect can retain the full CheckFileFacts allocation
+        // after each slot has been reduced to an Arc. Size the buffer for U.
+        let mut slots = Vec::with_capacity(self.slots.len());
+        slots.extend(self.slots.into_iter().map(|slot| slot.map(&mut map)));
         FileIdMap {
             inventory: self.inventory,
-            slots: self
-                .slots
-                .into_iter()
-                .map(|slot| slot.map(&mut map))
-                .collect(),
+            slots,
             overflow: self
                 .overflow
                 .into_iter()
@@ -188,7 +189,7 @@ impl<T> FileIdMap<T> {
 
 #[path = "file_id_map_iter.rs"]
 mod iter;
-pub(crate) use iter::{FileIdMapIter, FileIdMapIterMut};
+pub use iter::{FileIdMapIter, FileIdMapIterMut};
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;

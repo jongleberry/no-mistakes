@@ -1,4 +1,4 @@
-pub(crate) use no_mistakes_lockfile::lockfile::pnpm_alias;
+pub use no_mistakes_lockfile::lockfile::pnpm_alias;
 pub use no_mistakes_lockfile::lockfile::{
     binary_lockfile_warning, bun, detect_lockfiles_at_refs, detect_manager,
     detect_planning_manager, diff, git_lockfile_path, git_ref_exists, git_show_file,

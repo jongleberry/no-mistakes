@@ -1,6 +1,6 @@
 import type { RuleFinding } from "./check-report-types";
 import type { ExecutedPostgresTrustedSqlTag } from "./executed-postgres-sql-types";
-import type { PostgresCompleteCatalog } from "./postgres-catalog-types";
+import type { PostgresCompleteCatalogInput } from "./postgres-catalog-types";
 import type { Unanalyzable } from "./traversal-types";
 
 /** SQL unanalyzable policy accepted by `postgres-idempotent-insert`. */
@@ -47,7 +47,7 @@ export interface PostgresIdempotentInsertBatchOptions {
   /** Ordered SQL inputs evaluated in array order without executing SQL or caller code. */
   inputs: PostgresIdempotentInsertSqlInput[];
   /** Complete PostgreSQL schema catalog (`formatVersion: 2`, `coverage: "complete"`). */
-  catalog: PostgresCompleteCatalog;
+  catalog: PostgresCompleteCatalogInput;
   replaySafeTriggerFunctions?: string[];
   triggerWrittenColumns?: Record<string, string[]>;
   checkConvergence?: boolean;

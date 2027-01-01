@@ -72,21 +72,34 @@ impl SourceStore {
             // `None` marks the `#[macro_use]` module unknown so calls go through `options.unanalyzable`.
             // ast-grep-ignore: no-discarded-source-read
             let read = |module: &Path| self.read_path(module).ok().map(|text| text.to_string());
-            // proc-macro2 retains source strings until its thread exits. Keep
-            // span storage off persistent workers and return an owned report.
-            thread::scope(|scope| {
-                let parser = thread::Builder::new()
-                    .spawn_scoped(scope, || {
-                        collect_rust_complexity_report_at(source, file, path, &read)
-                            .map_err(|error| error.to_string())
-                    })
-                    .map_err(|error| format!("could not start Rust complexity parser: {error}"))?;
-                match parser.join() {
-                    Ok(report) => report,
-                    Err(panic) => resume_unwind(panic),
-                }
-            })
+            parse_rust_complexity(path, source, file, &read)
         })
         .clone()
     }
 }
+
+fn parse_rust_complexity(
+    path: &Path,
+    source: &str,
+    file: &str,
+    read: &(dyn Fn(&Path) -> Option<String> + Sync),
+) -> RustComplexity {
+    // proc-macro2 retains source strings until its thread exits. Keep
+    // span storage off persistent workers and return an owned report.
+    thread::scope(|scope| {
+        let parser = thread::Builder::new()
+            .stack_size(no_mistakes_invocation::stack::analysis_stack_size())
+            .spawn_scoped(scope, || {
+                collect_rust_complexity_report_at(source, file, path, read)
+                    .map_err(|error| error.to_string())
+            })
+            .map_err(|error| format!("could not start Rust complexity parser: {error}"))?;
+        match parser.join() {
+            Ok(report) => report,
+            Err(panic) => resume_unwind(panic),
+        }
+    })
+}
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

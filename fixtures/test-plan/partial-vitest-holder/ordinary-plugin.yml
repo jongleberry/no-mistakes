@@ -1,0 +1,1 @@
+tests: {vitest: {configs: [vitest.ordinary-plugin.config.mjs]}}

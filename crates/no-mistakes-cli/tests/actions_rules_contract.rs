@@ -81,8 +81,8 @@ fn checkout_credentials_prepare_rule_analysis_obeys_policy_and_effort() {
         ] {
             let mut config = original.clone();
             config.rules[0].options = serde_yaml::from_str("{}").unwrap();
-            config.rules[0].options["effort"] = serde_yaml::to_value(effort).unwrap();
-            config.rules[0].options["unanalyzable"] = serde_yaml::to_value(policy).unwrap();
+            config.rules[0].options.set("effort", effort).unwrap();
+            config.rules[0].options.set("unanalyzable", policy).unwrap();
             let sources = source_store_for_files(&files);
             analysis_policy::prepare_rule_analysis(&root, &mut config, &files, &sources).unwrap();
             assert_eq!(
@@ -337,12 +337,15 @@ fn download_integrity_shell_source_requires_git_tracked_membership() {
     )
     .unwrap();
     let find_scripts = || {
-        rules::github_actions_download_integrity::check(fixture.path(), &config)
-            .unwrap()
-            .into_iter()
-            .map(|f| f.file)
-            .filter(|f| f.ends_with(".sh"))
-            .collect::<Vec<_>>()
+        no_mistakes_core::codebase::rules::github_actions_download_integrity::check(
+            fixture.path(),
+            &config,
+        )
+        .unwrap()
+        .into_iter()
+        .map(|f| f.file)
+        .filter(|f| f.ends_with(".sh"))
+        .collect::<Vec<_>>()
     };
     assert!(find_scripts().is_empty());
     let tracked = ".github/actions/tool/install.sh";

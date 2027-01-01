@@ -1,12 +1,12 @@
-use crate::registration::quality::swift::no_unguarded_darwin_import::{
+use crate::{codebase, config, test_support};
+use codebase::rules::source_store_for_files;
+use config::v2::NoMistakesConfig;
+use no_mistakes_register_quality::swift::no_unguarded_darwin_import::{
     conditions::parse_condition,
     diagnostics_with_files_and_sources,
     imports::Proof,
     packages::{self, FileScope},
 };
-use crate::{codebase, config, test_support};
-use codebase::rules::source_store_for_files;
-use config::v2::NoMistakesConfig;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

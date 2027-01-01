@@ -1,8 +1,8 @@
-use crate::registration::quality::path_layout;
 use crate::{codebase, config, test_support};
 use anyhow::Result;
 use codebase::rules::{run_filesystem_rules, RuleFinding};
 use config::v2::NoMistakesConfig;
+use no_mistakes_register_quality::path_layout;
 use std::path::{Path, PathBuf};
 
 type Standalone = fn(&Path, &NoMistakesConfig) -> Result<Vec<RuleFinding>>;

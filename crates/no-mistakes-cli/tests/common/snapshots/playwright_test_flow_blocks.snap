@@ -1,0 +1,166 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "blocks": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/choice.spec.ts",
+          "message": "test on line 4: could not establish the full navigation count after a partial helper at the statement on line 5, in the call to `choice`"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "cases/alternate.spec.ts",
+          "line": 4,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `alternate`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"alternate\", async ({ page }) => {"
+        },
+        {
+          "file": "cases/alternate.spec.ts",
+          "line": 5,
+          "message": "Navigation target `/reserved` matches disallowed pattern `^/reserved`. Navigated by helper `alternate`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await alternate(page, \"/last\");"
+        },
+        {
+          "file": "cases/cases.spec.ts",
+          "line": 4,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `cases`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"cases\", async ({ page }) => {"
+        },
+        {
+          "file": "cases/cases.spec.ts",
+          "line": 5,
+          "message": "Navigation target `/reserved` matches disallowed pattern `^/reserved`. Navigated by helper `cases`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await cases(page, \"/last\");"
+        },
+        {
+          "file": "cases/fallthrough.spec.ts",
+          "line": 4,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `fallthrough`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"fallthrough\", async ({ page }) => {"
+        },
+        {
+          "file": "cases/fallthrough.spec.ts",
+          "line": 5,
+          "message": "Navigation target `/reserved` matches disallowed pattern `^/reserved`. Navigated by helper `fallthrough`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await fallthrough(page, \"/last\");"
+        },
+        {
+          "file": "cases/finalStep.spec.ts",
+          "line": 4,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `finalStep`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"finalStep\", async ({ page }) => {"
+        },
+        {
+          "file": "cases/finalStep.spec.ts",
+          "line": 5,
+          "message": "Navigation target `/reserved` matches disallowed pattern `^/reserved`. Navigated by helper `finalStep`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await finalStep(page, \"/last\");"
+        },
+        {
+          "file": "cases/inconsistent.spec.ts",
+          "line": 4,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `inconsistent`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"inconsistent\", async ({ page }) => {"
+        },
+        {
+          "file": "cases/inconsistent.spec.ts",
+          "line": 5,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `inconsistent`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await inconsistent(page, \"/last\");"
+        },
+        {
+          "file": "cases/inconsistent.spec.ts",
+          "line": 5,
+          "message": "Navigation target `/reserved` matches disallowed pattern `^/reserved`. Navigated by helper `inconsistent`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await inconsistent(page, \"/last\");"
+        },
+        {
+          "file": "cases/objectStep.spec.ts",
+          "line": 4,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `objectStep`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"objectStep\", async ({ page }) => {"
+        },
+        {
+          "file": "cases/objectStep.spec.ts",
+          "line": 5,
+          "message": "Navigation target `/reserved` matches disallowed pattern `^/reserved`. Navigated by helper `objectStep`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await objectStep(page, \"/last\");"
+        },
+        {
+          "file": "cases/phases.spec.ts",
+          "line": 4,
+          "message": "This test performs 3 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `phases`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"phases\", async ({ page }) => {"
+        },
+        {
+          "file": "cases/phases.spec.ts",
+          "line": 5,
+          "message": "Navigation target `/reserved` matches disallowed pattern `^/reserved`. Navigated by helper `phases`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await phases(page, \"/last\");"
+        },
+        {
+          "file": "cases/recover.spec.ts",
+          "line": 4,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `recover`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"recover\", async ({ page }) => {"
+        },
+        {
+          "file": "cases/recover.spec.ts",
+          "line": 5,
+          "message": "Navigation target `/reserved` matches disallowed pattern `^/reserved`. Navigated by helper `recover`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await recover(page, \"/last\");"
+        },
+        {
+          "file": "cases/repeat.spec.ts",
+          "line": 4,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1). Navigated by helper `repeat`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"repeat\", async ({ page }) => {"
+        },
+        {
+          "file": "cases/repeat.spec.ts",
+          "line": 5,
+          "message": "Navigation target `/reserved` matches disallowed pattern `^/reserved`. Navigated by helper `repeat`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await repeat(page, \"/last\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-test-flow"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

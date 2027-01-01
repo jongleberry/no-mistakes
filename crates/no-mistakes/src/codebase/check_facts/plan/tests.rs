@@ -94,7 +94,7 @@ fn explicit_annotation_profiles_union_and_deduplicate() {
 
 #[test]
 fn embedded_sql_rule_ids_union_without_duplicating_a_rule() {
-    use crate::codebase::postgres::EmbeddedSqlRuleScan;
+    use crate::codebase::postgres_analysis::scans::EmbeddedSqlRuleScan;
     let read = EmbeddedSqlOptions::configured("@example/db", &["read".into()]);
     let predicates = EmbeddedSqlRuleScan::new("postgres-required-predicates", &[], &[]).unwrap();
     let columns = EmbeddedSqlRuleScan::new("postgres-explicit-columns", &[], &[]).unwrap();

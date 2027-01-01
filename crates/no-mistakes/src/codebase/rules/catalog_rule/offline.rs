@@ -1,11 +1,13 @@
 use crate::config::v2::schema::RuleDef;
 
-pub(crate) const LOCK_ORDERING_EVIDENCE_WARNING: &str = "postgres-lock-ordering skipped canonical-key ordering checks because PostgreSQL index evidence is unavailable; keeping SQL-only lock ordering checks";
+#[doc(hidden)]
+pub const LOCK_ORDERING_EVIDENCE_WARNING: &str = "postgres-lock-ordering skipped canonical-key ordering checks because PostgreSQL index evidence is unavailable; keeping SQL-only lock ordering checks";
 
 const LOCK_EVIDENCE_WARNING: &str = "postgres-lock-written-rows-only skipped enabled rewrite checks because PostgreSQL row-security evidence is unavailable; supply --connection-env or schemaCatalogPath";
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum OfflineOutcome {
+#[doc(hidden)]
+pub enum OfflineOutcome {
     Continue { warning: Option<&'static str> },
     Skip,
 }
@@ -38,8 +40,8 @@ pub(super) fn lock_rewrite_evidence_warning(rule: &RuleDef) -> Option<&'static s
             .iter()
             .any(|name| {
                 checks
-                    .get(*name)
-                    .and_then(serde_yaml::Value::as_str)
+                    .get(name)
+                    .and_then(|v| v.as_str())
                     .is_some_and(|mode| mode != "ignore")
             })
     });
@@ -50,17 +52,16 @@ pub(super) fn sql_shape_policy_offline(effective: &mut RuleDef, _rule: &RuleDef)
     let Some(shapes) = effective
         .options
         .get("bannedShapes")
-        .and_then(serde_yaml::Value::as_sequence)
+        .and_then(|value| value.as_sequence())
     else {
         return OfflineOutcome::Skip;
     };
     let shapes: Vec<_> = shapes
-        .iter()
         .filter(|shape| {
             shape.as_str().is_some_and(|shape| {
-                !crate::codebase::rules::postgres_sql_shape_policy::catalog_shapes_configured(&[
-                    shape.to_owned(),
-                ])
+                !(crate::codebase::rules::rule_set::postgres()
+                    .sql_shape_policy
+                    .catalog_shapes_configured)(&[shape.to_owned()])
             })
         })
         .cloned()
@@ -68,7 +69,7 @@ pub(super) fn sql_shape_policy_offline(effective: &mut RuleDef, _rule: &RuleDef)
     if shapes.is_empty() {
         return OfflineOutcome::Skip;
     }
-    effective.options["bannedShapes"] = serde_yaml::Value::Sequence(shapes);
+    effective.options["bannedShapes"] = shapes.into_iter().collect();
     OfflineOutcome::Continue {
         warning: Some(
             "postgres-sql-shape-policy skipped catalog-dependent shapes because PostgreSQL evidence is unavailable",
@@ -89,7 +90,7 @@ pub(super) fn required_predicates_offline(
     if rule
         .options
         .get("partitionKeys")
-        .and_then(serde_yaml::Value::as_str)
+        .and_then(|value| value.as_str())
         != Some("require")
     {
         OfflineOutcome::Continue {
@@ -100,10 +101,10 @@ pub(super) fn required_predicates_offline(
     } else if rule
         .options
         .get("relations")
-        .and_then(serde_yaml::Value::as_sequence)
-        .is_some_and(|relations| !relations.is_empty())
+        .and_then(|value| value.as_sequence())
+        .is_some_and(|relations| relations.len() != 0)
     {
-        effective.options["partitionKeys"] = serde_yaml::Value::String("off".into());
+        effective.options["partitionKeys"] = "off".into();
         OfflineOutcome::Continue {
             warning: Some(
                 "postgres-required-predicates skipped partitionKeys checks and used explicit requirements because PostgreSQL catalog evidence is unavailable",
@@ -130,8 +131,7 @@ pub(super) fn json_relation_ids_offline(
     let has_key_column_map = rule
         .options
         .get("keyColumnMap")
-        .and_then(serde_yaml::Value::as_mapping)
-        .is_some_and(|map| !map.is_empty());
+        .is_some_and(|value| value.is_mapping() && !value.is_empty());
     let has_fingerprint_pattern = rule
         .options
         .get("fingerprintNamePattern")

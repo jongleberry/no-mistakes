@@ -15,8 +15,8 @@ fn stdout(output: &Output) -> String {
 fn banned_paths_reports_tracked_artifacts_below_source_skip_directories() {
     let fixture = gitignore_fixture::materialize("banned-paths-source-skips");
     let root = fixture.path();
-    no_mistakes::test_support::git_init(root);
-    no_mistakes::test_support::git_add_all(root);
+    no_mistakes_core::test_support::git_init(root);
+    no_mistakes_core::test_support::git_add_all(root);
 
     let out = Command::new(bin())
         .args(["check", "--root"])

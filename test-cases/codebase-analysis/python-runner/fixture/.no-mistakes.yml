@@ -1,0 +1,3 @@
+tests:
+  python:
+    packages: [., service, plugin, ini_options, toml_options, configure, bootstrap, plugin_list, plugin_arg, comments, disabled, disabled_module, dependency_only]

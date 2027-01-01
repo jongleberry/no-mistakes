@@ -9,7 +9,8 @@ pub mod postgres_constraint_validate;
 pub mod postgres_duplicate_function_body;
 pub mod postgres_explain_write_rollback;
 pub mod postgres_explicit_columns;
-mod postgres_findings;
+#[doc(hidden)]
+pub mod postgres_findings;
 pub mod postgres_finite_text_columns;
 pub mod postgres_fk_index;
 pub mod postgres_generated_column_predicates;
@@ -41,14 +42,11 @@ pub mod postgres_require_named_constraints;
 pub mod postgres_require_query_annotation;
 pub mod postgres_required_comments;
 pub mod postgres_required_predicates;
-mod postgres_sql_cross_file;
+#[doc(hidden)]
+pub mod postgres_sql_cross_file;
 pub mod postgres_sql_fragment_escape;
 pub mod postgres_sql_shape_policy;
 pub mod postgres_sql_statement_policy;
 pub mod postgres_status_with_lifecycle_timestamps;
 pub mod postgres_table_shape;
 pub mod postgres_unanalyzable_schema;
-#[doc(hidden)]
-pub mod postgres_undeclared_executors;
-#[doc(hidden)]
-pub mod postgres_unmatched_executors;

@@ -1,0 +1,8 @@
+{
+  "name": "widgets",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "./index.js",
+  "imports": { "#conditional": { "default": "./src/node.js", "import": "./src/esm.js" } },
+  "dependencies": { "items": "1.0.0" }
+}

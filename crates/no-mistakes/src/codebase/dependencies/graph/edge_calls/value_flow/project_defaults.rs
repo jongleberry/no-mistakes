@@ -7,7 +7,11 @@ pub(in super::super) fn project_defaults(
     indexes: &CallableResolutionIndexes,
     pass: &mut CallPass,
 ) {
-    if !inputs.graph_files.indexable().iter().any(|file| {
+    if !inputs
+        .graph_files
+        .import_sources(Some(facts))
+        .iter()
+        .any(|file| {
         facts
             .get_ts_facts(file)
             .is_some_and(|ts| !ts.value_flow.callbacks.initializer_ranges.is_empty())
@@ -23,7 +27,7 @@ pub(in super::super) fn project_defaults(
             .and_then(|ts| ts.value_flow.callbacks.initializer_ranges.get(&owner))
         else { continue };
         if !ranges.iter().any(|range| range.span.start <= site.offset && site.offset < range.span.end) {
-            body_calls.insert((site.file.as_path(), owner));
+            body_calls.insert((site.file.as_ref(), owner));
         }
     }
     let cache = ParameterCache::for_callback_ownership();
@@ -106,21 +110,21 @@ pub(in super::super) fn project_defaults(
                 if execution != DefaultRun::Skipped {
                     skipped = false;
                     pass.call_execution
-                        .entry(site.file.clone())
+                        .entry(std::sync::Arc::clone(&site.file))
                         .or_default()
                         .defaults
                         .entry((site.offset, site.invocation))
                         .or_default()
-                        .entry(site.source_callee.clone())
+                        .entry(std::sync::Arc::clone(&site.source_callee))
                         .or_default()
-                        .entry(file.to_path_buf())
+                        .entry(inputs.interner.intern_path(file))
                         .or_default()
                         .insert((owner, index_in_owner), execution);
                 }
             }
             if skipped {
-                pass.call_execution.entry(site.file.clone()).or_default()
-                    .skipped_bindings.insert((site.offset, site.invocation, site.source_callee.clone()));
+                pass.call_execution.entry(std::sync::Arc::clone(&site.file)).or_default()
+                    .skipped_bindings.insert((site.offset, site.invocation, std::sync::Arc::clone(&site.source_callee)));
             }
         }
     }

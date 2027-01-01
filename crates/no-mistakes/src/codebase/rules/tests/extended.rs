@@ -34,15 +34,6 @@ fn run_filesystem_rules_returns_empty_when_not_configured() {
 }
 
 #[test]
-fn run_filesystem_rules_execute_enabled_rules() {
-    let root = fixture("rules/csharp-max-lines-per-file/fail");
-    let findings = run_filesystem_rules(&root, Some(&root.join(".no-mistakes.yml"))).unwrap();
-    assert!(findings
-        .iter()
-        .any(|finding| finding.rule == CSHARP_MAX_LINES_PER_FILE));
-}
-
-#[test]
 fn run_check_with_facts_surfaces_invalid_tsconfig() {
     let root = dynamic_import_fixture();
     let error = run_check_with_facts(

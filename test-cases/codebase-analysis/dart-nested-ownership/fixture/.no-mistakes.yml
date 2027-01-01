@@ -1,0 +1,12 @@
+tests:
+  dart:
+    packages:
+      - packages
+      - ./app
+testPlan:
+  dart:
+    environments:
+      pre-push:
+        groups:
+          - type: direct
+          - type: dependencies

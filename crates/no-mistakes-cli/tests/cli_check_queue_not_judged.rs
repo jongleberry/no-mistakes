@@ -143,6 +143,7 @@ fn queue_factory_body_defaults_check_json_snapshot() {
     let reports = crate::check_json_snapshot::assert_saved_fixture_report(
         "queue_factory_body_defaults",
         &[
+            ("default-arrow", base.join("default-arrow"), PathBuf::new()),
             ("clean", base.join("clean"), PathBuf::new()),
             ("missing", base.join("missing"), PathBuf::new()),
             ("external", base.join("external"), PathBuf::new()),
@@ -150,6 +151,7 @@ fn queue_factory_body_defaults_check_json_snapshot() {
         &[],
         &[],
     );
+    assert_eq!(reports["default-arrow"]["exitCode"], 0, "{reports}");
     let clean = &reports["clean"];
     assert_eq!(clean["exitCode"], 0, "{clean}");
     assert_eq!(clean["report"]["queues"], serde_json::json!([]));

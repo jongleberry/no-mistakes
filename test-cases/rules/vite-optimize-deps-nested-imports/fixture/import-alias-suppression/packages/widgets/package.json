@@ -1,0 +1,9 @@
+{
+  "name": "widgets",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "./index.js",
+  "imports": {
+    "#broken": "./src/missing"
+  }
+}

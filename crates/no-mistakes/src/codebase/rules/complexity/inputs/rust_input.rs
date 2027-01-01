@@ -26,12 +26,14 @@ pub(super) fn rust_input(
                 })
                 .collect();
             CollectedFileComplexity {
+                skipped_generated: false,
                 file,
                 functions: report.functions,
                 unanalyzable,
             }
         }
         Err(error) => CollectedFileComplexity {
+            skipped_generated: false,
             file,
             functions: Vec::new(),
             unanalyzable: vec![unanalyzable_source(

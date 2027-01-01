@@ -4,6 +4,7 @@ impl GraphBuildPlan {
             return Self::all();
         };
         Self {
+            import_roles: false,
             assertion_owners: allowed.contains(&EdgeKind::AssertionOwner),
             builtin_receivers: false,
             calls: allowed.contains(&EdgeKind::Call) || allowed.contains(&EdgeKind::AssertionOwner),
@@ -34,8 +35,11 @@ impl GraphBuildPlan {
                 || allowed.contains(&EdgeKind::ConditionalRequire)
                 || allowed.contains(&EdgeKind::RequireResolve),
             route_imports: allowed.contains(&EdgeKind::RouteImport),
+            jsdoc_imports: allowed.contains(&EdgeKind::TypeImport)
+                || allowed.contains(&EdgeKind::WorkspaceTypeImport),
             workspace: allowed.contains(&EdgeKind::WorkspaceImport)
                 || allowed.contains(&EdgeKind::WorkspaceTypeImport),
+            emitted_outputs: allowed.contains(&EdgeKind::EmittedOutput),
             package: allowed.contains(&EdgeKind::PackageDependency),
             tests: allowed.contains(&EdgeKind::TestOf)
                 || allowed.iter().any(|kind| {
@@ -63,6 +67,7 @@ impl GraphBuildPlan {
             process: allowed.contains(&EdgeKind::ProcessSpawn),
             assets: allowed.contains(&EdgeKind::AssetImport),
             resources: allowed.contains(&EdgeKind::Resource),
+            generated_sources: allowed.contains(&EdgeKind::GeneratedSource),
             react: allowed.contains(&EdgeKind::ReactRender),
             symbols: false,
             never_reexports: false,
@@ -70,6 +75,7 @@ impl GraphBuildPlan {
             symbol_import_selectors: false,
             barrel_reexport_selectors: false,
             vitest_barrel_runtime: false,
+            injected_require: false,
             runtime_workspace_entries: false,
             dotnet: [
                 EdgeKind::DotnetUsing,

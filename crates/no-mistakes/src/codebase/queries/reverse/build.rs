@@ -62,21 +62,75 @@ pub(crate) fn build_reverse_analysis_with_plan(
     let mut prepared = target.prepare_reverse()?;
     let (facts, omitted_build_output_imports) =
         collect_prepared_reverse_facts(target, &mut prepared, additional_plan)?;
-    let index = build_reverse_index_from_prepared(target, &prepared, &facts);
-    let files = prepared.graph_files.indexable();
-    let mut analysis = ReverseAnalysis::from_prepared(index, facts, files, &target.root);
-    analysis
-        .diagnostics
-        .record_versioned_readers(&prepared, target);
-    analysis.diagnostics.record_computed_loads(
+    Ok(finish_reverse_analysis(
+        target,
+        &prepared,
+        facts,
+        omitted_build_output_imports,
+    ))
+}
+
+/// Project prepared reverse facts through the ordinary catalog and record
+/// diagnostics, including missing component resources.
+pub(crate) fn finish_reverse_analysis(
+    target: &Target,
+    prepared: &ReversePrepared,
+    facts: crate::codebase::ts_source::facts::TsFactMap,
+    omitted_build_output_imports: usize,
+) -> ReverseAnalysis {
+    let index = build_reverse_index_from_prepared(target, prepared, &facts);
+    let mut analysis = ReverseAnalysis::from_prepared(index, prepared, facts, &target.root);
+    let diagnostics = &mut analysis.diagnostics;
+    diagnostics.record_versioned_readers(prepared, target);
+    diagnostics.record_computed_loads(
         &prepared.glob_inputs(target),
         &analysis.facts,
         &target.abs_file,
     );
+    diagnostics.record_jsdoc_gaps(&analysis.index, &target.abs_file, &target.root);
+    diagnostics.record_graphql_gaps(&analysis.index, &target.abs_file, &target.root);
+    diagnostics.record_build_output_imports_skipped(omitted_build_output_imports);
+    super::record_missing_resource_gaps(
+        &prepared.graph_files,
+        &analysis.facts,
+        target,
+        &prepared.tsconfig_catalog,
+        diagnostics,
+    );
     analysis
-        .diagnostics
-        .record_build_output_imports_skipped(omitted_build_output_imports);
-    Ok(analysis)
+}
+
+/// Expand component imports (relative and tsconfig path aliases) that are not
+/// yet present in `facts` using the ordinary reverse resolver.
+pub(crate) fn expand_reverse_components(
+    target: &Target,
+    prepared: &ReversePrepared,
+    facts: &mut crate::codebase::ts_source::facts::TsFactMap,
+    plan: crate::codebase::ts_source::facts::TsFactPlan,
+) {
+    let resolver = crate::codebase::dependencies::graph::GraphImportResolver::new(
+        prepared.tsconfig_catalog.config_for(&target.abs_file),
+        Some(&prepared.tsconfig_catalog),
+        &prepared.graph_files,
+        None,
+        None,
+        &target.session,
+    );
+    use crate::codebase::ts_source::facts::collect::components;
+    let context = crate::codebase::ts_source::facts::TsFactContext::default();
+    let expansion = components::expand_missing_with_resolver(components::ExpandMissingRequest {
+        seed_paths: &components::reader_sources(&prepared.graph_files),
+        lookup: facts,
+        resolver: &resolver,
+        workspace: &prepared.workspace,
+        visible: &prepared.graph_files,
+        session: &target.session,
+        plan,
+        context: &context,
+        sources: &target.sources,
+    });
+    facts.extend(expansion.extra);
+    components::record_expansion_gaps(facts, expansion.gaps);
 }
 
 /// Collect the facts of files that no earlier pass of the request has read: all
@@ -104,11 +158,21 @@ pub(crate) fn collect_prepared_reverse_facts(
 ) -> anyhow::Result<(crate::codebase::ts_source::facts::TsFactMap, usize)> {
     let mut plan = crate::codebase::ts_source::facts::TsFactPlan::imports_and_symbols();
     plan.include(additional_plan);
-    let mut facts = collect_reverse_facts(target, prepared.graph_files.indexable(), plan);
+    let facts = collect_reverse_facts(target, prepared.graph_files.indexable(), plan);
+    complete_reverse_facts(target, prepared, facts, plan)
+}
+
+pub(crate) fn complete_reverse_facts(
+    target: &Target,
+    prepared: &mut ReversePrepared,
+    mut facts: crate::codebase::ts_source::facts::TsFactMap,
+    plan: crate::codebase::ts_source::facts::TsFactPlan,
+) -> anyhow::Result<(crate::codebase::ts_source::facts::TsFactMap, usize)> {
     let admission = prepared.admit_skipped_imports(target, &facts, plan)?;
     if let Some(admitted) = admission.admitted {
         facts.extend(admitted);
     }
+    expand_reverse_components(target, prepared, &mut facts, plan);
     Ok((facts, admission.omitted_build_output_imports))
 }
 

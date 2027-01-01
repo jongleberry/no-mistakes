@@ -1,6 +1,12 @@
 use super::super::{ResolutionKind, ResolvedPackage};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ComposerAutoloadKind {
+    Psr4,
+    Psr0,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct ComposerError;
 
 pub(crate) fn parse(content: &str) -> Vec<ResolvedPackage> {
@@ -8,6 +14,13 @@ pub(crate) fn parse(content: &str) -> Vec<ResolvedPackage> {
 }
 
 pub(crate) fn parse_checked(content: &str) -> Result<Vec<ResolvedPackage>, ComposerError> {
+    parse_with_namespaces(content, |_, _, _| {})
+}
+
+pub(crate) fn parse_with_namespaces(
+    content: &str,
+    mut record: impl FnMut(&str, ComposerAutoloadKind, &str),
+) -> Result<Vec<ResolvedPackage>, ComposerError> {
     let root: serde_json::Value = serde_json::from_str(content).map_err(|_| ComposerError)?;
     let mut saw_section = false;
     let mut out = Vec::new();
@@ -16,7 +29,21 @@ pub(crate) fn parse_checked(content: &str) -> Result<Vec<ResolvedPackage>, Compo
             let packages = value.as_array().ok_or(ComposerError)?;
             saw_section = true;
             for entry in packages {
-                out.push(parse_entry(entry)?);
+                let package = parse_entry(entry)?;
+                for (standard, kind) in [
+                    ("psr-4", ComposerAutoloadKind::Psr4),
+                    ("psr-0", ComposerAutoloadKind::Psr0),
+                ] {
+                    if let Some(map) = entry["autoload"][standard].as_object() {
+                        for prefix in map.keys() {
+                            let namespace = prefix.trim_matches('\\');
+                            if !namespace.is_empty() {
+                                record(&package.name, kind, namespace);
+                            }
+                        }
+                    }
+                }
+                out.push(package);
             }
         }
     }

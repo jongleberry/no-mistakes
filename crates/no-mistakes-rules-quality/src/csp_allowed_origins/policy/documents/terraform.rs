@@ -51,6 +51,10 @@ fn expression(expr: &Expression) -> Value {
         Expression::Conditional(cond) => list([&cond.true_expr, &cond.false_expr]),
         Expression::ForExpr(each) => list([&each.collection_expr, &each.value_expr]),
         Expression::Traversal(access) => expression(&access.expr),
+        Expression::Variable(_) => Value::Tagged(Box::new(serde_yaml::value::TaggedValue {
+            tag: serde_yaml::value::Tag::new("terraform-reference"),
+            value: Value::Null,
+        })),
         _ => Value::Null,
     }
 }

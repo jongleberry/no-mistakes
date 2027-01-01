@@ -1,7 +1,7 @@
-use crate::registration::quality::path_layout::banned_paths::check_with_files;
 use crate::{check_runner, codebase, config, test_support};
 use codebase::rules::BANNED_PATHS;
 use config::v2::NoMistakesConfig;
+use no_mistakes_register_quality::path_layout::banned_paths::check_with_files;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 

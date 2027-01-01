@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "rootDir": "${configDir}/src",
+    "outDir": "${configDir}/dist",
+    "module": "NodeNext"
+  },
+  "include": ["${configDir}/src"]
+}

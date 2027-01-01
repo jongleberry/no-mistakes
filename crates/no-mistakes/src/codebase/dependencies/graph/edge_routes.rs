@@ -25,7 +25,7 @@ fn collect_route_edges_with_graph_files(
     };
     let opts = &config_options.route;
     let project_route_globset = config_options.project_route_globset.as_ref();
-    let has_project_routes = project_route_globset.is_some();
+    let has_project_routes = project_route_globset.is_some() || config_options.next_metadata_active;
 
     if !has_project_routes
         && (opts.backend_pattern.is_empty() || opts.backend_register_object.is_empty())
@@ -38,18 +38,19 @@ fn collect_route_edges_with_graph_files(
         return vec![];
     }
 
-    let project_routes = project_route_globset.map_or(&[][..], |route_globset| {
-        resolution.route_projection.routes(ProjectRouteDefInputs {
+    let project_routes = if has_project_routes {
+        resolution.route_projection.routes(project_route_def_inputs(
             root,
-            all_files: graph_files.all(),
-            tsconfig: resolution.tsconfig,
-            tsconfig_catalog: resolution.tsconfig_catalog,
-            route_globset,
+            graph_files.all(),
+            resolution.tsconfig,
+            resolution.tsconfig_catalog,
             facts,
-            test_filter: config_options.test_filter.as_ref(),
-            session: resolution.session,
-        })
-    });
+            resolution.session,
+            config_options,
+        ))
+    } else {
+        &[]
+    };
     let mut edges = if project_http_calls_configured(resolution.plan, config_options) {
         collect_project_http_edges(
             root,
@@ -103,13 +104,24 @@ fn collect_route_edges_with_graph_files(
         resolution.swift_facts,
         resolution.session,
     ));
-    let frontend_abs = (!opts.frontend_root.is_empty())
-        .then(|| no_mistakes_invocation::RepoPath::resolve_os_path(root, &opts.frontend_root));
+    let (frontend_abs, frontend_links) = if !opts.frontend_root.is_empty() {
+        let path = no_mistakes_invocation::RepoPath::resolve_os_path(root, &opts.frontend_root);
+        let targets = graph_files.linked_inputs.as_ref()
+            .map(|links| links.route_root_targets(&path)).unwrap_or_default();
+        let mut roots = LinkedInputs::candidates(path, targets);
+        (roots.pop(), roots)
+    } else {
+        (None, Vec::new())
+    };
     if let Some(frontend_abs) = frontend_abs.as_deref() {
-        all_defs.extend(defs_frontend::collect_frontend_routes_from_files(
-            frontend_abs,
-            graph_files.all(),
-        ));
+        let defs = defs_frontend::collect_frontend_routes_from_files(frontend_abs, graph_files.all());
+        for link in &frontend_links {
+            all_defs.extend(defs_frontend::collect_frontend_routes_from_files(link, graph_files.all()));
+            if graph_files.contains_visible(link) {
+                all_defs.extend(defs.iter().map(|(_, pattern)| (link.clone(), pattern.clone())));
+            }
+        }
+        all_defs.extend(defs);
     }
     all_defs.sort();
     all_defs.dedup();

@@ -1,5 +1,5 @@
-use crate::codebase::ts_source::facts::domain::ProjectHttpCall;
 use crate::codebase::ts_process_spawn::LaunchGap;
+use crate::codebase::ts_source::facts::domain::ProjectHttpCall;
 use crate::fetch::types::SkippedHttpHelperCall;
 
 #[derive(Default)]
@@ -10,6 +10,8 @@ struct GraphFactDiagnostics {
     launch_gaps: Vec<LaunchGap>,
     name_gaps: Vec<NameGap>,
     parse_errors: HashMap<PathBuf, String>,
+    component_scripts: HashMap<PathBuf, builder_core_components::Scripts>,
+    component_resource_gaps: HashMap<PathBuf, String>,
     skipped_http_helpers: Vec<(PathBuf, Vec<SkippedHttpHelperCall>)>,
 }
 
@@ -17,6 +19,9 @@ fn graph_fact_diagnostics(
     fact_plan: TsFactPlan,
     files: &[PathBuf],
     facts: Option<&dyn TsFactLookup>,
+    root: &std::path::Path,
+    inventory: &GraphFiles,
+    resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
 ) -> GraphFactDiagnostics {
     let mut diagnostics = GraphFactDiagnostics::default();
     let Some(facts) = facts else {
@@ -32,15 +37,28 @@ fn graph_fact_diagnostics(
         if let Some(error) = &file_facts.parse_error {
             diagnostics.parse_errors.insert(path.clone(), error.clone());
         }
+        if let Some(gap) = &file_facts.component_resource_gap {
+            diagnostics
+                .component_resource_gaps
+                .insert(path.clone(), gap.clone());
+        }
+        builder_core_components::resolve_scripts(
+            &mut diagnostics,
+            path,
+            file_facts,
+            root,
+            inventory,
+            resolver,
+        );
         let gaps = file_facts.process_spawn_gaps.iter().cloned();
         diagnostics.launch_gaps.extend(gaps);
-        if fact_plan.project_http_calls {
+        if fact_plan.project_http_calls || fact_plan.route_refs {
             let skipped: Vec<_> = file_facts
                 .project_http_calls
                 .iter()
                 .filter_map(|call| match call {
                     ProjectHttpCall::Route { .. } => None,
-                    ProjectHttpCall::Skipped(diagnostic) => Some(*diagnostic),
+                    ProjectHttpCall::Skipped(diagnostic) => Some(diagnostic.clone()),
                 })
                 .collect();
             if !skipped.is_empty() {
@@ -81,11 +99,13 @@ fn record_language_symbols(
     session: &AnalysisSession,
     fact_diagnostics: &mut GraphFactDiagnostics,
 ) {
-    if let Some(options) = inputs
-        .config_options
-        .filter(|o| inputs.plan.language_frontends && (!o.go_modules.is_empty() || !o.python_packages.is_empty()
-            || (inputs.plan.tests && !o.java_packages.is_empty())))
-    {
+    if let Some(options) = inputs.config_options.filter(|o| {
+        inputs.plan.language_frontends
+            && (!o.go_modules.is_empty()
+                || !o.python_packages.is_empty()
+                || (inputs.plan.correspondence_frontends && !o.rails_apps.is_empty())
+                || (inputs.plan.tests && (!o.java_packages.is_empty() || !o.kotlin_packages.is_empty())))
+    }) {
         let sources = graph_edge_sources(session, inputs);
         let native = session.lang_frontend_facts(
             inputs.root,

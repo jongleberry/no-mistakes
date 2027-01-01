@@ -1,13 +1,13 @@
 type SuppressedCalls = FxHashSet<(PathBuf, u32)>;
 type MockGuard = (FxHashSet<NodeId>, SuppressedCalls);
 
-pub(crate) struct MockExportReach {
+pub struct MockExportReach {
     ordinary: FxHashSet<NodeId>,
     guards: Vec<MockGuard>,
 }
 
 impl MockExportReach {
-    pub(crate) fn sources(&self) -> FxHashSet<NodeId> {
+    pub fn sources(&self) -> FxHashSet<NodeId> {
         let mut nodes = self.ordinary.clone();
         for (guard_nodes, _) in &self.guards {
             nodes.extend(guard_nodes.iter().cloned());
@@ -17,10 +17,11 @@ impl MockExportReach {
 }
 
 impl DepGraph {
-    pub(crate) fn mock_export_reach(
+    pub fn mock_export_reach(
         &self,
         roots: &[NodeId],
         max_depth: Option<usize>,
+        loads: &ComponentLoads,
     ) -> MockExportReach {
         let mut groups: FxHashMap<Option<&Path>, Vec<NodeId>> = fx_map();
         for root in roots {
@@ -33,23 +34,32 @@ impl DepGraph {
                 ordinary.extend(group);
                 continue;
             };
-            if boundaries.suppressed.is_empty() {
+            if boundaries.suppressed.is_empty() && loads.owners.is_empty() {
                 ordinary.extend(group);
                 continue;
             }
             guards.push((
-                self.walk_with_mock_boundaries(&group, max_depth, boundaries),
+                self.walk_with_mock_boundaries(&group, max_depth, boundaries, loads),
                 boundaries.suppressed.clone(),
             ));
         }
         MockExportReach {
-            ordinary: self.call_source_nodes_with_root_mocks(&ordinary, max_depth),
+            ordinary: if loads.owners.is_empty() {
+                self.call_source_nodes_with_root_mocks(&ordinary, max_depth)
+            } else {
+                self.walk_with_mock_boundaries(
+                    &ordinary,
+                    max_depth,
+                    &RootMockBoundaries::default(),
+                    loads,
+                )
+            },
             guards,
         }
     }
 }
 
-pub(crate) fn mock_reach_keeps(
+pub fn mock_reach_keeps(
     reach: &MockExportReach,
     source: &NodeId,
     file: &Path,

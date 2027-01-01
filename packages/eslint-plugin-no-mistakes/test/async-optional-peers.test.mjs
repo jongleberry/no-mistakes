@@ -85,6 +85,7 @@ it("loads a packed plugin with TypeScript-only, absent, and incompatible proof p
     const manifest = JSON.parse(
       readFileSync(join(root, "node_modules/eslint-plugin-no-mistakes/package.json"), "utf8"),
     );
+    assert.equal(manifest.peerDependencies.typescript, ">=5 <7");
     for (const peer of ["typescript", "@typescript-eslint/parser"]) {
       assert.equal(manifest.dependencies?.[peer], undefined);
       assert.equal(typeof manifest.peerDependencies[peer], "string");

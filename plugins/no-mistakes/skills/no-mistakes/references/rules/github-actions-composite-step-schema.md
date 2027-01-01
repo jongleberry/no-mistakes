@@ -132,7 +132,7 @@ files. When `allowedKeys` is empty, the default GitHub allowlist is used:
 `working-directory`, and `continue-on-error`. `extraForbiddenKeys` can ban a
 key that is otherwise allowed.
 
-YAML is parsed with `serde_yaml`. Description prose that mentions
+YAML is parsed with `yaml_serde`. Description prose that mentions
 `timeout-minutes` does not flag. Invalid YAML emits a diagnostic instead of
 being skipped. Non-composite actions (`runs.using: docker` / `node20` / …)
 are ignored even if they contain `timeout-minutes`.

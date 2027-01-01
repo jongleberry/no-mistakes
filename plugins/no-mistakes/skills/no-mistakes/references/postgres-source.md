@@ -71,8 +71,9 @@ root, database, catalog, invocation lock, or raw AST traversal.
 To evaluate `postgres-idempotent-insert` replay safety over caller-supplied SQL
 without repository files, database connections, or executing SQL, call async
 `postgresIdempotentInsert({ inputs, catalog, replaySafeTriggerFunctions, triggerWrittenColumns })`
-with ordered `{ fileName, sql }` inputs and a `PostgresCompleteCatalog` (`formatVersion: 2`,
-`coverage: "complete"`). It runs the same rule engine and returns `{ findings, advisories, diagnostics }`,
+with ordered `{ fileName, sql }` inputs and a `PostgresCompleteCatalogInput` (`formatVersion: 2`,
+`coverage: "complete"`). A generated `PostgresCompleteCatalog` satisfies that input type.
+It runs the same rule engine and returns `{ findings, advisories, diagnostics }`,
 including explicit `PostgresIdempotentInsertDiagnostic` entries when SQL cannot be parsed.
 
 Inspect `diagnostics` and each view's `dependenciesComplete` before treating
@@ -507,3 +508,16 @@ Only the last expression of a sequence supplies its value. Tracing is local
 and bounded to 32 levels. Computed member names, arbitrary object properties
 and calls through other functions can hide contributions. A missing fact
 does not prove absence, and an incomplete fact can lack helper identities.
+
+For a conditional append, match the executed output's optional `condition`
+by `parameter` and `declarationStart` (the identifier's UTF-8 byte offset in
+`fileName`). For a filter required when the flag is true, check it on the row
+with `value === true` and its absence on `value === false`; swap the values for
+the inverse requirement. Treat missing evidence as unknown. Keep
+checking `complete` and `incompleteReason` independently.
+
+This proof covers a direct `if (flag)` or `if (!flag)` on a stable, required
+`boolean` parameter of the enclosing function, including `else` and a later
+unconditional append. It needs two distinct texts with opposite values.
+Reassignment, shadowing, default or destructured parameters, multiple decisions
+and merged paths can leave the field absent.

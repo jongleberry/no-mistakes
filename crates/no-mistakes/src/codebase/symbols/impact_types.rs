@@ -9,6 +9,8 @@ pub struct SignatureImpactReport {
     pub(crate) exports: Vec<SymbolLocation>,
     pub(crate) production_callers: Vec<CallerEntry>,
     pub(crate) test_callers: Vec<CallerEntry>,
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub(crate) affected_imports: BTreeSet<String>,
     pub(crate) suggested_tests: Vec<TestSuggestion>,
     pub(crate) warnings: Vec<ImpactWarning>,
     pub(crate) unanalyzed: Vec<UnanalyzedFile>,

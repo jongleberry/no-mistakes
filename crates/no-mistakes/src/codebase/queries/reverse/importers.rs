@@ -40,8 +40,9 @@ fn symbol_importers(index: &SymbolIndex, file: &Path, symbol: &str, root: &Path)
         .unwrap_or_default()
 }
 
-/// Importers recorded under the wildcard `*` — namespace imports
-/// (`import * as ns`), namespace re-exports (`export * as ns`, recorded with a
+/// Runtime namespace imports and whole-namespace type uses count as wildcards
+/// (`*`). Type-only member reads count only for the names read. Wildcards also
+/// include namespace re-exports (`export * as ns`, recorded with a
 /// concrete local name), and anonymous `export *` star barrels (local name
 /// `*`). When `exclude_anon_star` is set (for the `default` export, which an
 /// anonymous `export *` does not forward) only the anonymous star rows are
@@ -86,9 +87,10 @@ fn names_symbol(names: &[Arc<str>], symbol: &str) -> bool {
 }
 
 /// Unique importer files that reference `(file, symbol)`, root-relative and
-/// sorted. Includes barrel re-exporters, wildcard importers (namespace
-/// imports always; `export *` barrels for every symbol except `default`) and
-/// module loads that may read the symbol.
+/// sorted. Runtime namespace imports count for every export. Type-only
+/// namespace imports count only for members read unless used as a whole.
+/// Includes barrel re-exporters (`export *` excludes `default`) and module
+/// loads that may read the symbol.
 fn importer_paths(index: &SymbolIndex, file: &Path, symbol: &str, root: &Path) -> Vec<String> {
     let mut paths = symbol_importers(index, file, symbol, root);
     if symbol != "*" {

@@ -62,6 +62,8 @@ fn package_runner_options_keep_the_script_path_or_report_a_directory_override() 
             ("directory", "--filter"),
             ("directory", "--filter"),
             ("unsupported", "--unknown"),
+            ("script", "scripts/build.ts"),
+            ("script", "scripts/inline.ts"),
         ]
     );
 }

@@ -26,46 +26,7 @@ pub fn ts_fact_plan_and_context_for_plan_with_config(
     )
 }
 
-#[derive(Clone, Default)]
-struct GraphConfigOptions {
-    route: crate::codebase::config::RouteOptions,
-    queue: crate::codebase::config::QueueOptions,
-    http_route: crate::codebase::config::HttpRouteOptions,
-    http_call: crate::codebase::config::HttpCallOptions,
-    project_route_globset: Option<GlobSet>,
-    http_client_helpers: Arc<Vec<crate::fetch::helpers::HttpClientHelper>>,
-    test_filter: Option<crate::codebase::testing_analysis::test_filter::TestFileFilter>,
-    rewrites: Vec<crate::config::v2::schema::RewriteRule>,
-    queue_project_factory_names: Vec<String>,
-    dotnet_projects: Vec<crate::codebase::dotnet::DotnetConfigProject>,
-    dotnet_solution_errors: Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>,
-    swift_packages: Vec<String>,
-    swift_toolchain_version: Option<String>,
-    swift_xcode: crate::config::v2::schema::XcodeConfig,
-    python_packages: Vec<String>,
-    export_readers: Option<Arc<crate::fx::PathSet>>,
-    python_correspondence_source_directories: Vec<(crate::fx::PathSet, Vec<String>)>,
-    go_build: Option<crate::config::v2::schema::GoBuild>,
-    go_modules: Vec<String>,
-    rust_packages: Vec<String>,
-    rails_apps: Vec<String>,
-    php_apps: Vec<String>,
-    php_framework: Option<String>,
-    java_packages: Vec<String>,
-    kotlin_packages: Vec<String>,
-    elixir_apps: Vec<String>,
-    dart_packages: Vec<String>,
-    queue_enqueues: Vec<String>,
-    queue_workers: Vec<String>,
-    /// The files the TypeScript queue edges may join.
-    queue_file_scope: crate::queue::file_scope::QueueFileScope,
-    queue_cluster: Option<String>,
-    queue_glob_clusters: HashMap<String, Option<String>>,
-    trpc_routers: Vec<String>,
-    terraform: crate::config::v2::schema::TerraformConfig,
-    ci: crate::config::v2::schema::CiConfig,
-    assertion_owners: Vec<crate::config::v2::schema::RuleDef>,
-}
+include!("files_config_options.rs");
 
 fn graph_config_options(root: &Path) -> Option<GraphConfigOptions> {
     graph_config_options_with_config(root, None)
@@ -115,16 +76,30 @@ fn graph_config_options_from_loaded_with_test_filter(
         root,
         &v2_config.tests.dotnet,
     );
+    let next_metadata_apps =
+        crate::server_routes::next_metadata::metadata_apps(root, v2_config, visible_paths);
+    let next_metadata_active =
+        crate::server_routes::next_metadata::metadata_scan(&next_metadata_apps, visible_paths);
     GraphConfigOptions {
+        python_lock: false,
+        composer_lock: false,
         route: config.rule_options("route-consistency"),
         queue: config.rule_options("queue-dashboard-reachability"),
         http_route: config.rule_options("http-route-static-paths"),
         http_call: config.rule_options("http-call-static-paths"),
         project_route_globset: compile_project_route_globset(&project_route_globs),
+        next_metadata_apps,
+        next_metadata_active,
+        playwright_configs: resolve_graph_playwright_configs(root, Some(v2_config), visible_paths),
         http_client_helpers: Arc::new(crate::fetch::configured_http_client_helpers(&v2_config.tests.playwright.http_client_helpers)),
         test_filter,
         rewrites,
+        project_queues_configured: crate::check_tasks::queues_configured(v2_config),
+        plan_project_queues: false,
+        plan_project_queue_library: None,
         queue_project_factory_names: v2_config.queues.factories.queue_names(),
+        queue_diff_facts: HashMap::new(),
+        queue_diff_failures: Vec::new(),
         dotnet_projects: dotnet.projects,
         dotnet_solution_errors: dotnet.solution_errors,
         swift_packages: v2_config.tests.swift.packages.clone(),
@@ -160,6 +135,7 @@ fn graph_config_options_from_loaded_with_test_filter(
         trpc_routers: flatten_trpc_routers(v2_config),
         terraform: v2_config.infra.terraform.clone(),
         ci: v2_config.ci.clone(),
+        generated_sources: v2_config.generated_sources.clone(),
         assertion_owners: v2_config.rule_applications(crate::codebase::testing_analysis::hooks().assertion_owner_rule_id).into_iter().cloned().collect(),
     }
 }

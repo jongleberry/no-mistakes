@@ -14,6 +14,7 @@ pub(super) struct Effects {
     pub(super) call: Option<std::sync::Arc<str>>,
     pub(super) next_page: u32,
     pub(super) object_expansions: usize,
+    pub(super) opaque_helpers: FxHashMap<u32, std::sync::Arc<str>>,
     pub(super) pending: FxHashMap<u32, Navigation>,
     pub(super) maybe_confirmed: FxHashMap<u32, (u32, &'static str)>,
     pub(super) unchecked: Vec<Navigation>,
@@ -25,6 +26,33 @@ impl Effects {
     pub(super) fn note_call(&mut self, name: Option<&std::sync::Arc<str>>) {
         if self.call.is_none() {
             self.call = name.cloned();
+        }
+    }
+
+    pub(super) fn declared_navigation(
+        &mut self,
+        page: u32,
+        line: u32,
+        name: &std::sync::Arc<str>,
+        needs_navigation: bool,
+    ) {
+        // The declaration proves one navigation, but the helper may assert
+        // before or after it and may interact. Caller evidence settles each.
+        self.opaque_helpers.insert(line, name.clone());
+        self.uncertain_action.get_or_insert_with(|| {
+            (
+                line,
+                "could not establish whether the navigation helper performs a user action",
+                Some(name.clone()),
+            )
+        });
+        let failure = (line, UNKNOWN_CONFIRMATION);
+        if self.pending.contains_key(&page) {
+            self.maybe_confirmed.entry(page).or_insert(failure);
+        }
+        if needs_navigation {
+            self.note_navigation(page, line, Some(name));
+            self.maybe_confirmed.insert(page, failure);
         }
     }
 
@@ -60,6 +88,7 @@ impl Effects {
     /// (branch, switch, try/catch, loop, or helper control-flow tail).
     pub(super) fn merge_nested(&mut self, child: &Effects) {
         self.cross_file |= child.cross_file;
+        self.opaque_helpers.extend(child.opaque_helpers.clone());
         self.confirmations = self.confirmations.max(child.confirmations);
         self.next_page = self.next_page.max(child.next_page);
         self.object_expansions = self.object_expansions.max(child.object_expansions);
@@ -113,3 +142,6 @@ impl Effects {
         }
     }
 }
+
+pub(super) const UNKNOWN_CONFIRMATION: &str =
+    "could not establish whether the navigation helper confirms the destination";

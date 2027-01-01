@@ -1,0 +1,12 @@
+effects:
+  demo:
+    targets:
+      - { module: '@fixture/db', export: write }
+rules:
+  - rule: entrypoint-effect-barrier
+    scope: repository
+    options:
+      entrypoints: [entry.ts]
+      effects: [demo]
+      barriers:
+        - { module: '@fixture/guard', export: guard }

@@ -1,0 +1,15 @@
+version: 2
+reportUnusedDisableDirectives: report
+rules:
+  - rule: complexity
+    scope: repository
+    include: ["Complexity*.cs", "Dup*.cs"]
+    options:
+      max: 1
+  - rule: duplication
+    scope: repository
+    include: ["Complexity*.cs", "Dup*.cs"]
+    options:
+      minTokens: 15
+      minLines: 6
+      maxGapLines: 0

@@ -1,9 +1,20 @@
 impl GraphFiles {
+    pub(crate) fn universe_identity(&self) -> &std::sync::Arc<()> {
+        self.canonical_visible.universe()
+    }
+    /// Join a cache-sharing cohort only after `same_universe_content` proves
+    /// the universes equal. A later mutation mints a fresh identity again.
+    pub(crate) fn share_universe_identity_from(&mut self, other: &Self) {
+        self.canonical_visible
+            .share_universe(other.canonical_visible.universe());
+    }
+
     /// Add one existing, explicitly requested file to the request graph.
     ///
     /// This grants authority only to the root target itself. Imports still
     /// resolve against visible paths, so ignored transitive files remain excluded.
-    pub(crate) fn add_explicit_root(&mut self, path: &Path) -> bool {
+    #[doc(hidden)]
+    pub fn add_explicit_root(&mut self, path: &Path) -> bool {
         let path = crate::codebase::ts_resolver::normalize_path(path);
         if !path.is_file() {
             return false;
@@ -76,7 +87,8 @@ impl GraphFiles {
         self.visible_path(path)
     }
 
-    pub(crate) fn visible_path(&self, path: &Path) -> Option<&Path> {
+    #[doc(hidden)]
+    pub fn visible_path(&self, path: &Path) -> Option<&Path> {
         if let Some(index) = self.visible_index(path) {
             return Some(self.all[index].as_path());
         }
@@ -84,11 +96,33 @@ impl GraphFiles {
         if let Some(index) = self.visible_index(&canonical) {
             return Some(self.all[index].as_path());
         }
-        let original = self
-            .canonical_visible
-            .get(&self.all, &self.visible, &canonical)?;
+        if self.excludes_canonical(&canonical) {
+            return None;
+        }
+        let aliases = &self.canonical_visible;
+        let original = aliases.get(&self.all, &self.visible, &canonical)?;
         self.visible_index(&original)
             .map(|index| self.all[index].as_path())
+    }
+
+    pub(crate) fn visible_paths(&self, path: &Path) -> Vec<&Path> {
+        let mut out = Vec::new();
+        if let Some(links) = &self.linked_inputs {
+            for target in links.descendant_targets(path) {
+                if let Some(index) = self.visible_index(&target) {
+                    let visible = self.all[index].as_path();
+                    if !out.contains(&visible) {
+                        out.push(visible);
+                    }
+                }
+            }
+        }
+        if let Some(visible) = self.visible_path(path) {
+            if !out.contains(&visible) {
+                out.push(visible);
+            }
+        }
+        out
     }
 
     pub fn iter_visible(&self) -> impl Iterator<Item = &PathBuf> {
@@ -162,4 +196,5 @@ include!("skipped_state.rs");
 include!("skipped_build_output.rs");
 include!("skipped_resolver.rs");
 mod skipped_imports;
-pub(crate) use skipped_imports::SkippedImportProbe;
+#[doc(hidden)]
+pub use skipped_imports::SkippedImportProbe;

@@ -1,5 +1,4 @@
 use crate::check_runner;
-use crate::codebase::postgres::prepare_rule_sql_facts;
 use crate::codebase::rules::rule_set::PostgresFilesystemRequest;
 use crate::codebase::rules::{self, RuleFinding};
 use crate::codebase::ts_resolver::normalize_path;
@@ -9,6 +8,7 @@ use crate::config::v2::{load_v2_config, NoMistakesConfig};
 use crate::test_support::rule_fixture_root;
 use anyhow::Result;
 use no_mistakes_register_postgres as pg_rules;
+use pg_rules::postgres::prepare_rule_sql_facts;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
@@ -161,7 +161,7 @@ fn standalone_schema_entrypoints_reject_malformed_options_instead_of_using_defau
             .iter_mut()
             .find(|item| item.rule == rule)
             .unwrap()
-            .options = serde_yaml::Value::Bool(false);
+            .options = no_mistakes_rule_kernel::config::rules::RuleOptions::new(false).unwrap();
         let files = discover_files(&root, &config.filesystem.skip_directories);
         assert!(!files.is_empty(), "{rule}");
         match check(&root, &config, &files) {

@@ -2,9 +2,10 @@ mod assignments;
 pub(crate) mod batch_paths;
 mod children;
 mod continuing;
+pub(crate) mod cursor_loop;
 mod fields;
 mod untracked;
-pub(crate) use fields::{response_mask, subset_mask, Fields, CURSOR, ITEMS, KEYS};
+pub(crate) use fields::{response_mask, subset_mask, DerivedCursor, Fields, CURSOR, ITEMS, KEYS};
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
@@ -28,6 +29,8 @@ pub(crate) struct Response {
     pub items: bool,
     pub ambiguous_items: bool,
     pub definite_items_return: bool,
+    pub helper_received_key: bool,
+    pub exit_owes_key: bool,
     pub token: bool,
     pub returned: bool,
     pub loss: fields::Loss,
@@ -50,6 +53,7 @@ pub(crate) struct CountedUpdate {
 
 #[derive(Default)]
 pub(crate) struct Loop {
+    pub cursor: cursor_loop::LoopCursor,
     pub batch_paths: batch_paths::BatchPaths,
     pub discarded_request: Option<Request>,
     pub exits_after_update: bool,
@@ -82,8 +86,9 @@ pub(crate) struct FlowIndex {
     callback: untracked::Callback,
     pub conditional_depth: usize,
     pub escaped_var_guards: FxHashSet<usize>,
-    pub returnable_cursor_aliases: FxHashMap<u32, Option<usize>>,
+    pub returnable_cursor_aliases: FxHashMap<u32, Option<fields::DerivedCursor>>,
     pub mutations: FxHashMap<usize, fields::Fields>,
+    pub cursor_flow: cursor_loop::CursorFlow,
     pub setters: FxHashMap<usize, Request>,
     pub timers: crate::ts::delay::Timers,
     pub calls: FxHashMap<usize, Response>,

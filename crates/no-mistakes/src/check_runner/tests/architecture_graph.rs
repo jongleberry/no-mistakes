@@ -63,7 +63,7 @@ fn prepared_check_and_analyze_graph_builders_require_complete_facts() {
     let prepared = include_str!("../../codebase/dependencies/graph/builder.rs");
     let check_facts = include_str!("../../codebase/dependencies/graph/builder_check_facts.rs");
     let standalone = prepared
-        .split("pub(crate) fn build_with_plan_files_config_and_facts(")
+        .split("pub fn build_with_plan_files_config_and_facts(")
         .nth(1)
         .and_then(|source| source.split("impl ").next())
         .expect("standalone config-and-facts builder");

@@ -1,6 +1,7 @@
 /// A runner may own JavaScript and TypeScript tests inside a build folder.
 /// Other built-in exclusions, including fixtures, still take precedence.
-pub(crate) fn build_output_source(root: &Path, path: &Path) -> bool {
+#[doc(hidden)]
+pub fn build_output_source(root: &Path, path: &Path) -> bool {
     if !path
         .extension()
         .and_then(|ext| ext.to_str())
@@ -25,7 +26,8 @@ pub(crate) fn build_output_source(root: &Path, path: &Path) -> bool {
     output
 }
 
-pub(crate) fn build_output_candidates<'a>(
+#[doc(hidden)]
+pub fn build_output_candidates<'a>(
     root: &'a Path,
     visible: &'a [PathBuf],
     skip: &[String],
@@ -36,13 +38,15 @@ pub(crate) fn build_output_candidates<'a>(
         .filter(move |path| build_output_source(root, path) && !matcher.matches(root, path, false))
 }
 
-pub(crate) const BUILD_OUTPUT_SKIPPED: &str =
+#[doc(hidden)]
+pub const BUILD_OUTPUT_SKIPPED: &str =
     "Tests in build-output folders are skipped. Set filesystem.followBuildOutput to true to include tests matched by the runner.";
 
 pub(crate) const UNSCANNED_BUILD_READERS: &str =
     "Some build-output files were outside the import graph. References from those files may be missing.";
 
-pub(crate) fn build_output_candidate(
+#[doc(hidden)]
+pub fn build_output_candidate(
     root: &Path,
     path: &Path,
     config: &crate::config::v2::schema::FilesystemConfig,

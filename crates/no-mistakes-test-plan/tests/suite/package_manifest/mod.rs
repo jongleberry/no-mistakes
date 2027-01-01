@@ -1,0 +1,11 @@
+mod dependency_baseline_dotnet_tests;
+mod dependency_baseline_incomplete_tests;
+mod dependency_baseline_swift_tests;
+mod json_asset_exports_tests;
+mod manifest_plan_tests;
+mod pnpm_installation_sections_tests;
+mod pnpm_traceability_tests;
+mod swift_manifest_changes_tests;
+mod swift_resolved_changes_tests;
+mod workflow_devdeps_tests;
+mod workspace_scope_tests;

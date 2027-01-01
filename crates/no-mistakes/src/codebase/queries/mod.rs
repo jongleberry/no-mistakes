@@ -23,10 +23,12 @@ pub mod static_call_properties;
 pub mod string_literals;
 
 mod diagnostics;
+pub(crate) use diagnostics::jsdoc_gap_may_name_target;
 pub use diagnostics::QueryDiagnostics;
-pub(crate) use diagnostics::{glob_may_load, may_load};
+#[doc(hidden)]
+pub use diagnostics::{glob_may_load, may_load};
 mod file_facts;
-mod render;
+pub mod render;
 mod reverse;
 mod shared;
 #[cfg(test)]
@@ -40,3 +42,19 @@ pub use resolve_check::ResolveCheckArgs;
 pub use sql_relations::SqlRelationsArgs;
 pub use static_call_properties::StaticCallPropertiesArgs;
 pub use string_literals::StringLiteralsArgs;
+
+fn ensure_module_target(target: &shared::Target, command: &str) -> anyhow::Result<()> {
+    // Embedded scripts provide graph edges, but the standalone export parser
+    // cannot interpret component markup or compiler-generated exports.
+    if target
+        .abs_file
+        .extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("vue") || ext.eq_ignore_ascii_case("svelte"))
+    {
+        let file = shared::rel_str(&target.abs_file, &target.root);
+        anyhow::bail!(
+            "{file}: {command} does not support Vue or Svelte components. Use dependents to find importers."
+        );
+    }
+    Ok(())
+}

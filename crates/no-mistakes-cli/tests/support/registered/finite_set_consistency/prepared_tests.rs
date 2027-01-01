@@ -1,5 +1,5 @@
 use crate::codebase::rules::source_store_for_files;
-use crate::registration::quality::ts_graph::finite_set_consistency::prepared::PreparedInputs;
+use no_mistakes_register_quality::ts_graph::finite_set_consistency::prepared::PreparedInputs;
 use no_mistakes_rule_kernel::finite_set::SetSpec;
 use no_mistakes_rules_quality::finite_set_consistency::extract;
 use std::path::PathBuf;

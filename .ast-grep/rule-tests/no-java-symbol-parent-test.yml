@@ -1,0 +1,26 @@
+id: no-java-symbol-parent
+valid:
+  - |
+    fn java_symbols(root: Node) {
+        walk_children(root, |parent, node| record(parent, node));
+    }
+  - |
+    fn ancestors(node: Node) -> impl Iterator<Item = Node> {
+        std::iter::successors(node.parent(), |node| node.parent())
+    }
+invalid:
+  - |
+    fn java_symbols(root: Node) {
+        walk(root, |node| {
+            let Some(parent) = node.parent() else { return };
+            record(parent, node);
+        });
+    }
+  - |
+    fn walk_children(root: Node) {
+        for child in root.named_children(&mut root.walk()) {
+            if let Some(parent) = Node::parent(&child) {
+                visit(parent, child);
+            }
+        }
+    }

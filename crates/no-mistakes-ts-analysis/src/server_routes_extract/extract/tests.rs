@@ -122,3 +122,28 @@ fn deleting_a_cookie_does_not_register_a_route() {
     let facts = extract_program(&file, &source, &parsed.program);
     assert!(facts.routes.is_empty());
 }
+
+#[test]
+fn express_middleware_keeps_each_registration_on_its_app() {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/server-route-client-boundary/fixture/express-chain/api/users/routes.ts");
+    let source = std::fs::read_to_string(&file).unwrap();
+    let arena = oxc_allocator::Allocator::default();
+    let parsed = oxc_parser::Parser::new(&arena, &source, oxc_span::SourceType::ts()).parse();
+    assert!(parsed.diagnostics.is_empty());
+    let facts = extract_program(&file, &source, &parsed.program);
+    let mut routes: Vec<_> = facts
+        .routes
+        .iter()
+        .map(|r| (r.binding.as_str(), r.method.as_str(), r.raw_path.as_str()))
+        .collect();
+    routes.sort_unstable();
+    assert_eq!(
+        routes,
+        [
+            ("app", "get", "/count"),
+            ("app", "get", "/users"),
+            ("app", "post", "/users"),
+        ]
+    );
+}

@@ -1,11 +1,10 @@
 use std::cmp::Ordering;
 use std::hash::Hash;
 
-use crate::fx::{fx_map, FxHashMap};
-
 mod adjacency;
 mod aliases;
 mod build;
+mod node_table;
 mod overlay;
 mod prepared;
 mod queries;
@@ -25,14 +24,14 @@ mod tests_extend;
 
 /// One canonical, typed relationship in a request-scoped edge index.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub(crate) struct CanonicalEdge<Node, Kind> {
+pub struct CanonicalEdge<Node, Kind> {
     pub(crate) from: Node,
     pub(crate) to: Node,
     pub(crate) kind: Kind,
 }
 
 impl<Node, Kind> CanonicalEdge<Node, Kind> {
-    pub(crate) fn new(from: Node, to: Node, kind: Kind) -> Self {
+    pub fn new(from: Node, to: Node, kind: Kind) -> Self {
         Self { from, to, kind }
     }
 }
@@ -59,9 +58,9 @@ pub(crate) enum EdgeDirection {
 /// and `reverse_ordinals` store `u32` indices into `edges` sorted independently
 /// per node for deterministic walks without copying node payloads.
 #[derive(Debug, Clone)]
-pub(crate) struct EdgeIndex<Node, Kind> {
+pub struct EdgeIndex<Node, Kind> {
     nodes: Vec<Node>,
-    node_ids: FxHashMap<Node, u32>,
+    node_ids: node_table::NodeIdTable,
     has_forward: Vec<bool>,
     has_reverse: Vec<bool>,
     edges: Vec<IndexedEdge<Kind>>,
@@ -75,7 +74,7 @@ impl<Node, Kind> Default for EdgeIndex<Node, Kind> {
     fn default() -> Self {
         Self {
             nodes: Vec::new(),
-            node_ids: fx_map(),
+            node_ids: node_table::NodeIdTable::default(),
             has_forward: Vec::new(),
             has_reverse: Vec::new(),
             edges: Vec::new(),

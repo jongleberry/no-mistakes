@@ -17,6 +17,7 @@ impl<'a> TsCollector<'a> {
     }
 
     pub(super) fn finish_fact(&mut self, mut fact: DynamoOperationFact, span: Span) {
+        self.note_recorded(&mut fact);
         fact.in_loop = self.loop_depth > 0;
         let scope = self.scope_stack.last().copied();
         let block = scope.map_or(self.source, |s| self.span_str(s));
@@ -35,7 +36,6 @@ impl<'a> TsCollector<'a> {
             );
         }
         fact.post_read_filter |= fact.operation.is_read() && control_flow::post_filter(block);
-        self.note_recorded(&mut fact);
         self.operations.record(span, fact);
     }
 

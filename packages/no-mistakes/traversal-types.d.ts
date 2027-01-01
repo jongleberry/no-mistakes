@@ -14,6 +14,7 @@ export type Relationship =
   | "import-require"
   | "route-import"
   | "workspace"
+  | "emitted-output"
   | "package"
   | "test"
   | "route"
@@ -29,7 +30,9 @@ export type Relationship =
   | "workflow-artifact"
   /**
    * Static HTTP client relationship. Configured language clients accept
-   * root-relative paths and HTTP(S) loopback URLs.
+   * root-relative paths and HTTP(S) loopback URLs. Both HTTP and route edges
+   * include registrations on configured parameters passed an Express app
+   * by a same-file function declaration or `this` method call.
    */
   | "http"
   | "process"
@@ -48,6 +51,7 @@ export type Relationship =
   | "elixir"
   | "dart"
   | "resource"
+  | "generated-source"
   | "trpc"
   | "all";
 
@@ -73,6 +77,8 @@ export type {
   TraverseProjection,
 } from "./import-closure-types";
 
+export type ImportRole = "compiler" | "runtime";
+
 export interface DependencyFile {
   path?: string;
   file?: string;
@@ -93,6 +99,8 @@ export interface DependencyFile {
   module?: string;
   depth: number;
   via?: string[];
+  /** Which projection(s) reached this file: the TypeScript compiler, runtime (loaded or referenced by path), or both. Symbol queries describe the whole file pair. */
+  roles?: ImportRole[];
 }
 
 export interface SymbolEntrypoint {

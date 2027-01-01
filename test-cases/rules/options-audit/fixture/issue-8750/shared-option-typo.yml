@@ -1,0 +1,10 @@
+rules:
+  - rule: playwright-coverage
+    tests:
+      playwright: [web]
+    options:
+      unanalyzible: advise
+  - rule: complexity
+    scope: repository
+    options:
+      unanalyzible: advise

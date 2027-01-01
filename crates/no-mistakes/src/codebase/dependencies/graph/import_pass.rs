@@ -1,5 +1,6 @@
 pub(crate) struct ImportPass {
     pub(crate) edges: Vec<Edge>,
+    pub(crate) edge_roles: EdgeRoles,
     pub(crate) targets: ImportTargetMap,
 }
 
@@ -7,6 +8,7 @@ impl Default for ImportPass {
     fn default() -> Self {
         Self {
             edges: Vec::new(),
+            edge_roles: fx_map(),
             targets: fx_map(),
         }
     }

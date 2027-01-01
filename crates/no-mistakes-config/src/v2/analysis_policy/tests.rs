@@ -107,13 +107,13 @@ fn shared_options_do_not_leak_into_rule_specific_deserializers() {
 fn canonical_report_maps_to_each_legacy_sql_parser_vocabulary() {
     let mut config = config("precedence.yml");
     config.unanalyzable = Some(Unanalyzable::Report);
-    config.rules[2].options = serde_yaml::Value::Null;
+    config.rules[2].options = Default::default();
     config.materialize_analysis_defaults().unwrap();
     assert_eq!(
         config.rules[2].options["unanalyzableSql"].as_str(),
         Some("fail")
     );
-    config.rules[1].options = serde_yaml::Value::Null;
+    config.rules[1].options = Default::default();
     config.materialize_analysis_defaults().unwrap();
     assert_eq!(
         config.rules[1].options["unanalyzableSql"].as_str(),

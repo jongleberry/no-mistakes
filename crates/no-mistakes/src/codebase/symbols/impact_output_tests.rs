@@ -47,16 +47,19 @@ fn suggested_tests_merges_duplicate_test_files() {
             node: NodeId::file(test_file.clone()),
             depth: 3,
             via: vec![EdgeKind::Import],
+            roles: crate::codebase::dependencies::graph::ImportRoles::EMPTY,
         },
         NodeEntry {
             node: NodeId::symbol(test_file, "coversDate"),
             depth: 1,
             via: vec![EdgeKind::TestOf],
+            roles: crate::codebase::dependencies::graph::ImportRoles::EMPTY,
         },
         NodeEntry {
             node: NodeId::module("vitest"),
             depth: 1,
             via: vec![EdgeKind::Import],
+            roles: crate::codebase::dependencies::graph::ImportRoles::EMPTY,
         },
     ];
 
@@ -94,11 +97,13 @@ fn suggested_tests_filters_file_level_edges_without_matching_target_usage() {
             node: NodeId::file(root.join("dynamic-import-caller.test.mts")),
             depth: 1,
             via: vec![EdgeKind::DynamicImport],
+            roles: crate::codebase::dependencies::graph::ImportRoles::EMPTY,
         },
         NodeEntry {
             node: NodeId::file(root.join("dynamic-import-unused.test.mts")),
             depth: 1,
             via: vec![EdgeKind::DynamicImport],
+            roles: crate::codebase::dependencies::graph::ImportRoles::EMPTY,
         },
     ];
     let mut file_target_symbols = BTreeMap::new();
@@ -127,6 +132,7 @@ fn markdown_report_uses_symbol_title_when_roots_are_empty() {
         },
         exports: vec![],
         production_callers: vec![],
+        affected_imports: Default::default(),
         test_callers: vec![],
         suggested_tests: vec![],
         warnings: vec![],
@@ -165,6 +171,7 @@ fn text_reports_render_callers_and_suggested_tests() {
             depth: 1,
             via: vec!["import"],
         }],
+        affected_imports: Default::default(),
         test_callers: vec![CallerEntry {
             possible: false,
             file: "src/date.test.mts".to_string(),

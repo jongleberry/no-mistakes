@@ -1,7 +1,14 @@
 use super::ScriptArg;
 use crate::download_integrity::words::Word;
 
-pub(super) const SUBCMD_VAL_FLAGS: &[&str] = &["--cwd", "--config", "-c", "--env-file"];
+pub(super) const SUBCMD_VAL_FLAGS: &[&str] = &[
+    "--cwd",
+    "--config",
+    "-c",
+    "--env-file",
+    "--import-map",
+    "--importmap",
+];
 
 /// The number of words a flag takes when it makes `runner` run the command in
 /// workspace packages instead of the current directory. pnpm's `-w` selects the

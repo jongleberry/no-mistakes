@@ -53,58 +53,67 @@ pub fn run(
             &prepared.sources,
         );
     }
+    let run_consumer = |consumer: &&str| -> Result<Option<AnalysisDiagnostics>> {
+        let application_ordinals = (*consumer == rules::TEST_NO_LIVE_REPOSITORY_SCAN).then(|| {
+            config
+                .rule_applications(consumer)
+                .iter()
+                .enumerate()
+                .filter(|(_, rule)| {
+                    rule.options
+                        .get("language")
+                        .and_then(|value| value.as_str())
+                        == Some("rust")
+                })
+                .map(|(index, _)| index + 1)
+                .collect()
+        });
+        let selected = config.scoped_for_rule_execution(consumer, application_ordinals);
+        let files = if PREPARED_EMBEDDED_SQL_RULE_IDS.contains(consumer)
+            && !needs_inventory(consumer, &selected)
+        {
+            sql_files.as_ref()
+        } else {
+            files
+        };
+        let inputs = rules::filesystem_dispatch::PreparedFilesystemRuleInputs {
+            dependency_graph: prepared.dependency_graph,
+            session: Some(session),
+            next_config_resolver: prepared.next_config_resolver,
+            snapshot: prepared.snapshot,
+            vitest_catalog: prepared.vitest_catalog,
+            sources: prepared.sources.clone(),
+            workflow_documents: prepared.workflow_documents,
+            tsconfig_gate_project_inputs: prepared.tsconfig_gate_project_inputs,
+            config_path: prepared.config_path,
+        };
+        session.capture_check_result(
+            consumer,
+            super::finite_sets::run(
+                root,
+                &selected,
+                true,
+                files,
+                inputs,
+                facts,
+                defer_suppression,
+            ),
+        )
+    };
+    let mut output = AnalysisDiagnostics::default();
+    let order_dup = consumers.contains(&rules::DUPLICATION)
+        && consumers.contains(&rules::test_no_duplicate_bodies::RULE_ID);
+    if order_dup {
+        let first = rules::test_no_duplicate_bodies::RULE_ID;
+        if let Some(chunk) = run_consumer(&first)? {
+            output.append(chunk);
+        }
+        consumers.retain(|consumer| *consumer != first);
+    }
     let chunks = consumers
         .par_iter()
-        .map(|consumer| {
-            let application_ordinals =
-                (*consumer == rules::TEST_NO_LIVE_REPOSITORY_SCAN).then(|| {
-                    config
-                        .rule_applications(consumer)
-                        .iter()
-                        .enumerate()
-                        .filter(|(_, rule)| {
-                            rule.options
-                                .get("language")
-                                .and_then(serde_yaml::Value::as_str)
-                                == Some("rust")
-                        })
-                        .map(|(index, _)| index + 1)
-                        .collect()
-                });
-            let selected = config.scoped_for_rule_execution(consumer, application_ordinals);
-            let files = if PREPARED_EMBEDDED_SQL_RULE_IDS.contains(consumer)
-                && !needs_inventory(consumer, &selected)
-            {
-                sql_files.as_ref()
-            } else {
-                files
-            };
-            let inputs = rules::filesystem_dispatch::PreparedFilesystemRuleInputs {
-                dependency_graph: prepared.dependency_graph,
-                session: Some(session),
-                next_config_resolver: prepared.next_config_resolver,
-                snapshot: prepared.snapshot,
-                vitest_catalog: prepared.vitest_catalog,
-                sources: prepared.sources.clone(),
-                workflow_documents: prepared.workflow_documents,
-                tsconfig_gate_project_inputs: prepared.tsconfig_gate_project_inputs,
-                config_path: prepared.config_path,
-            };
-            session.capture_check_result(
-                consumer,
-                super::finite_sets::run(
-                    root,
-                    &selected,
-                    true,
-                    files,
-                    inputs,
-                    facts,
-                    defer_suppression,
-                ),
-            )
-        })
+        .map(run_consumer)
         .collect::<Result<Vec<_>>>()?;
-    let mut output = AnalysisDiagnostics::default();
     for chunk in chunks.into_iter().flatten() {
         output.append(chunk);
     }
@@ -122,8 +131,8 @@ fn needs_inventory(consumer: &str, config: &NoMistakesConfig) -> bool {
             config.rule_applications(consumer).iter().any(|rule| {
                 rule.options
                     .get("allow")
-                    .and_then(serde_yaml::Value::as_sequence)
-                    .is_some_and(|entries| !entries.is_empty())
+                    .and_then(|value| value.as_sequence())
+                    .is_some_and(|entries| entries.len() != 0)
             })
         }
         _ => false,

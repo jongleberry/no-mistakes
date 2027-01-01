@@ -11,6 +11,7 @@ use std::sync::Arc;
 
 #[derive(Default)]
 pub(in crate::queue) struct ConfiguredTestScope {
+    pub(super) gaps: super::lang::Gaps,
     pub(super) audit: Option<super::boundary::QueueAudit>,
     filter: Option<Arc<TestFileFilter>>,
     playwright_include: Option<GlobSet>,
@@ -78,6 +79,7 @@ impl ConfiguredTestScope {
             .as_ref()
             .and_then(|include| include.globset());
         Self {
+            gaps: Default::default(),
             audit: None,
             filter,
             playwright_include,

@@ -152,3 +152,47 @@ fn no_options(expression: &Expression<'_>) -> bool {
         _ => false,
     }
 }
+
+impl Collector<'_, '_> {
+    /// Defer the runner decision until the local module's export is available.
+    pub(super) fn local_registration(
+        &self,
+        call: &CallExpression<'_>,
+    ) -> Option<(TestCall, super::Origin, Option<super::PendingPlaywright>)> {
+        use oxc_ast::AstKind;
+        // A registration needs a callback. A zero-argument options factory
+        // inside a registration cannot itself register a test.
+        call.arguments.first()?;
+        let Expression::Identifier(id) = unwrap_ts_wrappers(&call.callee) else {
+            return None;
+        };
+        let semantic = self.bindings.semantic;
+        let symbol = semantic
+            .scoping()
+            .get_reference(id.reference_id.get()?)
+            .symbol_id()?;
+        let declaration = semantic.scoping().symbol_declaration(symbol);
+        let AstKind::ImportSpecifier(spec) = semantic.nodes().kind(declaration) else {
+            return None;
+        };
+        let AstKind::ImportDeclaration(import) = semantic.nodes().parent_kind(declaration) else {
+            return None;
+        };
+        let source = no_mistakes_ts_facts::ast::js_literal(&import.source);
+        if !source.starts_with('.') || import.import_kind.is_type() || spec.import_kind.is_type() {
+            return None;
+        }
+        let pending = super::PendingPlaywright {
+            import: Some(super::ImportRef::new(
+                &source,
+                spec.imported.name().as_str(),
+            )),
+            ..Default::default()
+        };
+        Some((
+            TestCall::BunRetry { inherits: true },
+            super::Origin::Standard,
+            Some(pending),
+        ))
+    }
+}

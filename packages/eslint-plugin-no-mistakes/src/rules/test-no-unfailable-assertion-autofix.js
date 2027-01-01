@@ -139,8 +139,14 @@ function jestDomAvailable(callee, context, cache) {
   return cache.fileOrSetup;
 }
 
-function createThrowingQueryFix(node, assertion, query, context, cache) {
+function createThrowingQuerySuggestion(node, assertion, query, context, cache) {
   const isMulti = MULTI_QUERY_RE.test(query);
+  const hasJestDom = !isMulti && jestDomAvailable(assertion.expectCall.callee, context, cache);
+  const fix = createQueryEdit(node, assertion, query, context, cache, hasJestDom);
+  return fix ? { messageId: hasJestDom ? "assertInDocument" : "removeAssertion", fix } : null;
+}
+
+function createQueryEdit(node, assertion, query, context, cache, hasJestDom) {
   const isFind = FIND_QUERY_RE.test(query);
   const outerAwait = node.parent?.type === "AwaitExpression" ? node.parent : null;
   const outerExpr = outerAwait || node;
@@ -155,7 +161,6 @@ function createThrowingQueryFix(node, assertion, query, context, cache) {
   const ownerFn = findContainingFunction(node);
   const inAsync = Boolean(ownerFn?.async && node.range[0] >= ownerFn.body.range[0]);
 
-  const hasJestDom = !isMulti && jestDomAvailable(assertion.expectCall.callee, context, cache);
   const { sourceCode } = context;
   // The DOM rewrite keeps the expect call. Removal keeps only its argument.
   const preserved = hasJestDom ? assertion.expectCall : assertion.actual;
@@ -202,8 +207,7 @@ function createThrowingQueryFix(node, assertion, query, context, cache) {
     if (!outerAwait && !inAsync) return null;
     return (fixer) => fixer.replaceText(outerExpr, `await ${awaitedActual}`);
   }
-  const keepAwait = outerAwait && !directAwait;
-  const replacement = keepAwait ? `await ${awaitedActual}` : awaitedActual;
+  const replacement = outerAwait && !directAwait ? `await ${awaitedActual}` : awaitedActual;
   const prev = sourceCode.getTokenBefore(outerExpr);
   const needsSemicolon =
     replacement.startsWith("(") &&
@@ -213,4 +217,4 @@ function createThrowingQueryFix(node, assertion, query, context, cache) {
   return (fixer) => fixer.replaceText(outerExpr, needsSemicolon ? `;${replacement}` : replacement);
 }
 
-module.exports = { createThrowingQueryFix };
+module.exports = { createThrowingQuerySuggestion };

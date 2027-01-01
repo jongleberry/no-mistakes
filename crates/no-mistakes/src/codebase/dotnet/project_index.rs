@@ -2,12 +2,14 @@ use super::{normalize_path, parse_project, DotnetConfigProject, DotnetProjectFac
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
-pub(crate) struct ProjectOwner {
-    pub(crate) path: PathBuf,
-    pub(crate) imports_mvc: bool,
+#[doc(hidden)]
+pub struct ProjectOwner {
+    pub path: PathBuf,
+    pub imports_mvc: bool,
 }
 
-pub(crate) fn configured_source_files(
+#[doc(hidden)]
+pub fn configured_source_files(
     root: &Path,
     all_files: &[PathBuf],
     projects: &[DotnetConfigProject],
@@ -16,11 +18,11 @@ pub(crate) fn configured_source_files(
     if projects.is_empty() {
         return HashMap::new();
     }
+    let items = crate::codebase::dotnet::linked_items::candidates(all_files, sources);
     let inventory_set = super::project::build_inventory_set(root, all_files);
     let mut parsed = BTreeMap::new();
     for project in projects {
-        if let (Some(project), _) = parse_project(root, all_files, &inventory_set, project, sources)
-        {
+        if let (Some(project), _) = parse_project(root, &items, &inventory_set, project, sources) {
             parsed.insert(project.project_path.clone(), project);
         }
     }
@@ -63,11 +65,17 @@ pub(super) fn project_index(
             let rank = if project.speculative_files.contains(file) {
                 i32::from(!project.widened_compile_files.contains(file))
             } else {
-                2
+                // Prefer production for consumers needing one representative.
+                // Resolution below uses all confirmed compilations.
+                if project.is_test {
+                    2
+                } else {
+                    3
+                }
             };
             match ranked.get_mut(file) {
                 Some((existing_rank, owner)) => {
-                    if rank > *existing_rank || (rank == 2 && *existing_rank == 2) {
+                    if rank > *existing_rank || (rank >= 2 && rank == *existing_rank) {
                         *existing_rank = rank;
                         *owner = project.project_path.clone();
                     }
@@ -117,3 +125,7 @@ mod tests {
         assert_eq!(project_index(&projects).get(&file), Some(&nested));
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+#[path = "project_index_tests.rs"]
+mod project_index_tests;

@@ -3,14 +3,14 @@ use tree_sitter::Node;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct MethodShape {
-    pub(super) extension: bool,
+    pub(crate) extension: bool,
     pub(super) instance: bool,
     min: usize,
     max: usize,
 }
 
 impl MethodShape {
-    pub(in super::super) fn parse(node: Node<'_>, source: &str) -> Self {
+    pub(crate) fn parse(node: Node<'_>, source: &str) -> Self {
         let static_method = has_modifier(node, source, "static");
         let mut shape = Self {
             extension: false,

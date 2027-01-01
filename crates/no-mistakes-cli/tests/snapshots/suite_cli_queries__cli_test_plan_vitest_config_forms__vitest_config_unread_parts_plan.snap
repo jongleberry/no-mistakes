@@ -189,6 +189,7 @@ src/private/token.ts: fallback=false
 vitest.setup.ts: fallback=false
 ## include-written-imported
 client/src/cart.ts: fallback=true
+  --config vitest.include-written-imported.config.ts client/checks/cart.check.ts
   --config vitest.include-written-imported.config.ts client/src/cart.test.ts
   --config vitest.include-written-imported.config.ts tests/e2e/checkout.spec.ts
   test-config-fallback vitest.include-written-imported.config.ts:5

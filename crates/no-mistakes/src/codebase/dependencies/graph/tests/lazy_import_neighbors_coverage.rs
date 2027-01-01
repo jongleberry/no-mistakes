@@ -90,7 +90,7 @@ fn import_neighbors_cover_prepared_facts_source_store_and_classifications() {
     assert!(
         unfiltered
             .iter()
-            .any(|(node, kind)| node.as_file() == Some(b.as_path())
+            .any(|(node, kind, _)| node.as_file() == Some(b.as_path())
                 && matches!(
                     kind,
                     EdgeKind::WorkspaceImport
@@ -118,7 +118,7 @@ fn import_neighbors_cover_prepared_facts_source_store_and_classifications() {
     assert!(
         from_disk
             .iter()
-            .any(|(node, _)| node.as_file() == Some(b.as_path())),
+            .any(|(node, _, _)| node.as_file() == Some(b.as_path())),
         "{from_disk:#?}"
     );
 
@@ -323,28 +323,28 @@ fn import_neighbors_from_facts_cover_preferred_workspace_and_unresolved_shapes()
     assert!(
         neighbors
             .iter()
-            .any(|(node, kind)| node.as_file() == Some(b.as_path())
+            .any(|(node, kind, _)| node.as_file() == Some(b.as_path())
                 && *kind == EdgeKind::WorkspaceImport),
         "{neighbors:#?}"
     );
     assert!(
         neighbors
             .iter()
-            .any(|(node, kind)| node.as_file() == Some(b.as_path())
+            .any(|(node, kind, _)| node.as_file() == Some(b.as_path())
                 && *kind == EdgeKind::WorkspaceTypeImport),
         "{neighbors:#?}"
     );
     assert!(
         neighbors
             .iter()
-            .any(|(node, kind)| node.as_file() == Some(b.as_path())
+            .any(|(node, kind, _)| node.as_file() == Some(b.as_path())
                 && *kind == EdgeKind::RequireResolve),
         "{neighbors:#?}"
     );
     assert!(
         neighbors
             .iter()
-            .any(|(node, kind)| node.as_file().is_none() && *kind == EdgeKind::Import),
+            .any(|(node, kind, _)| node.as_file().is_none() && *kind == EdgeKind::Import),
         "unresolved lodash should become a module node: {neighbors:#?}"
     );
     // This resolver does not read tsconfig paths, so it owns no alias.

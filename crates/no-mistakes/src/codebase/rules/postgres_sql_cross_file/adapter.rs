@@ -1,9 +1,12 @@
-use super::{CheckFactMap, DepGraph};
-use crate::codebase::dependencies::graph::{EdgeKind, NodeId, TsFactLookup};
+use crate::codebase::check_facts::CheckFactMap;
+use crate::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId, TsFactLookup};
+use no_mistakes_postgres_engine::sql_cross_file_prepared::{
+    Dependencies, Edge, Facts, FileFacts, Graph, Target,
+};
 use no_mistakes_postgres_engine::{EmbeddedSqlFileFacts, EmbeddedSqlOptions};
-use no_mistakes_postgres_rules::sql_cross_file::prepared::{Facts, FileFacts, Graph, Dependencies, Target, Edge};
 use no_mistakes_ts_facts::extract::{CallableId, InvocationKind, ValueFlowFacts};
 use std::path::{Path, PathBuf};
+
 impl Facts for CheckFactMap {
     fn graph_file_universe(&self) -> &[PathBuf] {
         self.graph_file_universe()
@@ -36,7 +39,7 @@ impl Facts for CheckFactMap {
         path: &Path,
         options: &EmbeddedSqlOptions,
     ) -> anyhow::Result<&EmbeddedSqlFileFacts> {
-        self.embedded_sql(path, options)
+        (crate::codebase::postgres_analysis::hooks().embedded_sql)(self, path, options)
     }
 }
 
@@ -70,7 +73,7 @@ impl Graph for DepGraph {
         if calls.next().is_some() || self.failed_call_sources(site).next().is_some() {
             return None;
         }
-        match site.target_node.as_ref()? {
+        match site.target_node.as_deref()? {
             NodeId::Symbol {
                 file,
                 callable_id: Some(owner),

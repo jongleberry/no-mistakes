@@ -1,10 +1,26 @@
 # `no-mistakes dependents`
 
+When TypeScript selects a sibling through `moduleSuffixes`, ordinary
+`dependents` follows that file. For the plain file, check `impacted-checks`
+even if the list of dependents is empty.
+
+For a root listed in the index or `HEAD` but absent from the working tree,
+check `diagnostics` for `missing-traversal-root`. Its `file` identifies the
+missing path. Restore it, include it in the sparse checkout or query the new
+name after a rename. An empty `files` list cannot rule out consumers.
+
 An `incomplete-checkout` diagnostic counts missing tracked JavaScript and
 TypeScript files that could import the queried source or an asset such as
-JSON or CSS. For direct readers, `--test` checks missing paths against runner
-patterns even when other tests are present. An empty result with this
-diagnostic cannot rule out consumers.
+JSON or CSS. This includes queries restricted to workspace or route imports.
+For direct readers, `--test` checks missing paths against runner patterns
+even when other tests are present. If a runner config is missing, the count
+includes the config itself. Tests identifiable only by its custom patterns
+may be absent from the count. An empty result with this diagnostic cannot
+rule out consumers.
+
+For Python and Rust roots, language dependency queries also count missing
+tracked sources of the same language in configured packages. An omitted
+module can hide both direct readers and readers reached through that module.
 
 The count omits files under built-in exclusions such as `fixtures/` and
 build output, even with `filesystem.followBuildOutput` enabled. A missing
@@ -16,6 +32,11 @@ manually, inspect `git ls-files -t` for `S` entries. For each absent path,
 run `git update-index --no-skip-worktree -- <path>` and `git restore -- <path>`.
 Repeat the query.
 
+For Go and Rust, an `omitted-server-route` diagnostic names the file and
+line of an unresolved registration. For example, a computed group prefix
+in `app.go` can hide clients of a handler in `routes.go`. The warning adds
+no dependency edge.
+
 When a Fastify prefix is unknown, `omitted-server-route` identifies the
 registration that prevented matching callers to a handler. An empty result
 then cannot rule out clients of that handler.
@@ -24,6 +45,12 @@ For a Rust `unplaced-rust-name` diagnostic, inspect the reported caller
 and candidate declaration together. Check for an alias cycle with no
 concrete type or a computed `include!` that could compile either file
 in a different package. An empty file list does not rule out that caller.
+
+For a Python `unproven-python-receiver` diagnostic, inspect the call at the
+reported file and line. That call is not counted as a dependent because its
+receiver class or method owner could not be proven. For `self` and annotated
+parameters, check subclasses for overrides even when some bases are external.
+You can query a conditional method with the usual `cart.py#Cart.total` form.
 
 When a computed module path could change the answer, the traversal is partial.
 The `computed-import` diagnostic names the caller. The file list includes only
@@ -131,6 +158,15 @@ calls and the router files that declared them. Virtual IDs are
 `src/router.ts#procedure:user.get`. Empty `projects.*.trpc.routers` lists
 disable extraction; `--relationship all` omits these edges.
 
+For packages in `tests.rust.packages`, run
+`no-mistakes dependents --root . queries/read.sql --relationship resource`
+to find `include_str!` and `include_bytes!` readers. Literal paths resolve
+from the file containing the macro. A glob import keeps the link. Check for
+a local macro or a named import if a bare call is missing. Use a leading
+slash for a package-relative suffix. The literal suffix in
+`concat!(env!("CARGO_MANIFEST_DIR"), "/queries/read.sql")` resolves from the
+package directory. Use `tests plan cargo` for possible computed readers.
+
 Use `--relationship resource` to find runtime consumers of a file they read.
 The file can be untracked, but not ignored by Git.
 Only literal supported filesystem and static glob calls, and
@@ -149,6 +185,15 @@ or `related`; they are import-only forward-closure inputs.
 `related` stay on the graph projection.
 
 Node API: `dependents(options)`.
+
+File entries in JSON and YAML include `roles` (`["compiler"]`, `["runtime"]`,
+or `["compiler", "runtime"]`) when reached by import-family or workspace edges,
+leaving `via` unchanged. `roles` is omitted for non-import edges.
+For symbol queries through a chain of re-exports, each dependent shows the
+roles of its own connection to the preceding module. Roles apply to the
+whole file pair. A separate value import, re-export, `require()` or dynamic
+`import()` of the same module can add `runtime` even when the queried symbol
+is a type.
 
 Changes to tracked JSON modules in a `fixtures` folder reach their importing
 files. Nested TypeScript callers use their own covering configuration.

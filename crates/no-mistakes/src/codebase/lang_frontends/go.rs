@@ -1,16 +1,21 @@
 use super::facts::{configured_roots, files_under, owning_package, LangFactMap, LangFileFacts};
 use super::http_clients::{self, code_captures};
 use super::strip::strip_comments_keep_strings_go;
+#[path = "go_asynq.rs"]
+mod asynq;
 #[path = "go_declarations.rs"]
 mod declarations;
 #[path = "go_embed.rs"]
 mod embed;
 #[path = "go_http.rs"]
 mod http;
+#[path = "go_module_owner.rs"]
+mod module_owner;
 #[path = "go_module_paths.rs"]
 mod module_paths;
 #[path = "go_reads.rs"]
 mod reads;
+pub use module_owner::GoModuleBoundaries;
 pub use module_paths::folder_import_path;
 use module_paths::{folder_only_modules, go_import_path};
 use module_paths::{vendored_module, vendored_modules};
@@ -29,6 +34,7 @@ fn parse_go_file(
     manifests: &HashMap<PathBuf, Option<String>>,
     repository: &Path,
     source: &str,
+    http_summaries: Option<&dashmap::DashMap<PathBuf, http::GoFileHttpSummary>>,
 ) -> LangFileFacts {
     let text = strip_comments_keep_strings_go(source);
     let in_code = http_clients::go_in_code(&text);
@@ -42,16 +48,23 @@ fn parse_go_file(
     crate::ast::record_parse_path(path);
     let parsed_go = http::parse_go(source);
     let reads = reads::extract(path, parsed_go.as_ref(), source);
-    let routes = parsed_go
+    let (routes, summary) = parsed_go
         .as_ref()
-        .map(|tree| http::extract_from_tree(tree, source))
+        .map(|tree| http::extract_with_summary(tree, source))
         .unwrap_or_default();
+    if let Some(sink) = http_summaries {
+        if !summary.is_empty() {
+            sink.insert(path.to_path_buf(), summary);
+        }
+    }
     let route_handlers = super::http_evidence::route_pairs_from_facts(&routes);
     let http_call_facts = parsed_go
         .as_ref()
         .map(|tree| http_clients::extract_go_facts_from_tree(tree, source))
         .unwrap_or_default();
     let http_calls = super::http_evidence::call_paths_from_facts(&http_call_facts);
+    let imports = extract_go_imports(&text, &in_code);
+    let (queue_enqueues, queue_workers) = asynq::extract(&text, &imports, &in_code);
     LangFileFacts {
         go_embeds: parsed_go
             .as_ref()
@@ -63,14 +76,14 @@ fn parse_go_file(
             .map(Box::new),
         go_names: parsed_go
             .as_ref()
-            .and_then(|tree| super::correspondence_symbols::go_names(tree, source))
+            .and_then(|tree| super::go_testing::file_symbols(path, tree, source))
             .map(Box::new),
         runtime_files: reads.files,
         runtime_dirs: reads.dirs,
         path: path.to_path_buf(),
         package,
         module,
-        imports: extract_go_imports(&text, &in_code),
+        imports,
         declarations,
         declaration_lines,
         references: extract_named(&symbols, go_ref_re(), |_| true),
@@ -78,8 +91,8 @@ fn parse_go_file(
         routes,
         http_calls,
         http_call_facts,
-        queue_enqueues: extract_named(&text, asynq_task_re(), &in_code),
-        queue_workers: extract_named(&text, asynq_handle_re(), &in_code),
+        queue_enqueues,
+        queue_workers,
         mods: Vec::new(),
         ..Default::default()
     }
@@ -119,9 +132,9 @@ pub(super) fn in_module(
 }
 
 fn extract_go_imports(source: &str, in_code: &dyn Fn(usize) -> bool) -> Vec<String> {
-    let mut imports = extract_named(source, go_single_import_re(), in_code);
+    let mut imports = extract_import_values(source, go_single_import_re(), in_code);
     for block in code_captures(source, go_import_block_re(), in_code) {
-        imports.extend(extract_named(
+        imports.extend(extract_import_values(
             block.get(1).map(|m| m.as_str()).unwrap_or(""),
             go_quoted_re(),
             |_| true,
@@ -130,6 +143,16 @@ fn extract_go_imports(source: &str, in_code: &dyn Fn(usize) -> bool) -> Vec<Stri
     imports.sort();
     imports.dedup();
     imports
+}
+
+fn extract_import_values(source: &str, re: &Regex, in_code: impl Fn(usize) -> bool) -> Vec<String> {
+    code_captures(source, re, in_code)
+        .filter_map(|cap| {
+            cap.get(1)
+                .or_else(|| cap.get(2))
+                .map(|m| m.as_str().to_string())
+        })
+        .collect()
 }
 
 fn extract_named(source: &str, re: &Regex, in_code: impl Fn(usize) -> bool) -> Vec<String> {
@@ -144,7 +167,8 @@ fn extract_named(source: &str, re: &Regex, in_code: impl Fn(usize) -> bool) -> V
 fn go_single_import_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
-        Regex::new(r#"(?m)^\s*import\s+(?:(?:[_A-Za-z][\w.]*|\.)\s+)?"([^"]+)""#).expect("import")
+        Regex::new(r#"(?m)^\s*import\s+(?:(?:[_A-Za-z][\w.]*|\.)\s+)?(?:"([^"]+)"|`([^`\r\n]+)`)"#)
+            .expect("import")
     })
 }
 
@@ -155,20 +179,10 @@ fn go_import_block_re() -> &'static Regex {
 
 fn go_quoted_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r#""([^"]+)""#).expect("quoted"))
+    RE.get_or_init(|| Regex::new(r#""([^"]+)"|`([^`\r\n]+)`"#).expect("quoted"))
 }
 
 fn go_ref_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| Regex::new(r"\b([A-Z][A-Za-z0-9_]*)\b").expect("ref"))
-}
-
-fn asynq_task_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r#"asynq\.NewTask\(\s*"([^"]+)""#).expect("task"))
-}
-
-fn asynq_handle_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r#"HandleFunc\(\s*"([^"/][^"]*)""#).expect("handle"))
 }

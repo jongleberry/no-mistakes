@@ -9,6 +9,7 @@ impl FlowIndex {
         if let Some(test) = &stmt.test {
             self.visit_expression(test);
             self.set_body_truthy_guard(test, stmt);
+            self.split_loop_entry(test);
         }
         self.visit_statement(&stmt.body);
         if let Some(paths) = self.batch_paths() {

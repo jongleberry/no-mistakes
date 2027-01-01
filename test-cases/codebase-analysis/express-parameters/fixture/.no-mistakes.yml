@@ -1,0 +1,14 @@
+rules:
+  - rule: http-call-static-paths
+    scope: repository
+    options: {backendPrefixes: ['/catalog']}
+  - rule: http-route-static-paths
+    scope: repository
+    options: {backendPattern: 'routes.ts', registerObject: app}
+  - rule: route-consistency
+    scope: repository
+    options:
+      backendPattern: routes.ts
+      backendRegisterObject: app
+      backendPrefixes: ["/catalog/"]
+      scanPatterns: ["client.ts"]

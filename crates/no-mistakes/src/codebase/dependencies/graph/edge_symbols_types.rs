@@ -5,6 +5,7 @@ struct SymbolGraphFiles<'a> {
     all: &'a [PathBuf],
     visible: &'a dyn crate::codebase::ts_resolver::VisiblePathLookup,
     graph_files: &'a GraphFiles,
+    jsdoc_imports: bool,
 }
 
 fn namespace_import_member_reference_exists(

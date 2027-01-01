@@ -56,7 +56,9 @@ form above is the supported Bun-native configuration.
 
 ## Editor suggestions
 
-Only two rules expose editor suggestions. `async-call-disposition` offers a
+`no-localhost-env-fallback` offers to remove the loopback default. Validate the remaining value before using it.
+
+`async-call-disposition` offers a
 `void` prefix for a bare configured promise; `async-try-catch-return-await`
 offers `await` before a returned promise expression inside `try` when that
 `catch` calls a configured handler. Neither suggestion
@@ -89,8 +91,10 @@ and `module.exports` stay unproven. A `require()` consumer stays unproven in
 either mode. Missing bodies, unresolved imports, `noResolve`, writes, and
 escaping implementations stay unproven. Unknown consumers keep reporting.
 
-The cross-file source proof requires the optional `typescript` peer, version 5
-or later. Install it with `npm install --save-dev typescript`.
+For the cross-file source proof, install TypeScript 6 with
+`npm install --save-dev typescript@6`. TypeScript 5 also satisfies the optional
+peer range (`>=5 <7`). TypeScript 7 does not expose the JavaScript compiler API
+from `typescript`, so installing it alone leaves imported callbacks unproven.
 `@typescript-eslint/parser` is optional: when absent, the proof parses supported
 source syntax with `ts.createSourceFile`, without constructing a TypeScript
 program. In TypeScript-only mode, an `enum`, a `class`, labels, and the other
@@ -528,6 +532,13 @@ class member. Both ECMAScript imports and literal CommonJS `require` calls are
 supported. See [the rule reference](eslint-rules/postgres-pool-requires-error-listener.md)
 for supported patterns and fixes.
 
+### `react-form-locks-fields-while-saving`
+
+This opt-in rule adds `fieldComponents` and `buttonComponents` to native
+controls. Both default to empty arrays. `busyWords` replaces the default
+request words (busy, saving, pending, submitting and loading). All three
+options are arrays of strings.
+
 ### `react-no-nullish-react-node`
 
 `unanalyzable?: "finding" | "ignore"` defaults to `"finding"`. A ReactNode
@@ -539,6 +550,12 @@ import that cannot be resolved reports instead of passing silently.
 `use(Promise.resolve(...))` call whose import cannot be resolved reports
 instead of passing silently. `require("react")` and
 `import React = require("react")` are runtime `use` bindings.
+
+### `react-result-message-needs-live-region`
+
+This opt-in rule needs `resultClasses` to identify result text.
+`alertComponents` names components that announce their children.
+Both options take arrays of strings. Neither has built-in names.
 
 ### `server-require-nullable-fetch-wrapper`
 
@@ -640,8 +657,8 @@ See [the rule reference](eslint-rules/test-no-typed-enqueue-fake.md).
 
 ### `test-no-unfailable-assertion`
 
-Opt-in, type-aware, autofixable for `throwing-query` under both `eslint --fix`
-and `oxlint --fix`.
+Opt-in and type-aware. ESLint offers `throwing-query` edits as suggestions.
+Both `eslint --fix` and `oxlint --fix` leave the assertion unchanged.
 `severities?: Partial<Record<TestNoUnfailableAssertionCode, "error" | "advisory" | "off">>`
 configures per-code severity for `defined-by-type`, `same-value`,
 `truthy-by-type`, `non-negative-bound`, `render-container-in-document`,
@@ -657,8 +674,8 @@ stable `const` key (`row[key]`), identical side-effect-free comparisons
 (`count > 0`), templates and unary expressions over constant primitives, and
 `await name` on both sides.
 `jestDomSetup?: boolean` explicitly declares matcher registration for the
-`throwing-query` autofix, including suites that use composed test config (and
-is required to autofix variable-bound queries to `.toBeInTheDocument()` when
+`throwing-query` suggestion, including suites that use composed test config (and
+is required to suggest changing variable-bound assertions to `.toBeInTheDocument()` when
 config auto-detection cannot find `jest-dom`).
 Type-based codes (`defined-by-type`, `truthy-by-type`, `discarded-locator`)
 skip cleanly when TypeScript parser services are unavailable, while syntax- and
@@ -823,6 +840,11 @@ Set `checkStandaloneArrays: true` to check array literals starting with
 `factory(...).method([...])` receiver; `endpointMessage` and `methodMessage`
 customize diagnostics. See [the rule reference](eslint-rules/gh-api-argument-safety.md).
 
+### `no-localhost-env-fallback`
+
+This opt-in rule checks public origins selected by `names`. A custom `message`
+can point to deployment guidance. See [why loopback defaults are risky](eslint-rules/no-localhost-env-fallback.md).
+
 ### `no-argv-main-guard`
 
 Opt-in, scope-aware main-module guard lint. Its optional `message` customizes
@@ -933,7 +955,7 @@ set it to `false` to report those too. `message` customizes the diagnostic. See 
 ### Error fields, adjacent awaits, and pagination
 
 - `no-object-assign-error` accepts `constructors` to add names beyond the default `*Error` convention.
-- `no-sequential-independent-awaits` accepts `minRun` to set the minimum number of consecutive awaits to report. The `ignoreCallees` option keeps authorization gates separate from protected reads.
+- `no-sequential-independent-awaits` accepts `minRun` to set the minimum number of consecutive awaits to report. The `ignoreCallees` option keeps authorization gates separate from protected reads. Set `readCallees` to count only reads from selected imports and `handleNames` to exclude client and transaction arguments.
 - `pagination-no-exact-limit-has-next` accepts `names` to replace the default pagination flag names. `bounds` replaces the default bound (`["limit"]`) with exact identifiers or static paths such as `pageSize` or `options.limit`. `rowProperties` names the result property that holds the fetched rows, so `page.rows.length` matches. `literalFetchSizes` also matches a positive integer when the fetch asks for exactly that many rows. Fetching one extra row and comparing with `>` stays allowed. `checkUnverifiedLengths` also checks named bounds in helpers without visible fetch evidence and defaults to false; an array of flag names limits it to those names. The `checkUnverifiedBindings` option can check a variable declaration or direct assignment even when the fetch is elsewhere. This adds no checks on object properties or member assignments, so a batch result can still request an empty final read. The two options are additive and both lists use names from `names`. With either option, enable `literalFetchSizes` for positive integer comparisons such as `rows.length === 100`. Include `"getEffectiveLimit()"` in `bounds` to match direct calls such as `getEffectiveLimit(options) == rows.length` when the fetch is external. Arguments can vary. Keep batch readers that intentionally allow an empty read outside this override.
 
 ### `restricted-member-reads`
@@ -951,3 +973,14 @@ Opt-in, single-file JSX element and component prop policy; scope files with norm
 ### `no-eager-promise-fanout`
 
 Select declarations, variable-bound functions and methods by name in `functions`. Use lint overrides to select files. Global Promise `combinators` default to all, allSettled, any and race. Eager `methods` default to map, flatMap and forEach. Both lists replace their defaults. Immediate argument evaluation includes spreads and inline invocations. Anonymous callbacks can start their own aggregate within a serial function. Set `message` to customize the diagnostic. See [examples](eslint-rules/no-eager-promise-fanout.md).
+
+### `nextjs-no-static-title-on-not-found-page`
+
+Opt in on gated App Router pages with ESLint `files` globs. Public missing-item pages can otherwise match too.
+`helpers` lists local import names that take a metadata object first (default empty).
+`publicTitle` exempts the exact public 404 text when supplied.
+
+### `react-no-stale-row-close`
+
+Opt in with `setters`, an array of regular expressions matching local setter names.
+Use anchors for exact names. The default empty list checks nothing.

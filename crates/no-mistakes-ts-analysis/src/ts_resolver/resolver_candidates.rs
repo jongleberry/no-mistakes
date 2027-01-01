@@ -48,38 +48,50 @@ impl ImportResolver<'_> {
     /// names. Ask only when nothing else matched: a value import loads the
     /// module itself, so a declaration never satisfies it.
     fn type_declaration(&self, specifier: &str, importing_file: &Path) -> Option<PathBuf> {
+        let visible = |file: &PathBuf| CandidateKind::File.matches(self, file);
         let mut found = None;
-        self.resolve_matching(specifier, importing_file, &mut |candidate, _| {
-            found = declaration_sibling(candidate)
-                .filter(|declaration| CandidateKind::File.matches(self, declaration));
+        self.resolve_matching(specifier, importing_file, &mut |candidate, kind| {
+            // Substitute only an explicit declaration, never a probe generated
+            // for an extensionless or JavaScript import.
+            found = if matches!(kind, CandidateKind::File) && is_declaration_path(candidate) {
+                let stem = candidate.with_extension("");
+                let extensions: &[&str] = match explicit_extension(candidate) {
+                    Some("mts") => &["mts"],
+                    Some("cts") => &["cts"],
+                    _ => &["ts", "tsx"],
+                };
+                extensions.iter().map(|ext| stem.with_extension(ext)).find(visible)
+            } else {
+                declaration_sibling(candidate).filter(visible)
+            };
             found.is_some()
         });
-        found
+        if found.is_some() || is_relative_specifier(specifier) || Path::new(specifier).is_absolute() {
+            return found;
+        }
+        self.alias_bases(specifier).find_map(|base| self.alias_type_entry(&base))
+    }
+
+    fn alias_bases<'a>(&'a self, specifier: &'a str) -> impl Iterator<Item = PathBuf> + 'a {
+        let config = self.tsconfig();
+        let dir = config.base_url.as_ref().unwrap_or(&config.paths_dir);
+        self.matching_aliases(specifier).flat_map(move |(capture, replacements)| {
+            replacements.iter().map(move |entry| dir.join(entry.replace('*', &capture)))
+        })
     }
 
     fn path_alias_candidates(&self, specifier: &str) -> std::collections::BTreeSet<PathBuf> {
-        let mut candidates = std::collections::BTreeSet::new();
-        for (capture, replacements) in self.matching_aliases(specifier) {
-            for replacement in replacements {
-                let resolved = replacement.replace('*', &capture);
-                let base = self
-                    .tsconfig()
-                    .base_url
-                    .as_ref()
-                    .unwrap_or(&self.tsconfig().paths_dir)
-                    .join(resolved);
-                candidates.extend(self.path_resolution_candidates(&base));
-            }
-        }
-        candidates
+        self.alias_bases(specifier)
+            .flat_map(|base| self.path_resolution_candidates(&base))
+            .collect()
     }
 
     fn path_resolution_candidates(&self, base: &Path) -> std::collections::BTreeSet<PathBuf> {
         let mut candidates = std::collections::BTreeSet::new();
-        self.try_path(base, &mut |candidate, _| {
+        self.with_module_suffixes(&mut |candidate, _| {
             candidates.insert(candidate.to_path_buf());
             false
-        });
+        }, |probe| self.try_path(base, &mut |p, k| probe(p, k)));
         candidates
     }
 }
@@ -102,7 +114,24 @@ impl ScopedImportResolver<'_> {
         let conditions = self.conditions_for(importer);
         let possible_conditions = self.possible_conditions_for(importer);
         let visit_with = |resolver: &ImportResolver<'_>| {
+            // A surviving platform file can hide a deleted Jest or Vitest load.
+            // Probe both orders per import because the iterator is single-use.
+            let plain = resolver.module_suffixes.as_ref().map(|_| {
+                self.resolver_for(importer).with_module_suffix_list(None)
+            });
             for (specifier, current, import_kind) in imports {
+                if let Some(runner) = &plain {
+                    runner.resolve_matching(specifier, importer, &mut |candidate, kind| {
+                        if kind.matches(runner, candidate) {
+                            return true;
+                        }
+                        visit(candidate);
+                        false
+                    });
+                    if import_kind == ImportKind::RequireResolve && specifier.starts_with('.') {
+                        continue;
+                    }
+                }
                 let resolved =
                     resolver.resolve_matching(specifier, importer, &mut |candidate, kind| {
                         if current.is_some_and(|target| {
@@ -122,6 +151,12 @@ impl ScopedImportResolver<'_> {
                 };
                 if let Some(target) = target {
                     let load = workspace_import_kind(self, workspace, importer, import_kind).into();
+                    if let Some(suffixes) = resolver.module_suffixes.as_deref() {
+                        resolver.visit_workspace_suffixes(
+                            (specifier, importer, import_kind), workspace, visible_files,
+                            conditions, suffixes, &mut visit,
+                        );
+                    }
                     workspace.visit_candidates_before_target(
                         specifier, (importer, conditions), target, visible_files, load, &mut visit,
                     );

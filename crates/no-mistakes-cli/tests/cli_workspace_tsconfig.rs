@@ -131,6 +131,7 @@ fn workspace_types_versions_retains_possible_readers_without_guessing_a_compiler
     assert!(report.status.success());
     let resolution: Value = serde_json::from_slice(&report.stdout).unwrap();
     assert_eq!(resolution["imports"][0]["status"], "unknown");
+    assert!(resolution["imports"][0].get("compilerTarget").is_none());
     let mut alias = cli_command();
     let result = run_json(
         alias

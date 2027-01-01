@@ -68,7 +68,30 @@ pub(super) fn namespace_origin<'a, R: ImportResolverFacade>(
         file: file.rel.clone(),
         name: "*".to_string(),
         bucket: ExportBucket::Value,
+        split_name: None,
         suppressed: false,
         suppression_location: None,
     }
+}
+
+/// Carry the specifier's public name through origin lookup. Its declaration
+/// and independent barrels resolve to the same origin without crossing it.
+pub(super) fn mark_split_type(
+    mut origin: ExportOrigin,
+    symbols: &FileSymbols,
+    index: usize,
+) -> ExportOrigin {
+    if symbols.is_split_type(index) {
+        origin.split_name = Some(symbols.exports[index].name.clone());
+    }
+    origin
+}
+
+/// A barrel may give the type a new name of its own. Only fold a second
+/// meaning when the corresponding value is also published under this name.
+pub(super) fn fold_split_types(occurrences: &mut Vec<super::ExportOccurrence>) {
+    occurrences.retain(|item| {
+        item.bucket != ExportBucket::Type
+            || item.origin.split_name.as_deref() != Some(item.name.as_str())
+    });
 }

@@ -14,8 +14,9 @@ fn bfs_skipping_symbol_owner_files(
     edges: crate::edge_index::TraversalEdges<'_, NodeId, EdgeKind>,
     max_depth: Option<usize>,
     allowed: Option<&HashSet<EdgeKind>>,
+    roles: Option<EdgeRoleView<'_>>,
 ) -> Vec<NodeEntry> {
-    bfs_skipping_symbol_owner_files_excluding_files(starts, edges, max_depth, allowed, &HashSet::new())
+    bfs_skipping_symbol_owner_files_excluding_files(starts, edges, max_depth, allowed, &HashSet::new(), roles, None)
 }
 
 fn bfs_skipping_symbol_owner_files_excluding_files(
@@ -24,6 +25,8 @@ fn bfs_skipping_symbol_owner_files_excluding_files(
     max_depth: Option<usize>,
     allowed: Option<&HashSet<EdgeKind>>,
     excluded: &HashSet<PathBuf>,
+    roles: Option<EdgeRoleView<'_>>,
+    skipped: Option<&FxHashSet<Edge>>,
 ) -> Vec<NodeEntry> {
     let mut visited: FxHashSet<(NodeId, Option<Arc<Path>>)> = fx_set();
     let mut queue: VecDeque<(NodeId, usize, Option<Arc<Path>>)> = VecDeque::new();
@@ -89,6 +92,12 @@ fn bfs_skipping_symbol_owner_files_excluding_files(
                 if !allowed.is_none_or(|a| a.contains(kind)) {
                     continue;
                 }
+                if skipped.is_some_and(|edges| {
+                    matches!(node, NodeId::File(_)) && matches!(neighbor, NodeId::Symbol { .. })
+                        && edges.contains(&(neighbor.clone(), node.clone(), *kind))
+                }) {
+                    continue;
+                }
                 if excluded_node(neighbor, excluded) {
                     continue;
                 }
@@ -102,21 +111,25 @@ fn bfs_skipping_symbol_owner_files_excluding_files(
                     }
                     _ => None,
                 };
+                let edge_role = roles.map_or(ImportRoles::EMPTY, |view| view.get(&node, neighbor, *kind));
                 if visited.insert((neighbor.clone(), next_owner_context.clone())) {
                     if let Some(&idx) = result_idx.get(neighbor) {
                         add_via_kind(&mut result[idx], *kind);
+                        result[idx].roles = result[idx].roles.union(edge_role);
                     } else {
                         let idx = result.len();
                         result.push(NodeEntry {
                             node: neighbor.clone(),
                             depth: next_depth,
                             via: vec![*kind],
+                            roles: edge_role,
                         });
                         result_idx.insert(neighbor.clone(), idx);
                     }
                     queue.push_back((neighbor.clone(), next_depth, next_owner_context));
                 } else if let Some(&idx) = result_idx.get(neighbor) {
                     add_via_kind(&mut result[idx], *kind);
+                    result[idx].roles = result[idx].roles.union(edge_role);
                 }
             }
         }

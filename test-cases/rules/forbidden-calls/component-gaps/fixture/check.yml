@@ -1,0 +1,12 @@
+rules:
+  - name: restricted-mode
+    rule: forbidden-calls
+    scope: repository
+    options:
+      roots: [{ file: Page.mdx }, { file: entry.ts }]
+      traversal: transitive
+      unknownArguments: ignore
+      targets:
+        - moduleExport: { module: 'example-api', export: execute }
+          whenArguments:
+            all: [{ position: 0, equals: restricted }]

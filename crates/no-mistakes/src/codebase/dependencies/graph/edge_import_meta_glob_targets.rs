@@ -38,19 +38,31 @@ fn collect_file_glob_outputs(
         } else {
             EdgeKind::ConditionalDynamicImport
         };
-        for target in glob_candidates(inputs.graph_files, &rules) {
-            if target != path && glob_includes(&rules, target, glob.exhaustive) {
+        let (targets, linked_failed) =
+            glob_matched_targets(inputs.graph_files, &rules, glob.exhaustive, path, |link| {
                 edges.push((
                     NodeId::file_in(&inputs.interner, path),
-                    NodeId::file_in(&inputs.interner, target),
+                    NodeId::file_in(&inputs.interner, link),
                     kind,
                 ));
-                glob_targets.push(GlobImportTarget {
-                    target: target.to_path_buf(),
-                    import_name: import_name.map(str::to_owned),
-                    asset_query: glob.asset_query,
-                });
-            }
+            });
+        if linked_failed
+            && !glob.asset_query
+            && !unresolved_globs.iter().any(|g| g.line == glob.line)
+        {
+            unresolved_globs.push(failed_linked_glob(glob, import_name));
+        }
+        for target in targets {
+            edges.push((
+                NodeId::file_in(&inputs.interner, path),
+                NodeId::file_in(&inputs.interner, &target),
+                kind,
+            ));
+            glob_targets.push(GlobImportTarget {
+                target,
+                import_name: import_name.map(str::to_owned),
+                asset_query: glob.asset_query,
+            });
         }
     }
     FileGlobOutputs {
@@ -60,6 +72,86 @@ fn collect_file_glob_outputs(
         glob_targets,
         unresolved_globs,
     }
+}
+
+fn glob_matched_targets(
+    files: &GraphFiles,
+    rules: &[GlobRule],
+    exhaustive: bool,
+    importer: &Path,
+    followed: impl FnMut(&Path),
+) -> (Vec<PathBuf>, bool) {
+    let mut matched: Vec<PathBuf> = glob_candidates(files, rules)
+        .filter(|target| *target != importer && glob_includes(rules, target, exhaustive))
+        .cloned()
+        .collect();
+    let linked_failed = files
+        .linked_inputs
+        .as_deref()
+        .filter(|inputs| !inputs.directory_links.is_empty())
+        .is_some_and(|links| {
+            linked_glob_targets(files, links, rules, exhaustive, importer, &mut matched, followed)
+        });
+    (matched, linked_failed)
+}
+
+fn linked_glob_targets(
+    files: &GraphFiles,
+    links: &LinkedInputs,
+    rules: &[GlobRule],
+    exhaustive: bool,
+    importer: &Path,
+    matched: &mut Vec<PathBuf>,
+    mut followed: impl FnMut(&Path),
+) -> bool {
+    let expressions: Vec<String> = rules
+        .iter()
+        .map(|rule| {
+            let raw = rule.matcher.full.glob().regex();
+            let body = raw
+                .strip_prefix("(?-u)^")
+                .or_else(|| raw.strip_prefix('^'))
+                .unwrap_or(raw);
+            let body = body.strip_suffix('$').unwrap_or(body);
+            let base = no_mistakes_invocation::RepoPath::slash_portable_display(&rule.base);
+            format!("(?-u)^{}/{body}$", regex::escape(&base))
+        })
+        .collect();
+    let Ok(patterns) = LinkedPatterns::with_positive(links, &links.root, true, &expressions, |i| !rules[i].negative) else {
+        return true;
+    };
+    let mut seen = std::collections::BTreeSet::new();
+    for (target_dir, prefix) in patterns.prefixes() {
+        let mut positive_match = false;
+        for candidate in paths_with_prefix(files.all(), target_dir) {
+            if !files.contains_visible(candidate) {
+                continue;
+            }
+            let Ok(rest) = candidate.strip_prefix(target_dir) else {
+                continue;
+            };
+            let alias = prefix.join(rest);
+            positive_match |= rules.iter().any(|rule| !rule.negative && rule.matches(&alias, exhaustive));
+            if glob_includes(rules, &alias, exhaustive) {
+                let (nodes, dirs) = links.matched_projection(&alias, |node| {
+                    node != importer && files.contains_visible(node)
+                });
+                matched.extend(nodes);
+                seen.extend(dirs);
+            }
+        }
+        // An empty scan still reads the link. Honor explicit exclusions when
+        // all positive matches were filtered out.
+        if !positive_match {
+            links.project_walk(prefix, false, |link| { seen.insert(link.to_owned()); });
+        }
+    }
+    for dir in seen {
+        followed(&dir);
+    }
+    matched.sort();
+    matched.dedup();
+    false
 }
 
 /// A positive rule can match only below its base. Normalized graph paths

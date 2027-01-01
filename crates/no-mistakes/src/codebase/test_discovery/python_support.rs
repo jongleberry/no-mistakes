@@ -18,7 +18,7 @@ use ruff_python_ast::statement_visitor::{walk_stmt, StatementVisitor};
 use ruff_python_ast::{Expr, ModModule, Stmt, StmtFunctionDef, StmtImportFrom};
 use std::collections::BTreeSet;
 use std::ffi::OsStr;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
@@ -30,26 +30,14 @@ pub fn split_python_support(
     sources: &SourceStore,
     discovered: &mut super::DiscoveredTests,
 ) {
-    let support = python_support_files(root, sources, &discovered.tests);
-    discovered.tests.retain(|path| !support.contains(path));
-    discovered
-        .targets_by_path
-        .retain(|path, _| !support.contains(path));
-    discovered.support = support;
+    split_with_layout(&PythonLayout::new(root, sources), sources, discovered);
 }
 
-/// The files of `tests` that are proven to hold no tests.
-///
-/// pytest loads `conftest.py` as a plugin, and collects only its doctests. Runners
-/// keep conventional test names unless the module only defines setup cases. A file stays a
-/// test unless it parses, no pytest configuration above it renames tests or runs
-/// its doctests, and no statement can define a test.
-fn python_support_files(
-    root: &Path,
+pub(super) fn split_with_layout(
+    layout: &PythonLayout<'_>,
     sources: &SourceStore,
-    tests: &[PathBuf],
-) -> BTreeSet<PathBuf> {
-    let layout = PythonLayout::new(root, sources);
+    discovered: &mut super::DiscoveredTests,
+) {
     let is_support = |path: &Path| {
         let name = path.file_name().and_then(OsStr::to_str).unwrap_or_default();
         match read_frontend_source(path, sources) {
@@ -64,8 +52,17 @@ fn python_support_files(
             }
         }
     };
-    let support = tests.par_iter().filter(|path| is_support(path));
-    support.cloned().collect()
+    let support: BTreeSet<_> = discovered
+        .tests
+        .par_iter()
+        .filter(|path| is_support(path))
+        .cloned()
+        .collect();
+    discovered.tests.retain(|path| !support.contains(path));
+    discovered
+        .targets_by_path
+        .retain(|path, _| !support.contains(path));
+    discovered.support = support;
 }
 
 /// Whether a statement of `module` can define, inherit or bind a test.

@@ -1,12 +1,33 @@
 use super::TestPlan;
 use std::io::{self, Write};
 
-mod comment;
+mod compact;
+
+#[derive(Clone, Copy, Debug)]
+pub struct ReportSizePolicy {
+    #[doc(hidden)]
+    pub limit: ReportSizeLimit,
+    #[doc(hidden)]
+    pub json_newline: bool,
+}
+
+impl ReportSizePolicy {
+    pub fn cli(limit: ReportSizeLimit) -> Self {
+        Self {
+            limit,
+            json_newline: true,
+        }
+    }
+    pub fn node(limit: ReportSizeLimit) -> Self {
+        Self {
+            limit,
+            json_newline: false,
+        }
+    }
+}
 
 #[derive(Clone, Copy, Debug)]
 pub struct ReportSizeLimit(pub usize);
-
-pub(in crate::tests) use comment::ReportSizePolicy;
 
 impl Default for ReportSizeLimit {
     fn default() -> Self {
@@ -30,7 +51,7 @@ impl std::str::FromStr for ReportSizeLimit {
 }
 
 impl ReportSizeLimit {
-    pub(in crate::tests) fn compact(self, plan: &mut TestPlan) {
+    pub fn compact(self, plan: &mut TestPlan) {
         let size = self.0 + 1;
         let reason = format!("Run the full suite. Selected test report needs at least {size} characters, exceeding the report size limit of {}.", self.0);
         plan.compact(reason);
@@ -44,11 +65,11 @@ impl ReportSizeLimit {
             )
         });
         if plan.comment.is_some() {
-            plan.comment = Some(crate::tests::comment::render_markdown_plan(plan));
+            plan.comment = Some(crate::tests::comment_render::render_markdown_plan(plan));
         }
     }
 
-    pub(in crate::tests) fn check_cli_json(self, plan: &mut TestPlan) -> anyhow::Result<()> {
+    pub fn check_cli_json(self, plan: &mut TestPlan) -> anyhow::Result<()> {
         if self.0 == usize::MAX || plan.suite_instruction().is_some() {
             return Ok(());
         }
@@ -81,13 +102,15 @@ impl ReportSizeLimit {
     }
 }
 
-struct Limited<W> {
-    remaining: usize,
-    inner: W,
+#[doc(hidden)]
+pub struct Limited<W> {
+    pub remaining: usize,
+    pub inner: W,
 }
 
 impl<W: Write> Limited<W> {
-    fn json(&mut self, value: &impl serde::Serialize) -> serde_json::Result<bool> {
+    #[doc(hidden)]
+    pub fn json(&mut self, value: &impl serde::Serialize) -> serde_json::Result<bool> {
         match serde_json::to_writer(self, value) {
             Ok(()) => Ok(true),
             Err(error) if error.io_error_kind() == Some(io::ErrorKind::WriteZero) => Ok(false),
@@ -161,7 +184,8 @@ fn fits_bound(plan: &mut TestPlan, remaining: usize) -> bool {
 }
 
 impl TestPlan {
-    pub(super) fn compact(&mut self, mut reason: String) {
+    #[doc(hidden)]
+    pub fn compact(&mut self, mut reason: String) {
         if let Some(prior) = self.fallback_reason.take() {
             reason.push(' ');
             reason.push_str(&prior);

@@ -78,13 +78,35 @@ function boundedDiagnostic(error) {
     .replace(/\ufffd+$/u, "");
 }
 
+// Translate before the writer records the failure so stderr and artifacts agree.
+async function analyzeForCli(request) {
+  try {
+    return await require("./index").analyzeProject(request);
+  } catch (error) {
+    if (error.details?.phase === "invocation.lock") {
+      if (error.details.kind === "lock_timeout") {
+        error.message = error.message.replace(
+          /\. Set lockTimeout in seconds.*$/u,
+          "; control this wait with --lock-timeout (0 waits indefinitely; --timeout limits the command itself)",
+        );
+      } else if (error.details.kind === "deadline") {
+        error.message = error.message.replace(
+          /invocationTimeoutMs \(milliseconds\)\.$/u,
+          "--invocation-timeout-ms.",
+        );
+      }
+    }
+    throw error;
+  }
+}
+
 async function main(argv = process.argv.slice(2), root = process.cwd(), io = process, writer) {
   const options = parsePlanningImpactArgs(argv, root);
   if (!options) {
     io.stdout.write(`${USAGE}\n`);
     return;
   }
-  await (writer || require("./index").writePlanningImpactArtifacts)(options);
+  await (writer || require("./planning").createArtifactWriter(analyzeForCli))(options);
 }
 
 module.exports = { USAGE, boundedDiagnostic, main, parsePlanningImpactArgs, runPlanningImpact };

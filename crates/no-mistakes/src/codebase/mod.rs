@@ -4,7 +4,7 @@ pub mod analysis_session;
 pub mod check_facts;
 pub mod ci_graph;
 pub mod ci_workflows;
-pub(crate) mod command_lex;
+pub mod command_lex;
 pub mod comment_only;
 pub mod config;
 pub mod dependencies;
@@ -12,7 +12,9 @@ pub(crate) mod dockerfile_document;
 pub mod dotnet;
 #[doc(hidden)]
 pub mod fact_panic;
-pub(crate) mod glob_normalize;
+pub(crate) mod generated_sources;
+#[doc(hidden)]
+pub mod glob_normalize;
 pub mod import_lookup;
 pub mod import_usages;
 pub mod keyed_diff;
@@ -21,24 +23,28 @@ pub mod lang_frontends;
 pub mod lockfile;
 pub mod markdown_sections;
 pub mod md_links;
-pub(crate) mod missing_paths;
+#[doc(hidden)]
+pub mod missing_paths;
 #[doc(hidden)]
 pub mod package_analysis;
 pub mod package_deps;
 #[doc(hidden)]
 pub mod playwright_facts;
-pub(crate) mod playwright_hooks;
+#[doc(hidden)]
+pub mod playwright_hooks;
 pub mod pnpm_lock;
 pub mod posix_path;
 pub mod postgres;
 #[doc(hidden)]
 pub mod postgres_analysis;
 pub mod queries;
-pub(crate) mod relative_path;
+#[doc(hidden)]
+pub mod relative_path;
 #[doc(hidden)]
 pub mod rule_analysis_hooks;
 pub mod rules;
-pub(crate) mod storybook;
+#[doc(hidden)]
+pub mod storybook;
 pub(crate) mod storybook_mdx;
 #[doc(hidden)]
 pub mod structured_value;
@@ -66,7 +72,8 @@ pub mod workflow_topology;
 #[doc(hidden)]
 pub mod workspace_resolution;
 pub mod workspaces;
-pub(crate) mod yaml_document;
+#[doc(hidden)]
+pub mod yaml_document;
 
 pub use dependencies::{Direction, TraverseArgs, TraverseProjection};
 pub use symbols::SymbolsArgs;

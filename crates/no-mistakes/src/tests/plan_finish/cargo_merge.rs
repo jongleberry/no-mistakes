@@ -1,7 +1,7 @@
 #[path = "cargo_package.rs"]
 mod cargo_package;
 use super::GroupedExecutionTarget;
-use crate::tests::targets::fits_cargo_command;
+use crate::tests::targets_commands::fits_cargo_command;
 use std::collections::{BTreeMap, BTreeSet};
 
 type CargoMergeKey = (

@@ -3,11 +3,15 @@ const { assert, test, readFileSync, join, packageRoot } = require("./context");
 test("string literal declarations cover the call and the analyzeProject report", () => {
   assert.match(
     readFileSync(join(packageRoot, "analyze-project-types.d.ts"), "utf8"),
-    /type: "stringLiterals"; id\?: string \} & Omit<StringLiteralsOptions, "root">/,
+    /type: "stringLiterals"; id\?: string \} & Omit<\s*BatchedJsonOptions<StringLiteralsOptions>,\s*"root"\s*>/,
   );
   assert.match(
     readFileSync(join(packageRoot, "string-literal-types.d.ts"), "utf8"),
-    /options: WithInvocationOptions<StringLiteralsOptions>,\n\): Promise<WithInvocationResult<StringLiteralsResult>>;/,
+    /options: WithInvocationOptions<StringLiteralsOptions & \{ format\?: "json" \}>,\n\): Promise<WithInvocationResult<StringLiteralsResult>>;/,
+  );
+  assert.match(
+    readFileSync(join(packageRoot, "string-literal-types.d.ts"), "utf8"),
+    /options: WithInvocationOptions<CompactJsonOptions<StringLiteralsOptions>>,\n\): Promise<WithInvocationResult<CompactStringLiteralsResult>>;/,
   );
 });
 

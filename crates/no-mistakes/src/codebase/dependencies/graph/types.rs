@@ -123,12 +123,14 @@ impl NodeId {
 }
 
 include!("types_edges.rs");
+include!("types_roles.rs");
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct NodeEntry {
     pub node: NodeId,
     pub depth: usize,
     pub via: Vec<EdgeKind>,
+    pub roles: ImportRoles,
 }
 
 pub type DepNeighbors<'a> = crate::edge_index::EdgeNeighbors<'a, NodeId, EdgeKind>;

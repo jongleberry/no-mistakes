@@ -135,6 +135,7 @@ fn index(program: &Program<'_>, timers: delay::Timers) -> crate::flow_index::Flo
     let mut flow = crate::flow_index::FlowIndex::default();
     flow.timers = timers;
     flow.push();
+    flow.declare_program_vars(program);
     flow.visit_program(program);
     flow.record_pending_cursor_loss();
     flow

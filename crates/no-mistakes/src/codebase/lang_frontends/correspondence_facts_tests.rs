@@ -72,3 +72,6 @@ fn each_go_file_is_parsed_once_for_the_graph_and_the_rule() {
         .keys()
         .all(|path| names.subject(path).is_some()));
 }
+
+#[path = "correspondence_facts_tests/discovery_tests.rs"]
+mod discovery;

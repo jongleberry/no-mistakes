@@ -30,6 +30,7 @@ impl ServerRouteVisitor<'_> {
         specifier: &ImportDeclarationSpecifier<'_>,
     ) {
         let (local, imported) = import_names(specifier);
+        self.const_strings.bind_mock_http(source, &imported, &local);
         let mut is_bun_binding = false;
         match source {
             "bun" if imported == "serve" => {
@@ -123,6 +124,8 @@ impl ServerRouteVisitor<'_> {
                 continue;
             };
             for local in binding_names(&prop.value) {
+                self.const_strings
+                    .bind_mock_http(source, key.as_ref(), &local);
                 self.commonjs_plugins
                     .insert(local.clone(), (source.into(), key.to_string()));
                 if commonjs_property_is_framework(source, key.as_ref()) {

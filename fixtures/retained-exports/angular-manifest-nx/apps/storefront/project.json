@@ -1,0 +1,26 @@
+{
+  // Nx accepts comments and trailing commas in project.json.
+  "name": "storefront",
+  "targets": {
+    "build": {
+      "executor": "@nx/angular:application",
+      "options": {
+        "browser": "apps/storefront/src/app.ts",
+        "server": "apps/storefront/src/entry.server.ts",
+        "ssr": {
+          "entry": "apps/storefront/src/server.ts",
+        },
+      },
+      "configurations": {
+        "production": {
+          "fileReplacements": [
+            {
+              "replace": "libs/store-env/src/index.ts",
+              "with": "libs/store-env/src/index.prod.ts",
+            },
+          ],
+        },
+      },
+    },
+  },
+}

@@ -1,6 +1,7 @@
 use super::baseline::{Identities, ProjectLocation};
 use super::extract::{Segment, TestBody};
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_testing_engine::test_no_duplicate_bodies::ReportedTest;
 use rustc_hash::FxHashMap;
 use std::cell::Cell;
 use std::sync::Arc;
@@ -33,6 +34,7 @@ struct PendingFinding<'a> {
 
 pub struct Report<'a> {
     pending: Vec<PendingFinding<'a>>,
+    exact_groups: Vec<Vec<ReportedTest>>,
     defer_suppression: bool,
     identities: Option<&'a Identities>,
 }
@@ -41,6 +43,7 @@ impl<'a> Report<'a> {
     pub fn new(defer_suppression: bool, identities: Option<&'a Identities>) -> Self {
         Self {
             pending: Vec::new(),
+            exact_groups: Vec::new(),
             defer_suppression,
             identities,
         }
@@ -136,6 +139,20 @@ impl<'a> Report<'a> {
                 .iter()
                 .any(|member| member.body.segments.len() != anchor.body.segments.len());
             if !strict_prefix || has_longer {
+                if !strict_prefix {
+                    let mut group: Vec<ReportedTest> = active
+                        .iter()
+                        .map(|member| ReportedTest {
+                            file: Arc::clone(&member.file),
+                            span: member.body.span,
+                        })
+                        .collect();
+                    group.sort_unstable();
+                    group.dedup();
+                    if group.len() > 1 {
+                        self.exact_groups.push(group);
+                    }
+                }
                 self.push(kind, message, anchor, &active);
             }
         }

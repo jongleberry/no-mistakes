@@ -1,6 +1,6 @@
 use super::NoMistakesActionsHost;
 use crate::codebase::rules;
-use crate::codebase::ts_source::{has_disable_file_comment, SourceStore};
+use crate::codebase::ts_source::{has_disable_file_comment, yaml_error_line, SourceStore};
 use anyhow::Result;
 use no_mistakes_actions_engine::host::{PositionalYaml, YamlParseError};
 use no_mistakes_actions_engine::yaml_document::{Document, SingleDocumentError};
@@ -38,7 +38,7 @@ impl NoMistakesActionsHost<'_> {
         self.sources
             .parse_yaml_path(path)
             .map_err(|err| YamlParseError {
-                line: err.line(),
+                line: yaml_error_line(&err),
                 message: err.to_string(),
             })
     }
@@ -63,7 +63,7 @@ impl NoMistakesActionsHost<'_> {
         self.sources
             .parse_loaded_yaml(path, source, trim_bom)
             .map_err(|err| YamlParseError {
-                line: err.line(),
+                line: yaml_error_line(&err),
                 message: err.to_string(),
             })
     }

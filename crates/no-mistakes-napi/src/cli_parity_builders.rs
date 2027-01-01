@@ -68,12 +68,19 @@ pub(crate) fn build_plan_args(options: TestsPlanOptions) -> AnyhowResult<no_mist
         global_config_fallback: options.global_config_fallback,
         unresolved_config: options.unresolved_config,
         direct_test_owner: options.direct_test_owner,
-        format: Some(no_mistakes::tests::PlanFormat::Json),
-        json: true,
+        format: Some(match options.format {
+            crate::options::JsonOutputFormat::Json => no_mistakes::tests::PlanFormat::Json,
+            crate::options::JsonOutputFormat::CompactJson => no_mistakes::tests::PlanFormat::CompactJson,
+        }),
+        json: options.format == crate::options::JsonOutputFormat::Json,
+        full_warning_files: options.full_warning_files,
         include_comment: options.include_comment,
         include_glob: options.include_glob,
     })
 }
+
+const TEST_FRAMEWORK_VALUES: &str =
+    "dotnet, playwright, vitest, swift, python, go, cargo, rails, php, java, kotlin, elixir, dart, bun, node, jest";
 
 pub(crate) fn parse_test_framework(value: &str) -> AnyhowResult<no_mistakes::tests::TestFramework> {
     match value {
@@ -93,7 +100,7 @@ pub(crate) fn parse_test_framework(value: &str) -> AnyhowResult<no_mistakes::tes
         "bun" => Ok(no_mistakes::tests::TestFramework::Bun),
         "node" => Ok(no_mistakes::tests::TestFramework::Node),
         "jest" => Ok(no_mistakes::tests::TestFramework::Jest),
-        _ => bail!("unknown test framework: {value}"),
+        _ => bail!("unknown test framework: {value}; expected one of: {TEST_FRAMEWORK_VALUES}"),
     }
 }
 

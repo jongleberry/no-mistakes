@@ -2,7 +2,7 @@ use super::super::shared;
 use crate::codebase::ts_source::{line_number, unwrap_ts_wrappers};
 use crate::integration_tests::types::{VitestSetupDependency, VitestSetupField};
 use anyhow::Result;
-use oxc_ast::ast::{ArrayExpressionElement, Expression, ObjectPropertyKind};
+use oxc_ast::ast::{ArrayExpressionElement, Expression};
 use oxc_span::GetSpan;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -102,34 +102,6 @@ pub(super) fn extract_single_setup(
     } else {
         Some(dynamic_setup(field, source, value, path, line))
     }
-}
-
-pub(super) fn extract_module_name_mapper(
-    value: &Expression<'_>,
-    bindings: &BTreeMap<String, &Expression<'_>>,
-    source: &str,
-) -> Result<Vec<(String, Vec<String>)>> {
-    let mut seen = BTreeSet::new();
-    let Some(object) = shared::expression_config_object(value, bindings, &mut seen) else {
-        anyhow::bail!("expected object literal for Jest `moduleNameMapper`");
-    };
-    let mut entries = Vec::new();
-    for property in &object.properties {
-        let ObjectPropertyKind::ObjectProperty(prop) = property else {
-            anyhow::bail!("unsupported spread in Jest `moduleNameMapper`");
-        };
-        let Some(pattern) = shared::property_key_name(&prop.key) else {
-            anyhow::bail!("unsupported computed key in Jest `moduleNameMapper`");
-        };
-        let target = unwrap_ts_wrappers(shared::expression_value(&prop.value, bindings));
-        let replacements = if let Some(single) = shared::optional_string(target, source) {
-            vec![single]
-        } else {
-            extract_string_array(target, bindings, source, "moduleNameMapper")?
-        };
-        entries.push((pattern, replacements));
-    }
-    Ok(entries)
 }
 
 pub(super) fn literal_setup(

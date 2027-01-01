@@ -71,6 +71,7 @@ pub fn run_check_with_facts(
     assert_no_fetch: bool,
     shared: &crate::codebase::check_facts::CheckFactMap,
 ) -> Result<Reported<Violation>> {
+    crate::config::v2::effective_v2_config_path_from_visible(root, config_path, shared.files())?;
     let stems = [".no-mistakes"];
     let root_config: RootConfig =
         crate::config::load_config_from_visible(root, config_path, &stems, shared.files())?;
@@ -167,6 +168,7 @@ pub fn check_enabled(
 ) -> Result<bool> {
     let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new(root);
     let visible_paths = snapshot.paths_for(root);
+    crate::config::v2::effective_v2_config_path_from_visible(root, config_path, &visible_paths)?;
     let stems = [".no-mistakes"];
     let root_config: RootConfig =
         crate::config::load_config_from_visible(root, config_path, &stems, &visible_paths)?;

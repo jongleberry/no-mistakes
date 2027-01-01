@@ -20,3 +20,9 @@ pub(super) fn all_files(root: &std::path::Path) -> Vec<PathBuf> {
         .map(|path| root.join(path))
         .collect()
 }
+
+pub(super) fn php_symbols_from_source(source: &str) -> Option<super::facts::SubjectSymbols> {
+    super::correspondence_symbols::parsed(tree_sitter_php::LANGUAGE_PHP.into(), source, |root| {
+        Some(super::correspondence_symbols::php_symbols(root, source))
+    })
+}

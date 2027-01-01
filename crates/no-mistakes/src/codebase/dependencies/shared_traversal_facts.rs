@@ -9,7 +9,12 @@ impl SharedTraversalContext {
                 shared.graph_plan(),
             ),
         );
-        self.facts.as_mut().expect("projected check facts").integration_route_links = shared.integration_route_links.clone();
+        self.facts
+            .as_mut()
+            .expect("projected check facts")
+            .integration_route_links = shared.integration_route_links.clone();
+        let sources = self.dataset.sources_for(&self.root);
+        self.expand_missing_components(&sources);
         self.invalidate_analysis_caches();
     }
 
@@ -61,10 +66,7 @@ impl SharedTraversalContext {
         self.invalidate_analysis_caches();
     }
 
-    pub fn extend_lazy_facts(
-        &mut self,
-        collected: crate::codebase::ts_source::facts::TsFactMap,
-    ) {
+    pub fn extend_lazy_facts(&mut self, collected: crate::codebase::ts_source::facts::TsFactMap) {
         if collected.is_empty() {
             return;
         }

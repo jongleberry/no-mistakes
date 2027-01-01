@@ -15,6 +15,23 @@ pub(crate) fn strip_specifier_query_fragment(specifier: &str) -> &str {
     }
 }
 
+/// Any `?query` suffix counts as a bundler query. A `#fragment` counts only
+/// when the resolved filename does not contain that suffix.
+pub fn is_stripped_query_or_fragment(specifier: &str, resolved: &Path) -> bool {
+    let stripped = strip_specifier_query_fragment(specifier);
+    if stripped == specifier {
+        return false;
+    }
+    let suffix = &specifier[stripped.len()..];
+    if suffix.starts_with('?') {
+        return true;
+    }
+    !resolved
+        .file_name()
+        .and_then(|name| name.to_str())
+        .is_some_and(|name| name.contains(suffix))
+}
+
 fn explicit_extension(path: &Path) -> Option<&str> {
     path.extension()
         .and_then(|ext| ext.to_str())

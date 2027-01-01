@@ -738,6 +738,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
   },
   "unknown_option": {
     "exitCode": 2,
-    "stderr": "error: ../../configs/unknown-option.yml:6: invalid options for rule `postgres-polymorphic-target` at options.unknownOption: unknown field `unknownOption`, expected one of `schemaCatalogPath`, `typeSuffix`, `idSuffix`, `allow`\n"
+    "stderr": "error: ../../configs/unknown-option.yml:6: invalid options for rule `postgres-polymorphic-target` at options.unknownOption: unknown field `unknownOption`, expected one of `schemaCatalogPath`, `typeSuffix`, `idSuffix`, `allow`, `effort`, `unanalyzable`\n"
   }
 }

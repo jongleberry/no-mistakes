@@ -1,5 +1,5 @@
 export default {
   test: {
-    include: [1],
+    include: ["src/**/*.test.ts", 1],
   },
 }

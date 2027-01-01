@@ -63,7 +63,7 @@ jobs:
       - name: Restore Rust dependencies
         continue-on-error: true
         timeout-minutes: 4
-        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
+        uses: Swatinem/rust-cache@40880b8e0c0c94957362ab1608d2c2b424e2f026 # v2
         with:
           shared-key: linux-runtime-v1
           cache-workspace-crates: false
@@ -113,7 +113,7 @@ jobs:
       - name: Restore Rust dependencies
         continue-on-error: true
         timeout-minutes: 4
-        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
+        uses: Swatinem/rust-cache@40880b8e0c0c94957362ab1608d2c2b424e2f026 # v2
         with:
           shared-key: linux-runtime-v1
           cache-workspace-crates: false
@@ -143,7 +143,7 @@ jobs:
       - name: Restore Rust dependencies
         continue-on-error: true
         timeout-minutes: 4
-        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
+        uses: Swatinem/rust-cache@40880b8e0c0c94957362ab1608d2c2b424e2f026 # v2
         with:
           shared-key: rust-doctests-v1
           workspaces: . -> target/doctests
@@ -183,7 +183,7 @@ jobs:
       - name: Restore Rust dependencies
         continue-on-error: true
         timeout-minutes: 4
-        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
+        uses: Swatinem/rust-cache@40880b8e0c0c94957362ab1608d2c2b424e2f026 # v2
         with:
           shared-key: native-rust-tests-v1-${{ matrix.target }}
           cache-bin: false
@@ -234,7 +234,7 @@ jobs:
       - name: Restore Rust dependencies
         continue-on-error: true
         timeout-minutes: 4
-        uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
+        uses: Swatinem/rust-cache@40880b8e0c0c94957362ab1608d2c2b424e2f026 # v2
         with:
           shared-key: cargo-registry-v1-${{ hashFiles('Cargo.lock') }}
           add-rust-environment-hash-key: false

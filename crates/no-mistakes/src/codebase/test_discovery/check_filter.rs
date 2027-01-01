@@ -66,9 +66,27 @@ fn classification_filters(runner: TestRunner, project: &ConfigProject) -> Vec<Pr
     let primary = if runner == TestRunner::Jest {
         compile_project_filter(project)
     } else {
-        runner_candidate_filter(runner, project)
+        runner_primary_filter(runner, project)
     };
-    primary.into_iter().chain(project.additional_suites.iter().filter_map(|suite| {
-        ProjectTestFilter::from_patterns(&suite.include, &suite.exclude).ok()
-    })).collect()
+    let suites = project
+        .additional_suites
+        .iter()
+        .filter_map(|suite| suite_filter(runner, suite).ok());
+    // A configured suite can still claim these files. Only suppress the
+    // generic filename fallback when no suite actually collects them.
+    let folders = &project.any_folder;
+    let displaced = &folders.displaced_defaults;
+    let boundary = (!displaced.is_empty() && primary.is_ok())
+        .then(|| ProjectTestFilter::vitest(displaced, displaced, &[]).ok())
+        .flatten();
+    // An unread sibling project may still collect a test below any folder.
+    let possible = (!folders.include.is_empty())
+        .then(|| ProjectTestFilter::vitest(&[], &folders.exclude, &folders.include).ok())
+        .flatten();
+    primary
+        .into_iter()
+        .chain(suites)
+        .chain(boundary)
+        .chain(possible)
+        .collect()
 }

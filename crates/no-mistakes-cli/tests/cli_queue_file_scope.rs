@@ -152,45 +152,6 @@ fn queue_file_scope_commands_agree() {
     assert!(!dependents.contains("api/src/refund.ts"), "{dependents}");
 }
 
-/// `backfill.test.ts` runs the changed worker's job through a producer outside
-/// `enqueues`. The graph commands leave that producer out, but no plan may lose
-/// its test.
-#[test]
-fn queue_file_scope_does_not_narrow_test_plans() {
-    let root = fixture();
-    let worker = "jobs/src/processors.mts";
-    let dependents = run(&root, &["dependents", worker]).to_string();
-    assert!(dependents.contains("api/src/send.test.ts"), "{dependents}");
-    assert!(!dependents.contains("backfill"), "{dependents}");
-
-    for args in [
-        &[
-            "tests",
-            "plan",
-            "vitest",
-            "--full-suite-threshold=off",
-            "--changed-file",
-            worker,
-        ][..],
-        &[
-            "tests",
-            "plan",
-            "--full-suite-threshold=off",
-            "--changed-file",
-            worker,
-        ],
-        &["tests", "impact", worker],
-    ] {
-        let plan = run(&root, args);
-        assert_eq!(
-            planned_tests(&plan),
-            ["api/scripts/backfill.test.ts", "api/src/send.test.ts"],
-            "{args:?}"
-        );
-        assert_eq!(plan["warnings"], json!([]), "{args:?}");
-    }
-}
-
 /// `self-dedup-enqueue` and `queue-cycle` judge a processor, so they follow
 /// `workers` also when the processor's file is outside `enqueues`.
 #[test]
@@ -403,3 +364,100 @@ fn celery_star_import_matches_the_explicit_import() {
         "kind": "queue-enqueue",
     })));
 }
+
+#[test]
+fn symfony_unknown_handler_warns_on_stderr_by_default() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/server-queues-lang/symfony-typed-opaque-handler");
+    let (findings, stderr) = run_with_stderr(&root, &["queues", "check"]);
+    assert_eq!(findings, json!([]));
+    assert!(stderr.contains("src/Handler/Receive.php:"), "{stderr}");
+    assert!(stderr.contains("Cannot determine the Symfony Messenger handler message type. unmatched-producer cannot be judged for this queue."), "{stderr}");
+
+    let aggregate = run(&root, &["check"]);
+    assert_eq!(aggregate["queues"][0]["kind"], "unanalyzable");
+    assert_eq!(aggregate["queues"][0]["file"], "src/Handler/Receive.php");
+}
+
+#[test]
+fn symfony_unknown_types_preserve_kafka_jobs_and_warn_for_external_handlers() {
+    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/server-queues-lang");
+    let check = |name: &str| {
+        run(
+            &base.join(name),
+            &["queues", "check", "--include-diagnostics"],
+        )
+    };
+    let mixed = check("symfony-mixed-kafka");
+    assert_eq!(mixed["diagnostics"].as_array().unwrap().len(), 2);
+    let jobs: Vec<_> = mixed["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| json!([row["kind"], row["job"]]))
+        .collect();
+    assert_eq!(
+        jobs,
+        [
+            json!(["unmatched-producer", "warehouse.out"]),
+            json!(["unmatched-worker", "warehouse.in"])
+        ]
+    );
+    let vendor = check("symfony-vendor-handlers");
+    assert_eq!(vendor["findings"], json!([]));
+    let lines: Vec<_> = vendor["diagnostics"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|note| {
+            assert!(note["message"]
+                .as_str()
+                .unwrap()
+                .contains("handler message type"));
+            note["line"].as_u64().unwrap()
+        })
+        .collect();
+    assert_eq!(lines, [5, 8]);
+
+    for case in ["symfony-missing-method", "symfony-external-handles"] {
+        let known = check(case);
+        assert_eq!(known["diagnostics"], json!([]), "{case}");
+        assert_eq!(known["findings"][0]["job"], "App.Missing", "{case}");
+    }
+}
+
+#[test]
+fn commonjs_queue_planning() {
+    let root = saved("commonjs-planning");
+    let config = ".no-mistakes.yml";
+    let edges = run(&root, &["queues", "edges", "--config", config]);
+    assert_eq!(
+        edges,
+        json!([
+            {"from":"src/jobs.js#send","to":"src/processor.js","kind":"queue-worker"},
+            {"from":"src/send.js","to":"src/jobs.js#send","kind":"queue-enqueue"}
+        ])
+    );
+    for changed in ["src/worker.js", "src/processor.js"] {
+        let plan = run(
+            &root,
+            &[
+                "tests",
+                "plan",
+                "vitest",
+                "--config",
+                config,
+                "--changed-file",
+                changed,
+            ],
+        );
+        assert_eq!(plan["fallback_triggered"], false);
+        assert_eq!(planned_tests(&plan), ["src/send.test.js"]);
+        let impact = run(&root, &["tests", "impact", changed, "--config", config]);
+        assert_eq!(planned_tests(&impact), ["src/send.test.js"]);
+    }
+}
+#[path = "cli_queue_file_scope/dynamic_planning.rs"]
+mod dynamic_planning;
+#[path = "cli_queue_file_scope/worker_impact.rs"]
+mod worker_impact;

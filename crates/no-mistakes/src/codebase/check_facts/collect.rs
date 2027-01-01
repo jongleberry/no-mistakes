@@ -25,7 +25,8 @@ pub use entrypoints::{
     collect_check_facts_with_playwright, collect_check_facts_with_playwright_and_session,
     collect_check_facts_with_supplemental_call_sites, collect_prepared_check_facts,
 };
-pub(crate) use entrypoints::{
+#[doc(hidden)]
+pub use entrypoints::{
     collect_check_facts_with_precollected_file_facts,
     collect_check_facts_with_precollected_graph_facts_and_sources, collect_wave_check_file_facts,
 };
@@ -59,11 +60,13 @@ fn collect_check_facts_inner(
     let playwright = playwright.as_ref();
     let mut graph_plan = CheckFactPlan {
         postgres_importer_evidence: plan.needs_sql_importers(),
+        component_calls: plan.component_calls.clone(),
         forbidden_call_arguments: plan.forbidden_call_arguments.clone(),
         graph: plan.graph,
         call_site_paths: plan.call_site_paths.clone(),
         graph_context: plan.graph_context.clone(),
         nested_control_paths: Arc::clone(&plan.nested_control_paths),
+        shared_pending_id_paths: Arc::clone(&plan.shared_pending_id_paths),
         vitest_default_exclude_paths: Arc::clone(&plan.vitest_default_exclude_paths),
         csp_allowed_origins_paths: Arc::clone(&plan.csp_allowed_origins_paths),
         dynamodb_access_safety_scans: Arc::clone(&plan.dynamodb_access_safety_scans),

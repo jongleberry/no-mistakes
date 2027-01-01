@@ -1,10 +1,11 @@
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
-
 pub(crate) mod class_fields;
 pub use class_fields::{ClassFieldFacts, HeldNote, BOUND_DEFAULT};
 mod shared;
 pub use shared::FileFacts;
+mod enqueue_priority;
+pub use enqueue_priority::EnqueuePriority;
 mod factory_defaults;
 mod job_options;
 mod job_state;
@@ -16,6 +17,7 @@ pub mod usage;
 mod worker;
 mod worker_rate_limit;
 pub mod wrapper;
+pub use self::{ordering_key::OrderingKey, queue_library::QueueLibrary};
 pub use factory_defaults::{
     FactoryArgOptions, FactoryBodyDefaults, FactoryCallRef, FactoryDefaultsFacts, Passthrough,
     PassthroughKind,
@@ -24,8 +26,6 @@ pub use job_options::{
     JobOptionEvidence, JobOptionFinding, JobOptionSite, JobOptionSpread, QueueDefaultOptions,
     RequiredJobOptions, RetentionEvidence, RetentionValue, UnboundedRetentionPolicy,
 };
-pub use ordering_key::OrderingKey;
-pub use queue_library::QueueLibrary;
 pub use rate_limit::{RateLimitExport, RateLimitSite, RateLimitSiteKind};
 pub use worker::{ProcessorModule, SweepCall, WorkerSite};
 pub use worker_rate_limit::{ExportedWorkerBinding, WorkerRateLimitCall, WorkerRateLimitTarget};
@@ -52,6 +52,13 @@ pub struct ProducerSite {
     pub ordering_key: Option<OrderingKey>,
     /// The add reuses the active job's dedup id or job id. Judged after queue resolution.
     pub self_dedup: bool,
+    pub dedup_case: Option<crate::dedup_case::DedupCase>,
+    /// Byte offset shared by the alternative templates of one scheduler call.
+    pub scheduler_start: Option<u32>,
+    pub glide_only: bool,
+    pub possible: bool,
+    /// Only the job name is uncertain. The queue stays certain for queue-wide checks.
+    pub job_possible: bool,
     /// Static `priority` on this enqueue. `Dynamic` makes the queue abstain.
     pub priority: EnqueuePriority,
 }
@@ -70,13 +77,6 @@ pub enum LocalQueue {
     Known(String),
     ImportedName(String),
     ImportedQueue(String),
-}
-
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum EnqueuePriority {
-    Unprioritized,
-    Prioritized(f64),
-    Dynamic,
 }
 
 #[derive(Debug, Clone)]
@@ -138,8 +138,7 @@ pub struct FileData {
     pub mutable_exported_strings: HashSet<String>,
     /// Named imports that may be a string constant or a queue binding.
     pub string_imports: HashMap<String, (String, String)>,
-    /// `export { imported as exported } from`. Kept off `string_imports` so a
-    /// same-named local import is not overwritten.
+    /// Separate re-exports from `string_imports` to preserve same-named local imports.
     pub export_from: HashMap<String, (String, String)>,
     /// `RateLimitError` throws and `.rateLimit()` calls inside a processor.
     pub rate_limits: Vec<RateLimitSite>,
@@ -158,6 +157,9 @@ pub struct FileData {
     pub(crate) dispatch: HashMap<String, crate::extract_processor::exports::Dispatch>,
     /// Local names of imported constants in those comparisons, resolved after all exports are known.
     pub referenced_job_imports: Vec<String>,
+    pub(crate) dedup_job_imports: Vec<String>,
+    pub(crate) case_members: HashMap<(String, String), Option<String>>,
+    pub(crate) resolved_job_imports: HashMap<String, Option<String>>,
     /// A job-name use outside a comparison or switch label with a literal or resolved constant keeps imported processors open.
     pub referenced_jobs_dynamic: bool,
     pub processes_other_names: bool,
@@ -193,7 +195,6 @@ pub struct FileData {
     pub worker_constructed_aliases: HashMap<String, String>,
     pub worker_constructed_namespaces: HashMap<String, (String, String)>,
 }
-
 #[cfg(test)]
 #[path = "ordering_key_tests.rs"]
 mod ordering_key_tests;

@@ -1,0 +1,10 @@
+filesystem:
+  followBuildOutput: true
+  skipDirectories:
+    - src/generated
+tests:
+  node:
+    projects:
+      unit:
+        include:
+          - "test/*.test.js"

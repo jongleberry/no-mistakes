@@ -54,6 +54,7 @@ pub(super) fn project_config(
     config_path: Option<&Path>,
     visible: &[PathBuf],
 ) -> Result<FileConfig> {
+    crate::config::v2::effective_v2_config_path_from_visible(root, config_path, visible)?;
     if let Ok(config) = session.config(root, config_path) {
         return Ok(super::check::file_config_from_loaded(&config));
     }

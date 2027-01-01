@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: postgres-no-unbounded-sql-identifier
+    scope: repository
+    options: { importSpecifier: "@example/db", unanalyzable: advise }
+  - rule: postgres-no-mutable-sql-registry
+    scope: repository
+    options: { importSpecifier: "@example/db" }

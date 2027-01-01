@@ -9,6 +9,7 @@ use oxc_ast::ast::{CallExpression, Expression, ObjectExpression};
 use oxc_span::{GetSpan, Span};
 
 mod merge;
+pub(super) use merge::{read_merge, Expansion};
 
 /// What could be read of one config, and where the first unread part is.
 pub(in crate::integration_tests::test_config::vitest::project_arrays) struct Config {
@@ -75,7 +76,7 @@ impl Config {
     pub(super) fn mark_partial(&mut self, offset: u32) {
         self.mark_incomplete(offset);
         self.partial = true;
-        self.options.unread_include = true;
+        self.options.include_gap.unread = true;
         self.options.unread_root = true;
         self.options.proven_only = true;
     }
@@ -108,8 +109,11 @@ pub(super) fn read_object(
     let offset = function_returns::project_offset(object);
     let unread = || Ok(Config::unread(Span::new(offset, offset)));
     let parsed = objects::project_options(object, ctx).and_then(|options| {
+        if matches!(scope.projects, Expansion::RootOnly) {
+            return Ok((options, None));
+        }
         let base = ctx.project_base.clone();
-        if let (Some(dir), Some(root)) = (&base, &options.root) {
+        if let (Expansion::Local, Some(dir), Some(root)) = (scope.projects, &base, &options.root) {
             ctx.project_base = Some(dir.join(root).into());
         }
         let projects = root_spreads::project_options(object, ctx);
@@ -121,9 +125,12 @@ pub(super) fn read_object(
         parsed => parsed?,
     };
     let mut projects = projects.unwrap_or_default();
+    let unstable = scope
+        .unstable
+        .apply(object, ctx, &mut options, projects.explicit);
     let was_incomplete = options.incomplete_projects;
     let parts = std::iter::once(&mut options).chain(&mut projects.options);
-    settle(parts, scope.unstable, ctx);
+    settle(parts, &unstable, ctx);
     if projects.explicit && options.incomplete_projects && !was_incomplete {
         // The change of a spread object can add a project.
         projects.options.push(function_returns::unresolved_entry());
@@ -133,13 +140,14 @@ pub(super) fn read_object(
         return unread();
     }
     let mut config = Config::from_object(options, projects, offset);
-    if scope.unstable.changes(object, ctx) {
+    if unstable.changes(object, ctx) {
+        super::callback::setups::module_writes(&mut config, object, &unstable, ctx);
         config.mark_incomplete(offset);
     }
     Ok(config)
 }
 
-pub(super) fn read_merge(
+fn merge_arguments(
     call: &CallExpression<'_>,
     direct: bool,
     scope: Scope<'_, '_>,
@@ -158,7 +166,7 @@ pub(super) fn read_merge(
             Some(value) => read(value, Want::Object, scope, ctx)?,
             None => Config::unread(argument.span()),
         };
-        next.options.unread_include |= next.hides_patterns();
+        next.options.include_gap.unread |= next.hides_patterns();
         next.options.unread_root |= next.options.can_hide_root();
         match &mut merged {
             Some(base) => base.merge(next),

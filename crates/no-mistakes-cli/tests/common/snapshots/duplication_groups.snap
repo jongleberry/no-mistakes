@@ -25,11 +25,11 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "a.go",
-          "line": 1,
-          "message": "duplicated code at a.go:1–11, b.go:1–11, c.go:2–12, d.go:2–12; extract a shared helper",
+          "line": 3,
+          "message": "duplicated code at a.go:3–11, b.go:3–11, c.go:4–12, d.go:4–12; extract a shared helper",
           "rule": "duplication",
-          "sourceLine": "package billing",
-          "target": "group:[[\"a.go\",\"b83e78da3ce7e334\",1],[\"b.go\",\"b83e78da3ce7e334\",1],[\"c.go\",\"b83e78da3ce7e334\",1],[\"d.go\",\"b83e78da3ce7e334\",1]]"
+          "sourceLine": "func Total(prices []int, discount int) int {",
+          "target": "group:[[\"a.go\",\"77271295e83f0af1\",1],[\"b.go\",\"77271295e83f0af1\",1],[\"c.go\",\"77271295e83f0af1\",1],[\"d.go\",\"77271295e83f0af1\",1]]"
         }
       ],
       "warnings": []
@@ -46,11 +46,11 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "a.go",
-          "line": 1,
-          "message": "duplicated code also appears at b.go:1–11 (41 matching tokens, 100.0% similarity); extract a shared helper",
+          "line": 3,
+          "message": "duplicated code also appears at b.go:3–11 (39 matching tokens, 100.0% similarity); extract a shared helper",
           "rule": "duplication",
-          "sourceLine": "package billing",
-          "target": "b.go#b83e78da3ce7e334:b83e78da3ce7e334"
+          "sourceLine": "func Total(prices []int, discount int) int {",
+          "target": "b.go#77271295e83f0af1:77271295e83f0af1"
         }
       ],
       "warnings": []
@@ -67,11 +67,11 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "a.go",
-          "line": 1,
-          "message": "duplicated code at a.go:1–11, b.go:1–11, c.go:2–12, d.go:2–12; extract a shared helper",
+          "line": 3,
+          "message": "duplicated code at a.go:3–11, b.go:3–11, c.go:4–12, d.go:4–12; extract a shared helper",
           "rule": "duplication",
-          "sourceLine": "package billing",
-          "target": "group:[[\"a.go\",\"b83e78da3ce7e334\",1],[\"b.go\",\"b83e78da3ce7e334\",1],[\"c.go\",\"b83e78da3ce7e334\",1],[\"d.go\",\"b83e78da3ce7e334\",1]]"
+          "sourceLine": "func Total(prices []int, discount int) int {",
+          "target": "group:[[\"a.go\",\"77271295e83f0af1\",1],[\"b.go\",\"77271295e83f0af1\",1],[\"c.go\",\"77271295e83f0af1\",1],[\"d.go\",\"77271295e83f0af1\",1]]"
         }
       ],
       "warnings": []

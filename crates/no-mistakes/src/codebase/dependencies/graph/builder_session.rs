@@ -1,5 +1,5 @@
 impl DepGraph {
-    pub(crate) fn build_with_plan_files_config_facts_and_session(
+    pub fn build_with_plan_files_config_facts_and_session(
         root: &Path,
         tsconfig: &TsConfig,
         plan: GraphBuildPlan,

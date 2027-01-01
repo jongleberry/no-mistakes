@@ -1,0 +1,11 @@
+version: 2
+baselineRatchet: baseline.json
+rules:
+  - rule: duplication
+    severity: advisory
+    scope: repository
+    include: ["exact/**/*.test.ts"]
+  - rule: test-no-duplicate-bodies
+    severity: advisory
+    scope: repository
+    include: ["exact/**/*.test.ts"]

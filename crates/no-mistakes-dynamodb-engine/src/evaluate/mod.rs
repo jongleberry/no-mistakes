@@ -68,7 +68,11 @@ pub fn evaluate_fact_refs<'a>(
             if fact.ambiguous_pagination_response {
                 unresolved(
                     fact.line,
-                    "response supplying DynamoDB Items and LastEvaluatedKey",
+                    if fact.judged_at_definition {
+                        "pagination through a local helper. Return LastEvaluatedKey with Items from the caller to expose the continuation"
+                    } else {
+                        "response supplying DynamoDB Items and LastEvaluatedKey"
+                    },
                 );
             }
             if unresolved::unresolved_gsi_consistency(fact, schema) {

@@ -1,0 +1,12 @@
+import { execute } from 'example-api'
+export const title = String(1)
+
+{execute('safe')}
+
+{execute('restricted')}
+
+<Example value={{ mode: execute('restricted'), enabled: true }} />
+
+```tsx
+{execute('restricted')}
+```

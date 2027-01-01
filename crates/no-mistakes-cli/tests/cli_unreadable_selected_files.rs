@@ -171,3 +171,132 @@ fn recorded_file_gap_suppresses_unused_disable_directive() {
         .findings;
     assert!(suppressed.is_empty(), "{suppressed:?}");
 }
+
+#[cfg(unix)]
+#[test]
+fn selected_read_errors_reach_checks_traversal_and_queues() {
+    use std::os::unix::fs::PermissionsExt;
+    let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/audit-unread/fixture");
+    let copy = saved_fixture::materialize_path(&fixture);
+    let root = copy.path();
+    for file in [
+        "blocked.sh",
+        "blocked.md",
+        "blocked.yml",
+        "sgconfig.yml",
+        "notes.md",
+        "blocked.ts",
+        "Blocked.cs",
+    ] {
+        std::fs::set_permissions(root.join(file), std::fs::Permissions::from_mode(0o000)).unwrap();
+    }
+    let Err(platform_error) = std::fs::File::open(root.join("blocked.md")) else {
+        return; // Privileged users bypass mode bits.
+    };
+    let query = |args: &[&str]| {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(args)
+            .arg("--root")
+            .arg(root)
+            .args(["--format", "json"])
+            .output()
+            .unwrap();
+        let value: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        (
+            output.status.code(),
+            value,
+            String::from_utf8(output.stderr).unwrap(),
+        )
+    };
+    let (exit, checks, _) = query(&["check"]);
+    assert_eq!(exit, Some(1), "{checks}");
+    let normalized = serde_json::to_string_pretty(&checks)
+        .unwrap()
+        .replace(&platform_error.to_string(), "<read error>");
+    insta::assert_snapshot!("selected_read_errors", normalized);
+    let (exit, report, _) = query(&["dependencies", "App.cs"]);
+    assert_eq!(exit, Some(0));
+    assert!(
+        report["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|d| d["kind"] == "unreadable-source" && d["file"] == "Blocked.cs"),
+        "{report}"
+    );
+    let (exit, queues, warnings) = query(&["queues", "check"]);
+    assert_eq!(exit, Some(0));
+    assert_eq!(queues, serde_json::json!([]));
+    assert!(warnings.contains("warning: blocked.ts:1"), "{warnings}");
+    assert!(!warnings.contains("excluded.ts"), "{warnings}");
+}
+
+fn message_fixture() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/audit-unread/messages")
+}
+
+fn message_findings() -> Vec<serde_json::Value> {
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--root"])
+        .arg(message_fixture())
+        .args(["--format", "json"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    report["rules"].as_array().unwrap().clone()
+}
+
+#[test]
+fn selected_read_rules_apply_entry_messages_once() {
+    let findings = message_findings();
+    for (rule, target, prefix) in [
+        (
+            "doc-consistency",
+            Some("required-substring:Install"),
+            "Update docs",
+        ),
+        ("no-git-identity-mutation", None, "Keep identity"),
+    ] {
+        let finding = findings
+            .iter()
+            .find(|f| f["rule"] == rule && f["target"].as_str() == target)
+            .unwrap();
+        let message = finding["message"].as_str().unwrap();
+        assert!(message.starts_with(prefix), "{message}");
+        assert_eq!(message.matches(prefix).count(), 1, "{message}");
+    }
+}
+
+#[test]
+fn selected_read_rules_preserve_banned_pattern_message() {
+    let findings = message_findings();
+    let pattern = findings
+        .iter()
+        .find(|f| f["rule"] == "doc-consistency" && f.get("target").is_none())
+        .unwrap();
+    assert_eq!(pattern["message"], "Remove placeholder");
+}
+
+#[test]
+#[should_panic(expected = "doc-consistency must be in SELF_PREFIXED_RULES")]
+fn selected_read_rules_reject_unlisted_prefixing_callers() {
+    use no_mistakes_core::codebase::rules::file_diagnostics::{application, InputUncertainty};
+    let root = message_fixture();
+    let config: no_mistakes::config::v2::NoMistakesConfig =
+        serde_yaml::from_str(&std::fs::read_to_string(root.join(".no-mistakes.yml")).unwrap())
+            .unwrap();
+    let sources = source_store_for_files(&[]);
+    application(
+        &root,
+        &sources,
+        &config,
+        &config.rules[0],
+        vec![],
+        true,
+        InputUncertainty::Read,
+    )
+    .unwrap();
+}

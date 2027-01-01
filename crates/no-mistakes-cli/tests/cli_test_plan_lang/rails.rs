@@ -319,3 +319,47 @@ fn rails_mixin_names_follow_early_and_late_providers() {
         ]
     );
 }
+
+#[test]
+fn rails_rendering_keeps_implicit_consumers_within_the_app() {
+    let root = fixture("rails-rendering");
+    for changed in [
+        "app/helpers/orders_helper.rb",
+        "app/views/orders/index.html.erb",
+        "app/views/orders/index.json.jbuilder",
+    ] {
+        let result = plan("rails", &root, changed);
+        assert_eq!(
+            selected_files(&result),
+            [
+                "test/controllers/orders_controller_test.rb",
+                "test/helpers/orders_helper_test.rb"
+            ],
+            "{changed}: {result}"
+        );
+    }
+}
+
+#[test]
+fn rails_literal_load_links_task_dependents_and_selects_their_specs() {
+    let task = "lib/tasks/clean.rake";
+    let expected = [
+        "spec/lib/clean_spec.rb",
+        "spec/lib/register_spec.rb",
+        "spec/lib/setup_spec.rb",
+    ];
+    let result = query(&["tests", "plan", "rails", "--changed-file", task]);
+    assert_eq!(result["fallback_triggered"], false, "{result}");
+    assert_eq!(selected_files(&result), expected);
+
+    let graph = query(&["dependents", task]);
+    let files = graph["files"].as_array().unwrap();
+    let paths: Vec<_> = files
+        .iter()
+        .map(|file| file["path"].as_str().unwrap())
+        .collect();
+    assert_eq!(paths, expected);
+    for file in files {
+        assert_eq!(file["via"], serde_json::json!(["ruby-require"]));
+    }
+}

@@ -36,7 +36,17 @@ pub(super) fn imported_workspace_options(
                     object_seen: &mut object_seen,
                     reassigned: crate::integration_tests::test_config::vitest::shared::reassigned_program_names(program),
                 };
-                workspace_exported_options(program, &mut nested, &import.imported)
+                let mut entries =
+                    workspace_exported_options(program, &mut nested, &import.imported)?;
+                if super::super::super::objects::changes_export(
+                    program,
+                    &import.imported,
+                    None,
+                    &nested,
+                ) {
+                    entries.push(unresolved_entry());
+                }
+                Ok(entries)
             },
         )?,
     };

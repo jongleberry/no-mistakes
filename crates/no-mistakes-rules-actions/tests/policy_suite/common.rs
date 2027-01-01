@@ -87,7 +87,9 @@ pub(crate) fn parse_rule_config_with_default<O: DeserializeOwned + Default>(
         .and_then(Value::as_sequence)
         .and_then(|rules| {
             rules.iter().find(|entry| {
-                no_mistakes_rule_kernel::config::rules::RuleDef::raw_id(entry) == Some(rule_id)
+                no_mistakes_rule_kernel::config::rules::RuleDef::raw_id(|key| {
+                    entry.get(key)?.as_str()
+                }) == Some(rule_id)
             })
         })
         .expect("rule application in config");

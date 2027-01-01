@@ -1,6 +1,6 @@
-pub(crate) type CallEdgeExclusions = FxHashMap<NodeId, FxHashSet<NodeId>>;
+pub type CallEdgeExclusions = FxHashMap<NodeId, FxHashSet<NodeId>>;
 
-pub(crate) struct CallSinkSearch {
+pub struct CallSinkSearch {
     pub traces: Vec<CallTrace>,
     pub reached: FxHashSet<NodeId>,
 }
@@ -8,7 +8,7 @@ pub(crate) struct CallSinkSearch {
 impl DepGraph {
     /// Traverse canonical calls in FIFO order, materializing only requested sink paths.
     /// The root itself remains the consumer's responsibility, as in `call_traces`.
-    pub(crate) fn call_traces_to_sinks_excluding(
+    pub fn call_traces_to_sinks_excluding(
         &self,
         root: &NodeId,
         sinks: &FxHashSet<&NodeId>,
@@ -22,12 +22,27 @@ impl DepGraph {
     /// Edge exclusions are keyed by their canonical source node and are sparse:
     /// consumers index only the edges their policy proves unreachable, never a
     /// parallel copy of the graph's forward adjacency.
-    pub(crate) fn call_sink_search_to_sinks_excluding_edges(
+    pub fn call_sink_search_to_sinks_excluding_edges(
         &self,
         root: &NodeId,
         sinks: &FxHashSet<&NodeId>,
         excluded: &FxHashSet<&NodeId>,
         excluded_edges: Option<&CallEdgeExclusions>,
+    ) -> CallSinkSearch {
+        self.call_sink_search_where(root, sinks, excluded, |from, to| {
+            !excluded_edges
+                .is_some_and(|edges| edges.get(from).is_some_and(|targets| targets.contains(to)))
+        })
+    }
+
+    /// Apply the edge policy before marking a neighbor seen. A rejected
+    /// shortcut must leave the node available to a longer accepted path.
+    pub fn call_sink_search_where(
+        &self,
+        root: &NodeId,
+        sinks: &FxHashSet<&NodeId>,
+        excluded: &FxHashSet<&NodeId>,
+        accepts: impl Fn(&NodeId, &NodeId) -> bool,
     ) -> CallSinkSearch {
         let edges = self.traversal_edges();
         let mut out = Vec::new();
@@ -48,11 +63,7 @@ impl DepGraph {
                     for (neighbor, kind) in neighbors {
                         if *kind != EdgeKind::Call
                             || excluded.contains(neighbor)
-                            || excluded_edges.is_some_and(|excluded| {
-                                excluded
-                                    .get(node)
-                                    .is_some_and(|targets| targets.contains(neighbor))
-                            })
+                            || !accepts(node, neighbor)
                             || !seen.insert(neighbor)
                         {
                             continue;
@@ -80,6 +91,9 @@ impl DepGraph {
             }
             reached.extend(seen.iter().map(|node| (*node).clone()));
         }
-        CallSinkSearch { traces: out, reached }
+        CallSinkSearch {
+            traces: out,
+            reached,
+        }
     }
 }

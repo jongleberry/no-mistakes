@@ -1,10 +1,3 @@
-use crate::registration::quality::rust_manifest::rust_combined::selection::{
-    add_inline_allows_work, add_inline_tests_work, add_max_lines_work, is_excluded,
-};
-use crate::registration::quality::rust_manifest::rust_combined::{
-    diagnostics_with_files_and_sources, scan, RustWork, DEFAULT_TEST_MAX, RUST_MAX_LINES_PER_FILE,
-    RUST_NO_INLINE_ALLOWS, RUST_NO_INLINE_TESTS,
-};
 use crate::{codebase, config, test_support};
 use codebase::rules::{
     run_filesystem_rules, run_filesystem_rules_with_config, run_filesystem_rules_with_files,
@@ -14,6 +7,13 @@ use codebase::ts_source::SourceStore;
 use config::v2::{
     schema::{RuleDef, RuleScope},
     NoMistakesConfig,
+};
+use no_mistakes_register_quality::rust_manifest::rust_combined::selection::{
+    add_inline_allows_work, add_inline_tests_work, add_max_lines_work, is_excluded,
+};
+use no_mistakes_register_quality::rust_manifest::rust_combined::{
+    diagnostics_with_files_and_sources, scan, RustWork, DEFAULT_TEST_MAX, RUST_MAX_LINES_PER_FILE,
+    RUST_NO_INLINE_ALLOWS, RUST_NO_INLINE_TESTS,
 };
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};

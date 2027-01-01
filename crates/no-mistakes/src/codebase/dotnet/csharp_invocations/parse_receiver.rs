@@ -21,14 +21,8 @@ pub(super) fn extract_member_call(func: Node<'_>, source: &str) -> (CSharpCallKi
         );
         return (kind, callable_type_arity(name_node));
     }
-    let (receiver_chain, receiver_created_type, is_this) = extract_receiver(expr, source);
     (
-        CSharpCallKind::Member {
-            receiver_chain,
-            receiver_created_type,
-            is_this,
-            member,
-        },
+        member_call(expr, source, member),
         callable_type_arity(name_node),
     )
 }
@@ -58,16 +52,25 @@ pub(super) fn extract_member_binding_call(
     let Some(member) = callable_ident_name(name_node, source) else {
         return (CSharpCallKind::Unknown, 0);
     };
-    let (receiver_chain, receiver_created_type, is_this) = extract_receiver(cond, source);
     (
-        CSharpCallKind::Member {
-            receiver_chain,
-            receiver_created_type,
-            is_this,
-            member,
-        },
+        member_call(cond, source, member),
         callable_type_arity(name_node),
     )
+}
+
+fn member_call(expr: Node<'_>, source: &str, member: String) -> CSharpCallKind {
+    let (receiver_chain, receiver_created_type, is_this) = extract_receiver(expr, source);
+    let literal_type = match super::parse_arguments::argument_value(expr, source) {
+        super::types::ArgumentValue::Exact(ty) => Some(ty),
+        _ => None,
+    };
+    CSharpCallKind::Member {
+        receiver_chain,
+        receiver_created_type,
+        literal_type,
+        is_this,
+        member,
+    }
 }
 
 pub(super) fn extract_receiver(

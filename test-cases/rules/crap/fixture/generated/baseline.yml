@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: crap
+    scope: repository
+    include: ["generated.ts"]
+    options:
+      max: 2
+      lcovFiles: [coverage.lcov]
+      includeGenerated: false
+      baselineFile: baseline.json

@@ -35,7 +35,10 @@ pub struct Options {
 fn build_test_globset(patterns: &[&str]) -> GlobSet {
     let mut builder = GlobSetBuilder::new();
     for pattern in patterns {
-        if let Ok(glob) = GlobBuilder::new(pattern).literal_separator(false).build() {
+        if let Ok(glob) = GlobBuilder::new(pattern.trim_start_matches("./"))
+            .literal_separator(false)
+            .build()
+        {
             builder.add(glob);
         }
     }

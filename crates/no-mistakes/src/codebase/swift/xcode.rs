@@ -1,13 +1,15 @@
-mod pbxproj;
+pub mod pbxproj;
+mod pbxproj_deps;
 mod pbxproj_groups;
+mod pbxproj_resources;
 mod pbxproj_sync;
 mod pbxproj_targets;
-mod resolve;
+pub mod resolve;
 mod resolve_plans;
 mod resolve_plans_absent;
 mod resolve_plans_apply;
 mod resolve_schemes;
-mod test_plan;
+pub mod test_plan;
 mod test_plan_filter;
 mod test_plan_match;
 mod test_plan_validate;
@@ -28,21 +30,29 @@ use resolve_plans::{apply_all_test_plans, PlanApplyCtx};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-pub(crate) use resolve::{is_xcode_manifest_path, normalize_test_plan_name};
-pub(crate) use test_plan_match::{
+#[doc(hidden)]
+pub use resolve::is_xcode_manifest_path;
+pub(crate) use resolve::normalize_test_plan_name;
+#[cfg(any(test, feature = "test-support"))]
+#[doc(hidden)]
+pub use test_plan::parse_test_plan;
+#[doc(hidden)]
+pub use test_plan_match::{
     evaluate_file_against_binding, XcodeFileTestPlanMatch, XcodeTestSelector,
 };
 pub(crate) use test_plan_validate::validate_target_filters;
 pub(crate) use types::{SwiftXcodeDiagnostic, SwiftXcodeOrigin};
 
-pub(crate) struct XcodeCollectionResult {
+#[doc(hidden)]
+pub struct XcodeCollectionResult {
     pub packages: Vec<SwiftPackageFacts>,
     pub extra_swift_packages: Vec<PathBuf>,
     pub workspaces: Vec<workspace::ParsedWorkspace>,
     pub diagnostics: Vec<SwiftXcodeDiagnostic>,
 }
 
-pub(crate) fn collect_xcode_packages(
+#[doc(hidden)]
+pub fn collect_xcode_packages(
     root: &Path,
     all_files: &[PathBuf],
     xcode: &XcodeConfig,
@@ -143,6 +153,7 @@ pub(crate) fn collect_xcode_packages(
             xcode: Some(SwiftXcodeOrigin {
                 project_path: parsed.project_path,
                 bindings: vec![binding],
+                has_unresolved_members: parsed.has_unresolved_members,
             }),
             ..Default::default()
         });
@@ -173,28 +184,6 @@ pub(crate) fn collect_xcode_packages(
     }
 }
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod bindings_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod duplicate_container_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod edge_cases_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod malformed_scheme_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod plan_guards_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod plan_no_container_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod plan_pair_matrix_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod plan_resolution_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod plan_test_filters_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod review_fixes_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod sync_and_schemes_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod workspace_inferred_plan_tests;

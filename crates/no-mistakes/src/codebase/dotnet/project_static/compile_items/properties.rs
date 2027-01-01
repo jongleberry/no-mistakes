@@ -11,6 +11,14 @@ pub(super) fn record(
         return;
     }
     let text = item.text().unwrap_or("").trim();
+    // Preserve inherited exclusions in the usual append form.
+    if !uncertain && name == "defaultitemexcludes" {
+        // The first append refers to an empty value, not to itself.
+        properties.entry(name.clone()).or_default();
+        let expanded = expand_known(text, properties).unwrap_or_else(|| text.to_owned());
+        properties.insert(name, expanded);
+        return;
+    }
     if uncertain || has_expression(text) {
         properties.remove(&name);
         return;

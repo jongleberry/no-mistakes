@@ -35,7 +35,7 @@ impl<'a> MaskedFileContext<'a> {
     }
 }
 
-pub(crate) fn scan_masked_files<T>(
+pub fn scan_masked_files<T>(
     root: &Path,
     opts: &T,
     files: &[std::path::PathBuf],
@@ -65,7 +65,7 @@ pub fn scan_masked_files_checked<T>(
 }
 
 /// Read, mask, and apply suppression once for file-local C# scans.
-pub(crate) fn scan_masked_file(
+pub fn scan_masked_file(
     context: MaskedFileContext<'_>,
     mask: fn(&str) -> String,
     detect: impl FnOnce(&str, &str, &str) -> Vec<RuleFinding>,

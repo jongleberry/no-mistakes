@@ -7,7 +7,7 @@ mod module_matcher;
 pub mod output;
 pub mod query;
 
-pub(crate) use module_matcher::ModuleGlobMatcher;
+pub use module_matcher::ModuleGlobMatcher;
 
 use anyhow::{bail, Context, Result};
 use is_terminal::IsTerminal;
@@ -86,6 +86,8 @@ mod shared_traversal_tests;
 mod traversal;
 
 #[cfg(test)]
+mod args_test_globs_tests;
+#[cfg(test)]
 mod root_dependency_test_helpers;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
@@ -128,6 +130,10 @@ fn apply_filters(
             visible_paths,
             prepared_test_projects,
         ));
+    }
+    // An empty discovered test set must not turn into an unrestricted traversal.
+    if all_filters.is_empty() && !args.tests.is_empty() {
+        return Ok(Vec::new());
     }
     let filter = graph::build_filter(&all_filters)?;
     let entries = graph::apply_filter(entries, filter.as_ref(), root);

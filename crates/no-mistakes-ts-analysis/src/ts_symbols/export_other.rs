@@ -1,6 +1,7 @@
 fn process_export_default_declaration(
     export: &ExportDefaultDeclaration<'_>,
     source: &str,
+    local_types: &LocalTypes,
     out: &mut FileSymbols,
 ) {
     let line = byte_offset_to_line(source, export.span.start as usize);
@@ -19,7 +20,15 @@ fn process_export_default_declaration(
         ExportDefaultDeclarationKind::Identifier(id) => id.name.as_str().to_string(),
         _ => "default".to_string(),
     };
+    let index = out.exports.len();
     push_default_export_dedup(&mut out.exports, name, line, is_type_only);
+    // Only an identifier publishes both meanings. A default declaration
+    // publishes the function itself.
+    if matches!(export.declaration, ExportDefaultDeclarationKind::Identifier(_)) {
+        if let Some(value) = out.exports.get(index).filter(|e| local_types.functions.contains(&e.name)) {
+            out.exports.push(Export { is_type_only: true, ..value.clone() });
+        }
+    }
 }
 
 fn process_ts_import_equals(

@@ -1,0 +1,4 @@
+{
+  "testMatch": ["<rootDir>/src/**/*.test.js"],
+  "setupFiles": ["<rootDir>/setup/env.js"]
+}

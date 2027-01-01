@@ -3,11 +3,12 @@ use crate::codebase::dependencies::extract::is_indexable;
 use rayon::prelude::*;
 use std::path::PathBuf;
 
+pub(crate) mod components;
 mod file;
 mod program;
-pub(crate) use file::collect_file_facts_from_program;
+pub use file::collect_file_facts_from_program;
 pub(super) use file::collect_file_facts_with_sources_and_session;
-pub(crate) use program::collect_file_facts_from_program_with_semantic;
+pub(crate) use program::{collect_file_facts_from_program_with_semantic, JsdocFacts};
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod parse_cache_tests;
@@ -63,7 +64,7 @@ pub fn collect_ts_facts_with_session_and_context(
     collect_ts_facts_with_context_sources_and_session(session, files, plan, context, &sources)
 }
 
-pub(crate) fn collect_ts_facts_with_context_sources_and_session(
+pub fn collect_ts_facts_with_context_sources_and_session(
     session: &crate::codebase::analysis_session::AnalysisSession,
     files: &[PathBuf],
     plan: TsFactPlan,
@@ -83,7 +84,7 @@ pub(crate) fn collect_ts_facts_with_context_sources_and_session(
 /// Collect one project-wide fact map, keeping selected paths on the calling
 /// thread so they can reuse parser state produced by a serial preparatory
 /// phase (such as runner-config analysis). All other files remain parallel.
-pub(crate) fn collect_ts_facts_with_context_sources_and_session_serializing_paths(
+pub fn collect_ts_facts_with_context_sources_and_session_serializing_paths(
     session: &crate::codebase::analysis_session::AnalysisSession,
     files: &[PathBuf],
     plan: TsFactPlan,
@@ -102,8 +103,9 @@ pub(crate) fn collect_ts_facts_with_context_sources_and_session_serializing_path
     // Rayon workers do not inherit thread-local diagnostics. Propagate this
     // request's scope so walks count here and never in a concurrent request.
     let observer = crate::diagnostics::current();
+    let expand = |facts| components::expand(facts, session, plan, context, sources);
     if serial_paths.is_empty() {
-        return TsFactMap::from_iter_with_plan_and_inventory(
+        return expand(TsFactMap::from_iter_with_plan_and_inventory(
             files
                 .par_iter()
                 .map(|path| {
@@ -121,7 +123,7 @@ pub(crate) fn collect_ts_facts_with_context_sources_and_session_serializing_path
                 .collect::<Vec<_>>(),
             plan,
             std::sync::Arc::clone(sources.inventory()),
-        );
+        ));
     }
     let serial_paths = serial_paths
         .iter()
@@ -162,11 +164,11 @@ pub(crate) fn collect_ts_facts_with_context_sources_and_session_serializing_path
             .flatten()
             .collect::<Vec<_>>(),
     );
-    TsFactMap::from_iter_with_plan_and_inventory(
+    expand(TsFactMap::from_iter_with_plan_and_inventory(
         facts,
         plan,
         std::sync::Arc::clone(sources.inventory()),
-    )
+    ))
 }
 
 fn queue_semantic_demand(

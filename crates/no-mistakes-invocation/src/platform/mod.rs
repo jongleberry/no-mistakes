@@ -4,6 +4,7 @@ pub mod fs;
 pub mod path;
 pub mod process_usage;
 pub mod rerun;
+pub mod stack;
 pub mod stdio;
 
 // Limit the allocator change to the measured Linux CLI target. No library

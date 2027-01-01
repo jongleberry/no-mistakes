@@ -30,6 +30,9 @@ pub(super) fn legacy_executor_call(
                 if let Some(sql) =
                     super::super::super::imported::constants::appended_identifier(visitor, ident)
                 {
+                    if let Some(signals) = visitor.reuse_signals {
+                        signals.used_tx_appended_identifier.set(true);
+                    }
                     return EmbeddedSqlCall {
                         line,
                         callee,

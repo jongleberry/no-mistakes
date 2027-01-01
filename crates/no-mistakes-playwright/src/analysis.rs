@@ -14,8 +14,8 @@ pub mod pipeline_test_analysis;
 pub mod routes_index;
 pub mod selectors_index;
 pub mod test_occurrence_edges;
-pub mod tests_report;
-pub mod tests_report_types;
+pub mod test_report;
+pub mod test_report_types;
 pub mod text_edges;
 pub mod types;
 

@@ -128,6 +128,7 @@ fn bun_rule_selectors_match_their_own_projects() {
             c("bun", dir, "bun.yml"),
             c("both", dir, "both.yml"),
             c("vitest", dir, "vitest.yml"),
+            c("excluded", dir, "excluded.yml"),
             c("empty", dir, "empty.yml"),
             c("vitest_empty", dir, "vitest-empty.yml"),
             c("unknown", dir, "unknown.yml"),
@@ -142,7 +143,7 @@ fn bun_rule_selectors_match_their_own_projects() {
             expected
         );
     }
-    for case in ["empty", "vitest_empty"] {
+    for case in ["empty", "vitest_empty", "both", "bun", "vitest"] {
         assert_eq!(
             reports[case]["report"]["warnings"]
                 .as_array()

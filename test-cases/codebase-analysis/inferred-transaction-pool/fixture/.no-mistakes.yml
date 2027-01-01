@@ -1,0 +1,7 @@
+rules:
+  - rule: postgres-held-client-imported-calls
+    scope: repository
+    options:
+      transactionFactories:
+        - module: src/db.ts
+          export: begin

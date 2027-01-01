@@ -33,6 +33,7 @@ pub struct EffectiveRuleAnalysis {
 impl RuleDef {
     pub fn configured_effort(&self) -> Result<Option<Effort>> {
         self.options
+            .0
             .get("effort")
             .filter(|value| !value.is_null() && value.as_str() != Some(""))
             .map(|value| {
@@ -49,6 +50,7 @@ impl RuleDef {
 
 pub fn rule_option<T: serde::de::DeserializeOwned>(rule: &RuleDef, key: &str) -> Result<Option<T>> {
     rule.options
+        .0
         .get(key)
         .map(|value| {
             serde_yaml::from_value(value.clone())

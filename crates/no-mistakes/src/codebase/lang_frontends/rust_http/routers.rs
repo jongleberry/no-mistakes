@@ -1,17 +1,24 @@
 use super::eval::{eval_block, RouterValue};
+use super::resolve::EvalCtx;
 use crate::codebase::lang_frontends::http_evidence::NativeRouteFact;
 use std::collections::{HashMap, HashSet};
 use syn::{Item, ReturnType, Signature, Type};
 
 pub(super) fn extract_router_routes(
     parsed: &syn::File,
-    attr_routes: &HashMap<String, Vec<NativeRouteFact>>,
+    summary: &mut super::link::RustFileHttpSummary,
+    project: bool,
 ) -> (Vec<NativeRouteFact>, HashSet<String>) {
+    let gaps = std::cell::RefCell::default();
     let mut fn_map = HashMap::new();
-    collect_items(&parsed.items, &mut fn_map);
+    collect_items(&parsed.items, &mut Vec::new(), &mut fn_map);
+    for (scope, _, _) in fn_map.values_mut() {
+        scope.splice(..0, summary.module.iter().cloned());
+    }
+    let services = std::cell::RefCell::new(HashMap::new());
     let mut helper_names: Vec<String> = fn_map
         .iter()
-        .filter(|(_, f)| returns_router_or_scope(&f.0.output))
+        .filter(|(_, f)| returns_router_or_scope(&f.1.output))
         .map(|(name, _)| name.clone())
         .collect();
     helper_names.sort();
@@ -19,21 +26,31 @@ pub(super) fn extract_router_routes(
     let mut routes = Vec::new();
     let mut mounted = HashSet::new();
     let mut helper_routes: HashMap<String, Vec<NativeRouteFact>> = HashMap::new();
+    let empty = HashMap::new();
+    let base = EvalCtx {
+        attrs: &summary.attr_routes,
+        block: None,
+        services: project.then_some(&services),
+        module: &summary.module,
+        gaps: &gaps,
+        line: 0,
+        helpers: &empty,
+        use_aliases: &summary.scoped_use_aliases,
+        mod_prefix: &[],
+    };
     // Bounded fixed-point pass for helpers calling helpers (e.g. api_router -> v1_router).
     for _ in 0..4 {
         let mut changed = false;
         for name in &helper_names {
-            let func = fn_map[name];
-            let mut env = seed_router_params(func.0);
+            let (mod_prefix, sig, body) = &fn_map[name];
+            let mut env = seed_router_params(sig);
             let mut local_mounted = HashSet::new();
-            let val = eval_block(
-                func.1,
-                true,
-                attr_routes,
-                &helper_routes,
-                &mut env,
-                &mut local_mounted,
-            );
+            let ctx = EvalCtx {
+                helpers: &helper_routes,
+                mod_prefix,
+                ..base
+            };
+            let val = eval_block(body, true, ctx, &mut env, &mut local_mounted);
             let found = val.into_routes();
             if helper_routes.get(name) != Some(&found) {
                 helper_routes.insert(name.clone(), found);
@@ -48,13 +65,17 @@ pub(super) fn extract_router_routes(
     let mut fn_names: Vec<String> = fn_map.keys().cloned().collect();
     fn_names.sort();
     for name in &fn_names {
-        let func = fn_map[name];
-        let mut env = seed_router_params(func.0);
+        let (mod_prefix, sig, body) = &fn_map[name];
+        let mut env = seed_router_params(sig);
+        let ctx = EvalCtx {
+            helpers: &helper_routes,
+            mod_prefix,
+            ..base
+        };
         let val = eval_block(
-            func.1,
+            body,
             helper_names.contains(name),
-            attr_routes,
-            &helper_routes,
+            ctx,
             &mut env,
             &mut mounted,
         );
@@ -67,17 +88,36 @@ pub(super) fn extract_router_routes(
             routes.extend(helper_routes.remove(&name).unwrap_or_default());
         }
     }
+    let services = services.into_inner();
+    routes.retain(|route| {
+        if route.method != "__SERVICE__" {
+            return true;
+        }
+        if let Some(service) = services.get(&route.handler) {
+            let mut mount = service.clone();
+            mount.prefix = super::link::RouteMountPrefix::Literal(route.path.clone());
+            summary.mounts.push(mount);
+        }
+        false
+    });
+    summary.gaps = gaps.into_inner();
     (routes, mounted)
 }
 
 fn collect_items<'a>(
     items: &'a [Item],
-    map: &mut HashMap<String, (&'a Signature, &'a syn::Block)>,
+    mod_stack: &mut Vec<String>,
+    map: &mut HashMap<String, (Vec<String>, &'a Signature, &'a syn::Block)>,
 ) {
     for item in items {
         match item {
             Item::Fn(func) => {
-                map.insert(func.sig.ident.to_string(), (&func.sig, &func.block));
+                let key = if mod_stack.is_empty() {
+                    func.sig.ident.to_string()
+                } else {
+                    format!("{}::{}", mod_stack.join("::"), func.sig.ident)
+                };
+                map.insert(key, (mod_stack.clone(), &func.sig, &func.block));
             }
             Item::Impl(block) => {
                 for item in &block.items {
@@ -88,14 +128,16 @@ fn collect_items<'a>(
                                 method.sig.ident.span().start().line,
                                 method.sig.ident
                             ),
-                            (&method.sig, &method.block),
+                            (mod_stack.clone(), &method.sig, &method.block),
                         );
                     }
                 }
             }
             Item::Mod(m) => {
                 if let Some((_, inner)) = &m.content {
-                    collect_items(inner, map);
+                    mod_stack.push(m.ident.to_string());
+                    collect_items(inner, mod_stack, map);
+                    mod_stack.pop();
                 }
             }
             _ => {}

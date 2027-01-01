@@ -43,9 +43,10 @@ fn load_workspace_metadata_from_files(
             ));
         }
         let root_package = load_optional_root_package(root, &visible, sources);
-        let root_dependency_names = root_package
-            .as_ref()
-            .map_or_else(std::collections::HashSet::new, PackageJson::dependency_names);
+        let root_dependency_names = root_package.as_ref().map_or_else(
+            std::collections::HashSet::new,
+            PackageJson::dependency_names,
+        );
         let root_package_type = root_package
             .as_ref()
             .and_then(|package| package.package_type.clone());
@@ -106,32 +107,71 @@ fn load_optional_root_package(
         .and_then(|value| serde_json::from_value::<PackageJson>((*value).clone()).ok())
 }
 
-fn expand_workspace_globs_from_files(
+fn expand_workspace_globs_with_links(
     root: &Path,
     glob_strs: &[String],
     files: &[PathBuf],
-) -> Vec<PathBuf> {
-    let include = no_mistakes_rule_kernel::workspace_glob::WorkspaceGlobSet::build_lossy(
-        glob_strs, false,
-    );
-    let exclude = no_mistakes_rule_kernel::workspace_glob::WorkspaceGlobSet::build_lossy(
-        glob_strs, true,
-    );
+    linked_aliases: &[no_mistakes_ts_analysis::source_access::LinkedDirectoryAlias],
+) -> (
+    Vec<PathBuf>,
+    std::collections::BTreeMap<PathBuf, Vec<PathBuf>>,
+) {
+    let include =
+        no_mistakes_rule_kernel::workspace_glob::WorkspaceGlobSet::build_lossy(glob_strs, false);
+    let exclude =
+        no_mistakes_rule_kernel::workspace_glob::WorkspaceGlobSet::build_lossy(glob_strs, true);
 
-    let mut dirs: Vec<PathBuf> = files
-        .iter()
-        .filter(|path| path.file_name().and_then(|name| name.to_str()) == Some("package.json"))
-        .filter_map(|path| path.parent())
-        .filter_map(|dir| {
-            let rel = dir.strip_prefix(root).ok()?;
+    let mut dirs = Vec::new();
+    let mut linked_dirs: std::collections::BTreeMap<PathBuf, Vec<PathBuf>> =
+        std::collections::BTreeMap::new();
+    for path in files {
+        if path.file_name().and_then(|name| name.to_str()) != Some("package.json") {
+            continue;
+        }
+        let Some(dir) = path.parent() else {
+            continue;
+        };
+        if let Ok(rel) = dir.strip_prefix(root) {
             if include.is_match_path(rel) && !exclude.is_match_path(rel) {
-                Some(dir.to_path_buf())
-            } else {
-                None
+                dirs.push(dir.to_path_buf());
             }
-        })
-        .collect();
+        }
+    }
+    if !linked_aliases.is_empty() {
+        let matched_dirs: crate::fx::PathSet = dirs.iter().map(|dir| normalize_path(dir)).collect();
+        for entry in linked_aliases {
+            if entry.followed.is_empty()
+                || entry.target.file_name().and_then(|name| name.to_str()) != Some("package.json")
+            {
+                continue;
+            }
+            let Some(target_dir) = entry.target.parent() else {
+                continue;
+            };
+            let normalized_dir = normalize_path(target_dir);
+            if matched_dirs.contains(&normalized_dir) {
+                continue;
+            }
+            let Some(alias_dir) = entry.alias.parent() else {
+                continue;
+            };
+            let Ok(rel) = alias_dir.strip_prefix(root) else {
+                continue;
+            };
+            if include.is_match_path(rel) && !exclude.is_match_path(rel) {
+                dirs.push(target_dir.to_path_buf());
+                linked_dirs
+                    .entry(normalized_dir)
+                    .or_default()
+                    .extend(entry.followed.iter().cloned());
+            }
+        }
+    }
+    for links in linked_dirs.values_mut() {
+        links.sort();
+        links.dedup();
+    }
     dirs.sort();
     dirs.dedup();
-    dirs
+    (dirs, linked_dirs)
 }

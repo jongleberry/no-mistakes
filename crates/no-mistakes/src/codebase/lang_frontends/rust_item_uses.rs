@@ -25,7 +25,8 @@ impl<'a> Collector<'a> {
 
 impl<'ast> Visit<'ast> for Collector<'_> {
     fn visit_block(&mut self, block: &'ast syn::Block) {
-        let start = syn::spanned::Spanned::span(block).start();
+        // Match the block key in rust_test_facts without reprinting the body.
+        let start = block.brace_token.span.join().start();
         let saved = self.context.block.replace((start.line, start.column));
         self.scoped(|this| visit::visit_block(this, block));
         self.context.block = saved;

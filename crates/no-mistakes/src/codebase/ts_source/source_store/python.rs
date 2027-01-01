@@ -5,7 +5,6 @@ use ruff_text_size::{Ranged, TextRange};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
-
 pub(super) type Slots = DashMap<PathBuf, Arc<OnceLock<Result<PythonFile, String>>>>;
 
 pub(super) struct PythonFile {
@@ -18,6 +17,8 @@ pub(super) struct PythonFile {
 pub(super) struct Diagnostics {
     errors: OnceLock<DashMap<PathBuf, String>>,
     import_gaps: OnceLock<Vec<(PathBuf, String)>>,
+    unread_apps: OnceLock<BTreeSet<PathBuf>>,
+    django_fallbacks: OnceLock<BTreeSet<PathBuf>>,
     unknown_fixture_users: OnceLock<BTreeSet<PathBuf>>,
     unknown_test_users: OnceLock<BTreeSet<PathBuf>>,
     in_report: OnceLock<()>,
@@ -25,8 +26,11 @@ pub(super) struct Diagnostics {
     route_gaps: OnceLock<Vec<(PathBuf, usize, String)>>,
 }
 
+include!("django_fallbacks.rs");
+
 impl SourceStore {
-    pub(crate) fn record_python_error(&self, path: &Path, message: String) {
+    #[doc(hidden)]
+    pub fn record_python_error(&self, path: &Path, message: String) {
         let errors = self.python_diagnostics.errors.get_or_init(DashMap::new);
         errors.insert(path.to_owned(), message);
     }
@@ -67,13 +71,23 @@ impl SourceStore {
             .map_or(&[], Vec::as_slice)
     }
 
+    #[doc(hidden)]
+    pub fn python_route_gap_kind(message: &str) -> &'static str {
+        if message.contains("FastAPI") {
+            "fastapi-route-unresolved"
+        } else {
+            "django-route-unresolved"
+        }
+    }
+
     fn print_django_gaps(&self, root: &Path) {
         for (file, line, message) in self.django_route_gaps() {
             let file = super::super::relative_slash_path(root, file);
+            let kind = Self::python_route_gap_kind(message);
             eprintln!(
                 "{}",
                 serde_json::json!({
-                    "level": "warning", "kind": "django-route-unresolved", "file": file, "line": line, "message": message
+                    "level": "warning", "kind": kind, "file": file, "line": line, "message": message
                 })
             );
         }
@@ -95,6 +109,7 @@ impl SourceStore {
             self.print_django_gaps(root);
             self.print_client_gaps(root);
         }
+        self.print_unread_apps(root);
         let gaps = self.python_import_gaps().iter();
         let entries: Vec<_> = gaps
             .map(|(file, message)| {
@@ -142,11 +157,8 @@ impl SourceStore {
         self.with_python_file(path, source, |file| Arc::clone(&file.module))
     }
 
-    pub(crate) fn python_comments(
-        &self,
-        path: &Path,
-        source: &str,
-    ) -> Result<Arc<[TextRange]>, String> {
+    #[doc(hidden)]
+    pub fn python_comments(&self, path: &Path, source: &str) -> Result<Arc<[TextRange]>, String> {
         self.with_python_file(path, source, |file| Arc::clone(&file.comments))
     }
 

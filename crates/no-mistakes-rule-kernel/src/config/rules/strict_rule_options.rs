@@ -5,6 +5,8 @@ use serde::de::{Deserializer, Visitor};
 use serde_yaml::Value;
 use std::cell::RefCell;
 
+mod expected_fields;
+
 #[doc(hidden)]
 pub fn invalid_option(
     rule: &RuleDef,
@@ -118,7 +120,7 @@ fn at_path<'a>(mut value: &'a mut Value, segments: &[Segment]) -> Option<&'a mut
 
 pub(super) struct WithKnownFields<'a> {
     pub(super) options: Value,
-    pub(super) postgres: bool,
+    pub(super) rule: &'a str,
     pub(super) embedded_sql: bool,
     pub(super) unknown: &'a RefCell<Option<String>>,
 }
@@ -135,7 +137,7 @@ impl<'de> Deserializer<'de> for WithKnownFields<'_> {
         if let Some(options) = self.options.as_mapping() {
             for key in options.keys().filter_map(Value::as_str) {
                 let known = fields.contains(&key)
-                    || (self.postgres && inherited_postgres_key(key, options))
+                    || (self.rule.starts_with("postgres-") && inherited_postgres_key(key, options))
                     || (self.embedded_sql
                         && matches!(
                             key,
@@ -147,7 +149,7 @@ impl<'de> Deserializer<'de> for WithKnownFields<'_> {
                         ));
                 if !known {
                     *self.unknown.borrow_mut() = Some(key.to_string());
-                    return Err(serde::de::Error::unknown_field(key, fields));
+                    return Err(expected_fields::unknown_field(self.rule, key, fields));
                 }
             }
         }

@@ -1,0 +1,103 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "default": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Panel.astro",
+          "import": "execute",
+          "line": 5,
+          "message": "forbidden call (restricted-mode): module export `example-api#execute`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "execute('restricted')",
+          "target": "module export `example-api#execute`"
+        },
+        {
+          "file": "Panel.svelte",
+          "import": "execute",
+          "line": 5,
+          "message": "forbidden call (restricted-mode): module export `example-api#execute`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "execute('restricted')",
+          "target": "module export `example-api#execute`"
+        },
+        {
+          "file": "Panel.vue",
+          "import": "execute",
+          "line": 5,
+          "message": "forbidden call (restricted-mode): module export `example-api#execute`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "execute('restricted')",
+          "target": "module export `example-api#execute`"
+        },
+        {
+          "file": "entry.ts",
+          "import": "execute",
+          "line": 7,
+          "message": "forbidden call (restricted-mode): module export `example-api#execute`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "execute('restricted')",
+          "target": "module export `example-api#execute`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Panel.astro",
+          "import": "execute",
+          "line": 5,
+          "message": "forbidden call (restricted-mode): module export `example-api#execute`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "execute('restricted')",
+          "target": "module export `example-api#execute`"
+        },
+        {
+          "file": "Panel.svelte",
+          "import": "execute",
+          "line": 5,
+          "message": "forbidden call (restricted-mode): module export `example-api#execute`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "execute('restricted')",
+          "target": "module export `example-api#execute`"
+        },
+        {
+          "file": "Panel.vue",
+          "import": "execute",
+          "line": 5,
+          "message": "forbidden call (restricted-mode): module export `example-api#execute`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "execute('restricted')",
+          "target": "module export `example-api#execute`"
+        },
+        {
+          "file": "entry.ts",
+          "import": "execute",
+          "line": 7,
+          "message": "forbidden call (restricted-mode): module export `example-api#execute`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "execute('restricted')",
+          "target": "module export `example-api#execute`"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

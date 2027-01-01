@@ -1,0 +1,3 @@
+tests:
+  vitest:
+    configs: project-filter.config.ts

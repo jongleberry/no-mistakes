@@ -22,7 +22,10 @@ pub fn collect_prepared_sql_inputs<'a>(
 ) -> anyhow::Result<PreparedSqlInputs<'a>> {
     let prepared =
         prepared.ok_or_else(|| anyhow::anyhow!("prepared PostgreSQL facts are required"))?;
-    let catalog = prepared.prepared().postgres_schema_catalog(catalog_path)?;
+    let catalog = (crate::codebase::postgres_analysis::hooks().postgres_schema_catalog)(
+        prepared.prepared(),
+        catalog_path,
+    )?;
     let paths = crate::codebase::postgres::postgres_sql_paths(root, files, schema)?;
     let PreparedStatements {
         native_statement_count,
@@ -94,7 +97,7 @@ pub fn ts_and_rust_sql_files(
 /// Allow audits need the original selection, but skipped JS/TS files are
 /// neither query sites nor direct source demands. Imported dependencies are
 /// added separately, so a skipped helper can still block a dependent query.
-pub(super) fn readable_sites(
+pub fn readable_sites(
     files: &[PathBuf],
     sources: &crate::codebase::ts_source::SourceStore,
 ) -> Option<Vec<PathBuf>> {

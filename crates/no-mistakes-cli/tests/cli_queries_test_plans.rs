@@ -30,22 +30,36 @@ mod cli_test_plan_fallback;
 mod cli_test_plan_json_assets;
 #[path = "cli_test_plan_bun_followups.rs"]
 mod cli_test_plan_bun_followups;
+#[path = "cli_test_plan_lang/runnable.rs"]
+mod cli_test_plan_runnable;
 #[path = "cli_test_plan_lang.rs"]
 mod cli_test_plan_lang;
+#[path = "cli_test_plan_symfony_yaml.rs"]
+mod cli_test_plan_symfony_yaml;
 #[path = "cli_test_plan_deleted_helpers.rs"]
 mod cli_test_plan_deleted_helpers;
 #[path = "cli_test_plan_namespace_peers.rs"]
 mod cli_test_plan_namespace_peers;
+#[path = "cli_test_plan_lang/dart_fallback.rs"]
+mod cli_test_plan_dart_fallback;
 #[path = "cli_test_plan_lang/elixir.rs"]
 mod cli_test_plan_elixir;
+#[path = "cli_test_plan_lang/dart.rs"]
+mod cli_test_plan_dart;
 #[path = "cli_test_plan_lang/kotlin.rs"]
 mod cli_test_plan_kotlin;
 #[path = "cli_test_plan_cargo_targets.rs"]
 mod cli_test_plan_cargo_targets;
+#[path = "cargo_doctests.rs"]
+mod cargo_doctests;
+#[path = "cargo_doctests_regressions.rs"]
+mod cargo_doctests_regressions;
 #[path = "cli_test_plan_cargo.rs"]
 mod cli_test_plan_cargo;
 #[path = "cli_test_plan_project_discovery.rs"]
 mod cli_test_plan_project_discovery;
+#[path = "cli_test_plan_computed_reads.rs"]
+mod cli_test_plan_computed_reads;
 #[path = "cli_test_plan_resources.rs"]
 mod cli_test_plan_resources;
 #[path = "cli_test_plan_sample_when_limited.rs"]
@@ -60,6 +74,9 @@ mod cli_test_plan_scope_playwright;
 mod cli_test_plan_playwright_devices;
 #[path = "cli_test_plan_playwright_relative_goto.rs"]
 mod cli_test_plan_playwright_relative_goto;
+#[path = "cli_playwright_state_content.rs"]
+mod cli_playwright_state_content;
+
 #[path = "cli_test_plan_playwright_setup_projects.rs"]
 mod cli_test_plan_playwright_setup_projects;
 #[path = "cli_test_plan_playwright_storage_projects.rs"]
@@ -72,6 +89,10 @@ mod cli_test_plan_playwright_uncertain_ids;
 mod cli_test_plan_scope_workflow_devdeps;
 #[path = "cli_test_plan_selector_grouping.rs"]
 mod cli_test_plan_selector_grouping;
+#[path = "cli_test_plan_swift_cross_package_visibility.rs"]
+mod cli_test_plan_swift_cross_package_visibility;
+#[path = "cli_test_plan_swift_declaration_scoping.rs"]
+mod cli_test_plan_swift_declaration_scoping;
 #[path = "cli_test_plan_swift_graph_bounce.rs"]
 mod cli_test_plan_swift_graph_bounce;
 #[path = "cli_test_plan_swift_graph_scope.rs"]
@@ -80,6 +101,10 @@ mod cli_test_plan_swift_graph_scope;
 mod cli_test_plan_swift_graph_scope_cases;
 #[path = "cli_test_plan_swift_native_fallback.rs"]
 mod cli_test_plan_swift_native_fallback;
+#[path = "cli_test_plan_swift_root_package_warning.rs"]
+mod cli_test_plan_swift_root_package_warning;
+#[path = "cli_test_plan_swift_sources_and_computed_path.rs"]
+mod cli_test_plan_swift_sources_and_computed_path;
 #[path = "cli_test_plan_swift_native_source.rs"]
 mod cli_test_plan_swift_native_source;
 #[path = "cli_task_input_globs.rs"]
@@ -92,6 +117,10 @@ mod cli_test_plan_targeted_triggers;
 mod cli_test_plan_unresolved_config;
 #[path = "cli_test_plan_vitest_config_forms.rs"]
 mod cli_test_plan_vitest_config_forms;
+#[path = "cli_vitest_imported_write.rs"]
+mod cli_vitest_imported_write;
+#[path = "cli_test_plan_vitest_string_roots.rs"]
+mod cli_test_plan_vitest_string_roots;
 #[path = "cli_test_plan_vitest_factory.rs"]
 mod cli_test_plan_vitest_factory;
 #[path = "cli_test_plan_vitest_pattern_spreads.rs"]
@@ -144,6 +173,8 @@ mod cli_jest_projects;
 mod cli_jest_project_forms;
 #[path = "cli_jest_precision.rs"]
 mod cli_jest_precision;
+#[path = "cli_jest_local_helper.rs"]
+mod cli_jest_local_helper;
 #[path = "cli_vitest_config_extends.rs"]
 mod cli_vitest_config_extends;
 #[path = "cli_vitest_project_names.rs"]
@@ -169,3 +200,30 @@ mod cli_native_plan_tsconfig;
 mod cli_missing_base;
 #[path = "cli_missing_base_conditions.rs"]
 mod cli_missing_base_conditions;
+#[path = "cli_test_plan_lock_imports.rs"]
+mod cli_test_plan_lock_imports;
+#[path = "cli_runnable_commands.rs"]
+mod cli_runnable_commands;
+
+#[path = "cli_newest_tool_versions.rs"]
+mod cli_newest_tool_versions;
+#[path = "cli_partial_runner_settings.rs"]
+mod cli_partial_runner_settings;
+#[path = "cli_module_suffixes.rs"]
+mod cli_module_suffixes;
+
+#[path = "cli_vitest_conditions.rs"]
+mod cli_vitest_conditions;
+#[path = "cli_test_plan_lang/python_runner.rs"]
+mod python_runner;
+
+#[path = "cli_sass_assets.rs"]
+mod cli_sass_assets;
+
+#[path = "cli_graphql_imports.rs"]
+mod cli_graphql_imports;
+#[path = "vitest_storybook.rs"]
+mod vitest_storybook;
+
+#[path = "cli_test_plan_playwright_use_factories.rs"]
+mod cli_test_plan_playwright_use_factories;

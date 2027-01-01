@@ -38,6 +38,8 @@ export interface SignatureImpactResult {
   exports: SignatureImpactLocation[];
   productionCallers: SignatureImpactCaller[];
   testCallers: SignatureImpactCaller[];
+  /** Additional import paths at risk if the export changes, omitted when empty. */
+  affectedImports?: string[];
   suggestedTests: SignatureImpactTest[];
   warnings: SignatureImpactWarning[];
   unanalyzed: UnanalyzedFile[];

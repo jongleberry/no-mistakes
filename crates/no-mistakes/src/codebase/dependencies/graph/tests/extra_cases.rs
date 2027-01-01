@@ -373,6 +373,7 @@ fn apply_filter_passes_queue_job_nodes() {
         node: NodeId::queue_job(p("/root/src/queues.mts"), "sendWelcome"),
         depth: 1,
         via: vec![],
+        roles: ImportRoles::EMPTY,
     };
     let file_entry = mk_entry("/root/src/foo.mts", 1);
     let entries = vec![queue_job, file_entry];

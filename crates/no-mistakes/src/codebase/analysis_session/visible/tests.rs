@@ -56,6 +56,13 @@ fn canonical_aliases_and_read_failures_are_shared_without_widening_raw_scopes() 
         &normalized,
         &session.normalized_visible(normalized.as_ref())
     ));
+    // Ownership selection uses the same request alias, even through Arc forwarding.
+    let alias =
+        no_mistakes_ts_analysis::ts_resolver::ResolverSession::importer_alias(&session, &lexical);
+    assert_eq!(
+        alias.as_deref(),
+        (real != lexical).then_some(real.as_path())
+    );
     let mut expected = vec![lexical, real, missing.clone()];
     expected.sort();
     assert_eq!(normalized.visible_cache_key(), expected);

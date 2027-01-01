@@ -10,6 +10,6 @@ pub use no_mistakes_rule_kernel::config::queues::{
 };
 pub use no_mistakes_rule_kernel::config::rules::{
     DisableDirectivePolicy, PostgresPolymorphicTargetAllowEntry, PostgresPolymorphicTargetOptions,
-    RuleDef, RuleScope, RuleSeverity, RuleTestTargets, StringOrList,
+    RuleDef, RuleOptions, RuleScope, RuleSeverity, RuleTestTargets, StringOrList,
 };
 pub use no_mistakes_rule_kernel::validate_options::OptionLocation;

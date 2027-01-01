@@ -117,7 +117,7 @@ pub(super) fn imported_local<'a>(
     .then(|| id.name.to_string())
 }
 
-pub(super) fn closed_property<'a>(
+pub(crate) fn closed_property<'a>(
     object: &'a ObjectExpression<'a>,
     key: &str,
 ) -> Option<Option<&'a Expression<'a>>> {

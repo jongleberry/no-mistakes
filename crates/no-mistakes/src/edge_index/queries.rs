@@ -11,7 +11,7 @@ where
         self.edges.len()
     }
 
-    pub(crate) fn iter_edges(&self) -> impl Iterator<Item = (&Node, &Node, &Kind)> {
+    pub fn iter_edges(&self) -> impl Iterator<Item = (&Node, &Node, &Kind)> {
         self.edges.iter().map(|edge| {
             (
                 &self.nodes[edge.from as usize],
@@ -23,21 +23,21 @@ where
 
     pub(crate) fn contains_forward(&self, node: &Node) -> bool {
         self.node_ids
-            .get(node)
-            .is_some_and(|&id| self.has_forward[id as usize])
+            .get(&self.nodes, node)
+            .is_some_and(|id| self.has_forward[id as usize])
     }
 
     pub(crate) fn contains_reverse(&self, node: &Node) -> bool {
         self.node_ids
-            .get(node)
-            .is_some_and(|&id| self.has_reverse[id as usize])
+            .get(&self.nodes, node)
+            .is_some_and(|id| self.has_reverse[id as usize])
     }
 
     pub(crate) fn has_edge(&self, from: &Node, to: &Node, kind: &Kind) -> bool {
-        let Some(&to_id) = self.node_ids.get(to) else {
+        let Some(to_id) = self.node_ids.get(&self.nodes, to) else {
             return false;
         };
-        let Some(&from_id) = self.node_ids.get(from) else {
+        let Some(from_id) = self.node_ids.get(&self.nodes, from) else {
             return false;
         };
         csr_slice(&self.forward_offsets, &self.forward_ordinals, from_id)
@@ -64,8 +64,8 @@ where
             .map(|(_, node)| node)
     }
 
-    pub(crate) fn forward_neighbors(&self, node: &Node) -> Option<EdgeNeighbors<'_, Node, Kind>> {
-        let &id = self.node_ids.get(node)?;
+    pub fn forward_neighbors(&self, node: &Node) -> Option<EdgeNeighbors<'_, Node, Kind>> {
+        let id = self.node_ids.get(&self.nodes, node)?;
         if !self.has_forward[id as usize] {
             return None;
         }
@@ -79,7 +79,7 @@ where
     }
 
     pub(crate) fn reverse_neighbors(&self, node: &Node) -> Option<EdgeNeighbors<'_, Node, Kind>> {
-        let &id = self.node_ids.get(node)?;
+        let id = self.node_ids.get(&self.nodes, node)?;
         if !self.has_reverse[id as usize] {
             return None;
         }

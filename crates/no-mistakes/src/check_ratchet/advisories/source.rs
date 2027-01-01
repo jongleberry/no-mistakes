@@ -1,12 +1,12 @@
 use crate::codebase::ts_source::SourceStore;
-use no_mistakes_rule_kernel::source_access::reread_source;
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
     sync::Arc,
 };
 
-pub(in crate::check_ratchet) fn without_line_directive(source: &str) -> &str {
+#[doc(hidden)]
+pub fn without_line_directive(source: &str) -> &str {
     let Some((before, _)) = source.rsplit_once("no-mistakes-disable-line") else {
         return source;
     };
@@ -18,12 +18,14 @@ pub(in crate::check_ratchet) fn without_line_directive(source: &str) -> &str {
 }
 
 #[derive(Default)]
-pub(in crate::check_ratchet) struct Lines {
+#[doc(hidden)]
+pub struct Lines {
     source: Arc<str>,
     starts: Vec<usize>,
 }
 
-pub(in crate::check_ratchet) fn line_at<'a>(
+#[doc(hidden)]
+pub fn line_at<'a>(
     files: &'a mut BTreeMap<(PathBuf, bool), Lines>,
     sources: &SourceStore,
     root: &Path,
@@ -34,7 +36,7 @@ pub(in crate::check_ratchet) fn line_at<'a>(
     let file = files.entry((path.clone(), javascript)).or_insert_with(|| {
         let Some(source) = sources
             .guarded_regular_path(root, &path)
-            .and_then(|path| reread_source(sources, &path))
+            .and_then(|path| sources.read_suppression_source(&path))
         else {
             return Lines::default();
         };

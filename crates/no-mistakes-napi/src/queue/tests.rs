@@ -85,3 +85,20 @@ fn queue_queries_agree_on_imports_from_broken_or_excluded_files() {
             .all(|row| { row["file"] != "email/processors.ts" }));
     }
 }
+
+#[test]
+fn symfony_gap_returns_diagnostics_by_default() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/server-queues-lang/symfony-opaque-handler");
+    let check = crate::queue_check_json_impl(json!({"root":root})).unwrap();
+    let check: Value = serde_json::from_str(&check).unwrap();
+    assert_eq!(check["findings"], json!([]));
+    assert!(check["diagnostics"][0]["message"]
+        .as_str()
+        .unwrap()
+        .contains("unmatched-producer"));
+    let batch =
+        analyze_project_json_impl(json!({"root":root,"reports":[{"type":"queueCheck"}]})).unwrap();
+    let batch: Value = serde_json::from_str(&batch).unwrap();
+    assert_eq!(batch["reports"][0]["result"], check);
+}

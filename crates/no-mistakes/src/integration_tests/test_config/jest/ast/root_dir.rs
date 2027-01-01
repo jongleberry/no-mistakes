@@ -14,7 +14,7 @@ type Bindings<'n, 'a> = &'n BTreeMap<String, &'a Expression<'a>>;
 /// planner reads it. The folder of the config, also in `path.join` and `path.resolve` with
 /// literal segments, is that of `path`, the file that writes it: a base config can be in
 /// another folder than the config that spreads it.
-pub(super) fn evaluate<'a>(
+pub(in crate::integration_tests::test_config) fn evaluate<'a>(
     value: &'a Expression<'a>,
     bindings: Bindings<'_, 'a>,
     source: &str,
@@ -38,7 +38,7 @@ pub(super) fn evaluate<'a>(
 
 /// A setup file that is written relative to the config file: `require.resolve("./setup.js")`
 /// or `path.join(__dirname, "setup.js")`.
-pub(in super::super) fn evaluate_file<'a>(
+pub(in crate::integration_tests::test_config) fn evaluate_file<'a>(
     value: &'a Expression<'a>,
     bindings: Bindings<'_, 'a>,
 ) -> Option<String> {
@@ -80,6 +80,15 @@ fn evaluate_join<'a>(call: &'a CallExpression<'a>, bindings: Bindings<'_, 'a>) -
     if !is_config_folder(resolved(first, bindings), bindings) {
         return None;
     }
+    literal_segments(arguments)
+}
+
+pub(super) fn literal_segments<'a, 'b>(
+    arguments: impl Iterator<Item = &'b oxc_ast::ast::Argument<'a>>,
+) -> Option<String>
+where
+    'a: 'b,
+{
     let mut segments = Vec::new();
     for argument in arguments {
         let expression = unwrap_ts_wrappers(argument.as_expression()?);

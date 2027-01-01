@@ -6,6 +6,8 @@ export interface SymbolExport {
     source: string;
     imported: string;
     resolved?: string;
+    /** A wildcard re-export whose individual names are not listed. */
+    namesNotListed?: true;
   };
 }
 
@@ -27,6 +29,7 @@ export interface SymbolFile {
 export interface SymbolsResult {
   roots: string[];
   files: SymbolFile[];
+  unanalyzed?: import("./signature-impact-types").UnanalyzedFile[];
 }
 
 export type {

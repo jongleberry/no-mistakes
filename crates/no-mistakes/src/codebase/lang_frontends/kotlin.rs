@@ -1,8 +1,6 @@
 use super::facts::LangFactMap;
 use super::jvm::{self, Syntax};
 use super::source_text::SourceLanguage;
-#[path = "kotlin_http.rs"]
-mod http;
 #[path = "kotlin_symbols.rs"]
 mod symbols;
 use crate::codebase::ts_source::SourceStore;
@@ -27,7 +25,6 @@ pub(crate) fn collect_kotlin_facts(
             package_pattern: kotlin_package_re(),
             declaration_pattern: kotlin_decl_re(),
             imports: extract_kotlin_imports,
-            routes: http::extract_http_routes,
         },
     )
 }
@@ -78,4 +75,11 @@ mod tests;
 
 pub(super) fn collect_correspondence_symbols(source: &str) -> Option<super::facts::KotlinSymbols> {
     symbols::collect(source)
+}
+
+pub(super) fn collect_correspondence_symbols_from_root(
+    root: tree_sitter::Node<'_>,
+    source: &str,
+) -> super::facts::KotlinSymbols {
+    symbols::collect_symbols(root, source)
 }

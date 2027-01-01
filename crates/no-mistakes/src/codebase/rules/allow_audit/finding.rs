@@ -1,6 +1,6 @@
 use super::{ConfigAnchor, DisableDirectivePolicy, RuleFinding, UnusedAllowPolicies, RULE_ID};
 
-pub(crate) fn stale_finding(
+pub fn stale_finding(
     anchor: &ConfigAnchor,
     (policies, policy): (&UnusedAllowPolicies, DisableDirectivePolicy),
     rule: &str,

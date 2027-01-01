@@ -2,7 +2,7 @@
 
 ## Why
 
-For Bun assertions, a neighboring Vitest or Jest setup file cannot establish that a DOM matcher is available. The query fix relies on the current file or an explicit setting.
+For Bun assertions, a neighboring Vitest or Jest setup file cannot establish that a DOM matcher is available. The query suggestion relies on the current file or an explicit setting.
 
 An assertion that passes for every possible input gives false confidence: it
 cannot detect a defect in the code under test. Common shapes include checking
@@ -186,7 +186,7 @@ expect(screen.getByText("Save")).toBeDefined();
 expect(screen.getByText("Save")).not.toBeNull();
 expect(await screen.findByText("Loaded")).toBeTruthy();
 
-// Fix: assert on visible text, attributes, or state (or use the autofix)
+// Fix: assert on visible text, attributes, or state (or review the suggestion)
 expect(screen.getByText("Save")).toHaveTextContent("Save");
 expect(screen.getByText("Save")).toBeInTheDocument();
 
@@ -271,44 +271,47 @@ concrete value, state, or side effect that a defect would change. For
 Playwright locators, `await` an `expect(locator)` assertion or an action on the
 locator instead of discarding it.
 
-### Autofix for `throwing-query`
+### Suggestions for `throwing-query`
 
-`throwing-query` provides a standard autofix (not an editor suggestion) that
-applies under both `eslint --fix` and `oxlint --fix` (including
-`oxlint --type-aware --fix`):
+Select the edit explicitly in an ESLint editor. Both `eslint --fix` and
+`oxlint --fix` leave assertions unchanged, including in type-aware runs.
+Before removing an assertion, check the runner's assertion policy, unused
+imports and whether a test double can return `undefined`. Choose
+`toBeInTheDocument()` only when the element must be attached. A query
+scoped to a detached container can succeed without document membership.
 
 - When `@testing-library/jest-dom` matchers are available — imported in the
   file, imported in a configured Vitest/Jest `setupFiles` /
   `setupFilesAfterEnv` file (or listed directly in those config fields), or
   declared via `jestDomSetup: true` — single-element `getBy*` and `findBy*`
   assertions (including variable-bound queries such as
-  `const btn = screen.getByRole("button"); expect(btn).toBeDefined();`) rewrite
+  `const btn = screen.getByRole("button"); expect(btn).toBeDefined();`) can change
   their matcher to `.toBeInTheDocument()`.
-- The rule withholds fixes that remove an assertion in locally referenced or
+- The rule withholds suggestions that remove an assertion in locally referenced or
   exported helpers, methods, class fields, assigned functions and callbacks
   passed to unrecognized calls. A local `test` wrapper or custom `forEach`
   can retain a callback. Only a direct array literal gets the `forEach`
-  removal fix. Named arrays and `Object.entries(x)` keep the assertion.
+  removal suggestion. Named arrays and `Object.entries(x)` keep the assertion.
   Uncounted runner callbacks such as tagged `it.each`
   and `test.extend(...)` still allow removal. This protects
   `expect.assertions(n)` and `expect.hasAssertions()`. The diagnostic remains.
   Matcher replacements that keep the assertion are still available.
-- Otherwise, the autofix drops the `expect(...)` wrapper and keeps only the
+- Otherwise, the suggestion drops the `expect(...)` wrapper and keeps only the
   direct query call (`expect(screen.getByText("Save")).toBeDefined();` becomes
   `screen.getByText("Save");`).
 - Without `jest-dom`, variable-bound queries (`const btn = screen.getByRole("button"); expect(btn).toBeDefined();`)
-  are reported **without a fix**, because dropping `expect(...)` around a
+  are reported **without a suggestion**, because dropping `expect(...)` around a
   variable would leave a no-op expression statement. If your suite registers
   `jest-dom` through a composed Vitest/Jest config (or across a nested
   `package.json` boundary where config auto-detection stops), set
-  `"jestDomSetup": true` so both ESLint and `oxlint --fix` rewrite direct and
+  `"jestDomSetup": true` so ESLint suggests changing direct and
   variable-bound assertions to `.toBeInTheDocument()`.
 - `getAllBy*` and `findAllBy*` never rewrite to `.toBeInTheDocument()` because
   that matcher accepts a single element; they can drop the `expect(...)`
   wrapper for direct calls when the count guard permits it.
-- `findBy*` and `findAllBy*` autofixes always preserve or insert `await` so a
-  fix never leaves a floating promise. When the enclosing function is not
-  `async`, the finding is reported without a fix.
+- `findBy*` and `findAllBy*` suggestions always preserve or insert `await` so a
+  suggestion never leaves a floating promise. When the enclosing function is not
+  `async`, the finding is reported without a suggestion.
 
 ### Local query and expect helpers
 
@@ -320,7 +323,7 @@ as well as an `expect` returned by `makeExpect()` or a framework `.extend()`
 call. Direct relative queries use the standard Testing Library method names.
 A definite type diagnostic takes precedence over the advisory. Use direct
 Testing Library and framework imports to enable static verification and
-autofixes.
+suggestions.
 
 ## Options
 
@@ -345,7 +348,7 @@ The rule is disabled by default in both presets.
 - `jestDomSetup` explicitly declares whether the test runner registered
   jest-dom matchers. Set it to `true` for files covered by a composed config
   that supplies the setup indirectly. Set it to `false` to use the
-  query-only fix where that registration is unavailable. When omitted, the
+  query-only suggestion where that registration is unavailable. When omitted, the
   rule checks for direct imports and setup files.
 
 - `severities` maps any subset of the diagnostic codes (`defined-by-type`,
@@ -408,8 +411,7 @@ exposed to JS plugins:
 - **Active under Oxlint:** syntactic and binding-based codes (`same-value`,
   `non-negative-bound`, `render-container-in-document`,
   `null-returning-query`, `throwing-query`, `defined-then-deref`, and
-  `unanalyzable`), plus the `throwing-query` autofix under `oxlint --fix` /
-  `oxlint --type-aware --fix`.
+  `unanalyzable`).
 - **Inactive under Oxlint:** type-based codes (`defined-by-type`,
   `truthy-by-type`, and `discarded-locator`). They are skipped rather than
   guessed.
@@ -480,7 +482,7 @@ Oxlint ships `jest/no-restricted-matchers`, `vitest/no-restricted-matchers`,
   `T | undefined` or `T | null` values (such as `expect(queryByText("x")).not.toBeNull()`).
   It does not catch `same-value` (`expect(x).toBe(x)` or
   `expect("ok").toBe("ok")`) or `discarded-locator`, and it provides no
-  `jest-dom`-aware autofix.
+  `jest-dom`-aware suggestion.
 - **`jest/expect-expect` and `vitest/expect-expect`** require at least one call
   to a configured assertion function (`assertFunctionNames`, defaulting to
   `["expect"]` in Jest and `["expect", "expectTypeOf", "assert", "assertType"]`

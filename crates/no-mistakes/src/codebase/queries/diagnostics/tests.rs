@@ -130,6 +130,20 @@ fn an_unread_include_and_an_unresolved_glob_are_both_kept() {
 }
 
 #[test]
+fn python_receiver_gaps_carry_their_line_into_json_and_human_output() {
+    let root = Path::new("/repo");
+    let mut diagnostics = QueryDiagnostics::default();
+    let file = root.join("shop.py");
+    diagnostics.record_python_receivers([(file.as_path(), 19, "total")], root);
+    let report = serde_json::to_value(&diagnostics).unwrap();
+    assert_eq!(report["incompleteFiles"][0]["line"], 19);
+    let mut text = Vec::new();
+    diagnostics.write_human(&mut text).unwrap();
+    let text = String::from_utf8(text).unwrap();
+    assert!(text.contains("shop.py:19 [unproven-python-receiver]"));
+}
+
+#[test]
 fn diagnostic_writes_surface_io_errors() {
     struct Fail;
     impl Write for Fail {

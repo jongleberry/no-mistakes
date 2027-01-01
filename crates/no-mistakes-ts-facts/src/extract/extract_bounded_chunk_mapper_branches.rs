@@ -183,6 +183,8 @@ fn join_provenance(left: &ProvenanceState, right: &ProvenanceState) -> Provenanc
     }
 }
 
+// Only a return or throw discards the branch's writes. A break or continue
+// still carries them to code in the mapper after the loop.
 fn statement_always_exits(statement: &Statement<'_>) -> bool {
     match statement {
         Statement::ReturnStatement(_) | Statement::ThrowStatement(_) => true,

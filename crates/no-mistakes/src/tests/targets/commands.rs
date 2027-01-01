@@ -1,62 +1,17 @@
-use super::{TargetsFormat, TestExecutionTarget, TestsTargetsReport};
 use crate::tests::TestPlan;
 use anyhow::{bail, Result};
-use no_mistakes_impacted_checks::{render::render_command, SelectedTestTarget, TestTarget};
+use no_mistakes_impacted_checks::{SelectedTestTarget, TestTarget};
 
 #[path = "commands/list.rs"]
 mod list;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 pub(crate) use list::command_list_size;
-pub(crate) use list::command_list_size_exceeds;
+pub use list::command_list_size_exceeds;
 pub use list::commands_for_plan;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "commands/list_tests.rs"]
 mod list_tests;
-
-pub(super) fn render_targets(report: &TestsTargetsReport, format: TargetsFormat) -> Result<String> {
-    Ok(match format {
-        TargetsFormat::Json => format!("{}\n", serde_json::to_string(report)?),
-        TargetsFormat::Commands => {
-            let mut commands = Vec::new();
-            for row in &report.tests {
-                for target in &row.targets {
-                    commands.push(render_command(
-                        target.cwd.as_deref(),
-                        &target_command(target),
-                    ));
-                }
-            }
-            commands.sort();
-            commands.dedup();
-            commands
-                .into_iter()
-                .map(|command| format!("{command}\n"))
-                .collect()
-        }
-        TargetsFormat::Paths => report
-            .tests
-            .iter()
-            .map(|row| format!("{}\n", row.test_file))
-            .collect(),
-        TargetsFormat::Human => {
-            let mut out = String::new();
-            for row in &report.tests {
-                out.push_str(&format!("{}\n", row.test_file));
-                for target in &row.targets {
-                    out.push_str(&format!(
-                        "  {}\n",
-                        render_command(target.cwd.as_deref(), &target_command(target))
-                    ));
-                }
-            }
-            for warning in &report.warnings {
-                out.push_str(&format!("warning: {}: {}\n", warning.file, warning.message));
-            }
-            out
-        }
-    })
-}
 
 pub fn ensure_plan_commands_available(plan: &TestPlan, command: &str) -> Result<()> {
     if plan
@@ -71,12 +26,6 @@ pub fn ensure_plan_commands_available(plan: &TestPlan, command: &str) -> Result<
     Ok(())
 }
 
-pub(super) fn target_command(target: &TestExecutionTarget) -> Vec<String> {
-    let mut command = target.base_command.clone();
-    command.extend(target.runner_args.iter().cloned());
-    command
-}
-
 pub use no_mistakes_impacted_checks::render::shell_join;
 use no_mistakes_impacted_checks::render::shell_quote;
 
@@ -87,10 +36,8 @@ pub(super) fn shell_join_iter<'a>(tokens: impl Iterator<Item = &'a String>) -> S
         .join(" ")
 }
 
-pub(in crate::tests) fn fits_cargo_command(
-    base_command: &[String],
-    runner_args: &[String],
-) -> bool {
+#[doc(hidden)]
+pub fn fits_cargo_command(base_command: &[String], runner_args: &[String]) -> bool {
     // Leave headroom below cmd.exe's 8,191-character limit. Count the full
     // rendered command in UTF-16, including separators and shell quoting.
     const MAX_COMMAND_UNITS: usize = 8_000;
@@ -117,7 +64,8 @@ fn shell_quote_units(token: &str) -> usize {
 }
 
 impl TestPlan {
-    pub(crate) fn execution_rows(&self) -> impl Iterator<Item = SelectedTestTarget<'_>> {
+    #[doc(hidden)]
+    pub fn execution_rows(&self) -> impl Iterator<Item = SelectedTestTarget<'_>> {
         let individual = self
             .selected_tests
             .iter()

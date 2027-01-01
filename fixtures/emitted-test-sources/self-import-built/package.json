@@ -1,0 +1,1 @@
+{"name":"@synth/self-pkg","type":"module","exports":{".":{"types":"./types/index.d.ts","default":"./dist/index.js"},"./pure":"./dist/pure.js"}}

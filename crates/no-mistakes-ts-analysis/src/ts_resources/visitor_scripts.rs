@@ -1,4 +1,5 @@
-use super::bindings::{require_member_binding, require_module, Binding};
+use super::bindings::Binding;
+use super::bindings_require::{require_member_binding, require_module_or_promises};
 use super::paths::is_import_meta_url;
 use super::ResourceVisitor;
 use oxc_ast::ast::{
@@ -32,13 +33,17 @@ impl ResourceVisitor<'_> {
             let Some(init) = &declarator.init else {
                 continue;
             };
+            let module = require_module_or_promises(init);
+            if let Some(name) = &module {
+                self.note_file_module(name);
+            }
+            let member = require_member_binding(init);
+            self.has_fs_import |= matches!(member, Some(Binding::FsMethod(_)));
             if matches!(
-                require_module(init).as_deref(),
+                module.as_deref(),
                 Some("node:path" | "path" | "node:child_process" | "child_process")
-            ) || matches!(
-                require_member_binding(init),
-                Some(Binding::DirectoryPath | Binding::SyncLaunch)
-            ) {
+            ) || matches!(member, Some(Binding::DirectoryPath | Binding::SyncLaunch))
+            {
                 self.register_require(declarator);
             }
         }
@@ -47,6 +52,7 @@ impl ResourceVisitor<'_> {
         }
         for declarator in constants {
             self.bind_script_path(declarator);
+            self.bind_file_base(declarator);
         }
     }
 

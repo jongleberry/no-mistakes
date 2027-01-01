@@ -1,6 +1,6 @@
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ImportClassification {
-    possible_target: Option<PathBuf>,
+    possible_targets: Vec<PathBuf>,
     resolver_target: Option<PathBuf>,
     workspace_target: Option<PathBuf>,
     workspace_recognized: bool,
@@ -8,10 +8,10 @@ pub struct ImportClassification {
 }
 
 impl ImportClassification {
-    /// Only test plans may follow this unconfirmed target.
+    /// Only test plans may follow these additional candidates.
     #[doc(hidden)]
-    pub fn possible_path(&self) -> Option<&Path> {
-        self.possible_target.as_deref()
+    pub fn possible_paths(&self) -> impl Iterator<Item = &Path> {
+        self.possible_targets.iter().map(PathBuf::as_path)
     }
 
     pub fn preferred_path(&self) -> Option<&Path> {
@@ -104,7 +104,7 @@ impl ImportClassification {
     #[doc(hidden)]
     pub fn unresolved() -> Self {
         Self {
-            possible_target: None,
+            possible_targets: Vec::new(),
             resolver_target: None,
             workspace_target: None,
             workspace_recognized: false,

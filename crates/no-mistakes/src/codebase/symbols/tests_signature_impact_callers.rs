@@ -73,6 +73,7 @@ fn signature_impact_ignores_import_only_files_without_symbol_usage() {
     let out = run_capture(impact_args("parseDate", Format::Json));
     let v: serde_json::Value = serde_json::from_str(&out).unwrap();
 
+    assert!(v["affectedImports"].as_array().unwrap().iter().any(|file| file == "unused-import.mts"));
     assert!(!v["productionCallers"].as_array().unwrap().iter().any(|entry| {
         entry["file"] == "unused-import.mts" && entry.get("symbol").is_none()
     }));
@@ -132,4 +133,25 @@ fn signature_impact_keeps_imported_type_arguments_but_not_shadowed_parameters() 
     let callers = report["productionCallers"].as_array().unwrap();
     assert_eq!(callers.len(), 1, "{out}");
     assert_eq!(callers[0]["file"], "berry/check.ts");
+}
+
+#[test]
+fn signature_impact_separates_additional_imports() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis/signature-affected-imports/fixture"),
+    );
+    let mut args = args_for(&root, vec!["palette.ts"], Format::Json);
+    args.mode = SymbolsMode::SignatureImpact;
+    args.symbol = Some("Hue".to_string());
+    let out = run_capture(args);
+    let report: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(
+        report["affectedImports"],
+        serde_json::json!(["legend.ts", "unused.test.ts"]),
+        "{out}"
+    );
+    assert_eq!(report["productionCallers"].as_array().unwrap().len(), 1);
+    assert_eq!(report["productionCallers"][0]["file"], "paint.ts");
+    assert_eq!(report["testCallers"], serde_json::json!([]));
 }

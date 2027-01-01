@@ -1,0 +1,1 @@
+export const cjsLabel = "cjs";

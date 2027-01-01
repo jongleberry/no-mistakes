@@ -1,4 +1,5 @@
 use super::{relative_string, Diagnostic, FileFacts, ImportResolution, Severity};
+use crate::server_routes::model::FileFactsMap;
 use no_mistakes_ts_analysis::server_routes_extract::model::UNRESOLVED_RECEIVER;
 use no_mistakes_ts_analysis::server_routes_extract::model::{PluginMount, PluginScope};
 use std::{
@@ -31,7 +32,7 @@ enum Selection {
 // Resolve once before ownership discovery, so a barrel pointing at autoload
 // contributes the same directory evidence as a direct import.
 pub(super) fn resolve(
-    files: &mut HashMap<PathBuf, FileFacts>,
+    files: &mut FileFactsMap,
     resolver: &dyn ImportResolution,
 ) -> HashMap<(PathBuf, usize), Target> {
     wrappers::resolve(files, resolver);
@@ -66,7 +67,7 @@ pub(super) fn resolve(
 }
 
 fn select(
-    files: &HashMap<PathBuf, FileFacts>,
+    files: &FileFactsMap,
     resolver: &dyn ImportResolution,
     source: &Path,
     mount: &PluginMount,

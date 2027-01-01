@@ -1,0 +1,157 @@
+use super::types::{component_key, GlobMatcher, Resolvers};
+use no_mistakes_core::codebase::check_facts::CheckFactMap;
+use no_mistakes_core::codebase::ts_resolver::{normalize_path, ImportResolution};
+use no_mistakes_core::codebase::ts_source::relative_slash_path;
+use std::collections::{BTreeSet, HashSet, VecDeque};
+use std::path::{Path, PathBuf};
+
+pub(super) fn reachable_story_files(
+    project_root: &Path,
+    shared: &CheckFactMap,
+    stories: &GlobMatcher,
+    resolver: &dyn ImportResolution,
+    demand: Option<&super::source_failures::SourceFailures<'_>>,
+) -> BTreeSet<PathBuf> {
+    let mut queue: VecDeque<PathBuf> = story_files_matching(project_root, shared, stories)
+        .into_iter()
+        .collect();
+    let mut seen = BTreeSet::new();
+    while let Some(file) = queue.pop_front() {
+        if !seen.insert(file.clone()) {
+            continue;
+        }
+        if let Some(demand) = demand {
+            demand.require_story(&file);
+        }
+        let Some(facts) = shared.ts.get(&file) else {
+            continue;
+        };
+        if facts.parse_error.is_some() {
+            continue;
+        }
+        let Some(storybook) = facts.storybook.as_ref() else {
+            continue;
+        };
+        for import in &storybook.used_runtime_imports {
+            let Some(target_path) = resolver
+                .resolve(&import.source, &file)
+                .map(|p| normalize_path(&p))
+            else {
+                continue;
+            };
+            if target_path.starts_with(project_root)
+                && is_story_file(project_root, stories, &target_path)
+            {
+                queue.push_back(target_path);
+            }
+        }
+        for import in &storybook.side_effect_imports {
+            let Some(target_path) = resolver
+                .resolve(&import.source, &file)
+                .map(|p| normalize_path(&p))
+            else {
+                continue;
+            };
+            if target_path.starts_with(project_root)
+                && is_story_file(project_root, stories, &target_path)
+            {
+                queue.push_back(target_path);
+            }
+        }
+    }
+    seen
+}
+
+pub(super) fn story_files_matching(
+    project_root: &Path,
+    shared: &CheckFactMap,
+    stories: &GlobMatcher,
+) -> BTreeSet<PathBuf> {
+    shared
+        .files()
+        .iter()
+        .filter(|path| path.starts_with(project_root))
+        .filter(|path| stories.is_match(&relative_slash_path(project_root, path)))
+        .map(|path| normalize_path(path))
+        .collect()
+}
+
+fn is_story_file(project_root: &Path, stories: &GlobMatcher, path: &Path) -> bool {
+    let rel = relative_slash_path(project_root, path);
+    stories.is_match(&rel)
+        || path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .is_some_and(|name| name.contains(".stories.") || name.contains(".story."))
+}
+
+pub(super) fn directly_covered_components(
+    project_root: &Path,
+    shared: &CheckFactMap,
+    story_files: &BTreeSet<PathBuf>,
+    resolvers: Resolvers<'_>,
+    component_keys: &HashSet<String>,
+    demand: Option<&super::source_failures::SourceFailures<'_>>,
+) -> BTreeSet<String> {
+    let mut covered = BTreeSet::new();
+    for file in story_files {
+        let Some(facts) = shared
+            .ts
+            .get(file)
+            .filter(|facts| facts.parse_error.is_none())
+            .and_then(|facts| facts.storybook.as_ref())
+        else {
+            continue;
+        };
+        for import in &facts.used_runtime_imports {
+            if import.namespace {
+                continue;
+            }
+            let Some(target_path) = resolvers
+                .component
+                .resolve(&import.source, file)
+                .map(|p| normalize_path(&p))
+            else {
+                continue;
+            };
+            if let Some(key) = resolve_component_key(
+                project_root,
+                shared,
+                &target_path,
+                &import.imported,
+                component_keys,
+                resolvers.component,
+                (&mut HashSet::new(), demand),
+            ) {
+                covered.insert(key);
+            }
+        }
+    }
+    covered
+}
+
+pub(super) fn all_react_component_keys(
+    project_root: &Path,
+    shared: &CheckFactMap,
+) -> HashSet<String> {
+    let mut out = HashSet::new();
+    for (path, facts) in &shared.ts {
+        if !path.starts_with(project_root) {
+            continue;
+        }
+        let Some(react) = facts.react.as_ref() else {
+            continue;
+        };
+        let project_file = relative_slash_path(project_root, path);
+        for component in react.components.iter() {
+            out.insert(component_key(&project_file, &component.name));
+        }
+    }
+    out
+}
+
+mod resolve;
+pub(super) use resolve::resolve_component_key;
+
+#[cfg(test)]
+mod tests;

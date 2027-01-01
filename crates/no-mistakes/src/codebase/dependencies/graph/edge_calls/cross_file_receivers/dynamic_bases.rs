@@ -20,7 +20,7 @@ fn collect_dynamic_chains(
     let helper = HeritageResolver { edge_inputs, facts, resolver, indexes, static_derived };
     let mut chains: DynamicChainMap = fx_map();
     let mut has_cross_file = false;
-    for path in edge_inputs.graph_files.indexable() {
+    for path in edge_inputs.graph_files.import_sources(Some(facts)).iter() {
         let bases = facts
             .get_ts_facts(path)
             .map(|f| f.receiver_dispatch.heritage_bases.as_slice())

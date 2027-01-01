@@ -1,0 +1,1 @@
+tests: { dotnet: { projects: { stamp: { project: Stamp.csproj } } } }

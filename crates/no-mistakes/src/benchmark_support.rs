@@ -8,13 +8,11 @@ use crate::fx::{fx_map_with_capacity, FxHashMap};
 use anyhow::Result;
 use std::path::Path;
 
-mod annotation_modules;
 mod bench_shard;
 mod call_index;
 mod language_frontends;
 mod native_frontends;
 mod postgres_bounds;
-pub use annotation_modules::{construct_annotation_module_indexes, AnnotationModuleIndexes};
 mod production_graph;
 pub use postgres_bounds::evaluate_postgres_bounds;
 mod react_traits;
@@ -183,9 +181,5 @@ pub fn check_json_observed(
     Ok((output, observer.snapshot()))
 }
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod annotation_diagnostics_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod annotation_timings_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;

@@ -7,6 +7,7 @@ include!("workspace_resolution/indexed.rs");
 include!("workspace_resolution/type_versions.rs");
 include!("workspace_resolution/version_gaps.rs");
 include!("workspace_resolution/conditions.rs");
+include!("workspace_resolution/vitest.rs");
 include!("workspace_resolution/projection_key.rs");
 include!("workspace_resolution/typescript_package.rs");
 include!("workspace_resolution/package_model.rs");
@@ -17,6 +18,7 @@ include!("workspace_resolution/indexed_candidates.rs");
 include!("workspace_resolution/indexed_prefix_candidates.rs");
 include!("workspace_resolution/indexed_created_require.rs");
 include!("workspace_resolution/indexed_package_types.rs");
+include!("workspace_resolution/indexed_linked_dirs.rs");
 
 #[doc(hidden)]
 pub mod test_helpers;

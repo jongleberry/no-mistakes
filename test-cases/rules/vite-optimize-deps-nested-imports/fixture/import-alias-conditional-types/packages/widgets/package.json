@@ -1,0 +1,8 @@
+{
+  "name": "widgets",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "./index.js",
+  "imports": { "#conditional": { "import": { "types": "./src/node.d.ts", "types@5.0": "./src/node-5.d.ts", "default": "./src/node.js" } } },
+  "dependencies": { "items": "1.0.0" }
+}

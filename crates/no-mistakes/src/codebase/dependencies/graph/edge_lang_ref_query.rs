@@ -17,9 +17,11 @@ impl ReferenceFacts<'_> {
         let interner = PathInterner::new();
         let kinds: &[EdgeKind] = match self {
             Self::Lang(facts, import_kind, ref_kind) => {
-                emit_lang_edges(
+                // Only reference edges survive below. Some languages use
+                // the same edge kind for both imports and references.
+                emit_selected_lang_edges(
                     facts,
-                    *import_kind,
+                    (import_kind == ref_kind).then_some(*import_kind),
                     *ref_kind,
                     &mut edges,
                     &interner,
@@ -65,11 +67,12 @@ impl ReferenceFacts<'_> {
         declaration: &Path,
         name: &str,
         linked: &BTreeSet<PathBuf>,
+        python: &mut crate::codebase::lang_frontends::PythonMethodResolver,
         symbols: Option<&crate::codebase::lang_frontends::CorrespondenceFacts>,
     ) -> BTreeSet<PathBuf> {
         match self {
             Self::Lang(facts, _, ref_kind) => {
-                lang_name_files(facts, *ref_kind, declaration, name, linked, symbols)
+                lang_name_files(facts, *ref_kind, declaration, name, linked, python, symbols)
             }
             Self::Php(facts) => php_name_files(facts, declaration, name, linked),
             Self::Swift(facts) => swift_name_files(facts, declaration, name, linked),
@@ -88,8 +91,9 @@ impl ReferenceFacts<'_> {
                 }
             }
             Self::Swift(facts) => {
-                collect_swift_import_edges(facts, &mut edges, &interner);
-                collect_swift_reference_edges(facts, &mut edges, &interner);
+                let scope = SwiftScope::new(facts);
+                collect_scoped_swift_imports(facts, &mut edges, &interner, &scope, || {});
+                collect_scoped_swift_references(facts, &mut edges, &interner, &scope);
             }
             Self::Php(facts) => emit_php_edges(facts, &mut edges, &interner, None),
             Self::Dotnet(facts) => {
@@ -128,12 +132,8 @@ fn swift_name_files(
         if file.path == declaration || !file.references.iter().any(|item| item == name) {
             continue;
         }
-        let allowed = swift_allowed_roots(facts, file);
-        if allowed.iter().any(|root| declaration.starts_with(root))
-            && swift_target_visible(facts, file, declaration)
-        {
-            sources.insert(file.path.clone());
-        }
+        // Linked pairs passed the shared Swift scope or are helper pairs within one test target.
+        sources.insert(file.path.clone());
     }
     sources
 }
@@ -144,6 +144,9 @@ fn dotnet_name_files(
     name: &str,
     linked: &BTreeSet<PathBuf>,
 ) -> BTreeSet<PathBuf> {
+    if let Some(callers) = facts.private_callers(declaration, name) {
+        return callers;
+    }
     let mut sources = BTreeSet::new();
     let Some(targets) = facts
         .symbol_declarations

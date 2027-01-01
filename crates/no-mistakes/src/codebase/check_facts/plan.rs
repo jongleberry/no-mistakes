@@ -2,8 +2,10 @@ mod call_sites;
 mod collected;
 mod location_demand;
 mod rule_scans;
+
+use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::path::PathBuf;
 use std::sync::Arc;
-use std::{collections::HashSet, path::PathBuf};
 
 #[derive(Clone, Default)]
 pub struct CheckFactPlan {
@@ -12,32 +14,29 @@ pub struct CheckFactPlan {
     pub postgres_executor_warning_scans:
         Arc<Vec<crate::codebase::postgres_analysis::executor_warning_scan::ExecutorWarningScan>>,
     #[doc(hidden)]
-    pub nested_control_paths: Arc<std::collections::BTreeSet<PathBuf>>,
+    pub nested_control_paths: Arc<BTreeSet<PathBuf>>,
+    #[doc(hidden)]
+    pub shared_pending_id_paths: Arc<BTreeSet<PathBuf>>,
     /// Exact configured files whose AST comments are requested.
-    pub csharp_attribute_paths: Arc<std::collections::BTreeSet<PathBuf>>,
-    pub lint_suppression_paths: Arc<std::collections::BTreeSet<PathBuf>>,
+    pub csharp_attribute_paths: Arc<BTreeSet<PathBuf>>,
+    pub lint_suppression_paths: Arc<BTreeSet<PathBuf>>,
     #[doc(hidden)]
-    pub vitest_default_exclude_paths: Arc<std::collections::BTreeSet<PathBuf>>,
+    pub vitest_default_exclude_paths: Arc<BTreeSet<PathBuf>>,
     #[doc(hidden)]
-    pub csp_allowed_origins_paths: Arc<std::collections::BTreeSet<PathBuf>>,
+    pub csp_allowed_origins_paths: Arc<BTreeSet<PathBuf>>,
     #[doc(hidden)]
-    pub dynamodb_access_safety_scans: Arc<std::collections::BTreeMap<PathBuf, Vec<Vec<String>>>>,
+    pub dynamodb_access_safety_scans: Arc<BTreeMap<PathBuf, Vec<Vec<String>>>>,
     #[doc(hidden)]
-    pub test_body_paths: Arc<std::collections::BTreeSet<PathBuf>>,
+    pub test_body_paths: Arc<BTreeSet<PathBuf>>,
     #[doc(hidden)]
     pub test_body_selection:
         Option<Arc<crate::codebase::rules::test_no_duplicate_bodies::TestBodySelection>>,
     #[doc(hidden)]
-    pub complexity_paths: Arc<
-        std::collections::BTreeMap<PathBuf, crate::codebase::rules::complexity::ComplexityDemand>,
-    >,
+    pub complexity_paths:
+        Arc<BTreeMap<PathBuf, crate::codebase::rules::complexity::ComplexityDemand>>,
     #[doc(hidden)]
-    pub test_reliability_paths: Arc<
-        std::collections::BTreeMap<
-            PathBuf,
-            crate::codebase::testing_analysis::reliability::SourceDemand,
-        >,
-    >,
+    pub test_reliability_paths:
+        Arc<BTreeMap<PathBuf, crate::codebase::testing_analysis::reliability::SourceDemand>>,
     #[doc(hidden)]
     pub playwright_fixture_support: bool,
     #[doc(hidden)]
@@ -46,7 +45,9 @@ pub struct CheckFactPlan {
     pub playwright_test_flow: bool,
     /// Exact call-source demand; broad `graph.call_sites` remains independent.
     #[doc(hidden)]
-    pub call_site_paths: Arc<std::collections::BTreeSet<PathBuf>>,
+    pub call_site_paths: Arc<BTreeSet<PathBuf>>,
+    #[doc(hidden)]
+    pub component_calls: Option<Arc<crate::codebase::rules::call_policy::ArgumentFactScope>>,
     #[doc(hidden)]
     pub forbidden_call_arguments:
         Option<Arc<crate::codebase::rules::call_policy::ArgumentFactScope>>,
@@ -177,12 +178,10 @@ pub struct CheckFactPlan {
     pub graph_context: crate::codebase::ts_source::facts::TsFactContext,
 }
 mod head_calls_only;
+mod lint_suppressions;
 mod merge;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
-
-mod lint_suppressions;
-
 impl CheckFactPlan {
     // Graph and supplemental projections parse their own files. Include the
     // importer proof on that same program without adding executor scans.

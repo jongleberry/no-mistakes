@@ -212,7 +212,7 @@ fn analyze_project_reachability_check_uses_full_graph_with_standalone_parity() {
 }
 
 #[test]
-fn analyze_project_check_and_graph_report_share_one_canonical_graph() {
+fn analyze_project_separates_check_and_role_graphs() {
     let options = parse_options::<AnalyzeProjectOptions>(
         &json!({
             "root": fixture_root("test-no-unmocked-dynamic-imports"),
@@ -233,7 +233,7 @@ fn analyze_project_check_and_graph_report_share_one_canonical_graph() {
     for request in &options.reports {
         run_report(request, &options, &context).unwrap();
     }
-    assert_eq!(context.graph_build_count(), 1);
+    assert_eq!(context.graph_build_count(), 2);
 }
 
 #[test]
@@ -313,7 +313,7 @@ fn mixed_check_collects_ignored_explicit_graph_root_facts() {
         "ignored explicit root was not analyzed: {:#?}",
         results[1]
     );
-    assert_eq!(context.graph_build_count(), 1);
+    assert_eq!(context.graph_build_count(), 2);
 }
 
 #[test]

@@ -1,0 +1,2 @@
+/** @typedef {number} Count */
+export {};

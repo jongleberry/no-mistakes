@@ -1,16 +1,30 @@
 impl PreparedTestProjects {
     /// Keep project ownership compact; the graph scans its existing file
     /// universe only when a traversal first requests test adjacency.
-    pub(crate) fn vitest_setup_projects(
+    #[doc(hidden)]
+    pub fn vitest_setup_projects(
         &self,
     ) -> Vec<crate::codebase::dependencies::graph::VitestSetupProject> {
+        self.plan_setup_projects(None)
+    }
+
+    /// Condition-dependent package targets belong only to test execution.
+    #[doc(hidden)]
+    pub fn plan_setup_projects(
+        &self,
+        workspace: Option<&crate::codebase::workspace_resolution::IndexedWorkspaceMap>,
+    ) -> Vec<crate::codebase::dependencies::graph::VitestSetupProject> {
+        let fallback = workspace.and_then(|_| self.default_vitest_project());
         let dependency_configs = self.prepared_projects(TestRunner::Playwright).unwrap_or_default()
             .iter().filter(|p| !p.playwright_dependencies.is_empty())
             .map(|p| &p.config).collect::<BTreeSet<_>>();
         [TestRunner::Vitest, TestRunner::Bun, TestRunner::Jest, TestRunner::Playwright]
             .into_iter()
             .flat_map(|runner| {
-                let projects = self.prepared_projects(runner).unwrap_or_default();
+                let projects = match (runner, &fallback) {
+                    (TestRunner::Vitest, Some(project)) => std::slice::from_ref(project),
+                    _ => self.prepared_projects(runner).unwrap_or_default(),
+                };
                 let any_folder = if runner == TestRunner::Playwright {
                     projects.iter().map(|p| self.playwright_fallback_tests(p)).collect()
                 } else {
@@ -45,6 +59,10 @@ impl PreparedTestProjects {
                         setup
                             .resolved_path
                             .iter()
+                            .flat_map(|path| {
+                                let aliases = self.setup_link_aliases.get(path).into_iter().flatten();
+                                std::iter::once(path).chain(aliases)
+                            })
                             .chain(
                                 (runner != TestRunner::Playwright && setup.resolved_path.is_none())
                                     .then_some(&setup.resolver_candidate_paths)
@@ -62,21 +80,39 @@ impl PreparedTestProjects {
                 }
                 setups.sort();
                 setups.dedup();
-                (runner == TestRunner::Playwright || !setups.is_empty() || !project.module_name_mapper.is_empty()).then(|| {
-                    let tests: Vec<_> = self
-                        .discovery_files
+                let linked_tests: std::collections::BTreeMap<PathBuf, (String, Vec<PathBuf>)> =
+                    if self.linked_discovery_tests.is_empty() {
+                        std::collections::BTreeMap::new()
+                    } else {
+                        self.linked_discovery_tests
+                            .range((runner, index, PathBuf::new())..)
+                            .take_while(|((r, i, _), _)| *r == runner && *i == index)
+                            .map(|((_, _, path), value)| (path.clone(), value.clone()))
+                            .collect()
+                    };
+                let projection = workspace.filter(|_| runner == TestRunner::Vitest)
+                    .and_then(|workspace| vitest_mapper(project, workspace));
+                let needs_inventory = runner == TestRunner::Playwright || !setups.is_empty()
+                    || !project.module_name_mapper.is_empty() || !linked_tests.is_empty();
+                (projection.is_some() || needs_inventory).then(|| {
+                    // Condition-only projects already receive all importers from
+                    // the graph. Avoid a second inventory scan per project.
+                    let files = if needs_inventory { self.discovery_files.as_slice() } else { &[] };
+                    let mut tests: Vec<_> = files
                         .iter()
                         .filter(|path| {
                             let relative = crate::codebase::ts_source::relative_slash_path(
                                 &self.root,
                                 path,
                             );
-                            filter.is_match(&relative) || any_folder_tests.contains(*path)
+                            filter.is_match(&relative) || any_folder_tests.contains(*path) || linked_tests.contains_key(*path)
                         })
                         .cloned()
                         .collect();
+                    tests.sort();
+                    tests.dedup();
                     // Deleting a project's last setup test still affects its dependents.
-                    (playwright_setup.is_some() || !tests.is_empty()).then(|| crate::codebase::dependencies::graph::VitestSetupProject {
+                    (projection.is_some() || playwright_setup.is_some() || !tests.is_empty()).then(|| crate::codebase::dependencies::graph::VitestSetupProject {
                         runner,
                         config: project.config.clone(),
                         scope: project.scope.clone(),
@@ -84,11 +120,12 @@ impl PreparedTestProjects {
                         tests,
                         any_folder_tests,
                         setups,
-                        playwright_setup,
                         storage_state,
+                        playwright_setup,
                         runner_project: project.runner_project_arg.clone(),
                         needs_confirmation: runner == TestRunner::Playwright && (!project.matcher_warnings.is_empty() || !project.unproven_include.is_empty()),
-                        module_name_mapper: self.bound_mappers.get(&(runner, index)).cloned().unwrap_or_default(),
+                        module_name_mapper: self.bound_mappers.get(&(runner, index)).into_iter().flatten().cloned().chain(projection).collect(),
+                        linked_tests,
                     })
                 }).flatten()
             })
@@ -137,4 +174,19 @@ impl PreparedTestProjects {
                 })
         }).cloned().collect()
     }
+}
+
+impl PreparedTestProjects {
+    fn default_vitest_project(&self) -> Option<ConfigProject> {
+        self.prepared_projects(TestRunner::Vitest)?.is_empty().then(|| ConfigProject {
+            include: crate::integration_tests::test_config::vitest::default_include(),
+            ..Default::default()
+        })
+    }
+}
+
+fn vitest_mapper(project: &ConfigProject, workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap) -> Option<BoundMapper> {
+    let conditions = &project.vitest_conditions;
+    workspace.vitest_resolver(&conditions.names, conditions.browser.unwrap_or(false), conditions.unknown)
+        .map(|resolver| BoundMapper::Vitest(std::sync::Arc::new(resolver)))
 }

@@ -12,25 +12,13 @@ pub(crate) fn standalone_facts(
     snapshot: &VisiblePathSnapshot,
 ) -> Result<crate::codebase::check_facts::CheckFactMap> {
     let mut fact_plan = standalone_fact_plan(root, settings, unique_selector_policy, snapshot)?;
-    if !settings.selector_wrappers.is_empty() {
-        let paths = snapshot.paths_for(root);
-        let sources = snapshot.source_store_for(root);
-        let tsconfig = crate::codebase::ts_resolver::resolve_tsconfig_from_visible_and_sources(
-            None, root, &paths, &sources,
-        );
-        let tsconfig = tsconfig?;
-        let workspace =
-            crate::codebase::package_analysis::load_indexed_from_source_store(root, &sources)
-                .unwrap_or_default();
-        fact_plan.configure_module_resolution(
-            std::sync::Arc::new(tsconfig),
-            std::sync::Arc::new(workspace),
-            snapshot,
-            root,
-        );
-    }
-    let mut files = snapshot
-        .paths_for(root)
+    let paths = snapshot.paths_for(root);
+    let sources = snapshot.source_store_for(root);
+    let workspace =
+        crate::codebase::package_analysis::load_indexed_from_source_store(root, &sources)
+            .unwrap_or_default();
+    fact_plan.configure_report_resolution(root, snapshot, std::sync::Arc::new(workspace), None);
+    let mut files = paths
         .iter()
         .filter(|path| crate::codebase::dependencies::extract::is_indexable(path))
         .cloned()

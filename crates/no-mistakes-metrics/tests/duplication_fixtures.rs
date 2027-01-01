@@ -320,3 +320,26 @@ fn actual_gap_matches_require_a_consistent_identifier_mapping() {
         assert_eq!(joined, should_join, "{matches:#?}");
     }
 }
+
+#[test]
+fn shared_ts_imports_split_the_token_stream() {
+    let left = tokens("imports-a.ts");
+    let right = tokens("imports-b.ts");
+    let matches = detect(
+        &[
+            DuplicationSource {
+                file: "imports-a.ts",
+                tokens: &left,
+                suppressed: &[],
+            },
+            DuplicationSource {
+                file: "imports-b.ts",
+                tokens: &right,
+                suppressed: &[],
+            },
+        ],
+        6,
+        0,
+    );
+    assert!(matches.is_empty(), "{matches:#?}");
+}

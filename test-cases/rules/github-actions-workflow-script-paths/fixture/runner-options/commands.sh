@@ -33,3 +33,5 @@ pnpm --filter web exec bun --cwd tools run build
 pnpm --filter web exec bun run scripts/check.ts
 pnpm --filter web exec bun --cwd tools scripts/check.ts
 pnpm --filter web exec bun --unknown scripts/check.ts
+deno run --import-map map.json scripts/build.ts
+deno run --import-map=map.json scripts/inline.ts

@@ -2,7 +2,7 @@ use serde_json::Value;
 use std::path::Path;
 use std::sync::OnceLock;
 
-pub(super) fn root_variants(root: &Path) -> Vec<String> {
+pub fn root_variants(root: &Path) -> Vec<String> {
     let mut variants = vec![slash(root)];
     if let Ok(canonical) = root.canonicalize() {
         variants.push(slash(&canonical));
@@ -19,7 +19,7 @@ pub fn normalize_report(raw: &str, roots: &[String]) -> String {
     format!("{}\n", serde_json::to_string_pretty(&value).unwrap())
 }
 
-pub(super) fn normalize_value(value: &mut Value, roots: &[String]) {
+pub fn normalize_value(value: &mut Value, roots: &[String]) {
     match value {
         Value::Array(items) => {
             for item in items {
@@ -209,7 +209,7 @@ fn slash(path: &Path) -> String {
     path.to_string_lossy().replace('\\', "/")
 }
 
-pub(super) fn sort_value(value: &mut Value) {
+pub fn sort_value(value: &mut Value) {
     match value {
         Value::Array(items) => {
             for item in items.iter_mut() {

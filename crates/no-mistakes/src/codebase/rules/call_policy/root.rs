@@ -8,14 +8,14 @@ mod fields;
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(crate) struct FunctionSelector {
-    pub(crate) file: String,
-    pub(crate) symbol: String,
+pub struct FunctionSelector {
+    pub file: String,
+    pub symbol: String,
 }
 
 #[derive(Debug, Deserialize)]
 #[serde(try_from = "fields::RootFields")]
-pub(crate) enum Root {
+pub enum Root {
     File(FileRoot),
     Module(ModuleRoot),
     Function(FunctionRoot),
@@ -26,57 +26,57 @@ pub(crate) enum Root {
 }
 
 #[derive(Debug)]
-pub(crate) struct CallbackRoot {
-    pub(crate) files: StringOrList,
-    pub(crate) callback_of: CallbackSelector,
+pub struct CallbackRoot {
+    pub files: StringOrList,
+    pub callback_of: CallbackSelector,
 }
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct CallbackSelector {
-    pub(crate) global: String,
-    pub(crate) argument: usize,
+pub struct CallbackSelector {
+    pub global: String,
+    pub argument: usize,
 }
 
 #[derive(Debug)]
-pub(crate) struct FileRoot {
-    pub(crate) file: String,
+pub struct FileRoot {
+    pub file: String,
 }
 
 #[derive(Debug)]
-pub(crate) struct ModuleRoot {
-    pub(crate) module: String,
+pub struct ModuleRoot {
+    pub module: String,
 }
 
 #[derive(Debug)]
-pub(crate) struct FunctionRoot {
-    pub(crate) function: FunctionSelector,
+pub struct FunctionRoot {
+    pub function: FunctionSelector,
 }
 
 #[derive(Debug)]
-pub(crate) struct CatalogRoot {
-    pub(crate) vitest: CatalogSelector,
+pub struct CatalogRoot {
+    pub vitest: CatalogSelector,
 }
 
 #[derive(Debug)]
-pub(crate) struct PlaywrightRoot {
-    pub(crate) playwright: CatalogSelector,
+pub struct PlaywrightRoot {
+    pub playwright: CatalogSelector,
 }
 
 #[derive(Debug)]
-pub(crate) struct GlobRoot {
-    pub(crate) glob: StringOrList,
+pub struct GlobRoot {
+    pub glob: StringOrList,
 }
 
 #[derive(Debug)]
-pub(crate) enum CatalogSelector {
+pub enum CatalogSelector {
     All(bool),
     Projects(Vec<String>),
 }
 
 no_mistakes_rule_kernel::option_shapes!(CatalogSelector, "true or a list of project names", boolean => All, list => Projects);
 
-pub(crate) fn catalog_names(selector: &CatalogSelector) -> Vec<String> {
+pub fn catalog_names(selector: &CatalogSelector) -> Vec<String> {
     match selector {
         CatalogSelector::All(true) => Vec::new(),
         CatalogSelector::All(false) => unreachable!("validated options"),
@@ -84,7 +84,7 @@ pub(crate) fn catalog_names(selector: &CatalogSelector) -> Vec<String> {
     }
 }
 
-pub(crate) fn validate_root_options(
+pub fn validate_root_options(
     rule: &str,
     roots: &[Root],
     exclude_roots: Option<&StringOrList>,
@@ -99,7 +99,7 @@ pub(crate) fn validate_root_options(
     validate_exclude_roots(rule, exclude_roots)
 }
 
-pub(crate) fn validate_roots_non_empty(rule: &str, roots: &[Root]) -> Result<()> {
+pub fn validate_roots_non_empty(rule: &str, roots: &[Root]) -> Result<()> {
     if roots.is_empty() {
         let detail = "each application requires at least one options.roots selector";
         return Err(invalid(rule, option("roots"), detail));
@@ -107,10 +107,7 @@ pub(crate) fn validate_roots_non_empty(rule: &str, roots: &[Root]) -> Result<()>
     Ok(())
 }
 
-pub(crate) fn validate_exclude_roots(
-    rule: &str,
-    exclude_roots: Option<&StringOrList>,
-) -> Result<()> {
+pub fn validate_exclude_roots(rule: &str, exclude_roots: Option<&StringOrList>) -> Result<()> {
     if let Some(exclude_roots) = exclude_roots {
         let patterns = exclude_roots.values();
         if patterns.is_empty() || patterns.iter().any(|pattern| pattern.trim().is_empty()) {
@@ -121,7 +118,7 @@ pub(crate) fn validate_exclude_roots(
     Ok(())
 }
 
-pub(crate) fn validate_roots(rule: &str, roots: &[Root]) -> Result<()> {
+pub fn validate_roots(rule: &str, roots: &[Root]) -> Result<()> {
     for (index, root) in roots.iter().enumerate() {
         let path = option("roots").index(index);
         match root {

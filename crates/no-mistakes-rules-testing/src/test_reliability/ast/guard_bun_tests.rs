@@ -105,6 +105,12 @@ fn bun_options_follow_consts_and_mark_unreadable_overrides() {
         .iter()
         .filter(|location| matches!(location.shape, Shape::BunDefaultUncertain))
         .count();
+    assert!(
+        locations
+            .iter()
+            .all(|location| location.playwright_import.is_none()),
+        "makeOptions() must not become a pending registration"
+    );
     assert_eq!(inherited, 0);
     assert_eq!(uncertain, 8);
 }

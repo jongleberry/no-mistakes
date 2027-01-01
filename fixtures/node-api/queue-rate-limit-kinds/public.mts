@@ -6,6 +6,7 @@ import {
   type QueueCheckFinding,
   type QueueCheckOptions,
   type QueueCheckReport,
+  type QueueCheckResult,
   type QueueRateLimitFindingKind,
 } from "no-mistakes";
 
@@ -18,7 +19,7 @@ const otherKind: QueueCheckFinding["kind"] = "worker-rate-limit-per-process";
 const bareOptions = { root: ".", config: "selected.yml" } satisfies QueueCheckOptions;
 const batched: BatchedQueueCheckOptions = { includeDiagnostics: true };
 async function checkOverloads() {
-  const bare: QueueCheckFinding[] = await queueCheck(bareOptions);
+  const bare: QueueCheckResult = await queueCheck(bareOptions);
   const detailed: QueueCheckReport = await queueCheck({
     root: ".",
     includeDiagnostics: true,

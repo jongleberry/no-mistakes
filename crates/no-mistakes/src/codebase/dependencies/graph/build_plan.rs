@@ -42,8 +42,15 @@ pub struct GraphBuildPlan {
     /// out unless `calls` is also set. Excluded from `all()`.
     pub extends: bool,
     pub imports: bool,
+    /// Structured traversals distinguish compiler-only edges from runtime loads.
+    pub import_roles: bool,
+    pub jsdoc_imports: bool,
+    /// Test planning follows injected loaders, including in late component imports.
+    pub injected_require: bool,
     pub route_imports: bool,
     pub workspace: bool,
+    /// Emitted JS output -> TS/JS source links when tsconfig names rootDir and outDir.
+    pub emitted_outputs: bool,
     /// Keep shadowed package entries for test selection.
     pub runtime_workspace_entries: bool,
     pub package: bool,
@@ -64,6 +71,8 @@ pub struct GraphBuildPlan {
     pub assets: bool,
     /// File reads, static globs, and module and worker URLs in TS/JS.
     pub resources: bool,
+    /// Declared generator output → input edges from `generatedSources`.
+    pub generated_sources: bool,
     pub react: bool,
     pub symbols: bool,
     #[doc(hidden)]
@@ -95,10 +104,12 @@ impl GraphBuildPlan {
     pub fn all() -> Self {
         Self {
             imports: true,
+            jsdoc_imports: true,
             // Legacy unfiltered traversal must opt in to RouteImport by name instead
             // of unioning it with ordinary call-pruned imports.
             route_imports: false,
             workspace: true,
+            emitted_outputs: true,
             package: true,
             tests: true,
             markdown: true,
@@ -112,6 +123,7 @@ impl GraphBuildPlan {
             process: true,
             assets: true,
             resources: true,
+            generated_sources: true,
             react: true,
             dotnet: true,
             swift: true,

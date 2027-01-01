@@ -1,9 +1,11 @@
-pub(crate) struct PrepareFlags<'a> {
+#[doc(hidden)]
+pub struct PrepareFlags<'a> {
     pub deadlines: bool,
     pub allow_shrink_base: Option<&'a str>,
 }
 
-pub(crate) fn prepare_with_session(
+#[doc(hidden)]
+pub fn prepare_with_session(
     session: &no_mistakes::codebase::analysis_session::AnalysisSession,
     root: &Path,
     config_path: Option<&Path>,
@@ -29,7 +31,7 @@ pub(crate) fn prepare_with_session(
             && rule
                 .options
                 .get("allowOnlyShrinks")
-                .and_then(serde_yaml::Value::as_bool)
+                .and_then(|value| value.as_bool())
                 == Some(true)
     });
     config.postgres_lock_inventory_configured_once = config

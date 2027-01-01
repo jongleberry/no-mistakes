@@ -4,6 +4,7 @@ pub(crate) use no_mistakes_playwright::playwright_config::BrowserSetting;
 pub(super) struct Storage {
     pub(super) paths: std::collections::BTreeSet<String>,
     uncertain: bool,
+    pub(super) unread_line: Option<u32>,
     // A spread of project options may omit use entirely. An explicit use
     // replaces the previous object, even if its contents are unknown.
     opaque_use: bool,
@@ -29,6 +30,7 @@ impl Storage {
     pub(super) fn merge(&mut self, mut next: Self) {
         if next.opaque_use {
             next.paths.append(&mut self.paths);
+            next.unread_line = next.unread_line.or(self.unread_line);
         }
         *self = next;
     }

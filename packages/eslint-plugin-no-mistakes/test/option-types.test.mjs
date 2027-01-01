@@ -7,6 +7,7 @@ it("checks the exported rule option types", () => {
   const program = ts.createProgram(
     [
       resolve(__dirname, "option-types.ts"),
+      resolve(__dirname, "option-types-plugin-surface.ts"),
       resolve(__dirname, "option-types-error-await-pagination.ts"),
       resolve(__dirname, "option-types-unanalyzable.ts"),
       resolve(__dirname, "option-types-config-mirror.ts"),

@@ -17,11 +17,15 @@ checks:
       include:
         - "crates/no-mistakes-playwright/**"
         - "fixtures/playwright/selector-wrappers/**"
+        - "fixtures/test-plan/playwright-page-objects-nested-barrel/e2e/**"
         - "test-cases/ast-snippets/playwright_config/**"
         - "test-cases/ast-snippets/selectors/**"
+        - "test-cases/check-runner/playwright-prefer-test-id-locators/local/**"
         - "test-cases/check-runner/playwright-test-flow/projects/**"
+        - "test-cases/codebase-analysis/no-nextjs-api-routes/fixture/**"
         - "test-cases/codebase-analysis/no-nextjs-caching/fixture/**"
         - "test-cases/integration-tests/basic/**"
+        - "test-cases/playwright/**"
         - "test-cases/playwright-configs/regexp-boundaries/**"
         - "test-cases/scan-config/multi-playwright-config/**"
       command: [cargo, test, --locked, -p, no-mistakes-playwright]
@@ -39,7 +43,16 @@ checks:
         - "crates/no-mistakes-cli/tests/**/*.rs"
         - "crates/no-mistakes-cli/src/**/*.rs"
         - "crates/no-mistakes-register-postgres/**"
+        - "crates/no-mistakes-register-ops/**"
+        - "crates/no-mistakes-register-quality/**"
+        - "crates/no-mistakes-register-testing/**"
+        - "crates/no-mistakes-rules-graph-policy/**"
+        - "crates/no-mistakes-rules-web/**"
+        - "crates/no-mistakes-test-plan/**"
+        - crates/no-mistakes-cli/build.rs
         - crates/no-mistakes-cli/Cargo.toml
+        - crates/no-mistakes/build.rs
+        - "crates/no-mistakes/tests/**/*.rs"
         - crates/no-mistakes/Cargo.toml
       exclude:
         - crates/no-mistakes-cli/tests/actions_rules_contract.rs

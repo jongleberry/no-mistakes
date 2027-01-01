@@ -37,11 +37,13 @@ pub struct ResolvedModules {
 }
 
 impl ResolvedModules {
-    pub(super) fn empty() -> Self {
+    #[doc(hidden)]
+    pub fn empty() -> Self {
         Self::default()
     }
 
-    pub(super) fn local_files(&self, file: &Path, module: &str) -> Option<&BTreeSet<PathBuf>> {
+    #[doc(hidden)]
+    pub fn local_files(&self, file: &Path, module: &str) -> Option<&BTreeSet<PathBuf>> {
         let files = self.files(module)?;
         if files.is_empty() {
             return None;
@@ -143,7 +145,8 @@ fn resolved_files(
     result
 }
 
-pub(in crate::codebase::rules) fn matches_resolved(
+#[doc(hidden)]
+pub fn matches_resolved(
     files: &BTreeSet<PathBuf>,
     export: &str,
     site: &ResolvedCallSite,

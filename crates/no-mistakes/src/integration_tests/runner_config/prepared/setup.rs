@@ -8,6 +8,7 @@ use crate::codebase::testing_analysis;
 struct RunnerDemand {
     dynamic: bool,
     deadlines: bool,
+    vitest_contracts: bool,
 }
 
 pub(crate) fn prepare(
@@ -64,6 +65,7 @@ pub fn prepare_dynamic_configs(
         RunnerDemand {
             dynamic: true,
             deadlines: false,
+            vitest_contracts: false,
         },
     )
 }
@@ -79,6 +81,7 @@ fn prepare_inner(
     let RunnerDemand {
         dynamic: force_dynamic,
         deadlines,
+        vitest_contracts,
     } = demand;
     let mut specs = Vec::new();
     let mut visible_files = visible_paths
@@ -104,7 +107,8 @@ fn prepare_inner(
         config.tests.vitest.configs.as_ref(),
         &config.tests.vitest.projects,
         &visible_files,
-        (dynamic && (hooks.needs_vitest_configs)(config))
+        vitest_contracts
+            || (dynamic && (hooks.needs_vitest_configs)(config))
             || (deadlines && config.tests.vitest.configs.is_some())
             || !config.tests.playwright.route_coverage_sources.is_empty()
             || config
@@ -147,6 +151,29 @@ fn prepare_inner(
     }
 }
 
+/// Prepare the configured Vitest selection even when no check rule otherwise
+/// demands runner config facts.
+pub(crate) fn prepare_vitest_configs_with_catalog(
+    root: &Path,
+    config: &NoMistakesConfig,
+    visible_paths: &[PathBuf],
+    tsconfig_catalog: std::sync::Arc<crate::codebase::ts_resolver::TsConfigCatalog>,
+    sources: std::sync::Arc<crate::codebase::ts_source::SourceStore>,
+) -> PreparedIntegrationRunnerConfigs {
+    prepare_inner(
+        root,
+        config,
+        visible_paths,
+        tsconfig_catalog,
+        Some(sources),
+        RunnerDemand {
+            dynamic: false,
+            deadlines: false,
+            vitest_contracts: true,
+        },
+    )
+}
+
 /// Extend existing configured selection; do not discover unrelated runner roots.
 pub fn prepare_runner_configs_with_deadline_evidence(
     root: &Path,
@@ -164,6 +191,7 @@ pub fn prepare_runner_configs_with_deadline_evidence(
         RunnerDemand {
             dynamic: false,
             deadlines: true,
+            vitest_contracts: false,
         },
     )
 }

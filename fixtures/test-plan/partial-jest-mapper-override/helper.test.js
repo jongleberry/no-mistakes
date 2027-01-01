@@ -1,0 +1,2 @@
+require("alias");
+test("helper", () => {});

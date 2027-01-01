@@ -29,6 +29,9 @@ struct StarLeafKey {
 
 #[derive(Default)]
 struct StarReexportWalk {
+    // Selector provenance records even cyclic routes. An ordinary symbol hop
+    // must supply the binding without returning to the exporting file.
+    collect_provenance: bool,
     nodes: Vec<PathBuf>,
     parents: Vec<Vec<usize>>,
     visited: HashMap<StarReexportVisitKey, usize>,
@@ -37,6 +40,13 @@ struct StarReexportWalk {
 }
 
 impl StarReexportWalk {
+    fn new(collect_provenance: bool) -> Self {
+        Self {
+            collect_provenance,
+            ..Self::default()
+        }
+    }
+
     fn intern_state(&mut self, key: StarReexportVisitKey) -> (usize, bool) {
         if let Some(&idx) = self.visited.get(&key) {
             return (idx, false);
@@ -141,6 +151,18 @@ fn push_star_reexport_candidate_edges(
                 FileNode::new(interner.intern_path(intermediate)),
                 export_symbol.clone(),
             ));
+        }
+    } else {
+        // The selector projection records intermediates above. The ordinary
+        // symbol walk also needs the immediate hop when it starts mid-chain.
+        for direct in candidate.direct_star_targets {
+            if direct != candidate.target {
+                edges.push((
+                    export_symbol.clone(),
+                    NodeId::symbol_in(interner, direct, &candidate.symbol),
+                    candidate.kind,
+                ));
+            }
         }
     }
     edges.push((

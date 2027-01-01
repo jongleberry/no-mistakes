@@ -24,9 +24,6 @@ pub(super) fn collect(
         .queue_tree(path, source)
         .ok_or("failed to parse source: parser stopped")?;
     let root = tree.root_node();
-    if generated(root, source) {
-        return Ok(native::Projections::default());
-    }
     if root.has_error()
         && !(matches!(
             path.extension().and_then(|ext| ext.to_str()),
@@ -87,6 +84,11 @@ pub(super) fn collect(
                         file: file.into(),
                         name: format!("{namespace}{}", scope.join("::")),
                         complexity: 1,
+                        alternate_lines: [
+                            native::declaration_line(node)
+                                .or_else(|| kotlin::detached_annotation(node)),
+                            None,
+                        ],
                         start_line: node.start_position().row as u32 + 1,
                         end_line: node.end_position().row as u32 + 1,
                     },
@@ -116,29 +118,6 @@ pub(super) fn collect(
             .insert(projection.standard[index].body_key().into_owned(), line);
     }
     Ok(projection)
-}
-
-fn generated(root: Node<'_>, source: &str) -> bool {
-    let mut cursor = root.walk();
-    for node in root.named_children(&mut cursor) {
-        if node.kind() == "php_tag" {
-            continue;
-        }
-        if !matches!(
-            node.kind(),
-            "comment" | "line_comment" | "multiline_comment" | "block_comment"
-        ) {
-            break;
-        }
-        let line = source[node.byte_range()].trim_end_matches('\r');
-        if node.start_position().column == 0
-            && (line.starts_with("// Code generated ") || line.starts_with("# Code generated "))
-            && line.ends_with(" DO NOT EDIT.")
-        {
-            return true;
-        }
-    }
-    false
 }
 
 fn field<'a>(node: Node<'_>, source: &'a str, key: &str) -> Option<&'a str> {

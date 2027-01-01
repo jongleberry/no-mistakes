@@ -51,7 +51,7 @@ fn assert_forward_targets(
     for (callee, export) in expected.iter().copied() {
         let matching: Vec<_> = sites
             .iter()
-            .filter(|site| site.source_callee == callee)
+            .filter(|site| site.source_callee == std::sync::Arc::from(callee))
             .collect();
         assert_eq!(matching.len(), 1, "{file}: {callee}: {matching:#?}");
         let site = matching[0];

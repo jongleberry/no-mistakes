@@ -281,6 +281,7 @@ fn inline_default_held_export_resolves_named_and_barrel_holders() {
             ("parcels".to_owned(), "viaConst".to_owned()),
             ("parcels".to_owned(), "viaHeldAgain".to_owned()),
             ("parcels".to_owned(), "viaList".to_owned()),
+            ("parcels".to_owned(), "viaPlainList".to_owned()),
         ]
     );
 }
@@ -405,4 +406,10 @@ fn queue_required_options_resolved_receiver_check_json_snapshot() {
             }
         ])
     );
+}
+
+#[test]
+fn queue_check_finishes_on_mutually_exported_members() {
+    let check = queues_json("export-member-cycle", "check");
+    insta::assert_snapshot!(serde_json::to_string_pretty(&check).unwrap());
 }

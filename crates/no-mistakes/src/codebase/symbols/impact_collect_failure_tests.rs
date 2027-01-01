@@ -49,7 +49,7 @@ fn local_caller_entries_skip_failed_fact_entries_without_symbols() {
     let filter = TestFileFilter::new(&root, &NoMistakesConfig::default());
 
     let callers =
-        local_caller_entries(&context, &BTreeMap::new(), &root, &resolver, &filter, false);
+        local_caller_entries(&context, &BTreeMap::new(), &root, &resolver, &filter, false, &mut BTreeSet::new());
 
     assert!(callers.is_empty());
 }

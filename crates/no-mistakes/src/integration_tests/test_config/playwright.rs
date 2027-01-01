@@ -82,6 +82,16 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
         project_arrays::resolve(program, root_object, source, path, resolver)?;
     if let Some((line, cause)) = unresolved {
         crate::integration_tests::runner_config::record_unresolved_projects(path, line, cause);
+    } else if let Some(line) = project_options
+        .iter()
+        .chain([&root_options])
+        .find_map(|options| options.storage_state.unread_line)
+    {
+        crate::integration_tests::runner_config::record_unresolved_projects(
+            path,
+            line,
+            UnresolvedPlaywrightCause::StorageState,
+        );
     }
     // Keep the broad discovery project even if it cannot prove ownership.
     // A dynamic list can add projects, but a known entry may still select a file.

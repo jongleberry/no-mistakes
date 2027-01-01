@@ -1,16 +1,20 @@
 /// Source evidence attached to a canonical unknown selector relationship.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) struct SelectorImportSite {
-    pub(crate) line: usize,
-    pub(crate) specifier: String,
-    pub(crate) reason: &'static str,
+pub struct SelectorImportSite {
+    pub line: usize,
+    pub specifier: String,
+    pub reason: &'static str,
 }
 
 #[derive(Default)]
 struct SelectorImportSites {
+    // Erased plain imports and namespace type members may have only a
+    // runtime file import. Keep their actual selector resolution.
+    type_targets: FxHashMap<PathBuf, FxHashMap<String, PathBuf>>,
     unknown_sites: FxHashMap<(PathBuf, NodeId), Vec<SelectorImportSite>>,
     unknown_symbol_targets: FxHashSet<(FileNode, FileNode)>,
     side_effect_imports: FxHashSet<(FileNode, FileNode)>,
+    named_dynamic_imports: FxHashSet<(FileNode, FileNode)>,
     vitest_initialization: VitestInitialization,
     star_reexport_relays: FxHashSet<(FileNode, FileNode)>,
     star_intermediate_relays: FxHashSet<(FileNode, NodeId)>,
@@ -18,17 +22,23 @@ struct SelectorImportSites {
     inert_modules: Option<FxHashSet<FileNode>>,
     /// Edges from `collect_module_read_edges`, for traversals that leave them out.
     module_read_edges: FxHashSet<Edge>,
+    /// Symbol-to-file edges supported only by a bare import.
+    bare_import_edges: FxHashSet<Edge>,
     glob_loads: GlobLoads,
 }
 
 impl SelectorImportSites {
     fn extend(&mut self, other: Self) {
+        self.type_targets.extend(other.type_targets);
         self.module_read_edges.extend(other.module_read_edges);
+        self.bare_import_edges.extend(other.bare_import_edges);
         self.glob_loads.extend(other.glob_loads);
         self.unknown_sites.extend(other.unknown_sites);
         self.unknown_symbol_targets
             .extend(other.unknown_symbol_targets);
         self.side_effect_imports.extend(other.side_effect_imports);
+        self.named_dynamic_imports
+            .extend(other.named_dynamic_imports);
         self.star_reexport_relays.extend(other.star_reexport_relays);
         self.star_intermediate_relays
             .extend(other.star_intermediate_relays);
@@ -47,7 +57,16 @@ impl SelectorImportSites {
 }
 
 impl DepGraph {
-    pub(crate) fn unknown_selector_sites(
+    pub fn type_selector_target(&self, importer: &Path, source: &str) -> Option<&Path> {
+        self.selector_import_sites
+            .type_targets
+            .get(importer)
+            .and_then(|targets| targets.get(source))
+            .map(PathBuf::as_path)
+            .or_else(|| self.resolved_import_file_for_kind(importer, source, ImportKind::Type))
+    }
+
+    pub fn unknown_selector_sites(
         &self,
         importer: &Path,
         target: &NodeId,
@@ -142,8 +161,10 @@ fn collect_selector_relay_edges(
         if let NodeId::Symbol { file, symbol, .. } = &to {
             // Each relay edge already says whether its own export (or star) is
             // type-only; a type-only `export type *` must not retag value relays.
-            let type_only = matches!(relay_kind, EdgeKind::TypeImport | EdgeKind::WorkspaceTypeImport)
-                || relays_only_a_type(inputs.symbols, export_name, symbol);
+            let type_only = matches!(
+                relay_kind,
+                EdgeKind::TypeImport | EdgeKind::WorkspaceTypeImport
+            ) || relays_only_a_type(inputs.symbols, export_name, symbol);
             if !exported.contains(&to, type_only) {
                 for site in relay_sites
                     .get(export_name.as_ref())

@@ -155,7 +155,9 @@ fn synthesize_config(rule_id: &str, source: &str) -> String {
                 .as_sequence()?
                 .iter()
                 .find(|rule| {
-                    no_mistakes_rule_kernel::config::rules::RuleDef::raw_id(rule) == Some(rule_id)
+                    no_mistakes_rule_kernel::config::rules::RuleDef::raw_id(|key| {
+                        rule.get(key)?.as_str()
+                    }) == Some(rule_id)
                 })?
                 .get("severity")?
                 .as_str()

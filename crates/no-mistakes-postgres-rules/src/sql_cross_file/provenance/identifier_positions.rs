@@ -97,11 +97,16 @@ fn texts(call: &EmbeddedSqlCall) -> Vec<String> {
 /// Identifier-position placeholder indexes in one rendered Rust SQLx execution text.
 /// `None` when the text does not parse or no placeholder sits in an identifier position.
 pub fn execution_identifier_positions(sql: &str) -> Option<BTreeSet<u32>> {
+    parsed_identifier_positions(sql).filter(|positions| !positions.is_empty())
+}
+
+/// A parsed statement with only value placeholders has a known empty result.
+pub(super) fn parsed_identifier_positions(sql: &str) -> Option<BTreeSet<u32>> {
     let statements = parse_postgres_sql(&delimit_markers(sql)).ok()?;
     let found = indexes(&statements);
     let mut out = found.relations;
     out.extend(found.columns);
-    (!out.is_empty()).then_some(out)
+    Some(out)
 }
 
 /// Markers are numbered 1, 2, ... in text order, so a digit run that extends

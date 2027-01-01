@@ -36,7 +36,12 @@ impl ValueFlowResolution<'_, '_> {
             .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let mut origins = StageImportOrigins::default();
         let mut namespaces = Vec::new();
-        for path in self.inputs.graph_files.indexable() {
+        for path in self
+            .inputs
+            .graph_files
+            .import_sources(Some(self.facts))
+            .iter()
+        {
             let Some(file) = self.indexes.file(self.facts, path) else {
                 continue;
             };

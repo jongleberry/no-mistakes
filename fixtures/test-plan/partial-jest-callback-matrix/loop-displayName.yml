@@ -1,0 +1,1 @@
+tests: {jest: {configs: [jest.loop-displayName.config.cjs]}}

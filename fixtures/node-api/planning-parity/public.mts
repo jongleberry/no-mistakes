@@ -4,6 +4,7 @@ import {
   testsGraph,
   testsPlan,
   type FullSuiteThreshold,
+  type FullWarningFiles,
   type GitDiffRevisions,
   type SavedTestPlan,
   type TestPlan,
@@ -14,6 +15,10 @@ void impactedChecks({ ...revisions, diffFile: "change.patch" });
 void impactedChecks({ diff: "diff --git a/example.ts b/example.ts" });
 void testsPlan({ ...revisions, framework: "vitest" });
 void testsPlan({ framework: "vitest", diffFile: "change.patch" });
+const fullWarningFiles: FullWarningFiles = true;
+void testsPlan({ framework: "php", fullWarningFiles });
+void impactedChecks({ fullWarningFiles });
+void analyzeProject({ reports: [{ type: "impactedChecks", fullWarningFiles }, { type: "testsPlan", fullWarningFiles }] });
 const threshold: FullSuiteThreshold = "75%";
 void testsPlan({ fullSuiteThreshold: threshold });
 void testsPlan({ fullSuiteThreshold: 25 });

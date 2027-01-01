@@ -1,0 +1,94 @@
+use markdown::{to_mdast, Constructs, MdxSignal, ParseOptions};
+use oxc_allocator::Allocator;
+use oxc_span::{GetSpan, SourceType};
+use std::path::Path;
+
+// Blank out Markdown without shifting byte offsets or line breaks so OXC
+// spans still point into the original MDX source.
+pub(super) fn script(
+    path: &Path,
+    source: &str,
+    calls: bool,
+) -> Option<super::script::ScriptProjection> {
+    let mut bytes: Vec<u8> = source
+        .bytes()
+        .map(|b| if matches!(b, b'\n' | b'\r') { b } else { b' ' })
+        .collect();
+    let mut constructs = Constructs::mdx();
+    constructs.frontmatter = true;
+    let parse_path = path.to_path_buf();
+    let options = ParseOptions {
+        constructs,
+        mdx_esm_parse: Some(Box::new(move |value| parse_mdx_esm(&parse_path, value))),
+        ..ParseOptions::default()
+    };
+    let gap = match to_mdast(source, &options) {
+        Ok(root) => {
+            let mut expr_gap = None;
+            super::mdx_expressions::collect_node(
+                &root,
+                path,
+                source,
+                &mut bytes,
+                &mut expr_gap,
+                calls,
+            );
+            expr_gap
+        }
+        Err(message) => Some(format!("MDX parse error: {message}")),
+    };
+    Some(super::script::ScriptProjection {
+        text: String::from_utf8(bytes).ok()?,
+        gap,
+        scripts: Vec::new(),
+        jsx: true,
+        allow_return: false,
+    })
+}
+
+fn parse_mdx_esm(path: &Path, value: &str) -> MdxSignal {
+    let allocator = Allocator::default();
+    let parsed = crate::ast::parse(path, &allocator, value, SourceType::tsx());
+    if parsed.diagnostics.is_empty() {
+        for stmt in &parsed.program.body {
+            if !stmt.is_module_declaration() {
+                return MdxSignal::Error(
+                    "Unexpected statement in MDX ESM block; only import and export are allowed"
+                        .into(),
+                    stmt.span().start as usize,
+                    Box::new("unexpected-statement".into()),
+                    Box::new("mdx-esm".into()),
+                );
+            }
+        }
+        return MdxSignal::Ok;
+    }
+    let first = &parsed.diagnostics[0];
+    let reason = first.to_string();
+    let min_offset = parsed
+        .diagnostics
+        .iter()
+        .flat_map(|err| err.labels.iter())
+        .map(|label| label.offset() as usize)
+        .min()
+        .unwrap_or(value.len());
+    let trimmed_len = value.trim_end().len();
+    let is_eof = min_offset >= trimmed_len
+        || reason.contains("EOF")
+        || reason.contains("Unexpected end of file")
+        || reason.contains("Unterminated");
+    if is_eof {
+        MdxSignal::Eof(
+            reason,
+            Box::new("unexpected-eof".into()),
+            Box::new("mdx-esm".into()),
+        )
+    } else {
+        MdxSignal::Error(
+            reason,
+            min_offset,
+            Box::new("parse-error".into()),
+            Box::new("mdx-esm".into()),
+        )
+    }
+}

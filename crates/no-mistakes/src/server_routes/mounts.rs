@@ -1,4 +1,5 @@
 use crate::codebase::ts_resolver::ImportResolution;
+use crate::server_routes::model::FileFactsMap;
 use crate::server_routes::model::{FileFacts, ImportBinding, RouteSite};
 use crate::server_routes::route_paths::RoutePaths;
 use std::collections::{HashMap, HashSet};
@@ -23,7 +24,7 @@ mod resolve;
 pub(super) use resolve::resolve_mounts_with_resolver;
 pub(super) fn prefixes_for(
     site: &RouteSite,
-    facts: &HashMap<PathBuf, FileFacts>,
+    facts: &FileFactsMap,
     mounts: &[ResolvedMount],
 ) -> Vec<RoutePaths> {
     let file = facts.get(&site.file);
@@ -56,7 +57,7 @@ pub(super) fn prefixes_for(
 pub(super) fn mount_prefixes(
     file: &Path,
     binding: &str,
-    facts: &HashMap<PathBuf, FileFacts>,
+    facts: &FileFactsMap,
     mounts: &[ResolvedMount],
 ) -> Vec<RoutePaths> {
     let mut walk = MountPrefixWalk {
@@ -70,7 +71,7 @@ pub(super) fn mount_prefixes(
     walk.out
 }
 struct MountPrefixWalk<'a> {
-    facts: &'a HashMap<PathBuf, FileFacts>,
+    facts: &'a FileFactsMap,
     mounts: &'a [ResolvedMount],
     active_bindings: HashMap<(PathBuf, String), usize>,
     seen_states: HashSet<(PathBuf, String, RoutePaths)>,

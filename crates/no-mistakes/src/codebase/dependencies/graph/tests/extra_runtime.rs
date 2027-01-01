@@ -114,14 +114,11 @@ fn process_spawn_edges_cover_source_fallback_without_precomputed_facts() {
     let spawn_target = root.join("packages/api/src/spawn-target.mts");
     let source = std::fs::read_to_string(&spawner).unwrap();
 
-    let visible = [spawn_target.clone()]
-        .into_iter()
-        .collect::<crate::fx::PathSet>();
+    let visible = GraphFiles::from_files(vec![spawn_target.clone()]);
     let edges = collect_process_spawn_edges(
         &root,
         None,
         &[(spawner.clone(), source)],
-        &[],
         &visible,
         &crate::codebase::analysis_session::PathInterner::new(),
     );

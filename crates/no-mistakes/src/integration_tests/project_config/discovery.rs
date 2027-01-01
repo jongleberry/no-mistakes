@@ -11,7 +11,8 @@ pub fn resolve_config_path(root: &Path, raw: &str) -> PathBuf {
 
 /// Keep an explicit mapping even when it names the config's own folder:
 /// its project strings still follow the runner root, including imported lists.
-pub(crate) fn mapped_directory(
+#[doc(hidden)]
+pub fn mapped_directory(
     root: &Path,
     framework: Framework,
     path: &Path,
@@ -46,7 +47,7 @@ pub fn config_values_from_visible(
     )
 }
 
-const PLAYWRIGHT_CONFIGS: &[&str] = &[
+pub(super) const PLAYWRIGHT_CONFIGS: &[&str] = &[
     "playwright.config.ts",
     "playwright.config.mts",
     "playwright.config.cts",
@@ -77,7 +78,23 @@ const VITEST_CONFIGS: &[&str] = &[
     "vitest.projects.json",
 ];
 
-pub(crate) fn discovered_config_paths(
+/// Vitest loads global options independently of workspace project discovery.
+/// Its Vite fallback follows Vitest extension order, not Vite CLI order.
+#[doc(hidden)]
+pub fn vitest_root_config(root: &Path, visible: &crate::fx::PathSet) -> Option<String> {
+    ["vitest", "vite"]
+        .into_iter()
+        .flat_map(|runner| {
+            VITEST_CONFIGS.iter().filter_map(move |name| {
+                name.strip_prefix("vitest.config.")
+                    .map(|ext| format!("{runner}.config.{ext}"))
+            })
+        })
+        .find(|name| visible.contains(&resolve_config_path(root, name)))
+}
+
+#[doc(hidden)]
+pub fn discovered_config_paths(
     root: &Path,
     framework: Framework,
     visible_paths: &[PathBuf],
@@ -115,4 +132,46 @@ fn config_names(framework: Framework) -> &'static [&'static str] {
 
 fn is_project_array(path: &str) -> bool {
     path.starts_with("vitest.workspace.") || path.starts_with("vitest.projects.")
+}
+
+/// A repository plan aggregates package runs only when no root project owns discovery.
+pub fn workspace_vitest_configs(
+    root: &Path,
+    workspace: &crate::codebase::workspaces::WorkspaceMap,
+    inventory: &crate::codebase::ts_source::FileInventory,
+) -> Vec<String> {
+    const VITE: &[&str] = &[
+        "vite.config.ts",
+        "vite.config.mts",
+        "vite.config.cts",
+        "vite.config.js",
+        "vite.config.mjs",
+        "vite.config.cjs",
+    ];
+    let configs = |dir: &Path| {
+        VITEST_CONFIGS
+            .iter()
+            .chain(VITE)
+            .map(|name| dir.join(name))
+            .filter(|path| inventory.id_for_normalized_path(path).is_some())
+            .collect::<Vec<_>>()
+    };
+    if !configs(root).is_empty() {
+        return Vec::new();
+    }
+    let mut paths = workspace
+        .packages
+        .iter()
+        .flat_map(|package| {
+            // Include all project arrays as at the root. Keep the first
+            // inferred config for tests only its custom patterns select.
+            configs(&package.dir).into_iter().enumerate().filter_map(|(index, path)| {
+                (index == 0 || crate::integration_tests::test_config::vitest::is_vitest_project_array_path(&path))
+                    .then_some(path)
+            })
+        })
+        .map(|path| crate::codebase::ts_source::relative_slash_path(root, &path))
+        .collect::<Vec<_>>();
+    paths.sort();
+    paths
 }

@@ -36,7 +36,8 @@ pub fn load_v2_config(root: &Path, cli_config: Option<&Path>) -> Result<NoMistak
     load_v2_config_with(root, cli_config, discover_visible_paths)
 }
 
-pub(crate) fn load_v2_config_with_path(
+#[doc(hidden)]
+pub fn load_v2_config_with_path(
     root: &Path,
     cli_config: Option<&Path>,
 ) -> Result<(NoMistakesConfig, Option<PathBuf>)> {

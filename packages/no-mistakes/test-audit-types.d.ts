@@ -1,3 +1,4 @@
+import type { SerdeSnakeCase } from "./serde-snake-case-types";
 import type { ImpactReason, TestPlan } from "./test-types";
 
 /** Caller-recorded immutable identities; audit compares but does not verify the digests. */
@@ -16,10 +17,13 @@ export interface TestAuditSymbol {
   symbol: string;
 }
 
+/** A full embedded plan; older audit artifacts may predate its changed-file inventory. */
+export type TestAuditEmbeddedPlan = Omit<TestPlan, "changedFiles"> & { changedFiles?: string[] };
+
 export interface TestAuditPlanArtifact {
   schemaVersion: 1;
   provenance: TestAuditProvenance;
-  plan: TestPlan;
+  plan: TestAuditEmbeddedPlan;
   /** Explicit root-relative scope; must match plan.changedFiles when nonempty. */
   changedFiles: string[];
   /** Refines matching for these files to exact symbols rather than any file execution. */
@@ -47,6 +51,12 @@ export interface TestAuditObservationsArtifact {
   tests: TestAuditObservation[];
 }
 
+/** CLI-written snake_case form of an audit plan artifact. */
+export type SnakeCaseTestAuditPlanArtifact = SerdeSnakeCase<TestAuditPlanArtifact>;
+
+/** CLI-written snake_case form of an audit observations artifact. */
+export type SnakeCaseTestAuditObservationsArtifact = SerdeSnakeCase<TestAuditObservationsArtifact>;
+
 export interface TestsAuditPlanFileInput {
   plan: string;
   planJson?: never;
@@ -54,7 +64,7 @@ export interface TestsAuditPlanFileInput {
 
 export interface TestsAuditPlanInlineInput {
   plan?: never;
-  planJson: TestAuditPlanArtifact | string;
+  planJson: TestAuditPlanArtifact | SnakeCaseTestAuditPlanArtifact | string;
 }
 
 export interface TestsAuditObservationsFileInput {
@@ -64,7 +74,7 @@ export interface TestsAuditObservationsFileInput {
 
 export interface TestsAuditObservationsInlineInput {
   observations?: never;
-  observationsJson: TestAuditObservationsArtifact | string;
+  observationsJson: TestAuditObservationsArtifact | SnakeCaseTestAuditObservationsArtifact | string;
 }
 
 export type TestsAuditPlanInput = TestsAuditPlanFileInput | TestsAuditPlanInlineInput;

@@ -1,6 +1,6 @@
 use crate::analysis::output::{build_related_report, print_coverage_text, print_edges_text};
-use crate::analysis::tests_report::{build_tests_report, print_tests_text};
-use crate::analysis::tests_report_types::{TestEntry, TestsReport};
+use crate::analysis::test_report::{build_tests_report, print_tests_text};
+use crate::analysis::test_report_types::{TestEntry, TestsReport};
 use crate::analysis::types::{
     CoverageReport, CoverageRoute, CoverageSelector, DuplicateSelector, Edge, EdgeReport,
     SelectorHelperReference, SelectorRef, Summary,
@@ -411,7 +411,7 @@ fn build_tests_report_groups_selector_edges_by_attribute() {
 }
 
 #[test]
-fn build_tests_report_with_absolute_file_path_filter() {
+fn build_tests_report_with_absolute_and_relative_file_filters() {
     let root = std::path::Path::new("/repo");
     let edges = vec![Edge::Route {
         test_file: std::sync::Arc::new("tests/e2e/app.spec.ts".to_string()),
@@ -424,11 +424,11 @@ fn build_tests_report_with_absolute_file_path_filter() {
         attribution: None,
         line: 1,
     }];
-    // Pass an absolute path as the file filter — exercises the absolute branch in input_file()
-    let abs_filter = std::path::PathBuf::from("/repo/tests/e2e/app.spec.ts");
-    let report = build_tests_report(&edges, &[abs_filter], root);
-    assert_eq!(report.tests.len(), 1);
-    assert_eq!(report.tests[0].name.as_deref(), Some("visits home"));
+    for file in ["/repo/tests/e2e/app.spec.ts", "tests/e2e/app.spec.ts"] {
+        let report = build_tests_report(&edges, &[file.into()], root);
+        assert_eq!(report.tests.len(), 1);
+        assert_eq!(report.tests[0].name.as_deref(), Some("visits home"));
+    }
 }
 
 #[test]

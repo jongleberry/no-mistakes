@@ -1,7 +1,9 @@
 //! C# and Swift complexity projections from one syntax walk.
+mod annotations;
 use crate::model::{
     callable_fingerprint, disambiguate_duplicate_names, AnonymousNamer, FunctionComplexity,
 };
+pub use annotations::declaration_line;
 use no_mistakes_rule_kernel::syntax::{has_syntax_error, SWIFT_PARSE_FAILURE};
 use tree_sitter::{Node, Parser};
 
@@ -58,6 +60,7 @@ pub fn collect(source: &str, file: &str) -> Result<Projections, String> {
                 FunctionComplexity {
                     file: file.into(),
                     name: scope.join("::"),
+                    alternate_lines: [declaration_line(node), None],
                     start_line: node.start_position().row as u32 + 1,
                     end_line: node.end_position().row as u32 + 1,
                     complexity: 1,

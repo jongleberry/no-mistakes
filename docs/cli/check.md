@@ -45,6 +45,42 @@ tokens can merge their labels. Statement rules alone report only a start
 line in SQL files. Use one statement per line to keep groups separate.
 Counts and structured reports still reflect each rule's own decision.
 
+A full check warns when an individual test pattern matches no visible files.
+The warning identifies the setting, index and pattern. A match counts even
+when an exclusion or a later test filter removes it. Unreadable patterns
+get a separate syntax warning.
+
+A rule that selects an empty Bun or Vitest project still warns when
+exclusions remove every match. Pattern warnings that already explain
+the empty selection appear only once.
+
+A leading `!` is literal in `tests.impact.alwaysIncludeTests`,
+`changes.categories.*.tests` and `tests.playwright.testInclude`. A warning
+explains why the entry cannot remove files.
+
+Test discovery reads a leading `!` in runner project includes literally.
+For example, `!**/*.spec.ts` does not remove specs from discovery. Vitest
+CI path coverage reads that entry as a subtraction. Both consumers honor
+a separate runner exclude. The warning leaves `!(...)` patterns alone.
+
+Top-level project rule scopes and check commands also read `!` literally.
+When `testPlan.<framework>.fullSuiteTriggers.projects.<name>` is `true`,
+the trigger inherits the project's ordered includes. A leading `!` then
+subtracts files, and the trigger ignores the project's excludes. Vitest CI
+path coverage uses the same trigger patterns. A full check skips the
+include warning for these projects.
+
+A directory exclude like `src/` leaves descendants visible. Commands drop
+the trailing slash, so `**/dist/`, `packages/*/dist/` and `{dist,build}/`
+also miss descendants and warn with a `/**` suggestion, and brace lists
+with a dead branch such as `{dist/**,build}/` or `{dist/**,build/}` warn
+that not every branch excludes descendants. Normalized command excludes
+that still reach descendants in every branch, such as `dist/**`,
+`dist/**/`, `src/*`, `**` and `{dist/**,build/**}`, stay quiet. Project
+rule scopes keep the slash. In both scopes a single `*` crosses directory
+separators, so `src/*.ts` matches `src/nested/a.ts` without a warning.
+These diagnostics leave file selection unchanged.
+
 An explicit file selector can leave a rule with no input. A full check warns
 once per affected application of `complexity`, `crap`, `duplication`,
 `test-no-skips`, `test-no-duplicate-bodies`, `forbidden-lint-suppressions`

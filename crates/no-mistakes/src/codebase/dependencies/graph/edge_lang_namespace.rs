@@ -13,7 +13,7 @@ pub(crate) fn same_jvm_namespace(
             let namespace = symbols
                 .kotlin(&target.path)
                 .map(|kt| kt.namespace.as_str())
-                .or_else(|| jvm_namespace(target));
+                .or_else(|| target.jvm_namespace());
             namespace == Some(file.namespace.as_str())
                 && !file.imports.contains_key(reference)
                 && (file.calls.contains(reference) || file.type_references.contains(reference))
@@ -27,11 +27,7 @@ pub(crate) fn same_jvm_namespace(
             .imports
             .iter()
             .any(|import| import.rsplit('.').next() == Some(reference))
-        && jvm_namespace(file).is_some_and(|namespace| jvm_namespace(target) == Some(namespace))
-}
-
-fn jvm_namespace(file: &LangFileFacts) -> Option<&str> {
-    file.module
-        .as_deref()
-        .map(|module| module.rsplit_once('.').map_or("", |(ns, _)| ns))
+        && file
+            .jvm_namespace()
+            .is_some_and(|namespace| target.jvm_namespace() == Some(namespace))
 }

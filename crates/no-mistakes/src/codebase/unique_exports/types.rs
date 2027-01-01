@@ -103,6 +103,8 @@ pub(super) struct ExportOccurrence {
 
 #[derive(Debug, Clone)]
 pub(super) struct ExportOrigin {
+    /// Path information only. This does not change declaration identity.
+    pub(super) split_name: Option<String>,
     pub(super) file: String,
     pub(super) name: String,
     pub(super) bucket: ExportBucket,

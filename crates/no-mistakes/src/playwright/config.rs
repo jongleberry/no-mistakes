@@ -5,7 +5,9 @@ use std::path::{Path, PathBuf};
 #[path = "config/load.rs"]
 mod load;
 
-pub(super) use load::settings_for_test_flow;
+pub(crate) use load::helpers::is_playwright_config_name;
+#[doc(hidden)]
+pub use load::settings_for_test_flow;
 #[cfg(test)]
 pub mod test_support;
 

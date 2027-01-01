@@ -37,7 +37,10 @@ impl PreparedScope {
         // Rules may read the graph without an edge filter, so symbol nodes or
         // calls of another report, in this scope or its sibling, must not
         // reach them.
-        let graph = if self.traversal.build_plan().adds_opt_in_projection(plan) {
+        let split_for_jsdoc = self.traversal.build_plan().jsdoc_imports
+            && !plan.jsdoc_imports
+            && graph_facts.ts.values().any(|f| f.ts.has_jsdoc_imports());
+        let graph = if self.traversal.build_plan().adds_opt_in_projection(plan) || split_for_jsdoc {
             self.traversal.graph_with_check_facts(plan, &graph_facts)?
         } else {
             self.traversal.graph_shared()?

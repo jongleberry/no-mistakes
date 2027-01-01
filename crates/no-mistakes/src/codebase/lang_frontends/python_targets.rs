@@ -29,8 +29,10 @@ impl Reader<'_> {
 
     fn string_target(&mut self, call: &ruff_python_ast::ExprCall) {
         let Some(api) = self.patch_qualified(&call.func) else {
+            self.django_star_call(call);
             return;
         };
+        self.django_call(&api, call);
         let module = api == "importlib.import_module";
         let direct_dict = matches!(api.as_str(), "mock.patch.dict" | "unittest.mock.patch.dict");
         let (monkey, origin) = Self::patch_origin(&api, module || direct_dict);
@@ -185,14 +187,13 @@ impl Reader<'_> {
         if self.patch_qualified(&call.func).as_deref() == Some("pytest.MonkeyPatch") {
             return Some((targets, "<context>".into(), self.star_guards(&call.func)));
         }
-        self.route_receiver(call)
-            .map(|tag| (targets, tag.into(), vec![]))
+        self.route_receiver_target(call, targets)
     }
 }
 
 include!("python_route_decorators.rs");
-
 include!("python_router_factory.rs");
+include!("python_fastapi_reader.rs");
 
 include!("python_mock_args.rs");
 

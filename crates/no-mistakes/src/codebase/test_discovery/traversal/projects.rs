@@ -1,5 +1,6 @@
 use super::super::{
-    discover_tests_from_prepared_projects, DiscoveredTests, PreparedTestProjects, ProjectTestFilter,
+    discover_tests_from_prepared_projects_with_lang_facts, DiscoveredTests, PreparedTestProjects,
+    ProjectTestFilter,
 };
 use super::{NoMistakesConfig, Path, PathBuf, PreparedProjects, Result, TestRunner, TsConfig};
 use crate::codebase::dependencies::graph::VitestSetupProject;
@@ -17,8 +18,19 @@ impl PreparedProjects for PreparedTestProjects {
         runner: TestRunner,
         visible_paths: &[PathBuf],
         tsconfig: &TsConfig,
+        sources: &crate::codebase::ts_source::SourceStore,
     ) -> Result<DiscoveredTests> {
-        discover_tests_from_prepared_projects(root, config, runner, self, visible_paths, tsconfig)
+        // Post-graph filtering (`apply_filters`) runs after language facts are already collected.
+        discover_tests_from_prepared_projects_with_lang_facts(
+            root,
+            config,
+            runner,
+            self,
+            visible_paths,
+            tsconfig,
+            Some(sources),
+            false,
+        )
     }
 
     fn project_filters(&self) -> Vec<(TestRunner, ProjectTestFilter)> {

@@ -1,0 +1,5 @@
+generatedSources:
+  - name: broken
+    inputs: []
+    outputs:
+      - out.ts

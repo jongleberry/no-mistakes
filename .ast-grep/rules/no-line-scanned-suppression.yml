@@ -22,8 +22,8 @@ ignores:
   - "crates/no-mistakes/src/codebase/ts_source/disable_comments/**"
   # These ask about line 1 only, which no earlier line can hide.
   - "crates/no-mistakes-playwright/src/nextjs_no_api_routes.rs"
-  - "crates/no-mistakes/src/codebase/rules/require_storybook_stories/diagnostics.rs"
-  - "crates/no-mistakes/src/codebase/rules/require_storybook_stories/selection.rs"
+  - "crates/no-mistakes-rules-web/src/require_storybook_stories/diagnostics.rs"
+  - "crates/no-mistakes-rules-web/src/require_storybook_stories/selection.rs"
   - "crates/*/src/**/tests/**"
   - "crates/*/src/**/*_tests.rs"
   - "crates/*/src/**/tests.rs"

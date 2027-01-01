@@ -39,20 +39,33 @@ function runFixture(name, { typed = true, options, sourceType = "module" } = {})
   });
 }
 
-function fixFixture(name, { typed = false, options, sourceType = "module" } = {}) {
+function applySuggestions(name, { typed = false, options, sourceType = "module" } = {}) {
   const filename = resolve(fixtureDir, name);
   const linter = getLinter(linterCwd(filename));
   const setting = options === undefined ? "error" : ["error", options];
-  return linter.verifyAndFix(
-    fixture(`${rule}/${name}`),
-    {
-      files: ["**"],
-      languageOptions: languageOptionsFor(filename, { typed, sourceType }),
-      plugins: { "no-mistakes": plugin },
-      rules: { [`no-mistakes/${rule}`]: setting },
-    },
-    filename,
-  );
+  const input = fixture(`${rule}/${name}`);
+  const config = {
+    files: ["**"],
+    languageOptions: languageOptionsFor(filename, { typed, sourceType }),
+    plugins: { "no-mistakes": plugin },
+    rules: { [`no-mistakes/${rule}`]: setting },
+  };
+  const result = linter.verifyAndFix(input, config, filename);
+  expect(result.fixed).toBe(false);
+  expect(result.output).toBe(input);
+  let output = input;
+  // Apply the independent suggestions from right to left so ranges stay valid.
+  for (const message of result.messages.toReversed()) {
+    expect(message.fix).toBeUndefined();
+    if (!message.suggestions) continue;
+    expect(message.suggestions).toHaveLength(1);
+    const {
+      range: [start, end],
+      text,
+    } = message.suggestions[0].fix;
+    output = output.slice(0, start) + text + output.slice(end);
+  }
+  return { output, messages: linter.verify(output, config, filename) };
 }
 
 describe(rule, () => {
@@ -225,21 +238,23 @@ describe(rule, () => {
     );
   });
 
-  it("snapshots throwing-query autofixes with and without jest-dom, async, and non-async cases", async () => {
-    const drop = fixFixture("autofix-drop-wrapper.test.ts");
-    const directImport = fixFixture("autofix-jest-dom-import.test.ts");
-    const matchersOnly = fixFixture("autofix-jest-dom-matchers-only.test.ts");
-    const cjsRequire = fixFixture("autofix-jest-dom-require.test.cjs", { sourceType: "commonjs" });
-    const setupFile = fixFixture("jest-dom-setup/setup-fixture.test.ts");
-    const composed = fixFixture("jest-dom-composed/composed.test.ts", {
+  it("snapshots explicit throwing-query suggestions with and without jest-dom, async, and non-async cases", async () => {
+    const drop = applySuggestions("autofix-drop-wrapper.test.ts");
+    const directImport = applySuggestions("autofix-jest-dom-import.test.ts");
+    const matchersOnly = applySuggestions("autofix-jest-dom-matchers-only.test.ts");
+    const cjsRequire = applySuggestions("autofix-jest-dom-require.test.cjs", {
+      sourceType: "commonjs",
+    });
+    const setupFile = applySuggestions("jest-dom-setup/setup-fixture.test.ts");
+    const composed = applySuggestions("jest-dom-composed/composed.test.ts", {
       options: { jestDomSetup: true },
     });
-    const overrideDisabled = fixFixture("jest-dom-setup/setup-fixture.test.ts", {
+    const overrideDisabled = applySuggestions("jest-dom-setup/setup-fixture.test.ts", {
       options: { jestDomSetup: false },
     });
-    const commentedSetup = fixFixture("jest-dom-commented/commented-setup.test.ts");
-    const pkgSetup = fixFixture("jest-dom-pkg/pkg-setup.test.ts");
-    const typedSetup = fixFixture("jest-dom-typed/typed-jest-dom.test.ts", { typed: true });
+    const commentedSetup = applySuggestions("jest-dom-commented/commented-setup.test.ts");
+    const pkgSetup = applySuggestions("jest-dom-pkg/pkg-setup.test.ts");
+    const typedSetup = applySuggestions("jest-dom-typed/typed-jest-dom.test.ts", { typed: true });
     const inlineInput = getLinter(process.cwd()).verifyAndFix(
       fixture(`${rule}/jest-dom-commented/commented-setup.test.ts`),
       {
@@ -251,7 +266,6 @@ describe(rule, () => {
       "<input>",
     );
 
-    expect(drop.fixed).toBe(true);
     expect(drop.messages.map((m) => [m.line, m.messageId])).toEqual([
       [23, "throwing-query"],
       [27, "throwing-query"],
@@ -263,29 +277,21 @@ describe(rule, () => {
       [49, "throwing-query"],
     ]);
 
-    expect(directImport.fixed).toBe(true);
     expect(directImport.messages.map((m) => [m.line, m.messageId])).toEqual([
       [30, "throwing-query"],
       [31, "throwing-query"],
       [35, "throwing-query"],
     ]);
 
-    expect(matchersOnly.fixed).toBe(true);
     expect(matchersOnly.output).not.toContain("toBeInTheDocument");
-    expect(cjsRequire.fixed).toBe(true);
     expect(cjsRequire.messages).toEqual([]);
-    expect(setupFile.fixed).toBe(true);
     expect(setupFile.messages).toEqual([]);
     expect(composed.output).toContain("toBeInTheDocument()");
     expect(overrideDisabled.output).not.toContain("toBeInTheDocument()");
-    expect(commentedSetup.fixed).toBe(true);
     expect(commentedSetup.messages).toEqual([]);
     expect(commentedSetup.output).not.toContain("toBeInTheDocument");
-    expect(inlineInput.fixed).toBe(true);
-    expect(inlineInput.output).not.toContain("toBeInTheDocument");
-    expect(pkgSetup.fixed).toBe(true);
+    expect(inlineInput.messages[0].suggestions[0].messageId).toBe("removeAssertion");
     expect(pkgSetup.messages).toEqual([]);
-    expect(typedSetup.fixed).toBe(true);
     expect(typedSetup.messages).toEqual([]);
 
     await expect(
@@ -462,7 +468,7 @@ describe(rule, () => {
     ).toMatchFileSnapshot("snapshots/test-no-unfailable-assertion-oxlint-type-aware.snap");
   });
 
-  it("snapshots throwing-query autofixes under Oxlint --type-aware --fix", async () => {
+  it("preserves throwing-query assertions under Oxlint --type-aware --fix", async () => {
     const runFixCase = (configName) => {
       const tempDir = mkdtempSync(join(tmpdir(), "nm-oxlint-fix-6039-"));
       try {
@@ -510,22 +516,18 @@ describe(rule, () => {
     };
 
     const withoutJestDom = runFixCase(".oxlintrc.json");
-    expect(withoutJestDom.status).toBe(1);
-    expect(withoutJestDom.directOutput).toContain('screen.getByText("x");');
-    expect(withoutJestDom.boundOutput).toContain("expect(button).toBeDefined();");
-    expect(withoutJestDom.remaining.map((d) => [d.file, d.line])).toEqual([
-      ["throwing-query-bound.test.ts", 7],
-    ]);
-    expect(withoutJestDom.stderr.split("\n")).toHaveLength(1);
-
     const withJestDom = runFixCase(".oxlintrc-jest-dom.json");
-    expect(withJestDom.status).toBe(0);
-    expect(withJestDom.directOutput).toContain(
-      'expect(screen.getByText("x")).toBeInTheDocument();',
-    );
-    expect(withJestDom.boundOutput).toContain("expect(button).toBeInTheDocument();");
-    expect(withJestDom.remaining).toEqual([]);
-    expect(withJestDom.stderr.split("\n")).toHaveLength(1);
+    for (const result of [withoutJestDom, withJestDom]) {
+      expect(result.status).toBe(1);
+      expect(result.directOutput).toBe(
+        fixture(`${rule}/oxlint-type-aware/throwing-query-direct.test.ts`),
+      );
+      expect(result.boundOutput).toBe(
+        fixture(`${rule}/oxlint-type-aware/throwing-query-bound.test.ts`),
+      );
+      expect(result.remaining).toHaveLength(2);
+      expect(result.stderr.split("\n")).toHaveLength(1);
+    }
 
     await expect(
       snapshotDocument({
@@ -644,9 +646,10 @@ describe(rule, () => {
     expect(JSON.parse(exit.stdout).diagnostics).toEqual([]);
   });
 
-  it("exports an opt-in fixable rule with per-code severity schema", () => {
+  it("exports an opt-in suggestion-only rule with per-code severity schema", () => {
     expect(plugin.rules[rule]).toBeDefined();
-    expect(plugin.rules[rule].meta.fixable).toBe("code");
+    expect(plugin.rules[rule].meta.fixable).toBeUndefined();
+    expect(plugin.rules[rule].meta.hasSuggestions).toBe(true);
     expect(plugin.configs.recommended.rules[`no-mistakes/${rule}`]).toBeUndefined();
     expect(plugin.configs.strict.rules[`no-mistakes/${rule}`]).toBeUndefined();
     expect(Object.keys(plugin.rules[rule].meta.schema[0].properties.severities.properties)).toEqual(

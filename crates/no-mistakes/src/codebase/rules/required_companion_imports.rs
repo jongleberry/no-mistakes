@@ -1,31 +1,46 @@
-mod helpers;
-
-mod prepared;
-#[doc(hidden)]
-pub use prepared::{configure_fact_plan, PreparedCompanionImportPlan};
-
+use crate::codebase::check_facts::CheckFactPlan;
+pub use crate::codebase::check_facts::PreparedCompanionImportPlan;
 use crate::codebase::dependencies::graph::TsFactLookup;
+use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use serde::Deserialize;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 pub const RULE_ID: &str = "required-companion-imports";
 
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-pub(crate) struct Options {
-    pub(crate) source_dirs: Vec<String>,
-    pub(crate) source_globs: Vec<String>,
-    pub(crate) source_extensions: Vec<String>,
-    pub(crate) direct_child_only: bool,
-    pub(crate) exclude_basenames: Vec<String>,
-    pub(crate) exclude_prefixes: Vec<String>,
-    pub(crate) companion_globs: Vec<String>,
-    pub(crate) specifier_template: String,
-    pub(crate) strip_source_prefix: String,
+impl PreparedCompanionImportPlan {
+    #[doc(hidden)]
+    pub fn matches(&self, root: &Path, config: &NoMistakesConfig) -> bool {
+        self.matches_view(root, &companion_view(config))
+    }
+}
+
+/// Config view for this rule: sibling rules never influence companion selection.
+#[doc(hidden)]
+pub fn companion_view(config: &NoMistakesConfig) -> NoMistakesConfig {
+    let mut view = config.clone();
+    view.rules.retain(|rule| rule.rule == RULE_ID);
+    view.rule_execution_scope = None;
+    view.missing_allow_audit_scope_incomplete = false;
+    view
+}
+
+#[doc(hidden)]
+pub fn configure_fact_plan(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[PathBuf],
+    sources: &SourceStore,
+    plan: &mut CheckFactPlan,
+) -> Result<()> {
+    if config.rule_applications(RULE_ID).is_empty() {
+        return Ok(());
+    }
+    (super::rule_set::quality()
+        .ts_graph
+        .required_companion_imports_configure_fact_plan)(root, config, files, sources, plan)
 }
 
 #[doc(hidden)]
@@ -43,14 +58,19 @@ pub fn check_with_files_and_sources(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
-    sources: &Arc<crate::codebase::ts_source::SourceStore>,
+    sources: &Arc<SourceStore>,
 ) -> Result<Vec<RuleFinding>> {
-    let mut plan = crate::codebase::check_facts::CheckFactPlan::default();
+    let mut plan = CheckFactPlan::default();
     configure_fact_plan(root, config, all_files, sources, &mut plan)?;
     let session =
         crate::codebase::analysis_session::AnalysisSession::new(crate::diagnostics::current());
     let facts = crate::codebase::check_facts::collect_check_facts_with_graph_files_playwright_sources_and_session(
-        &session, root, (Vec::new(), Vec::new()), plan, None, Arc::clone(sources),
+        &session,
+        root,
+        (Vec::new(), Vec::new()),
+        plan,
+        None,
+        Arc::clone(sources),
     );
     check_with_files_sources_and_facts(root, config, all_files, sources, Some(&facts))
 }
@@ -60,7 +80,7 @@ pub fn check_with_files_sources_and_facts(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
-    sources: &Arc<crate::codebase::ts_source::SourceStore>,
+    sources: &Arc<SourceStore>,
     facts: Option<&dyn TsFactLookup>,
 ) -> Result<Vec<RuleFinding>> {
     let Some(facts) = facts else {
@@ -79,13 +99,4 @@ pub fn check_with_files_sources_and_facts(
     (super::rule_set::quality()
         .ts_graph
         .required_companion_imports_findings)(prepared, facts, sources)
-}
-
-#[cfg(test)]
-mod tests;
-
-pub(super) fn validate_options(opts: &Options) -> Result<()> {
-    helpers::build_globset(&opts.source_globs)
-        .map_err(|error| anyhow::anyhow!("options.sourceGlobs: {error}"))?;
-    Ok(())
 }

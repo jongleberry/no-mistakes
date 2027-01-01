@@ -23,6 +23,7 @@ fn impacted_checks_consumer_combines_test_targets_and_generic_commands() {
         generic_only: false,
         skip_always: false,
         timings: false,
+        full_warning_files: false,
         diagnose_empty: false,
     };
     args.generic_only = false;

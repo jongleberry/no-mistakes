@@ -84,7 +84,6 @@ fn collect_http_process_edges(
             inputs.root,
             facts,
             &[],
-            inputs.graph_files.indexable(),
             inputs.graph_files,
             &inputs.interner,
         ));
@@ -141,6 +140,7 @@ fn collect_dotnet_edges_for_plan(
 
 fn merge_language_frontend_edges(
     inputs: &GraphEdgeBuildInputs<'_>,
+    facts: Option<&dyn TsFactLookup>,
     session: &crate::codebase::analysis_session::AnalysisSession,
     sources: &Arc<SourceStore>,
     forward: &mut EdgeMap,
@@ -148,13 +148,14 @@ fn merge_language_frontend_edges(
 ) {
     let files = inputs.graph_files.all_shared();
     let edges = collect_language_frontend_edges(
-        inputs.root, &files,
-        inputs.config_options,
+        inputs.root, &files, inputs.config_options,
         sources,
         &inputs.interner,
         session,
         FrontendEdgeFlags {
+            links: Some(inputs.graph_files),
             resources: inputs.graph_files.resource_candidates(),
+            ts_facts: facts,
             correspondence: inputs.plan.correspondence_frontends,
             skip_rust: inputs.plan.rust_test_plan,
             symbols: inputs.plan.symbols,
@@ -190,7 +191,7 @@ fn collect_terraform_edges_for_plan(inputs: &GraphEdgeBuildInputs<'_>, sources: 
     collect_terraform_edges(
         inputs.root,
         inputs.graph_files.all(),
-        inputs.config_options, Some(sources),
+        inputs.config_options, Some(sources), inputs.graph_files.linked_inputs.as_deref(),
         &inputs.interner,
     )
 }

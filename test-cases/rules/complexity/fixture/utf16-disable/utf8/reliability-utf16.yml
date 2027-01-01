@@ -1,0 +1,6 @@
+version: 2
+reportUnusedDisableDirectives: report
+rules:
+  - rule: test-no-retries
+    scope: repository
+    include: ["ReliabilityDisabled.cs"]

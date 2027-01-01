@@ -41,7 +41,7 @@ fn default_true() -> bool {
     true
 }
 
-pub(super) fn parse_test_plan(
+pub fn parse_test_plan(
     plan_path: &Path,
     sources: Option<&SourceStore>,
     diagnostics: &mut Vec<SwiftXcodeDiagnostic>,
@@ -150,6 +150,3 @@ fn resolve_container_path(
     });
     TestPlanContainer::Unresolved
 }
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod tests;

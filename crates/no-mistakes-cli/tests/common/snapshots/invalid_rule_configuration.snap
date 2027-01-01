@@ -4,7 +4,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 {
   "fragment": {
     "exitCode": 2,
-    "stderr": "error: .no-mistakes/rules/options.yml:4: invalid options for rule `github-actions-download-integrity` at options.bogusOption: unknown field `bogusOption`, expected one of `trustedHosts`, `downloadHelpers`, `shellSourceInclude`, `strictSequencing`, `skipAnnotationScope`\n"
+    "stderr": "error: .no-mistakes/rules/options.yml:4: invalid options for rule `github-actions-download-integrity` at options.bogusOption: unknown field `bogusOption`, expected one of `trustedHosts`, `downloadHelpers`, `shellSourceInclude`, `strictSequencing`, `skipAnnotationScope`, `effort`, `unanalyzable`\n"
   },
   "invalid-declared-values": {
     "exitCode": 2,
@@ -12,7 +12,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
   },
   "invalid-options": {
     "exitCode": 2,
-    "stderr": "error: invalid-options.yml:6: invalid options for rule `github-actions-download-integrity` at options.bogusOption: unknown field `bogusOption`, expected one of `trustedHosts`, `downloadHelpers`, `shellSourceInclude`, `strictSequencing`, `skipAnnotationScope`\n"
+    "stderr": "error: invalid-options.yml:6: invalid options for rule `github-actions-download-integrity` at options.bogusOption: unknown field `bogusOption`, expected one of `trustedHosts`, `downloadHelpers`, `shellSourceInclude`, `strictSequencing`, `skipAnnotationScope`, `effort`, `unanalyzable`\n"
   },
   "invalid-values": {
     "exitCode": 2,

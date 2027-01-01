@@ -37,7 +37,10 @@ fn plan_input(name: &str, option: &str, input: &str) -> Value {
 
 #[test]
 fn vitest_ignores_unused_reexports() {
-    assert_eq!(plan("palette/unused.ts")["selected_tests"], json!([]));
+    // The Vite alias and tsconfig paths point to the same barrel.
+    let unused = plan("palette/unused.ts");
+    assert_eq!(unused["selected_tests"], json!([]));
+    assert!(unused.get("execution_targets").is_none());
 }
 
 #[test]

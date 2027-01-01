@@ -269,6 +269,10 @@ alias or one named re-export:
 
 - `list.map((item) => `…${item}…`).join(sep)` directly in the template, over an
   exported `as const` string tuple. The callback may only paste its one item.
+  You can also store the mapped array in a local `const`, for example
+  `` const parts = list.map(item => `t.${item}`) ``, then interpolate
+  `parts.join(", ")`. Any other reference to the array before the join ends
+  the proof, as does a change from a closure or loop.
 - `const target = catalog[key]` then `${target.table}`, over an exported
   `{ key: { … } } as const` catalog, with a parameter typed
   `key: keyof typeof catalog`. Fields of one row stay paired.

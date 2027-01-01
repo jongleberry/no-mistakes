@@ -24,9 +24,16 @@ pub(crate) fn server_contract_filters(
 
 pub(crate) fn flow_json_impl(options: serde_json::Value) -> napi::Result<String> {
     let options = parse_options_value::<super::options::FlowOptions>(options)?;
+    let format = options.format;
     let options = build_flow_options(options).map_err(to_napi_error)?;
     let report = no_mistakes::flow_query::run(&options).map_err(to_napi_error)?;
-    Ok(no_mistakes::cli::json_string(&report))
+    match format {
+        super::options::JsonOutputFormat::Json => Ok(no_mistakes::cli::json_string(&report)),
+        super::options::JsonOutputFormat::CompactJson => {
+            no_mistakes::cli::to_compact_json_string(&report)
+                .map_err(|err| to_napi_error(err.into()))
+        }
+    }
 }
 
 pub(crate) fn build_flow_options(

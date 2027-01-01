@@ -184,16 +184,16 @@ pub(super) fn local_dep_names(
     aliases.into_keys().collect()
 }
 
-pub(crate) struct OrdinaryPackage {
-    pub(crate) name: String,
-    pub(crate) library_name: String,
-    pub(crate) library: Option<PathBuf>,
-    pub(crate) build_script: Option<PathBuf>,
-    pub(crate) legacy_edition: bool,
-    pub(crate) target_editions: FxHashMap<PathBuf, bool>,
-    pub(crate) dep_aliases: FxHashMap<String, PathBuf>,
-    pub(crate) build_dep_aliases: FxHashMap<String, PathBuf>,
-    pub(crate) dep_packages: Vec<PathBuf>,
-    pub(crate) local_deps: crate::fx::FxHashSet<String>,
-    pub(crate) reachable: Option<PathSet>,
+pub struct OrdinaryPackage {
+    pub name: String,
+    pub library_name: String,
+    pub library: Option<PathBuf>,
+    pub build_script: Option<PathBuf>,
+    pub legacy_edition: bool,
+    pub target_editions: FxHashMap<PathBuf, bool>,
+    pub dep_aliases: FxHashMap<String, PathBuf>,
+    pub build_dep_aliases: FxHashMap<String, PathBuf>,
+    pub dep_packages: Vec<PathBuf>,
+    pub local_deps: crate::fx::FxHashSet<String>,
+    pub reachable: Option<PathSet>,
 }

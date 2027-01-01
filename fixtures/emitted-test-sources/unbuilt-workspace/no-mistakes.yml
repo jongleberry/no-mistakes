@@ -1,0 +1,6 @@
+tests:
+  node:
+    projects:
+      unit:
+        include:
+          - "packages/app/*.test.js"

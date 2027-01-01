@@ -18,6 +18,14 @@ with `registerObject: Bun`), in files that match the glob — the same shape
 when that field is set. `route` edges ignore this rule and keep reading
 `route-consistency`.
 
+The configured name also selects a parameter when a same-file call to a
+function declaration or a method on `this` passes an Express app in that
+position. For example, with a default import from `express`,
+`const api = express(); install(api)` makes `app.get("/items", handler)` in
+`function install(app)` count. Passing the factory result directly also works.
+A type annotation alone, an imported installer or a nested parameter that
+shadows `app` supplies no such evidence.
+
 ## Options and defaults
 
 Both fields default to empty strings. Unknown option keys fail configuration validation.

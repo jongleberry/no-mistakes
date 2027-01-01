@@ -111,9 +111,13 @@ fn react_check_fails_on_a_violation_in_every_spelling() {
 fn the_exact_path_of_a_dynamic_page_names_that_page() {
     let root = project("dynamic-route-targets");
     let command = ["react", "check", "--assert-no-fetch"];
-    for file in ["app/[slug]/page.tsx", "app/[user-id]/page.tsx"] {
+    for (file, request) in [
+        ("app/[slug]/page.tsx", "GET /api/orders"),
+        ("app/[user-id]/page.tsx", "GET /api/users"),
+    ] {
         let expected = run(&root, &[&command[..], &[file]].concat());
         assert_eq!(expected.0, Some(1), "{file}");
+        assert!(expected.1.contains(request), "{file}: {}", expected.1);
         assert!(expected.1.contains(file), "{file}: {}", expected.1);
         for spelling in spellings(&root, file) {
             let args = [&command[..], &[spelling.as_str()]].concat();

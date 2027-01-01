@@ -3,7 +3,7 @@ use super::parse_project_static;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-fn saved_plan(name: &str) -> PathBuf {
+pub(super) fn saved_plan(name: &str) -> PathBuf {
     normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../fixtures/test-plan")
@@ -11,7 +11,7 @@ fn saved_plan(name: &str) -> PathBuf {
     )
 }
 
-fn parse_saved(root: &Path, project: &Path) -> super::super::DotnetProjectFacts {
+pub(super) fn parse_saved(root: &Path, project: &Path) -> super::super::DotnetProjectFacts {
     let source = std::fs::read_to_string(project).unwrap();
     let files: Vec<_> = crate::codebase::ts_source::discover_visible_paths(root)
         .into_iter()
@@ -180,4 +180,36 @@ fn collect_dotnet_facts_builds_inventory_index_once_across_projects() {
     let build_count = inventory_counter::finish(&root);
     assert_eq!(facts.projects.len(), 2);
     assert_eq!(build_count, 1);
+}
+
+#[test]
+fn unreadable_copy_owner_reports_failure_and_keeps_readable_projects() {
+    use crate::codebase::ts_source::{FileInventory, MsbuildError, SourceStore};
+
+    let root = saved_plan("dotnet-auto-data");
+    let missing = root.join("Missing.Tests.csproj");
+    let menu = root.join("Menu.Tests/Menu.Tests.csproj");
+    let changed = root.join("Menu.Tests/large.json");
+    // The first project disappeared between taking the inventory and reading it.
+    let files = [
+        missing.clone(),
+        menu.clone(),
+        root.join("Menu.Tests/MenuTests.cs"),
+        changed.clone(),
+    ];
+    let sources = SourceStore::new(std::sync::Arc::new(FileInventory::from_paths(&files)));
+    let mut facts = super::super::DotnetFactMap::default();
+    facts.discover_copy_owners(&files, std::slice::from_ref(&changed), &sources, |_| true);
+
+    assert!(facts.failed_projects.contains(&missing));
+    assert!(sources.msbuild_errors().any(|error| matches!(
+        error,
+        MsbuildError::Project { path, reason }
+            if path == missing && reason.contains("Cannot read project copy items")
+    )));
+    assert!(facts.projects.is_empty());
+    let owners = &facts.discovered_copy_owners;
+    assert_eq!(owners.len(), 1);
+    assert_eq!(owners[0].project_path, menu);
+    assert!(owners[0].copied_files.contains(&changed));
 }

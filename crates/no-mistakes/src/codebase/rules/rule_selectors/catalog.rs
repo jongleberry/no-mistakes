@@ -1,8 +1,9 @@
+use crate::config::v2::schema::RuleOptions as Value;
 use crate::config::v2::schema::{NoMistakesConfig, RuleDef};
-use serde_yaml::Value;
 use std::path::{Path, PathBuf};
 
-pub(super) fn application_requires_schema_catalog(
+#[doc(hidden)]
+pub fn application_requires_schema_catalog(
     root: &Path,
     config: &NoMistakesConfig,
     rule: &RuleDef,
@@ -10,9 +11,8 @@ pub(super) fn application_requires_schema_catalog(
 ) -> bool {
     use crate::codebase::rules::catalog_rule::{catalog_rule_spec, CatalogCoverageRequirement};
 
-    if crate::codebase::postgres::is_shape_rule(&rule.rule)
-        && crate::codebase::postgres::has_migration_scope(config, rule)
-    {
+    let pg = crate::codebase::postgres_analysis::hooks();
+    if (pg.is_shape_rule)(&rule.rule) && (pg.has_migration_scope)(config, rule) {
         return false;
     }
     let options = &rule.options;
@@ -21,7 +21,7 @@ pub(super) fn application_requires_schema_catalog(
         .and_then(Value::as_str)
         .unwrap_or_default();
     if catalog_rule_spec(&rule.rule).coverage == CatalogCoverageRequirement::MigrationObjects
-        && crate::codebase::postgres::has_migration_scope(config, rule)
+        && (pg.has_migration_scope)(config, rule)
     {
         let path = path.trim();
         return !path.is_empty()
@@ -34,18 +34,17 @@ pub(super) fn application_requires_schema_catalog(
                 && options.get("useSchemaCatalog").and_then(Value::as_bool) == Some(true)
         }
         "postgres-column-check-constraints" => !path.is_empty(),
-        "postgres-lock-written-rows-only" => {
-            super::super::postgres_lock_written_rows_only::requires_schema_catalog(
-                root, config, rule, files,
-            )
-            .unwrap_or(false)
-        }
+        "postgres-lock-written-rows-only" => (super::super::rule_set::postgres()
+            .lock_written_rows_only_requires_catalog)(
+            root, config, rule, files
+        )
+        .unwrap_or(false),
         "postgres-generated-column-predicates" => {
             !path.trim().is_empty()
                 || options
                     .get("schemaCatalogPaths")
                     .and_then(Value::as_sequence)
-                    .is_some_and(|paths| !paths.is_empty())
+                    .is_some_and(|paths| paths.len() != 0)
         }
         "postgres-bounded-statements"
         | "postgres-conflict-ordering"
@@ -61,8 +60,10 @@ pub(super) fn application_requires_schema_catalog(
         | "postgres-no-generated-column-writes" => !path.trim().is_empty(),
         "postgres-sql-shape-policy" => {
             !path.trim().is_empty()
-                && super::super::postgres_sql_shape_policy::requires_schema_catalog(rule)
-                    .unwrap_or(false)
+                && (super::super::rule_set::postgres()
+                    .sql_shape_policy
+                    .requires_schema_catalog)(rule)
+                .unwrap_or(false)
         }
         id => crate::codebase::postgres::SCHEMA_CATALOG_RULE_IDS.contains(&id),
     }

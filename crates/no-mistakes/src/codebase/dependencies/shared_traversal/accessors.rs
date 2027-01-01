@@ -97,6 +97,12 @@ impl SharedTraversalContext {
         )
     }
 
+    pub fn lazy_seed_diagnostics(
+        &self,
+    ) -> &[crate::codebase::ts_resolver::TsConfigDiagnostic] {
+        &self.lazy_seed_diagnostics
+    }
+
     pub fn bounded_seed_diagnostics(
         &self,
         args: &TraverseArgs,

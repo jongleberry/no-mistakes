@@ -23,6 +23,7 @@ mod tree_sitter_parser;
 mod tree_sitter_tokens;
 #[doc(hidden)]
 pub use languages::DuplicationLanguage;
+pub(crate) use generated::generated as is_generated_source;
 pub(crate) use tree_sitter_tokens::collect_tree_sitter_tokens;
 
 pub const RULE_ID: &str = "duplication";

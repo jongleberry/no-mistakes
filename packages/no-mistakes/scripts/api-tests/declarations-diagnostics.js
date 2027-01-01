@@ -110,3 +110,9 @@ test("diagnostics collector overloads retain required arguments and correlated r
     moduleResolution: ts.ModuleResolutionKind.NodeNext,
   }));
 }, 20_000);
+
+test("query declarations expose Python receiver gaps", () => {
+  const declarations = readFileSync(join(packageRoot, "query-types.d.ts"), "utf8");
+  assert.match(declarations, /"unproven-python-receiver"/);
+  assert.match(declarations, /export interface QueryIncompleteFile \{[^}]*line\?: number;/s);
+});

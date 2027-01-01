@@ -1,0 +1,10 @@
+version: 2
+tests:
+  go:
+    modules: ["."]
+rules:
+  - rule: test-correspondence
+    scope: repository
+    options:
+      language: go
+      checks: [subject]

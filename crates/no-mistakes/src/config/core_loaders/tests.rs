@@ -90,28 +90,6 @@ fn scalar_alias_conflicts_name_both_sources() {
 }
 
 #[test]
-fn deprecated_list_triggers_keep_fragment_paths_and_lines() {
-    let root = alias_fixture("deprecated");
-    let files = [
-        ".no-mistakes.yml",
-        ".no-mistakes/checks/extra.yml",
-        ".no-mistakes/test_plan/extra.yml",
-    ]
-    .map(|name| root.join(name));
-    let config = load_v2_config_from_visible(&root, None, &files).unwrap();
-    assert!(config.test_plan.vitest.deprecated_dependencies_key);
-    let findings =
-        crate::codebase::rules::no_mistakes_config::check_with_files(&root, &config, &files)
-            .unwrap();
-    let finding = findings
-        .iter()
-        .find(|finding| finding.message.contains("missing-old.ts"))
-        .unwrap();
-    assert_eq!(finding.file, ".no-mistakes/test_plan/extra.yml");
-    assert_eq!(finding.line, 5);
-}
-
-#[test]
 fn all_supported_frameworks_retain_deprecated_aliases() {
     let root = alias_fixture("all-frameworks");
     let config = load_v2_config(&root, None).unwrap();

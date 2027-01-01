@@ -18,7 +18,7 @@ impl Validation<'_> {
                 anyhow::bail!("{}:{line}: rules[{index}] requires a nonempty rule ID in `repository` without `rule` or `scope`", self.path.display());
             }
         }
-        let field = RuleDef::id_field(entry);
+        let field = RuleDef::id_field(|key| entry.get(key)?.as_str());
         let id = field.map(|(_, id)| id);
         if let Some((key, id)) = field {
             self.rule_id(id, &origin.clone().key(key))?;

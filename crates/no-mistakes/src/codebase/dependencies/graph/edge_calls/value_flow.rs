@@ -1,4 +1,4 @@
-use super::{resolve_indexed_import, IndexedImportedBinding,Hash, FunctionCall, FxHashSet, FxHashMap, ScopedNameMap, CallableId, ResolvedCallSite, CallableResolutionIndexes, TsFactLookup, InvocationKind, ResolvedCallTarget, NodeId, CallableFileIndex, scoped_name, ParallelIterator, GraphEdgeBuildInputs, ImportResolution, ExportedCallableResolution, resolve_exported_callable, ExportResolutionTrace, module_export_target, CallPass, fx_map, IntoParallelIterator, fx_set, Edge, EdgeKind, IntoParallelRefIterator, graph_call_target_node, CallSiteResolution, TsFileFacts, class_base_owner, index_scoped_names, resolve_local_call_scope, ScopedNames, ResolvedCallCandidate, KnownCallTarget, ResolvedCallAlternatives, KnownCallTargetRef, AssertionMember, ForwardedAssertionSite, AssertionInput, ForwardedTableInput, AssertionCallSites, IntoParallelRefMutIterator, CallTargetIdentity};
+use super::{resolve_indexed_import, IndexedImportedBinding,Hash, FunctionCall, FxHashSet, FxHashMap, ScopedNameMap, CallableId, ResolvedCallSite, CallableExportResolutions, CallableResolutionIndexes, TsFactLookup, InvocationKind, ResolvedCallTarget, NodeId, CallableFileIndex, scoped_name, ParallelIterator, GraphEdgeBuildInputs, ImportResolution, ExportedCallableResolution, resolve_exported_callable, ExportResolutionTrace, module_export_target, CallPass, fx_map, IntoParallelIterator, fx_set, Edge, EdgeKind, IntoParallelRefIterator, graph_call_target_node, CallSiteResolution, TsFileFacts, class_base_owner, index_scoped_names, resolve_local_call_scope, ScopedNames, ResolvedCallCandidate, KnownCallTarget, ResolvedCallAlternatives, KnownCallTargetRef, AssertionMember, ForwardedAssertionSite, AssertionInput, ForwardedTableInput, AssertionCallSites, IntoParallelRefMutIterator, CallTargetIdentity};
 use crate::codebase::dependencies::extract::{
     ValueBinding, ValueCall, ValueExpression, ValueParameter, ValueProjection, ValueType,
 };
@@ -38,7 +38,7 @@ struct ValueFlowResolution<'a, 'b> {
     initializing: Vec<(std::path::PathBuf, CallableId, usize)>,
     cache: &'a ParameterCache,
     visiting: FxHashSet<(std::path::PathBuf, usize, String)>,
-    calls_visiting: FxHashSet<(std::path::PathBuf, u32, u32)>,
+    calls_visiting: FxHashSet<(std::path::PathBuf, returned::ActiveCall)>,
     // Immutable object/array fields retain identity throughout one projection.
     fields_visiting: FxHashSet<usize>,
     callback_failures: std::collections::BTreeSet<std::path::PathBuf>,

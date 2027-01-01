@@ -10,13 +10,13 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 /// What the admission step borrows from the request to resolve imports.
-pub(crate) struct SkippedImportProbe<'a> {
-    pub(crate) tsconfig: &'a TsConfig,
-    pub(crate) tsconfig_catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
-    pub(crate) workspace: &'a crate::codebase::workspace_resolution::IndexedWorkspaceMap,
-    pub(crate) import_resolution_cache:
-        Option<&'a crate::codebase::ts_resolver::ImportResolutionCache>,
-    pub(crate) session: &'a crate::codebase::analysis_session::AnalysisSession,
+#[doc(hidden)]
+pub struct SkippedImportProbe<'a> {
+    pub tsconfig: &'a TsConfig,
+    pub tsconfig_catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
+    pub workspace: &'a crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+    pub import_resolution_cache: Option<&'a crate::codebase::ts_resolver::ImportResolutionCache>,
+    pub session: &'a crate::codebase::analysis_session::AnalysisSession,
 }
 
 impl GraphFiles {
@@ -33,8 +33,9 @@ impl GraphFiles {
     }
 
     /// Collect the indexable files that have at least one non-computed import
-    /// which may target a built-in skipped folder. Scans import texts once
-    /// without building a resolver or allocating a skipped candidate list.
+    /// which may target a built-in skipped folder or an emitted output. Scans
+    /// import texts once without building a resolver or allocating a skipped
+    /// candidate list.
     pub(crate) fn collect_skipped_import_candidate_files(
         &self,
         probe: &SkippedImportProbe<'_>,
@@ -44,8 +45,10 @@ impl GraphFiles {
     }
 
     /// Admit the files in built-in skipped folders that analyzed files import,
-    /// and then the ones those import, until nothing is added. `facts` must
-    /// cover this universe; `collect` parses each admitted indexable file once.
+    /// and then the ones those import, until nothing is added. Virtual or
+    /// withheld emitted outputs are admitted without being parsed. `facts`
+    /// must cover this universe; `collect` parses each admitted indexable file
+    /// once.
     pub(crate) fn admit_skipped_imports(
         &mut self,
         probe: SkippedImportProbe<'_>,
@@ -69,7 +72,8 @@ impl GraphFiles {
         Ok(admitted)
     }
 
-    pub(crate) fn admit_skipped_imports_with_jest(
+    #[doc(hidden)]
+    pub fn admit_skipped_imports_with_jest(
         &mut self,
         probe: SkippedImportProbe<'_>,
         facts: &dyn TsFactLookup,
@@ -107,9 +111,10 @@ impl GraphFiles {
             self.mark_skipped_probed();
             return Ok(None);
         }
-        let prefilter = SkippedPreFilter::new(
+        let prefilter = SkippedPreFilter::new_with_emitted(
             self.skipped_root(),
             self.candidate_dir_mask(),
+            self.emitted_outputs(),
             probe.tsconfig,
             probe.tsconfig_catalog,
             probe.session,
@@ -150,7 +155,11 @@ impl GraphFiles {
                 .collect();
             let unparsed: Vec<PathBuf> = frontier
                 .iter()
-                .filter(|path| super::is_indexable(path) && facts.get_ts_facts(path).is_none())
+                .filter(|path| {
+                    super::is_indexable(path)
+                        && !self.is_unparsed_emitted_output(path)
+                        && facts.get_ts_facts(path).is_none()
+                })
                 .cloned()
                 .collect();
             if !unparsed.is_empty() {
@@ -169,7 +178,9 @@ impl GraphFiles {
         let admitted: Vec<PathBuf> = admitted.into_iter().collect();
         let source = self.skipped.source.clone();
         let tiers = std::sync::Arc::clone(self.get_or_init_tiers(probe.session));
-        *self = tiers.ordinary.with_files(&admitted);
+        *self = tiers
+            .ordinary
+            .with_admitted_files(&admitted, |path| self.is_unparsed_emitted_output(path));
         self.mark_tiered(source, tiers);
         Ok(Some(parsed))
     }

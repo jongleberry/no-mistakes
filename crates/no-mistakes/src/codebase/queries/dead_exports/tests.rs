@@ -3,15 +3,16 @@ use crate::cli::Format;
 use crate::codebase::queries::render::render;
 use std::path::PathBuf;
 
-fn compute(args: &DeadExportsArgs) -> Result<DeadExportsReport> {
+mod jsdoc;
+mod tanstack;
+mod tanstack_generated;
+pub(super) fn compute(args: &DeadExportsArgs) -> Result<DeadExportsReport> {
     compute_with_config(args, None)
 }
-
 fn fixture_root() -> PathBuf {
     named_fixture("queries")
 }
-
-fn named_fixture(name: &str) -> PathBuf {
+pub(super) fn named_fixture(name: &str) -> PathBuf {
     crate::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/codebase-analysis")
@@ -20,7 +21,7 @@ fn named_fixture(name: &str) -> PathBuf {
     )
 }
 
-fn args(file: &str, names: &[&str]) -> DeadExportsArgs {
+pub(super) fn args(file: &str, names: &[&str]) -> DeadExportsArgs {
     DeadExportsArgs {
         file: PathBuf::from(file),
         names: names.iter().map(|name| name.to_string()).collect(),
@@ -355,4 +356,146 @@ fn unresolvable_alias_glob_is_partial_not_dead() {
     let text = String::from_utf8(human).unwrap();
     assert!(text.contains("unresolved-glob"));
     assert!(!text.contains(": DEAD"));
+}
+
+fn generated_fixture(name: &str) -> PathBuf {
+    crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/generated-sources")
+            .join(name),
+    )
+}
+
+#[test]
+fn generated_sources_header_marker_marks_exports_and_preserves_exit_status() {
+    let report = compute(&DeadExportsArgs {
+        file: PathBuf::from("gen/cup_pb.ts"),
+        names: Vec::new(),
+        root: Some(generated_fixture("protobuf")),
+        tsconfig: None,
+        format: None,
+        json: false,
+    })
+    .unwrap();
+    assert!(report.generated);
+    assert!(report.any_dead);
+    assert_eq!(report.exit_code(), ExitCode::FAILURE);
+    assert!(report.results.iter().all(|row| row.generated));
+    let mut human = Vec::new();
+    render(&report, Format::Human, &mut human).unwrap();
+    let text = String::from_utf8(human).unwrap();
+    assert!(
+        text.contains("file_cup: DEAD (generated; edit generator inputs and regenerate"),
+        "{text}"
+    );
+    assert!(
+        text.contains("CupSchema: referenced (1) [generated]"),
+        "{text}"
+    );
+
+    let hand_written = compute(&DeadExportsArgs {
+        file: PathBuf::from("brew.ts"),
+        names: Vec::new(),
+        root: Some(generated_fixture("protobuf")),
+        tsconfig: None,
+        format: None,
+        json: false,
+    })
+    .unwrap();
+    assert!(!hand_written.generated);
+    assert!(hand_written.results.iter().all(|row| !row.generated));
+}
+
+#[test]
+fn generated_sources_declared_output_without_marker_marks_exports() {
+    let json = run_json(DeadExportsArgs {
+        file: PathBuf::from("types.ts"),
+        names: Vec::new(),
+        root: Some(generated_fixture("declared-no-marker")),
+        tsconfig: None,
+        format: None,
+        json: false,
+    })
+    .unwrap();
+    let value: serde_json::Value = serde_json::from_str(&json).unwrap();
+    assert_eq!(value["generated"], true);
+    assert_eq!(value["anyDead"], true);
+    for row in value["results"].as_array().unwrap() {
+        assert_eq!(row["generated"], true, "{row}");
+    }
+}
+
+#[test]
+fn generated_sources_invalid_config_fails_immediately() {
+    let err = run_json(DeadExportsArgs {
+        file: PathBuf::from("index.ts"),
+        names: Vec::new(),
+        root: Some(generated_fixture("invalid-config")),
+        tsconfig: None,
+        format: None,
+        json: false,
+    })
+    .unwrap_err()
+    .to_string();
+    assert!(
+        err.contains("generatedSources[0].inputs must list at least one"),
+        "{err}"
+    );
+    assert!(
+        err.contains("add the schema, spec, or generator config paths"),
+        "{err}"
+    );
+}
+
+#[test]
+fn blank_comment_before_output_keeps_go_example() {
+    let names = ["Example_blank", "Example_block", "Example_slash"];
+    let mut query = args("blank_test.go", &names);
+    query.root = Some(retained_fixture("order"));
+    let report = compute(&query).unwrap();
+    let reasons: Vec<_> = report.results.iter().map(|r| r.reason).collect();
+    assert_eq!(reasons, [Some("go-test"), Some("go-test"), None]);
+}
+
+#[test]
+fn unread_vitest_projects_keep_possible_config_with_one_parse() {
+    let mut query = args("nested/vitest.config.ts", &["default"]);
+    let root = retained_fixture("vitest-dynamic").canonicalize().unwrap();
+    query.root = Some(root.clone());
+    crate::ast::begin_parse_count(&root);
+    let report = compute(&query).unwrap();
+    let counts = crate::ast::finish_parse_count(&root);
+    assert_eq!(
+        (
+            report.any_dead,
+            report.results[0].uncertain,
+            counts.get(&root.join("vitest.config.ts")).copied()
+        ),
+        (false, true, Some(1))
+    );
+}
+
+#[test]
+fn vitest_selected_default_by_local_name() {
+    let mut query = args("vitest.config.ts", &["config"]);
+    query.root = Some(retained_fixture("vitest-names"));
+    let report = compute(&query).unwrap();
+    assert_eq!(report.results[0].reason, Some("vitest-config"));
+}
+
+#[test]
+fn vitest_unknown_projects_only_affect_config_names() {
+    for (file, possible) in [("Button.tsx", false), ("vite.unit.config.ts", true)] {
+        let mut query = args(file, &["default"]);
+        query.root = Some(retained_fixture("vitest-names"));
+        let report = compute(&query).unwrap();
+        assert_eq!(report.any_dead, !possible, "{file}");
+        assert_eq!(report.results[0].uncertain, possible, "{file}");
+    }
+}
+
+fn retained_fixture(name: &str) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/retained-exports")
+        .join(name)
 }

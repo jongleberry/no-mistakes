@@ -61,24 +61,24 @@ fn static_class_members_resolve_without_guessing_function_object_members() {
     let named_static = graph
         .resolved_call_sites()
         .iter()
-        .find(|site| site.source_callee == "NamedExpressionService.run")
+        .find(|site| site.source_callee == std::sync::Arc::from("NamedExpressionService.run"))
         .expect("outward static call");
     let internal_static = graph
         .resolved_call_sites()
         .iter()
-        .find(|site| site.source_callee == "InternalExpressionService.run")
+        .find(|site| site.source_callee == std::sync::Arc::from("InternalExpressionService.run"))
         .expect("internal static call");
     assert_eq!(named_static.target, internal_static.target);
     assert!(graph.resolved_call_sites().iter().any(|site| {
-        site.source_callee == "ExpressionAlias.run"
+        site.source_callee == std::sync::Arc::from("ExpressionAlias.run")
             && matches!(
                 &site.target,
                 crate::codebase::dependencies::graph::ResolvedCallTarget::RepositoryFunction { scope, .. }
-                    if scope == "ExpressionService/run"
+                    if scope.as_ref() == "ExpressionService/run"
             )
     }));
     assert!(graph.resolved_call_sites().iter().any(|site| {
-        site.source_callee == "ExpressionAlias.instance"
+        site.source_callee == std::sync::Arc::from("ExpressionAlias.instance")
             && site.target == crate::codebase::dependencies::graph::ResolvedCallTarget::Unknown
     }));
     for source_callee in [
@@ -87,17 +87,17 @@ fn static_class_members_resolve_without_guessing_function_object_members() {
         "namedExpressionRun",
     ] {
         assert!(graph.resolved_call_sites().iter().any(|site| {
-            site.source_callee == source_callee
+            site.source_callee == std::sync::Arc::from(source_callee)
                 && matches!(
                     &site.target,
                     crate::codebase::dependencies::graph::ResolvedCallTarget::RepositoryFunction { scope, .. }
-                        if scope == "InternalExpressionService"
-                            || scope == "InternalExpressionService/run"
+                        if scope.as_ref() == "InternalExpressionService"
+                            || scope.as_ref() == "InternalExpressionService/run"
                 )
         }), "named class alias call must resolve: {source_callee}");
     }
     assert!(graph.resolved_call_sites().iter().any(|site| {
-        site.source_callee == "ReassignedExpression.run"
+        site.source_callee == std::sync::Arc::from("ReassignedExpression.run")
             && site.target == crate::codebase::dependencies::graph::ResolvedCallTarget::Unknown
     }));
     for (source_callee, scope) in [
@@ -106,11 +106,11 @@ fn static_class_members_resolve_without_guessing_function_object_members() {
     ] {
         assert!(graph.resolved_call_sites().iter().any(|site| {
             site.caller.as_deref() == Some("namedExpressionNest")
-                && site.source_callee == source_callee
+                && site.source_callee == std::sync::Arc::from(source_callee)
                 && matches!(
                     &site.target,
                     crate::codebase::dependencies::graph::ResolvedCallTarget::RepositoryFunction { scope: candidate, .. }
-                        if candidate == scope
+                        if candidate.as_ref() == scope
                 )
         }), "nested outward class call must resolve to {scope}");
     }

@@ -11,5 +11,6 @@ pub(super) const SECTIONS: &[&str] = &[
     "ci",
     "checks",
     "changes",
+    "generatedSources",
     "reactTraits",
 ];

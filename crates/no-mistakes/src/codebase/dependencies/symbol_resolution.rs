@@ -88,6 +88,7 @@ fn merge_node_entries(
             existing.via.extend(entry.via.iter().copied());
             existing.via.sort_by_key(|kind| kind.sort_key());
             existing.via.dedup();
+            existing.roles = existing.roles.union(entry.roles);
         } else {
             merged.insert(entry.node.clone(), entry);
         }

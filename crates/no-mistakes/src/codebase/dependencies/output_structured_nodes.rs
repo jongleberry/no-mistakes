@@ -17,6 +17,8 @@ struct OutputFile {
     depth: usize,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     via: Vec<&'static str>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    roles: Vec<&'static str>,
 }
 
 #[derive(Serialize)]

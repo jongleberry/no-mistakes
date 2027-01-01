@@ -7,28 +7,28 @@ use super::manifests::workspace_deps_resolve::{workspace_patterns, WorkspaceReso
 use super::manifests::Package;
 use crate::codebase::ts_source::SourceStore;
 use crate::fx::{fx_map, FxHashMap, PathSet};
-pub(crate) use load::OrdinaryPackage;
+pub use load::OrdinaryPackage;
 use load::{borrowed_targets, load_manifests, other_manifests, package_display_name};
 use load::{local_dep_names, nearest, package_dirs};
 use std::path::{Path, PathBuf};
 
 #[derive(Default)]
-pub(crate) struct OrdinaryWorkspace {
-    pub(crate) target_roots: PathSet,
+pub struct OrdinaryWorkspace {
+    pub target_roots: PathSet,
     /// Targets that the manifest in a folder takes from another package, or from
     /// no package.
     pub(crate) borrowed_targets: Vec<(PathBuf, PathBuf)>,
     /// The folder of every package in the inventory, listed or not.
     pub(crate) package_dirs: PathSet,
-    pub(crate) packages: FxHashMap<PathBuf, OrdinaryPackage>,
+    pub packages: FxHashMap<PathBuf, OrdinaryPackage>,
     pub(crate) excluded_dirs: Vec<PathBuf>,
-    pub(crate) failed_manifests: PathSet,
+    pub failed_manifests: PathSet,
     /// `None` when a Cargo config can redirect any dependency.
     pub(crate) closures: Option<reach::Closures>,
 }
 
 impl OrdinaryWorkspace {
-    pub(crate) fn owner_dir<'a>(&self, path: &'a Path) -> Option<&'a Path> {
+    pub fn owner_dir<'a>(&self, path: &'a Path) -> Option<&'a Path> {
         path.ancestors()
             .find(|anc| self.packages.contains_key(*anc))
     }
@@ -39,12 +39,12 @@ impl OrdinaryWorkspace {
         nearest(&self.package_dirs, path)
     }
 
-    pub(crate) fn is_excluded_file(&self, path: &Path) -> bool {
+    pub fn is_excluded_file(&self, path: &Path) -> bool {
         self.excluded_dirs.iter().any(|dir| path.starts_with(dir))
     }
 }
 
-pub(crate) fn ordinary_workspace(
+pub fn ordinary_workspace(
     root: &Path,
     all_files: &[PathBuf],
     configured_roots: &[PathBuf],

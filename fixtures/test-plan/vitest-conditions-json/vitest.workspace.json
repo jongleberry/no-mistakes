@@ -1,0 +1,6 @@
+[
+  {
+    "ssr": { "resolve": { "conditions": ["worker"] } },
+    "test": { "name": "worker", "environment": "node", "include": ["**/*.test.js"] }
+  }
+]

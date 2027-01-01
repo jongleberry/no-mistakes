@@ -19,6 +19,7 @@ pub struct SharedTraversalContext {
     facts: Option<crate::codebase::ts_source::facts::TsFactMap>,
     graph: Option<std::sync::Arc<graph::DepGraph>>,
     lazy_import_graph: Option<std::sync::Arc<graph::DepGraph>>,
+    lazy_seed_diagnostics: Vec<crate::codebase::ts_resolver::TsConfigDiagnostic>,
     bounded_lazy_import_graphs: HashMap<BoundedImportKey, std::sync::Arc<graph::DepGraph>>,
     bounded_seed_diagnostics:
         HashMap<BoundedImportKey, Vec<crate::codebase::ts_resolver::TsConfigDiagnostic>>,

@@ -9,6 +9,8 @@ use no_mistakes_ts_facts::extract::ImportKind;
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
+#[path = "export_origin_tests/cycles.rs"]
+mod cycles;
 #[path = "export_origin_tests/direct.rs"]
 mod direct;
 #[path = "export_origin_tests/memo.rs"]

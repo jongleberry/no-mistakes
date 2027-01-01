@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots: [src/entry.ts]
+      forbiddenFiles: [src/secret.ts]
+      relationships: [import, asset]

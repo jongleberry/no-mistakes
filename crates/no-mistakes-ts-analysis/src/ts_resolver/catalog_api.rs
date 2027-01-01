@@ -51,14 +51,16 @@ impl TsConfigCatalog {
     #[doc(hidden)]
     pub fn forced(root: &Path, config: TsConfig, path: Option<PathBuf>) -> Self {
         let root = normalize_path(root);
-        let effective = path
-            .as_deref()
-            .and_then(|path| forced_effective_config(&root, path));
+        let (effective, build_diagnostics) = match path.as_deref() {
+            Some(path) => forced_effective_config(&root, path),
+            None => (None, BTreeSet::new()),
+        };
         let path = match path.as_deref().and_then(real_path) {
             Some(path) => path,
             None => normalize_path(&config.dir.join("tsconfig.json")),
         };
         let configs = vec![CatalogConfig::forced(path, config, effective)];
+        let has_emit_layouts = configs.iter().any(|config| config.emit_layout.is_some());
         let indexes = ownership_indexes(&configs);
         Self {
             empty: empty_config(&root),
@@ -70,7 +72,9 @@ impl TsConfigCatalog {
             held: Vec::new(),
             forced: true,
             covering_ownership: false,
-            build_diagnostics: BTreeSet::new(),
+            has_emit_layouts,
+            has_linked_configs: false,
+            build_diagnostics,
             diagnostics: Mutex::new(BTreeSet::new()),
             runtime_diagnostics_gate: Mutex::new(()),
         }
@@ -150,6 +154,12 @@ impl TsConfigCatalog {
     /// request-local and is only meaningful with this catalog instance.
     pub fn resolver_scope_index_for(&self, importing_file: &Path) -> Option<usize> {
         self.selection(importing_file)
+    }
+
+    fn scoped_selection(&self, file: &Path, session: &dyn ResolverSession) -> Option<usize> {
+        self.select(file, |p| session.importer_alias(p).map(|alias| alias.to_path_buf()), &|file, candidates| {
+            self.push_diagnostic(self.ambiguity(file, candidates));
+        })
     }
 
     pub fn resolver_scope_at(

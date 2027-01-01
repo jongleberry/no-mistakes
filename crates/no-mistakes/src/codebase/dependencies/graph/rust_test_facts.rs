@@ -2,9 +2,11 @@ use super::{Edge, EdgeKind, NodeId, PathInterner};
 use crate::codebase::ts_source::SourceStore;
 use crate::fx::{fx_map, FxHashMap, PathSet};
 use std::path::{Path, PathBuf};
-
+/// File to its Cargo roots and module paths, for files with HTTP facts.
+pub(crate) type RouteScopes = std::collections::BTreeMap<PathBuf, Vec<(PathBuf, Vec<String>)>>;
 mod cargo_config;
 pub(crate) mod default_features;
+pub(crate) mod doctests;
 pub(crate) mod invocations;
 mod links;
 mod literal_includes;
@@ -13,7 +15,7 @@ mod manifests;
 mod modules;
 mod name_links;
 mod ordinary;
-mod ordinary_workspace;
+pub mod ordinary_workspace;
 mod owners;
 mod resolution;
 mod shared_files;
@@ -22,7 +24,7 @@ mod syntax;
 mod test_files;
 pub(crate) use ordinary::{borrowed_files, ordinary_links, resolve_names, target_files, LostNames};
 pub(crate) use ordinary::{Borrowed, BuildTargetGap, ExternalPaths, RustProjection, UnreadInclude};
-pub(crate) use ordinary_workspace::{ordinary_workspace, OrdinaryWorkspace};
+pub use ordinary_workspace::{ordinary_workspace, OrdinaryWorkspace};
 pub use test_files::InlineTest;
 mod target_roots;
 mod test_modules;
@@ -35,9 +37,12 @@ use resolution::Resolver;
 #[doc(hidden)]
 pub use target_roots::{cargo_target_roots, CargoTargetRoots};
 pub use test_modules::RustTestModuleTarget;
+#[doc(hidden)]
+pub use test_modules::{materialize_rust_fixture_edges, RustFixtureSeeds};
 
 #[derive(Default)]
 pub struct RustTestFacts {
+    pub doctests: doctests::Libraries,
     crates: FxHashMap<PathBuf, Package>,
     target_owners: owners::TargetOwners,
     explicit_tests: PathSet,
@@ -49,6 +54,7 @@ pub struct RustTestFacts {
     added_links: FxHashMap<PathBuf, PathSet>,
     inline: FxHashMap<PathBuf, Vec<InlineTest>>,
     pub(crate) excluded_dirs: Vec<PathBuf>,
+    pub macro_module_users: PathSet,
     pub failed: PathSet,
     pub failed_manifests: PathSet,
     #[doc(hidden)]
@@ -60,7 +66,9 @@ pub struct RustTestFacts {
     pub unjudgeable_include_files: PathSet,
     pub unjudgeable_test_macro_files: PathSet,
     pub computed_fixture_readers: FxHashMap<PathBuf, PathSet>,
+    pub(crate) deferred_fixture_readers: Option<test_modules::DeferredFixtureReaders>,
     pub harness_containers: PathSet,
+    pub disabled_features: FxHashMap<PathBuf, String>,
     pub test_module_targets: FxHashMap<PathBuf, Vec<RustTestModuleTarget>>,
     compiled: test_modules::compiled::Compiled,
     stand_ins: PathSet,
@@ -83,6 +91,8 @@ pub(super) fn collect(
     sources: &SourceStore,
     interner: &PathInterner,
     plan_mode: bool,
+    defer_fixtures: bool,
+    links: Option<&super::LinkedInputs>,
 ) -> (RustTestFacts, Vec<Edge>) {
     let mut facts = RustTestFacts::default();
     let mut prep = manifest_files::prepare(root, files, sources, plan_mode, &mut facts);
@@ -96,6 +106,7 @@ pub(super) fn collect(
             packages: &prep.crates,
             raw: &prep.raw,
             graph: &workspace_deps,
+            links,
         },
         &mut facts.target_owners,
         sources,
@@ -104,8 +115,14 @@ pub(super) fn collect(
     let inventory: PathSet = parsed.iter().map(|(file, _, _)| (*file).clone()).collect();
     let mut test_roots = facts.explicit_tests.clone();
     manifests::include_inferred_targets(&prep.crates, &parsed, &mut prep.roots, &mut test_roots);
-    let build_files = facts.target_owners.build_files();
-    let modules = Modules::new(&parsed, &inventory, &prep.roots, &build_files, plan_mode);
+    let modules = Modules::new(
+        &parsed,
+        &inventory,
+        &prep.roots,
+        &facts.target_owners.build_files(),
+        plan_mode,
+        links,
+    );
     if !test_roots.is_empty() {
         facts.test_helpers.extend(
             parsed
@@ -167,16 +184,19 @@ pub(super) fn collect(
         root,
         files,
         fragments: &proven,
+        links,
     };
+    facts.workspace_deps = workspace_deps;
     test_modules::populate(
         &mut facts,
-        workspace_deps,
         &prep.crates,
         &modules,
         plan_mode.then_some(inventory),
         &mut edges,
         interner,
+        defer_fixtures,
     );
+    facts.doctests = doctests::libraries(&prep, &modules, sources);
     facts.crates = prep.crates;
     (facts, edges)
 }

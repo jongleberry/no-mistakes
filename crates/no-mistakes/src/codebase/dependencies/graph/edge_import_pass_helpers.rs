@@ -1,3 +1,4 @@
+#[expect(clippy::too_many_arguments, reason = "borrowed graph import pass inputs")]
 fn import_target_for(
     resolved: Option<&Path>,
     classification: &crate::codebase::ts_resolver::ImportClassification,
@@ -6,9 +7,10 @@ fn import_target_for(
     specifier: &str,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     graph_files: &GraphFiles,
-) -> ImportTarget {
+    interner: &PathInterner,
+) -> ImportTarget<Arc<Path>> {
     if let Some(target) = resolved {
-        return ImportTarget::File(target.to_path_buf());
+        return ImportTarget::File(interner.intern_path(target));
     }
     // Legacy workspace classifications keep their visible package file here.
     // Once the TypeScript package projection ran, the runtime entry stays in
@@ -18,11 +20,11 @@ fn import_target_for(
             .workspace_path()
             .and_then(|target| graph_files.visible_path(target))
         {
-            return ImportTarget::File(target.to_path_buf());
+            return ImportTarget::File(interner.intern_path(target));
         }
     }
     if let Some(asset) = existing_relative_asset(importer, specifier) {
-        return ImportTarget::File(asset);
+        return ImportTarget::File(interner.intern_path(asset));
     }
     if specifier_is_project(import_lookup, importer, specifier, classification, workspace) {
         ImportTarget::Unresolved
@@ -66,44 +68,61 @@ fn specifier_has_drive(specifier: &str) -> bool {
         && (bytes[2] == b'/' || bytes[2] == b'\\')
 }
 
+fn raw_import_candidates<'a>(
+    kind: EdgeKind,
+    classification: &'a crate::codebase::ts_resolver::ImportClassification,
+    imp: &ExtractedImport,
+) -> (Option<&'a Path>, Option<&'a Path>) {
+    if classification.typescript_workspace_checked() {
+        // Split entries are emitted together by the import pass.
+        if classification.additional_runtime_path(imp.kind).is_some() {
+            return (classification.resolver_path(), None);
+        }
+        if kind == EdgeKind::RequireResolve || keeps_workspace_target(kind, imp.kind) {
+            return (classification.workspace_path(), None);
+        }
+        return (None, None);
+    }
+    if kind == EdgeKind::RequireResolve {
+        return (classification.preferred_path(), None);
+    }
+    let fallback = keeps_workspace_target(kind, imp.kind)
+        .then(|| classification.workspace_path())
+        .flatten();
+    (classification.resolver_path(), fallback)
+}
+
 fn resolved_import_path<'a>(
     kind: EdgeKind,
     classification: &crate::codebase::ts_resolver::ImportClassification,
     imp: &ExtractedImport,
     graph_files: &'a GraphFiles,
 ) -> Option<&'a Path> {
-    if classification.typescript_workspace_checked() {
-        // Split entries are emitted together by the import pass.
-        if classification.additional_runtime_path(imp.kind).is_some() {
-            return classification.resolver_path().and_then(|file| graph_files.visible_path(file));
-        }
-        if kind == EdgeKind::RequireResolve || keeps_workspace_target(kind, imp.kind) {
-            return classification
-                .workspace_path()
-                .and_then(|target| graph_files.visible_path(target));
-        }
+    let (primary, fallback) = raw_import_candidates(kind, classification, imp);
+    primary
+        .and_then(|t| graph_files.visible_path(t))
+        .or_else(|| fallback.and_then(|t| graph_files.visible_path(t)))
+}
+
+fn resolved_import_edge_targets<'a>(
+    kind: EdgeKind,
+    classification: &crate::codebase::ts_resolver::ImportClassification,
+    imp: &ExtractedImport,
+    graph_files: &'a GraphFiles,
+) -> Option<Vec<&'a Path>> {
+    let (primary, fallback) = raw_import_candidates(kind, classification, imp);
+    let extra = classification.additional_runtime_path(imp.kind);
+    if primary.is_none() && fallback.is_none() && extra.is_none() {
         return None;
     }
-    if kind == EdgeKind::RequireResolve {
-        return classification
-            .preferred_path()
-            .and_then(|target| graph_files.visible_path(target));
+    let mut targets = primary.map_or_else(Vec::new, |path| graph_files.visible_paths(path));
+    if targets.is_empty() {
+        targets = fallback.map_or_else(Vec::new, |path| graph_files.visible_paths(path));
     }
-    classification
-        .resolver_path()
-        .and_then(|target| graph_files.visible_path(target))
-        // Workspace exports may resolve through an invisible node_modules symlink.
-        // Keep the kind of a dynamic import or a conditional `require()` while using
-        // the prepared visible target.
-        .or_else(|| {
-            keeps_workspace_target(kind, imp.kind)
-                .then(|| {
-                    classification
-                        .workspace_path()
-                        .and_then(|target| graph_files.visible_path(target))
-                })
-                .flatten()
-        })
+    if let Some(path) = extra {
+        targets.extend(graph_files.visible_paths(path));
+    }
+    Some(targets)
 }
 
 /// `workspace` edges do not say whether the load is proven, so an unproven
@@ -128,6 +147,7 @@ fn links_target(kind: EdgeKind, target: &Path) -> bool {
 struct FileImportPass {
     importer: PathBuf,
     edges: Vec<Edge>,
+    edge_roles: EdgeRoles,
     possible_edges: Vec<Edge>,
     targets: Vec<RecordedImportTarget>,
     template_prefixes: Vec<(String, TemplatePrefixTarget)>,
@@ -168,9 +188,10 @@ fn literal_require_export(
     entry
         .and_then(|s| s.strip_prefix("./"))
         .is_some_and(|relative| {
-            !relative.contains(['%', '?', '#', '\\']) && package.dir.join(relative) == *path
+            !relative.contains(['%', '?', '#', '\\']) && package.dir.join(relative).as_path() == path.as_ref()
         })
 }
 
+include!("edge_import_roles.rs");
 include!("edge_workspace_target.rs");
 include!("edge_record_target.rs");

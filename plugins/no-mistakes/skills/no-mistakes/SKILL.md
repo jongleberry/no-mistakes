@@ -29,12 +29,17 @@ CI step that uses the same version.
 
 ## Change lifecycle
 
+Check graph diagnostics and plan warnings for `source-parse-error`. Repair the
+named TS/JS files and rerun before relying on an empty result. For partial
+`symbols` output, inspect `unanalyzed` even when valid files are present.
+
 For an existing file, plan before editing; for a new file, rerun after it
 exists. Recheck changed files after editing, then validate before handoff.
 
 ```bash
 # Before editing: scope impact and focused tests.
 no-mistakes dependents <file> --format json
+no-mistakes tests plan cargo --changed-file <file> --format commands
 no-mistakes tests plan vitest --changed-file <file> --format json
 no-mistakes tests plan bun --changed-file <file> --format json
 no-mistakes tests plan node --changed-file <file> --format json
@@ -75,6 +80,8 @@ For package-local Vitest runs, map each config in [`tests.vitest.workingDirector
   stderr and leave stdout machine-readable; see
   [diagnostics](references/docs/cli/diagnostics.md) and
   [heap profiling](references/docs/development/heap-profiling.md).
+- Check `diagnostics` for `missing-traversal-root` before treating empty
+  traversal results as proof that a file has no consumers.
 - Pass `--root <workspace>` explicitly. For `dependencies`, `dependents`/`related`,
   and `tests plan` in normal monorepos omit `--tsconfig` so each importing file
   uses the nearest valid visible `tsconfig.json`/`jsconfig.json` whose `files`,
@@ -149,6 +156,7 @@ For Go workspace membership and target filtering, see [Go scope](references/docs
 - [Configuration](references/docs/configuration/README.md),
   [check rules](references/rules/README.md) and
   [ESLint rules](references/docs/eslint-rules/README.md) for options, fixes and suppression.
+  See [public origin defaults](references/docs/eslint-rules/no-localhost-env-fallback.md) for loopback checks.
   For local policies see [member reads](references/docs/eslint-rules/restricted-member-reads.md), [factory ownership](references/docs/eslint-rules/restricted-factory-usage.md), [JSX restrictions](references/docs/eslint-rules/restricted-jsx.md) and [serial functions](references/docs/eslint-rules/no-eager-promise-fanout.md).
   For pagination helpers with an external fetch, restrict the file override to those helpers and set `no-mistakes/pagination-no-exact-limit-has-next` to `["error", {"names":["anotherBatch"],"bounds":["capacity"],"checkUnverifiedLengths":true}]`. Omit the flag to require local evidence, or give it a list such as `["anotherBatch"]` to check only those names. With `checkUnverifiedLengths`, enable `literalFetchSizes` for positive integer comparisons such as `rows.length === 100`. Include `"getEffectiveLimit()"` in `bounds` to match direct calls such as `getEffectiveLimit(options) == rows.length` when the fetch is external. Arguments can vary. Keep batch readers that intentionally allow an empty read outside this override.
 - [why.md](references/why.md): mistakes this graph exists to prevent.
@@ -201,6 +209,8 @@ error: regenerate it with the installed version. See
 Set `options.unanalyzable: error` on migration-backed schema rules to fail when
 opaque SQL leaves required evidence unresolved. Findings point to the migration
 statement. Default `report` keeps the skip and partial-evidence warnings.
+
+If migrations are written in code (Django, Alembic, TypeORM, Active Record, EF Core) or a schema rule skips for lack of evidence, [build a scratch database with the project's migrator and give no-mistakes the connection](references/orm-schemas.md).
 
 For a saved supplement or human inspection, use `no-mistakes postgres catalog --connection-env DATABASE_URL --schema public --output db/schema.json`. This reads PostgreSQL metadata directly and writes a complete catalog that every catalog rule accepts; complete catalogs include view output columns and types. As a standalone catalog, use `--coverage ordering` only with `postgres-conflict-ordering`, `postgres-lock-ordering`, `postgres-lock-written-rows-only`, and `postgres-no-generated-column-writes`; other standalone catalog rules reject an ordering catalog, so use the default complete coverage for them. As a migration supplement, ordering coverage is partial evidence any migration-backed shape rule consumes within the [coverage limits](references/docs/postgres-facts/generated-schema-catalogs.md#generated-catalog-facts). It is the only catalog format no-mistakes reads, and it does not read application snapshots.
 

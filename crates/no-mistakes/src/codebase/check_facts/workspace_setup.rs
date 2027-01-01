@@ -6,7 +6,8 @@ use crate::codebase::{
     workspace_resolution::IndexedWorkspaceMap,
 };
 use std::{path::Path, sync::Arc};
-pub(crate) fn tsconfig_for(
+#[doc(hidden)]
+pub fn tsconfig_for(
     session: &AnalysisSession,
     root: &Path,
     sources: &SourceStore,
@@ -26,7 +27,8 @@ pub(crate) fn tsconfig_for(
     or_empty_tsconfig(root, loaded)
 }
 
-pub(crate) fn or_empty_tsconfig(root: &Path, config: Option<Arc<TsConfig>>) -> Arc<TsConfig> {
+#[doc(hidden)]
+pub fn or_empty_tsconfig(root: &Path, config: Option<Arc<TsConfig>>) -> Arc<TsConfig> {
     config.unwrap_or_else(|| {
         Arc::new(TsConfig {
             dir: root.to_path_buf(),
@@ -36,7 +38,8 @@ pub(crate) fn or_empty_tsconfig(root: &Path, config: Option<Arc<TsConfig>>) -> A
     })
 }
 
-pub(crate) fn workspace_for(
+#[doc(hidden)]
+pub fn workspace_for(
     session: &AnalysisSession,
     root: &Path,
     sources: &SourceStore,
@@ -47,8 +50,7 @@ pub(crate) fn workspace_for(
     workspace_or_empty(load_indexed_from_source_store(root, sources))
 }
 
-pub(crate) fn workspace_or_empty(
-    loaded: anyhow::Result<IndexedWorkspaceMap>,
-) -> Arc<IndexedWorkspaceMap> {
+#[doc(hidden)]
+pub fn workspace_or_empty(loaded: anyhow::Result<IndexedWorkspaceMap>) -> Arc<IndexedWorkspaceMap> {
     Arc::new(loaded.unwrap_or_default())
 }

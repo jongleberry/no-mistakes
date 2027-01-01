@@ -1,5 +1,6 @@
 type ReportAmbiguity<'a> = &'a dyn Fn(&Path, &[usize]);
 
+
 impl TsConfigCatalog {
     /// Catalog order matches `resolver_scope_index_for`.
     pub fn config_paths(&self) -> Vec<(usize, PathBuf)> {
@@ -19,7 +20,7 @@ impl TsConfigCatalog {
     }
 
     fn selection(&self, importing_file: &Path) -> Option<usize> {
-        self.select(importing_file, &|file, candidates| {
+        self.select(importing_file, real_path, &|file, candidates| {
             self.push_diagnostic(self.ambiguity(file, candidates));
         })
     }
@@ -27,14 +28,14 @@ impl TsConfigCatalog {
     /// Select without recording an ambiguity, for callers that compare or
     /// inspect owners instead of resolving a file's imports.
     fn silent_selection(&self, importing_file: &Path) -> Option<usize> {
-        self.select(importing_file, &|_, _| {})
+        self.select(importing_file, real_path, &|_, _| {})
     }
 
-    fn select(&self, importing_file: &Path, ambiguous: ReportAmbiguity<'_>) -> Option<usize> {
+    fn select(&self, importing_file: &Path, canonical: impl FnOnce(&Path) -> Option<PathBuf>, ambiguous: ReportAmbiguity<'_>) -> Option<usize> {
         if self.forced {
             return (!self.configs.is_empty()).then_some(0);
         }
-        let importing_file = real_path(importing_file).unwrap_or_else(|| normalize_path(importing_file));
+        let importing_file = canonical(importing_file).unwrap_or_else(|| normalize_path(importing_file));
         let applicable = self.applicable_configs(&importing_file);
         let contested = std::cell::RefCell::new(Vec::new());
         let selected = self.deepest_unique(&importing_file, &applicable, &|_, candidates| {
@@ -42,7 +43,7 @@ impl TsConfigCatalog {
         });
         let contested = contested.into_inner();
         match selected {
-            Some(index) if !self.blocked_by_broken_boundary(&importing_file, self.configs[index].matcher.ownership_depth()) => {
+            Some(index) if self.is_owner_unblocked(&importing_file, index) => {
                 return Some(index);
             }
             // A broken folder below that owner cuts it off, but not a config
@@ -61,23 +62,21 @@ impl TsConfigCatalog {
         selected
     }
 
-    fn deepest_unique(
-        &self,
-        file: &Path,
-        matches: &[(usize, &CatalogConfig)],
-        ambiguous: ReportAmbiguity<'_>,
-    ) -> Option<usize> {
-        let deepest = matches.iter().map(|(_, config)| config.matcher.ownership_depth()).max()?;
-        let candidates = matches
-            .iter()
-            .filter(|(_, config)| config.matcher.ownership_depth() == deepest)
-            .map(|(index, _)| *index)
-            .collect::<Vec<_>>();
-        let candidates = self.prefer_rooted(candidates);
-        (candidates.len() == 1).then_some(candidates[0]).or_else(|| {
-            ambiguous(file, &candidates);
-            None
-        })
+    fn deepest_rooted_candidates(&self, matches: &[(usize, &CatalogConfig)]) -> Vec<usize> {
+        let Some(deepest) = matches.iter().map(|(_, c)| c.matcher.ownership_depth()).max() else {
+            return Vec::new();
+        };
+        self.prefer_rooted(matches.iter().filter(|(_, c)| c.matcher.ownership_depth() == deepest).map(|(i, _)| *i).collect())
+    }
+
+    fn is_owner_unblocked(&self, file: &Path, index: usize) -> bool {
+        !self.blocked_by_broken_boundary(file, self.configs[index].matcher.ownership_depth())
+    }
+
+    fn deepest_unique(&self, file: &Path, matches: &[(usize, &CatalogConfig)], ambiguous: ReportAmbiguity<'_>) -> Option<usize> {
+        let candidates = self.deepest_rooted_candidates(matches);
+        if candidates.is_empty() { return None; }
+        (candidates.len() == 1).then_some(candidates[0]).or_else(|| { ambiguous(file, &candidates); None })
     }
 
     /// A config that only the scan reaches must not compete with a rooted one
@@ -94,7 +93,7 @@ impl TsConfigCatalog {
     fn blocked_by_broken_boundary(&self, file: &Path, owner_depth: usize) -> bool {
         self.broken_dirs
             .iter()
-            .filter(|dir| file.starts_with(dir))
+            .filter(|dir| os_path_starts_with(file, dir))
             .map(|dir| path_depth(dir))
             .max()
             .is_some_and(|broken_depth| broken_depth >= owner_depth)
@@ -113,7 +112,7 @@ impl TsConfigCatalog {
         }
     }
 
-    fn push_diagnostic(&self, diagnostic: TsConfigDiagnostic) {
+    pub fn push_diagnostic(&self, diagnostic: TsConfigDiagnostic) {
         self.diagnostics
             .lock()
             .expect("tsconfig catalog diagnostics mutex poisoned")
@@ -124,7 +123,7 @@ impl TsConfigCatalog {
 impl ConfigMatcher {
     fn all(dir: PathBuf) -> Self {
         let real_dir = real_path(&dir).unwrap_or_else(|| dir.clone());
-        Self { dir, real_dir, files: None, includes: None, excludes: Vec::new(), out_dir: None, allow_js: true }
+        Self { dir, real_dir, files: None, includes: None, excludes: Vec::new(), out_dir: None, root_dir: None, allow_js: true, linked: None }
     }
 
     fn ownership_depth(&self) -> usize {
@@ -132,10 +131,8 @@ impl ConfigMatcher {
     }
 
     fn owns_source(&self, file: &Path) -> bool {
-        let lexical = file
-            .strip_prefix(&self.real_dir)
-            .map(|relative| self.dir.join(relative));
-        self.owns(lexical.as_deref().unwrap_or(file))
+        let lexical = strip_os_path_prefix(file, &self.real_dir).map(|relative| self.dir.join(relative));
+        self.owns(lexical.as_deref().unwrap_or(file)) || self.linked.as_ref().is_some_and(|l| l.matches(file))
     }
 
     fn owns(&self, file: &Path) -> bool {
@@ -144,13 +141,13 @@ impl ConfigMatcher {
         }
         // TypeScript unions `files` and `include`. `files` is exclusive only
         // when `include` is absent.
+        let excluded_by_out_dir = self.out_dir.as_ref().is_some_and(|out| {
+            os_path_starts_with(file, out) && !self.root_dir.as_ref().is_some_and(|root| os_path_starts_with(root, out) && os_path_starts_with(file, root) && (root != out || is_ts_only_source(file)))
+        });
         if (self.files.is_some() && self.includes.is_none())
             || !is_config_source(file, self.allow_js)
-            || (!file.starts_with(&self.dir) && self.includes.is_none())
-            || self.out_dir.as_ref().is_some_and(|out_dir| file.starts_with(out_dir))
-        {
-            return false;
-        }
+            || (!os_path_starts_with(file, &self.dir) && self.includes.is_none())
+            || excluded_by_out_dir { return false; }
         self.includes
             .as_ref()
             .map(|rules| rules.iter().any(|rule| rule.matches(file)))
@@ -159,38 +156,7 @@ impl ConfigMatcher {
     }
 }
 
-impl GlobRule {
-    fn new(base: &Path, value: &str) -> Option<Self> {
-        let value = RepoPath::slash_portable_display(Path::new(value));
-        let value = value.trim_start_matches("./");
-        let absolute = Path::new(value).is_absolute();
-        // TypeScript treats `include: ["."]` as the configuration directory,
-        // not as a literal entry that excludes every descendant source file.
-        let value = if value.is_empty() || value == "." {
-            "**/*".to_string()
-        } else {
-            value.to_string()
-        };
-        // TypeScript infers a directory from the last component. A wildcard
-        // in a parent selects directories without limiting their descendants.
-        let last = value.trim_end_matches('/').rsplit('/').next().unwrap_or_default();
-        let value = if !last.contains(['*', '?', '['])
-            && Path::new(&value).extension().is_none()
-        {
-            format!("{}/**", value.trim_end_matches('/'))
-        } else {
-            value
-        };
-        let (base, pattern) = glob_base(base, &value);
-        let glob = GlobBuilder::new(pattern).literal_separator(true).build().ok()?;
-        Some(Self { base, matcher: glob.compile_matcher(), absolute })
-    }
-
-    fn matches(&self, path: &Path) -> bool {
-        if self.absolute {
-            return self.matcher.is_match(normalize_path(path));
-        }
-        normalize_path(path).strip_prefix(&self.base)
-            .is_ok_and(|relative| self.matcher.is_match(relative))
-    }
+fn is_ts_only_source(file: &Path) -> bool {
+    file.extension().and_then(|ext| ext.to_str())
+        .is_some_and(|ext| matches!(ext.to_ascii_lowercase().as_str(), "ts" | "tsx" | "mts" | "cts"))
 }

@@ -9,8 +9,15 @@ fn collect_dotnet_edges_with_diagnostics(
     let Some(config_options) = config_options else {
         return (Vec::new(), Vec::new());
     };
+    let mut edges = Vec::new();
     if config_options.dotnet_projects.is_empty() {
-        return (Vec::new(), Vec::new());
+        if let Some(facts) = prepared_facts {
+            for owner in &facts.discovered_copy_owners {
+                push_dotnet_project_input_edges(owner, &mut edges, interner);
+                push_dotnet_compile_edges(owner, &mut edges, interner);
+            }
+        }
+        return (edges, Vec::new());
     }
     let owned_facts = prepared_facts.is_none().then(|| {
         crate::codebase::dotnet::collect_dotnet_facts_with_sources(
@@ -25,9 +32,7 @@ fn collect_dotnet_edges_with_diagnostics(
         .expect("Dotnet facts are prepared or collected");
     let diagnostics = dotnet_project_diagnostics(facts);
 
-    let mut edges = Vec::new();
-    collect_dotnet_using_edges(facts, &mut edges, interner);
-    collect_dotnet_reference_edges(facts, &mut edges, interner);
+    collect_dotnet_file_reference_edges(facts, &mut edges, interner);
     collect_dotnet_project_edges(facts, &mut edges, interner);
     collect_dotnet_dependency_file_edges(facts, all_files, sources, &mut edges, interner);
     collect_dotnet_route_edges(root, facts, config_options, &mut edges, interner);
@@ -60,14 +65,7 @@ fn collect_dotnet_dependency_file_edges(
     }
 
     for project in facts.projects.values() {
-        for source in &project.compile_files {
-            edges.push((
-                NodeId::file_in(interner, source),
-                NodeId::file_in(interner, &project.project_path),
-                EdgeKind::DotnetProjectDependency,
-            ));
-        }
-
+        push_dotnet_compile_edges(project, edges, interner);
         if let Some(lockfiles) = lockfiles_by_directory.get(project.project_dir.as_path()) {
             for lock in lockfiles {
                 edges.push((
@@ -134,61 +132,6 @@ fn dotnet_route_file_allowed(root: &Path, path: &Path, options: &GraphConfigOpti
     };
     let rel = path.strip_prefix(root).unwrap_or(path);
     globset.is_match(no_mistakes_invocation::RepoPath::slash_os_display(rel))
-}
-
-fn collect_dotnet_using_edges(
-    facts: &crate::codebase::dotnet::DotnetFactMap,
-    edges: &mut Vec<Edge>,
-    interner: &PathInterner,
-) {
-    let mut project_globals: HashMap<&Path, std::collections::BTreeSet<&str>> = HashMap::new();
-    for (project_path, project) in &facts.projects {
-        let entry = project_globals.entry(project_path.as_path()).or_default();
-        entry.extend(project.usings.iter().map(String::as_str));
-        if let Some(files) = facts.files_by_project.get(project_path) {
-            for file in files.iter().filter_map(|p| facts.files.get(p)) {
-                entry.extend(file.global_usings.iter().map(String::as_str));
-            }
-        }
-    }
-    for file in facts.files.values() {
-        let allowed_projects = dotnet_file_scope(facts, file);
-        let mut usings: std::collections::BTreeSet<&str> =
-            file.usings.iter().map(String::as_str).collect();
-        for project in file.project.iter().chain(&file.uncertain_resolution_projects) {
-            if let Some(globals) = project_globals.get(project.as_path()) {
-                usings.extend(globals.iter().copied());
-            }
-        }
-        for using in usings {
-            if let Some(target_files) = facts.files_by_namespace.get(using) {
-                let target_files = scoped_dotnet_target_files(facts, target_files, &allowed_projects);
-                push_dotnet_file_edges(edges, &file.path, &target_files, EdgeKind::DotnetUsing, interner);
-            }
-        }
-    }
-}
-
-fn collect_dotnet_reference_edges(
-    facts: &crate::codebase::dotnet::DotnetFactMap,
-    edges: &mut Vec<Edge>,
-    interner: &PathInterner,
-) {
-    for file in facts.files.values() {
-        let allowed_projects = dotnet_file_scope(facts, file);
-        for reference in &file.references {
-            if let Some(target_files) = facts.declarations.get(reference) {
-                let target_files = scoped_dotnet_target_files(facts, target_files, &allowed_projects);
-                push_dotnet_file_edges(
-                    edges,
-                    &file.path,
-                    &target_files,
-                    EdgeKind::DotnetReference,
-                    interner,
-                );
-            }
-        }
-    }
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

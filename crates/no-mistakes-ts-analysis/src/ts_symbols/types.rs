@@ -33,6 +33,16 @@ pub struct Export {
 }
 
 impl Export {
+    /// A function declaration creates a value even when its name is also
+    /// imported in the type namespace. It cannot forward that import.
+    pub fn separate_from_type_import(&self, symbols: &FileSymbols) -> bool {
+        !self.is_type_only
+            && !matches!(self.kind, ExportKind::ReExport { .. })
+            && symbols
+                .functions_beside_type_imports
+                .contains(self.local.as_ref().unwrap_or(&self.name))
+    }
+
     pub fn import_kind(&self) -> no_mistakes_ts_facts::extract::ImportKind {
         if self.is_type_only {
             no_mistakes_ts_facts::extract::ImportKind::Type
@@ -77,6 +87,7 @@ impl NamedImport {
 pub struct FileSymbols {
     pub exports: Vec<Export>,
     pub imports: Vec<NamedImport>,
+    pub functions_beside_type_imports: Vec<String>,
     /// True when CommonJS export writes (`Object.assign(module.exports, ...)`,
     /// `Object.defineProperty(exports, ...)`, computed keys, spreads, or nested
     /// assignments) cannot be statically enumerated.
@@ -87,6 +98,26 @@ pub struct FileSymbols {
     pub commonjs_exports: usize,
     /// `None` unless the caller asked for them, because they need their own walk.
     pub member_reads: Option<MemberReads>,
+}
+
+impl FileSymbols {
+    /// Split specifiers emit the local value immediately before the imported type.
+    pub fn is_split_type(&self, index: usize) -> bool {
+        let ty = &self.exports[index];
+        ty.is_type_only && index > 0 && {
+            let value = &self.exports[index - 1];
+            value.name == ty.name && value.line == ty.line && value.separate_from_type_import(self)
+        }
+    }
+
+    /// Name-based reports have one row per specifier, even when analysis
+    /// needs separate edges for its two namespaces.
+    pub fn listed_exports(&self) -> impl Iterator<Item = &Export> {
+        self.exports
+            .iter()
+            .enumerate()
+            .filter_map(|(index, export)| (!self.is_split_type(index)).then_some(export))
+    }
 }
 
 /// Extract top-level exports and named imports from TypeScript/TSX source.
@@ -149,6 +180,7 @@ pub fn extract_planned_symbols(
     if !cjs.overwritten && source.contains("exports") {
         scan_nested_incomplete_cjs(program, &shadowed, &mut cjs);
     }
+    symbols.functions_beside_type_imports = local_types.functions;
     symbols.export_forms = export_forms(program, &symbols, &cjs);
     symbols.member_reads =
         with_member_reads.then(|| member_reads(program, source, &symbols.imports, &shadowed));

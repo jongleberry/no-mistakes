@@ -8,6 +8,10 @@ no-mistakes dead-exports src/utils.mts --format json
 no-mistakes dead-exports src/utils.mts oldHelper legacyFn --format json
 ```
 
+JavaScript JSDoc `@import` and inline `import()` types count even without
+`checkJs`. Inspect `incompleteFiles` for `jsdoc-import` before removing a type.
+Use `dependents --relationship import-type` to isolate the type consumers.
+
 With no names, every export of the file is checked. A name the file is known
 not to export gives ``FILE exports no `NAME` `` and exit 2. Node `deadExports`
 rejects the same input. For TypeScript and JavaScript, an explicit importer
@@ -17,6 +21,156 @@ incomplete CommonJS definition, or partial language index (such as Python
 module assignments or Rust syntax outside the complete item-level index) leaves
 a name unresolved, the result sets `uncertain: true`, does not count toward
 `anyDead`, and exits 0.
+
+`importerCount` counts distinct other files, and `referenced` indicates a
+nonzero count. A `reason` explains why an export stays out of the dead set
+even when the count is zero. When an extension check also applies, the
+original `reason` stays in place and `additionalReasons` lists the extension
+reason. For example, an Angular server entry can also be a possible WXT
+background worker. In that case `uncertain: true` records the possible use
+even though Angular already retains the export. Neither case sets `anyDead`
+or contributes a name to paths output.
+
+- VS Code loads the value exports `activate` and `deactivate` from the
+  extension entry module (`vscode-extension`). An enclosing package must
+  declare `engines.vscode` and point `main` or `browser` at the file or its
+  TypeScript output. The entry can omit the emitted `.js` suffix even for
+  dotted names like `extension.web`. Output can sit beside the source or in
+  `outDir`. Without `rootDir`, the common directory of the project's visible
+  input sources supplies the root (the config directory for composite builds).
+  For example, `client/src/start.ts` can supply `client/out/start.js` through
+  `rootDir` and `outDir`. Bundler renames cannot be inferred from those fields.
+  An unreadable enclosing manifest leaves unreferenced hooks uncertain.
+- In a package declaring WXT, the default export of `background.ts` or
+  `background/index.ts` under `entrypoints/` or `src/entrypoints/` can supply
+  the background worker (`wxt-background`). The same applies to `.js`.
+  WXT can override these directories, so a default with no visible importer
+  is uncertain and its importer count stays zero. Named helpers still need
+  references. Without a WXT dependency, these paths receive no special handling.
+  If the nearest manifest cannot be read, the default stays uncertain.
+- In a package that declares Next.js, an App Router page default
+  (`next-page`), a Next config default (`next-config`), or an
+  HTTP method export of an App Router route file (`next-route`) has a
+  framework consumer. A configured `nextjs` project can have its own app and
+  config under a package that declares Next.js. The deepest matching project
+  root inside that package takes precedence. A root `app` directory takes precedence over `src/app`.
+  In that case, unused page defaults and route methods under `src/app` can
+  be reported dead. A named helper in the same file gets no exemption.
+- React Router framework mode and Remix consume registered route exports
+  (`react-router-route`), root exports including `Layout` (`react-router-root`)
+  and the server entry default and hooks (`react-router-server-entry`).
+  For example, a registered login route can export `loader`, `action`, `meta`
+  and a default component with zero importers. Its unused helpers, a client
+  entry default and an unregistered module's `loader` can still be dead.
+  Installing only `react-router` or `@remix-run/react` leaves ordinary
+  single-page apps outside these conventions, even with `app/root.tsx`
+  and `app/routes.ts`. Framework tooling or configuration establishes ownership.
+  A custom route factory, a mutated route array, a non-literal `appDirectory`,
+  or unreadable Remix Vite plugin options (`routes`, `presets`, spreads, or
+  non-literal values) can leave possible framework exports uncertain
+  (`react-router-unknown`). Known registrations in the same list still count.
+  For Remix, `app/routes.ts` applies only when `future.v3_routeConfig` is
+  enabled. Flat routes recognize only supported route extensions for both
+  direct files and directory `route`/`index` entries.
+- In a package that declares a TanStack Router or Start package, a value export
+  named `Route` initialized by a TanStack route factory (`createFileRoute`,
+  `createLazyFileRoute`, `createRootRoute`, `createRootRouteWithContext`, or
+  `createServerFileRoute`) inside `routesDirectory` (from `tsr.config.json`, or
+  `src/routes` by default) has reason `tanstack-route`. Files under `-`-prefixed
+  segments and other named exports stay subject to the check. An unreadable or
+  malformed `tsr.config.json` marks the report `partial: true` and keeps a
+  matching `Route` export `uncertain: true`. In a package that declares
+  `@tanstack/react-start` or `@tanstack/solid-start`, `getRouter` and
+  `createRouter` from `src/router.*`, `startInstance` from `src/start.*`, and
+  the default value export of `src/server.*` have reason `tanstack-start-entry`.
+- In a package declaring `@sveltejs/kit`, `sveltekit-route` covers framework
+  consumers under `src`. For example, removing a server `load` can leave a page
+  without its data. An unused helper beside it still counts as dead.
+  - Under `routes`, `+page`, `+page.server`, `+layout` and `+layout.server`
+    consume `load`, `prerender`, `ssr`, `csr`, `trailingSlash` and `config`.
+    Both page modules also consume `entries`. Only `+page.server` takes `actions`.
+  - `+server` consumes HTTP handlers, `fallback`, `prerender`, `trailingSlash`,
+    `config` and `entries`.
+  - `hooks.server` and `hooks.client` consume `handleError` and `init`.
+    Only `hooks.server` consumes `handle` and `handleFetch`. Universal `hooks`
+    consumes `reroute` and `transport`.
+  - Kit 2 also reads `handleValidationError` in `hooks.server` and `match` in
+    direct `params` modules with alphanumeric or underscore names. Kit 3
+    removed both. These exports stay protected when the dependency range
+    permits Kit 2 or the version is unknown.
+- In a package declaring `astro`, `astro-endpoint` covers HTTP methods, `ALL`
+  and `prerender` in `src/pages` endpoints, plus `getStaticPaths` for dynamic
+  routes. Astro skips underscore-prefixed segments. The same reason protects
+  `onRequest` in `src/middleware` or its directory index when the direct file
+  is absent. The `collections` export in `src/content.config` has reason
+  `astro-content`. Both frameworks use default source paths and `.js` or
+  `.ts` modules. Declaration files do not supply runtime handlers.
+- The default of the active Vite config of a configured `type: vitejs`
+  project has reason `vite-config`. The default of a Vitest config selected
+  by the configured test targets, directly or as a static project config, has
+  reason `vitest-config`. With configured Vitest projects and no explicit
+  config list, Vitest loads the first root `vitest.config.*` or falls back to
+  the first `vite.config.*` in Vitest order. A workspace or projects file
+  can supply the project list alongside that root config. Shadowed configs
+  and named helpers remain subject to the check. Looking up a default by
+  its local name gives the same result as asking for `default`.
+  When the project list cannot be resolved, an unused default is uncertain
+  only if Vitest accepts the filename as a project config. Explicit paths
+  and globs accept names starting with `vite.config.` or `vitest.config.`,
+  optionally with one label before `.config.` (for example,
+  `vite.unit.config.ts`). The label accepts ASCII letters, digits, underscores
+  and hyphens. An unused default in `Button.tsx` still counts as dead.
+- In Angular CLI (`angular.json`) and Nx (`project.json`) projects, parsed as
+  JSONC (allowing comments and trailing commas), targets that use
+  `@angular/build:*`, `@angular-devkit/build-angular:*`, or the `@nx/angular:*`
+  and `@nrwl/angular:*` executors that accept these options (`application`,
+  `browser-esbuild`, `webpack-browser`, `webpack-server`) count importers of the
+  matching export from a `fileReplacements` `replace` file on its `with` file
+  (`angular-file-replacement`); exports that the `replace` file does not have
+  imported remain dead. The default value export of a file named by `server`
+  (or `main` on a `:server` or `:webpack-server` builder) has reason
+  `angular-server`, while named exports in that file remain dead. The named
+  `reqHandler` value export of a file named by `ssr.entry` has reason
+  `angular-server`, while its default export and other named exports remain
+  dead. A malformed, empty, or unreadable `angular.json`, an unreadable
+  `project.json`, or a malformed or empty Angular `project.json` marks the
+  report partial and leaves otherwise-dead exports uncertain only for files
+  under that manifest's folder.
+- Go package-level test, benchmark, example and fuzz functions in a
+  `_test.go` file of a configured module have reason `go-test`. A similarly
+  named method, type, variable or constant gets no exemption. Functions
+  must match the runner signature. The last comment group in an example
+  body must specify expected output, even inside a nested block. Later
+  statements do not change that group.
+- Go methods in a complete local production interface implementation or a
+  method set passed to `sort.Sort` in the same package (including its tests)
+  or another analyzed package or related test have reason `go-interface`. When
+  a local interface signature cannot be checked (including generic interfaces,
+  aliases of interface literals, and unnamed or function-local interfaces), or
+  when a named or anonymous interface (in parameters, results, struct fields,
+  or inside functions) in a related package (a consumer or an import of a
+  consumer) or related test requires that method name—for a plain method or one
+  promoted through a wrapper, including across platform-specific overrides—a
+  method with that name stays uncertain (`uncertain: true`). Methods promoted
+  by struct embedding (including partial sort wrappers declared in
+  same-package tests), sort method sets on generic types, and unresolved or
+  interface-typed `sort.Sort` arguments (from production code, or from tests
+  belonging to or transitively importing the queried package; unrelated tests
+  do not count) leave plausible matches uncertain (`uncertain: true`). When Go
+  declarations in a related file cannot be parsed, the report sets
+  `partial: true`, lists the file in `incompleteFiles` with `parse-error`, and
+  keeps methods whose names appear in that file's lexical facts uncertain
+  (`uncertain: true`, `reason: "go-interface"`). A method named `Less` alone
+  is insufficient.
+- A bound C# extension call counts its file (`importerCount`) once for the
+  method and the declaring static class (`csharp-extension`) only for
+  primitive receiver and argument types (`string`, `int`, `bool`, or `char`),
+  including extension classes imported with `using static`. A call on an
+  integer cannot keep a string extension alive, and numeric receiver
+  conversions stay excluded. Non-primitive types, unresolved receivers,
+  ordinary argument conversions (such as `char` to `int`), and competing
+  viable overloads leave a candidate uncertain without inventing an importer
+  count.
 
 For a known export, `referenced` and `importerCount` describe its consumers.
 Exit 1 means at least one checked export is dead; exit 0 means no checked
@@ -59,10 +213,14 @@ importer, but the other patterns of the call still do. When an exclusion or the
 `base` uses such an alias, the whole call gives none, because each match is in
 doubt. The file is listed with the reason `unresolved-glob`, unless the patterns
 in doubt end in another extension: an `@assets/*.svg` glob leaves a `.ts` file
-certain. To fix it, add the alias to `paths`. Wildcard edges are counted conservatively: an
-`export *` barrel or `import * as ns` that may forward a symbol keeps it
-"referenced" even if that specific symbol is shadowed or unused through the
-barrel — `dead-exports` favors a false "referenced" over a false "dead".
+certain. To fix it, add the alias to `paths`.
+
+A runtime namespace import (`import * as ns`) counts every export as
+referenced. An `export *` barrel keeps forwarded names referenced even if
+unused. A type-only namespace import (`import type * as ns`) counts only
+the members read. For example, `type Paint = ns.Color` keeps only `Color`
+referenced, while `type Module = typeof ns` counts the whole namespace.
+
 Consumers that import through a recognized **workspace package name** such as
 `@scope/pkg` are resolved through the workspace package's visible entry points,
 so cross-package imports can keep exports alive. A configured tsconfig `paths`
@@ -78,12 +236,15 @@ Node API: `deadExports(options)`.
 
 The reverse scan adds `partial` and `incompleteFiles` to structured output.
 Each incomplete file reports a root-relative `file`, a `reason`
-(`operational-error`, `parse-error`, `missing-facts`, `missing-symbols`,
+(`operational-error`, `parse-error`, `component-resource-gap`, `missing-facts`, `missing-symbols`,
 `computed-created-require`, `computed-import`, `unresolved-glob`,
-`incomplete-cjs-exports`, or `unread-include`), and a `message`. The
-list covers the prepared
-TS/JS candidate inventory: a failed file
-may contain an import that cannot be recovered, so its relevance can be unknown.
+`jsdoc-import`, `incomplete-cjs-exports`, or `unread-include`), and a `message`. The list covers the prepared TS/JS candidate inventory as well as reached
+component scripts (`.vue`, `.svelte`, `.astro`, `.mdx`) and Angular resource
+metadata: external `<script src>`, unsupported script `lang`, markup or script
+syntax errors, unresolved workspace component imports, and builder-dependent,
+non-literal, or missing Angular resource metadata are reported with
+`component-resource-gap`. A failed file may contain an import that cannot be
+recovered, so its relevance can be unknown.
 Recovered imports may still contribute results when a parser diagnostic exists.
 `partial: false` means no recorded collection gaps; it does not guarantee that
 all runtime references or unsupported syntax were resolved. When `partial` is
@@ -144,3 +305,9 @@ code with the reason `unread-include`: check by hand which file it compiles or
 which declaration it uses, or write the path as a literal and the re-export
 outside the macro. See
 [Names that repeat](../graph-edges.md#names-that-repeat).
+
+For Python methods, check `incompleteFiles` for `unproven-python-receiver`
+before removing a method. Inspect the call at the reported file and line.
+A proven receiver in another file counts toward `importerCount`. If only
+unproven same-named calls exist, the method is `uncertain` and does not
+count toward `anyDead`.

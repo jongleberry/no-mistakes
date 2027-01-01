@@ -2,7 +2,8 @@ use super::CheckFactMap;
 use std::path::PathBuf;
 
 impl CheckFactMap {
-    pub(crate) fn playwright_test_selection(
+    #[doc(hidden)]
+    pub fn playwright_test_selection(
         &self,
         settings: &crate::codebase::playwright_facts::Settings,
     ) -> Option<&super::PreparedPlaywrightTests> {
@@ -13,6 +14,12 @@ impl CheckFactMap {
 
     pub fn files(&self) -> &[PathBuf] {
         &self.files
+    }
+
+    #[cfg(any(test, feature = "test-support"))]
+    #[doc(hidden)]
+    pub fn graph_file_universe_is_complete(&self) -> bool {
+        self.graph_files_complete
     }
 
     pub fn graph_file_universe(&self) -> &[PathBuf] {
@@ -51,10 +58,24 @@ impl CheckFactMap {
 }
 
 impl CheckFactMap {
-    pub(crate) fn lint_suppressions_payload(
+    #[doc(hidden)]
+    pub fn lint_suppressions_payload(
         &self,
         path: &std::path::Path,
     ) -> Option<&(dyn std::any::Any + Send + Sync)> {
         self.ts.get(path)?.lint_suppressions.as_deref()
+    }
+}
+
+impl super::CheckFileFacts {
+    #[doc(hidden)]
+    pub fn storybook_used_runtime_import_names(&self) -> Option<Vec<&str>> {
+        self.storybook.as_ref().map(|storybook| {
+            storybook
+                .used_runtime_imports
+                .iter()
+                .map(|import| import.imported.as_str())
+                .collect()
+        })
     }
 }

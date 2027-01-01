@@ -6,6 +6,7 @@ impl GraphBuildPlan {
     pub fn test_impact() -> Self {
         Self {
             runtime_workspace_entries: true,
+            injected_require: true,
             route_imports: false,
             ..Self::all()
         }
@@ -20,8 +21,18 @@ impl GraphBuildPlan {
         }
     }
 
+    pub fn with_import_roles(mut self, report: bool) -> Self {
+        self.import_roles = report && (self.imports || self.workspace || self.assets);
+        self
+    }
+
     pub fn with_symbols(mut self, symbols: bool) -> Self {
         self.symbols = symbols;
+        self
+    }
+
+    pub fn without_jsdoc_imports(mut self) -> Self {
+        self.jsdoc_imports = false;
         self
     }
 
@@ -29,6 +40,7 @@ impl GraphBuildPlan {
     /// even an unfiltered traversal excludes, such as symbol nodes or calls.
     /// The standard relationships of `all()` never count.
     pub fn adds_opt_in_projection(self, mut narrower: Self) -> bool {
+        // Role reports can add declaration siblings to ordinary import edges.
         narrower.include(Self::all());
         let mut widened = narrower;
         widened.include(self);
@@ -40,6 +52,8 @@ impl GraphBuildPlan {
     pub fn is_lazy_import_plan(self) -> bool {
         let mut domains = self;
         domains.imports = false;
+        domains.import_roles = false;
+        domains.jsdoc_imports = false;
         domains.route_imports = false;
         self.imports && domains == Self::default()
     }
@@ -53,8 +67,10 @@ impl GraphBuildPlan {
         facts.needs_value_flow()
     }
 
-    pub(crate) fn ts_fact_plan(self) -> TsFactPlan {
+    #[doc(hidden)]
+    pub fn ts_fact_plan(self) -> TsFactPlan {
         TsFactPlan {
+            erased_imports: self.import_roles,
             module_bindings: self.symbol_import_selectors || self.mock_boundaries,
             module_reads: self.symbols,
             source: self.symbol_import_selectors,
@@ -62,10 +78,11 @@ impl GraphBuildPlan {
                 || self.resources
                 || self.route_imports
                 || self.workspace
+                || self.emitted_outputs
                 || self.assets
                 || self.symbol_import_selectors
                 || self.barrel_reexport_selectors
-                || self.playwright_routes,
+                || self.playwright_routes || self.process,
             function_calls: self.calls
                 || self.value_import_selectors
                 || self.extends

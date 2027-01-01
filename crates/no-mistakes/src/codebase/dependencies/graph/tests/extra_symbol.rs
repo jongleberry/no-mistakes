@@ -239,6 +239,7 @@ fn symbol_edge_collection_covers_filtered_and_type_branches() {
             all: std::slice::from_ref(&current),
             visible: &visible,
             graph_files: &GraphFiles::from_files(visible.iter().cloned().collect()),
+            jsdoc_imports: true,
         },
         &facts,
         &resolver,

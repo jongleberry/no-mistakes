@@ -1,0 +1,15 @@
+import { Queue, FlowProducer } from "glide-mq";
+let queue = new Queue("mail");
+queue.add("send", {});
+queue = undefined;
+let flow = new FlowProducer();
+flow.add({ queueName: "mail", name: "cleanup" });
+flow = null;
+let moved = new Queue("mail");
+moved.add("moved", {});
+moved.addAndWait("wait", {});
+moved.upsertJobScheduler("timer", {}, { name: "timer" });
+moved = new Queue("other");
+let changed = new FlowProducer();
+changed.add({ queueName: "mail", name: "flow", children: [{ queueName: "mail", name: "nested" }] });
+changed = getFlow();

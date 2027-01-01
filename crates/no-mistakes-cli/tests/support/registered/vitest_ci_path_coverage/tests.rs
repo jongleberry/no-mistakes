@@ -62,7 +62,7 @@ fn files(root: &Path) -> Vec<PathBuf> {
 
 fn rule_options_mut(
     config: &mut crate::config::v2::schema::NoMistakesConfig,
-) -> &mut serde_yaml::Value {
+) -> &mut no_mistakes_rule_kernel::config::rules::RuleOptions {
     &mut config
         .rules
         .iter_mut()

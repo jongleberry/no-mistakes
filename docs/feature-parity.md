@@ -1,6 +1,18 @@
-<!-- cspell:ignore psycopg pgxpool Npgsql npgsql asyncpg executemany postgresnio xcstrings stringsdict resx xcodeproj xcworkspace xctestplan noqa nolint monkeypatch -->
+<!-- cspell:ignore psycopg pgxpool Npgsql npgsql asyncpg executemany postgresnio xcstrings stringsdict resx xcodeproj xcworkspace xctestplan noqa nolint monkeypatch segmentio twmb -->
 
 # Feature Parity
+
+The CLI and Node API follow [component imports](graph-edges.md#component-imports)
+(including MDX ESM imports) in test plans, `dependents`, and `impacted-checks`,
+and count imports from reachable component scripts in dead-export reports.
+
+Vitest plans in the CLI and Node API include type tests enabled by the
+project configuration. Type tests that require a command-line flag and
+benchmarks stay outside plain runs.
+
+CLI and Node test plans recognize nested Vitest projects, inherited setup
+files and aliases, and configured Next.js proxy suffixes. Both check
+Playwright conditional retry counts against the same cap.
 
 The CLI and Node API use the consuming TypeScript version for workspace
 `types@` conditions in package exports and internal imports.
@@ -29,6 +41,26 @@ TS/JS graph queries and test planning follow direct literal
 [`import.meta.glob` loads](graph-edges.md) in Vite and Bun projects through
 the same graph in CLI and Node requests. Bun tests also follow literal
 `Bun.file` reads and local module scripts in HTML pages imported as routes.
+
+CLI and Node `dead-exports` treat configured runtime consumers the same way:
+Next.js route handlers, TanStack Router route exports and Start entrypoints,
+Vite and Vitest config defaults, Angular `server`, `:server` and
+`:webpack-server` `main` defaults and `ssr.entry` `reqHandler` exports, VS Code
+extension `activate` and `deactivate` hooks, and Go test functions keep a
+zero-importer row out of the dead set with a typed reason. A possible WXT
+background default also stays out of the dead set, marked uncertain. An Angular
+`fileReplacements` target counts the importers of the matching export in the
+file it replaces. React Router 7 framework mode and Remix 2 also retain
+registered route, root and server entry exports. Both interfaces flag
+uncertain registrations.
+
+| Framework | Consumers recognized by both CLI `dead-exports` and Node `deadExports()`                 | Reason                            |
+| --------- | ---------------------------------------------------------------------------------------- | --------------------------------- |
+| SvelteKit | Page and layout loads and options, form actions, endpoints, hooks and parameter matchers | `sveltekit-route`                 |
+| Astro     | Endpoint methods and build options, middleware and content collections                   | `astro-endpoint`, `astro-content` |
+
+See [framework export names and file locations](cli/dead-exports.md) for the
+per-module rules and version limits.
 
 The opt-in [`complexity`](rules/complexity.md) rule computes per-function
 McCabe cyclomatic complexity for TS/JS (`oxc`, reusing the single shared parse),
@@ -615,6 +647,8 @@ dependency artifacts participate in semantic native test planning. `symbols`,
 CLI, standalone N-API, and batched `analyzeProject()`. Symbols use declaration
 locations, and call sites use one row per proven referencing file. Python and Go
 symbol dependents use these same references, including lowercase Python functions.
+Qualified Python methods also match receiver calls whose receiver and method
+owner are statically proven; unproven receivers are reported rather than guessed.
 For Rust,
 Swift, and .NET, `symbols` reports accurate declaration kinds (supporting
 `--kind` filtering), masks string literals so literal text never creates false
@@ -637,15 +671,17 @@ per-language surface when those stacks are configured.
 
 | Domain                  | Module graph                                   | Test plan                                                                | HTTP routes                                                                             | Queues                                                                            | Status                           |
 | ----------------------- | ---------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | -------------------------------- |
-| TypeScript / JavaScript | yes                                            | Vitest, Playwright, Jest, Bun, Node                                      | Express, Hono, Koa, Fastify, NestJS, Bun, Next.js, Remix file routes                    | BullMQ, glide-mq; Kafka static topics                                             | shipped (tRPC procedures opt-in) |
+| TypeScript / JavaScript | yes                                            | Vitest, Playwright, Jest, Bun, Node                                      | Express, Hono, Koa, Fastify, NestJS, Bun, Next.js route handlers and metadata endpoints, Remix file routes, TanStack Start    | BullMQ, glide-mq; Kafka static topics                                             | shipped (tRPC procedures opt-in) |
+| SCSS / indented Sass | reachable `@use`, `@forward`, `@import` assets | Vitest and Jest through component stylesheets | — | — | shipped |
+| GraphQL loader documents | reachable static `#import` assets | Vitest and Jest through document importers | — | — | shipped |
 | Swift                   | `swift-import`, `swift-ref`, `swift-package`   | `tests plan swift`, semantic `Package.swift` / `Package.resolved` impact, opt-in Xcode `.xcodeproj` / `.xcworkspace` / `.xctestplan` (`xcodebuild test`) | opt-in Vapor/Hummingbird routes (`projects.*.routes`); client `http` edges | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 + HTTP + test lint)  |
 | .NET / C#               | `dotnet-using`, `dotnet-ref`, `dotnet-project` | `tests plan dotnet`, semantic project / central NuGet / lock impact      | ASP.NET minimal APIs (`MapGroup`, helpers) + `[Route]`/`[HttpGet]` AST + `HttpClient` AST | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 + HTTP + test lint)  |
 | Python, Django, Celery  | `python-import`, `python-ref`, `resource`      | `tests plan python`                                                      | Django `path`, literal `re_path`, `include` and REST framework routers, Flask, FastAPI                                                          | Celery `.delay(` / `@shared_task`                                                 | shipped (v1 extractors + plan)   |
-| Go, Asynq               | `go-import`, `go-ref`, `go-implements`, `resource` | `tests plan go`                                                          | net/http (incl. Go 1.22 verbs), Chi `.Route`/`.Mount`, Gin (including interfaces and inline handlers), Echo, Fiber AST + `net/http` client AST | Asynq `NewTask` / `HandleFunc`; Kafka static topics                               | shipped (v1 + HTTP + test lint)  |
+| Go, Asynq               | `go-import`, `go-ref`, `go-implements`, `resource` | `tests plan go`                                                          | net/http (incl. Go 1.22 verbs), Chi `.Route`/`.Mount`, Gorilla mux, Gin (including interfaces and inline handlers), Echo, Fiber AST + `net/http` client AST | Asynq `NewTask` / `HandleFunc`; Kafka static topics                               | shipped (v1 + HTTP + test lint)  |
 | Kafka                   | n/a                                            | n/a                                                                      | n/a                                                                                     | static topic produce/consume                                                      | shipped (v1 extractors)          |
 | Rust                    | `rust-use`, `rust-mod`, `rust-package`          | `tests plan cargo`                                                       | Axum `.nest`/`.merge`, Actix `web::scope`, Rocket `.mount` AST + `reqwest` AST          | declined: no Rust job facts; Kafka static topics                                  | shipped (v1 + HTTP + test lint)  |
 | Ruby on Rails           | `ruby-require`, `ruby-ref`                     | `tests plan rails`                                                       | `routes.rb` `to:` / `resources`                                                         | Active Job `perform_later`, Sidekiq `perform_async`; Kafka static topics          | shipped (v1 extractors + plan)   |
-| PHP                     | `php-use`, `php-ref`, `php-package`            | `tests plan php`                                                         | Laravel `Route::` / static resource and `apiResources` forms, or Symfony attribute/YAML | Laravel `::dispatch` / `ShouldQueue` or Symfony Messenger; Kafka static topics    | shipped (v1 extractors + plan)   |
+| PHP                     | `php-use`, `php-ref`, `php-package`            | `tests plan php`                                                         | Laravel `Route::` / static resource and `apiResources` forms, or Symfony attribute/YAML | Laravel `::dispatch` / `ShouldQueue` or `ShouldQueueAfterCommit` or Symfony Messenger; Kafka static topics    | shipped (v1 extractors + plan)   |
 | Java, Spring            | `java-import`, `java-ref`                      | `tests plan java`                                                        | Spring `@RequestMapping` / `@GetMapping` literals                                       | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 extractors + plan)   |
 | Kotlin, Spring          | `kotlin-import`, `kotlin-ref`                  | `tests plan kotlin`, Multiplatform JVM task selection                    | Spring `@RequestMapping` / `@GetMapping` literals on `.kt`                              | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 extractors + plan)   |
 | Elixir, Phoenix         | `elixir-import`, `elixir-ref`                  | `tests plan elixir`                                                      | Phoenix verb literals, literal `scope` prefixes, and static `resources`                 | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 extractors + plan)   |
@@ -660,9 +696,14 @@ Static SQL returned by imported helpers (relative, `tsconfig` `paths` and barrel
 imports, with string-literal arguments spliced into literal-identifier
 templates) is recovered for every embedded-SQL rule and mapped to the helper's
 original file and line, including assigned results and appended fragments.
-An ordinary SQL template can also insert finite literal table names from a
-same-file helper whose imported default throw is proven by prepared module
-facts; tagged template substitutions remain binds.
+Same-file void helpers may append to a builder in place. Each control-flow
+path remains a separate alternative, while reassigned or stored helpers and
+effects whose loop or callback ordering cannot be proven stay unresolved.
+A helper parameter typed as a scalar/`SQLStatement` union follows `typeof`
+narrowing: the proven scalar arm is a bind and the unproven builder arm does
+not become text. An ordinary SQL template can also insert finite literal table
+names from a same-file helper whose imported default throw is proven by
+prepared module facts; tagged template substitutions remain binds.
 Static runtime namespace reads such as `names.TABLE` and `names.default` also
 recover exported string constants through prepared imports and re-exports;
 computed, optional, method, type-only, and non-const reads remain unknown.
@@ -747,6 +788,9 @@ file, see [Rust names](graph-edges.md#rust-names). Cargo test plans also emit
 integration files emit `rust-package` from the crate root (not an n² clique).
 The existing `rust-*` filesystem rules, `--test cargo` globs, and `ci` Cargo
 binary edges remain. `tests plan cargo` now emits `cargo test -p` targets.
+Both CLI and Node Cargo plans select library doctests, including examples from
+Markdown included in Rust documentation and examples in dependent libraries.
+Nextest plans use Cargo test for those targets.
 There is no `no-mistakes rust` CLI by design. Use `dependents --relationship rust`
 and `tests plan cargo`.
 
@@ -769,6 +813,10 @@ graphs. Use `dependents --relationship <lang>` for those.
 Python, Go, Rust, Rails, PHP, Java, Kotlin, Elixir, and Dart, `symbols`,
 `call-sites`, and `dead-exports` answer from the same language reference facts
 that build the canonical graph across CLI, N-API, and batched `analyzeProject()`.
+Rust also contributes `resource` edges for files embedded with literal
+`include_str!` and `include_bytes!` paths, including slash-prefixed literal suffixes joined
+to `env!("CARGO_MANIFEST_DIR")` by `concat!`.
+
 Rust, Swift, and .NET emit accurate declaration kinds for `--kind` filtering and
 support `--mode signature-impact`. `exports-of` and `importers` stay TypeScript.
 Aside from the shipped `no-mistakes swift importers|test-targets` CLI, no
@@ -780,7 +828,11 @@ graph exists. Full-suite fallback remains explicit opt-in.
 
 **HTTP routes.** `server routes`, `server edges`, `server related`, and
 `server contracts` list configured TS/JS route definitions and static client
-calls. NestJS controller aliases and local URI mounts preserve named `@Query` keys.
+calls. Generated Next.js App Router metadata endpoints join the same projection
+as ordinary GET routes in CLI, Node, and batched project reports; endpoints
+whose generated ids or `basePath` cannot be statically resolved are omitted
+with a diagnostic rather than guessed. NestJS controller aliases and local URI
+mounts preserve named `@Query` keys.
 Fastify inline plugins and `@fastify/autoload` directories contribute prefixed
 routes. Unresolved autoload prefixes produce warnings and leave affected paths
 out of the graph. Local Axios option objects
@@ -793,6 +845,21 @@ query those with
 `dependents --relationship route`. `server routes|edges|related` also project
 those language `RouteRef` facts into the existing server report. Do not invent
 a second route graph.
+
+**HTTP mounts.** FastAPI `APIRouter` and `include_router`, Gin and Echo
+group helpers (including multiple router arguments across files), Actix
+scopes, Axum nesting and Rocket `routes!` mounts preserve known prefixes.
+Gin and Echo helpers can register the group root with an empty path.
+Rust handler lookup follows aliases, grouped `self` imports and unambiguous
+globs, including re-exports in the package library or a workspace dependency.
+For an identified handler with an unreadable Rocket prefix, or a
+Go or FastAPI router with an unresolved mount prefix, `server routes`
+warns and retains the unmounted path. FastAPI reports
+`fastapi-route-unresolved`. Imported FastAPI routers retain their
+known prefixes across decorator files. A direct Rocket builder chain can
+use an immutable local `routes!` list in the same block. Other unreadable
+lists can warn without identifying a handler. Go and Rust mount gaps reach
+`dependents` and affected test plans as `omitted-server-route`.
 
 **Queues.** `queues edges`, `queues related`, and `queues check` connect
 TS/JS producers to virtual job nodes to workers. `queues.requiredJobOptions`
@@ -861,9 +928,10 @@ known path adds a warning while retaining candidate routes.
 package name, version, fingerprint, and resolution kind. `go.sum` is not parsed;
 Go package-change impact reads require directives from `go.mod`. `pom.xml`,
 Gradle lockfiles, `mix.lock`, and `pubspec.yaml` stay native fallback only.
-Test planning also understands SwiftPM `Package.resolved` pins and NuGet
-`packages.lock.json` (including TFM/RID variants), project `PackageReference`,
-and central `PackageVersion` changes.
+Test planning also traces upgrades in `uv.lock`, `poetry.lock`, and
+`composer.lock` to importing tests, and understands SwiftPM `Package.resolved`
+pins and NuGet `packages.lock.json` (including TFM/RID variants), project
+`PackageReference`, and central `PackageVersion` changes.
 
 **Checks, CLI, and N-API.** Every stable CLI capability needs an async N-API
 equivalent, fixture-backed tests, and docs. CLI `--format json` emits compact
@@ -979,16 +1047,22 @@ include [`coverage-patch`](rules/coverage-patch.md),
 Python support is the language frontend. Django, Flask, FastAPI, and Celery
 are configured domain extractors on top of it.
 
+Python test plans follow literal Django `call_command` calls to commands
+with one installed owner per settings list. If development and production
+settings identify different owners, both reach the caller. Computed
+command names keep possible owners in scope. Changing a launcher that configures Django settings and runs the
+suite can select every test in its package.
+
 | Feature          | TS/JS reference           | Python equivalent                                                         |
 | ---------------- | ------------------------- | ------------------------------------------------------------------------- |
 | Module graph     | `import` / `require`      | `import`, `from … import`, relative `.` / `..` imports                    |
 | Package identity | `package.json` workspaces | configured package roots; `pyproject.toml` / `setup.cfg` names            |
 | Symbols          | exports and importers     | module-level `def` / `class` and qualified references                     |
-| Tests            | `tests plan vitest`       | `tests plan python` over pytest / unittest files                          |
+| Tests            | `tests plan vitest`       | `tests plan python` over pytest / unittest / Django files                          |
 | HTTP routes      | Express / Hono / Koa      | Django URLconf → view, plus configured Flask / FastAPI decorator paths |
 | HTTP clients     | `fetch` `http` edge       | `requests` / `httpx`, sessions, Django and Flask test clients with literal, formatted or concatenated paths         |
 | Queues           | BullMQ / glide-mq         | Celery `@shared_task` / `@app.task`, `.delay(` / `.apply_async(`          |
-| Lockfile         | pnpm / npm / yarn / bun   | `poetry.lock`, `uv.lock`, and `Pipfile.lock` (`lockfile diff`)            |
+| Lockfile         | pnpm / npm / yarn / bun   | `poetry.lock` and `uv.lock` (`lockfile diff` and `tests plan`), `Pipfile.lock` (`lockfile diff`) |
 
 Python plans follow scripts and modules launched by Python subprocesses.
 A change to a module, a package’s `__main__.py`, or one of their imports
@@ -996,6 +1070,8 @@ selects the launching test even when another test imports the changed file direc
 
 Python plans follow literal module names in dynamic imports and mock targets.
 A change to a patched module can select tests that never import it directly.
+Python plans and direct targets support an explicit runner. Django targets run from the owning package with a dotted test label and settings module. Both CLI and Node warn when a test imports `django.test` without an explicit runner or evidence of Django setup for pytest. That evidence includes settings passed in pytest options, plugin declarations and Django initialization in conftest files.
+
 Python plans follow pytest-mock and `monkeypatch` through helper parameters,
 fixture returns and yields inside control flow, and attributes stored by
 fixtures that run automatically before teardown. Class fixtures and inherited fixtures
@@ -1117,7 +1193,7 @@ cut unless they are needed to resolve a static import or route.
 ## Go, Asynq, HTTP
 
 Go support is the language frontend. Asynq is the queue extractor. Configured
-`net/http`, Chi, Gin, Echo, and Fiber string-literal registrations emit
+`net/http`, Chi, Gorilla mux, Gin, Echo, and Fiber string-literal registrations emit
 `RouteRef` edges.
 
 | Feature          | TS/JS reference     | Go equivalent                                                                             |
@@ -1127,7 +1203,7 @@ Go support is the language frontend. Asynq is the queue extractor. Configured
 | Package identity | workspace packages  | `go.mod` module path plus configured package directories                                  |
 | Symbols          | named exports       | exported (`Uppercase`) funcs/types and references                                         |
 | Tests            | `tests plan vitest` | `tests plan go` → `go test` in owning packages                                            |
-| HTTP routes      | `server routes`     | configured `net/http`, Chi, Gin, Echo, or Fiber registrations                             |
+| HTTP routes      | `server routes`     | configured `net/http`, Chi, Gorilla mux, Gin, Echo, or Fiber registrations                |
 | HTTP clients     | `fetch` `http` edge | `http.Get` / `http.NewRequest` static literals; computed URLs are non-edges               |
 | Queues           | BullMQ job name     | Asynq `NewTask("mail:welcome", …)` / `HandleFunc("mail:welcome", …)`; Kafka static topics |
 | Lockfile         | npm-family          | `go.mod` require directives (`lockfile diff`; not `go.sum`)                               |
@@ -1177,6 +1253,39 @@ by the configured producer and consumer globs. It emits the existing
 `queue-enqueue` and `queue-worker` edges. For example, a Java producer calling
 `kafkaTemplate.send("mail.welcome", payload)` under an enqueue glob has a
 queue edge.
+In TypeScript and JavaScript, `.send({ topic: "..." })` (including quoted
+`"topic"` keys, `topic` after nested objects, and static template-literal
+topics such as `` send({ topic: `orders` }) ``) and `.subscribe(...)` (`topic`,
+`topics: [...]`, and array forms, including quoted keys and topics after nested
+objects) are extracted unconditionally when no later spread or computed key can override the
+topic. A spread after `topic`, `topics`, or `transport` keeps the value when
+the spread clearly cannot set that key (for example `...(headers && { headers })`)
+and abstains otherwise. Positional `.send("...", ...)` is extracted when the
+parsed receiver is bound to a Kafka client (such as `ClientKafka` or
+`ClientKafkaProxy` imported from `@nestjs/microservices`, including constructor
+parameter properties, `@Inject` and class fields, inherited fields from
+same-file base classes, `this.x =` assignments in constructors and instance
+methods such as `onModuleInit`, parameters, local bindings, and widening
+`as`/`<T>`/`satisfies` assertions that preserve an inner Kafka receiver). When
+a positional `.send("...")` receiver cannot be proven either way in the file
+(an untyped parameter, `any`, `unknown`, inline object type, local interface,
+`this.client = client` from such a parameter, a base class in another file, a
+member or method result with no known type or value, a local re-export, an imported instance or factory, or `ClientProxy` without a
+local `Transport.KAFKA` assignment), or a later spread or computed key may override `topic`,
+`topics`, or `transport`, the scanner records an abstention diagnostic
+(`KafkaGap`) only when a matching Kafka worker on that queue consumes the topic
+(or a matching Kafka producer exists for `.subscribe()`), withholding only that
+Kafka queue's `unmatched-worker` or `unmatched-producer` finding and following
+`queues.unanalyzable` in aggregate `check`. Dependency graphs, test plans, `queues edges`, and `queues related`
+keep possible edges for matching topics, including uncertain subscriptions. Positional `.send("...")` on proven non-Kafka receivers (HTTP reply
+chains like `reply.status(401).send(...)`, known non-Kafka imports like
+`express`/`fastify`/`ws`/`socket.io` and globals like `Response`/`WebSocket`,
+local classes with no Kafka base, object literals, `ClientTCP`, and
+`Transport.TCP` factories) produces no queue edges or diagnostics.
+For HTTP chains such as `rep.code(201).send("orders")`, the root must be
+an identifier named `res`, `reply`, or `response`, or have a type that resolves
+to `FastifyReply` from `fastify` or `Response` from `express`. This includes
+typed fields such as `this.res`. An untyped `this.res` remains a possible send.
 Rust record constructors and Ruby and Dart named producers decode supported
 string escapes. Static subscription literals in those languages use the same
 decoding when matching topics. Raw Rust and Dart literals preserve their
@@ -1202,9 +1311,47 @@ consumer.subscribe(["mail.welcome"])
 
 ```go
 _ = &Writer{Topic: "mail.welcome"}
+_ = kafka.WriterConfig{Topic: "mail.welcome"}
+_ = kafka.Message{Topic: "mail.welcome"}
+_ = &kgo.Record{Topic: "mail.welcome"}
+_ = []kafka.Message{{Topic: "mail.welcome"}}
+_ = []*kgo.Record{{Topic: "mail.welcome"}}
+_ = kgo.DefaultProduceTopic("mail.welcome")
+_ = []kafka.ReaderConfig{{Topic: "mail.welcome"}}
 _ = ProducerMessage{Topic: "mail.welcome"}
+_ = kafka.ReaderConfig{Topic: "mail.welcome"}
+_ = kafka.ReaderConfig{GroupTopics: []string{"mail.welcome"}}
+_ = kgo.ConsumeTopics("mail.welcome")
+consumer.Subscribe("mail.welcome", nil)
 consumer.SubscribeTopics([]string{`mail.welcome`}, nil)
 ```
+
+In Go files, `WriterConfig`, `ReaderConfig`, `GroupTopics`, `kafka.Message`,
+`kgo.Record`, `kgo.DefaultProduceTopic`, `kgo.ConsumeTopics`, and `Subscribe` require a matching client
+import (`github.com/segmentio/kafka-go`, `github.com/twmb/franz-go/pkg/kgo`,
+or `github.com/confluentinc/confluent-kafka-go/kafka` including versioned paths
+such as `/v2/kafka`). The qualifier must match the imported package or its
+alias. When a literal omits its type, the enclosing slice, array, or map
+supplies the element type, including pointer elements. For example,
+`[]other.Message{{Topic: "mail.welcome"}}` contributes no Kafka edge.
+A literal `kgo.DefaultProduceTopic` adds a producer edge even when the
+client's records omit their topic.
+
+Only kafka-go's `ReaderConfig` contributes `GroupTopics`. A
+`Subscribe` worker requires a Confluent `Consumer` type or a binding from
+`NewConsumer`. For a struct field, the analyzer looks up the receiver's
+declared struct in the same directory and Go package. It reads the field
+type using the declaring file's imports, so the method can live in a sibling
+file without a Kafka import. Both `s := Service{}` and `s := &Service{}`
+identify the struct. A `*nats.Conn` field contributes no Kafka worker.
+
+An unresolved literal `Subscribe` receiver warns at the call site when the
+calling file imports Confluent. For a known struct, a Confluent import in a
+sibling struct declaration file also enables that warning. Field types from
+other packages can be aliases or interfaces. Unless the type is known,
+the analyzer warns and leaves the worker edge out.
+`ProducerMessage`, `Writer`, and `SubscribeTopics` remain recognized without
+requiring an import.
 
 ```rust
 FutureRecord::to("mail.welcome")
@@ -1335,7 +1482,7 @@ Sidekiq extractors.
 
 | Feature          | TS/JS reference     | Rails equivalent                                                                                          |
 | ---------------- | ------------------- | --------------------------------------------------------------------------------------------------------- |
-| Module graph     | `import`            | `require`, `require_relative`, Zeitwerk-constant references inside configured app roots                   |
+| Module graph     | `import`            | `require`, `require_relative`, unique literal `load` paths (including `.rake` files), literal `autoload` paths, `ActiveSupport::Autoload` default paths, and Zeitwerk constant references in configured apps |
 | Package identity | workspace packages  | configured engine/app roots and `Gemfile` path gems                                                       |
 | Tests            | `tests plan vitest` | `tests plan rails` over Minitest / RSpec files                                                            |
 | HTTP routes      | `server routes`     | configured `config/routes.rb` (and engine routes) → controller#action, including bare `resources :name`   |
@@ -1347,7 +1494,8 @@ Zeitwerk inference uses the innermost configured app. Each direct child
 directory of `app/` and its `concerns` subdirectory are autoload roots.
 A spec using `Price` can therefore
 trace to `app/models/price.rb` alongside a spec that requires it explicitly.
-The path heuristic does not model custom inflections or autoload roots.
+Numbered files such as `app/services/report_2025.rb` can supply `Report2025`.
+The path heuristic does not model custom inflections or custom autoload roots.
 Dynamic `constantize`,
 `send(:"#{name}_path")`, and `perform_later` / `perform_async` on a computed
 job class produce no edge. `only:` / `except:`, singular `resource`, and
@@ -1367,6 +1515,14 @@ PHP support is Composer/PSR-4 facts plus one configured framework extractor.
 Set `tests.php.framework` to `laravel` or `symfony`. Do not infer the
 framework from files, and do not enable both extractors from a missing value.
 
+Symfony combines class and method attributes with literal directory import
+prefixes from YAML and PHP route configuration. Each known import contributes
+its own public path. A standalone class route requires `__invoke`. Trait routes
+inherit the consuming class prefix. Symfony recognizes `Request::METHOD_*`,
+preserves parameters with inline requirements and includes the short path
+when a trailing parameter has a default. Unknown verbs match all methods and
+unknown prefixes keep local paths, with warnings in both cases.
+
 | Feature          | TS/JS reference     | PHP equivalent                                                                                                                          |
 | ---------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | Module graph     | `import`            | `use`, `require`/`include` of local files, PSR-4 from configured `composer.json`                                                        |
@@ -1374,8 +1530,8 @@ framework from files, and do not enable both extractors from a missing value.
 | Tests            | `tests plan vitest` | `tests plan php` over PHPUnit / Pest files                                                                                              |
 | HTTP routes      | `server routes`     | configured Laravel `Route::` / static `Route::resource` / `Route::apiResource` / `Route::apiResources` or Symfony attribute/YAML routes |
 | HTTP clients     | `fetch` `http` edge | Laravel `Http::get` or `->request("GET", ...)` static literals; computed URLs are non-edges                                             |
-| Queues           | BullMQ              | Laravel `SomeJob::dispatch()` / `ShouldQueue`, or Symfony Messenger handlers; Kafka static topics                                       |
-| Lockfile         | npm-family          | `composer.lock` packages (`lockfile diff`)                                                                                              |
+| Queues           | BullMQ              | Laravel `SomeJob::dispatch()` / `ShouldQueue` or `ShouldQueueAfterCommit`, or Symfony Messenger handlers; Kafka static topics                                       |
+| Lockfile         | npm-family          | `composer.lock` packages (`lockfile diff` and `tests plan`)                                                                             |
 
 ```php
 Route::get('/api/users', [UserController::class, 'index']);
@@ -1385,12 +1541,17 @@ Route::resource('articles', UserController::class)->only(['show']);
 Route::apiResources(['bulk' => UserController::class]);
 SomeJob::dispatch($user);
 #[Route('/health', methods: ['GET'])]
-class HealthController {}
+class HealthController { public function __invoke(): void {} }
 $bus->dispatch(new WelcomeMessage());
 ```
 
-`__DIR__ . '/' . $name`, `app($abstract)`, `#[Route($prefix . '/users')]`,
-and `$bus->dispatch($message)` lookups are non-edges. Static
+Symfony Messenger resolves `$bus->dispatch($message)` when the local has
+one definite assignment such as `$message = new WelcomeMessage();` before
+dispatch. Parameters, dynamic values and ambiguous assignments produce no
+message edge.
+
+`__DIR__ . '/' . $name`, `app($abstract)` and `#[Route($prefix . '/users')]`
+are non-edges. Static
 `Route::resource` / `Route::apiResource` forms with an `only` or `except`
 list (an options array or `->only([...])` / `->except([...])`, including
 after `->names([...])`), nested dotted names such as `photos.comments`,
@@ -1401,8 +1562,14 @@ route fact per remaining standard action and omit excluded actions.
 names, nested routes using `->shallow()`, and `__DIR__` concatenation stay
 non-edges. A call that sets both
 `only` and `except`, or names an action outside that call's set, stays a
-non-edge. Missing `tests.php.framework` still enables neither Laravel nor
-Symfony extractors.
+non-edge. In Laravel concrete named classes, `self::dispatch()` and
+`static::dispatch()` resolve to the enclosing class. Late-bound or dynamic
+dispatch calls whose target cannot be resolved statically — `self::dispatch()`
+and `static::dispatch()` in abstract classes, traits, anonymous classes, or
+enums, as well as `parent::dispatch()`, `$job::dispatch()`, and expression
+targets such as `jobFor()::dispatch()` — are silent non-edges (no producer,
+edge, or diagnostic is emitted). Missing `tests.php.framework` still enables
+neither Laravel nor Symfony extractors.
 
 Symfony can register a service without importing its class in PHP. To include
 those dependencies in the graph, each configured app contributes its
@@ -1443,11 +1610,16 @@ types such as `orchard.Pear.Seed` resolve to the enclosing class file when
 there is no closer matching module. These parsed references alone do not
 cancel the scoped fallback.
 
-Spring HTTP v1 combines a class `@RequestMapping("/api")` prefix with method
+Spring combines a class `@RequestMapping("/api")` prefix with method
 `@GetMapping("/users")` / `@PostMapping` / `@PutMapping` / `@PatchMapping` /
 `@DeleteMapping` / `@RequestMapping` literals. Absolute method paths still
-join the class prefix. Computed paths, empty mappings, and `{id}` client
-wildcard translation are non-edges. Same-file controller methods do not emit
+join the class prefix. A bare method mapping inherits a literal class path.
+Literal path and method arrays produce one registration per combination.
+Media types, parameters and headers do not affect these edges. An unreadable
+path or verb produces a warning. An unreadable class prefix preserves the
+method path, and an unreadable verb matches every method. Java and Kotlin
+retain escaped regular expressions in path variables.
+Same-file controller methods do not emit
 `RouteRef` (self-edges are skipped) but still appear in `server routes`.
 
 | Feature          | TS/JS reference     | Java equivalent                                                                                             |
@@ -1499,7 +1671,21 @@ top-level functions, by exact or star import. For example, in the
 The planner can select `AccountTest.kt` for a change to `User.kt` even though
 the ordinary graph shows no dependency from `Account.kt` to `User.kt`.
 
-Spring HTTP v1 reuses the Java mapping literals on `.kt` files, matching
+A receiver call can use a Kotlin extension even when the caller never names
+the file that defines it. Kotlin plans include possible users of visible
+extension functions and properties at low confidence, including safe calls,
+infix calls, implicit receiver calls and property reads, callable references,
+operator expressions and imported object or companion extensions. A loop
+can call iterator, hasNext and next. Destructuring can call component functions
+except at skipped positions. Delegated properties can call provideDelegate
+and getValue, and mutable ones can also call setValue. A Kotlin package
+can span configured source roots. A member with the same name does not rule
+out an extension caller, because the name alone does not establish the
+receiver type or the selected overload. Stronger evidence keeps its
+confidence. These possible uses do not establish edges for dependency or
+call-site queries.
+
+Spring reuses the Java mapping literals on `.kt` files, matching
 `fun listUsers()` handlers after `@GetMapping("/users")`.
 
 | Feature          | TS/JS reference     | Kotlin equivalent                                                                                  |
@@ -1563,7 +1749,7 @@ it), stay non-edges.
 | ---------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | Module graph     | `import`            | Exact and brace imports, qualified calls, captures and structs                                                               |
 | Package identity | workspace packages  | configured `tests.elixir.apps`                                                                                               |
-| Tests            | `tests plan vitest` | `tests plan elixir` over `*_test.exs`; `mix test <path>` from the Mix project root (umbrella child paths stay repo-relative) |
+| Tests            | `tests plan vitest` | `tests plan elixir` over `*_test.exs` anywhere; `mix test <path>` from the Mix project root (nested app targets carry that root as `cwd`) |
 | HTTP routes      | `server routes`     | Phoenix verb literals, literal `scope` prefixes, and static `resources` macros                                               |
 | HTTP clients     | `fetch` `http` edge | `HTTPoison` / `Req` / `Tesla` static literals; computed URLs are non-edges                                                   |
 | Queues           | BullMQ              | declined: no documented language-specific producer or worker; Kafka static topics                                            |
@@ -1591,7 +1777,7 @@ blocks, and `mix.lock` / `config.exs` native fallback are non-edges. The Elixir 
 language-specific producer or worker is documented; Kafka static topics still
 use the shared scanner. Native fallback is
 `mix.exs` plus `.ex` files under configured apps and `.exs` helpers under
-`test/`. Only `*_test.exs` files count as tests there.
+`test/`. `*_test.exs` files count as tests anywhere, including inside `lib/`: Mix compiles `.ex` files as library code, never `.exs`.
 
 ## Dart, Flutter
 
@@ -1614,7 +1800,7 @@ non-edges.
 | ---------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | Module graph     | `import`                        | exact `import 'package:app/user.dart'` / relative `lib/` URIs                                                    |
 | Package identity | workspace packages              | configured `tests.dart.packages` + `pubspec.yaml` `name:`                                                        |
-| Tests            | `tests plan vitest`             | `tests plan dart` over `*_test.dart`; `dart test <path>` or `dart pub --directory <package> run test <rel-path>` |
+| Tests            | `tests plan vitest`             | `tests plan dart` over `*_test.dart` anywhere except proven library files; `dart test <path>` from the package root (nested package targets carry that root as `cwd`) |
 | HTTP routes      | Next.js / Express client `http` | client `Uri.parse` / `http.*` literals to TS backend routes                                                      |
 | Queues           | BullMQ                          | declined: no documented language-specific producer or worker; Kafka static topics                                |
 | Lockfile         | npm-family                      | later (`pubspec.yaml` native fallback only)                                                                      |
@@ -1633,14 +1819,15 @@ Future<void> loadUsers() async {
 and files outside configured packages are non-edges. The Dart queue cell is declined because no
 language-specific producer or worker is documented; Kafka static topics still
 use the shared scanner. Native fallback is
-`pubspec.yaml` plus non-test `.dart` files, including helpers under `test/`.
-Only `*_test.dart` files count as tests there. v1 emits `dart test`, not `flutter test`.
+`pubspec.yaml`, `dart_test.yaml`, and `build.yaml` plus non-test `.dart` files, including helpers under `test/`.
+Dart counts `*_test.dart` anywhere, including `integration_test/` and nested test directories. The nearest containing configured package root or visible `pubspec.yaml` directory owns the file. Within that package’s top-level `lib/` tree, discovery excludes a file only when it can prove there is no top-level `main`. Unreadable files, parse errors, exports and part directives keep the file eligible. v1 emits `dart test`, not `flutter test`.
 
 ## Shared Domain Rules
 
 The CLI and async Node check APIs also share TypeScript type re-export and JSX component spread checks. [`no-placeholder-never-type-reexports`](rules/no-placeholder-never-type-reexports.md), [`playwright-consistent-component-attribute`](rules/playwright-consistent-component-attribute.md)
 
 The CLI and async Node check APIs share the opt-in [`react-no-nested-buttons-and-links`](rules/react-no-nested-buttons-and-links.md) rule for native buttons and links in selected JSX and TSX files.
+The CLI and async Node check APIs share the opt-in [`react-no-shared-pending-id`](rules/react-no-shared-pending-id.md) rule for single scalar pending IDs shared across concurrent React row mutations.
 The CLI and async Node check APIs share the opt-in
 [`swift-max-lines-per-file`](rules/swift-max-lines-per-file.md),
 [`swift-no-unguarded-darwin-import`](rules/swift-no-unguarded-darwin-import.md),
@@ -2139,6 +2326,11 @@ The opt-in [`dynamodb-access-budgets`](rules/dynamodb-access-budgets.md) rule, [
 The CLI and Node check API share PostgreSQL migration and external catalog evidence.
 
 ## Bun test projects
+
+Bun test plans and impacted checks respect literal paths and whole
+`**` segments in `test.pathIgnorePatterns` so a
+browser suite can share source modules with unit tests without acquiring
+Bun commands.
 
 Both the CLI and Node checks can target named Bun and Vitest projects for
 [`integration-test-no-mocks`](rules/integration-test-no-mocks.md) and

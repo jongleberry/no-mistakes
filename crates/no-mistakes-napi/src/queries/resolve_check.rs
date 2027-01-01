@@ -1,11 +1,12 @@
 use super::{require_file, ResolveCheckOptions};
-use crate::options::{parse_options_value, to_napi_error};
-use no_mistakes::cli::Format;
+use crate::options::{parse_options_value, to_napi_error, JsonOutputFormat};
+use no_mistakes::cli::CompactJsonFormat;
 use no_mistakes::codebase::queries::ResolveCheckArgs;
 use std::path::PathBuf;
 
 pub(crate) fn resolve_check_json_impl(options: serde_json::Value) -> napi::Result<String> {
     let options = parse_options_value::<ResolveCheckOptions>(options)?;
+    let compact = options.format == JsonOutputFormat::CompactJson;
     let (files, batch) = match (options.file, options.files) {
         (Some(file), None) => {
             require_file(&file)?;
@@ -34,13 +35,21 @@ pub(crate) fn resolve_check_json_impl(options: serde_json::Value) -> napi::Resul
         files,
         root: options.root.map(PathBuf::from),
         tsconfig: options.tsconfig.map(PathBuf::from),
-        format: Some(Format::Json),
-        json: true,
+        format: Some(if compact {
+            CompactJsonFormat::CompactJson
+        } else {
+            CompactJsonFormat::Json
+        }),
+        json: !compact,
     };
-    if batch {
-        no_mistakes::codebase::queries::resolve_check::run_json_batch(args)
-    } else {
-        no_mistakes::codebase::queries::resolve_check::run_json(args)
+    match (batch, compact) {
+        (true, true) => no_mistakes::codebase::queries::resolve_check::run_compact_json_batch(args),
+        (true, false) => no_mistakes::codebase::queries::resolve_check::run_json_batch(args),
+        (false, true) => no_mistakes::codebase::queries::resolve_check::run_compact_json(args),
+        (false, false) => no_mistakes::codebase::queries::resolve_check::run_json(args),
     }
     .map_err(to_napi_error)
 }
+
+#[cfg(test)]
+mod tests;

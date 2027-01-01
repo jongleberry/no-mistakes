@@ -2,7 +2,8 @@ impl PreparedTestProjects {
     /// A workspace string can lead to a standalone config below a package
     /// tsconfig. Reparse Vitest once after those parsed scopes seed the final
     /// catalog, reusing the request source store instead of rediscovering files.
-    pub(crate) fn reparse_vitest_with_final_catalog(
+    #[doc(hidden)]
+    pub fn reparse_vitest_with_final_catalog(
         &mut self,
         root: &std::path::Path,
         config: &crate::config::v2::schema::NoMistakesConfig,
@@ -30,6 +31,7 @@ impl PreparedTestProjects {
             std::sync::Arc::clone(&catalog),
             std::sync::Arc::clone(&sources),
         );
+        let sources_ref = std::sync::Arc::clone(&sources);
         let ((projects, vitest_plan_gaps), _) =
             runner_configs.with_request_cache_and_sources(None, Some(sources), || {
                 let projects = projects::runner_projects_from_visible_with_catalog(
@@ -44,6 +46,16 @@ impl PreparedTestProjects {
                     crate::integration_tests::runner_config::take_vitest_plan_gaps();
                 (projects, unresolved)
             });
+        self.linked_discovery_tests.retain(|(r, _, _), _| *r != TestRunner::Vitest);
+        if let Ok(ref vitest) = projects {
+            self.linked_discovery_tests.extend(
+                linked_discovery::collect_linked_discovery_tests(
+                    root, TestRunner::Vitest, vitest, &self.discovery_files,
+                    &self.linked_roots,
+                    sources_ref.linked_visible_aliases(),
+                ),
+            );
+        }
         self.projects.insert(TestRunner::Vitest, projects);
         self.vitest_plan_gaps = vitest_plan_gaps;
     }

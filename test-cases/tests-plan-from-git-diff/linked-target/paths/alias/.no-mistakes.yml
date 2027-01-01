@@ -1,0 +1,19 @@
+version: 2
+tests:
+  python: {packages: ["."]}
+  vitest:
+    configs: vitest.config.ts
+testPlan:
+  vitest:
+    fullSuiteTriggers:
+      triggers:
+        - name: shared
+          paths: ['alias/trigger.*']
+rules:
+  - rule: route-consistency
+    scope: repository
+    options:
+      frontendRoot: alias/app
+      scanPatterns: ["*.test.ts"]
+ci:
+  actionDirs: [alias/actions]

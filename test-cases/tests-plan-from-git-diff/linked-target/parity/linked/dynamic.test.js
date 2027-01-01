@@ -1,0 +1,1 @@
+import("./alias/price.js");

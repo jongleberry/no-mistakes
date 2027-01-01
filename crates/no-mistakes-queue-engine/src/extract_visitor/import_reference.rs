@@ -1,6 +1,6 @@
 //! A queue held as, or called directly on, a default import or a member of a namespace import.
 use super::QueueVisitor;
-use crate::extract_helpers::{literal_expr, static_string};
+use crate::extract_helpers::literal_expr;
 use crate::extract_model::{LocalQueue, ProducerBinding};
 use crate::facts::class_fields::BOUND_DEFAULT;
 use oxc_ast::ast::{Argument, Expression};
@@ -40,31 +40,24 @@ impl QueueVisitor<'_> {
         Some(LocalQueue::ImportedQueue(key))
     }
 
-    /// `queues.orders` or `queues["orders"]` from `import * as queues`: its
-    /// name in this file, the module, and the name of the export.
     fn namespace_member(&self, value: &Expression<'_>) -> Option<(String, String, String)> {
-        let (object, property) = match value.get_inner_expression() {
-            Expression::StaticMemberExpression(member) => {
-                (&member.object, member.property.name.to_string())
-            }
-            Expression::ComputedMemberExpression(member) => {
-                (&member.object, static_string(&member.expression)?)
-            }
-            _ => return None,
-        };
-        let Expression::Identifier(id) = object.get_inner_expression() else {
-            return None;
-        };
-        let name = id.name.as_str();
-        if self.lexical_binding(name, id.span.start).is_some() {
+        use no_mistakes_ts_facts::ast::namespace_path::{receiver, through, COMPUTED};
+        let (name, at, members) = receiver(value)?;
+        if self.lexical_binding(name, at).is_some() || members.contains(COMPUTED) {
             return None;
         }
-        let specifier = self.namespace_imports.get(name)?.clone();
-        let imported = match property.as_str() {
-            "default" => BOUND_DEFAULT.to_string(),
-            _ => property.clone(),
+        let (source, imported) = if let Some(source) = self.namespace_imports.get(name) {
+            (source, "*")
+        } else {
+            let import = self.facts.imports.iter().find(|i| i.local == name)?;
+            (&import.source, import.imported.as_str())
         };
-        Some((format!("{name}.{property}"), specifier, imported))
+        let mut requested = through(imported, &members);
+        if requested == "default" {
+            requested = BOUND_DEFAULT.to_owned();
+        }
+        let reference = format!("{name}.{members}");
+        Some((reference, source.clone(), requested))
     }
 
     /// What `<object>.add(...)` enqueues to when `object` is more than a name:
@@ -95,10 +88,14 @@ impl QueueVisitor<'_> {
     }
 }
 
-impl QueueVisitor<'_> {
-    /// `export default new Queue("name")` has no binding. Only a held default
-    /// import looks it up.
-    pub(crate) fn note_default_queue(&mut self, value: &Expression<'_>) {
+impl<'a> QueueVisitor<'a> {
+    /// `export default new Queue("name")` has no binding. Both held default imports
+    /// and direct namespace calls such as `queues.default.add(...)` look it up.
+    pub(crate) fn note_default_queue(&mut self, value: &Expression<'a>) {
+        self.inline_queue("default", BOUND_DEFAULT, value);
+    }
+
+    pub(super) fn inline_queue(&mut self, binding: &str, exported: &str, value: &Expression<'a>) {
         let Expression::NewExpression(queue) = value else {
             return;
         };
@@ -107,8 +104,71 @@ impl QueueVisitor<'_> {
         }
         let name = queue.arguments.first().and_then(Argument::as_expression);
         if let Some(name) = name.and_then(|name| literal_expr(name, &self.const_strings)) {
+            self.fields.claimed.insert(queue.span.start);
+            self.facts
+                .queue_declarations
+                .insert(queue.span.start, LocalQueue::Known(name.clone()));
+            crate::job_options::note_constructed_defaults(self, queue.span.start, queue);
+            self.facts
+                .queue_binding_declarations
+                .insert(binding.into(), queue.span.start);
+            self.facts
+                .queue_bindings
+                .insert(binding.into(), name.clone());
             let exports = &mut self.facts.queue_exports;
-            exports.insert(BOUND_DEFAULT.to_string(), name);
+            exports.insert(exported.into(), name);
+        }
+    }
+}
+
+impl QueueVisitor<'_> {
+    pub(super) fn note_namespace_params(
+        &mut self,
+        span: oxc_span::Span,
+        params: &oxc_ast::ast::FormalParameters<'_>,
+    ) {
+        use oxc_ast::ast::{BindingPattern, TSType, TSTypeQueryExprName};
+        for param in &params.items {
+            let BindingPattern::BindingIdentifier(binding) = &param.pattern else {
+                continue;
+            };
+            let Some(annotation) = &param.type_annotation else {
+                continue;
+            };
+            let TSType::TSTypeQuery(query) = &annotation.type_annotation else {
+                continue;
+            };
+            let TSTypeQueryExprName::IdentifierReference(id) = &query.expr_name else {
+                continue;
+            };
+            if let Some(source) = self.namespace_imports.get(id.name.as_str()) {
+                self.facts.forwarding.namespace_aliases.push((
+                    span,
+                    binding.name.to_string(),
+                    source.clone(),
+                ));
+            }
+        }
+    }
+
+    pub(super) fn note_namespace_fields(&mut self, class: &oxc_ast::ast::Class<'_>) {
+        for element in &class.body.body {
+            let oxc_ast::ast::ClassElement::PropertyDefinition(field) = element else {
+                continue;
+            };
+            let Some(Expression::Identifier(id)) = &field.value else {
+                continue;
+            };
+            if let (Some(name), Some(source)) = (
+                field.key.static_name(),
+                self.namespace_imports.get(id.name.as_str()),
+            ) {
+                self.facts.forwarding.namespace_aliases.push((
+                    class.span,
+                    format!("this.{}", name.as_str().unwrap_or_default()),
+                    source.clone(),
+                ));
+            }
         }
     }
 }

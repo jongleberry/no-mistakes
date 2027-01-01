@@ -8,6 +8,7 @@ import { execFileSync } from "node:child_process";
 // Suites slow enough to need their own release step. See docs/development/release.md.
 const DEDICATED_PHASES: Record<string, string[]> = {
   postgres: ["suite_cli_postgres"],
+  queries: ["suite_cli_queries"],
   rules: ["suite_cli_rules"],
 };
 

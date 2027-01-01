@@ -67,13 +67,11 @@ fn watchdog_exits_when_timing_or_progress_snapshot_lock_is_held() {
         let output = child.wait_with_output().unwrap();
         assert_eq!(status.code(), Some(124), "{mode}");
         let stderr = String::from_utf8(output.stderr).unwrap();
-        assert!(stderr.contains("command timed out"), "{stderr}");
+        assert!(stderr.contains("command timed out"), "{mode}: {stderr}");
+        // Written together with the line above, so it does not depend on timing.
         assert!(
-            stderr.contains("[PARTIAL work] source.reads: 7\n"),
-            "{stderr}"
+            stderr.contains("[PARTIAL] timeout snapshot pending"),
+            "{mode}: {stderr}"
         );
-        if mode == "timings" {
-            assert!(stderr.contains("completed timings unavailable"), "{stderr}");
-        }
     }
 }

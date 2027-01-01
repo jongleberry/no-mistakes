@@ -11,11 +11,6 @@ use std::sync::{
 const APPLICATIONS: usize = 16;
 const RULE: &str = "postgres-explicit-columns";
 const METRIC: &str = "tests.sql_rule.application_observers";
-#[derive(Clone, Copy)]
-enum Runner {
-    Glob,
-    Included,
-}
 fn config() -> (PathBuf, NoMistakesConfig) {
     let root = crate::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/check/sql-policy-effort"),
@@ -38,7 +33,6 @@ fn config() -> (PathBuf, NoMistakesConfig) {
     (root, config)
 }
 fn run(
-    runner: Runner,
     context: PreparedRuleContext<'_>,
     barrier: &Barrier,
     missing: &AtomicUsize,
@@ -58,25 +52,13 @@ fn run(
         }
         Ok(PostgresFindings::default())
     };
-    match runner {
-        Runner::Glob => super::run_sql_rule_with_glob_filters::<serde_yaml::Value, ()>(
-            context,
-            RULE,
-            |_| Ok(()),
-            |_| (&[], &[]),
-            |root, compiled, files, sources, facts, _rule| {
-                scan(root, compiled, files, sources, facts)
-            },
-        ),
-        Runner::Included => {
-            super::run_included_postgres_rule(context, RULE, |_| Ok(()), |_, _| true, scan)
-        }
-    }
+    super::run_included_postgres_rule(context, RULE, |_| Ok(()), |_, _| true, scan)
 }
 fn count(observer: &crate::diagnostics::InvocationObserver) -> u64 {
     observer.snapshot().work.get(METRIC).copied().unwrap_or(0)
 }
-fn exercise(runner: Runner) {
+#[test]
+fn included_sql_applications_propagate_observers_and_isolate_disabled_requests() {
     let (root, config) = config();
     assert_eq!(config.rule_applications(RULE).len(), APPLICATIONS);
     let sources = super::source_store_for_files(&[]);
@@ -90,7 +72,6 @@ fn exercise(runner: Runner) {
     let workers = AtomicUsize::new(0);
     let invoke = || {
         run(
-            runner,
             PreparedRuleContext::new(&root, &config, &[], &sources, &facts),
             &barrier,
             &missing,
@@ -144,12 +125,4 @@ fn exercise(runner: Runner) {
         .broadcast(|_| crate::diagnostics::current().is_none())
         .into_iter()
         .all(|clear| clear));
-}
-#[test]
-fn sql_glob_applications_propagate_observers_and_isolate_disabled_requests() {
-    exercise(Runner::Glob);
-}
-#[test]
-fn included_sql_applications_propagate_observers_and_isolate_disabled_requests() {
-    exercise(Runner::Included);
 }

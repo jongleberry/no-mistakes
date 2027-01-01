@@ -43,7 +43,9 @@ pub(super) fn load_policy(
                         format!("failed to read CSP file '{file}': {err}. Provide an existing path in options.cspFiles."),
                     )
                 })?;
-            (CspPolicySet::parse_file(path, &text), Vec::new())
+            let parsed = CspPolicySet::parse_file(path, &text);
+            let unread = parsed.unread_value.then_some(Unread::Value(1));
+            (parsed, unread.into_iter().collect())
         };
         if parsed.is_empty() && unanalyzable_lines.is_empty() {
             let message = if parsed.left_out_report_only() {

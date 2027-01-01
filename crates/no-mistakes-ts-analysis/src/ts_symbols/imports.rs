@@ -16,7 +16,7 @@ fn process_statement(
             process_export_from_declaration(export, source, out);
         }
         Statement::ExportDefaultDeclaration(export) => {
-            process_export_default_declaration(export, source, out);
+            process_export_default_declaration(export, source, local_types, out);
         }
         Statement::ExportAllDeclaration(export) => {
             process_export_all_declaration(export, source, out);

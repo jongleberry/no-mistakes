@@ -2,6 +2,24 @@
 
 Prevents configured source roots from importing forbidden files or modules.
 
+## Component scripts and MDX
+
+A dependency path can cross a Vue, Svelte or Astro script or an MDX import.
+Only a reached file whose script could supply a selected relationship can
+make that part of the check inconclusive. A package-only check does not need
+the script.
+
+The rule follows local script sources through `import` edges. Missing and
+broken external scripts go through `unanalyzable` only when the traversal
+allows that edge. An asset-only or type-only check still reports an unreadable
+inline script that could supply a selected relationship.
+A root-relative URL counts only when it names a visible JavaScript
+or TypeScript source in the project.
+
+Browser scripts add no dependencies or diagnostics. These include URLs with
+a scheme or leading `//`, scripts in `svelte:head`, and Astro scripts with
+a computed `src` or any attribute besides `src`.
+
 ## Why and when
 
 Use this rule when a code boundary must remain one-way, such as client code

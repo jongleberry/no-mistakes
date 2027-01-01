@@ -22,17 +22,9 @@ use super::rules::{
     no_mistakes_config, no_poll_wait_job, no_raw_ephemeral_port, no_sparse_checkout,
     no_test_git_sha, package_json_export_target_prefix, package_json_nested_workspace_coverage,
     package_json_no_exact_versions, package_json_registry_only, package_json_required_fields,
-    package_json_workspace_coverage, pnpm_overrides_ban, pnpm_release_age_policy,
-    postgres_bounded_statements, postgres_conflict_ordering, postgres_explain_write_rollback,
-    postgres_explicit_columns, postgres_generated_column_predicates,
-    postgres_grouping_not_aggregation, postgres_idempotent_insert, postgres_indexed_predicates,
-    postgres_json_relation_ids, postgres_lock_inventory, postgres_lock_ordering,
-    postgres_lock_reason, postgres_lock_written_rows_only, postgres_no_duplicate_keyed_lookups,
-    postgres_no_generated_column_writes, postgres_no_offset, postgres_no_test_state_mutation,
-    postgres_no_transformed_uuid_predicates, postgres_require_query_annotation,
-    postgres_required_predicates, postgres_sql_shape_policy, postgres_sql_statement_policy,
-    pr_diff_range, production_dependency_declarations, require_files_in_subdirs,
-    require_test_per_subdir, required_companion_imports, required_local_docs, shellcheck_runner,
+    package_json_workspace_coverage, pnpm_overrides_ban, pnpm_release_age_policy, pr_diff_range,
+    production_dependency_declarations, require_files_in_subdirs, require_test_per_subdir,
+    required_companion_imports, required_local_docs, shared_pending_id, shellcheck_runner,
     strict_package_layout, structured_config_policy, swift_max_lines_per_file, swift_no_raw_print,
     swift_no_unguarded_darwin_import, swift_viewmodel_main_actor,
     terraform_iam_no_undocumented_wildcards, test_email_domain_policy, test_fixture_size_cap,
@@ -81,9 +73,9 @@ use super::rules::{
     POSTGRES_SQL_SHAPE_POLICY, POSTGRES_SQL_STATEMENT_POLICY,
     POSTGRES_STATUS_WITH_LIFECYCLE_TIMESTAMPS, POSTGRES_TABLE_SHAPE,
     PRODUCTION_DEPENDENCY_DECLARATIONS, REACT_NO_NESTED_BUTTONS_AND_LINKS,
-    REQUIRED_COMPANION_IMPORTS, REQUIRED_DOC_SECTION, REQUIRED_LOCAL_DOCS,
-    REQUIRE_FILES_IN_SUBDIRS, REQUIRE_TEST_PER_SUBDIR, SHELLCHECK_RUNNER, STRICT_PACKAGE_LAYOUT,
-    STRUCTURED_CONFIG_POLICY, SWIFT_MAX_LINES_PER_FILE, SWIFT_NO_RAW_PRINT,
+    REACT_NO_SHARED_PENDING_ID, REQUIRED_COMPANION_IMPORTS, REQUIRED_DOC_SECTION,
+    REQUIRED_LOCAL_DOCS, REQUIRE_FILES_IN_SUBDIRS, REQUIRE_TEST_PER_SUBDIR, SHELLCHECK_RUNNER,
+    STRICT_PACKAGE_LAYOUT, STRUCTURED_CONFIG_POLICY, SWIFT_MAX_LINES_PER_FILE, SWIFT_NO_RAW_PRINT,
     SWIFT_NO_UNGUARDED_DARWIN_IMPORT, SWIFT_VIEWMODEL_MAIN_ACTOR,
     TERRAFORM_IAM_NO_UNDOCUMENTED_WILDCARDS, TEST_EMAIL_DOMAIN_POLICY, TEST_FIXTURE_SIZE_CAP,
     TEST_NO_DEPENDENCY_PINS, TSCONFIG_ALIAS_FOLDER_MAPPING, TSCONFIG_FILE_COVERAGE,
@@ -107,25 +99,43 @@ pub(super) fn run_enabled_rules(
     inputs: &RuleRunInputs<'_>,
     session: Option<&crate::codebase::analysis_session::AnalysisSession>,
 ) {
+    let dup_bodies_id = crate::codebase::rules::test_no_duplicate_bodies::RULE_ID;
+    let coord =
+        rule_enabled(inputs.config, DUPLICATION) && rule_enabled(inputs.config, dup_bodies_id);
+    let owned = (coord && session.is_none()).then(|| {
+        crate::codebase::analysis_session::AnalysisSession::new(inputs.sources.observer().cloned())
+    });
+    let coord_session = session.or(owned.as_deref());
+    let run_one = |id, fallback, rule_session| {
+        trace_rule(inputs.sources, id, || {
+            run_rule::run_rule_with_sources(run_rule::RunRuleRequest {
+                rule_id: id,
+                fallback,
+                root: inputs.root,
+                config: inputs.config,
+                files: inputs.candidates.candidates(id),
+                snapshot: inputs.snapshot,
+                next_config_resolver: inputs.next_config_resolver,
+                sources: inputs.sources,
+                facts: inputs.facts,
+                defer_suppression: inputs.defer_suppression,
+                session: rule_session,
+            })
+        })
+    };
     rayon::scope(|scope| {
+        let mut pair: [Option<(&'static str, run_rule::RuleFallback)>; 2] = [None, None];
         for &(id, fallback) in RULES {
-            if rule_enabled(inputs.config, id) {
+            if !rule_enabled(inputs.config, id) {
+                continue;
+            }
+            if coord && id == dup_bodies_id {
+                pair[0] = Some((id, fallback));
+            } else if coord && id == DUPLICATION {
+                pair[1] = Some((id, fallback));
+            } else {
                 scope.spawn(move |_| {
-                    let result = trace_rule(inputs.sources, id, || {
-                        run_rule::run_rule_with_sources(run_rule::RunRuleRequest {
-                            rule_id: id,
-                            fallback,
-                            root: inputs.root,
-                            config: inputs.config,
-                            files: inputs.candidates.candidates(id),
-                            snapshot: inputs.snapshot,
-                            next_config_resolver: inputs.next_config_resolver,
-                            sources: inputs.sources,
-                            facts: inputs.facts,
-                            defer_suppression: inputs.defer_suppression,
-                            session,
-                        })
-                    });
+                    let result = run_one(id, fallback, session);
                     inputs
                         .acc
                         .lock()
@@ -133,6 +143,18 @@ pub(super) fn run_enabled_rules(
                         .push((id, result));
                 });
             }
+        }
+        if coord {
+            scope.spawn(move |_| {
+                for (id, fallback) in pair.into_iter().flatten() {
+                    let result = run_one(id, fallback, coord_session);
+                    inputs
+                        .acc
+                        .lock()
+                        .expect("mutex poisoned")
+                        .push((id, result));
+                }
+            });
         }
         special::spawn(scope, inputs, session);
     });

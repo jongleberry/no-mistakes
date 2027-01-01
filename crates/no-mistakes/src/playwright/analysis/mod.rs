@@ -3,7 +3,8 @@ pub mod app_text;
 pub mod cli_run;
 pub mod discover;
 pub mod fetch;
-pub(crate) mod mount;
+#[doc(hidden)]
+pub mod mount;
 pub mod pipeline;
 pub mod pipeline_entrypoints;
 pub mod pipeline_facts;
@@ -23,6 +24,6 @@ pub mod test_file;
 
 pub use no_mistakes_playwright::analysis::{
     browser_setting_warnings, context, coverage, coverage_edges, duplicates, helper_references,
-    output, routes_index, selectors_index, test_occurrence_edges, tests_report, tests_report_types,
+    output, routes_index, selectors_index, test_occurrence_edges, test_report, test_report_types,
     text_edges, text_types, types,
 };

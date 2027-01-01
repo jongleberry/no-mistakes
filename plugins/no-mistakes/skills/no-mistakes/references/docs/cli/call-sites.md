@@ -46,9 +46,9 @@ Node API: `callSites(options)`.
 
 The reverse scan adds `partial` and `incompleteFiles` to structured output.
 Each incomplete file reports a root-relative `file`, a `reason`
-(`operational-error`, `parse-error`, `missing-facts`, `missing-symbols`,
+(`operational-error`, `parse-error`, `component-resource-gap`, `missing-facts`, `missing-symbols`,
 `computed-created-require`, `computed-import`, `unresolved-glob`,
-`incomplete-cjs-exports`, or `unread-include`), and a `message`. The
+`jsdoc-import`, `incomplete-cjs-exports`, or `unread-include`), and a `message`. The
 list covers the prepared
 TS/JS candidate inventory: a failed file
 may contain an import that cannot be recovered, so its relevance can be unknown.
@@ -88,3 +88,15 @@ For Rust, use `call-sites src/parser.rs Parser::parse` to restrict the result
 to one owner. A bare name can return `ambiguous: true`. Inspect each
 `candidates[].references` list for locations and uncertainty, including
 trait implementations. See [Rust members](../../symbols.md#rust-members).
+
+For a Python method, use the qualified form `call-sites cart.py Cart.total`.
+Receiver calls count only when both the receiver class and the method owner are
+statically proven; an inherited method with a computed or unresolved base is
+unproven. A same-named call with an unproven receiver or owner is not a row; it
+makes the result partial with reason `unproven-python-receiver` and the call's
+file and line. These rows and diagnostics cover calls outside the queried file;
+calls in the queried file itself remain excluded.
+
+Use the same qualified form for a method defined under `if` or `try`. Check
+`incompleteFiles` for calls whose dispatch depends on the branch. For a missing
+method, inspect `__getattr__` and `__getattribute__` on the class and its bases.

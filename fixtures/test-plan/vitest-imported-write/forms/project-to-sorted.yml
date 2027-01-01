@@ -1,0 +1,3 @@
+tests:
+  vitest:
+    configs: project-to-sorted.config.ts

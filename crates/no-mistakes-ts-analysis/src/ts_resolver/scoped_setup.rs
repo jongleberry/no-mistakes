@@ -19,6 +19,14 @@ impl<'a> ScopedImportResolver<'a> {
         )
     }
 
+    /// Preserve a request's projected lookup before a graph session exists.
+    pub fn from_prepared_lookup(
+        catalog: &'a TsConfigCatalog,
+        visible: std::sync::Arc<dyn VisiblePathLookup>,
+    ) -> Self {
+        Self::build(catalog, Some(ResolverVisible::Owned(visible)), None)
+    }
+
     /// Reuse the invocation-owned cache registry for each selected config.
     pub fn new_in_session(
         catalog: &'a TsConfigCatalog,
@@ -95,6 +103,7 @@ impl<'a> ScopedImportResolver<'a> {
             automatic_fixed_roots,
             caches: ScopedDashMap::new(),
             scope_caches: ScopedDashMap::new(),
+            has_module_suffixes: catalog.configs.iter().any(|c| c.module_suffixes.is_some()),
             has_custom_conditions: catalog
                 .configs
                 .iter()
@@ -128,6 +137,7 @@ impl<'a> ScopedImportResolver<'a> {
             None => crate::hooks::current_observer(),
         };
         let mut resolver = ImportResolver::new_observed(config, observer);
+        resolver.module_suffixes = catalog.configs[0].module_suffixes.clone();
         let mode = catalog.configs[0].resolution_mode();
         resolver.bundler = mode.is_some_and(|m| m.eq_ignore_ascii_case("bundler"));
         resolver.set_module_resolution(mode);

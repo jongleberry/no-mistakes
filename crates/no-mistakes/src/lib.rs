@@ -18,7 +18,8 @@ mod baseline_file_io;
 #[doc(hidden)]
 pub mod benchmark_support;
 pub mod changes;
-mod check;
+#[doc(hidden)]
+pub mod check;
 #[doc(hidden)]
 pub mod check_discovery;
 #[doc(hidden)]
@@ -41,8 +42,10 @@ pub mod data_pw_query;
 pub mod diagnostics;
 #[doc(hidden)]
 pub mod dynamodb;
-pub(crate) mod edge_index;
-mod effect_provenance;
+#[doc(hidden)]
+pub mod edge_index;
+#[doc(hidden)]
+pub mod effect_provenance;
 mod effects;
 pub mod effects_query;
 pub mod fetch;
@@ -53,7 +56,10 @@ pub mod flow_query;
 #[doc(hidden)]
 pub mod fx;
 mod human_findings;
+pub mod import_shape;
+pub mod imports;
 mod infra;
+pub mod integration_tests;
 mod lockfile;
 mod postgres;
 #[path = "main/query_render.rs"]
@@ -64,10 +70,6 @@ mod registry_extension;
 mod rsc_callers;
 mod server;
 mod swift;
-pub use tests::impacted_checks;
-pub mod import_shape;
-pub mod imports;
-pub mod integration_tests;
 pub use no_mistakes_invocation as invocation;
 pub mod perf_trace;
 pub mod playwright;
@@ -89,12 +91,12 @@ mod testing_analysis_registration;
 pub mod tests;
 pub mod text;
 pub use ci::{run as ci_run, CiArgs};
-pub use impacted_checks::{run as impacted_checks_run, ImpactedChecksArgs};
-pub use tests::audit::{
-    audit_test_selection, TestAuditExecutionEvidence, TestAuditObservation,
-    TestAuditObservationsArtifact, TestAuditPlanArtifact, TestAuditProvenance, TestAuditReport,
-    TestAuditSelectionEvidence, TestAuditSymbol,
-};
+pub(crate) use tests::ImpactedChecksArgs;
+pub(crate) fn impacted_checks_run(
+    args: ImpactedChecksArgs,
+) -> anyhow::Result<std::process::ExitCode> {
+    (tests::hooks::installed().run_impacted_checks)(args)
+}
 pub use tests::{
     run as tests_run, Confidence, GroupedExecutionTarget, ImpactEdgeDetail, ImpactReason,
     PlanInventory, PlanInventoryProject, PlanInventoryScope, PlanInventorySources,
@@ -106,7 +108,6 @@ pub mod postgres_lock_inventory;
 
 mod config_validation_registration;
 mod package_analysis_registration;
-mod postgres_analysis_registration;
 mod postgres_engine_hooks;
 mod react_analysis_registration;
 mod ts_analysis_hooks;

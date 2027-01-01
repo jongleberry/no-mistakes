@@ -9,47 +9,47 @@ use crate::react_traits::analyze::components::{is_component_name, is_react_wrapp
 use calls::{arguments, is_list, undeclared_ref, written};
 use oxc_ast::ast::{BindingPattern, CallExpression, Declaration, Expression, Program, Statement};
 use reader::Reader;
-pub(crate) use shape::Shape;
+pub use shape::Shape;
 use shape::{Scope, Value};
 
 #[derive(Debug, Clone, Default)]
-pub(crate) struct WrapperFacts {
-    pub(crate) exports: Vec<WrappedExport>,
+pub struct WrapperFacts {
+    pub exports: Vec<WrappedExport>,
     /// Exports of the module that are known to be a component, a component
     /// factory or neither, by public name.
-    pub(crate) functions: Vec<(String, Shape)>,
+    pub functions: Vec<(String, Shape)>,
 }
 
 /// An export whose initializer is a call that can return a component.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct WrappedExport {
-    pub(crate) name: String,
+pub struct WrappedExport {
+    pub name: String,
     /// This file shows that the value is a component.
-    pub(crate) component: bool,
+    pub component: bool,
     /// The called function as written, for messages.
-    pub(crate) wrapper: String,
+    pub wrapper: String,
     /// The called name when this module does not declare it.
-    pub(crate) undeclared: Option<String>,
+    pub undeclared: Option<String>,
     /// How often the function is called: 2 for `withAuth(options)(Card)`.
-    pub(crate) calls: usize,
+    pub calls: usize,
     /// An argument is a component that this file declares.
-    pub(crate) component_argument: bool,
+    pub component_argument: bool,
     /// Capitalized arguments that this module does not declare: `Card`, or
     /// `views.Card`.
-    pub(crate) undeclared_arguments: Vec<String>,
+    pub undeclared_arguments: Vec<String>,
     /// Non-list calls passed as arguments so cross-module lookup can apply
     /// imported wrapper shapes before counting their arguments.
-    pub(crate) argument_calls: Vec<ArgumentCall>,
+    pub argument_calls: Vec<ArgumentCall>,
 }
 
 /// A call passed as an argument to a wrapped export, such as `describeView(Card)`.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct ArgumentCall {
-    pub(crate) undeclared: Option<String>,
-    pub(crate) calls: usize,
-    pub(crate) component_argument: bool,
-    pub(crate) undeclared_arguments: Vec<String>,
-    pub(crate) nested_calls: Vec<ArgumentCall>,
+pub struct ArgumentCall {
+    pub undeclared: Option<String>,
+    pub calls: usize,
+    pub component_argument: bool,
+    pub undeclared_arguments: Vec<String>,
+    pub nested_calls: Vec<ArgumentCall>,
 }
 
 pub(super) fn extract(program: &Program<'_>) -> WrapperFacts {

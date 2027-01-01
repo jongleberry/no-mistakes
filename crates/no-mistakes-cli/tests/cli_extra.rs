@@ -422,13 +422,7 @@ fn global_check_runs_test_no_unmocked_dynamic_imports_rule() {
 #[test]
 fn check_unions_selected_vitest_executions_before_excluding_tests() {
     let root = fixture("codebase-analysis", "selected-vitest-excludes");
-    for config_file in [
-        ".no-mistakes.yml",
-        ".no-mistakes-b.yml",
-        ".no-mistakes-inline.yml",
-        ".no-mistakes-imported.yml",
-        ".no-mistakes-scope.yml",
-    ] {
+    for (config_file, expected) in dynamic_imports::project_cases::exclusions() {
         let config = root.join(config_file);
         let output = run(&[
             "check",
@@ -441,7 +435,7 @@ fn check_unions_selected_vitest_executions_before_excluding_tests() {
         ]);
         assert_eq!(
             output.status.code(),
-            Some(1),
+            Some(i32::from(!expected.is_empty())),
             "{config_file}: {}",
             stderr(&output)
         );
@@ -455,9 +449,7 @@ fn check_unions_selected_vitest_executions_before_excluding_tests() {
             .collect::<std::collections::BTreeSet<_>>();
         assert_eq!(
             files,
-            ["shared/example.test.mts", "shared/setup.test.mts"]
-                .into_iter()
-                .collect(),
+            expected.into_iter().collect(),
             "{config_file}: {json}"
         );
         assert!(json["rules"]

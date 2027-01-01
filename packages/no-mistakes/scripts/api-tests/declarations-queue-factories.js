@@ -40,3 +40,13 @@ test("graph declarations expose the queue name of a shared queue job", () => {
     assert.match(declarations, /queueName\?: string;/, file);
   }
 });
+
+test("queueCheck can return Messenger diagnostics by default", () => {
+  const types = readFileSync(join(packageRoot, "index-queues.d.ts"), "utf8");
+  assert.match(
+    types,
+    /export type QueueCheckResult = QueueCheckFinding\[\] \| WithInvocationResult<QueueCheckReport>/,
+  );
+  assert.match(types, /Promise<QueueCheckResult>/);
+  assert.doesNotMatch(types, /Promise<QueueCheckFinding\[\]>/);
+});

@@ -1,0 +1,21 @@
+version: 2
+rules:
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots: [src/entry.ts]
+      forbiddenModules: [example-api, browser-only]
+      unanalyzable: advise
+  - name: restricted-mode
+    rule: forbidden-calls
+    scope: repository
+    options:
+      unanalyzable: advise
+      roots: [{ file: src/entry.ts }]
+      traversal: transitive
+      unknownArguments: ignore
+      targets:
+        - moduleExport: { module: browser-only, export: execute }
+        - moduleExport: { module: 'example-api', export: execute }
+          whenArguments:
+            all: [{ position: 0, equals: restricted }]

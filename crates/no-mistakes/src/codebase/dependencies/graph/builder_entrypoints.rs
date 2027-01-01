@@ -55,7 +55,7 @@ impl DepGraph {
         Self::build_with_plan_and_files_config(root, tsconfig, plan, graph_files, None)
     }
 
-    pub(crate) fn build_with_plan_and_files_config(
+    pub fn build_with_plan_and_files_config(
         root: &Path,
         tsconfig: &TsConfig,
         plan: GraphBuildPlan,

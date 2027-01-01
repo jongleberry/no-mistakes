@@ -60,7 +60,7 @@ impl PreparedScope {
             }
             None => {
                 if request.report_type == "flow" {
-                    self.traversal.graph_shared()?;
+                    self.traversal.flow_graph_shared()?;
                 } else if matches!(request.report_type.as_str(), "effects" | "rscCallers")
                     || (request.report_type == "symbols"
                         && request

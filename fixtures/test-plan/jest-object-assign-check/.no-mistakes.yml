@@ -1,0 +1,8 @@
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    scope: repository
+    enabled: true
+tests:
+  jest:
+    configs:
+      - jest.config.cjs

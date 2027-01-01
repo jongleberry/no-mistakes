@@ -1,5 +1,5 @@
 use super::render::{render, resolve_format, to_json, Report};
-use super::reverse::{build_reverse_analysis, build_reverse_index_from_prepared};
+use super::reverse::{build_reverse_analysis, expand_reverse_components, finish_reverse_analysis};
 use super::shared::{rel_str, resolve_target_with_config, ReversePrepared, Target};
 use crate::cli::Format;
 use crate::codebase::testing_analysis::{self, ReverseQueryTestImpactInput};
@@ -41,21 +41,21 @@ pub struct ImportersArgs {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct TestImpact {
-    tests: Vec<String>,
-    count: usize,
+pub struct TestImpact {
+    pub tests: Vec<String>,
+    pub count: usize,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ImportersReport {
-    file: String,
-    direct_importers: Vec<String>,
-    dependents_count: usize,
+    pub file: String,
+    pub direct_importers: Vec<String>,
+    pub dependents_count: usize,
     #[serde(skip_serializing_if = "Option::is_none")]
-    test_impact: Option<TestImpact>,
+    pub test_impact: Option<TestImpact>,
     #[serde(flatten)]
-    diagnostics: super::diagnostics::QueryDiagnostics,
+    pub diagnostics: super::diagnostics::QueryDiagnostics,
 }
 
 fn test_impact(
@@ -87,28 +87,24 @@ fn test_impact(
     if let Some(admitted) = admission.admitted {
         facts.extend(admitted);
     }
-    let ordinary_index = build_reverse_index_from_prepared(target, ordinary_reverse, &facts);
-    let files = ordinary_reverse.graph_files.indexable();
-    let mut diagnostics =
-        super::diagnostics::QueryDiagnostics::from_prepared(files, &facts, &target.root);
-    diagnostics.record_versioned_readers(ordinary_reverse, target);
-    diagnostics.record_computed_loads(
-        &ordinary_reverse.glob_inputs(target),
-        &facts,
-        &target.abs_file,
+    expand_reverse_components(target, ordinary_reverse, &mut facts, plan);
+    let analysis = finish_reverse_analysis(
+        target,
+        ordinary_reverse,
+        facts,
+        admission.omitted_build_output_imports,
     );
-    diagnostics.record_build_output_imports_skipped(admission.omitted_build_output_imports);
     Ok((
         TestImpact {
             count: tests.len(),
             tests,
         },
-        ordinary_index,
-        diagnostics,
+        analysis.index,
+        analysis.diagnostics,
     ))
 }
 
-fn compute_with_config(
+pub fn compute_with_config(
     args: &ImportersArgs,
     config: Option<&std::path::Path>,
 ) -> Result<ImportersReport> {

@@ -68,7 +68,7 @@ fn collect_direct_reexport_edge(
         let Some(target) = inputs.graph_files.visible_path(&target) else {
             return;
         };
-        if !is_indexable(target) {
+        if !is_indexable(target) && !crate::codebase::ts_source::is_component(target) {
             edges.push((
                 from,
                 NodeId::file_in(interner, target),
@@ -132,6 +132,9 @@ fn collect_export_reference_edges(
     let interner = inputs.interner;
     for export in &inputs.symbols.exports {
         if matches!(export.kind, ExportKind::ReExport { .. }) || export.name == "*" {
+            continue;
+        }
+        if export.separate_from_type_import(inputs.symbols) {
             continue;
         }
         let local_symbol = export_local_name(export);

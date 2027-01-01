@@ -127,3 +127,7 @@ pub(crate) fn selector_dep_edge(
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "edge_playwright_selectors_tests.rs"]
 mod tests;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "edge_playwright_selector_collect_tests.rs"]
+mod collect_tests;

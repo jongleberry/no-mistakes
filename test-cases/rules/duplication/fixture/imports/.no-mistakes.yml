@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: duplication
+    scope: repository
+    include:
+      - "headers/**/*"
+    options:
+      minLines: 4
+      minTokens: 15
+      unanalyzable: report

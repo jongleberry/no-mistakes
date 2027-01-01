@@ -1,6 +1,6 @@
 use anyhow::Result;
 use clap::{Args, ValueEnum};
-use no_mistakes::cli::{print_json, Format};
+use no_mistakes::cli::{print_compact_json, print_json, CompactJsonFormat, Format};
 use no_mistakes::codebase::dependencies::RelationshipArg;
 use no_mistakes::flow_query::{self, FlowDirection, FlowOptions};
 use std::path::PathBuf;
@@ -28,9 +28,9 @@ pub(crate) struct FlowArgs {
     /// Edge relationship filters.
     #[arg(long = "relationship", value_enum)]
     relationships: Vec<RelationshipArg>,
-    /// Output format: json, yml, md, paths, human.
+    /// Output format: json, compact-json, yml, md, paths, human.
     #[arg(long, value_enum, default_value = "human", conflicts_with = "json")]
-    format: Format,
+    format: CompactJsonFormat,
     /// Shorthand for --format json.
     #[arg(long, conflicts_with = "format")]
     json: bool,
@@ -44,7 +44,11 @@ enum FlowDirectionArg {
 }
 
 pub(crate) fn run(args: FlowArgs) -> Result<ExitCode> {
-    let format = if args.json { Format::Json } else { args.format };
+    let format = if args.json {
+        CompactJsonFormat::Json
+    } else {
+        args.format
+    };
     let options = FlowOptions {
         target: args.target,
         root: args.root,
@@ -59,11 +63,20 @@ pub(crate) fn run(args: FlowArgs) -> Result<ExitCode> {
         relationships: args.relationships,
     };
     let report = flow_query::run(&options)?;
-    if matches!(format, Format::Json) {
-        print_json(&report);
-        return Ok(ExitCode::SUCCESS);
+    match format {
+        CompactJsonFormat::Json => {
+            print_json(&report);
+            return Ok(ExitCode::SUCCESS);
+        }
+        CompactJsonFormat::CompactJson => {
+            print_compact_json(&report);
+            return Ok(ExitCode::SUCCESS);
+        }
+        other => {
+            let shared = other.into_format().expect("non-compact format");
+            print!("{}", render(&report, shared)?);
+        }
     }
-    print!("{}", render(&report, format)?);
     Ok(ExitCode::SUCCESS)
 }
 

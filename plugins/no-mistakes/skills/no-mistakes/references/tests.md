@@ -2,6 +2,13 @@
 
 ## When to use
 
+When a tsconfig sets `moduleSuffixes`, run the plan for the actual changed
+file. Jest and Vitest plans keep both the compiler choice and the result
+without suffixes. For example, with `[".ios", ".native", ""]`, a change to
+`index.ts` can select the same test as a change to `index.native.ts`.
+Use `resolve-check` to verify the compiler choice. The plan does not infer
+extra platforms from Jest preset names.
+
 For declared Vitest/Playwright deadlines, use
 `no-mistakes check --root . --include-runner-config-deadlines --json`.
 The optional `runnerConfigDeadlines` report uses explicit runner config lists
@@ -34,6 +41,65 @@ setup adds tests to a plan or impact report. The diagnostic identifies the
 expression and suggests a static rewrite. In generic plans, `--include-glob`
 limits this diagnostic to setup fallbacks that contribute a matching test.
 
+For a Vitest `exclude` or `includeSource` warning, check `fallback_triggered`
+before expanding the run. A test already selected by the same config with
+no project filter and no possible importers can stay targeted. If the test
+runs only under a named project, the planner still recommends the full suite.
+Keep the warning for strict config checks.
+
+When `jest-callback-scope` appears, compare the returned settings with
+`jest --listTests --config <config>`. A readable callback can narrow the
+default matches. Both runners fall back if a statement before the return
+can change or expose a returned setting, or if the planner cannot rule
+that out. Check aliases, containing objects and helpers, including helpers
+passed to other functions. Keep the returned settings separate from that
+work. Unrelated logging, environment loading and plugin setup can stay.
+
+### Storybook browser tests
+
+Import `storybookTest` from `@storybook/addon-vitest/vitest-plugin` and call it
+in the project’s `plugins` array. The planner reads `.storybook/main.*` or the
+directory passed as `configDir`. Story strings and object entries with
+`directory` and optional `files` resolve from that directory. `titlePrefix`
+changes display names only. Resolve a relative `test.dir` from the runner
+working directory and `test.exclude` patterns from that discovery directory.
+If one exclusion is computed, check the warning. Literal exclusions still apply.
+
+When the plan warns about Storybook patterns or tags, run the browser project
+without file filters. Keep patterns literal to make the list readable. A
+file with a skipped story can still contain runnable stories. Declare the
+addon call directly or in conditional arrays, logical expressions or spreads.
+If any branch can omit the addon, the planner also keeps ordinary `include`
+matches or Vitest's defaults when omitted. Other plugin calls such as `react()`
+can appear alongside the addon or in the other branch. The planner warns
+about an unreadable imported plugin list in a branch or spread when the
+import traces to the Storybook addon or the list appears beside a visible
+`storybookTest()` call. Inline the list to expose
+the addon calls. In `configDir`, use `process.cwd()` alone,
+in a template string or with Node's `resolve` or `join` for paths relative to
+the planned command. A namespace call or wrapper can hide the options.
+Declare stories in the initial list. If a list is incomplete, the plan warns
+and keeps both readable stories and the project's explicit `include` matches.
+The hidden-story check includes both `--entrypoint file` and
+`--entrypoint file#symbol`. A selected test without dependents can keep a
+targeted plan. If a second Storybook project has an unreadable story list,
+keep the fallback for a story selected only in the first project.
+Config directory names such as `[ui]` match literally.
+
+Storybook ignores MDX globs in main. If the addon can be absent, list any
+ordinary MDX tests in the Vitest project's own `include`. A guaranteed addon
+in a merged or inherited plugin array keeps Storybook active on every branch.
+
+If `Storybook test tags` warns or fails a strict plan, check the story and
+preview default exports. Replace imported or re-exported metadata with a
+local object. Replace unresolved spreads and computed keys with explicit
+properties and use a literal `tags` array. A local `export { meta as default }`
+is readable. When parsing a story fails, as it can for Svelte and Vue,
+the plan warns about a filter only if the source mentions `tags`.
+With `testPlan.unresolvedConfig: error`, an unreadable Storybook pattern or
+tag filter can now fail the command. Check the meta, story exports and
+preview default export for tags. Component props named `tags` are ignored.
+
 ## Wide plans
 
 All frameworks and the combined plan recommend running the full suite
@@ -53,6 +119,15 @@ overflow, so the recommendation reports a lower bound and can itself exceed
 the budget. Disable both limits with `--full-suite-threshold off --report-size-limit off`
 or `fullSuiteThreshold: "off", reportSizeLimit: "off"` to require details.
 
+Pass the generated runner arguments through unchanged. A file in
+`checks[].files` can have a different spelling in `command` because a runner
+interprets its argument as a glob or regular expression. Check warnings for
+`vitest-substring-filter` and `playwright-suffix-filter` (stderr with
+`--format commands`). Vitest can match another path containing the filter
+relative to its working directory. Playwright can match a nested file with
+the same path suffix. Keep Bun’s leading `./` to select a literal file
+even across projects sharing a config.
+
 For scripts using Node’s `execFile` or `execFileSync`, the default
 `maxBuffer` is 1,048,576 bytes. Raise it or leave room for multibyte text.
 For `--format commands` and paths passed to runners, check `getconf ARG_MAX`
@@ -65,11 +140,16 @@ list is empty. Paths and commands exit with an error for this result.
 Selection limits still apply before the output threshold. Edge and resource
 warnings remain available after compaction. Generate plans for `tests audit`,
 `tests why --plan` and `tests graph` with both limits off. These
-readers reject a compact plan with the recommendation and regeneration hint.
+readers reject a compacted full-suite recommendation with the recommendation
+and regeneration hint.
 
-Compact plans omit `unaccounted_changed_files` and the warnings
-`runner-environment-unaccounted`, `typescript-config-unaccounted` and
-`unaccounted-change`. Use `--full-suite-threshold off --report-size-limit off`
+A compacted full-suite recommendation omits `unaccounted_changed_files`. A
+selection that already exceeds the file threshold skips unaccounted accounting,
+so the plan can lack the warnings `runner-environment-unaccounted`,
+`typescript-config-unaccounted` and `unaccounted-change` produced by that step.
+Warnings produced while analyzing the input, such as .NET copied-file warnings,
+remain after file-threshold compaction. Report-size compaction removes all
+three warning types. Use `--full-suite-threshold off --report-size-limit off`
 to verify which changes the selection accounts for.
 
 ## `tests plan`
@@ -104,12 +184,64 @@ For Go modules configured in `tests.go.modules`, pass the embedded file to
 or test files embed it, run
 `no-mistakes dependents store/queries/Get.sql --root . --relationship resource`.
 
+For Vitest and Jest, inspect `warnings` for `dynamic-resource-path` at a
+factory-free `mock` or `doMock` call when changing an adjacent `__mocks__`
+file or its module. Run the named test or its consumers explicitly if the
+path depends on runtime data. The plan adds no edge for an unknown path
+and does not expand the suite for it. Use a literal, a local constant, or
+a conditional with literal alternatives. A partially dynamic conditional
+keeps its known edges and still warns. The plan follows named value exports,
+star re-exports with one provider, and chains of constant aliases in the
+caller or forwarding module back to `vitest` or `@jest/globals`. Resolve
+competing stars with an explicit named export. If a wrapper such as
+`identity(vi)` hides the runner,
+export the imported value directly to make its identity clear.
+
+Computed filesystem reads (`dynamic-resource-path`, `dynamic-resource-pattern`,
+`dynamic-resource-cwd`) warn only when the change reaches that test or helper,
+never on unrelated plans, and never trigger the full suite by themselves. When a
+plan reaches more than three call sites of the same kind, they are grouped into
+one warning naming the first three `file:line` locations (pass `--format explain`
+or `--full-warning-files` to list all of them). To resolve a warning, switch to
+a static path or declare explicit trigger files under
+`testPlan.<framework>.fullSuiteTriggers` using `paths` with `tests` (for
+specific test files/globs) or `targets` (for runner projects):
+
+```yaml
+testPlan:
+  vitest:
+    fullSuiteTriggers:
+      - name: palette-readers
+        paths: [palette.txt]
+        tests: [qa/color.test.mts, qa/helper.test.mts]
+```
+
+For Vitest 4 and 5, `test.typecheck.enabled: true` adds the project's
+`typecheck.include` matches to ordinary targets after `typecheck.exclude`.
+The defaults match `**/*.{test,spec}-d.?(c|m)[jt]s?(x)` and exclude
+`**/node_modules/**` and `**/.git/**`. Specifying patterns alone leaves
+type checking opt-in. Inline projects inherit root type checking with
+`extends: true` or by default in Vitest 5. Set `extends: false` to opt out.
+Policy `include` replaces runtime patterns only. Policy `exclude` also filters
+type tests. Use a literal boolean for `typecheck.enabled` to avoid a
+`vitest-suite-unresolved` warning.
+
 Runner selection is applied to test endpoints before impact traversal:
 Vitest plans terminate only at Vitest-owned tests and Playwright plans only at
 Playwright-owned tests. Configured Vitest/Playwright project globs are closed
 and authoritative; generic filename fallback runs only when that runner has no
 recovered projects. Non-code dependencies still count—static Markdown or
 workflow resources referenced by a Vitest test remain valid impact paths.
+
+An empty named-framework plan carries `unconfigured-test-runner` when the
+requested runner is not configured, another runner is, and planner discovery
+finds neither tests nor runner configuration it could plan from. Read the
+warning's message for the requested and configured runners, then configure the
+missing `tests.<runner>` section (`tests.rust` for Cargo) or rerun with a
+configured runner. The warning is not emitted when the requested runner is
+configured, no runner is configured, planner discovery is inconclusive or the
+plan already falls back, or discovery finds tests or runner configuration even
+though the current change selects none.
 
 Key flags:
 
@@ -145,6 +277,28 @@ Key flags:
   and also selects `tooling/direct.test.ts` (package → test) and
   `tooling/indirect.test.ts` (package → `tooling/helper.ts` → test). Do not
   infer a base, and do not expect the missing baseline to select the full suite.
+- For `uv.lock`, `poetry.lock` and `composer.lock`, inspect each
+  `package-dependency-untraceable` warning even if tests were selected.
+  Python matches normalized distribution names against dotted import prefixes.
+  Composer uses declared autoload namespaces (PSR-4 and PSR-0, including
+  function/constant imports and qualified calls/constant reads; PSR-0 prefixes
+  match underscore-separated classes with or without a trailing `_`) and links
+  local PHP function and constant helpers (imports, qualified calls/reads, and
+  global fallbacks). A matching file that reaches no configured test warns with
+  `package-dependency-untraceable` even if other files do. For long file lists,
+  warnings in `tests plan` and `impacted-checks` show five sorted paths and the
+  remaining count. Add `--full-warning-files` for every path in JSON. Pass
+  `fullWarningFiles: true` to `testsPlan()`, `impactedChecks()` or their
+  `analyzeProject()` reports for the same result in Node. Repeat the same
+  `no-mistakes tests plan` query with `--format explain` in place of `--json`
+  or the previous format to list every path. Neither
+  reads installed packages. Gaps for these lockfiles (unmatched packages,
+  missing baselines, malformed revisions) do not trigger
+  `globalConfigFallback`; run the affected suite or set
+  `unaccountedChangedFilesFallback: true` in the runner's test plan
+  environment to cover them. Non-owning runners still emit
+  `unaccounted-change` unless the owning runner is configured and planned in
+  the same request (or the plan already warns for the file).
 - `--from-git-diff <BASE...HEAD>` — single-argument sugar for `--base`/`--head`.
   The lookup is `git -c core.quotePath=true diff --relative -M --unified=3
   --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/
@@ -199,8 +353,9 @@ Key flags:
     affected suite or enable `unaccountedChangedFilesFallback`.
   - `typescript-config-unaccounted` covers JavaScript, TypeScript, and
     all-framework plans when no test accounts for a catalog config, including
-    inherited files such as `tsconfig.base`. Outside the catalog, deletions match
-    `tsconfig.json`, `jsconfig.json`, `tsconfig.*.json`, or `jsconfig.*.json`.
+    inherited files such as `tsconfig.base`. Outside the catalog, existing and
+    deleted files named `tsconfig.json`, `jsconfig.json`, `tsconfig.*.json`, or
+    `jsconfig.*.json` are covered too.
     Other deleted `.json` files need a `compilerOptions`, `typeAcquisition`, or
     `watchOptions` object or a nonempty `references` array with a string `path`
     in every entry in the diff or base revision. Inheritance alone does not
@@ -217,8 +372,9 @@ Key flags:
   config file changes (package.json, tsconfig.json, etc.) or when a lockfile
   diff cannot be parsed; does not trigger for ordinary source files that happen
   to have no test dependents.
-- `--format paths|json|commands|explain|markdown|md` — `paths` for shell
-  substitution, `json` for agents, `commands` for runnable invocations,
+- `--format paths|json|compact-json|commands|explain|markdown|md` — `paths`
+  for shell substitution, `json` for agents, `compact-json` for opt-in compact
+  JSON v1 (`compactVersion: 1`), `commands` for runnable invocations,
   `explain` for deterministic changed-file inventory (including files with no
   selected tests), confidence, dependency-path, edge provenance, fallback, and
   warning output, and `markdown` (alias `md`) for a rendered summary.
@@ -235,6 +391,9 @@ Key flags:
 `fullSuiteTriggers.projects` can scope a configured trigger to runner projects:
 
 ```yaml
+projects:
+  database-resources:
+    root: .
 testPlan:
   vitest:
     fullSuiteTriggers:
@@ -249,6 +408,18 @@ that target, reports `configured-trigger`, and does not mark the plan as a
 fallback. Environment filters and limits run afterward. Legacy `true` and path
 list entries remain broad fallbacks. Trigger paths are ordered: later `!`
 patterns exclude earlier matches and later positive patterns can re-include.
+
+For an `unaccounted-change` warning about a Prisma schema, SQL migration,
+SQL object definition or package test script, add the relevant paths to the owning project's trigger.
+If a setup step applies `db/views/*.sql`, include that path in the trigger.
+Pass `--base HEAD` with a working-tree edit or supply a unified diff to
+detect removed definitions even when the file still exists. With `--diff`,
+`--diff-stdin` or `--diff-command` and no `--head`, the planner uses the
+checkout and the patch. Check both sides for parse errors.
+For example, use `paths: ["db/**/*.prisma", "db/migrations/**/*.sql", "package.json"]`
+only if that project uses all three inputs. Supply `--base HEAD` for a working
+tree edit to compare `scripts.test`. The trigger matches the manifest path,
+so it can also select tests for other manifest edits.
 
 If the matching changed file is a discovered test, a structured target trigger
 does not expand by default. The changed test and tests that depend on it still
@@ -326,7 +497,11 @@ barrel, a file that does nothing but re-export. This includes components: a
 page that renders `Button` from `@/ui` is not selected when only `Modal`
 changes. When a sibling's tests are selected, look for one of these:
 
-- A namespace import, `import()` or `require()` of the barrel.
+- A namespace import or `require()` of the barrel.
+- An `import()` of the barrel. Vitest plans always count it. Playwright plans
+  count it only when a name it reads is unknown or not re-exported, a name is
+  called as a method of the module, the importing file has a computed load, or a
+  changed module can act while it loads.
 - Code of its own in the barrel.
 - An `export * as Name` in the barrel: a page that imports `Name` is selected for
   every component behind it.
@@ -389,8 +564,10 @@ and the plan is less precise.
 `tests plan vitest` and `testsPlan()` statically trace each project's effective
 `setupFiles` and `globalSetup`, including their ordinary import/re-export
 closure. A changed setup dependency selects only tests owned by that Vitest
-project. Inline projects inherit root setup with `extends: true`.
-Omitting `extends` or setting it to `false` keeps the project independent.
+project. Inline projects inherit root setup by default on Vitest 5 and later.
+The planner also assumes inheritance when it cannot determine the version.
+On Vitest 4 and earlier, set `extends: true` to inherit root setup.
+Set `extends: false` to keep setup independent on any version.
 If the value is unknown, the planner keeps possible root setup and module
 dependencies so a change to one still selects the project. A string config
 in `test.projects` is likewise independent of its referencing config. A static
@@ -551,6 +728,12 @@ its location, expression, and a static rewrite on stderr and in
 conservative plan. For a Vitest config that is not fully read, `error` fails
 `tests plan vitest` and `impacted-checks` whatever files changed.
 
+A `playwright-storage-state-unresolved` warning means a changed storage
+file may miss its readers. This warning is advisory even with
+`unresolvedConfig: error`. Use a literal or an imported Node
+`path.join(__dirname, "auth.json")` with literal segments. Run the project
+if a changed file could supply the dynamic state.
+
 Treat `test-config-fallback` for an unresolved Playwright project list as
 incomplete selection, even when the plan is empty. Check the reported config
 and replace opaque spreads such as `...makeProjects("desktop")` with literal
@@ -606,7 +789,7 @@ still strict: discovery errors such as invalid include patterns are returned.
 
 Resolved setup edges use `via: ["vitest-setup"]`; optional aligned
 `via_details` records `{ type: "vitest-setup", field: "setupFiles" |
-"globalSetup" | "runner" | "environment" | "snapshotEnvironment" }`. `tests why` and `tests graph` expose the same structured
+"globalSetup" | "runner" | "environment" | "snapshotEnvironment" | "poolOptions.workers" | "cloudflareTest" }`. `tests why` and `tests graph` expose the same structured
 `detail`.
 
 ### Rails mixins
@@ -864,8 +1047,10 @@ Run separate commands for exact and substring filters because libtest applies
 `--exact` to every filter in a command.
 
 To check Cargo feature gating, run `no-mistakes tests plan cargo --root <workspace> --changed-file Cargo.toml --format commands`.
-Compare the selected `--test` and `--bin` targets with the package's resolved
-features in `cargo metadata --offline --format-version 1` from that workspace.
+Compare the selected targets with `cargo test --workspace -- --list` in the
+workspace. Keep the printed `--features` when running a package in isolation.
+Check `cargo-target-unresolved` for missing features. With resolver 2 or 3,
+a build dependency alone does not enable the package's normal test targets.
 For example, the saved `test-cases/test-plan/cargo-workspace-plan/optional-deps`
 fixture selects `enabled` and `explicit`. Strong forwarding through
 `image/png` and `hidden/png` enables those gates, while `weak?/png` alone
@@ -1046,7 +1231,12 @@ tests:
 Run `no-mistakes tests plan bun --root . --changed-file src/value.js --format commands`
 or substitute `node`. The Bun config's `[test]` table supplies `root`, `preload`,
 `include` and `exclude`. Without an include, the configured Bun scope uses test
-and spec suffixes. Node requires project includes. Use the same framework
+and spec suffixes. Use `[test]` setting `pathIgnorePatterns = ["**/browser/**"]`
+to keep browser specs out of Bun plans and impacted checks. Patterns match from
+the command working directory even when `root` narrows discovery. Use literal
+path segments or whole `**` segments without a leading `./`. Other globs
+stay eligible so a broad match cannot drop runnable tests.
+Node requires project includes. Use the same framework
 names with `testsPlan({ root, framework, changedFiles })`.
 
 Set `compilerOptions.customConditions` in the importing project's tsconfig
@@ -1156,6 +1346,37 @@ To get a narrower plan, change what hides them:
 Limit: a call in a class body of a `conftest.py`, such as `class Settings: db =
 connect()`, does not count as a call at import time, because declarative classes
 make such calls too. Write it at module level when every test depends on it.
+
+### Python runner
+
+For a Django service with `service/tests/test_message.py` and
+`service/settings.py`, set the runner for the configured packages.
+
+```yaml
+tests:
+  python:
+    packages: [service]
+    runner: django
+    settingsModule: settings
+```
+
+Run `no-mistakes tests targets python service/tests/test_message.py --format commands`.
+The target runs `python -m django test tests.test_message --settings=settings`
+in `service`. Use `packages: ["."]` for a root project. Set `runner: pytest`
+or `runner: unittest` to select those runners explicitly. The same config
+applies to `testsPlan` and `testsTargets` in Node.
+
+With no runner the command stays unchanged. For `python-django-runner`,
+check which runner initializes Django. An inferred unittest command warns even
+when pytest is configured. For pytest, the warning checks ancestor pytest
+configuration and `conftest.py` files for `DJANGO_SETTINGS_MODULE`,
+`pytest-django` or `pytest_django`. It also recognizes `--ds=config.settings.test`
+in pytest `addopts`, including `[tool.pytest.ini_options]` in `pyproject.toml`,
+and calls to `django.setup()` or `settings.configure()` with settings imported
+from `django.conf`. Comments and dependency declarations alone do not suppress
+the warning. In pytest options, `-p no:django` disables pytest-django even with
+`--ds` or `DJANGO_SETTINGS_MODULE`. An unreadable ancestor `conftest.py` can
+produce a `python-django-setup` notice. The CLI still prints the command and exits successfully.
 
 ### Python import roots
 

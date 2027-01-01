@@ -311,7 +311,7 @@ fn required_key_named_unanalyzable_is_still_a_definite_config_violation() {
         config.unanalyzable = Some(policy);
         config.rules[0].include = vec!["structured/definite.json".into()];
         config.rules[0].options["policies"][0]["requiredKeys"] =
-            serde_yaml::to_value(["unanalyzable"]).unwrap();
+            no_mistakes_rule_kernel::config::rules::RuleOptions::new(["unanalyzable"]).unwrap();
         let files = files(&root, &config);
         let sources = crate::codebase::rules::source_store_for_files(&files);
         let output = evaluate(&root, &config, &files, &sources, false);
@@ -326,7 +326,10 @@ fn unsupported_port_file_does_not_request_source() {
     let root = saved();
     let mut config = config(&root, "no-raw-ephemeral-port");
     config.rules[0].include = vec!["ports/ignored.txt".into()];
-    config.rules[0].options["include"] = serde_yaml::to_value(["ports/*.txt"]).unwrap();
+    config.rules[0]
+        .options
+        .set("include", ["ports/*.txt"])
+        .unwrap();
     let files = files(&root, &config);
     let sources = crate::codebase::rules::source_store_for_files(&files);
     let output = evaluate(&root, &config, &files, &sources, false);
@@ -345,18 +348,25 @@ fn explicit_file_rule_exemptions_preserve_output_and_allow_audits_borrow_sources
         match rule {
             "no-empty-or-comments-only-files" => {
                 config.rules[0].options["intentionallyEmpty"] =
-                    serde_yaml::to_value(&config.rules[0].include).unwrap();
+                    no_mistakes_rule_kernel::config::rules::RuleOptions::new(
+                        &config.rules[0].include,
+                    )
+                    .unwrap();
             }
             "no-raw-ephemeral-port" => {
-                config.rules[0].options["allow"] = serde_yaml::to_value(["**"]).unwrap();
+                config.rules[0].options.set("allow", ["**"]).unwrap();
             }
             "github-actions-pinned-hash" => {
-                config.rules[0].options["excludePaths"] =
-                    serde_yaml::to_value([".github/**"]).unwrap();
+                config.rules[0]
+                    .options
+                    .set("excludePaths", [".github/**"])
+                    .unwrap();
             }
             "structured-config-policy" => {
-                config.rules[0].options["policies"] =
-                    serde_yaml::to_value(Vec::<String>::new()).unwrap();
+                config.rules[0]
+                    .options
+                    .set("policies", Vec::<String>::new())
+                    .unwrap();
             }
             _ => {
                 let prefix = config.rules[0].include[0]
@@ -364,7 +374,7 @@ fn explicit_file_rule_exemptions_preserve_output_and_allow_audits_borrow_sources
                     .next()
                     .unwrap()
                     .to_string();
-                config.rules[0].options["excludes"] = serde_yaml::to_value([prefix]).unwrap();
+                config.rules[0].options.set("excludes", [prefix]).unwrap();
             }
         }
         let files = files(&root, &config);
@@ -401,7 +411,7 @@ fn explicit_absolute_option_roots_share_the_discovered_path_identity() {
         let mut config = config(&root, rule);
         let folder = config.rules[0].include[0].split('/').next().unwrap();
         let option_root = root.join(folder).join(".");
-        config.rules[0].options["roots"] = serde_yaml::to_value([option_root]).unwrap();
+        config.rules[0].options.set("roots", [option_root]).unwrap();
         let files = files(&root, &config);
         let sources = crate::codebase::rules::source_store_for_files(&files);
         let output = evaluate(&root, &config, &files, &sources, false);

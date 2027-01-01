@@ -1,0 +1,5 @@
+tests:
+  vitest:
+    configs: app/vitest.config.mjs
+    workingDirectories:
+      app/vitest.config.mjs: app

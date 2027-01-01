@@ -48,7 +48,7 @@ fn populate_callable_export_resolutions(
     facts: &dyn TsFactLookup,
     resolver: &dyn ImportResolution,
     indexes: &CallableResolutionIndexes,
-    output: &mut FxHashMap<(std::path::PathBuf, String), ExportedCallableResolution>,
+    output: &mut CallableExportResolutions,
     export_prerequisites: &mut FailedExportSources,
 ) -> Option<FxHashMap<std::path::PathBuf, ExportNameEdges>> {
     let value_indexes = edge_inputs
@@ -57,7 +57,7 @@ fn populate_callable_export_resolutions(
         .then(|| indexes.for_value_imports());
     let indexes = value_indexes.as_ref().unwrap_or(indexes);
     let mut export_edges = FxHashMap::default();
-    for path in edge_inputs.graph_files.indexable() {
+    for path in edge_inputs.graph_files.import_sources(Some(facts)).iter() {
         let Some(file) = indexes.file(facts, path) else {
             continue;
         };
@@ -110,7 +110,10 @@ fn populate_callable_export_resolutions(
                 &mut ExportResolutionTrace::default(),
             );
             if !matches!(resolution, ExportedCallableResolution::Absent) {
-                output.insert((path.clone(), export), resolution);
+                output
+                    .entry(edge_inputs.interner.intern_path(&path))
+                    .or_default()
+                    .insert(edge_inputs.interner.intern_str(export), resolution);
             }
         }
     }

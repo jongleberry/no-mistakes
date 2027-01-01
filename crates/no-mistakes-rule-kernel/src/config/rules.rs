@@ -2,6 +2,8 @@ use super::analysis_policy::EffectiveRuleAnalysis;
 use serde::{Deserialize, Serialize};
 
 mod applications;
+mod options;
+pub use options::RuleOptions;
 pub mod entry_message;
 #[doc(hidden)]
 pub mod postgres_executors;
@@ -55,8 +57,8 @@ pub struct RuleDef {
     pub scope: Option<RuleScope>,
     pub include: Vec<String>,
     pub exclude: Vec<String>,
-    #[serde(default = "empty_options")]
-    pub options: serde_yaml::Value,
+    #[serde(default = "RuleOptions::empty_mapping")]
+    pub options: RuleOptions,
     /// `error` (default for most rules) fails `check`; `advisory` reports the
     /// findings as non-failing advisories.
     pub severity: RuleSeverity,
@@ -79,8 +81,8 @@ struct RawRuleDef {
     scope: Option<RuleScope>,
     include: Vec<String>,
     exclude: Vec<String>,
-    #[serde(default = "empty_options")]
-    options: serde_yaml::Value,
+    #[serde(default = "RuleOptions::empty_mapping")]
+    options: RuleOptions,
     severity: Option<RuleSeverity>,
     report_unused_allow_entries: Option<DisableDirectivePolicy>,
 }
@@ -98,7 +100,7 @@ impl Default for RawRuleDef {
             scope: None,
             include: Vec::new(),
             exclude: Vec::new(),
-            options: empty_options(),
+            options: RuleOptions::empty_mapping(),
             severity: None,
             report_unused_allow_entries: None,
         }
@@ -174,7 +176,7 @@ impl Default for RuleDef {
             scope: None,
             include: Vec::new(),
             exclude: Vec::new(),
-            options: empty_options(),
+            options: RuleOptions::empty_mapping(),
             severity: RuleSeverity::Error,
             report_unused_allow_entries: None,
         }
@@ -183,8 +185,4 @@ impl Default for RuleDef {
 
 fn default_true() -> bool {
     true
-}
-
-fn empty_options() -> serde_yaml::Value {
-    serde_yaml::Value::Mapping(Default::default())
 }

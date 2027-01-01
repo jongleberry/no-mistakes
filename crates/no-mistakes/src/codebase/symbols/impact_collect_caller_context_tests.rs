@@ -88,8 +88,8 @@ fn prepare_local_caller_context_resolves_workspace_packages_once() {
         &session,
     );
     let production =
-        local_caller_entries(&context, &target_symbols, &root, &resolver, &filter, false);
-    let tests = local_caller_entries(&context, &target_symbols, &root, &resolver, &filter, true);
+        local_caller_entries(&context, &target_symbols, &root, &resolver, &filter, false, &mut BTreeSet::new());
+    let tests = local_caller_entries(&context, &target_symbols, &root, &resolver, &filter, true, &mut BTreeSet::new());
 
     assert!(production
         .iter()

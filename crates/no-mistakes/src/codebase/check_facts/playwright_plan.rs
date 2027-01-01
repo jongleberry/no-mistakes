@@ -22,9 +22,12 @@ pub struct PlaywrightFactPlan {
     config_files: Arc<crate::fx::PathSet>,
     source_plans: Vec<PlaywrightSourceFactPlan>,
     test_files_by_project: super::PlaywrightTestFilesByProject,
-    pub(crate) flow_packages: BTreeMap<PathBuf, std::collections::BTreeSet<String>>,
-    pub(crate) flow_policies:
-        BTreeMap<PathBuf, no_mistakes_playwright::test_flow::evaluate::FlowPolicy>,
+    #[doc(hidden)]
+    pub flow_navigation_helpers: Vec<String>,
+    #[doc(hidden)]
+    pub flow_packages: BTreeMap<PathBuf, std::collections::BTreeSet<String>>,
+    #[doc(hidden)]
+    pub flow_policies: BTreeMap<PathBuf, no_mistakes_playwright::test_flow::evaluate::FlowPolicy>,
     flow_tests: Arc<crate::fx::PathSet>,
     test_files_by_settings: super::map::PlaywrightTestFilesBySettings,
     matcher_warnings: Arc<std::collections::BTreeMap<Option<String>, Vec<String>>>,
@@ -33,7 +36,40 @@ pub struct PlaywrightFactPlan {
     /// When true, skip identifier/helper/cross-file test-id recovery.
     /// Default is false so existing Default plans keep today's analysis.
     pub skip_dynamic_recovery: bool,
+    #[doc(hidden)]
+    pub skip_suite_bindings: bool,
     pub(crate) navigation_closure: bool,
+}
+
+impl PlaywrightFactPlan {
+    /// Playwright follows aliases below app and package roots. Keep this projection
+    /// local to Playwright so sibling reports retain their own ownership policy.
+    #[doc(hidden)]
+    pub fn configure_report_resolution(
+        &mut self,
+        root: &std::path::Path,
+        snapshot: &crate::codebase::ts_source::VisiblePathSnapshot,
+        workspace: Arc<crate::codebase::workspace_resolution::IndexedWorkspaceMap>,
+        catalog: Option<Arc<crate::codebase::ts_resolver::TsConfigCatalog>>,
+    ) {
+        let catalog = catalog
+            .filter(|catalog| catalog.is_forced())
+            .unwrap_or_else(|| {
+                let paths = snapshot.paths_for(root);
+                let sources = snapshot.source_store_for(root);
+                let catalog = crate::codebase::ts_resolver::CatalogBuilder::new(
+                    root,
+                    &[],
+                    &paths,
+                    Some(sources.as_ref()),
+                    Some(&workspace),
+                )
+                .with_visible_covering_ownership()
+                .build();
+                Arc::new(catalog)
+            });
+        self.configure_module_resolution_with_catalog(catalog, workspace, snapshot, root);
+    }
 }
 
 #[derive(Clone)]

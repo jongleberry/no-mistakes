@@ -10,3 +10,35 @@ pub(super) fn normalize_inherited_root(inherited: &mut Options, path: &Path) {
         ));
     }
 }
+
+pub(super) fn append_setup_dependency(
+    options: &mut Options,
+    dependency: super::VitestSetupDependency,
+) {
+    let mut setups = vec![dependency];
+    setups.extend(options.setup_files.take().unwrap_or_default());
+    options.setup_files = Some(setups);
+}
+
+pub(super) fn merge_inherited_plugins(options: &mut Options, inherited: &mut Options) {
+    options.plugins_declared |= inherited.plugins_declared;
+    options.unread_storybook = options
+        .unread_storybook
+        .take()
+        .or(inherited.unread_storybook.take());
+    options.storybook = crate::integration_tests::test_config::vitest::storybook::join(
+        inherited.storybook.take(),
+        options.storybook.take(),
+    );
+    options.workers_pool = options.workers_pool.or(inherited.workers_pool);
+    options.workers_pool_inputs =
+        crate::integration_tests::test_config::vitest::project_arrays::WorkersPoolInputs::merge_over(
+            inherited.workers_pool_inputs.take(),
+            options.workers_pool_inputs.take(),
+        );
+    options.workers_plugin_inputs =
+        crate::integration_tests::test_config::vitest::project_arrays::WorkersPluginInputs::combine(
+            inherited.workers_plugin_inputs.take(),
+            options.workers_plugin_inputs.take(),
+        );
+}

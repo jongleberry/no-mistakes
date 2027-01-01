@@ -28,5 +28,53 @@ pub fn resolve_format(json: bool, format: Option<Format>, stdout_is_terminal: bo
     }
 }
 
+/// Output format for commands that support opt-in versioned compact JSON.
+#[derive(Debug, Clone, Copy, PartialEq, clap::ValueEnum)]
+pub enum CompactJsonFormat {
+    /// JSON object. Default is per command; `resolve_compact_format` uses JSON when stdout is not a terminal.
+    Json,
+    /// Opt-in versioned compact JSON (`compactVersion: 1`).
+    CompactJson,
+    /// Markdown nested bullet list.
+    Md,
+    /// YAML document with the same structure as JSON.
+    Yml,
+    /// One relative path per line (for shell `$()` substitution).
+    Paths,
+    /// Indented tree. Default is per command; `resolve_compact_format` uses this on a terminal.
+    Human,
+}
+
+impl CompactJsonFormat {
+    /// Convert non-compact variants into the shared `Format` enum.
+    pub fn into_format(self) -> Option<Format> {
+        match self {
+            Self::Json => Some(Format::Json),
+            Self::CompactJson => None,
+            Self::Md => Some(Format::Md),
+            Self::Yml => Some(Format::Yml),
+            Self::Paths => Some(Format::Paths),
+            Self::Human => Some(Format::Human),
+        }
+    }
+}
+
+/// Resolve the effective output format for commands supporting `compact-json`.
+pub fn resolve_compact_format(
+    json: bool,
+    format: Option<CompactJsonFormat>,
+    stdout_is_terminal: bool,
+) -> CompactJsonFormat {
+    if json {
+        CompactJsonFormat::Json
+    } else if let Some(format) = format {
+        format
+    } else if stdout_is_terminal {
+        CompactJsonFormat::Human
+    } else {
+        CompactJsonFormat::Json
+    }
+}
+
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

@@ -204,3 +204,24 @@ fn lumora_literal_suffix_can_precede_a_confirmed_stripped_asset() {
         json!([{"path": "ray.css", "depth": 1, "via": ["asset"]}])
     );
 }
+
+#[test]
+fn unresolved_pnp_preset_explains_archive_limit_without_running_the_loader() {
+    let root = crate::saved_fixture::materialize("tsconfig/lumora", "pnp");
+    let output = run(&[
+        "dependents",
+        "index.ts",
+        "--root",
+        root.path().to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let diagnostic = &report["diagnostics"][0];
+    assert_eq!(diagnostic["kind"], "invalid-extends");
+    let warning = String::from_utf8(output.stderr).unwrap();
+    for message in [warning.as_str(), diagnostic["detail"].as_str().unwrap()] {
+        assert!(message.contains("cannot read Yarn PnP archives"), "{message}");
+        assert!(!message.contains("not installed"), "{message}");
+    }
+}

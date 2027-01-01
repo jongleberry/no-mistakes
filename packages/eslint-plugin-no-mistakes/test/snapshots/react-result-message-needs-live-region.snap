@@ -1,0 +1,37 @@
+[
+  {
+    "line": 2,
+    "column": 13,
+    "message": "Screen readers may miss this result. Use role=\"alert\" for errors or a persistent <output> or role=\"status\" for success."
+  },
+  {
+    "line": 3,
+    "column": 17,
+    "message": "Screen readers may miss this result. Use role=\"alert\" for errors or a persistent <output> or role=\"status\" for success."
+  },
+  {
+    "line": 4,
+    "column": 13,
+    "message": "Screen readers may miss this result. Use role=\"alert\" for errors or a persistent <output> or role=\"status\" for success."
+  },
+  {
+    "line": 18,
+    "column": 15,
+    "message": "Screen readers may miss this result. Use role=\"alert\" for errors or a persistent <output> or role=\"status\" for success."
+  },
+  {
+    "line": 19,
+    "column": 25,
+    "message": "Screen readers may miss this result. Use role=\"alert\" for errors or a persistent <output> or role=\"status\" for success."
+  },
+  {
+    "line": 22,
+    "column": 27,
+    "message": "Screen readers may miss this result. Use role=\"alert\" for errors or a persistent <output> or role=\"status\" for success."
+  },
+  {
+    "line": 26,
+    "column": 23,
+    "message": "Screen readers may miss this result. Use role=\"alert\" for errors or a persistent <output> or role=\"status\" for success."
+  }
+]

@@ -2,7 +2,7 @@ use no_mistakes_postgres_engine::embedded::EmbeddedSqlCall;
 use no_mistakes_postgres_sql::{leading_query_annotation, SqlStatementFileFacts};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub const ANNOTATION_CLAIMS_LOCK: &str = "annotation-claims-lock";
+pub use super::ANNOTATION_CLAIMS_LOCK;
 pub const ANNOTATION_CLAIMS_LOCK_MESSAGE: &str =
     "the query name claims a lock but the statement does not take one; rename the query or its annotation";
 

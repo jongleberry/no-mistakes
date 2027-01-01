@@ -13,7 +13,7 @@ fn graph_build_plan(options: &AnalyzeProjectOptions) -> Result<GraphBuildPlan> {
         if super::graph_direction(&request.report_type).is_some() {
             let args = super::traverse_args(request, options)?;
             let allowed = relationship_filter(&args.relationships);
-            plan.include(GraphBuildPlan::from_allowed(allowed.as_ref()).with_symbols(
+            plan.include(GraphBuildPlan::from_allowed(allowed.as_ref()).with_import_roles(true).with_symbols(
                 no_mistakes::codebase::dependencies::traversal_needs_symbol_facts(&args),
             ));
         } else if request.report_type == "importUsages" {
@@ -123,7 +123,7 @@ fn check_fact_plan(
     graph.0.source |= signature;
     let requested = |name: &str| options.reports.iter().any(|r| r.report_type == name);
     graph.0.string_literals = requested("stringLiterals");
-    graph.0.erased_imports = requested("resolveCheckDependencies");
+    graph.0.erased_imports |= requested("resolveCheckDependencies");
     let call_property_files = static_call_property_files(options)?;
     graph.0.static_calls = !call_property_files.is_empty();
     graph.1.static_call_files = std::sync::Arc::new(call_property_files.into_iter().collect());
@@ -143,6 +143,7 @@ fn check_fact_plan(
     if has_server_report(options) {
         graph.0.route_refs = true;
         graph.0.server_routes = true;
+        graph.0.next_mappings = true;
         graph.0.imports = true;
         no_mistakes::server_routes::configure_fact_context(
             &mut graph.1,
@@ -172,17 +173,16 @@ fn check_fact_plan(
             }
         }
     }
+    if queue && graph.1.kafka_ts_glob.is_none() {
+        graph.1.kafka_ts_glob = no_mistakes::codebase::lang_frontends::kafka_ts_glob_from_v2(traversal.config());
+    }
     Ok(no_mistakes::codebase::check_facts::CheckFactPlan {
         queue,
         queue_factory_names: traversal.config().queues.factories.queue_names(),
         queue_factory_roles: traversal.config().queue_factory_roles(),
-        react,
-        react_usages,
-        symbols: symbols || react_usages,
+        react, react_usages, symbols: symbols || react_usages,
         legacy_symbol_paths: legacy_symbol_target_files(options, traversal.root())?,
-        source: signature,
-        graph: graph.0,
-        graph_context: graph.1,
+        source: signature, graph: graph.0, graph_context: graph.1,
         ..Default::default()
     })
 }

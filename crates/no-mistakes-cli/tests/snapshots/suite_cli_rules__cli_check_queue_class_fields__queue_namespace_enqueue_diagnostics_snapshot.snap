@@ -61,6 +61,15 @@ expression: "queues_check(\"namespace-enqueue\")"
     {
       "kind": "missing-job-option",
       "file": "src/factory.ts",
+      "line": 12,
+      "queueFile": "src/warehouse.ts",
+      "queueName": "parcels",
+      "job": "sent-nested",
+      "message": "job options missing attempts"
+    },
+    {
+      "kind": "missing-job-option",
+      "file": "src/factory.ts",
       "line": 13,
       "queueFile": "src/warehouse.ts",
       "queueName": "returns",
@@ -205,6 +214,15 @@ expression: "queues_check(\"namespace-enqueue\")"
     {
       "kind": "unbounded-job-retention",
       "file": "src/factory.ts",
+      "line": 12,
+      "queueFile": "src/warehouse.ts",
+      "queueName": "parcels",
+      "job": "sent-nested",
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions"
+    },
+    {
+      "kind": "unbounded-job-retention",
+      "file": "src/factory.ts",
       "line": 13,
       "queueFile": "src/warehouse.ts",
       "queueName": "returns",
@@ -293,12 +311,5 @@ expression: "queues_check(\"namespace-enqueue\")"
       "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions"
     }
   ],
-  "diagnostics": [
-    {
-      "severity": "warning",
-      "file": "src/factory.ts",
-      "line": 12,
-      "message": "dynamic or unresolved queue producer"
-    }
-  ]
+  "diagnostics": []
 }

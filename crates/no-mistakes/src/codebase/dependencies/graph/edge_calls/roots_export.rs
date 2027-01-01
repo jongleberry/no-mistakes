@@ -2,16 +2,16 @@ impl DepGraph {
     /// Resolve an exported root through the canonical export resolution built
     /// alongside call edges. This is populated for every exported spelling,
     /// including exports with no inbound call site.
-    pub(crate) fn resolve_exported_callable_root(
+    pub fn resolve_exported_callable_root(
         &self,
         file: &std::path::Path,
         symbol: &str,
     ) -> Option<Vec<NodeId>> {
-        let key = (
-            crate::codebase::ts_resolver::normalize_path(file),
-            symbol.to_owned(),
-        );
-        let resolution = self.callable_export_resolutions.get(&key)?;
+        let file = crate::codebase::ts_resolver::normalize_path(file);
+        let resolution = self
+            .callable_export_resolutions
+            .get(file.as_path())?
+            .get(symbol)?;
         match resolution {
             ExportedCallableResolution::Callable(target_file, target_scope, callable_id) => self
                 .unique_callable_node(target_file, target_scope, *callable_id)
@@ -25,16 +25,17 @@ impl DepGraph {
         }
     }
 
-    pub(crate) fn resolve_exported_value_binding(
+    pub fn resolve_exported_value_binding(
         &self,
         file: &std::path::Path,
         symbol: &str,
     ) -> Option<(&std::path::Path, &str)> {
-        let key = (
-            crate::codebase::ts_resolver::normalize_path(file),
-            symbol.to_owned(),
-        );
-        match self.callable_export_resolutions.get(&key)? {
+        let file = crate::codebase::ts_resolver::normalize_path(file);
+        match self
+            .callable_export_resolutions
+            .get(file.as_path())?
+            .get(symbol)?
+        {
             ExportedCallableResolution::Value(target_file, local) => {
                 Some((target_file.as_path(), local.as_str()))
             }
@@ -52,7 +53,7 @@ impl DepGraph {
             .callable_nodes_by_file
             .get(file)
             .into_iter()
-            .flatten()
+            .flat_map(|range| &self.callable_nodes[range.clone()])
             .filter(|candidate| {
                 matches!(
                     candidate,

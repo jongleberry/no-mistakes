@@ -11,6 +11,7 @@ pub(super) use callback::{
 mod console;
 mod control_flow;
 mod lower;
+mod navigation;
 mod patterns;
 mod record;
 mod registrar;
@@ -21,6 +22,7 @@ pub(super) use record::static_key;
 pub(super) use registrar::{custom_fixtures, fixture};
 
 pub(super) struct Syntax<'a, 'ast> {
+    pub navigation_helpers: &'a [String],
     pub packages: Option<&'a std::collections::BTreeSet<String>>,
     pub semantic: &'a Semantic<'ast>,
     pub imports: FxHashMap<SymbolId, ImportRef>,

@@ -1,19 +1,25 @@
 //! The options of a Jest config or of one inline project, as they are written.
 
 use crate::integration_tests::types::{
-    DeclaredDeadlines, UnreadJestOption, UnreadJestReason, VitestSetupDependency,
+    DeclaredDeadlines, UnreadJestOption, UnreadJestReason, VitestSetupDependency, VitestSetupField,
 };
-use std::collections::BTreeMap;
+use no_mistakes_testing_engine::vitest_project_merge::ModuleExtensions;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 #[derive(Default, Clone)]
 pub(in crate::integration_tests::test_config) struct JestRawOptions {
+    pub(super) transforms: super::babel::Transforms,
     pub(in crate::integration_tests::test_config) display_name: Option<String>,
     pub(in crate::integration_tests::test_config) root_dir: Option<String>,
     pub(in crate::integration_tests::test_config) roots: Option<Vec<String>>,
     pub(in crate::integration_tests::test_config) test_match: Option<Vec<String>>,
     pub(in crate::integration_tests::test_config) test_match_has_dynamic: bool,
     pub(in crate::integration_tests::test_config) test_regex_has_dynamic: bool,
+    pub(super) unread_mapper_patterns: Option<Vec<String>>,
+    pub(super) module_extensions: ModuleExtensions,
+    /// Include the default test names alongside readable callback matchers.
+    pub(super) callback_defaults: bool,
     /// Widens `unproven_include` for `tests plan` without widening `include` in `check`.
     pub(in crate::integration_tests::test_config) widen_for_plan: bool,
     /// Per-object `testMatch` lists for partly read configs, so negations stay scoped.
@@ -24,8 +30,13 @@ pub(in crate::integration_tests::test_config) struct JestRawOptions {
     pub(in crate::integration_tests::test_config) test_path_ignore_patterns: Option<Vec<String>>,
     pub(in crate::integration_tests::test_config) setup_files: Vec<VitestSetupDependency>,
     pub(in crate::integration_tests::test_config) global_setup: Vec<VitestSetupDependency>,
+    pub(in crate::integration_tests::test_config) explicit_setup_fields: BTreeSet<VitestSetupField>,
+    pub(in crate::integration_tests::test_config) imported_configs: BTreeSet<PathBuf>,
     pub(in crate::integration_tests::test_config) mapper_unread: bool,
+    pub(in crate::integration_tests::test_config) explicit_module_name_mapper: bool,
     pub(in crate::integration_tests::test_config) module_name_mapper: Vec<(String, Vec<String>)>,
+    pub(in crate::integration_tests::test_config) require_resolve_mappers:
+        BTreeMap<String, PathBuf>,
     pub(in crate::integration_tests::test_config) deadlines: DeclaredDeadlines,
     pub(in crate::integration_tests::test_config) projects: Option<Vec<JestProjectEntry>>,
     pub(in crate::integration_tests::test_config) unread: Vec<UnreadJestOption>,
@@ -39,7 +50,7 @@ pub(in crate::integration_tests::test_config) struct JestRawOptions {
 }
 
 impl JestRawOptions {
-    /// Merges the matchers, setup files and unread options of `other`, and takes its `rootDir` if unset. Its other options are not merged.
+    /// Merges the matchers, setup files, imported base configs, and unread options of `other`, and takes its `rootDir` if unset. Its other options are not merged.
     pub(super) fn add(&mut self, other: JestRawOptions) {
         for (all, new) in [
             (&mut self.test_match, other.test_match),
@@ -59,6 +70,7 @@ impl JestRawOptions {
         self.root_dir = self.root_dir.take().or(other.root_dir);
         self.setup_files.extend(other.setup_files);
         self.global_setup.extend(other.global_setup);
+        self.imported_configs.extend(other.imported_configs);
         self.unread.extend(other.unread);
     }
 

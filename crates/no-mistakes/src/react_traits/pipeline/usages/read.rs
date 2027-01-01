@@ -12,7 +12,12 @@ use oxc_ast::ast::Program;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-type Parsed = (Arc<UsageFileFacts>, Arc<FileSymbols>);
+use crate::react_traits::report::types::{ComponentFacts, UsagesTarget};
+type Parsed = (
+    Arc<UsageFileFacts>,
+    Arc<FileSymbols>,
+    Arc<Vec<ComponentFacts>>,
+);
 
 /// The render sites and export names of a file, or why they are unknown.
 pub(super) type Read = Result<Parsed, Unread>;
@@ -25,9 +30,20 @@ pub(super) fn read_file(
     sources: Option<&SourceStore>,
     session: &AnalysisSession,
 ) -> Read {
+    read_with_target(file, sources, session, None)
+}
+
+pub(super) fn read_with_target(
+    file: &Path,
+    sources: Option<&SourceStore>,
+    session: &AnalysisSession,
+    root: Option<&Path>,
+) -> Read {
     let source = SourceStore::read_prepared_or_open(sources, file)
         .map_err(|error| Unread::source(format!("failed to read {}: {error}", file.display())))?;
-    session.read_program(file, &source, |program, text| collect(file, text, program))
+    session.read_program(file, &source, |program, text| {
+        collect(file, text, program, root)
+    })
 }
 
 /// The same answer for a file that failed in the facts of a batched request.
@@ -39,16 +55,22 @@ pub(super) fn failed(facts: &CheckFileFacts) -> Read {
     Err(failure.unwrap_or_else(|| Unread::syntax("")))
 }
 
-fn collect(file: &Path, source: &str, program: &Program<'_>) -> Parsed {
+fn collect(file: &Path, source: &str, program: &Program<'_>, root: Option<&Path>) -> Parsed {
     (
-        Arc::new(collect_usage_file_facts(file, source, program)),
+        Arc::new(collect_usage_file_facts(file, source, program, None)),
         Arc::new(extract_symbols_from_program(program, source)),
+        root.map(|root| {
+            crate::react_traits::analyze::file::analyze_program(file, root, source, program, None)
+        })
+        .unwrap_or_default(),
     )
 }
 
 /// The export names of a file that could be read.
 pub(super) fn symbols(read: &Read) -> Option<Arc<FileSymbols>> {
-    read.as_ref().ok().map(|(_, symbols)| Arc::clone(symbols))
+    read.as_ref()
+        .ok()
+        .map(|(_, symbols, _)| Arc::clone(symbols))
 }
 
 pub(super) fn incomplete_files(root: &Path, reads: &Reads) -> Vec<IncompleteFile> {
@@ -61,4 +83,29 @@ pub(super) fn incomplete_files(root: &Path, reads: &Reads) -> Vec<IncompleteFile
         .collect();
     files.sort();
     files
+}
+
+pub(super) fn target(
+    file: String,
+    symbol: Option<String>,
+    components: &[ComponentFacts],
+    incomplete: &mut Vec<IncompleteFile>,
+) -> UsagesTarget {
+    let component = match symbol.as_deref() {
+        Some(name) => components.iter().find(|c| c.name == name),
+        None => match components {
+            [only] => Some(only),
+            _ => None,
+        },
+    };
+    if let Some(gaps) = component.and_then(|c| c.inherited_from_children.as_ref()) {
+        incomplete.extend(gaps.incomplete_files.iter().cloned());
+        incomplete.sort();
+        incomplete.dedup();
+    }
+    UsagesTarget {
+        file,
+        symbol,
+        fetches: component.map(|c| c.fetches.clone()),
+    }
 }

@@ -50,35 +50,26 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         options.validate_kinds(context.config.requested_rule_analysis(rule)?.effort)
     }),
     (rules::forbidden_calls::RULE_ID, |rule, _| {
-        rules::forbidden_calls::config::validate(&rule.strict_rule_options()?).map(drop)
+        rules::forbidden_calls::validate_rule(rule)
     }),
     (rules::gh_api_argument_safety::RULE_ID, |rule, context| {
         (rules::rule_set::actions().gh_api_argument_safety.validate)(rule, context)
     }),
     (rules::lint_rule_enforcement::RULE_ID, |rule, _| {
-        rule.strict_rule_options::<rules::lint_rule_enforcement::Options>()?
-            .validate()
+        rules::lint_rule_enforcement::validate_rule(rule)
     }),
     (rules::forbidden_lint_suppressions::RULE_ID, |rule, _| {
-        rule.strict_rule_options::<rules::forbidden_lint_suppressions::options::Options>()?
-            .validate()
-            .map(drop)
+        rules::forbidden_lint_suppressions::validate_rule(rule)
     }),
     (rules::integration_test_no_mocks::RULE_ID, |rule, _| {
         rules::integration_test_no_mocks::compile_options(&rule.strict_rule_options()?).map(drop)
     }),
     (rules::query_reached_per_item::RULE_ID, |rule, context| {
-        rules::query_reached_per_item::config::validate(
-            &rule.strict_rule_options()?,
-            context.config,
-        )
-        .map(drop)
+        rules::query_reached_per_item::validate_rule(rule, context.config)
     }),
     (
         rules::entrypoint_effect_barrier::RULE_ID,
-        |rule, context| {
-            rules::entrypoint_effect_barrier::validate(&rule.strict_rule_options()?, context.config)
-        },
+        |rule, context| rules::entrypoint_effect_barrier::validate_rule(rule, context.config),
     ),
     (rules::test_email_domain_policy::RULE_ID, |rule, _| {
         rule.strict_rule_options::<no_mistakes_testing_engine::test_email_domain_policy::Options>()?
@@ -106,23 +97,17 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
             .validate_for_config_load(context.root)
     }),
     (rules::version_pin_consistency::RULE_ID, |rule, _| {
-        rules::version_pin_consistency::validate_options(&rule.strict_rule_options()?).map(drop)
+        rules::version_pin_consistency::validate_rule(rule)
     }),
     (rules::workflow_topology_policy::RULE_ID, |rule, context| {
         (rules::rule_set::actions().workflow_topology_policy.validate)(rule, context)
     }),
     (
         rules::production_exports_test_only::RULE_ID,
-        |rule, context| {
-            rules::production_exports_test_only::config::Selection::from_options(
-                context.root,
-                rule.strict_rule_options()?,
-            )
-            .map(drop)
-        },
+        |rule, context| rules::production_exports_test_only::validate_rule(rule, context.root),
     ),
     (rules::doc_consistency::RULE_ID, |rule, _| {
-        rules::doc_consistency::options::validate_options(&rule.strict_rule_options()?).map(drop)
+        (rules::rule_set::quality().docs.validate_doc_consistency)(rule)
     }),
     (rules::TEST_NO_RETRIES, |rule, _| {
         rules::test_reliability::options::validate_test_no_retries(rule.strict_rule_options()?)

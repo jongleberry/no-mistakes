@@ -1,0 +1,23 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	objectVersion = 56;
+	objects = {
+		R1 = { isa = PBXProject; mainGroup = G1; targets = (T_Core, T_Other); };
+		G1 = { isa = PBXGroup; children = (F_PROJECT, F_Core, F_Other); sourceTree = "<group>"; };
+		F_PROJECT = { isa = PBXFileReference; path = "../Library/Core.xcodeproj"; sourceTree = "<group>"; };
+		F_Core = { isa = PBXFileReference; path = CoreTests.swift; sourceTree = "<group>"; };
+		X_Core = { isa = PBXContainerItemProxy; containerPortal = F_PROJECT; remoteInfo = CoreLib; };
+		D_Core = { isa = PBXTargetDependency; targetProxy = X_Core; };
+		B_Core = { isa = PBXBuildFile; fileRef = F_Core; };
+		P_Core = { isa = PBXSourcesBuildPhase; files = (B_Core); };
+		T_Core = { isa = PBXNativeTarget; name = CoreTests; buildPhases = (P_Core); dependencies = (D_Core); productType = "com.apple.product-type.bundle.unit-test"; };
+		F_Other = { isa = PBXFileReference; path = OtherTests.swift; sourceTree = "<group>"; };
+		X_Other = { isa = PBXContainerItemProxy; containerPortal = F_PROJECT; remoteInfo = OtherLib; };
+		D_Other = { isa = PBXTargetDependency; targetProxy = X_Other; };
+		B_Other = { isa = PBXBuildFile; fileRef = F_Other; };
+		P_Other = { isa = PBXSourcesBuildPhase; files = (B_Other); };
+		T_Other = { isa = PBXNativeTarget; name = OtherTests; buildPhases = (P_Other); dependencies = (D_Other); productType = "com.apple.product-type.bundle.unit-test"; };
+	};
+	rootObject = R1;
+}

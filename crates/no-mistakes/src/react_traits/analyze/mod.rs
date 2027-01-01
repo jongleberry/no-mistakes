@@ -1,6 +1,7 @@
 pub(crate) mod components;
 pub(crate) mod environment;
-pub(crate) mod file;
+#[doc(hidden)]
+pub mod file;
 pub(crate) mod import_table;
 pub(crate) mod jsx_callsites;
 pub(crate) mod jsx_children;

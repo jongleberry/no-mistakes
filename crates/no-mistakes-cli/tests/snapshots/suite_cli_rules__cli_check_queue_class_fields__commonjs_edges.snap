@@ -1,0 +1,76 @@
+---
+source: crates/no-mistakes-cli/tests/cli_check_queue_class_fields.rs
+expression: "queues(\"commonjs-receivers\", &[\"edges\"])"
+---
+[
+  {
+    "from": "src/direct.js#inline",
+    "to": "src/worker.js",
+    "kind": "queue-worker"
+  },
+  {
+    "from": "src/jobs.js#alias",
+    "to": "src/processor.js",
+    "kind": "queue-worker"
+  },
+  {
+    "from": "src/jobs.js#direct",
+    "to": "src/processor.js",
+    "kind": "queue-worker"
+  },
+  {
+    "from": "src/jobs.js#forward",
+    "to": "src/processor.js",
+    "kind": "queue-worker"
+  },
+  {
+    "from": "src/jobs.js#local",
+    "to": "src/processor.js",
+    "kind": "queue-worker"
+  },
+  {
+    "from": "src/jobs.js#member",
+    "to": "src/processor.js",
+    "kind": "queue-worker"
+  },
+  {
+    "from": "src/jobs.js#template",
+    "to": "src/processor.js",
+    "kind": "queue-worker"
+  },
+  {
+    "from": "src/send.js",
+    "to": "src/direct.js#inline",
+    "kind": "queue-enqueue"
+  },
+  {
+    "from": "src/send.js",
+    "to": "src/jobs.js#alias",
+    "kind": "queue-enqueue"
+  },
+  {
+    "from": "src/send.js",
+    "to": "src/jobs.js#direct",
+    "kind": "queue-enqueue"
+  },
+  {
+    "from": "src/send.js",
+    "to": "src/jobs.js#forward",
+    "kind": "queue-enqueue"
+  },
+  {
+    "from": "src/send.js",
+    "to": "src/jobs.js#local",
+    "kind": "queue-enqueue"
+  },
+  {
+    "from": "src/send.js",
+    "to": "src/jobs.js#member",
+    "kind": "queue-enqueue"
+  },
+  {
+    "from": "src/submit.js",
+    "to": "src/jobs.js#template",
+    "kind": "queue-enqueue"
+  }
+]

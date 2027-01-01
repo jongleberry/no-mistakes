@@ -14,10 +14,12 @@ pub(super) fn demands_by_path(
         let graph_only = super::super::graph_only_files(&request.files, &request.graph_files);
         let graph_plan = CheckFactPlan {
             postgres_importer_evidence: request.plan.needs_sql_importers(),
+            component_calls: request.plan.component_calls.clone(),
             forbidden_call_arguments: request.plan.forbidden_call_arguments.clone(),
             graph: request.plan.graph,
             call_site_paths: request.plan.call_site_paths.clone(),
             nested_control_paths: request.plan.nested_control_paths.clone(),
+            shared_pending_id_paths: request.plan.shared_pending_id_paths.clone(),
             vitest_default_exclude_paths: request.plan.vitest_default_exclude_paths.clone(),
             csp_allowed_origins_paths: request.plan.csp_allowed_origins_paths.clone(),
             dynamodb_access_safety_scans: request.plan.dynamodb_access_safety_scans.clone(),
@@ -74,6 +76,7 @@ pub(super) fn demands_by_path(
             .chain(request.plan.dynamodb_access_safety_scans.keys())
             .chain(request.plan.complexity_paths.keys())
             .chain(request.plan.nested_control_paths.iter())
+            .chain(request.plan.shared_pending_id_paths.iter())
             .chain(request.plan.test_reliability_paths.keys())
             .chain(request.plan.test_body_paths.iter())
             .filter(|path| !plans.contains_key(path.as_path()))
@@ -106,6 +109,7 @@ pub(super) fn demands_by_path(
             let supplemental_plan = CheckFactPlan {
                 postgres_importer_evidence: request.plan.needs_sql_importers(),
                 nested_control_paths: request.plan.nested_control_paths.clone(),
+                shared_pending_id_paths: request.plan.shared_pending_id_paths.clone(),
                 vitest_default_exclude_paths: request.plan.vitest_default_exclude_paths.clone(),
                 csp_allowed_origins_paths: request.plan.csp_allowed_origins_paths.clone(),
                 dynamodb_access_safety_scans: request.plan.dynamodb_access_safety_scans.clone(),
@@ -123,7 +127,7 @@ pub(super) fn demands_by_path(
             );
         }
         for (path, plan) in plans {
-            if crate::codebase::dependencies::extract::is_indexable(&path)
+            if plan.accepts_script(&path)
                 || plan.production_import_paths.contains(&path)
                 || plan.has_lint_suppression_path(&path)
                 || plan.has_native_boundary_path(&path)

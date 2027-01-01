@@ -1,4 +1,4 @@
-pub(super) fn graph_config_options_for_plan(
+pub(in crate::codebase::dependencies::graph) fn graph_config_options_for_plan(
     root: &Path,
     plan: GraphBuildPlan,
 ) -> Option<GraphConfigOptions> {

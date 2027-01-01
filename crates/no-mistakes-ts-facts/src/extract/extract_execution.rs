@@ -69,7 +69,7 @@ fn with_repeat_execution<T>(
 
 // Literal conditions can prove one branch executes. Unknown conditions remain
 // conservative; these facts do not evaluate bindings or replace syntactic edges.
-fn literal_truthiness(expression: &Expression<'_>) -> Option<bool> {
+pub(crate) fn literal_truthiness(expression: &Expression<'_>) -> Option<bool> {
     match crate::syntax_helpers::unwrap_ts_wrappers(expression) {
         Expression::BooleanLiteral(value) => Some(value.value),
         Expression::NullLiteral(_) => Some(false),

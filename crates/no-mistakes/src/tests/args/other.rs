@@ -82,6 +82,7 @@ pub enum TestFramework {
 #[derive(ValueEnum, Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PlanFormat {
     Json,
+    CompactJson,
     Paths,
     Commands,
     Explain,
@@ -140,6 +141,7 @@ pub struct TargetsArgs {
 #[derive(ValueEnum, Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TargetsFormat {
     Json,
+    CompactJson,
     Commands,
     Paths,
     Human,
@@ -174,4 +176,14 @@ pub struct AuditArgs {
 pub enum AuditFormat {
     Json,
     Text,
+}
+
+impl super::PlanArgs {
+    #[doc(hidden)]
+    pub fn has_explicit_diff_source(&self) -> bool {
+        self.diff.is_some()
+            || self.diff_stdin
+            || self.diff_command.is_some()
+            || self.diff_content.is_some()
+    }
 }

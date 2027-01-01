@@ -8,13 +8,7 @@ type Resolution = Result<TargetPair, &'static str>;
 
 impl FileResolveCtx<'_> {
     pub(super) fn binding_type(&self, inv: &CSharpInvocation, name: &str) -> Option<&str> {
-        let local = lookup_local(
-            &self.file.invocations,
-            self.locals_index,
-            inv.block_id,
-            name,
-            inv.start_byte,
-        )?;
+        let local = self.local(inv, name)?;
         match &local.kind {
             CSharpLocalKind::Value { type_name } => type_name.as_deref(),
             CSharpLocalKind::LocalFn { .. } => None,
@@ -39,6 +33,7 @@ impl FileResolveCtx<'_> {
                 receiver_created_type,
                 is_this,
                 member,
+                ..
             } => self.resolve_member(
                 inv,
                 receiver_chain,
@@ -58,10 +53,7 @@ impl FileResolveCtx<'_> {
     }
 
     fn resolve_bare(&self, inv: &CSharpInvocation, name: &str) -> Resolution {
-        let invs = &self.file.invocations;
-        if let Some(local) =
-            lookup_local(invs, self.locals_index, inv.block_id, name, inv.start_byte)
-        {
+        if let Some(local) = self.local(inv, name) {
             return match &local.kind {
                 CSharpLocalKind::LocalFn { canonical_scope } => {
                     Ok(self.repo_target(&self.file.path, canonical_scope))
@@ -81,9 +73,15 @@ impl FileResolveCtx<'_> {
             }
         }
         let call_ns = inv.namespace.as_deref();
-        let visible_statics = invs.static_usings.iter().filter(|su| {
-            namespace_visible(su.enclosing_namespace.as_deref(), su.is_global, call_ns)
-        });
+        let visible_statics = self
+            .file
+            .invocations
+            .static_usings
+            .iter()
+            .chain(self.imports.statics.iter().copied())
+            .filter(|su| {
+                namespace_visible(su.enclosing_namespace.as_deref(), su.is_global, call_ns)
+            });
         let mut static_targets: Vec<String> = Vec::new();
         for su in visible_statics {
             if su.conditional {

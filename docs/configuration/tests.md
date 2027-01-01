@@ -16,6 +16,22 @@ Comparisons with earlier revisions do not require old folders to exist today.
 Runner and project boundaries give each test a context. Selectors connect tests
 to source changes even when imports alone cannot explain the relationship.
 
+A complete check warns for each positive test pattern that matches no
+visible file. For example, a matching `src/**/*.test.ts` cannot hide a stale
+`old/**/*.test.ts` in the same project. An exclude that removes every match
+does not trigger this warning. Test selection and the exit status stay the same.
+
+When `integration-test-no-mocks` or `test-no-unmocked-dynamic-imports`
+selects a Bun or Vitest project, the rule also checks what remains after
+exclusions. If nothing remains, the warning names the rule and project.
+If pattern warnings already explain why no include matched, the rule
+does not repeat them.
+
+Vitest include warnings follow test planning. With only
+`src/nested/a.test.ts`, `src/*.test.ts` warns because Vitest keeps `*` in
+one directory. A rule can still select that file. An unclosed group gets
+a syntax warning instead of a missing-file warning.
+
 Node projects declare their test files through include patterns. Bun projects
 can use a configured Bun TOML file to scope tests and preload dependencies.
 Neither runner is selected by an import alone.
@@ -67,10 +83,15 @@ include the wrong files in queue analysis and Playwright test discovery.
 
 ## Go
 
-An explicit Go build context limits graph edges to the target OS, architecture
-and tags. This keeps imports from incompatible files out of impact queries
-regardless of the host. Workspace membership can extend the module list with
-the root workspace's local members. Unlisted sibling modules stay out of scope.
+An explicit Go build context limits graph edges, Go test discovery, and Go
+fallback checks to the target OS, architecture and tags. This keeps imports and
+tests from incompatible files out of impact queries and plans regardless of the
+host. When a comparison revision is given with `--base`, or a unified diff is given
+with `--diff`, `--diff-stdin`, or `--diff-command`, a file that only became
+excluded by that edit still triggers Go fallback; bare `--changed-file` runs
+evaluate only current constraints. Workspace membership can extend the module
+list with the root workspace's local members. Unlisted sibling modules stay out
+of scope.
 
 ## Swift
 
@@ -90,3 +111,15 @@ the tests of the wrong target and miss the right ones without a word. Such a
 name or path is left out, and a warning gives its line. When only the name of a
 product is computed, its package is still known, so an `import` in the source
 finds the module there.
+
+## Python test commands
+
+Set `tests.python.runner` to choose the command used by test plans and direct
+targets. Use `pytest` to run files with pytest, `unittest` to run standard
+library test cases, or `django` to initialize Django before running tests.
+For `django`, set `tests.python.settingsModule` to the dotted settings module
+importable from the package directory.
+
+Omitting the runner keeps the existing filename convention. Tests importing
+`django.test` warn when the inferred command runs unittest or when it runs
+pytest without apparent Django setup.

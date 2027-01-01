@@ -24,7 +24,8 @@ struct Options {
     helper_roots: Vec<String>,
 }
 
-pub(super) fn files(
+#[doc(hidden)]
+pub fn files(
     root: &Path,
     config: &NoMistakesConfig,
     consumer: &str,
@@ -48,11 +49,14 @@ pub(super) fn files(
                 && rule
                     .options
                     .get("reportRawSqlLiterals")
-                    .and_then(serde_yaml::Value::as_bool)
+                    .and_then(|value| value.as_bool())
                     == Some(true);
             if !raw_sql
-                && crate::codebase::postgres::configured_embedded_sql_options(&scoped, &[consumer])?
-                    .is_empty()
+                && (crate::codebase::postgres_analysis::hooks().configured_embedded_sql_options)(
+                    &scoped,
+                    &[consumer],
+                )?
+                .is_empty()
             {
                 continue;
             }
@@ -144,6 +148,3 @@ pub(super) fn files(
     }
     Ok(demanded.into_iter().collect())
 }
-
-#[cfg(test)]
-mod tests;

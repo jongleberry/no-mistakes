@@ -191,7 +191,7 @@ fn lazy_import_neighbors_skip_invisible_targets_and_keep_external_modules() {
     assert!(
         neighbors
             .iter()
-            .all(|(node, _)| node.as_file() != Some(root.join("b.mts").as_path()))
+            .all(|(node, _, _)| node.as_file() != Some(root.join("b.mts").as_path()))
     );
 }
 
@@ -222,7 +222,7 @@ fn lazy_import_neighbors_collect_source_type_and_non_indexable_targets() {
     assert!(
         from_disk
             .iter()
-            .any(|(node, _)| node.as_file() == Some(b.as_path()))
+            .any(|(node, _, _)| node.as_file() == Some(b.as_path()))
     );
 
     let facts = TsFactMap::from([(
@@ -273,7 +273,7 @@ fn lazy_import_neighbors_collect_source_type_and_non_indexable_targets() {
     assert!(
         typed
             .iter()
-            .any(|(_, kind)| *kind == EdgeKind::WorkspaceTypeImport
+            .any(|(_, kind, _)| *kind == EdgeKind::WorkspaceTypeImport
                 || *kind == EdgeKind::RequireResolve)
     );
 }

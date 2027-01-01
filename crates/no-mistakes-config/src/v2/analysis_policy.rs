@@ -16,7 +16,7 @@ impl NoMistakesConfig {
             .or(rule.configured_effort()?)
             .or(self.effort)
             .unwrap_or_default();
-        if rule.options.get("unanalyzable").is_some()
+        if rule.options.contains_key("unanalyzable")
             && (!legacy_sql_options(&rule.rule) || sql_policy_rule(&rule.rule))
         {
             validate_low_alias(rule)?;
@@ -67,7 +67,7 @@ impl NoMistakesConfig {
                     rule.delegate_sql_gaps = true;
                     continue;
                 }
-                rule.options["unanalyzableSql"] = "ignore".into();
+                rule.options.set("unanalyzableSql", "ignore")?;
             }
             if let Some(policy) = &mut rule.resolved_analysis {
                 policy.unanalyzable = Unanalyzable::Ignore;
@@ -111,30 +111,24 @@ impl NoMistakesConfig {
             }
             let policy = self.requested_rule_analysis(rule)?;
             let shared: Option<Unanalyzable> = option(rule, "unanalyzable")?;
-            let has_alias = rule.options.get("unanalyzableSql").is_some();
+            let has_alias = rule.options.contains_key("unanalyzableSql");
             let inherited = self.unanalyzable.or(self.unanalyzable_sql);
             let grouping_advisory_alias = rule.rule == "postgres-grouping-not-aggregation"
-                && rule
-                    .options
-                    .get("unanalyzableSql")
-                    .and_then(serde_yaml::Value::as_str)
-                    .is_some_and(|value| {
-                        ["fail", "report"]
-                            .iter()
-                            .any(|mode| value.trim().eq_ignore_ascii_case(mode))
-                    });
+                && rule.options.string("unanalyzableSql").is_some_and(|value| {
+                    ["fail", "report"]
+                        .iter()
+                        .any(|mode| value.trim().eq_ignore_ascii_case(mode))
+                });
             if (shared.is_some() || (!has_alias && inherited.is_some()) || grouping_advisory_alias)
                 && sql_policy_rule(&rule.rule)
             {
                 let value = canonical_sql_policy(&rule.rule, policy.unanalyzable);
-                if self.rules[index].options.is_null() {
-                    self.rules[index].options = serde_yaml::Value::Mapping(Default::default());
-                }
+
                 // Preserve inherited strict replay policy when materializing the legacy spelling.
                 if policy.unanalyzable == Unanalyzable::Error && shared.is_none() {
-                    self.rules[index].options["unanalyzable"] = "error".into();
+                    self.rules[index].options.set("unanalyzable", "error")?;
                 }
-                self.rules[index].options["unanalyzableSql"] = value.into();
+                self.rules[index].options.set("unanalyzableSql", value)?;
             }
         }
         Ok(())

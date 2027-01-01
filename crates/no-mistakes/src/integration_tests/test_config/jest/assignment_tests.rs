@@ -37,7 +37,7 @@ fn an_assigned_matcher_is_added_to_the_one_in_the_object() {
 
 #[test]
 fn an_assignment_that_is_not_certain_selects_every_file() {
-    use crate::codebase::test_discovery::compile_candidate_filter;
+    use crate::codebase::test_discovery::{runner_candidate_filter, TestRunner};
     for source in [
         r#"const config = {}; if (process.env.CI) config.testMatch = ["**/*.check.ts"]; export default config;"#,
         r#"const config = {}; config.testMatch = readPatterns(); export default config;"#,
@@ -46,7 +46,7 @@ fn an_assignment_that_is_not_certain_selects_every_file() {
         r#"const web = {}; web.testMatch = ["**/*.check.ts"]; export default { projects: [web] };"#,
     ] {
         let project = parse_one("jest.config.ts", source, &FILES);
-        let plan_filter = compile_candidate_filter(&project).unwrap();
+        let plan_filter = runner_candidate_filter(TestRunner::Jest, &project).unwrap();
         let planned: Vec<_> = FILES
             .into_iter()
             .filter(|f| plan_filter.is_match(f))
@@ -113,5 +113,69 @@ export default config;"#,
     assert_eq!(
         setups,
         [(Some("./setup.ts"), None), (None, Some(r#"["./ci.ts"]"#))]
+    );
+}
+
+#[test]
+fn object_assign_dynamic_argument_marks_config_partly_read_and_unread() {
+    let project = parse_one(
+        "jest.config.cjs",
+        r#"module.exports = Object.assign({}, getBase(), {
+  setupFiles: ["<rootDir>/setup/env.js"],
+});"#,
+        &["setup/env.js", "src/sum.test.js"],
+    );
+
+    assert!(project
+        .vitest_setup
+        .iter()
+        .any(|setup| setup.specifier.as_deref() == Some("./setup/env.js")));
+    assert!(project
+        .vitest_setup
+        .iter()
+        .any(|setup| setup.dynamic_expression.as_deref() == Some("getBase()")));
+}
+
+#[test]
+fn object_assign_covers_nested_spread_and_inline_project_forms() {
+    let spread_project = parse_one(
+        "jest.config.cjs",
+        r#"const base = Object.assign({}, { setupFiles: ["<rootDir>/a.js"] });
+module.exports = { ...Object.assign({}, base, ...extra) };"#,
+        &["a.js", "a.test.js"],
+    );
+    assert!(spread_project
+        .vitest_setup
+        .iter()
+        .any(|setup| setup.specifier.as_deref() == Some("./a.js")));
+    assert!(spread_project
+        .vitest_setup
+        .iter()
+        .any(|setup| setup.dynamic_expression.is_some()));
+
+    let inline_project = parse_one(
+        "jest.config.cjs",
+        r#"module.exports = {
+  projects: [
+    Object.assign({}, { displayName: "unit", setupFiles: ["<rootDir>/u.js"] }),
+  ],
+};"#,
+        &["u.js", "u.test.js"],
+    );
+    assert_eq!(inline_project.policy_name.as_deref(), Some("unit"));
+    assert!(inline_project
+        .vitest_setup
+        .iter()
+        .any(|setup| setup.specifier.as_deref() == Some("./u.js")));
+}
+
+#[test]
+fn run_config_dedups_imported_and_json_merge_overwrites() {
+    use no_mistakes_testing_engine::vitest_project_merge::RunConfig;
+    let rc = RunConfig::with_imported(None, vec!["base.cjs".into(), "base.cjs".into()]);
+    let rc = RunConfig::with_imported(rc, vec!["base.cjs".into(), "other.cjs".into()]);
+    assert_eq!(
+        rc.as_ref().unwrap().imported_configs(),
+        &["base.cjs", "other.cjs"]
     );
 }

@@ -79,3 +79,44 @@ fn bounded_retry_pairs_separate_delay_from_exhaustion() {
         }
     }
 }
+
+#[test]
+fn cursor_presence_requires_the_whole_key() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/cursor-presence/pages.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let facts = extract_file_facts(&path, "pages.ts", &source, &[]).unwrap();
+    let pages: Vec<_> = facts.operations.iter().map(|op| op.pagination).collect();
+    assert_eq!(
+        pages,
+        [
+            vec![Page::SinglePageExplicit; 13],
+            vec![Page::ContinuationTokenDropped; 5]
+        ]
+        .concat()
+    );
+}
+
+#[test]
+fn loop_exits_keep_the_cursor_state_before_a_skipped_handoff() {
+    use no_mistakes_dynamodb_engine::evaluate::{evaluate_facts, DynamodbAccessSafetyOptions};
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/dynamodb-access-safety/fixture/cursor-presence/loops.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let facts = extract_file_facts(&path, "loops.ts", &source, &[]).unwrap();
+    let output = evaluate_facts(
+        "rule",
+        &[facts],
+        None,
+        &DynamodbAccessSafetyOptions::default(),
+    )
+    .unwrap();
+    // Definite findings survive every policy for unanalyzable calls.
+    let drops: Vec<_> = output
+        .findings
+        .iter()
+        .filter(|f| f.target.as_deref() == Some("dropped-continuation-token"))
+        .map(|f| f.line)
+        .collect();
+    assert_eq!(drops, [16, 28]);
+}

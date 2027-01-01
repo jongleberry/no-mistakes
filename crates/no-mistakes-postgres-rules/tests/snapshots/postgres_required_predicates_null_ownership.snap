@@ -1,5 +1,5 @@
 ---
-source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
   "sql": {
@@ -53,10 +53,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "queries.sql",
-          "line": 29,
-          "message": "queries.sql:29: queries against entries must include `deleted_at IS NULL`",
+          "line": 30,
+          "message": "queries.sql:30: queries against entries must include `deleted_at IS NULL`",
           "rule": "postgres-required-predicates",
-          "sourceLine": "SELECT * FROM orders o JOIN",
+          "sourceLine": "((entries i CROSS JOIN extras e) AS h(archived_at, deleted_at, extra_id)",
           "target": "entries"
         },
         {
@@ -77,10 +77,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "queries.sql",
-          "line": 44,
-          "message": "queries.sql:44: queries against entries must include `deleted_at IS NULL`",
+          "line": 45,
+          "message": "queries.sql:45: queries against entries must include `deleted_at IS NULL`",
           "rule": "postgres-required-predicates",
-          "sourceLine": "SELECT * FROM orders o JOIN",
+          "sourceLine": "((entries i CROSS JOIN extras e) AS h(archived_at)",
           "target": "entries"
         },
         {

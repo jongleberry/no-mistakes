@@ -4,7 +4,7 @@ use tree_sitter::Node;
 
 /// The literal kind of an argument, the only type a call site proves without type inference.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum SwiftLiteral {
+pub enum SwiftLiteral {
     Int,
     Double,
     Bool,
@@ -12,26 +12,26 @@ pub(crate) enum SwiftLiteral {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) struct SwiftArg {
-    pub(crate) label: Option<String>,
-    pub(crate) literal: Option<SwiftLiteral>,
+pub struct SwiftArg {
+    pub label: Option<String>,
+    pub literal: Option<SwiftLiteral>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) struct SwiftCall {
-    pub(crate) module: Option<String>,
-    pub(crate) name: String,
-    pub(crate) args: Vec<SwiftArg>,
-    pub(crate) trailing_closure: bool,
+pub struct SwiftCall {
+    pub module: Option<String>,
+    pub name: String,
+    pub args: Vec<SwiftArg>,
+    pub trailing_closure: bool,
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct SwiftParam {
+pub struct SwiftParam {
     /// The label a caller writes: the external name, or the parameter name; `None` for `_`.
-    pub(crate) label: Option<String>,
-    pub(crate) ty: String,
-    pub(crate) has_default: bool,
-    pub(crate) variadic: bool,
+    pub label: Option<String>,
+    pub ty: String,
+    pub has_default: bool,
+    pub variadic: bool,
 }
 
 pub(super) fn decl_params(node: Node<'_>, src: &str) -> Vec<SwiftParam> {

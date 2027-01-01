@@ -33,6 +33,56 @@ fn assert_rejected(config: &str, extra: &[&str], line: usize, detail: &str) {
 }
 
 #[test]
+fn unknown_option_error_lists_shared_fields() {
+    let out = check("shared-option-typo.yml", &[]);
+    let stderr = String::from_utf8(out.stderr).unwrap();
+    assert_eq!(out.status.code(), Some(2), "{stderr}");
+    assert!(out.stdout.is_empty(), "printed a partial report");
+    assert!(stderr.contains("shared-option-typo.yml:6:"), "{stderr}");
+    assert!(stderr.contains("shared-option-typo.yml:10:"), "{stderr}");
+    assert!(
+        stderr.contains(
+            "invalid options for rule `playwright-coverage` at options.unanalyzible: unknown field `unanalyzible`, expected `effort` or `unanalyzable`"
+        ),
+        "{stderr}"
+    );
+    let complexity = stderr
+        .lines()
+        .find(|line| line.contains("invalid options for rule `complexity` at options.unanalyzible"))
+        .unwrap_or_else(|| panic!("{stderr}"));
+    let fields = complexity
+        .split_once("unknown field `unanalyzible`, expected one of ")
+        .unwrap_or_else(|| panic!("{complexity}"))
+        .1;
+    for key in ["`max`", "`effort`", "`unanalyzable`"] {
+        assert_eq!(fields.matches(key).count(), 1, "{complexity}");
+    }
+    for key in ["`scope`", "`projects`", "`tests`", "`severity`"] {
+        assert!(!fields.contains(key), "{complexity}");
+    }
+    assert!(!stderr.contains("there are no fields"), "{stderr}");
+}
+
+#[test]
+fn inventory_errors_omit_unsupported_policy() {
+    let out = check("inventory-option-typo.yml", &[]);
+    let stderr = String::from_utf8(out.stderr).unwrap();
+    assert_eq!(out.status.code(), Some(2), "{stderr}");
+    for rule in ["postgres-lock-inventory", "postgres-indexed-predicates"] {
+        let diagnostic = stderr
+            .lines()
+            .find(|line| line.contains(rule))
+            .unwrap_or_else(|| panic!("{stderr}"));
+        assert!(
+            diagnostic.contains("unknown field `unanalyzible`"),
+            "{diagnostic}"
+        );
+        assert!(diagnostic.ends_with("`effort`"), "{diagnostic}");
+        assert!(!diagnostic.contains("`unanalyzable`"), "{diagnostic}");
+    }
+}
+
+#[test]
 fn nested_kind_typo_names_the_unknown_key() {
     fn check_variants(rule: &str, line: usize, path: &str, files: &[&str]) {
         let detail = format!(

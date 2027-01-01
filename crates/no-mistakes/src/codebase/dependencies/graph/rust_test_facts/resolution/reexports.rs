@@ -19,13 +19,27 @@ impl<'a> Resolver<'a, '_> {
         let (mut named, mut possible) = (PathSet::default(), PathSet::default());
         for path in paths {
             let (target, uses) = self.uses(path, file);
-            named.extend(target.map(Path::to_path_buf));
+            if let Some(target_file) = target {
+                named.insert(target_file.to_path_buf());
+                named.extend(
+                    self.modules
+                        .link_aliases(target_file)
+                        .iter()
+                        .map(|alias| alias.to_path_buf()),
+                );
+            }
             for (used, kind) in uses {
                 if kind == EdgeKind::RustUse && Some(used) != target {
                     possible.insert(used.to_path_buf());
                 }
                 let from = NodeId::file_in(interner, file);
-                edges.push((from, NodeId::file_in(interner, used), kind));
+                edges.push((from.clone(), NodeId::file_in(interner, used), kind));
+                for &alias in self.modules.link_aliases(used) {
+                    if kind == EdgeKind::RustUse && Some(used) != target {
+                        possible.insert(alias.to_path_buf());
+                    }
+                    edges.push((from.clone(), NodeId::file_in(interner, alias), kind));
+                }
             }
         }
         for used in possible.difference(&named) {

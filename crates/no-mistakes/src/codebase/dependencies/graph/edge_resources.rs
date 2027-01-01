@@ -132,14 +132,18 @@ fn collect_timed_resource_edges(
         .collect::<Vec<_>>();
     unique_keys.sort();
     unique_keys.dedup();
-    let expansion_cache: HashMap<ResourceResolutionKey, Option<Vec<PathBuf>>> = unique_keys
+    let expansion_cache: HashMap<ResourceResolutionKey, ResourceExpansion> = unique_keys
         .into_par_iter()
         .map(|key| {
-            let targets = match &key {
-                // Never read a page outside the prepared safe inventory.
-                ResourceResolutionKey::HtmlBundle(page) => exact_candidate(page, &candidates)
-                    .first().and_then(|path| html_scripts::targets(path, &candidates, resolvers.session)),
-                _ => expand_resource_key(&key, &candidates),
+            let targets = match resolvers.links.filter(|links| !links.directory_links.is_empty()) {
+                Some(links) => links.expand_resource(&key, &candidates, resolvers.session),
+                None => match &key {
+                    // Never read a page outside the prepared safe inventory.
+                    ResourceResolutionKey::HtmlBundle(page) => exact_candidate(page, &candidates)
+                        .first()
+                        .and_then(|path| html_scripts::targets(path, &candidates, resolvers.session)),
+                    probe => expand_resource_key(probe, &candidates),
+                }.into(),
             };
             (key, targets)
         })
@@ -148,13 +152,13 @@ fn collect_timed_resource_edges(
     let mut edges = Vec::new();
     let mut details: ResourceEdgeDetails = fx_map();
     for call in calls {
-        let targets = expansion_cache
+        let expansion = expansion_cache
             .get(&call.key)
             .expect("every collected resource key has a cached expansion");
         // An unreadable page or invalid glob has unknown targets.
-        let Some(targets) = targets else {
+        if expansion.unresolved {
             diagnostics.push(ResourceGraphDiagnostic {
-                consumer: call.consumer,
+                consumer: call.consumer.clone(),
                 kind: match call.key {
                     ResourceResolutionKey::HtmlBundle(_) => ResourceDiagnosticKind::UnreadableHtmlBundle,
                     _ => ResourceDiagnosticKind::UnsupportedPattern,
@@ -162,9 +166,8 @@ fn collect_timed_resource_edges(
                 line: call.site.line,
                 module_closure: call.module_closure,
             });
-            continue;
-        };
-        for target in targets {
+        }
+        for target in &expansion.targets {
             if call.eager {
                 eager.insert((
                     FileNode::new(interner.intern_path(&call.consumer)),

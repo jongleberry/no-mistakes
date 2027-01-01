@@ -21,14 +21,17 @@ export interface ImportersTestImpact {
 export type QueryIncompleteReason =
   | "operational-error"
   | "parse-error"
+  | "component-resource-gap"
   | "missing-facts"
   | "missing-symbols"
   | "computed-created-require"
   | "incomplete-cjs-exports"
   | "computed-import"
+  | "jsdoc-import"
   | "unknown-types-version"
   | "unread-include"
   | "unresolved-glob"
+  | "unproven-python-receiver"
   | "build-output-imports-skipped";
 
 export interface QueryIncompleteFile {
@@ -36,6 +39,8 @@ export interface QueryIncompleteFile {
   file: string;
   reason: QueryIncompleteReason;
   message: string;
+  /** One-based source line when the gap is tied to a call or statement. */
+  line?: number;
 }
 
 export interface QueryDiagnostics {
@@ -81,16 +86,48 @@ export interface DeadExportsOptions extends QueryFileOptions {
   names?: string[];
 }
 
+export type DeadExportReason =
+  | "vscode-extension"
+  | "wxt-background"
+  | "next-page"
+  | "next-config"
+  | "next-route"
+  | "react-router-route"
+  | "react-router-root"
+  | "react-router-server-entry"
+  | "react-router-unknown"
+  | "tanstack-route"
+  | "tanstack-start-entry"
+  | "sveltekit-route"
+  | "astro-endpoint"
+  | "astro-content"
+  | "vite-config"
+  | "vitest-config"
+  | "angular-file-replacement"
+  | "angular-server"
+  | "go-interface"
+  | "go-test"
+  | "csharp-extension";
+
 export interface DeadExportResult {
   name: string;
   referenced: boolean;
+  /** Includes imports from reachable Vue, Svelte, Astro, and MDX scripts. */
   importerCount: number;
-  /** Set when no use is known, but unread code or an incomplete export index prevents ruling one out. Not counted in anyDead. */
+  /** Implicit use, or a possible use when uncertain. Excluded from anyDead. */
+  reason?: DeadExportReason;
+  /** Other retention reasons when an extension check overlaps a framework check. */
+  additionalReasons?: DeadExportReason[];
+  /** A use cannot be ruled out. Excluded from anyDead. */
   uncertain?: boolean;
+  /** Set when the file is a declared generated output or carries a recognized generator header marker. Does not change anyDead or exit status. */
+  generated?: boolean;
 }
 
 export interface DeadExportsResult extends QueryDiagnostics {
   file: string;
+  /** Set when the file is a declared generated output or carries a recognized generator header marker. Does not change anyDead or exit status. */
+  generated?: boolean;
   results: DeadExportResult[];
   anyDead: boolean;
 }
@@ -135,6 +172,8 @@ export interface CallSitesResult extends QueryDiagnostics {
 
 export type ResolveCheckOptions = QueryFileOptions & {
   files?: never;
+  /** Output JSON shape. Defaults to `"json"`. */
+  format?: "json";
 };
 
 /** Batch form of `resolveCheck`; `files` always returns the batch schema. */
@@ -147,6 +186,8 @@ export interface ResolveCheckFilesOptions {
   root?: string;
   /** Path to tsconfig.json for alias resolution. Searched upward if omitted. */
   tsconfig?: string;
+  /** Output JSON shape. Defaults to `"json"`. */
+  format?: "json";
 }
 
 /**
@@ -175,6 +216,20 @@ export interface ResolveCheckImport {
   status: ImportResolutionStatus;
   /** Root-relative resolved target, when the import resolves locally. */
   resolved?: string;
+  /**
+   * Root-relative file the TypeScript compiler reads for this import.
+   * `null` when TypeScript module resolution was checked and found no physical file
+   * (for example a raw query or stylesheet asset backed only by `declare module`).
+   * Omitted when TypeScript module resolution does not apply or the target is external.
+   * An unresolved or unknown row can still carry a declaration file that TypeScript selected.
+   */
+  compilerTarget?: string | null;
+  /**
+   * Root-relative file loaded or referenced by path at runtime, when known locally.
+   * require.resolve() and URL rows can name a path even when no code loads the file.
+   * Erased imports and bundler-only transformations have no runtime target.
+   */
+  runtimeTarget?: string;
   /**
    * `true` when the specifier is not a string literal or empty template
    * (`import(\`./${name}\`)`, `import(moduleName)`, `require(name)`).

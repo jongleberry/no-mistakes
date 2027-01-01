@@ -25,6 +25,30 @@ export function collectDiagnostics(
 >;
 export function collectDiagnostics(
   operation: "resolveCheck",
+  options: Api.WithInvocationOptions<Api.CompactJsonOptions<Api.ResolveCheckOptions>>,
+): Promise<DiagnosticsResult<Api.WithInvocationResult<Api.CompactResolveCheckResult>>>;
+export function collectDiagnostics(
+  operation: "resolveCheck",
+  options: Api.WithInvocationOptions<Api.CompactJsonOptions<Api.ResolveCheckFilesOptions>>,
+): Promise<DiagnosticsResult<Api.WithInvocationResult<Api.CompactResolveCheckBatchResult>>>;
+export function collectDiagnostics(
+  operation: "flow",
+  options: Api.WithInvocationOptions<Api.CompactJsonOptions<Api.FlowOptions>>,
+): Promise<DiagnosticsResult<Api.WithInvocationResult<Api.CompactFlowReport>>>;
+export function collectDiagnostics(
+  operation: "testsPlan",
+  options: Api.WithInvocationOptions<Api.CompactJsonOptions<Api.TestsPlanOptions>>,
+): Promise<DiagnosticsResult<Api.WithInvocationResult<Api.CompactTestPlan>>>;
+export function collectDiagnostics(
+  operation: "testsTargets",
+  options: Api.WithInvocationOptions<Api.CompactJsonOptions<Api.TestsTargetsOptions>>,
+): Promise<DiagnosticsResult<Api.WithInvocationResult<Api.CompactTestsTargetsReport>>>;
+export function collectDiagnostics(
+  operation: "stringLiterals",
+  options: Api.WithInvocationOptions<Api.CompactJsonOptions<Api.StringLiteralsOptions>>,
+): Promise<DiagnosticsResult<Api.WithInvocationResult<Api.CompactStringLiteralsResult>>>;
+export function collectDiagnostics(
+  operation: "resolveCheck",
   options: Api.WithInvocationOptions<Api.ResolveCheckOptions>,
 ): Promise<DiagnosticsResult<Api.WithInvocationResult<Api.ResolveCheckResult>>>;
 export function collectDiagnostics(
@@ -104,14 +128,8 @@ export function collectDiagnostics(
 ): Promise<DiagnosticsResult<Api.WithInvocationResult<Api.QueueCheckReport>>>;
 export function collectDiagnostics(
   operation: "queueCheck",
-  options?: Api.WithInvocationOptions<Api.QueueCheckOptions & { includeDiagnostics?: false }>,
-): Promise<DiagnosticsResult<Api.QueueCheckFinding[]>>;
-export function collectDiagnostics(
-  operation: "queueCheck",
   options?: Api.WithInvocationOptions<Api.QueueCheckOptions>,
-): Promise<
-  DiagnosticsResult<Api.QueueCheckFinding[] | Api.WithInvocationResult<Api.QueueCheckReport>>
->;
+): Promise<DiagnosticsResult<Api.QueueCheckResult>>;
 
 export function collectDiagnostics(
   operation: "reactAnalyze",

@@ -3,7 +3,7 @@ use super::common::{blank, blank_range, repeated, starts_with};
 mod string;
 use string::{csharp_string_start, mask_csharp_char, mask_csharp_string};
 
-pub(crate) fn csharp_code_mask(source: &str) -> String {
+pub fn csharp_code_mask(source: &str) -> String {
     let bytes = source.as_bytes();
     let mut masked = bytes.to_vec();
     mask_csharp_code(bytes, &mut masked, 0, None);

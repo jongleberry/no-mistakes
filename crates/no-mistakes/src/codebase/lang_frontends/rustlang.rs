@@ -30,20 +30,19 @@ use crate::codebase::ts_source::SourceStore;
 mod borrowed;
 #[path = "rust_links_fallback.rs"]
 mod fallback_links;
-pub(crate) use borrowed::collect_compiled_files;
+pub use borrowed::collect_compiled_files;
 use borrowed::{find_borrowed, record_borrowed, record_unreadable};
 #[path = "rust_read_paths.rs"]
 mod read_paths;
 #[path = "rust_workspace_edges.rs"]
 mod workspace_edges;
 use fallback_links::{rust_imports, rust_mod_names};
+pub use http::extract_from_file as extract_rust_routes_from_file;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use workspace_edges::{apply_workspace_facts, resolve_file_location, unread_paths};
 
-pub(crate) use http::extract_from_file as extract_rust_routes_from_file;
-
-pub(crate) fn collect_rust_facts(
+pub fn collect_rust_facts(
     root: &Path,
     all_files: &[PathBuf],
     packages: &[String],
@@ -55,14 +54,14 @@ pub(crate) fn collect_rust_facts(
         .into_iter()
         .filter(|path| !workspace.is_excluded_file(path))
         .collect();
+    let hs = dashmap::DashMap::new();
+    let parse = |p: &Path| parse_rust_file(root, p, &roots, packages, &workspace, sources, &hs);
     let (parsed, include_gaps) =
-        includes::parse_files(files, sources.inventory(), &roots, &workspace, |path| {
-            parse_rust_file(root, path, &roots, packages, &workspace, sources)
-        });
+        includes::parse_files(files, sources.inventory(), &roots, &workspace, parse);
     let scanned_files = parsed.len();
     let mut unread_files = Vec::new();
     let mut file_facts = Vec::new();
-    let mut external_by_file = Vec::new();
+    let mut links = Vec::new();
     let mut rust_members = std::collections::BTreeMap::new();
     for (path, item) in parsed {
         if include_gaps.contains_key(&path) {
@@ -70,7 +69,7 @@ pub(crate) fn collect_rust_facts(
         }
         match item {
             Ok((file, external, members)) => {
-                external_by_file.push((file.path.clone(), external));
+                links.push((file.path.clone(), external));
                 rust_members.insert(file.path.clone(), members);
                 file_facts.push(file);
             }
@@ -78,18 +77,19 @@ pub(crate) fn collect_rust_facts(
         }
     }
     let mut facts = super::facts::index_parsed_files(file_facts);
+    let routes = hs.into_iter().collect();
     facts.rust_origins = sources.needs_rust_origins();
     facts.scanned_files = scanned_files;
     facts.include_gaps = include_gaps;
     facts.rust_members = rust_members;
     facts.unread_files = unread_paths(&workspace, &unread_files, sources);
-    let (borrowed, unlisted) = find_borrowed(&workspace, all_files, &external_by_file, sources);
-    let lost = apply_workspace_facts(&workspace, &external_by_file, &borrowed, &mut facts);
+    let (borrowed, unlisted) = find_borrowed(&workspace, all_files, &links, sources);
+    let lost = apply_workspace_facts(&workspace, &links, &borrowed, &mut facts, &routes);
     sources.record_origin_traces(facts.rust_origin_traces);
     record_borrowed(root, &workspace, (borrowed, lost), &mut facts);
     record_unreadable(&workspace, &unread_files, &mut facts);
     // Saved for Cargo ownership, which must not parse these files again.
-    for (path, external) in external_by_file.into_iter().chain(unlisted) {
+    for (path, external) in links.into_iter().chain(unlisted) {
         sources.save_rust_projection(&path, external.into_projection());
     }
     facts
@@ -102,6 +102,7 @@ fn parse_rust_file(
     packages: &[String],
     workspace: &OrdinaryWorkspace,
     sources: &SourceStore,
+    http_summaries: &dashmap::DashMap<PathBuf, http::RustFileHttpSummary>,
 ) -> Result<(LangFileFacts, ExternalPaths, RustMembers), Arc<std::io::Error>> {
     // Rust requires UTF-8 even when the included file has a different extension.
     let source = sources.read_path(path).inspect_err(|error| {
@@ -114,14 +115,12 @@ fn parse_rust_file(
     if let Err(error) = &syntax {
         sources.record_rust_parse_error_line(path, error.span().start().line);
     }
-    if let Some(plan) = sources.rust_scans.get() {
-        plan.project(path, syntax.as_ref());
-    }
+    sources.project_rust(path, syntax.as_ref());
     let parsed_rs = syntax.ok();
     let (mut capture_lines, mut members, mut syn_paths) = Default::default();
     let has_deps = loc.local_deps.is_some_and(|d| !d.is_empty());
     let (records, re_exports, references, path_modules) = if let Some(file) = parsed_rs.as_ref() {
-        let parsed = rust_syn::extract_rust_syn(file, module.as_deref(), has_deps);
+        let parsed = rust_syn::extract_rust_syn(file, module.as_deref(), has_deps, sources);
         capture_lines = parsed.capture_lines;
         members = parsed.members;
         syn_paths = (parsed.paths, parsed.type_paths);
@@ -145,7 +144,7 @@ fn parse_rust_file(
         .as_ref()
         .map(|f| {
             (
-                http::extract_from_file(f),
+                http::extract_and_record(f, module.as_deref(), path, http_summaries),
                 super::http_clients::extract_rust_facts_from_file(f),
             )
         })
@@ -178,6 +177,7 @@ fn parse_rust_file(
             module,
             imports,
             import_lines: external_paths.take_import_lines(),
+            runtime_files: external_paths.embedded_files(path, pkg),
             path_modules,
             declarations,
             declaration_lines,

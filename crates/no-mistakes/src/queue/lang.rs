@@ -10,12 +10,15 @@ use globset::GlobSet;
 use std::path::{Path, PathBuf};
 
 mod input_failures;
+mod messenger;
+pub(super) use messenger::Gaps;
 
 pub(super) const DEFAULT_CLUSTER: &str = "default";
 
-/// The queue code of the files that are not TypeScript or JavaScript.
+/// The queue code from the language scanners, including TypeScript and JavaScript Kafka.
 #[derive(Default)]
 pub(super) struct LanguageSites {
+    pub(super) gaps: Gaps,
     pub(super) producers: Vec<InternalProducer>,
     pub(super) workers: Vec<InternalWorker>,
     /// Files that could not be read. Their failures are recorded already.
@@ -27,6 +30,7 @@ pub(super) fn language_queue_sites(
     session: &crate::codebase::analysis_session::AnalysisSession,
     config: &NoMistakesConfig,
     cli_filter: Option<&GlobSet>,
+    ts_facts: Option<&dyn crate::codebase::dependencies::graph::TsFactLookup>,
 ) -> anyhow::Result<LanguageSites> {
     let lang = lang_config_from_v2(config);
     let globs = queue_globs_from_v2(config);
@@ -39,32 +43,38 @@ pub(super) fn language_queue_sites(
     let selected_inputs = input_failures::selected_inputs(root, &all_files, &lang, &globs);
     let failures = input_failures::read_failures(&selected_inputs, &sources);
     crate::queue::outcomes::record_source_failures(session, selected_inputs, failures.clone())?;
-    let mut producers = Vec::new();
-    let mut workers = Vec::new();
+    let mut sites = LanguageSites {
+        failures,
+        ..Default::default()
+    };
     if !lang_config_is_empty(&lang) {
         let collected = session.lang_frontend_facts(root, &all_files, &lang, &sources);
         for map in crate::codebase::lang_frontends::each_lang_map(&collected) {
             for file in map.files.values() {
-                extend_file(root, file, &globs, cli_filter, &mut producers, &mut workers);
+                extend_file(
+                    root,
+                    file,
+                    &globs,
+                    cli_filter,
+                    &mut sites.producers,
+                    &mut sites.workers,
+                );
             }
+        }
+        if lang
+            .php_framework
+            .as_deref()
+            .is_some_and(|f| f.eq_ignore_ascii_case("symfony"))
+        {
+            messenger::project(root, &collected.php, &globs, cli_filter, &mut sites);
         }
     }
     if !globs.enqueues.is_empty() || !globs.workers.is_empty() {
-        extend_kafka(
-            root,
-            &all_files,
-            &sources,
-            &globs,
-            cli_filter,
-            &mut producers,
-            &mut workers,
+        kafka::extend_kafka(
+            root, &all_files, &sources, ts_facts, &globs, cli_filter, &mut sites,
         );
     }
-    Ok(LanguageSites {
-        producers,
-        workers,
-        failures,
-    })
+    Ok(sites)
 }
 
 fn extend_file(
@@ -94,40 +104,7 @@ fn extend_file(
     }
 }
 
-fn extend_kafka(
-    root: &Path,
-    all_files: &[PathBuf],
-    sources: &crate::codebase::ts_source::SourceStore,
-    globs: &QueueGlobMatchers,
-    cli_filter: Option<&GlobSet>,
-    producers: &mut Vec<InternalProducer>,
-    workers: &mut Vec<InternalWorker>,
-) {
-    for path in all_files {
-        if !cli_allows(root, path, cli_filter) {
-            continue;
-        }
-        let enqueue = matching_cluster(root, path, &globs.enqueues, globs);
-        let worker = matching_cluster(root, path, &globs.workers, globs);
-        if enqueue.is_none() && worker.is_none() {
-            continue;
-        }
-        let Some((prod, cons)) = crate::codebase::lang_frontends::scan_kafka_file(path, sources)
-        else {
-            continue;
-        };
-        if let Some(cluster) = enqueue {
-            for topic in prod {
-                producers.push(language_producer(root, path, &topic, cluster.as_deref()));
-            }
-        }
-        if let Some(cluster) = worker {
-            for topic in cons {
-                workers.push(language_worker(root, path, &topic, cluster.as_deref()));
-            }
-        }
-    }
-}
+mod kafka;
 
 fn language_producer(
     root: &Path,
@@ -146,7 +123,12 @@ fn language_producer(
             raw_job: Some(job.to_string()),
             worker_index: None,
             ordering_key: None,
+            possible: false,
+            job_possible: false,
+            scheduler_start: None,
+            dedup_case: None,
             self_dedup: false,
+            glide_only: false,
             priority: crate::queue::extract_model::EnqueuePriority::Dynamic,
         },
         queue: Some(queue_key(root, cluster)),
@@ -156,8 +138,10 @@ fn language_producer(
 
 fn language_worker(root: &Path, path: &Path, job: &str, cluster: Option<&str>) -> InternalWorker {
     InternalWorker {
+        check: Default::default(),
         site: WorkerSite {
             file: path.to_path_buf(),
+            library: None,
             line: 0,
             queue_name: Some(cluster.unwrap_or(DEFAULT_CLUSTER).to_string()),
             queue_name_import: None,

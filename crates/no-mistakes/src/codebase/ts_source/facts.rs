@@ -1,13 +1,17 @@
-use crate::codebase::dependencies::extract::{
-    CallableAlias, CallableId, ExportedBinding, ExtractedImport, FunctionCall, ImportedBinding,
-    InvocationKind, NamespaceFacts, PerItemCall, PerItemTableCalls, ReceiverDispatch, UnknownCall,
-    UnreachableCallRange, ValueFlowFacts,
+use crate::codebase::{
+    dependencies::extract::{
+        CallableAlias, CallableId, ExportedBinding, ExtractedImport, FunctionCall, ImportedBinding,
+        InvocationKind, NamespaceFacts, PerItemCall, PerItemTableCalls, ReceiverDispatch,
+        UnknownCall, UnreachableCallRange, ValueFlowFacts,
+    },
+    ts_http_calls::HttpCall,
+    ts_process_spawn::{LaunchGap, PendingShell, SpawnEdge},
+    ts_resources::{ResourceCall, ResourceDiagnostic},
+    ts_routes::refs::{
+        PlaywrightRouteFacts, RouteHelper, RouteHelperImport, RouteHelperRef, RouteRef,
+    },
+    ts_symbols::FileSymbols,
 };
-use crate::codebase::ts_http_calls::HttpCall;
-use crate::codebase::ts_process_spawn::{LaunchGap, SpawnEdge};
-use crate::codebase::ts_resources::{ResourceCall, ResourceDiagnostic};
-use crate::codebase::ts_routes::refs::{RouteHelper, RouteHelperImport, RouteHelperRef, RouteRef};
-use crate::codebase::ts_symbols::FileSymbols;
 use crate::fx::{FxHashMap, FxHashSet};
 #[doc(hidden)]
 pub use no_mistakes_ts_analysis::ancestry;
@@ -16,8 +20,11 @@ mod cache_types;
 mod call_demand;
 mod call_demand_injected;
 mod demand_vec;
+mod import_erasure;
+pub(crate) mod router;
+pub use call_demand::VitestReceiverRef;
 pub(crate) use call_demand::{
-    classify_vitest_receiver_ref, ImportReachability, VitestImportReceiver, VitestReceiverRef,
+    classify_vitest_receiver_ref, ImportReachability, VitestImportReceiver,
 };
 pub use demand_vec::DemandVec;
 #[doc(hidden)]
@@ -33,8 +40,8 @@ pub(crate) use no_mistakes_ts_analysis::call_sites;
 pub use sql_relations::SqlRelationTargets;
 pub(crate) use string_literals::collect as collect_string_literals;
 pub use string_literals::StringLiteralFact;
-mod collect;
-pub(crate) mod cross_module;
+pub(crate) mod collect;
+pub mod cross_module;
 pub(crate) mod domain;
 mod map;
 mod map_iter;
@@ -43,15 +50,16 @@ pub use map_iter::{TsFactMapIntoIter, TsFactMapIter, TsFactMapIterMut};
 pub(crate) use no_mistakes_queue_engine::facts as queue_facts;
 mod plan;
 pub use plan::TsFactPlan;
-pub(crate) mod react_analysis;
+#[doc(hidden)]
+pub mod react_analysis;
 pub use call_sites::CallSiteFact;
-pub(crate) use collect::{
-    collect_file_facts_from_program, collect_file_facts_from_program_with_semantic,
-    collect_ts_facts_with_context_sources_and_session,
-    collect_ts_facts_with_context_sources_and_session_serializing_paths,
-};
+#[doc(hidden)]
+pub use collect::collect_file_facts_from_program;
+pub(crate) use collect::collect_file_facts_from_program_with_semantic;
 pub use collect::{
     collect_ts_facts, collect_ts_facts_with_context, collect_ts_facts_with_context_and_sources,
+    collect_ts_facts_with_context_sources_and_session,
+    collect_ts_facts_with_context_sources_and_session_serializing_paths,
     collect_ts_facts_with_session_and_context,
 };
 pub use domain::{
@@ -59,6 +67,9 @@ pub use domain::{
 };
 #[derive(Debug, Clone, Default)]
 pub struct TsFileFacts {
+    /// Type imports, symbol uses, and unreadable gaps collected from JavaScript JSDoc.
+    #[doc(hidden)]
+    pub jsdoc: collect::JsdocFacts,
     #[doc(hidden)]
     pub literal_sets: Option<Arc<literal_sets::Sets>>,
     /// Call start offsets whose receiver is a provable built-in value.
@@ -74,15 +85,16 @@ pub struct TsFileFacts {
     /// Parser diagnostic for this source file. Facts may contain the parser's
     /// recovered AST, but consumers that require sound syntax can reject it.
     pub parse_error: Option<String>,
-    /// Whether [`Self::parse_error`] came from a parser panic rather than a
-    /// recoverable diagnostic. Such partial facts must not answer sound
-    /// symbol queries.
+    /// A parser panic prevents sound symbol queries even with recovered facts.
     pub fatal_parse_error: bool,
     pub source: Option<std::sync::Arc<str>>,
     pub string_literals: Option<Arc<Vec<StringLiteralFact>>>,
     pub erased_imports: no_mistakes_ts_facts::erased_imports::Candidates,
     pub static_calls: Option<Arc<Vec<static_calls::StaticCallFact>>>,
     pub(crate) sql_relations: Option<Arc<Vec<sql_relations::SqlRelationFact>>>,
+    pub(crate) angular_resources: Vec<String>,
+    pub(crate) component_scripts: Vec<String>,
+    pub(crate) component_resource_gap: Option<String>,
     pub imports: Vec<ExtractedImport>,
     /// Sorted indices into imports evaluated on instance construction.
     pub instance_field_imports: Vec<usize>,
@@ -98,6 +110,7 @@ pub struct TsFileFacts {
     pub callable_aliases: Vec<CallableAlias>,
     pub star_reexport_specifiers: Vec<String>,
     pub per_item_calls: Vec<PerItemCall>,
+    pub recursion_facts: crate::codebase::dependencies::extract::RecursionFacts,
     pub table_calls: PerItemTableCalls,
     pub function_calls: DemandVec<FunctionCall>,
     pub(crate) call_demand: call_demand::CallDemandState,
@@ -106,8 +119,10 @@ pub struct TsFileFacts {
     pub import_inactive_call_ranges: Vec<(u32, u32)>,
     pub unknown_calls: Vec<UnknownCall>,
     pub call_sites: Vec<CallSiteFact>,
+    pub(crate) constructors: Vec<CallSiteFact>,
     pub call_owners: Vec<CallOwnerFact>,
-    pub manual_mock_specifiers: Vec<(String, no_mistakes_ts_facts::extract::ImportKind)>,
+    pub manual_mock_specifiers: Vec<no_mistakes_ts_facts::module_facts::ManualMock>,
+    pub manual_forwards: Vec<no_mistakes_ts_facts::module_facts::ManualForward>,
     pub resource_calls: Vec<ResourceCall>,
     pub resource_diagnostics: Vec<ResourceDiagnostic>,
     pub symbol_references: DemandVec<FunctionCall>,
@@ -143,9 +158,11 @@ pub struct TsFileFacts {
     pub is_pure_reexport_module: bool,
     pub(crate) inert_module_body: bool,
     pub(crate) has_goto_member: bool,
+    pub(crate) router: Option<Box<router::Config>>,
     pub symbols: Option<Arc<FileSymbols>>,
-    pub(crate) cross_module: Option<Arc<cross_module::FileFacts>>,
+    pub cross_module: Option<Arc<cross_module::FileFacts>>,
     pub route_refs: Vec<RouteRef>,
+    pub playwright_routes: PlaywrightRouteFacts,
     pub route_helpers: Vec<RouteHelper>,
     pub route_helper_imports: Vec<RouteHelperImport>,
     pub route_helper_refs: Vec<RouteHelperRef>,
@@ -153,8 +170,10 @@ pub struct TsFileFacts {
     pub queue_usage: Option<queue_facts::usage::QueueUsage>,
     pub queue_definitions: Vec<crate::codebase::ts_queues::factory::QueueDefinition>,
     pub(crate) queue_project: Option<queue_facts::FileFacts>,
+    pub(crate) kafka_ts: Option<crate::codebase::lang_frontends::KafkaTsFacts>,
     pub http_calls: Vec<HttpCall>,
     pub(crate) project_http_calls: Vec<domain::ProjectHttpCall>,
+    pub(crate) pending_shells: Vec<PendingShell>,
     pub process_spawns: Vec<SpawnEdge>,
     pub(crate) process_spawn_gaps: Vec<LaunchGap>,
     pub(crate) server_routes: Option<Box<react_analysis::server::FileFacts>>,
@@ -165,35 +184,13 @@ pub struct TsFileFacts {
     pub trpc_calls: Vec<crate::codebase::ts_trpc::TrpcCallFact>,
     pub playwright_navigation: Option<Arc<no_mistakes_playwright::navigation::FileNavigation>>,
     pub(crate) next_mount: no_mistakes_playwright::analysis::context::AppMount,
+    pub(crate) next_metadata_exports:
+        no_mistakes_playwright::next_metadata_exports::MetadataGeneratedExports,
     pub next_mappings:
         Option<Box<no_mistakes_playwright::nextjs_redirect_destinations::mappings::Mappings>>,
 }
-
 include!("facts/slots.rs");
-
-impl TsFileFacts {
-    pub fn cached_dynamic_import_reachers(&self) -> Option<&std::collections::HashSet<CallableId>> {
-        let reachability = self.call_demand.import_reachability.as_ref()?;
-        Some(&reachability.dynamic_import_reachers)
-    }
-}
-
-#[derive(Clone)]
-pub struct TsFactMap {
-    pub(crate) integration_route_links:
-        crate::codebase::playwright_facts::integration::PreparedLinks,
-    facts: crate::codebase::ts_source::FileIdMap<TsFactSlot>,
-    plan: TsFactPlan,
-    /// Unique generations keep independently mutated clones from sharing stale cache entries.
-    playwright_scan_epoch: Arc<AtomicU64>,
-    /// Copied on `Clone` so an unmutated clone keeps the previous universe.
-    pub(crate) playwright_scan_generation: u64,
-    pub(crate) app_selector_occurrences_cache: AppSelectorOccurrencesCache,
-    pub(crate) playwright_routes_cache: PlaywrightRoutesCache,
-    pub(crate) app_text_targets_cache: AppTextTargetsCache,
-    pub(crate) route_reachable_files_cache: RouteReachableFilesCache,
-}
-
+include!("facts/map_type.rs");
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod domain_visible_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

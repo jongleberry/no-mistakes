@@ -303,3 +303,31 @@ fn standalone_vitest_coverage_include_keeps_sources_out_of_tests() {
         assert!(!mixed.is_match_rel(file), "{file}");
     }
 }
+
+#[test]
+fn rails_test_filter_excludes_helpers_and_rails_prefix_modules() {
+    let base = crate::codebase::ts_resolver::normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/codebase-analysis"),
+    );
+    let rails_root = base.join("rails-test-plan/fixture");
+    let mut rails_config = NoMistakesConfig::default();
+    rails_config.tests.rails.apps = vec![".".to_string()];
+    let rails_filter = TestFileFilter::new(&rails_root, &rails_config);
+    assert!(rails_filter.is_match_rel("test/models/user_test.rb"));
+    assert!(rails_filter.is_match_rel("spec/jobs/welcome_job_spec.rb"));
+    assert!(!rails_filter.is_match_rel("test/test_helper.rb"));
+    assert!(!rails_filter.is_match_rel("test/test_support.rb"));
+
+    let mixed_root = base.join("minitest-prefix/fixture");
+    let mut mixed_config = NoMistakesConfig::default();
+    mixed_config.tests.rails.apps = vec![".".to_string()];
+    let mixed_filter = TestFileFilter::new(&mixed_root, &mixed_config);
+    assert!(mixed_filter.is_match_rel("test/unit/test_nested.rb"));
+    assert!(mixed_filter.is_match_rel("test/example_test.rb"));
+    assert!(mixed_filter.is_match_rel("web/test/example_test.rb"));
+    assert!(mixed_filter.is_match_rel("web/test/test_foo_test.rb"));
+    assert!(!mixed_filter.is_match_rel("test/test_helper.rb"));
+    assert!(!mixed_filter.is_match_rel("web/test/test_helper.rb"));
+    assert!(!mixed_filter.is_match_rel("web/test/test_ignored.rb"));
+    assert!(!mixed_filter.is_match_rel("lib/test_support.rb"));
+}

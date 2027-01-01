@@ -1,0 +1,7 @@
+import { execute } from 'example-api'
+
+<Example render={function () { return execute('restricted') }} />
+
+<Example model={class { run() { execute('restricted') } }} />
+
+<Example render={function () { return execute('safe') }} />

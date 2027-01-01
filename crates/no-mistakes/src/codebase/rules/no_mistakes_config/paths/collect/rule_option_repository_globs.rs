@@ -1,5 +1,5 @@
-use super::{Field, Kind, Ref, string_values};
-use serde_yaml::Value;
+use super::{string_values, Field, Kind, Ref};
+use crate::config::v2::schema::RuleOptions as Value;
 
 pub(super) fn dockerfile_globs_at(value: &Value, field: &Field, refs: &mut Vec<Ref>) {
     let Some(globs) = value.get("dockerfileGlobs") else {

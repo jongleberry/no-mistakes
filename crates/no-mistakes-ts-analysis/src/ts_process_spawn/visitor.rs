@@ -11,6 +11,7 @@ pub(super) struct SpawnVisitor<'s> {
     pub(super) ctx: SpawnContext<'s>,
     /// Templates already read with the `.cwd()` of their chain.
     pub(super) chained: Vec<u32>,
+    pub(super) pending: Vec<super::PendingShell>,
     pub(super) edges: Vec<SpawnEdge>,
 }
 
@@ -22,13 +23,7 @@ impl<'a> Visit<'a> for SpawnVisitor<'_> {
             // The outer call of a chain comes first and sees every `.cwd()`.
             if !self.chained.contains(&tagged.span.start) {
                 self.chained.push(tagged.span.start);
-                bun_template(
-                    &tagged.quasi,
-                    cwd.as_deref(),
-                    call.span.start,
-                    &self.ctx,
-                    &mut self.edges,
-                );
+                self.template(tagged, cwd.as_deref(), call.span.start);
             }
         } else if resolve_bun_callee(semantic, &call.callee, 0) == Some(BunCallee::Spawn) {
             bun_spawn(call, &self.ctx, &mut self.edges);
@@ -39,17 +34,8 @@ impl<'a> Visit<'a> for SpawnVisitor<'_> {
     }
 
     fn visit_tagged_template_expression(&mut self, tagged: &TaggedTemplateExpression<'a>) {
-        if !self.chained.contains(&tagged.span.start)
-            && resolve_bun_callee(self.ctx.semantic, &tagged.tag, 0) == Some(BunCallee::Shell)
-        {
-            self.ctx.at.set(tagged.span.start);
-            bun_template(
-                &tagged.quasi,
-                None,
-                tagged.span.start,
-                &self.ctx,
-                &mut self.edges,
-            );
+        if !self.chained.contains(&tagged.span.start) {
+            self.template(tagged, None, tagged.span.start);
         }
         walk::walk_tagged_template_expression(self, tagged);
     }
@@ -61,5 +47,30 @@ impl<'a> Visit<'a> for SpawnVisitor<'_> {
             extract_web_server(&property.value, &self.ctx, &mut self.edges);
         }
         walk::walk_object_property(self, property);
+    }
+}
+
+impl SpawnVisitor<'_> {
+    fn template(&mut self, tagged: &TaggedTemplateExpression<'_>, cwd: Option<&str>, offset: u32) {
+        self.ctx.at.set(offset);
+        if resolve_bun_callee(self.ctx.semantic, &tagged.tag, 0) == Some(BunCallee::Shell) {
+            bun_template(&tagged.quasi, cwd, offset, &self.ctx, &mut self.edges);
+        } else if let Some((source, name)) =
+            super::shell_tag::imported_tag(self.ctx.semantic, &tagged.tag)
+        {
+            // Keep speculative commands separate until graph resolution proves the tag.
+            let mut candidates = Vec::new();
+            let start = self.ctx.gaps.borrow().len();
+            bun_template(&tagged.quasi, cwd, offset, &self.ctx, &mut candidates);
+            let gaps = self.ctx.gaps.borrow_mut().split_off(start);
+            if !candidates.is_empty() || !gaps.is_empty() {
+                self.pending.push(super::PendingShell {
+                    source,
+                    name,
+                    edges: candidates,
+                    gaps,
+                });
+            }
+        }
     }
 }

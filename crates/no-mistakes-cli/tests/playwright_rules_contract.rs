@@ -97,6 +97,7 @@ fn playwright_crate_edits_route_to_crate_and_contract_without_fallback() {
             generic_only: true,
             skip_always: false,
             timings: false,
+            full_warning_files: false,
             diagnose_empty: false,
         })
         .expect("run impacted-checks");

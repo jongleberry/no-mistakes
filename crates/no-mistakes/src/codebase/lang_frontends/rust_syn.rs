@@ -27,6 +27,7 @@ pub(super) fn extract_rust_syn(
     file: &syn::File,
     module: Option<&str>,
     collect_local_names: bool,
+    sources: &crate::codebase::ts_source::SourceStore,
 ) -> RustSynFacts {
     let mut declarations = DeclarationRecords::new();
     let mut re_exports = Vec::new();
@@ -50,7 +51,11 @@ pub(super) fn extract_rust_syn(
     impl_methods.dedup();
     let mut capture_lines = Default::default();
     let mut members = RustMembers {
-        items: super::super::rust_members::items::Items::collect(file),
+        items: if sources.needs_rust_items() {
+            super::super::rust_members::items::Items::collect(file)
+        } else {
+            Default::default()
+        },
         impl_members,
         impl_methods,
         exports_complete: impls::file_exports_indexed(file),

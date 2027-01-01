@@ -11,7 +11,6 @@ use crate::playwright::routes::Route;
 use dashmap::DashMap;
 use no_mistakes_invocation::RepoPath;
 use no_mistakes_playwright::navigation::{FileNavigation, NavigationModules};
-
 #[path = "edge_playwright_navigation_reachability.rs"]
 mod reachability;
 use rayon::prelude::*;
@@ -104,8 +103,7 @@ impl Navigations<'_> {
         let evaluated = crate::diagnostics::with_observer(observer.clone(), || {
             reachability::evaluate_active_specs(self, &spec_paths)
         });
-        let lowered = self.lowered_files.load(Ordering::Relaxed);
-        if lowered > 0 {
+        if let lowered @ 1.. = self.lowered_files.load(Ordering::Relaxed) {
             no_mistakes_ts_facts::hooks::record_work("playwright.navigation_files", lowered);
         }
         let reached: Vec<_> = test_files
@@ -145,36 +143,35 @@ impl Navigations<'_> {
         let mut navigations = PlaywrightNavigations::default();
         let every_page = std::cell::LazyCell::new(|| {
             let config = super::config::possible(self.context.route_index, None);
-            with_layouts(
-                routes
-                    .iter()
-                    .map(|route| route.file.clone())
-                    .chain(config)
-                    .collect(),
-            )
+            let pages = routes.iter().map(|route| route.file.clone());
+            with_layouts(pages.chain(config).collect())
         });
-        // Many specs open the same pattern.
         let mut unlinked = HashMap::new();
         for (test_file, (reached, opened, uses, found)) in test_files.iter().zip(reached) {
+            if found.limited {
+                navigations.limited.insert(test_file.path.clone());
+            }
             edges.extend(reached);
             navigations.opened.extend(opened);
             navigations.browser_setting_uses.extend(uses);
-            let mut add = |file, line, pages: &Arc<Vec<PathBuf>>| {
+            let mut add = |(file, line, helper), pages: &Arc<Vec<PathBuf>>| {
                 navigations.unread.push(UnreadNavigation {
                     spec: test_file.path.clone(),
+                    helper,
                     file,
                     line,
                     pages: Arc::clone(pages),
                 });
             };
-            for (file, line) in found.unreadable {
-                add(file, Some(line), &every_page);
+            for (file, line, helper) in found.unreadable {
+                add((file, Some(line), helper), &every_page);
             }
             for file in found.unparsed {
-                add(file, None, &every_page);
+                add((file, None, None), &every_page);
             }
             let bases = test_file.base_urls();
-            for (url, file, line) in found.partial {
+            for (url, (file, line, helper)) in found.partial {
+                let site = (file, Some(line), helper);
                 let visits = self.context.route_index.visits(&url, &bases);
                 if !visits.uncertain.is_empty() {
                     let paths = visits
@@ -182,14 +179,14 @@ impl Navigations<'_> {
                         .iter()
                         .map(|page| RepoPath::resolve_os_path(self.context.root, page))
                         .collect();
-                    add(file.clone(), Some(line), &with_layouts(paths));
+                    add(site.clone(), &with_layouts(paths));
                 }
                 for path in visits.paths.into_iter().filter(|path| path.contains("${")) {
                     let pages = unlinked
                         .entry(path)
                         .or_insert_with_key(|url| with_layouts(self.unlinked_pages(url)));
                     if !pages.is_empty() {
-                        add(file.clone(), Some(line), pages);
+                        add(site.clone(), pages);
                     }
                 }
             }

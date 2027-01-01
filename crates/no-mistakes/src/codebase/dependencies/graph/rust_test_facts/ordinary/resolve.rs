@@ -20,6 +20,7 @@ mod lost;
 mod origins;
 mod owners;
 mod reexports;
+mod route_scopes;
 mod trace;
 pub(crate) use lost::LostNames;
 
@@ -92,9 +93,11 @@ pub(crate) fn resolve_names(
     borrowed: &Borrowed,
     re_exports: &FxHashMap<&Path, &[ReExportAlias]>,
     facts: &LangFactMap,
+    routes: &mut super::super::RouteScopes,
 ) -> Resolved {
     let inventory: PathSet = files.iter().map(|(path, _)| path.clone()).collect();
     let mut names = Names::new(workspace, files, &inventory, &borrowed.taken);
+    route_scopes::project(&names, routes);
     link_globs(&mut names);
     let impl_index = impl_index::build_impl_index(&names);
     let mut parsed: Vec<_> = names.parsed.iter().map(|(f, p)| (*f, *p)).collect();
@@ -138,7 +141,6 @@ pub(crate) struct Targets {
 // A glob can sit behind another glob, so repeat while a target is new. Real
 // chains are short, and a longer one only leaves its last names unresolved.
 const MAX_GLOB_CHAIN: usize = 16;
-
 fn link_globs(names: &mut Names<'_>) {
     for _ in 0..MAX_GLOB_CHAIN {
         let targets: Vec<Vec<usize>> = names
@@ -160,7 +162,6 @@ fn link_globs(names: &mut Names<'_>) {
         }
     }
 }
-
 fn modules<'f>(found: &'f [Found<'_>]) -> impl Iterator<Item = usize> + 'f {
     found.iter().filter_map(|found| match found {
         Found::Module(node) => Some(*node),
@@ -180,14 +181,12 @@ impl<'n, 'a> Trace<'n, 'a> {
             lost: BTreeSet::new(),
         }
     }
-
     fn with_impls(names: &'n Names<'a>, impl_index: &'n impl_index::ImplIndex<'a>) -> Self {
         Self {
             impl_index: Some(impl_index),
             ..Self::new(names)
         }
     }
-
     fn use_path(&mut self, node: usize, file: &'a Path, path: &'a ScopedPath) -> Vec<Found<'a>> {
         let kind = Kind::of(path);
         let found = self.resolve(node, file, path, kind).unwrap_or_default();

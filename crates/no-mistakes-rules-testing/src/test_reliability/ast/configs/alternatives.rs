@@ -42,20 +42,6 @@ impl<'ast> Collector<'_, 'ast> {
         }
     }
 
-    pub(super) fn config_retry_count(
-        &self,
-        value: &'ast Expression<'ast>,
-        choices: &Choices<'ast>,
-    ) -> RetryEval {
-        let Some(uncertain) = self.enclosing_uncertainty(choices) else {
-            return RetryEval::Known(0);
-        };
-        let mut bounds = RetryBounds::default();
-        let mut budget = MAX_CONDITIONAL_BRANCHES;
-        self.retry_walk(value, choices, uncertain, &mut budget, &mut bounds);
-        bounds.finish()
-    }
-
     fn number_call_arg(&self, call: &'ast CallExpression<'ast>) -> Option<&'ast Expression<'ast>> {
         let Expression::Identifier(callee) = unwrap_ts_wrappers(&call.callee) else {
             return None;

@@ -80,7 +80,7 @@ impl<'a> WorkflowRunResolver<'a> {
                 self.resolve_package_script(script, &folder, script_stack, targets);
                 continue;
             }
-            let is_file = |word: &str| self.local_path(word, working_directory).is_some();
+            let is_file = |word: &str| !self.local_paths(word, working_directory, &mut HashSet::new()).is_empty();
             let (script, preloads) = interpreter_targets(&words, &is_file);
             for target in script.into_iter().chain(preloads) {
                 self.insert_local_path(target, working_directory, targets);
@@ -105,7 +105,7 @@ impl<'a> WorkflowRunResolver<'a> {
         let cargo_targets = crate::codebase::ci_workflows::extract_cargo_targets(&source);
         for target in &cargo_targets {
             if let Some(path) = self.cargo_bins.get_cargo_target(target) {
-                targets.insert(path.clone());
+                targets.extend(path.iter().cloned());
             }
         }
         for binary in crate::codebase::ci_workflows::extract_binary_names(&source) {
@@ -113,7 +113,7 @@ impl<'a> WorkflowRunResolver<'a> {
                 continue;
             }
             if let Some(path) = self.cargo_bins.by_name.get(&binary) {
-                targets.insert(path.clone());
+                targets.extend(path.iter().cloned());
             }
         }
     }
@@ -128,10 +128,11 @@ impl<'a> WorkflowRunResolver<'a> {
         if !is_static_path_token(script) {
             return;
         }
-        let Some(manifest) = self.nearest_package_json(working_directory) else {
+        let Some(manifests) = self.nearest_package_json(working_directory, targets) else {
             return;
         };
-        targets.insert(manifest.clone());
+        let manifest = manifests.first().expect("non-empty manifests").clone();
+        targets.extend(manifests);
         let key = (manifest.clone(), script.to_string());
         if !script_stack.insert(key.clone()) {
             return;
@@ -145,13 +146,14 @@ impl<'a> WorkflowRunResolver<'a> {
         script_stack.remove(&key);
     }
 
-    fn nearest_package_json(&self, working_directory: &Path) -> Option<PathBuf> {
+    fn nearest_package_json(&self, working_directory: &Path, targets: &mut HashSet<PathBuf>) -> Option<Vec<PathBuf>> {
         let mut directory = crate::codebase::ts_resolver::normalize_path(working_directory);
         loop {
             let manifest =
                 crate::codebase::ts_resolver::normalize_path(&directory.join("package.json"));
-            if self.universe.contains(&manifest) {
-                return Some(manifest);
+            let found = self.visible_targets(manifest, targets);
+            if !found.is_empty() {
+                return Some(found);
             }
             if directory == self.root || !directory.pop() || !directory.starts_with(&self.root) {
                 return None;
@@ -177,22 +179,16 @@ impl<'a> WorkflowRunResolver<'a> {
         self.package_scripts.get(manifest).and_then(Option::as_ref)
     }
 
-    fn insert_local_path(
-        &self,
-        raw: &str,
-        working_directory: &Path,
-        targets: &mut HashSet<PathBuf>,
-    ) {
-        targets.extend(self.local_path(raw, working_directory));
+    fn insert_local_path(&self, raw: &str, dir: &Path, targets: &mut HashSet<PathBuf>) {
+        let files = self.local_paths(raw, dir, targets);
+        targets.extend(files);
     }
 
-    fn local_path(&self, raw: &str, working_directory: &Path) -> Option<PathBuf> {
-        if !is_static_path_token(raw) {
-            return None;
-        }
+    fn local_paths(&self, raw: &str, working_directory: &Path, targets: &mut HashSet<PathBuf>) -> Vec<PathBuf> {
+        if !is_static_path_token(raw) { return Vec::new(); }
         // Joining an absolute path gives that path.
         let path = crate::codebase::ts_resolver::normalize_path(&working_directory.join(raw));
-        (path.starts_with(&self.root) && self.universe.contains(&path)).then_some(path)
+        self.visible_targets(path, targets)
     }
 }
 

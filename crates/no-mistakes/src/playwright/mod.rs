@@ -2,14 +2,14 @@ pub mod analysis;
 mod ast;
 mod cli;
 pub mod config;
-pub(crate) mod coverage_warnings;
+pub mod coverage_warnings;
 pub(crate) mod coverage_warnings_scope;
 pub mod fsutil;
 pub mod graph;
 mod inputs;
 pub mod integration_routes;
 pub mod matcher;
-pub(crate) mod navigation_warnings;
+pub mod navigation_warnings;
 pub(crate) mod plan_warnings;
 pub mod playwright_config;
 pub mod test_calls;
@@ -17,7 +17,6 @@ pub use test_calls as playwright_tests;
 pub mod playwright_urls;
 pub mod prepared_facts;
 mod routes;
-mod rule_findings;
 pub mod rules;
 pub mod selectors;
 pub(crate) mod test_flow;
@@ -117,7 +116,7 @@ fn report_json_with_cache(
             to_pretty_json(&analysis.named(&related))
         }
         PlaywrightReportKind::Tests => {
-            let report = analysis::tests_report::build_tests_report(
+            let report = analysis::test_report::build_tests_report(
                 analysis.edges.candidates(),
                 &options.files,
                 &root,

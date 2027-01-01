@@ -15,6 +15,15 @@ expression: "queues_check(\"class-field-imports\")"
     },
     {
       "kind": "unmatched-producer",
+      "file": "src/inline-use.ts",
+      "line": 7,
+      "queueFile": "src/inline.ts",
+      "queueName": "inline",
+      "job": "field-inline",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-producer",
       "file": "src/producers.ts",
       "line": 9,
       "queueFile": "src/queues.ts",
@@ -85,12 +94,6 @@ expression: "queues_check(\"class-field-imports\")"
       "severity": "warning",
       "file": "src/aliases.ts",
       "line": 25,
-      "message": "dynamic or unresolved queue producer"
-    },
-    {
-      "severity": "warning",
-      "file": "src/inline-use.ts",
-      "line": 7,
       "message": "dynamic or unresolved queue producer"
     }
   ]

@@ -11,8 +11,9 @@ mod git;
 type HistoricalSourceSlots = DashMap<(String, String), Arc<OnceLock<HistoricalShowOutcome>>>;
 type RevisionExistenceSlots = DashMap<String, Arc<OnceLock<bool>>>;
 
+#[doc(hidden)]
 #[derive(Clone)]
-pub(crate) enum RevisionRead {
+pub enum RevisionRead {
     Present(Arc<str>),
     Absent,
     MissingRef,
@@ -20,7 +21,7 @@ pub(crate) enum RevisionRead {
 }
 
 impl RevisionRead {
-    fn into_source(self) -> Option<Arc<str>> {
+    pub fn into_source(self) -> Option<Arc<str>> {
         match self {
             Self::Present(source) => Some(source),
             Self::Absent | Self::MissingRef | Self::Failed => None,
@@ -34,8 +35,10 @@ impl RevisionRead {
 /// probing Git or opening files. This keeps both successful and failed
 /// working-tree reads in the prepared request's `SourceStore`, while historical
 /// reads are memoized by revision and repository-relative path.
-pub(crate) struct RevisionSources {
-    git_root: PathBuf,
+#[doc(hidden)]
+pub struct RevisionSources {
+    root: PathBuf,
+    git_root: OnceLock<PathBuf>,
     base: Option<String>,
     head: Option<String>,
     diff_only: bool,
@@ -44,33 +47,39 @@ pub(crate) struct RevisionSources {
     existence: RevisionExistenceSlots,
     #[cfg(test)]
     ref_probe_count: std::sync::atomic::AtomicUsize,
+    #[cfg(test)]
+    git_root_probe_count: std::sync::atomic::AtomicUsize,
 }
 
 impl RevisionSources {
-    pub(crate) fn prepare(root: &Path, args: &PlanArgs, sources: Arc<SourceStore>) -> Self {
+    pub fn prepare(root: &Path, args: &PlanArgs, sources: Arc<SourceStore>) -> Self {
         Self {
-            git_root: find_git_root(root).unwrap_or_else(|| root.to_path_buf()),
+            root: root.to_path_buf(),
+            git_root: OnceLock::new(),
             base: args.base.clone(),
             head: args.head.clone(),
-            diff_only: args.head.is_none()
-                && super::super::changed_files::has_explicit_diff_source(args),
+            diff_only: args.head.is_none() && args.has_explicit_diff_source(),
             sources,
             historical: DashMap::new(),
             existence: DashMap::new(),
             #[cfg(test)]
             ref_probe_count: std::sync::atomic::AtomicUsize::new(0),
+            #[cfg(test)]
+            git_root_probe_count: std::sync::atomic::AtomicUsize::new(0),
         }
     }
 
-    pub(crate) fn base_name(&self) -> Option<&str> {
+    #[doc(hidden)]
+    pub fn base_name(&self) -> Option<&str> {
         self.base.as_deref()
     }
 
-    pub(crate) fn read_base(&self, path: &Path) -> Option<Arc<str>> {
+    pub fn read_base(&self, path: &Path) -> Option<Arc<str>> {
         self.read_base_state(path).into_source()
     }
 
-    pub(crate) fn read_base_state(&self, path: &Path) -> RevisionRead {
+    #[doc(hidden)]
+    pub fn read_base_state(&self, path: &Path) -> RevisionRead {
         self.base
             .as_deref()
             .map_or(RevisionRead::MissingRef, |revision| {
@@ -78,74 +87,73 @@ impl RevisionSources {
             })
     }
 
-    pub(in crate::tests) fn read_git_diff_head(&self, path: &Path) -> Option<Arc<str>> {
+    pub fn read_git_diff_head(&self, path: &Path) -> Option<Arc<str>> {
         self.read_revision_state(self.head.as_deref().unwrap_or("HEAD"), path)
             .into_source()
     }
 
-    pub(crate) fn read_after(&self, path: &Path) -> Option<Arc<str>> {
+    pub fn read_after(&self, path: &Path) -> Option<Arc<str>> {
         self.read_after_state(path).into_source()
     }
 
-    pub(crate) fn read_after_state(&self, path: &Path) -> RevisionRead {
+    pub fn read_after_state(&self, path: &Path) -> RevisionRead {
+        if self.diff_only {
+            return RevisionRead::MissingRef;
+        }
+        self.read_head_or_checkout(path)
+    }
+
+    pub fn read_head_or_checkout(&self, path: &Path) -> RevisionRead {
         self.head.as_deref().map_or_else(
-            || {
-                if self.diff_only {
-                    return RevisionRead::MissingRef;
+            || match self.sources.read_path(path) {
+                Ok(source) => RevisionRead::Present(source),
+                Err(error)
+                    if matches!(
+                        error.kind(),
+                        std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory
+                    ) =>
+                {
+                    RevisionRead::Absent
                 }
-                match self.sources.read_path(path) {
-                    Ok(source) => RevisionRead::Present(source),
-                    Err(error)
-                        if matches!(
-                            error.kind(),
-                            std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory
-                        ) =>
-                    {
-                        RevisionRead::Absent
-                    }
-                    Err(_) => RevisionRead::Failed,
-                }
+                Err(_) => RevisionRead::Failed,
             },
             |revision| self.read_revision_state(revision, path),
         )
     }
 
-    pub(crate) fn read_after_or_empty(&self, path: &Path) -> Arc<str> {
+    pub fn read_after_or_empty(&self, path: &Path) -> Arc<str> {
         self.read_after(path).unwrap_or_else(|| Arc::from(""))
     }
 
-    pub(crate) fn base_ref_exists(&self) -> bool {
+    pub fn base_ref_exists(&self) -> bool {
         self.base_name()
             .is_some_and(|revision| self.ref_exists(revision))
     }
 
-    pub(crate) fn head_name(&self) -> Option<&str> {
+    pub fn head_name(&self) -> Option<&str> {
         self.head.as_deref()
     }
 
-    pub(crate) fn head_ref_exists(&self) -> bool {
+    pub fn head_ref_exists(&self) -> bool {
         self.head_name()
             .is_some_and(|revision| self.ref_exists(revision))
     }
 
-    pub(crate) fn is_diff_only(&self) -> bool {
+    pub fn is_diff_only(&self) -> bool {
         self.diff_only
     }
 
     fn read_revision_state(&self, revision: &str, path: &Path) -> RevisionRead {
-        let relative = crate::codebase::ts_source::relative_slash_path(&self.git_root, path);
+        let git_root = self.git_root();
+        let relative = crate::codebase::ts_source::relative_slash_path(git_root, path);
         let key = (revision.to_string(), relative.clone());
-        let slot = if let Some(existing) = self.historical.get(&key) {
-            Arc::clone(existing.value())
-        } else {
-            Arc::clone(
-                self.historical
-                    .entry(key)
-                    .or_insert_with(|| Arc::new(OnceLock::new()))
-                    .value(),
-            )
-        };
-        match slot.get_or_init(|| git_show_file(&self.git_root, revision, &relative)) {
+        let slot = Arc::clone(
+            self.historical
+                .entry(key)
+                .or_insert_with(|| Arc::new(OnceLock::new()))
+                .value(),
+        );
+        match slot.get_or_init(|| git_show_file(git_root, revision, &relative)) {
             HistoricalShowOutcome::Present(source) => RevisionRead::Present(Arc::clone(source)),
             HistoricalShowOutcome::Absent => RevisionRead::Absent,
             HistoricalShowOutcome::MissingRefOrFailed => {
@@ -170,14 +178,17 @@ impl RevisionSources {
             #[cfg(test)]
             self.ref_probe_count
                 .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            git_ref_exists(&self.git_root, revision)
+            git_ref_exists(self.git_root(), revision)
         })
     }
 
-    #[cfg(test)]
-    fn ref_probe_count(&self) -> usize {
-        self.ref_probe_count
-            .load(std::sync::atomic::Ordering::Relaxed)
+    fn git_root(&self) -> &Path {
+        self.git_root.get_or_init(|| {
+            #[cfg(test)]
+            self.git_root_probe_count
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            find_git_root(&self.root).unwrap_or_else(|| self.root.clone())
+        })
     }
 }
 

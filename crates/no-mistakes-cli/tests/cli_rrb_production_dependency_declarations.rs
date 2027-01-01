@@ -86,3 +86,19 @@ fn production_dependency_declarations_resolution_json_matches_snapshot() {
         ],
     );
 }
+
+#[test]
+fn dot_relative_test_globs() {
+    super::super::check_json_snapshot::assert_saved_fixture_checked(
+        "dot_relative_test_globs",
+        &[rule(
+            "test_helper",
+            "production-dependency-declarations/test-pattern-reachable-file-is-excluded",
+            "../configs/dot-test-globs.yml",
+        )],
+        &[],
+        true,
+        &[],
+        &mut |_| {},
+    );
+}

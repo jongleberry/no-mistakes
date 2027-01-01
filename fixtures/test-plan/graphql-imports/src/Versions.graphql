@@ -1,0 +1,4 @@
+fragment basicVersionFields on Version {
+  id
+  createdAt
+}

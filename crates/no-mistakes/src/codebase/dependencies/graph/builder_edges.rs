@@ -1,12 +1,13 @@
 /// Collects every configured edge kind and merges each into `forward`.
 struct EdgeMaps<'a> {
     supplemental_references: &'a mut FxHashSet<Edge>,
+    test_plan_queue_edges: &'a mut FxHashSet<Edge>,
     forward: &'a mut EdgeMap,
     resource_edge_details: &'a mut ResourceEdgeDetails,
     selector_import_sites: &'a mut SelectorImportSites,
     resource_diagnostics: &'a mut Vec<ResourceGraphDiagnostic>,
     playwright_navigations: &'a mut crate::codebase::playwright_hooks::PlaywrightNavigations,
-    callable_export_resolutions: &'a mut FxHashMap<(PathBuf, String), ExportedCallableResolution>,
+    callable_export_resolutions: &'a mut CallableExportResolutions,
     module_files: &'a mut FxHashMap<String, FxHashSet<PathBuf>>,
     resolved_call_sites: &'a mut Vec<ResolvedCallSite>,
     assertion_call_sites: &'a mut AssertionCallSites,
@@ -27,13 +28,11 @@ fn collect_and_merge_all_edges(
     resolution: EdgeResolutionContext<'_>,
     parsed_imports: &ParsedImports<'_>,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
-    maps: EdgeMaps<'_>,
-) -> Result<(
-    ImportTargetMap,
-    Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>,
-)> {
+    (maps, diagnostics): (EdgeMaps<'_>, &mut GraphFactDiagnostics),
+) -> Result<(ImportTargetMap, EdgeRoles, Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>)> {
     let EdgeMaps {
         supplemental_references,
+        test_plan_queue_edges,
         forward,
         resource_edge_details,
         selector_import_sites,
@@ -55,6 +54,15 @@ fn collect_and_merge_all_edges(
     );
     selector_import_sites.extend(std::mem::take(&mut core.symbols.1));
     let mut import_targets = std::mem::take(&mut core.import_targets);
+    let edge_roles = std::mem::take(&mut core.edge_roles);
+    expand_nested_assets(
+        edge_inputs,
+        &resolution,
+        parsed_imports,
+        workspace,
+        &mut core,
+        diagnostics,
+    );
     merge_independent_core_edges(forward, core);
     merge_barrel_reexport_selectors(
         edge_inputs, facts, resolution.resolver, workspace, &import_targets,
@@ -104,6 +112,7 @@ fn collect_and_merge_all_edges(
         resolution,
         EdgeMaps {
             supplemental_references,
+            test_plan_queue_edges,
             forward: &mut *forward,
             resource_edge_details,
             selector_import_sites: &mut *selector_import_sites,
@@ -120,7 +129,7 @@ fn collect_and_merge_all_edges(
         },
     )?;
     merge_http_owner_selectors(edge_inputs, facts, resolver, workspace, forward, selector_import_sites);
-    Ok((import_targets, dotnet_diagnostics))
+    Ok((import_targets, edge_roles, dotnet_diagnostics))
 }
 fn collect_import_edges_for_core(
     edge_inputs: &GraphEdgeBuildInputs<'_>,
@@ -136,8 +145,10 @@ fn collect_import_edges_for_core(
         resolver,
         workspace,
         edge_inputs.graph_files,
+        edge_inputs.plan,
         &edge_inputs.interner,
     );
+    LinkedInputs::append_tsconfig_link_edges(edge_inputs, parsed_imports, &mut pass.edges);
     append_possible_module_urls(edge_inputs, parsed_imports, resolver, workspace, &mut pass);
     if edge_inputs.plan.imports {
         append_glob_edges(edge_inputs, parsed_imports, &mut pass);
@@ -169,30 +180,16 @@ fn collect_workspace_edges_for_core(
     parsed_imports: &ParsedImports<'_>,
     resolver: &dyn ImportResolution,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
-) -> Vec<Edge> {
+) -> (Vec<Edge>, EdgeRoles) {
     if !edge_inputs.plan.workspace {
-        return Vec::new();
+        return (Vec::new(), fx_map());
     }
     collect_workspace_edges(
         parsed_imports,
         resolver,
         workspace,
         edge_inputs.graph_files,
-        edge_inputs.plan.runtime_workspace_entries,
-        &edge_inputs.interner,
-    )
-}
-fn collect_package_edges_for_core(
-    edge_inputs: &GraphEdgeBuildInputs<'_>,
-    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
-) -> Vec<Edge> {
-    if !edge_inputs.plan.package {
-        return Vec::new();
-    }
-    (crate::codebase::package_analysis::hooks().manifest_edges)(
-        edge_inputs.graph_files.all(),
-        workspace,
-        edge_inputs.graph_files,
+        edge_inputs.plan,
         &edge_inputs.interner,
     )
 }

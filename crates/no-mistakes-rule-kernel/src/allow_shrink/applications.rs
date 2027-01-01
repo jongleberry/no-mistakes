@@ -2,6 +2,7 @@
 
 use super::base::BaseFile;
 use crate::config::rules::RuleDef;
+use crate::config::rules::RuleOptions;
 use anyhow::{bail, Context, Result};
 use serde_yaml::Value;
 use std::path::Path;
@@ -14,7 +15,7 @@ pub struct Application {
     pub file: String,
     /// Position among the enabled applications of this rule in `file`.
     pub ordinal: usize,
-    pub options: Value,
+    pub options: RuleOptions,
 }
 
 /// Enabled applications of `rule_id` in every base file, root configs first.
@@ -56,14 +57,14 @@ pub fn applications_in(
         let mut ordinal = 0;
         for row in rows {
             let enabled = row.get("enabled").and_then(Value::as_bool).unwrap_or(true);
-            if !enabled || RuleDef::raw_id(&row) != Some(rule_id) {
+            if !enabled || RuleDef::raw_id(|key| row.get(key)?.as_str()) != Some(rule_id) {
                 continue;
             }
             found.push(Application {
                 name: row.get("name").and_then(Value::as_str).map(str::to_string),
                 file: file.path.clone(),
                 ordinal,
-                options: row.get("options").cloned().unwrap_or(Value::Null),
+                options: RuleOptions(row.get("options").cloned().unwrap_or(Value::Null)),
             });
             ordinal += 1;
         }

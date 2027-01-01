@@ -34,7 +34,7 @@ pub(super) fn parse_pbxproj(
     parse_pbxproj_source(project_path, &pbxproj_path, &source, all_files, diagnostics)
 }
 
-pub(super) fn parse_pbxproj_source(
+pub fn parse_pbxproj_source(
     project_path: &Path,
     pbxproj_path: &Path,
     source: &str,
@@ -96,8 +96,8 @@ pub(super) fn parse_pbxproj_source(
         local_pkg_by_id: &local_pkg_by_id,
         visible_set: &visible_set,
     };
-    let mut targets = BTreeMap::new();
-    let mut cross_project_deps = Vec::new();
+    let (mut targets, mut cross_project_deps, mut has_unresolved_members) =
+        (BTreeMap::new(), Vec::new(), false);
     for target_id in str_array_field(root_obj, "targets") {
         let Some(target_obj) = dict_entry(objects, target_id) else {
             continue;
@@ -108,7 +108,7 @@ pub(super) fn parse_pbxproj_source(
         let Some(name) = str_field(target_obj, "name").filter(|n| !n.is_empty()) else {
             continue;
         };
-        let target = build_target(
+        let (target, unresolved) = build_target(
             &ctx,
             target_id,
             name,
@@ -116,6 +116,7 @@ pub(super) fn parse_pbxproj_source(
             &mut cross_project_deps,
             diagnostics,
         );
+        has_unresolved_members |= unresolved;
         targets.insert(name.to_string(), target);
     }
     Some(ParsedPbxProject {
@@ -126,8 +127,15 @@ pub(super) fn parse_pbxproj_source(
         local_package_paths,
         local_package_bindings,
         cross_project_deps,
+        has_unresolved_members,
     })
 }
+
+type LocalPackages = (
+    Vec<String>,
+    BTreeMap<String, String>,
+    BTreeMap<String, String>,
+);
 
 fn collect_local_packages(
     objects: &Dictionary,
@@ -135,11 +143,7 @@ fn collect_local_packages(
     project_root: &Path,
     groups: &GroupResolution,
     all_files: &[PathBuf],
-) -> (
-    Vec<String>,
-    BTreeMap<String, String>,
-    BTreeMap<String, String>,
-) {
+) -> LocalPackages {
     let mut paths = Vec::new();
     let mut bindings = BTreeMap::new();
     let mut by_id = BTreeMap::new();
@@ -176,23 +180,4 @@ fn collect_local_packages(
     paths.sort();
     paths.dedup();
     (paths, bindings, by_id)
-}
-
-/// Identity of the package that a product dependency names in its `package` field.
-pub(super) fn package_reference_identity(
-    objects: &Dictionary,
-    local_pkg_by_id: &BTreeMap<String, String>,
-    ref_id: &str,
-) -> Option<String> {
-    if let Some(identity) = local_pkg_by_id.get(ref_id) {
-        return Some(identity.clone());
-    }
-    let url = dict_entry(objects, ref_id)
-        .filter(|pkg_ref| str_field(pkg_ref, "isa") == Some("XCRemoteSwiftPackageReference"))
-        .and_then(|pkg_ref| str_field(pkg_ref, "repositoryURL"))?;
-    // SwiftPM uses the last URL component. A local package with the same
-    // identity replaces the remote one.
-    let name = url.trim_end_matches('/').rsplit(['/', ':']).next()?;
-    let name = name.strip_suffix(".git").unwrap_or(name);
-    Some(name.to_ascii_lowercase())
 }

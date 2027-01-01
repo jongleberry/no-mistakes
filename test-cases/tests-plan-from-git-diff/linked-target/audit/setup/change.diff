@@ -1,0 +1,6 @@
+diff --git a/a/setup.js b/a/setup.js
+--- a/a/setup.js
++++ b/a/setup.js
+@@ -1 +1 @@
+-void 0;
++export {};

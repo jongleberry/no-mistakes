@@ -3,6 +3,33 @@
 Unresolved imports can make downstream impact reports incomplete. The result
 identifies imports whose targets could not be resolved.
 
+A React Native or Expo app can import `./Button` while keeping separate
+implementations for each platform. For local source files and directory
+indexes, TypeScript's `moduleSuffixes` determines which sibling the selected
+configuration sees. An import can resolve to a different file under another
+configuration. A result describes the selected configuration. Vitest and Jest
+can load the plain file independently of that setting, so test plans also
+consider the target found without the suffix list.
+
+Workspace entries and subpaths use the importing project's suffix order.
+For example, a package exporting `./index.js` can resolve to `index.ios.ts`
+while a runner loads `index.ts`. An explicit `./index.ts` manifest target
+stays literal under TypeScript 6. A runtime lookup such as
+`require.resolve("./Button.js")` keeps `Button.js` even beside `Button.ios.js`.
+
+For an erased relative import, the check tries TypeScript's `rootDirs` after
+the physical path misses. For example, with `[".", ".react-router/types"]`,
+`import type { Route } from "./+types/order"` in `app/order.tsx` can read
+`.react-router/types/app/+types/order.ts`. An existing Git-ignored file is
+reported as ignored. A runtime import still needs a loadable module.
+
+JavaScript JSDoc `@import` clauses and inline import types appear as `type`
+rows. A resolved local type can have a `compilerTarget`. The comment never
+loads the module, so its row omits `runtimeTarget`. An unresolved JSDoc type
+import sets `allResolve` to `false` and the CLI exits with code 1. A previously
+passing JavaScript file can now fail until you correct the import path or
+restore the missing declaration.
+
 A Node launch such as `spawnSync('node', [join(import.meta.dirname, 'cli.mts')])`
 can also explain a dependency. Its `url` row shows whether the script beside
 the module was found. A missing script may be built later, so it does not
@@ -22,6 +49,11 @@ It follows TypeScript, so that a reported import is one to fix. A path alias tha
 matches every name does not make packages and builtins missing, and an import that
 TypeScript removes from the output needs no runtime file.
 
+A runtime import of `widget/internal` fails when the nearest installed package
+hides that subpath with `exports` in `bundler`, `node16` or `nodenext` mode. A
+file on disk cannot override the package boundary. Legacy `node` mode keeps
+treating the bare import as external when no alias matches.
+
 When a missing TypeScript base config could decide the resolution mode, the
 check leaves the mode unknown. For example, it cannot assume that an import
 of `./shimmer.css` resolves to `shimmer.css.js` through bundler suffix lookup.
@@ -30,5 +62,22 @@ A child config that explicitly selects bundler resolution still enables it.
 A generated file that Git ignores is not a missing import, so it does not fail the
 check. It is reported apart, with the ignore rule, because a broad rule can also
 hide a real mistake.
+
+A single `resolved` path cannot separate what the TypeScript compiler reads from
+what executes at runtime. Each import row keeps `resolved` and adds
+`compilerTarget` (the compiler's file, `null` when checked with no physical file
+such as a raw asset import, or omitted when compiler resolution does not apply)
+and `runtimeTarget` (the local file loaded or referenced by path at runtime).
+A plain `require()` in TypeScript and calls through a `createRequire` loader
+are runtime references only. TypeScript also resolves `import x = require(...)`
+and ordinary `require()` calls in JavaScript.
+A resolved `require("./addon.node")` reports the native file as its
+`runtimeTarget` in both JavaScript and TypeScript. JavaScript reports
+`compilerTarget: null` and TypeScript omits that field.
+
+The owning tsconfig supplies emit options unless a config is forced.
+A checked but unresolved import with no compiler file has `compilerTarget: null`.
+An `unresolved` or `unknown` row can still name a declaration TypeScript selected.
+A `require.resolve()` call or a URL can identify a path without loading the file.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/resolve-check.md)

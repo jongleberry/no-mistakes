@@ -1,3 +1,5 @@
+mod saved;
+
 use super::{PlanIncompleteness, PlanInventory};
 use no_mistakes::codebase::test_discovery::TestExecutionTarget;
 use serde::{Deserialize, Serialize};
@@ -96,7 +98,7 @@ pub struct GroupTruncation {
 }
 
 impl GroupTruncation {
-    pub(super) fn new(selected_count: usize, candidate_count: usize) -> Option<Self> {
+    pub fn new(selected_count: usize, candidate_count: usize) -> Option<Self> {
         (selected_count < candidate_count).then_some(Self {
             truncated: true,
             selected_count,
@@ -106,7 +108,8 @@ impl GroupTruncation {
 }
 
 impl TestPlanGroupResult {
-    pub(super) fn extend_candidates(&mut self, picked: impl Iterator<Item = String>, count: usize) {
+    #[doc(hidden)]
+    pub fn extend_candidates(&mut self, picked: impl Iterator<Item = String>, count: usize) {
         let previous = self
             .truncation
             .as_ref()
@@ -136,8 +139,9 @@ impl Confidence {
 
 mod node;
 mod reason;
+mod warning;
 pub use node::PathNode;
-pub(super) use reason::PackageReasons;
+pub use reason::PackageReasons;
 pub use reason::{ImpactReason, ReasonEdges, ReasonPath};
 
 /// Debug provenance for an edge in a selected test-impact path.
@@ -182,4 +186,14 @@ pub struct Warning {
     pub file: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub line: Option<u32>,
+}
+
+impl SelectedTest {
+    #[doc(hidden)]
+    pub fn is_cargo_doctest_only(&self) -> bool {
+        !self.targets.is_empty()
+            && self.targets.iter().all(|target| {
+                target.runner == "cargo" && target.runner_args.iter().any(|arg| arg == "--doc")
+            })
+    }
 }

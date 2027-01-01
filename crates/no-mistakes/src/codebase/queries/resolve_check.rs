@@ -1,5 +1,5 @@
-use super::render::{render, resolve_format, to_json, Report};
-use crate::cli::Format;
+use super::render::{render_compact, resolve_compact_format, to_json, Report};
+use crate::cli::CompactJsonFormat;
 use anyhow::Result;
 use is_terminal::IsTerminal;
 use serde::Serialize;
@@ -8,9 +8,12 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 mod batch;
-pub use batch::BatchResolveCheckReport;
+mod compact;
 use batch::{batch_report, compute_many};
-pub use batch::{batch_report_from_prepared_facts, PreparedResolveCheckResolution};
+pub use batch::{
+    batch_report_from_prepared_facts, BatchResolveCheckReport, PreparedResolveCheckResolution,
+};
+pub use compact::{run_compact_json, run_compact_json_batch};
 
 /// `resolve-check`: do all imports in one or more files resolve?
 #[derive(clap::Parser, Debug)]
@@ -25,9 +28,9 @@ pub struct ResolveCheckArgs {
     /// If omitted, selects the nearest tsconfig above the file.
     #[arg(long, value_name = "FILE")]
     pub tsconfig: Option<PathBuf>,
-    /// Output format: json, yml, md, paths, human.
+    /// Output format: json, compact-json, yml, md, paths, human.
     #[arg(long, value_name = "FORMAT")]
-    pub format: Option<Format>,
+    pub format: Option<CompactJsonFormat>,
     /// Shorthand for `--format json`.
     #[arg(long, default_value_t = false)]
     pub json: bool,
@@ -56,6 +59,10 @@ pub(super) struct ImportRow {
     status: Status,
     #[serde(skip_serializing_if = "Option::is_none")]
     resolved: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    compiler_target: Option<Option<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    runtime_target: Option<String>,
     computed: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     ignored_by: Option<IgnoredBy>,
@@ -101,8 +108,9 @@ mod classification;
 mod ignored;
 use ignored::IgnoredBy;
 mod module_urls;
-use classification::{import_rows, unresolved_glob_alias_rows, Importer};
-use module_urls::module_url_rows;
+mod roles;
+use classification::{import_rows, Importer};
+use module_urls::{module_url_rows, unresolved_glob_alias_rows};
 
 fn compute(args: &ResolveCheckArgs) -> Result<ResolveCheckReport> {
     let mut reports = compute_many(args)?;
@@ -152,16 +160,16 @@ impl Report for ResolveCheckReport {
 }
 
 pub fn run(args: ResolveCheckArgs) -> Result<ExitCode> {
-    let format = resolve_format(args.json, args.format, io::stdout().is_terminal());
+    let format = resolve_compact_format(args.json, args.format, io::stdout().is_terminal());
     let stdout = io::stdout();
     let mut out = stdout.lock();
     if args.files.len() == 1 {
         let report = compute(&args)?;
-        render(&report, format, &mut out)?;
+        render_compact(&report, format, &mut out)?;
         Ok(report.exit_code())
     } else {
         let report = batch_report(compute_many(&args)?);
-        render(&report, format, &mut out)?;
+        render_compact(&report, format, &mut out)?;
         Ok(report.exit_code())
     }
 }
@@ -174,20 +182,18 @@ pub fn run_json(args: ResolveCheckArgs) -> Result<String> {
     }
 }
 
-/// N-API's `files` option always requests the batch schema, including for a
-/// one-element list. The CLI has no such wrapper distinction: one positional
-/// file retains its original response shape.
+/// N-API `files` always returns the batch schema, even for one file.
 pub fn run_json_batch(args: ResolveCheckArgs) -> Result<String> {
     to_json(&batch_report(compute_many(&args)?))
 }
-
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod batch_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod computed_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod custom_conditions_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod workspace_mixed_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

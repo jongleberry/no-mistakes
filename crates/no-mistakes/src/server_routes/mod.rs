@@ -5,6 +5,7 @@ mod hono_imports;
 mod lang;
 pub mod model;
 mod mounts;
+pub(crate) mod next_metadata;
 pub use no_mistakes_ts_analysis::server_routes_extract::normalize;
 mod related;
 mod remix;
@@ -31,5 +32,7 @@ pub use types::{Diagnostic, Edge, EdgeKind, Framework, ServerRoute, Severity, Su
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "extract/tests.rs"]
 mod extract_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tanstack_start_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 pub(crate) mod tests;

@@ -23,7 +23,7 @@ fn empty_options_report_nothing() {
         .unwrap()
         .findings
         .is_empty());
-    config.rules[0].options = serde_yaml::Value::Mapping(Default::default());
+    config.rules[0].options = no_mistakes_rule_kernel::config::rules::RuleOptions::empty_mapping();
     let host2 = TestActionsHost::new(&root, &config);
     assert!(diagnostics_with_files_and_sources(&host2, &files, false)
         .unwrap()

@@ -80,6 +80,7 @@ impl FlowIndex {
     ) -> Option<State> {
         self.install_expression_state(incoming?);
         self.apply_leftovers_guard(guard, consequent);
+        self.apply_item_guard(&stmt.test, consequent);
         if consequent {
             let excluded = self.excluded_origin_for_delete(stmt);
             let previous = std::mem::replace(&mut self.excluded_cursor_origin, excluded);
@@ -100,10 +101,13 @@ impl FlowIndex {
     pub(super) fn visit_branches(&mut self, stmt: &IfStatement<'_>) {
         // Start both arms with the same evidence, including the implicit else.
         let before = self.mutations.clone();
+        let before_keys = self.cursor_flow.keys.clone();
+        let before_live = self.cursor_flow.live;
         let incoming = self.loop_arm_entry();
         let paths = self.batch_entry();
         let guard = self.leftovers_guard(&stmt.test);
         self.apply_leftovers_guard(&guard, true);
+        self.apply_item_guard(&stmt.test, true);
         let excluded = self.excluded_origin_for_delete(stmt);
         let previous = std::mem::replace(&mut self.excluded_cursor_origin, excluded);
         self.arm(&stmt.consequent);
@@ -111,7 +115,10 @@ impl FlowIndex {
         let consequent = self.batch_switch(paths);
         let first = self.finish_first_loop_arm(incoming);
         let then_state = std::mem::replace(&mut self.mutations, before);
+        let then_keys = std::mem::replace(&mut self.cursor_flow.keys, before_keys);
+        let then_live = std::mem::replace(&mut self.cursor_flow.live, before_live);
         self.apply_leftovers_guard(&guard, false);
+        self.apply_item_guard(&stmt.test, false);
         let then_returns = returns(&stmt.consequent);
         if let Some(other) = &stmt.alternate {
             self.arm(other);
@@ -120,25 +127,21 @@ impl FlowIndex {
         self.join_loop_arms(stmt, first);
         if stmt.alternate.as_ref().is_some_and(returns) {
             self.mutations = then_state;
+            self.cursor_flow.keys = then_keys;
+            self.cursor_flow.live = then_live;
             return;
         }
         if then_returns {
             return;
         }
-        self.join_mutations(then_state);
-    }
-
-    fn join_mutations(
-        &mut self,
-        mut then_state: rustc_hash::FxHashMap<usize, crate::flow_index::Fields>,
-    ) {
-        // Absent entries represent paths with no reads or writes.
-        for (key, state) in &mut self.mutations {
-            state.join(then_state.remove(key).unwrap_or_default());
-        }
-        for (key, state) in then_state {
-            self.mutations.entry(key).or_default().join(state);
-        }
+        self.cursor_flow.live = crate::flow_index::cursor_loop::join_live_cursor(
+            &mut self.mutations,
+            &mut self.cursor_flow.keys,
+            self.cursor_flow.live,
+            then_state,
+            then_keys,
+            then_live,
+        );
     }
 }
 

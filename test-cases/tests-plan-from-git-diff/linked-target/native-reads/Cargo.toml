@@ -1,0 +1,10 @@
+[package]
+name = "demo"
+version = "0.1.0"
+
+[[bin]]
+name = "build"
+path = "linked/main.rs"
+
+[[bin]]
+name = "nested"

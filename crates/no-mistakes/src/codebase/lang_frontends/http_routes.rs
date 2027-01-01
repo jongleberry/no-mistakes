@@ -1,26 +1,3 @@
-use regex::Regex;
-use std::sync::OnceLock;
-
-pub(super) fn class_request_mapping(source: &str, class: &Regex) -> Option<String> {
-    let class_at = class.find(source)?.start();
-    request_mapping_re()
-        .captures_iter(&source[..class_at])
-        .last()
-        .and_then(|cap| cap.get(1).map(|m| m.as_str().to_string()))
-}
-
-pub(super) fn extract_method_mappings(source: &str, method: &Regex) -> Vec<(String, String)> {
-    method
-        .captures_iter(source)
-        .filter_map(|cap| {
-            Some((
-                cap.get(1)?.as_str().to_string(),
-                cap.get(2)?.as_str().to_string(),
-            ))
-        })
-        .collect()
-}
-
 pub(super) fn join_route(prefix: Option<&str>, path: &str) -> String {
     let path = normalize_path(path);
     match prefix.map(str::trim).filter(|value| !value.is_empty()) {
@@ -37,10 +14,82 @@ fn normalize_path(raw: &str) -> String {
     }
 }
 
-fn request_mapping_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r#"@RequestMapping\(\s*(?:(?:path|value)\s*=\s*)?"([^"]+)"\s*\)"#)
-            .expect("request mapping")
-    })
+use super::{
+    facts::LangFileFacts,
+    http_evidence::{route_pairs_from_facts, NativeRouteFact},
+};
+use tree_sitter::Node;
+
+pub(super) fn children(n: Node<'_>) -> impl Iterator<Item = Node<'_>> {
+    (0..n.named_child_count())
+        .filter_map(move |i| n.named_child(i as _))
+        .filter(|c| !c.is_extra())
 }
+
+#[derive(Default, Clone, Debug, PartialEq, Eq)]
+pub(super) struct Mapping {
+    pub paths: Vec<String>,
+    pub localized: std::collections::BTreeMap<String, Vec<String>>,
+    pub methods: Vec<String>,
+    pub defaults: Vec<String>,
+    pub line: usize,
+}
+
+impl Mapping {
+    pub fn emit(&self, prefix: &Self, handler: &str, file: &mut LangFileFacts) {
+        let mut methods = prefix.methods.clone();
+        methods.extend(self.methods.iter().cloned());
+        if methods.is_empty() || methods.iter().any(|m| m == "*") {
+            methods.clear();
+            methods.push("*".into());
+        }
+        let mut emit = |bases: &[String], suffixes: &[String]| {
+            for base in bases {
+                for suffix in suffixes {
+                    let path = if suffix.is_empty() && !base.is_empty() {
+                        normalize_path(base)
+                    } else {
+                        join_route(Some(base), suffix)
+                    };
+                    for method in &methods {
+                        file.routes.push(NativeRouteFact {
+                            method: method.clone(),
+                            path: path.clone(),
+                            handler: handler.into(),
+                            line: self.line,
+                            implicit_head: method == "GET",
+                        });
+                    }
+                }
+            }
+        };
+        match (prefix.localized.is_empty(), self.localized.is_empty()) {
+            (true, true) => emit(&prefix.paths, &self.paths),
+            (true, false) => {
+                for paths in self.localized.values() {
+                    emit(&prefix.paths, paths);
+                }
+            }
+            (false, true) => {
+                for bases in prefix.localized.values() {
+                    emit(bases, &self.paths);
+                }
+            }
+            // Symfony AttributeClassLoader rejects the entire mapping on either mismatch.
+            (false, false) if prefix.localized.keys().eq(self.localized.keys()) => {
+                for (locale, bases) in &prefix.localized {
+                    emit(bases, &self.localized[locale]);
+                }
+            }
+            (false, false) => file.route_diagnostics.push((
+                self.line,
+                "Symfony route locales differ. Use the same locale keys on the class and method."
+                    .into(),
+            )),
+        }
+    }
+}
+
+#[path = "spring.rs"]
+mod spring;
+pub(super) use spring::spring;

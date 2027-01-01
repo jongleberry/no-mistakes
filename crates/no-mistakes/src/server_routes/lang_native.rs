@@ -1,14 +1,14 @@
 use crate::codebase::lang_frontends::{LangFileFacts, NativeHttpCallFact};
 use crate::config::v2::ConfigView;
 use crate::server_routes::graph::{build_filter, PreparedServerAnalysis};
-use crate::server_routes::model::FileFacts;
+use crate::server_routes::model::FileFactsMap;
 use globset::GlobSet;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
 pub(super) fn merge_dotnet_routes(
     prepared: &PreparedServerAnalysis,
-    facts: &mut HashMap<PathBuf, FileFacts>,
+    facts: &mut FileFactsMap,
     native_calls: Option<&mut HashMap<PathBuf, Vec<NativeHttpCallFact>>>,
     cli_filter: Option<&GlobSet>,
     config: &crate::config::v2::NoMistakesConfig,
@@ -62,7 +62,7 @@ pub(super) fn merge_dotnet_routes(
 
 pub(super) fn merge_swift_routes(
     prepared: &PreparedServerAnalysis,
-    facts: &mut HashMap<PathBuf, FileFacts>,
+    facts: &mut FileFactsMap,
     native_calls: Option<&mut HashMap<PathBuf, Vec<NativeHttpCallFact>>>,
     cli_filter: Option<&GlobSet>,
     config: &crate::config::v2::NoMistakesConfig,

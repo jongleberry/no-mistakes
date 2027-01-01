@@ -12,6 +12,7 @@ mod options;
 pub(crate) use mutations::Mutations;
 mod resolve;
 mod selection;
+pub(crate) use selection::closed_property;
 mod targets;
 
 pub use factories::needs_scoping;

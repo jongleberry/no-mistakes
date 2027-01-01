@@ -116,6 +116,40 @@ fn exported_symbol_for_local(
     })
 }
 
+// Namespace and member matches produce qualified names, never a local binding
+// for the selected export. Reuse the resolved names from the caller pass.
+fn has_matching_binding(
+    symbols: &crate::codebase::ts_symbols::FileSymbols,
+    values: &BTreeSet<String>,
+    types: &BTreeSet<String>,
+) -> bool {
+    if values.is_empty() && types.is_empty() {
+        return false;
+    }
+    symbols.imports.iter().any(|import| {
+        let names = if import.is_type_only { types } else { values };
+        !import.is_require && import.imported != "*" && names.contains(&import.local)
+    })
+}
+
+fn has_jsdoc_symbol_import(
+    facts: &crate::codebase::ts_source::facts::TsFileFacts,
+    file: &Path,
+    target_symbols: &BTreeMap<PathBuf, BTreeSet<String>>,
+    resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
+    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+    remapper: &crate::codebase::ts_source::FrozenPathRemapper,
+) -> bool {
+    let Some(visible) = resolver.visible_files() else { return false };
+    let kind = crate::codebase::dependencies::extract::ImportKind::Type;
+    facts.jsdoc.symbol_imports.iter().any(|imp| {
+        crate::codebase::dependencies::graph::resolve_module_reads((&imp.source, kind), file, resolver, workspace, visible)
+            .into_iter().flatten().any(|(target, _)| {
+                remapper.remap(&target).and_then(|p| target_symbols.get(&p)).is_some_and(|n| n.iter().any(|symbol| imp.matches_export(symbol)))
+            })
+    })
+}
+
 fn caller_names(
     context: &LocalCallerContext,
     symbols: &crate::codebase::ts_symbols::FileSymbols,

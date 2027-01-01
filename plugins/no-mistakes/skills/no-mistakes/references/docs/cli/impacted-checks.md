@@ -1,5 +1,14 @@
 # `no-mistakes impacted-checks`
 
+For Jest and Vitest, check both the TypeScript `moduleSuffixes` target
+and the plain file. Either can select the importing test even when ordinary
+`dependents` only reports the import for the configured target.
+
+Use `--full-warning-files` with the same inputs to expand the five-file
+preview in JSON. The equivalent Node option is `fullWarningFiles: true`.
+For a framework-specific explanation, use the runner named in the hint,
+for example `no-mistakes tests plan php --base HEAD --changed-file composer.lock --format explain`.
+
 Return the minimal set of local validation commands to run for a set of changed
 files: test commands derived from the [`tests plan`](tests-plan.md) engine plus
 generic checks (lint, typecheck, …) from the [`checks`](../configuration/checks.md)
@@ -95,8 +104,9 @@ Changed files may also be passed as positional arguments.
 
 - Changed files, repository files, parsed facts, and the dependency graph are
   prepared once per invocation and reused across the
-  configured frameworks (`dotnet`, `vitest`, `jest`, `playwright`, `swift`, `python`,
-  `go`, `cargo`, `rails`, `php`, `java`, `kotlin`, `elixir`, and `dart`). Test
+  configured frameworks (`dotnet`, `vitest`, `jest`, `playwright`, `bun`, `node`,
+  `swift`, `python`, `go`, `cargo`, `rails`, `php`, `java`, `kotlin`, `elixir`,
+  and `dart`). Test
   checks are grouped per execution target `(runner, config, project, cwd, arguments)`:
   file-accepting runners (such as Vitest and Playwright) append every matched
   test file or selector argument once to that target's command, while

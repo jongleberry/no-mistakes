@@ -1,9 +1,21 @@
 # `no-mistakes tests plan`
 
+For Jest or Vitest, pass the file that changed even when TypeScript's
+`moduleSuffixes` selects a different sibling. With `[".ios", ".native", ""]`,
+`tests plan jest --changed-file src/Button.tsx` can select the same importing
+test as a change to `src/Button.ios.tsx`. The same applies to directory
+indexes. Other platform files require their own dependency.
+
+Use `--full-warning-files` with the same inputs to expand the five-file
+preview in JSON. The equivalent Node option is `fullWarningFiles: true`.
+For a framework-specific explanation, use the runner named in the hint,
+for example `no-mistakes tests plan php --base HEAD --changed-file composer.lock --format explain`.
+
 An `incomplete-checkout` warning counts missing tracked JavaScript and
-TypeScript sources in the plan's ordinary discovery scope. The plan counts
-them as skipped. An empty selection can mean that Git left out a test or an
-intermediate import.
+TypeScript sources in the plan's ordinary discovery scope. Python and Cargo
+plans count missing tracked `.py` and `.rs` sources in their configured
+packages respectively. The plan counts these files as skipped. An empty
+selection can mean that Git left out a test or an intermediate import.
 
 In project mode the warning covers project seeds and matching runner tests.
 It can miss a shared module outside all project roots that only enters the
@@ -12,11 +24,32 @@ such as `fixtures/` and build output, even with `filesystem.followBuildOutput`
 enabled. Directory membership alone cannot establish which omitted files the
 import graph would reach.
 
+An empty named-framework plan carries `unconfigured-test-runner` when the
+requested runner is not configured, another runner is, and planner discovery
+finds no tests that runner could plan for any change. The warning names the
+requested and configured runners. Configure the missing `tests.<runner>`
+section (`tests.rust` for Cargo) or rerun with a configured runner. Paths and commands output print the
+warning to stderr because those formats have no warning field.
+
 Run `git sparse-checkout disable` to restore the full tree. For paths marked
 manually, inspect `git ls-files -t` for `S` entries. For each absent path,
 run `git update-index --no-skip-worktree -- <path>` and `git restore -- <path>`.
 Repeat the query. If a base commit is missing in a shallow clone,
 run `git fetch --unshallow` and retry.
+
+For configured Go and Rust roots, `omitted-server-route` names the file and
+line of an unresolved registration. FastAPI uses `fastapi-route-unresolved`.
+These warnings apply when a changed file or a file on a selected test's
+path is the registration, an affected handler, or a possible client. A
+matching HTTP method and path suffix can identify a possible client when
+the prefix is unknown. A root route (`/`) under an unknown prefix cannot
+identify its clients through this suffix match: `/v1` and `/v1/users` have
+no suffix equal to the root pattern, so only the registration and handler
+files carry the warning. For an unreadable FastAPI include target, possible
+handlers belong to routers without a known include in the configured Python
+package. For an unreadable Rocket list, they are unmounted attribute handlers
+in the same Cargo target or its package library. This warning alone selects
+no extra tests.
 
 When a Fastify prefix hides a changed handler, the plan follows possible
 links from configured clients so their tests remain eligible. The
@@ -25,6 +58,18 @@ links from configured clients so their tests remain eligible. The
 Use `--report-size-limit 500000` to bound a detailed report by UTF-16
 units, including the final newline. The default is 536,870,888. See
 [test planning](../../tests.md) for file thresholds and process limits.
+
+Use `--format compact-json` for opt-in compact JSON v1 (`compactVersion: 1`),
+which hoists repeated warning templates into a top-level `messages` map keyed
+by warning `type`. Omitted or `--format json` output stays unchanged.
+
+Keep a warning's inline `message` when present. Otherwise look up
+`messages[warning.type]`, replace every `{file}` with the warning's `file`,
+then replace every `line {line}` with `line <line>` when the row has a line number.
+Saved compact JSON plans work with `tests comment` even for compacted full-suite
+plans, and with Node `planJson`. Only `tests why`, `tests graph` and `tests audit`
+require individual test details. Use `--include-comment` to embed Markdown in compact output.
+The size limit counts the compact report including the escaped comment.
 
 Select tests to run from changed files, diffs, configured environments, and
 dependency graph analysis.
@@ -139,10 +184,15 @@ copies.
 
 Use `--full-suite-threshold off --report-size-limit off` or
 `fullSuiteThreshold: "off", reportSizeLimit: "off"` to check for unaccounted
-changes. Compact plans omit `unaccounted_changed_files` and the
-`runner-environment-unaccounted`, `typescript-config-unaccounted` and
-`unaccounted-change` warnings because they lack the complete set of reasons.
-An absent field on a compact plan cannot establish that all changes are covered.
+changes. A compacted full-suite recommendation omits
+`unaccounted_changed_files` because it lacks the complete set of reasons. A
+selection that already exceeds the file threshold skips unaccounted accounting,
+so the plan can lack the `runner-environment-unaccounted`,
+`typescript-config-unaccounted` and `unaccounted-change` warnings produced by
+that step. Warnings produced while analyzing the input, such as .NET copied-file
+warnings, remain after file-threshold compaction. Report-size compaction removes
+all three warning types. An absent field on such a plan cannot establish that
+all changes are covered.
 
 A test can read a resource from disk without a dependency edge. For example,
 changing both a class and a XAML page can select the class test while missing
@@ -161,16 +211,32 @@ gaps remain visible so callers can tell why selection expanded. Playwright
 matcher validation covers projects added by this fallback.
 
 `tests plan dotnet` without `--direct-test-owner` and `impacted-checks`
-emit the `unaccounted-change` warning for files copied to output by a project.
-A literal `Include` or `Update` on `None`, `Content`, or
+emit the `unaccounted-change` warning for copied files and embedded resources. For `EmbeddedResource Include`, the assembly contains the input
+even without `CopyToOutputDirectory`.
+
+For SDK projects, pass default `.resx` inputs directly,
+including deletions, satellite files and files with only `Update` metadata.
+Check the project and inherited `Directory.Build.props` for disabled
+`EnableDefaultItems` or `EnableDefaultEmbeddedResourceItems`, and check
+`DefaultItemExcludes` and `EmbeddedResource Remove`. Check the import order.
+A removal in `Directory.Build.targets` applies after the default glob,
+whereas `Directory.Build.props` typically runs before it. Each project applies
+its own glob, excluding its own `bin`, `obj` and hidden folders. A parent
+project can embed a nested project's resource too.
+
+A literal or wildcard `Include` or `Update` on `None`, `Content`, or
 `EmbeddedResource` with `CopyToOutputDirectory` as an attribute or child
-element selects the project’s tests through dependencies. Run that suite
-because individual readers are unknown. Check glob and computed paths
-separately.
+element selects the project’s tests through dependencies. A linked item uses
+its `Include` source path, and `Exclude` on that `Include` removes matching
+inputs. Pass the deleted source path even if the wildcard no longer matches
+any files. Run that suite because individual readers are unknown. MSBuild
+expressions in copy paths are not expanded; check them separately.
 
 Detailed plans highlight high-impact unaccounted changes when fallback for
 unaccounted changes is disabled and `--direct-test-owner` is not set.
 
+- Rails selects the owning app’s tests for any file under `app/views` and
+  for Ruby files under `app/helpers`, including when a direct test matches.
 - `unaccounted-change` in a Rails plan names a `Gemfile.lock` or `.gemspec`
   that no selected test accounts for. A changed gem may expose a different
   name to `require`. Run the affected suite or enable
@@ -180,8 +246,9 @@ unaccounted changes is disabled and `--direct-test-owner` is not set.
   Run the affected suite or enable `unaccountedChangedFilesFallback`.
 - `typescript-config-unaccounted` covers JavaScript, TypeScript, and
   all-framework plans when no test accounts for a catalog config, including
-  inherited files such as `tsconfig.base`. Outside the catalog, deletions match
-  `tsconfig.json`, `jsconfig.json`, `tsconfig.*.json`, or `jsconfig.*.json`.
+  inherited files such as `tsconfig.base`. Outside the catalog, existing and
+  deleted files named `tsconfig.json`, `jsconfig.json`, `tsconfig.*.json`, or
+  `jsconfig.*.json` are covered too.
   Other deleted `.json` files need a `compilerOptions`, `typeAcquisition`, or
   `watchOptions` object or a nonempty `references` array with a string `path`
   in every entry in the diff or base revision. Inheritance alone does not
@@ -546,9 +613,9 @@ is intentionally bounded to changed files and one reverse canonical graph edge;
 use `no-mistakes tests impact <FILE>` for explicit entrypoint
 traversal. Detailed results contain one `direct-test-owner` group. Above the
 output threshold, `fallback_triggered` is true and `fallback_reason` recommends
-the full suite. The compact result omits the group and targets and leaves
-`selected_tests` empty. Use `--full-suite-threshold off --report-size-limit off` to list individual
-owners. Both forms report canonical graph warnings for dynamic resource calls
+the full suite. A compacted full-suite result omits the group and targets and
+leaves `selected_tests` empty. Use
+`--full-suite-threshold off --report-size-limit off` to list individual owners. Both forms report canonical graph warnings for dynamic resource calls
 and globs that cannot be parsed in changed files, because they can make reverse owner selection incomplete.
 
 Configured `fullSuiteTriggers.projects` entries may use `{ paths, targets }` to
@@ -765,6 +832,12 @@ source or manifest in `file`, then plan again. A test connected through that
 file can be missing from the selection. See
 [source encodings](../../limits-and-fallbacks.md#source-encodings).
 
+When `unreadable-source` names the removed side of a queue worker, regenerate
+the patch with `git diff --text` and without `-D`, then pass the complete diff
+to `--diff-stdin`. If the warning remains, run the affected enqueue tests
+separately. The plan keeps jobs it could recover, widens the live worker when
+a fragment holds no registration, and may still miss other removed jobs.
+
 For `unreadable-markdown` in `warnings`, the Markdown page in `file` could not be
 read, so its links are unknown and could lead to a changed file. Every test that
 depends on the page is selected, with the page as `changed_file` in the reason. Fix
@@ -816,6 +889,15 @@ These are syntax checks. A helper named `MockTests.swift` can be marked even if 
 mentions `@Test` in a string. For Swift, indirect base classes and custom
 attributes may need separate handling. Missing or incomplete parses leave the field
 absent, so absence alone does not guarantee a runnable class.
+
+Java and Kotlin inspect the runner in
+`@RunWith`, including explicit imports and Kotlin aliases. `Suite`, `Enclosed`
+and `Categories` keep the abstract base as a suite entry point. Ordinary
+runners such as SpringRunner, RobolectricTestRunner, Parameterized and
+MockitoJUnitRunner select only concrete subclasses. Mockito's nested
+`StrictStubs`, `Silent` and `Strict` follow the same rule. An unrelated
+`Other.StrictStubs` stays unknown. Unknown runners and `JUnitPlatform`,
+which can also launch suites, keep both the base and concrete subclasses.
 
 Dotnet and Swift plans require explicit config to build the native source graph
 that maps changed source files to test projects or targets. `tests.dotnet.projects`
@@ -875,6 +957,15 @@ Framework selection filters test endpoints before graph traversal terminates.
 `tests plan vitest` can terminate only at Vitest-owned tests, and
 `tests plan playwright` only at Playwright-owned tests; canonical dependency and
 resource edges between ordinary files remain available to both traversals.
+For conditional workspace exports and package-private `#` imports, check the
+owning Vitest project's `resolve.conditions`, `ssr.resolve.conditions` and
+test environment. Literal lists narrow custom conditions. A computed list
+can retain multiple targets, and the plan keeps both development and
+production when either mode can run. A shared test qualifies through any of
+its projects. Use `tests plan vitest` or `impacted-checks` to see this impact.
+`resolve-check` and `dependents` keep ordinary resolution. The same file
+inventory and build-output exclusions still apply.
+
 `tests plan jest` uses explicit `tests.jest.configs` (or `tests.jest.projects`),
 supporting JS/TS configs, JSON configs, and `package.json` `"jest"` blocks. It
 resolves `projects` (inline objects, config/directory paths, and globs),
@@ -895,16 +986,60 @@ even when `roots` restricts test discovery to a subdirectory.
 Empty `configs: []` disables Jest discovery; there is no default-on
 `jest.config.*` scan. Jest plans do not copy Vitest `setupFiles` / `globalSetup`
 edges.
+For an unread Vitest `include` entry, check the owning project's exclusions
+and whether the file imports Vitest or calls a global test API. Give tests
+using custom wrappers an explicit glob. For Jest, inspect
+`possible-jest-mapper` reasons for tests reached through a runtime mapper.
+Use literal targets, `path.join` or `path.resolve` with literal segments and
+`__dirname` or `import.meta.dirname`, or a template rooted at `__dirname`.
+A root config can also use `process.cwd()`. Package `require.resolve` targets
+can lead to a workspace dependency. For `pathsToModuleNameMapper`, import
+the tsconfig and pass its `compilerOptions.paths` and a literal `prefix`.
+This works both directly and in a mapper spread. When keys remain unknown,
+declared packages and Node built-ins do not count as unresolved imports.
+Changes to README.md and package.json do not trigger mapper fallback.
+
+If an unread setup list selects tests after a documentation or asset edit,
+check whether a callback adds or changes `setupFiles` or `globalSetup`.
+Vitest keeps any change in the owning scope. Jest also does so when
+`moduleFileExtensions` contains a spread or cannot be read. Use a literal
+extension list to restrict Jest to module changes. Logging a setup list or
+loading dotenv alongside `require.resolve("./setup.js")` does not make the
+list unreadable. Both runners also read `path.join(__dirname, "setup.js")`.
+Vitest retains its existing fallback for `path.resolve` setup entries.
+
 Vitest `setupFiles` and `globalSetup` are included in the test dependency
-graph automatically. Literal setup paths resolve from each effective Vitest project
+graph automatically. Cloudflare Workers pool configs (`poolOptions.workers` in
+`defineWorkersConfig` / `defineWorkersProject`, and `cloudflareTest(...)` from
+`@cloudflare/vitest-pool-workers` or `@cloudflare/vitest-plugin`, including
+namespace imports such as `cf.cloudflareTest(...)`) also link
+their static `wrangler.configPath` (`.json`, `.jsonc`, `.toml`), Worker `main`
+(including `env.<environment>.main` overrides when `wrangler.environment` is
+set), and transitive runtime imports of `main` to the project's tests. Literal
+computed property keys such as `["configPath"]` match the corresponding plain
+key. Readable object spreads in `poolOptions`, `workers`, `wrangler`, `plugins`,
+and `cloudflareTest(...)` options (plus `const`-bound `cloudflareTest(...)`
+plugins) are followed, with later spreads overriding earlier keys; unreadable,
+reassigned, or member-mutated bindings and spreads fall back conservatively.
+Replacing a `test` object drops `poolOptions.workers` inputs from the replaced
+`test` while keeping outer `plugins` inputs. A computed `wrangler.environment`
+(such as `process.env.CF_ENV` or a reassigned variable) follows both the
+top-level `main` and every `env.<name>.main` in that Wrangler file and marks
+the input as dynamic so the plan warns. A Wrangler file without an explicit
+`main` that cannot be read or parsed, or a dynamic `workers`, `wrangler`,
+`configPath`, `config`, or `main` expression, falls back conservatively with
+field `poolOptions.workers` or `cloudflareTest` instead of omitting tests. Literal setup paths resolve from each effective Vitest project
 root, with or without a leading `./`; package and tsconfig alias resolution takes
 precedence over a project-relative fallback. A change to either configured module, or to a static
 import/re-export reachable from one, selects only the tests owned by that
 Vitest project. Explicit `tests.vitest.projects.<name>.setup_files` declarations
 also add setup dependencies from repository-relative paths, scoped to the
-policy's include/exclude patterns. Inline projects inherit root setup fields only with
-`extends: true`; otherwise (including the default and `extends: false`) their
-own value applies, and `[]` clears it. A static string `extends` value on an
+policy's include/exclude patterns. Vitest 5 inline projects inherit setup files
+and aliases by default. Set `extends: false` to opt out or use `[]` to clear
+a setup list. With a local dependency range limited to Vitest 4 or earlier,
+set `extends: true` to inherit. A referenced config can register its own
+projects starting in Vitest 5. The plan uses the qualified project name,
+for example `pkg (unit)`. A static string `extends` value on an
 inline project (for example `extends: './vite.config.js'`) inherits that
 config's `setupFiles` and `globalSetup`; local values are appended. A config
 referenced as a string in `test.projects` is parsed as an independent config
@@ -921,6 +1056,19 @@ outer project strings before either config is parsed.
 For supported inline objects, a nested `test` object owns `setupFiles` and
 `globalSetup`; same-named outer fields are ignored regardless of direct or
 static-spread declaration order.
+
+For a repository plan without root or explicit Vitest projects, workspace
+members use their own `vitest.config.*` or, if absent, `vite.config.*`.
+The plan also loads each member’s `vitest.workspace.*` and `vitest.projects.*`
+files alongside that config.
+Run inferred targets from their `cwd` using the emitted relative arguments.
+A `vitest-filename-fallback` warning means a selected file may need another
+config. List all such configs in `tests.vitest.configs` and map them with
+`tests.vitest.workingDirectories`. For a `test-config-fallback` warning about
+`test.typecheck`, use a literal `enabled` flag and static `include` and
+`exclude` arrays, or run the full package with type checking. With
+`--unresolved-config error`, dynamic typecheck settings can fail the plan
+for an inferred or explicitly listed package even on an unrelated change.
 
 Vitest workspace configs may export a project array directly or through
 `defineWorkspace([...])`. With no `tests.vitest.configs`, root
@@ -994,7 +1142,31 @@ change cannot be traced, the plan falls back to the framework-scoped discovered
 tests and reports `fallback_triggered`/`fallback_reason`. That widening is the
 same unprovable-selection exception
 and stays inside the discovered Swift tests. It does not require
-`--global-config-fallback`.
+`--global-config-fallback`. When Swift packages, Xcode containers, or Swift
+projects are configured, configured ownership is authoritative: unconfigured
+`.swift` files outside those roots (such as unconfigured XcodeGen app tests) are
+skipped by filename fallback rather than emitting a root
+`swift test --filter ...` command. Each such file that changed directly (also
+kept in `unaccounted_changed_files`) or was omitted during a fallback emits an
+`unconfigured-swift-test` warning naming `tests.swift.packages`,
+`tests.swift.xcode`, and `tests.swift.projects`. A candidate test file inside a
+complete SwiftPM package folder that belongs to no target and is not excluded by
+that manifest (for example an unconfigured app beneath a root package) is also
+skipped and emits `unconfigured-swift-test` stating it belongs to no test
+target; non-test target sources and manifest exclusions emit no warning, and
+nested packages are judged by the innermost package folder. A `.swift` file
+under a test target's root that its explicit `sources` list leaves out also
+emits `unconfigured-swift-test`, unless the manifest or `tests.swift.projects`
+excludes it. Packages with a target whose `path` had to be guessed because it is
+computed emit no `unconfigured-swift-test` warning, while test selection stays
+unchanged and adjacent unconfigured apps or nested packages with known roots
+still warn. Incomplete configured roots keep filename fallback scoped inside
+their own folder: SwiftPM
+packages with missing or unparseable manifests, unresolved test target roots, or
+manifest gaps (excluding complete nested SwiftPM packages), and Xcode projects
+or workspaces with missing or malformed manifests or unreadable test-target
+members or groups. When Swift facts are unavailable, filename fallback remains
+active.
 
 Cargo execution targets come from visible manifests, including the actual
 package name, `--manifest-path`, and `--lib`/`--bin`/`--test` selector. A filename
@@ -1275,6 +1447,23 @@ no-mistakes tests plan cargo --root . --changed-file crates/core/src/alpha.rs --
 no-mistakes tests plan cargo --root . --changed-file crates/app/fixtures/sample/input.txt --format commands
 ```
 
+Run every `execution_targets` command. `selected_tests` has one entry per
+file. When ordinary tests and doctests select the same library root, that entry
+carries both targets and both reasons; `execution_targets` still uses a
+separate `cargo test` command for `--doc`, including in Nextest plans. Use
+`--full-suite-threshold=off` to inspect individual commands in a large plan.
+Doctest selections are added after file limits and grouping. `--limit-files`
+does not bound the number of affected libraries whose documentation is
+selected, and a doctest addition is not reported separately in `groups` or
+truncation.
+
+The planner counts Rust code blocks including `rust`, `no_run`,
+`should_panic`, `compile_fail`, `test_harness` and target-specific
+`ignore-<target>` tags. It skips plain `ignore`, `text`, other languages and
+libraries with `doctest = false`. For a `cargo-doctest-path` warning, replace
+a computed path with a literal `#[doc = include_str!("../README.md")]` or run
+`cargo test --doc -p <package>` for the affected library.
+
 Configure Rust workspace packages and the runner in `.no-mistakes.yml`:
 
 ```yaml
@@ -1294,7 +1483,7 @@ tests:
 - **Conditional modules:** a path through a module with several files, such as `engine::clock` with a default file and a `cfg_attr` path, links to each of them, also from other packages. A plan is as narrow as before when the default file changes, the one read when no `cfg_attr` applies. A change to another of the files, such as one that only `cfg(test)` takes, or to any file of a module declared twice, selects the same users and also widens to its package. When one of two same-name modules is written inline, the separate file is the default one, and a change to the file that holds the inline module selects the users of both. A module can also be declared again in a file that the first one takes in with `include!`, directly or through another `include!`. The declaration outside the included file is then the default one, and a change to the other source selects the same users and widens to its package. Imports of the same name, also several under different `cfg`s, are followed as well. When `mod paths;` and `pub use self::posix as paths;` stand under different `cfg`s, the module is the default source, and a change to `posix.rs` selects the same users and widens to its package. A change to the file with the import selects them too. A glob import, such as `pub use self::unix::*;`, that brings in another `paths` is followed when a build can lack the declared module: its `mod` is under a `cfg`, its file starts with `#![cfg(…)]`, or an `include!`d file declares it. A module that every build has hides the glob's one, so nothing is added. Both kinds of import are also followed when they stand in an `include!`d file, also through a glob import of the including module and by their bare name in the including file. One form is not followed, and a change to what it imports can miss the tests of other packages: a glob import beside a conditional type or import of the same name, such as `#[cfg(windows)] pub use self::windows::paths;`. To have it followed, name the import in the file that declares the other one: `#[cfg(unix)] pub use self::unix::paths;`.
 - **Re-exports:** a path through `use` or `pub use` (renamed, grouped, glob, conditional or from another workspace package) links the test to each file holding one of them, so changing the re-exporting file selects it. These added links only add tests. A file reached only through them still widens to its package, and a test reached only through them stands in for no other: when a binary of its package uses the file, the other integration tests of that package are selected too.
 - **Unchanged uncertain files:** after any change, an unchanged file with an unresolved fixture read, an include Cargo cannot resolve, a macro call it cannot judge, or (for a test module or helper) a parse failure still selects the tests of its package and dependents. `fallback_reason` names the file, the condition and the line; a shadowed macro or a missing include may have no line. To stop the widening, rewrite that place statically: read saved files through a literal `fixtures/` or `test-cases/` path, and replace the opaque macro or include with ordinary code.
-- **Unlisted packages:** If no test traces a changed file under `test-cases/` or `fixtures/` (any extension) or a deleted `.rs` file, the planner selects the whole configured suite. A changed `.rs` file also selects the suite if the package or any transitive dependent has a binary (`[[bin]]`, `src/main.rs` or an automatic `src/bin` file), or if a dependency override (`[patch]`, `[replace]` or `.cargo/config` paths or patches) can hide dependents.
-- **Uncertain files in unlisted packages:** Even when the file did not change, a dependency override or an untraced fixture selects the suite. When none of these conditions applies, only listed transitive dependents are selected. `fallback_reason` identifies the owning crate for uncertain inputs. To plan the package’s own tests, add it to `tests.rust.packages`.
+- **Unlisted packages:** If no test traces a changed file under `test-cases/` or `fixtures/` (any extension) or a deleted `.rs` file, the planner selects the whole configured suite. A changed `.rs` file also selects the suite if the package or any transitive dependent has a binary (`[[bin]]`, `src/main.rs` or an automatic `src/bin` file), or if a dependency override (`[patch]`, `[replace]` or `.cargo/config` paths or patches) can hide dependents. The only exception is positive test-only evidence: a test target or `#[cfg(test)]` module reaches the file, and no product target or build script statically reads or embeds it. Absence from the product module tree is not evidence, so a `.rs` file nobody declares still widens.
+- **Uncertain files in unlisted packages:** Even when the file did not change, a dependency override or an untraced fixture selects the suite, except for a file with that positive test-only evidence outside `test-cases/` and `fixtures/`. When none of these conditions applies, only listed transitive dependents are selected. `fallback_reason` identifies the owning crate for uncertain inputs. To plan the package’s own tests, add it to `tests.rust.packages`.
 - **Shared files:** a `.rs` file several packages compile, for example through `#[path]`, counts for each of them.
 - **Programmatic N-API parity:** `testsPlan({ framework: "cargo", ... })` returns camelCase equivalents including `executionTargets`, `fallbackTriggered`, and `fallbackReason`. Each Cargo `TestExecutionTarget` has `runner: "cargo"`. Its `baseCommand` identifies Nextest or Cargo test.

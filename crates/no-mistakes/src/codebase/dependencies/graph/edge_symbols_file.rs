@@ -1,5 +1,6 @@
 fn collect_symbol_edges_for_file(
     input: SymbolFileEdgeInputs<'_>,
+    bare: &mut Vec<Edge>,
 ) -> (Vec<Edge>, NamespaceMembers) {
     let SymbolFileEdgeInputs {
         path,
@@ -9,6 +10,7 @@ fn collect_symbol_edges_for_file(
         visible_files,
         graph_files,
         http_route_defs,
+        jsdoc_imports: _,
         interner,
     } = input;
     let mut edges = Vec::new();
@@ -59,6 +61,7 @@ fn collect_symbol_edges_for_file(
     );
     let namespace_uses = namespace_uses(file_facts, &imported_symbols, &namespace_imports, facts);
     let reader = NodeId::file_in(interner, path);
+    push_jsdoc_symbol_edges(&reader, &input, file_facts, &mut edges);
     note_namespace_uses(&reader, namespace_uses.iter(), &mut members, interner);
     for imported in fallback_imported_symbols(
         symbols.exports.is_empty(),
@@ -98,6 +101,7 @@ fn collect_symbol_edges_for_file(
     let ordered_refs_by_caller = local_ordered_call_graph(file_facts.symbol_references());
     let scoped_imports = scoped_import_map_with_graph_files(
         &file_facts.imports,
+        Some(facts),
         path,
         resolver,
         workspace,
@@ -144,6 +148,7 @@ fn collect_symbol_edges_for_file(
         },
         &mut edges,
         &mut members,
+        bare,
     );
     (edges, members)
 }

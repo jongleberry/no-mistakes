@@ -1,7 +1,7 @@
 use super::{Field, Kind, Ref};
+use crate::config::v2::schema::RuleOptions as Value;
 use crate::config::v2::schema::StringOrList;
 use crate::config::v2::NoMistakesConfig;
-use serde_yaml::Value;
 mod rule_option_package_manifests;
 mod rule_option_repository_globs;
 mod rule_options;
@@ -36,7 +36,7 @@ pub(super) fn path_kind(value: &str) -> Kind {
     }
 }
 
-pub(crate) use crate::config::v2::test_plan::framework_plans as frameworks;
+pub use crate::config::v2::test_plan::framework_plans as frameworks;
 
 fn push_list(refs: &mut Vec<Ref>, field: Field, kind: Kind, values: &Option<StringOrList>) {
     let Some(values) = values else {
@@ -71,13 +71,14 @@ fn push_matching(refs: &mut Vec<Ref>, field: Field, kind: Kind, value: &str, glo
 }
 
 fn string_values(value: &Value) -> Vec<(usize, &str)> {
-    match value {
-        Value::String(value) => vec![(0, value)],
-        Value::Sequence(values) => values
-            .iter()
-            .enumerate()
-            .filter_map(|(index, value)| value.as_str().map(|value| (index, value)))
-            .collect(),
-        _ => Vec::new(),
+    if let Some(text) = value.as_str() {
+        return vec![(0, text)];
     }
+    value
+        .as_sequence()
+        .into_iter()
+        .flatten()
+        .enumerate()
+        .filter_map(|(i, v)| Some((i, v.as_str()?)))
+        .collect()
 }

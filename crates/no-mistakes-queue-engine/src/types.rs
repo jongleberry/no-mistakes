@@ -87,6 +87,13 @@ pub enum DiagnosticKind {
     /// A configured policy did not judge a call. `check` follows
     /// `queues.unanalyzable`; `queues check` lists it only with `--include-diagnostics`.
     PolicyNote,
+    /// Withholds unmatched findings and follows queues.unanalyzable in aggregate checks.
+    MessengerGap,
+    /// A TS/JS send with an unknown receiver withholds `unmatched-worker`.
+    /// A spread or computed key that may override a topic withholds the same
+    /// finding for sends or `unmatched-producer` for subscriptions. Aggregate
+    /// checks follow `queues.unanalyzable`.
+    KafkaGap,
     /// `CheckAbstention` of a policy with its own top-level `queues` key.
     PolicyAbstention,
     WorkerRateLimitUnresolved,

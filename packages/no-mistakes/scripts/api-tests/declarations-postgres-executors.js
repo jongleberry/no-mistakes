@@ -37,6 +37,7 @@ test("held client options expose configured pool sources and methods", () => {
   assert.ok(
     options.includes("transactionFactories?: PostgresHeldClientImportedCallsTransactionFactory[];"),
   );
+  assert.ok(options.includes("pool?: string;"));
   assert.ok(options.includes("endMethods?: string[];"));
   assert.ok(options.includes("rollbackOnDispose?: boolean;"));
   assert.ok(options.includes("clientProperty?: string;"));

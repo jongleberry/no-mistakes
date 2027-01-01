@@ -1,7 +1,7 @@
 impl DepGraph {
     /// Defining files of runtime imports actually read, with an unknown entry
     /// when the possible origins cannot be enumerated.
-    pub fn used_export_files(&self, file: &Path) -> &[Option<PathBuf>] {
+    pub fn used_export_files(&self, file: &Path) -> &[Option<Arc<Path>>] {
         self.import_targets
             .get(file)
             .map_or(&[], |targets| &targets.used_exports)
@@ -11,7 +11,8 @@ impl DepGraph {
     pub fn ambiguous_export_files(&self, file: &Path) -> &[PathBuf] {
         self.import_targets
             .get(file)
-            .map_or(&[], |targets| &targets.ambiguous_exports)
+            .and_then(FileImportTargets::extras)
+            .map_or(&[], |extras| &extras.ambiguous_exports)
     }
 
     fn imported_selector_target(
@@ -38,7 +39,8 @@ impl DepGraph {
     }
 
     /// Canonical live const binding selected by one retained runtime import.
-    pub(crate) fn imported_value(
+    #[doc(hidden)]
+    pub fn imported_value(
         &self,
         file: &std::path::Path,
         selector: &str,
@@ -70,7 +72,8 @@ impl DepGraph {
         }
     }
 
-    pub(crate) fn imported_namespace(
+    #[doc(hidden)]
+    pub fn imported_namespace(
         &self,
         file: &std::path::Path,
         selector: &str,
@@ -81,7 +84,8 @@ impl DepGraph {
         }
     }
 
-    pub(crate) fn namespace_exports_value(
+    #[doc(hidden)]
+    pub fn namespace_exports_value(
         &self,
         namespace: &std::path::Path,
         producer: &std::path::Path,

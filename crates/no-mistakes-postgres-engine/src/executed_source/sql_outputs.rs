@@ -13,6 +13,14 @@ pub enum SqlOutputKind {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct SqlOutputCondition {
+    pub parameter: String,
+    pub declaration_start: u32,
+    pub value: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SqlOutput {
     pub file_name: String,
     pub kind: SqlOutputKind,
@@ -23,6 +31,8 @@ pub struct SqlOutput {
     pub complete: bool,
     pub incomplete_reason: Option<String>,
     pub helpers: Vec<TrustedSqlTag>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub condition: Option<SqlOutputCondition>,
 }
 
 impl Facts {
@@ -31,6 +41,17 @@ impl Facts {
         // Missing evidence cannot certify an empty contributor set.
         let proof = self.executions.get(&span);
         let unresolved = proof.is_none_or(|p| p.unresolved);
+        let alternatives = proof
+            .and_then(|p| p.alternatives.as_deref())
+            .filter(|pair| {
+                // Imported projections may replace the lexical variants. Both texts
+                // must still be present, independent of the final output order.
+                statements.len() == 2
+                    && pair
+                        .by_text
+                        .iter()
+                        .all(|(sql, _)| statements.iter().any(|s| s.sql_text.as_ref() == Some(sql)))
+            });
         for statement in statements {
             self.outputs.push(SqlOutput {
                 file_name: statement.file_name.clone(),
@@ -46,6 +67,12 @@ impl Facts {
                     .incomplete_reason
                     .clone()
                     .or_else(|| unresolved.then(|| "unresolved-sql-fragment".into())),
+                condition: alternatives.and_then(|pair| {
+                    pair.by_text
+                        .iter()
+                        .find(|(sql, _)| statement.sql_text.as_ref() == Some(sql))
+                        .map(|(_, condition)| condition.clone())
+                }),
                 helpers: proof.map(|p| p.helpers.clone()).unwrap_or_default(),
             });
         }

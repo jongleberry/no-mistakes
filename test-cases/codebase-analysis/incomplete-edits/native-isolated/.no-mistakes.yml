@@ -1,0 +1,11 @@
+version: 2
+tests:
+  rust:
+    packages: ["."]
+  swift:
+    packages: [swift]
+  dotnet:
+    projects:
+      calc-tests:
+        project: dotnet/Calc.Tests.csproj
+        test: true

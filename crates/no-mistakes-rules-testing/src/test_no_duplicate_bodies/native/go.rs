@@ -1,5 +1,5 @@
 use super::super::extract::TestBody;
-use super::collect_block_segments;
+use super::{collect_block_segments, test_span};
 use std::collections::HashSet;
 use tree_sitter::{Node, Parser};
 
@@ -46,12 +46,13 @@ pub(super) fn collect(source: &str) -> Result<Vec<TestBody>, String> {
         let Some(body) = child.child_by_field_name("body") else {
             continue;
         };
-        let segments = collect_block_segments(body, source, |k| matches!(k, "{" | "}"));
+        let (segments, bounds) = collect_block_segments(body, source, |k| matches!(k, "{" | "}"));
         if !segments.is_empty() {
             tests.push(TestBody {
                 collecting_classes: Vec::new(),
                 line: child.start_position().row + 1,
                 column: child.start_position().column + 1,
+                span: test_span(child, body, bounds),
                 title: Some(name.to_string()),
                 suite: None,
                 segments,
@@ -94,14 +95,16 @@ fn collect_subtests(
                         if let Some(cb) = args.named_child(1).filter(|n| n.kind() == "func_literal")
                         {
                             if let Some(body) = cb.child_by_field_name("body") {
-                                let segments = collect_block_segments(body, source, |k| {
-                                    matches!(k, "{" | "}")
-                                });
+                                let (segments, bounds) =
+                                    collect_block_segments(body, source, |k| {
+                                        matches!(k, "{" | "}")
+                                    });
                                 if !segments.is_empty() {
                                     out.push(TestBody {
                                         collecting_classes: Vec::new(),
                                         line: node.start_position().row + 1,
                                         column: node.start_position().column + 1,
+                                        span: test_span(node, body, bounds),
                                         title,
                                         suite,
                                         segments,

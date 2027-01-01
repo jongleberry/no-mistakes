@@ -1,4 +1,3 @@
-
 /// For human-friendly output formats (md, human), prefer the resolved
 /// project-relative path so an agent can chase the import without re-resolving
 /// the specifier. Falls back to the raw specifier when resolution failed (bare
@@ -21,6 +20,8 @@ fn display_source(resolved: &Option<PathBuf>, fallback: &str) -> String {
 struct ReExportInfo {
     source: String,
     imported: String,
+    #[serde(skip_serializing_if = "Option::is_none", rename = "namesNotListed")]
+    names_not_listed: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     resolved: Option<String>,
 }
@@ -66,6 +67,7 @@ fn export_to_entry(e: &ResolvedExport) -> ExportEntry {
         ExportKind::ReExport { source, imported } => Some(ReExportInfo {
             source: source.clone(),
             imported: imported.clone(),
+            names_not_listed: (e.name == "*" && imported == "*").then_some(true),
             resolved: e.resolved.as_ref().map(|p| p.display().to_string()),
         }),
         _ => None,
@@ -100,5 +102,40 @@ fn build_output(roots: &[String], entries: &[FileEntry]) -> Output {
                 imports: e.imports.iter().map(import_to_entry).collect(),
             })
             .collect(),
+    }
+}
+
+pub(super) fn write_batch(batch: &super::SymbolBatch, yaml: bool, w: &mut dyn Write) -> Result<()> {
+    #[derive(Serialize)]
+    struct PartialOutput<'a> {
+        #[serde(flatten)]
+        output: Output,
+        unanalyzed: &'a [super::SymbolFailure],
+    }
+    if batch.unanalyzed.is_empty() {
+        return if yaml {
+            write_yml(&batch.roots, &batch.entries, w)
+        } else {
+            write_json(&batch.roots, &batch.entries, w)
+        };
+    }
+    let partial = PartialOutput {
+        output: build_output(&batch.roots, &batch.entries),
+        unanalyzed: &batch.unanalyzed,
+    };
+    if yaml {
+        serde_yaml::to_writer(w, &partial)?;
+    } else {
+        serde_json::to_writer(&mut *w, &partial)?;
+        writeln!(w)?;
+    }
+    Ok(())
+}
+
+fn wildcard_note(name: &str, imported: &str) -> &'static str {
+    if name == "*" && imported == "*" {
+        " (individual names not listed)"
+    } else {
+        ""
     }
 }

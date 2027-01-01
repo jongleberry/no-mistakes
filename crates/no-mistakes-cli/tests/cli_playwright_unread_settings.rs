@@ -95,6 +95,10 @@ fn intercepted_route_message_names_clearing_options_without_silencing_canonical(
 const LOST_BASE_URL: &str = "`baseURL` in `playwright.lost.config.ts` at line 6 cannot be read statically. Spec `e2e/lost/cart.spec.ts` uses `http://localhost:3000/cart?step=2` at line 4, whose path is a known route, but the URL matches nothing without `baseURL`. Also affected: `e2e/lost/help.spec.ts`. Coverage and test plans can miss these tests. Use a literal value, or open the path without the origin.";
 const LOST_ATTRIBUTE: &str = "`testIdAttribute` in `playwright.lost.config.ts` at line 7 cannot be read statically. Spec `e2e/lost/help.spec.ts` calls `getByTestId(contact)` at line 5, which matches no selector in the app. Coverage and test plans can miss these tests. Use a literal value, or set `tests.playwright.testIdAttribute` in the no-mistakes config.";
 
+fn plan_message(message: &str, line: u32) -> String {
+    message.replace(&format!(" in `playwright.lost.config.ts` at line {line}"), "")
+}
+
 /// Every run must exit 0: the warning never fails a command.
 fn output(config: &str, args: &[&str]) -> String {
     let root = fixture("playwright-unread-browser-settings");
@@ -127,7 +131,8 @@ fn unread_settings_stay_quiet_when_no_match_is_lost() {
     assert_eq!(report.get("warnings"), None, "{report}");
 
     let plan = plan(".no-mistakes.yml");
-    assert_eq!(plan["warnings"], json!([]), "{plan}");
+    assert_eq!(plan["warnings"].as_array().unwrap().len(), 1, "{plan}");
+    assert_eq!(plan["warnings"][0]["type"], "playwright-storage-state-unresolved");
 }
 
 #[test]
@@ -157,7 +162,7 @@ fn naming_the_attribute_in_the_config_ends_its_warning() {
     let plan = plan("named-attribute.no-mistakes.yml");
     let warnings = plan["warnings"].as_array().unwrap();
     assert_eq!(warnings.len(), 1, "{plan}");
-    assert_eq!(warnings[0]["message"], LOST_BASE_URL, "{plan}");
+    assert_eq!(warnings[0]["message"], plan_message(LOST_BASE_URL, 6), "{plan}");
 }
 
 #[test]
@@ -166,7 +171,7 @@ fn a_strict_plan_shows_lost_matches_and_succeeds() {
     let warning = |line: u32, message: &str| {
         json!({
             "type": "playwright-browser-setting-unreadable",
-            "message": message,
+            "message": plan_message(message, line),
             "file": "playwright.lost.config.ts",
             "line": line,
         })
@@ -177,4 +182,10 @@ fn a_strict_plan_shows_lost_matches_and_succeeds() {
         "{plan}"
     );
     assert_eq!(plan["fallback_triggered"], false, "{plan}");
+    let text = output("lost.no-mistakes.yml", &["impacted-checks", "app/cart/page.tsx", "--format", "human"]);
+    for warning in plan["warnings"].as_array().unwrap() {
+        let line = &warning["line"];
+        let message = warning["message"].as_str().unwrap();
+        assert!(text.contains(&format!("warning: playwright.lost.config.ts:{line}: {message}")), "{text}");
+    }
 }

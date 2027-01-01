@@ -97,6 +97,13 @@ impl Reader<'_> {
             implicit_head: method == "get",
         };
         if unguarded && super::local_router(receiver) {
+            if let Expr::Attribute(attr) = call.func.as_ref() {
+                if let Expr::Name(name) = attr.value.as_ref() {
+                    if let Some(key) = self.fastapi_local_key(name.id.as_str()) {
+                        self.file.fastapi.local_routes.push((key, route.clone()));
+                    }
+                }
+            }
             self.file.routes.push(route);
             return;
         }

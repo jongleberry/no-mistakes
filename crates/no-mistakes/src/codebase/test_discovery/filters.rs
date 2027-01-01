@@ -38,9 +38,7 @@ pub(super) fn runner_project_filter(
     compile_project_filter(project)
 }
 
-pub(crate) fn compile_candidate_filter(
-    project: &ConfigProject,
-) -> anyhow::Result<ProjectTestFilter> {
+pub(super) fn compile_primary_filter(project: &ConfigProject) -> anyhow::Result<ProjectTestFilter> {
     use crate::integration_tests::project_config::build_globset;
     let filter = compile_project_filter(project)?;
     if project.unproven_include.is_empty() {
@@ -53,7 +51,7 @@ pub(crate) fn compile_candidate_filter(
 
 /// The tests that a config can own because its `root` can be any folder. They count
 /// only for a test that no project matches.
-pub(crate) fn compile_any_folder_filter(
+pub fn compile_any_folder_filter(
     project: &ConfigProject,
 ) -> anyhow::Result<Option<ProjectTestFilter>> {
     let patterns = &project.any_folder;
@@ -83,22 +81,7 @@ pub(super) fn swift_exclusions(
         .collect()
 }
 
-// Unmatched files below a resolved test root are outside the manifest's
-// membership. Keep conventional fallback for unrelated or unresolved roots.
-pub(super) fn swift_target_covers(
-    project: &ConfigProject,
-    filter: &ProjectTestFilter,
-    rel: &str,
-) -> bool {
-    project.runner_project_arg.is_some()
-        && (filter.excludes(rel)
-            || project
-                .scope
-                .as_deref()
-                .is_some_and(|scope| std::path::Path::new(rel).starts_with(scope)))
-}
-
-pub(crate) fn fallback_runner_match(runner: TestRunner, rel: &str) -> bool {
+pub fn fallback_runner_match(runner: TestRunner, rel: &str) -> bool {
     if crate::codebase::testing_analysis::snapshot_files::is_snapshot_path(rel) {
         return false;
     }
@@ -122,7 +105,9 @@ pub(crate) fn fallback_runner_match(runner: TestRunner, rel: &str) -> bool {
         TestRunner::Python => is_python_test_path(rel),
         TestRunner::Go => rel.ends_with("_test.go"),
         TestRunner::Cargo => is_cargo_test_path(rel),
-        TestRunner::Rails => rel.ends_with("_spec.rb") || rel.ends_with("_test.rb"),
+        TestRunner::Rails => {
+            rel.ends_with("_spec.rb") || rel.ends_with("_test.rb") || minitest_prefix(rel)
+        }
         TestRunner::Php => rel.ends_with("Test.php") || rel.contains("/tests/"),
         TestRunner::Java => is_java_test_path(rel),
         TestRunner::Kotlin => is_kotlin_test_path(rel),
@@ -131,6 +116,16 @@ pub(crate) fn fallback_runner_match(runner: TestRunner, rel: &str) -> bool {
         TestRunner::Bun | TestRunner::Node => false,
         TestRunner::Jest => fallback_test_path(rel),
     }
+}
+
+pub(super) fn minitest_prefix(rel: &str) -> bool {
+    let Some((dir, name)) = rel.rsplit_once('/') else {
+        return false;
+    };
+    name.starts_with("test_")
+        && name.ends_with(".rb")
+        && name != "test_helper.rb"
+        && dir.split('/').any(|part| part == "test")
 }
 
 fn is_python_test_path(rel: &str) -> bool {
@@ -156,14 +151,15 @@ fn is_kotlin_test_path(rel: &str) -> bool {
 }
 
 fn is_elixir_test_path(rel: &str) -> bool {
+    // Mix compiles `.ex` files as library code, never `.exs`: every
+    // `*_test.exs` is a suite wherever it sits, including inside `lib/`.
     rel.rsplit('/').next().unwrap_or(rel).ends_with("_test.exs")
 }
 
 fn is_dart_test_path(rel: &str) -> bool {
-    rel.rsplit('/')
-        .next()
-        .unwrap_or(rel)
-        .ends_with("_test.dart")
+    // Discovery checks package ownership and possible entry points together
+    // in dart_library_without_main once it has the source inventory.
+    rel.ends_with("_test.dart")
 }
 
 fn has_path_segment_pair(path: &str, first: &str, second: &str) -> bool {

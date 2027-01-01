@@ -33,6 +33,8 @@ impl ImportResolver<'_> {
                     kind: crate::ts_resolver::typescript_workspace_load_kind(workspace, importing_file, kind, self.module_resolution),
                     mode: self.module_resolution,
                     conditions: self.custom_conditions(),
+                    suffixes: self.module_suffixes.as_deref(),
+                    missing: None,
                     runtime: workspace_target.as_deref().filter(|_| kind != ImportKind::Type),
                 },
             );
@@ -42,7 +44,7 @@ impl ImportResolver<'_> {
             resolver_target = self.type_declaration(specifier, importing_file);
         }
         ImportClassification {
-            possible_target: None,
+            possible_targets: Vec::new(),
             resolver_target,
             workspace_target,
             workspace_recognized,

@@ -5,6 +5,7 @@ use super::{
 };
 use crate::codebase::ts_source::cmp_os_str_paths;
 use crate::fx::FxHashMap;
+use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -19,7 +20,9 @@ pub(super) fn merge(
     let Some(options) = inputs.config_options else {
         return;
     };
-    if options.go_modules.is_empty() && options.python_packages.is_empty() {
+    // Cargo projects its own wider fixture edges, including uncertain readers.
+    let rust = !inputs.plan.rust_test_plan && !options.rust_packages.is_empty();
+    if options.go_modules.is_empty() && options.python_packages.is_empty() && !rust {
         return;
     }
     // Share the full request's facts. A resource-only query has no reason to
@@ -28,6 +31,7 @@ pub(super) fn merge(
         lang_config_from_options(options)
     } else {
         LangFrontendConfig {
+            rust_packages: options.rust_packages.clone(),
             go_modules: options.go_modules.clone(),
             go_build: options.go_build.clone(),
             python_packages: options.python_packages.clone(),
@@ -38,7 +42,9 @@ pub(super) fn merge(
     let facts = session.lang_frontend_facts(inputs.root, &files, &config, sources);
     let resources = inputs.graph_files.resource_candidates();
     let mut edges = Vec::new();
-    let consumers = facts.go.files.values().chain(facts.python.files.values());
+    let consumers = facts.go.files.values()
+        .chain(facts.python.files.values())
+        .chain(facts.rust.files.values().filter(|_| rust));
     runtime_edges(consumers, resources, sources, &inputs.interner, &mut edges);
     go_embed::resolve(&facts.go, resources, sources, &inputs.interner, &mut edges);
     merge_seeded_edges(forward, edges);
@@ -51,9 +57,13 @@ fn runtime_edges<'a>(
     interner: &PathInterner,
     edges: &mut Vec<Edge>,
 ) {
-    let mut readers: FxHashMap<&Path, Vec<&Path>> = FxHashMap::default();
-    // Keep the lexical dependency and follow only links whose target is
-    // also present in this request. Resolve each referenced link once.
+    let mut readers: FxHashMap<Cow<'_, Path>, Vec<&Path>> = FxHashMap::default();
+    // Keep edges to traversed directory links even when the target file
+    // is absent. Only visible files receive destination edges.
+    let directories = sources
+        .plan_links
+        .get()
+        .filter(|links| !links.directory_links.is_empty());
     let mut links = FxHashMap::default();
     let visible = |target: &Path| {
         resources
@@ -64,7 +74,25 @@ fn runtime_edges<'a>(
         for link in file.runtime_links.iter().filter(|p| visible(p).is_some()) {
             push_file_edges(edges, &file.path, [link], EdgeKind::Resource, interner);
         }
-        for path in file.runtime_files.iter().filter(|p| visible(p).is_some()) {
+        for path in &file.runtime_files {
+            if visible(path).is_none() {
+                if let Some(inputs) = directories {
+                    if inputs.links.contains_key(path) {
+                        continue;
+                    }
+                    let (mut targets, followed) =
+                        inputs.matched_projection(path, |p| visible(p).is_some());
+                    targets.extend(followed);
+                    push_file_edges(
+                        edges,
+                        &file.path,
+                        &targets,
+                        EdgeKind::Resource,
+                        interner,
+                    );
+                }
+                continue;
+            }
             push_file_edges(edges, &file.path, [path], EdgeKind::Resource, interner);
             if sources
                 .inventory()
@@ -86,6 +114,13 @@ fn runtime_edges<'a>(
             }
         }
         for dir in &file.runtime_dirs {
+            let dir = directories
+                .and_then(|inputs| {
+                    inputs.project_walk(dir, false, |link| {
+                        push_file_edges(edges, &file.path, [&link.to_owned()], EdgeKind::Resource, interner);
+                    }).pop()
+                })
+                .map_or(Cow::Borrowed(dir.as_path()), Cow::Owned);
             readers.entry(dir).or_default().push(&file.path);
         }
     }

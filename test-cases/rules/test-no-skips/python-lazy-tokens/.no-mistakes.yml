@@ -1,0 +1,8 @@
+tests:
+  python:
+    packages: ["."]
+rules:
+  - rule: test-no-skips
+    scope: repository
+    include: ["**/*.py"]
+    options: {allow: [conditional]}

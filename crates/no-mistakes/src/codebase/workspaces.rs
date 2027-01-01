@@ -15,13 +15,14 @@ fn root_file(root: &Path, relative: &str) -> PathBuf {
     let repo_path = RepoPath::parse(relative).expect("static workspace manifest path");
     normalize_path(&repo_path.to_os_path(root))
 }
-#[cfg(not(test))]
+#[cfg(not(any(test, feature = "test-support")))]
 macro_rules! workspace_load_metrics {
     ($root:expr) => {};
 }
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
+#[doc(hidden)]
 #[macro_use]
-pub(crate) mod load_metrics_tests;
+pub mod load_metrics_tests;
 include!("workspaces/types.rs");
 include!("workspaces/globs.rs");
 include!("workspaces/pnpm_include.rs");
@@ -32,7 +33,7 @@ include!("workspaces/loading.rs");
 include!("workspaces/package.rs");
 pub(crate) mod edge_package_manifest;
 mod manual;
-pub(crate) use manual::{load_manual_workspace_from_source_store, ManualWorkspace};
+pub use manual::{load_manual_workspace_from_source_store, ManualWorkspace};
 
 #[cfg(test)]
 mod tests;

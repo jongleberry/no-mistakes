@@ -25,7 +25,7 @@ fn is_js_import_edge(kind: &EdgeKind) -> bool {
 /// `forbidden-dependencies`, JS/TS import edges also treat `node:<builtin>` and
 /// `<builtin>` as aliases for bare-importable Node built-ins without treating
 /// packages as built-ins.
-pub(crate) struct ModuleGlobMatcher {
+pub struct ModuleGlobMatcher {
     exact: GlobSet,
     case_insensitive: GlobSet,
     node_builtin_aliases: bool,
@@ -36,7 +36,7 @@ impl ModuleGlobMatcher {
         Self::build(patterns, false)
     }
 
-    pub(crate) fn new_with_node_builtin_aliases(patterns: &[String]) -> Result<Option<Self>> {
+    pub fn new_with_node_builtin_aliases(patterns: &[String]) -> Result<Option<Self>> {
         Self::build(patterns, true)
     }
 
@@ -57,7 +57,7 @@ impl ModuleGlobMatcher {
         }))
     }
 
-    pub(crate) fn matched_via(&self, specifier: &str, via: &[EdgeKind]) -> Option<Vec<EdgeKind>> {
+    pub fn matched_via(&self, specifier: &str, via: &[EdgeKind]) -> Option<Vec<EdgeKind>> {
         if self.exact.is_match(specifier) {
             return Some(via.to_vec());
         }

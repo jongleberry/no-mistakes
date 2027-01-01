@@ -35,9 +35,7 @@ impl RuleDef {
         &self,
         strict: bool,
     ) -> Result<T> {
-        if matches!(&self.options, serde_yaml::Value::Null)
-            || matches!(&self.options, serde_yaml::Value::Mapping(options) if options.is_empty())
-        {
+        if self.options.is_empty() {
             return Ok(T::default());
         }
         if !legacy_sql_options(&self.rule) {
@@ -51,7 +49,7 @@ impl RuleDef {
         let result = if strict {
             serde_path_to_error::deserialize(WithKnownFields {
                 options,
-                postgres: self.rule.starts_with("postgres-"),
+                rule: &self.rule,
                 embedded_sql: postgres_executors::PREPARED_EMBEDDED_SQL_RULE_IDS
                     .contains(&self.rule.as_str())
                     && self.rule != "postgres-no-duplicate-keyed-lookups",
@@ -64,7 +62,7 @@ impl RuleDef {
     }
 
     pub(super) fn decoder_input(&self) -> serde_yaml::Value {
-        let mut options = self.options.clone();
+        let mut options = self.options.0.clone();
         if let Some(options) = options.as_mapping_mut() {
             options.remove("effort");
             options.remove("unanalyzable");

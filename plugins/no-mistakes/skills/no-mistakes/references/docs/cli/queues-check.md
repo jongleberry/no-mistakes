@@ -2,6 +2,20 @@
 
 Check queue producers, workers, and the enqueue calls those workers make.
 
+For job options, a static path such as `all.jobs.mail.add("send", {})`
+resolves through namespace imports and exports. Replace a dynamic key with
+the queue name to check its options. A CommonJS barrel can expose a queue
+through `module.exports = require("./warehouse")`. A named namespace export
+hides a same-named star export. Set operations stay quiet.
+
+Use a string or a template without substitutions for a CommonJS path.
+Follow a queue through a constant namespace, destructuring (including aliases),
+or an inline call such as `require("./jobs").mail.add("send", {})`.
+Export the queue directly with `module.exports = mail`, as a named property,
+in an object literal, or through a whole-module forwarding barrel.
+Use a static key when possible. Computed access to an unclassified export
+such as `module.exports = { mail: chooseQueue() }` goes unreported.
+
 For an imported worker, inspect the selected export's first parameter in
 the defining file, including through barrels. A function literal before
 `||` or `??` makes the right processor unreachable.
@@ -159,7 +173,7 @@ Findings use these
 | `unmatched-producer` | A production job is enqueued and no production worker handles it. Files matched by configured `tests.*` scopes are excluded by default; see [Producer and worker matching](#producer-and-worker-matching). |
 | `unmatched-worker` | A production worker handles a job that no production producer enqueues. Files matched by configured `tests.*` scopes are excluded by default; see [Producer and worker matching](#producer-and-worker-matching). Not judged for a [field-only queue](#queues-held-in-a-class-field). |
 | `unmatched-worker-unresolved-producers` | A producer for this handler did not resolve, so the handler is not known to be dead. The message names those producer lines. A producer with neither a resolved queue nor a resolved job is listed on every unmatched worker. Not reported for a [field-only queue](#queues-held-in-a-class-field). |
-| `self-dedup-enqueue` | A processor enqueues its own job on its own queue with `deduplication.id` or `jobId` taken from the active job. The job binding is a parameter named `job`, or otherwise the processor's first parameter: `task.id` / `task.deduplicationId`, or a destructured `{ name, id }`. A nested callback is not that binding unless one of its parameters is named `job`. A local function or `const` callback passed by name is tied to its configured worker even when declared earlier. A copied `const id = task.id` or `const id = task.deduplicationId` remains a job token within its lexical scope, as does a destructured `const { id } = task` or `const { deduplicationId } = task`. A defaulted binding such as `const { deduplicationId: dedup = "fallback" } = task` is not a token. Unrelated values and shadowed parameters do not. A configured enqueue factory does the same check on its `options` argument. The queue drops that add while the job is active. Publish a new id, or enqueue a different job. The same job name on a different queue is not a finding. If the worker queue or the target queue does not resolve, the check abstains and emits a diagnostic. |
+| `self-dedup-enqueue` | A processor enqueues its own job on its own queue with `deduplication.id` or `jobId` taken from the active job. The job binding is a parameter named `job`, or otherwise the processor's first parameter: `task.id` / `task.deduplicationId`, or a destructured `{ name, id }`. A nested callback is not that binding unless one of its parameters is named `job`. A local function or `const` callback passed by name is tied to its configured worker even when declared earlier. A copied `const id = task.id` or `const id = task.deduplicationId` remains a job token within its lexical scope, as does a destructured `const { id } = task` or `const { deduplicationId } = task`. A defaulted binding such as `const { deduplicationId: dedup = "fallback" } = task` is not a token. Unrelated values and shadowed parameters do not. A configured enqueue factory does the same check on its `options` argument. The queue drops that add while the job is active. Publish a new id, or enqueue a different job. The same job name on a different queue is not a finding. If the worker queue or the target queue does not resolve, the check abstains and emits a diagnostic. Imported enum members do not resolve. Imported object members resolve only for stable properties collected by configured enqueue factory selectors. If the result depends on an unresolved label, the check warns “self-dedup enqueue was not judged because the job name switch label did not resolve” without failing the run. Use an imported string constant for a statically checkable label. |
 | `enqueue-and-wait` | Waiting on a job result holds a worker or request slot. Return control instead of blocking on the result. The check covers calls to `addAndWait`, `waitUntilFinished`, and explicitly configured wrappers. |
 | `shared-queue-rate-limit` | A processor throws a queue package's `RateLimitError` (including renamed, namespace, or local barrel re-export imports and `Worker.RateLimitError()`) or calls `.rateLimit()` / `["rateLimit"]()` on its worker for a queue whose producers enqueue more than one job name. That limit stalls every job on the queue. Move that job kind to its own queue, or use per-group rate limits. One known job name is not a finding. A producer on that queue with no resolved job name, a worker queue that does not resolve, or a `RateLimitError` throw that cannot be traced to a queue package or a local non-queue declaration abstains with a diagnostic instead of a finding. A local processor shared by multiple worker instances is checked for each queue; a helper outside a worker processor or a `.rateLimit()` call on an unrelated receiver is not a finding. See [Shared queue rate limit](#shared-queue-rate-limit). |
 | `worker-rate-limit-per-process` | `.rateLimit(...)` (or `["rateLimit"](...)`) is called on a binding that resolves to a `Worker` / `TestWorker` from `bullmq` or `glide-mq`, a subclass of one, or a configured `queues.factories.worker` factory. A worker-level rate limit delays jobs inside one worker process only, so N processes run at N times the intended rate. Use the queue-level limiter or a provider-side wait instead. Unresolved receivers whose binding originates from a queue module or worker construction abstain with a diagnostic; unrelated receivers are not reported. On a multi-job queue, calling `worker.rateLimit()` inside a processor emits both `shared-queue-rate-limit` and `worker-rate-limit-per-process`. See [Per-process worker rate limit](#per-process-worker-rate-limit). |
@@ -301,15 +315,17 @@ and `queues edges` match producers and workers across the project:
 BullMQ and glide-mq keep jobs with a priority and jobs with no priority in
 separate structures. BullMQ processes priority 0 before any priority greater
 than 0, so prioritized jobs can wait behind priority 0. Mixing the two forms
-makes that order apply across producers.
+makes that order apply across producers. In glide-mq 0.20.0 the order is
+reversed. Waiting jobs with positive priority run before priority 0.
 
 The check reports each producer of the smaller form and names the producers of
 the other form. When the two forms have the same count, it reports both forms.
 Each finding's `message` names the other producers.
 
-It reads `queue.add`'s third argument, an `addBulk` item's `opts`, a flow
-job's `opts`, and the `options` argument of a configured enqueue factory. A
-missing priority, a literal `0`, and a same-file `const` whose value is `0`
+It reads the third argument of `add` and `addAndWait`, the `opts` of literal
+bulk items and flow nodes, and the `options` argument of a configured enqueue
+factory. Only glide-mq scheduler templates contribute `opts.priority` to
+this check. A missing priority, a literal `0`, and a same-file `const` whose value is `0`
 are priority 0. This classification also applies when the queue supplies
 a positive `defaultJobOptions.priority`, so the check can report a mix that
 the queue's defaults would avoid. A finite integer greater than 0, including a
@@ -336,7 +352,7 @@ definition file in the shared queue scope. Definitions in configured test
 files count only when `queues.includeTests` includes them. Multiple in-scope
 definition files for that name make the check abstain and emit a not-judged
 warning at each affected enqueue, including direct `Queue` calls and flow
-enqueues. Flow `children` are outside this check. An unresolved queue is not
+enqueues. An unresolved queue is not
 grouped with a resolved one. Give every producer on the queue priority 0, or give every producer a
 priority greater than 0.
 
@@ -704,3 +720,78 @@ the keys cannot coincide, as `cleanup` and `retention:${family}` do. A template
 that can produce the other key, such as `${family}` beside `cleanup`, keeps that
 pair out of the report. It skips indirect wrappers, opaque keys and bulk jobs.
 Omit the declaration for independent per-entity sweeps.
+
+## Symfony Messenger
+
+Use `$bus->dispatch(new Work())`, `new Envelope(new Work())` or
+`Envelope::wrap(new Work())` as the message. A local envelope can add stamps
+with `$envelope->with(...)`. Use one unconditional local assignment before
+dispatch. Avoid reusing parameters, loop variables, destructured names or
+variables passed by reference. A method on a local factory has an unknown
+result. Declare event dispatcher types so their `dispatch()` calls stay out
+of Messenger checks.
+
+Matching accepts parent classes and interfaces, ignores class name case and
+follows inherited and trait methods. Use a typed `__invoke`, a handler method
+attribute, or `#[AsMessageHandler(method: self::RUN)]` with a literal method
+name in the constant. Use `handles: Work::class` to override the parameter.
+Remove an unreadable override or set it to `null` to use the parameter.
+
+Read stderr even on exit 0.
+
+A registered method inherited from a class or trait outside the analyzed
+source has an unknown message type unless an explicit `handles` identifies it.
+Kafka topics in the same file keep their own findings.
+
+One unknown dispatch withholds all
+`unmatched-worker` findings for its queue. One unknown handler withholds all
+`unmatched-producer` findings for its queue. Fix the location in the warning
+and rerun. Use `--include-diagnostics` for structured diagnostics. Node
+`queueCheck()` returns `{ findings, diagnostics }` by default for this gap.
+Aggregate `check` follows `queues.unanalyzable`.
+
+## TypeScript and JavaScript Kafka
+
+`queues check` reads `.send({ topic: "..." })` (including quoted `"topic"`
+keys, `topic` after nested objects, and static template literals),
+`.subscribe(...)` (`topic`, `topics: [...]`, and array forms), and positional
+`.send("...", ...)` on receivers proven to be Kafka clients (`ClientKafka`,
+`ClientKafkaProxy`, Kafka client packages, and
+`ClientProxyFactory.create({ transport: Transport.KAFKA })`).
+
+Proven non-Kafka receivers stay silent: HTTP reply chains
+(`reply.status(401).send(...)`), known non-Kafka imports (`express`,
+`fastify`, `ws`, `socket.io`, etc.) and globals (`Response`, `WebSocket`),
+local classes with no Kafka base, object literals, `ClientTCP`, and
+`Transport.TCP` factories.
+For HTTP chains such as `rep.code(201).send("orders")`, the root must be
+an identifier named `res`, `reply`, or `response`, or have a type that resolves
+to `FastifyReply` from `fastify` or `Response` from `express`. This includes
+typed fields such as `this.res`. An untyped `this.res` remains a possible send.
+
+When a positional `.send("...")` receiver cannot be proven either way
+(untyped parameter, `any`, `unknown`, inline object type, local interface,
+`this.client = client` from such a parameter, external base class, local
+re-export, unresolved member or method result, imported instance or factory, or `ClientProxy` without a local
+`Transport.KAFKA` assignment), or a later spread or computed key may override `topic`,
+`topics`, or `transport`, the check emits a `KafkaGap` warning **only** when
+a Kafka worker on that queue consumes the topic (or a Kafka producer on that
+queue produces it for an uncertain `.subscribe()`). The gap withholds
+`unmatched-worker` (or `unmatched-producer`) **only** for that Kafka queue
+identity and never hides findings on unrelated queues such as BullMQ.
+
+Static rewrites that clear the warning:
+
+- Type the receiver directly as `ClientKafka` or `ClientKafkaProxy` imported
+  from `@nestjs/microservices` (or construct/assign it via
+  `ClientProxyFactory.create({ transport: Transport.KAFKA })` in the same
+  file), instead of an untyped parameter, `any`, `unknown`, `ClientProxy`, or
+  a local re-export.
+- For reply chains, import the reply type above and annotate the root.
+  For sockets or local senders, use a known type such as `WebSocket` or a local class.
+- Put spreads and computed keys **before** an explicit `topic`, `topics`, or `transport`
+  property, or ensure the spread object cannot set that key.
+
+Use `--include-diagnostics` for structured diagnostics. Node `queueCheck()`
+returns `{ findings, diagnostics }` by default when a `KafkaGap` is present.
+Aggregate `check` follows `queues.unanalyzable`.

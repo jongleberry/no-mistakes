@@ -3,7 +3,7 @@ use super::body::{Body, Values};
 use oxc_ast::ast::{Class, ExportDefaultDeclarationKind, Expression, Function, Program, Statement};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Shape {
+pub enum Shape {
     /// A component after this many calls; 0 is a component itself.
     Component(usize),
     /// Rendered output, such as JSX.

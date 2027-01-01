@@ -5,44 +5,44 @@ use std::collections::BTreeSet;
 use tree_sitter::{Node, Tree};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum CSharpVis {
+pub enum CSharpVis {
     Public,
     Internal,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct CSharpDecl {
-    pub(crate) namespace: String,
-    pub(crate) name: String,
-    pub(crate) line: usize,
-    pub(crate) vis: CSharpVis,
-    pub(crate) is_entrypoint: bool,
+pub struct CSharpDecl {
+    pub namespace: String,
+    pub name: String,
+    pub line: usize,
+    pub vis: CSharpVis,
+    pub is_entrypoint: bool,
     /// Number of type parameters: `Cache` and `Cache<T>` are different types.
-    pub(crate) arity: usize,
+    pub arity: usize,
 }
 
 /// A name the file mentions, with the `#if` branches that must hold for the mention to compile.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) struct CSharpRef {
-    pub(crate) name: String,
-    pub(crate) arity: usize,
-    pub(crate) conditions: Vec<(String, bool)>,
+pub struct CSharpRef {
+    pub name: String,
+    pub arity: usize,
+    pub conditions: Vec<(String, bool)>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct CSharpExportFacts {
-    pub(crate) namespaces: BTreeSet<String>,
-    pub(crate) usings: Vec<(String, bool)>,
-    pub(crate) aliases: Vec<(String, String, bool)>,
-    pub(crate) static_usings: Vec<String>,
-    pub(crate) internals_visible_to: Vec<String>,
-    pub(crate) decls: Vec<CSharpDecl>,
-    pub(crate) qualified_refs: BTreeSet<CSharpRef>,
-    pub(crate) bare_refs: BTreeSet<CSharpRef>,
-    pub(crate) unanalyzable: Vec<(usize, String)>,
+pub struct CSharpExportFacts {
+    pub namespaces: BTreeSet<String>,
+    pub usings: Vec<(String, bool)>,
+    pub aliases: Vec<(String, String, bool)>,
+    pub static_usings: Vec<String>,
+    pub internals_visible_to: Vec<String>,
+    pub decls: Vec<CSharpDecl>,
+    pub qualified_refs: BTreeSet<CSharpRef>,
+    pub bare_refs: BTreeSet<CSharpRef>,
+    pub unanalyzable: Vec<(usize, String)>,
 }
 
-pub(crate) fn extract_export_facts(tree: &Tree, source: &str) -> CSharpExportFacts {
+pub fn extract_export_facts(tree: &Tree, source: &str) -> CSharpExportFacts {
     let mut out = CSharpExportFacts::default();
     if tree.root_node().has_error() {
         out.unanalyzable.push((
@@ -54,7 +54,7 @@ pub(crate) fn extract_export_facts(tree: &Tree, source: &str) -> CSharpExportFac
     out
 }
 
-pub(crate) fn first_tree_error_line(root: Node<'_>) -> usize {
+pub fn first_tree_error_line(root: Node<'_>) -> usize {
     let mut stack = vec![root];
     while let Some(node) = stack.pop() {
         if node.is_error() || node.is_missing() {

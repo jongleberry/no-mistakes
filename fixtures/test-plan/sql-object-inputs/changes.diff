@@ -1,0 +1,24 @@
+diff --git a/db/list.sql b/db/list.sql
+--- a/db/list.sql
++++ b/db/list.sql
+@@ -1 +1 @@
+-SELECT 2;
++SELECT 'CREATE VIEW x'; -- CREATE TABLE ignored (id int)
+diff --git a/db/available.sql b/db/available.sql
+--- a/db/available.sql
++++ b/db/available.sql
+@@ -1 +1 @@
+-CREATE VIEW available AS SELECT 1 AS quantity;
++SELECT 'CREATE VIEW x'; -- CREATE TABLE ignored (id int)
+diff --git a/db/new.sql b/db/new.sql
+new file mode 100644
+--- /dev/null
++++ b/db/new.sql
+@@ -0,0 +1 @@
++CREATE VIEW recent AS SELECT 42 AS id;
+diff --git a/db/sample.sql b/db/sample.sql
+new file mode 100644
+--- /dev/null
++++ b/db/sample.sql
+@@ -0,0 +1 @@
++INSERT INTO items VALUES (2);

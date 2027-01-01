@@ -12,13 +12,13 @@ impl RuleDef {
     /// Authored ID fields for readers that run before scope normalization.
     pub const ID_KEYS: [&'static str; 2] = ["rule", "repository"];
 
-    pub fn raw_id(entry: &serde_yaml::Value) -> Option<&str> {
-        Self::id_field(entry.as_mapping()?).map(|(_, id)| id)
+    pub fn raw_id<'a>(read: impl Fn(&str) -> Option<&'a str>) -> Option<&'a str> {
+        Self::id_field(read).map(|(_, id)| id)
     }
 
-    pub fn id_field(entry: &serde_yaml::Mapping) -> Option<(&'static str, &str)> {
+    pub fn id_field<'a>(read: impl Fn(&str) -> Option<&'a str>) -> Option<(&'static str, &'a str)> {
         Self::ID_KEYS
             .into_iter()
-            .find_map(|key| Some((key, entry.get(key)?.as_str()?)))
+            .find_map(|key| read(key).map(|id| (key, id)))
     }
 }

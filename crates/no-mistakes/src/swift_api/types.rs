@@ -60,7 +60,7 @@ pub struct SwiftTestTargetsReport {
     pub warnings: Vec<SwiftWarning>,
 }
 
-pub(crate) fn collect_warnings(root: &Path, facts: &SwiftFactMap) -> Vec<SwiftWarning> {
+pub fn collect_warnings(root: &Path, facts: &SwiftFactMap) -> Vec<SwiftWarning> {
     let relative = |path| crate::codebase::ts_source::relative_slash_path(root, path);
     let xcode = facts.xcode_diagnostics.iter().map(|diag| SwiftWarning {
         r#type: "swift-xcode-incomplete".into(),

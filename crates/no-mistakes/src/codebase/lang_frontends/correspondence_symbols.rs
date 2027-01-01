@@ -4,7 +4,7 @@ use tree_sitter::{Language, Node, Parser};
 mod go_symbols;
 mod php_symbols;
 pub(super) use go_symbols::go_names;
-pub(super) use php_symbols::php;
+pub(super) use php_symbols::php_symbols;
 pub use php_symbols::phpunit_classes;
 
 pub(super) fn java(source: &str) -> Option<SubjectSymbols> {
@@ -13,10 +13,9 @@ pub(super) fn java(source: &str) -> Option<SubjectSymbols> {
     })
 }
 
-fn java_symbols(root: Node<'_>, source: &str) -> SubjectSymbols {
+pub(super) fn java_symbols(root: Node<'_>, source: &str) -> SubjectSymbols {
     let mut symbols = SubjectSymbols::default();
-    walk(root, |node| {
-        let Some(parent) = node.parent() else { return };
+    walk_children(root, |parent, node| {
         let named = match node.kind() {
             "import_declaration" => static_import_owner(node),
             "annotation" | "marker_annotation" => node.child_by_field_name("name"),
@@ -103,6 +102,22 @@ fn walk<'tree>(root: Node<'tree>, mut visit: impl FnMut(Node<'tree>)) {
             node.named_children(&mut cursor)
                 .filter(|child| !child.is_extra()),
         );
+    }
+}
+
+// Tree-sitter searches down from the root for Node::parent(). The cursor
+// already gives us the parent of each named child during this traversal.
+fn walk_children<'tree>(root: Node<'tree>, mut visit: impl FnMut(Node<'tree>, Node<'tree>)) {
+    let mut pending = vec![root];
+    while let Some(parent) = pending.pop() {
+        let mut cursor = parent.walk();
+        for child in parent
+            .named_children(&mut cursor)
+            .filter(|child| !child.is_extra())
+        {
+            visit(parent, child);
+            pending.push(child);
+        }
     }
 }
 

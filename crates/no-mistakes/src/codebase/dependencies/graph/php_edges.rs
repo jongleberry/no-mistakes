@@ -15,6 +15,7 @@ fn emit_php_edges(
         edges,
         interner,
     );
+    emit_php_value_reference_edges(&facts.php, facts.php_subjects(), edges, interner);
     emit_lang_edges(
         &facts.php,
         EdgeKind::PhpUse,
@@ -23,6 +24,48 @@ fn emit_php_edges(
         interner,
         correspondence,
     );
+}
+
+fn emit_php_value_reference_edges(
+    facts: &LangFactMap,
+    symbols: &crate::codebase::lang_frontends::CorrespondenceFacts,
+    edges: &mut Vec<Edge>,
+    interner: &PathInterner,
+) {
+    let mut func_decls: std::collections::BTreeMap<&str, Vec<&PathBuf>> = Default::default();
+    let mut const_decls: std::collections::BTreeMap<&str, Vec<&PathBuf>> = Default::default();
+    for (file, subject) in files_with_subjects(facts, symbols) {
+        for name in &subject.php_function_declarations {
+            func_decls.entry(name.as_str()).or_default().push(&file.path);
+        }
+        for name in &subject.php_const_declarations {
+            const_decls.entry(name.as_str()).or_default().push(&file.path);
+        }
+    }
+    for (file, subject) in files_with_subjects(facts, symbols) {
+        emit_php_values(facts, file, &subject.php_function_references, &subject.php_function_fallbacks, &func_decls, edges, interner);
+        emit_php_values(facts, file, &subject.php_const_references, &subject.php_const_fallbacks, &const_decls, edges, interner);
+    }
+}
+
+fn emit_php_values(
+    facts: &LangFactMap,
+    file: &crate::codebase::lang_frontends::LangFileFacts,
+    refs: &BTreeSet<String>,
+    fallbacks: &std::collections::BTreeMap<String, String>,
+    decls: &std::collections::BTreeMap<&str, Vec<&PathBuf>>,
+    edges: &mut Vec<Edge>,
+    interner: &PathInterner,
+) {
+    // Runtime loading decides which declaration exists. Prefer local files
+    // independently for each candidate of an unqualified read or call.
+    for name in refs.iter().chain(fallbacks.keys()).chain(fallbacks.values()) {
+        let Some(targets) = decls.get(name.as_str()) else { continue };
+        let local = |path: &&PathBuf| same_lang_package(file, &facts.files[*path]);
+        let has_local = targets.iter().any(local);
+        let scoped = targets.iter().copied().filter(|path| !has_local || local(path));
+        push_file_edges(edges, &file.path, scoped, EdgeKind::PhpReference, interner);
+    }
 }
 
 fn php_name_files(

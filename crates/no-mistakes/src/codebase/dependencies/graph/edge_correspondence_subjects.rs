@@ -26,13 +26,9 @@ fn emit_parsed_subject_edges(
             let Some(targets) = declarations.get(&key) else { continue };
             let local = |path: &&PathBuf| same_lang_package(file, &facts.files[*path]);
             let has_local = targets.iter().any(local);
-            let mut scoped = targets.iter().copied().filter(|path| !has_local || local(path));
-            if kind == EdgeKind::GoReference {
-                let one = scoped.next().filter(|_| scoped.next().is_none());
-                push_file_edges(edges, &file.path, one, kind, interner);
-            } else {
-                push_file_edges(edges, &file.path, scoped, kind, interner);
-            }
+            let scoped = targets.iter().copied().filter(|path| !has_local || local(path));
+            // Go build variants can each provide the referenced subject.
+            push_file_edges(edges, &file.path, scoped, kind, interner);
         }
     }
 }

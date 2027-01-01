@@ -336,7 +336,7 @@ test(
       ["main.ts", ["dew.css.js", "flow.scss.js", "twig.tsx.js"]],
       ["literal.ts", ["real.tsx"]],
       ["types.ts", ["rain.css.d.ts"]],
-      ["value.ts", ["rain.css.js"]],
+      ["value.ts", ["rain.css.d.ts", "rain.css.js"]],
       ["implicit/entry.ts", ["dew.css.js"]],
       ["birch/barrel.mts", ["dew.css.js"]],
       ["elm/barrel.mts", ["dew.css.js"]],
@@ -420,3 +420,16 @@ test("bundler queries use the nearest or forced resolution mode", { skip: !compi
 });
 
 require("./api-tests/dotnet-plan-reports");
+
+test("local Express installers supply HTTP and route edges", { skip: !compiled }, async () => {
+  const api = require("../index.js");
+  const root = fixture("codebase-analysis", "express-parameters");
+  for (const [file, relationship] of [
+    ["call.ts", "http"],
+    ["client.ts", "route"],
+  ]) {
+    const report = await api.dependencies({ root, files: [file], relationships: [relationship] });
+    assert.deepEqual(report.files, [{ path: "routes.ts", depth: 1, via: [relationship] }]);
+    assert.deepEqual(report.diagnostics, []);
+  }
+});

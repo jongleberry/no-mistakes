@@ -37,6 +37,7 @@ fn record_registration(
     call: &oxc_ast::ast::CallExpression,
     register_object: &str,
     global_this_visible: bool,
+    allow_serve: bool,
     source: &str,
     const_strings: &HashMap<String, String>,
     results: &mut Vec<(String, u32)>,
@@ -57,7 +58,7 @@ fn record_registration(
                 byte_offset_to_line(source, call.span.start as usize),
             ));
         }
-    } else if prop.as_deref() == Some("serve") {
+    } else if allow_serve && prop.as_deref() == Some("serve") {
         collect_bun_serve_routes(
             call,
             member.object(),

@@ -21,6 +21,7 @@ pub struct ComplexityApiOptions {
     pub include: Vec<String>,
     pub exclude: Vec<String>,
     pub count_optional_chaining: bool,
+    pub include_generated: bool,
 }
 
 pub fn analyze_complexity(options: &ComplexityApiOptions) -> anyhow::Result<ComplexityReport> {
@@ -81,6 +82,7 @@ pub fn analyze_complexity(options: &ComplexityApiOptions) -> anyhow::Result<Comp
         &root,
         &files,
         options.count_optional_chaining,
+        options.include_generated,
         facts.as_ref(),
         &sources,
     )

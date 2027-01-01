@@ -16,7 +16,7 @@ export type CrapScope =
  */
 export type CrapUnknownCoverage = "unanalyzable" | "complexity";
 
-/** Options for the opt-in CRAP check rule. */
+/** CRAP inherits includeGenerated from ComplexityRuleOptions (default: false). */
 export interface CrapRuleOptions extends Omit<
   ComplexityRuleOptions,
   "max" | "fileMax" | "thresholds"

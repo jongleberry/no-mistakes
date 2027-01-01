@@ -14,10 +14,12 @@ use std::collections::{BTreeMap, BTreeSet};
 mod called;
 mod constants;
 pub(super) mod fields;
+pub(super) mod imported;
 mod returns;
 mod statements;
+pub(super) use constants::is_constant;
 pub(super) use returns::return_count;
-pub(super) use statements::{changed_by_module, changed_names};
+pub(super) use statements::changed_by_module;
 
 /// Every name an expression reads, through local values and functions too.
 pub(super) fn mentioned<'a>(value: &Expression<'a>, ctx: &Ctx<'a, '_>) -> BTreeSet<String> {
@@ -59,8 +61,8 @@ struct Effects<'a, 'c, 'r> {
     /// Look for names that the config spreads: only a write to a field that selects
     /// tests matters there.
     spreads: bool,
-    /// Inside the first value of a local. An imported function called there gives a
-    /// value; it is not taken to change its arguments.
+    /// Direct local helper calls are handled by the statement reader. Other imported
+    /// constructors in an initializer are assumed to read their arguments.
     initializer: bool,
     /// Local functions that were called, and whether their body changes anything.
     called: BTreeMap<String, bool>,
@@ -174,4 +176,17 @@ impl<'a> Visit<'a> for Effects<'a, '_, '_> {
             removed => self.mentions.visit_expression(removed),
         }
     }
+}
+
+pub(super) fn config_reader(callee: &Expression<'_>, scoped: &Ctx<'_, '_>) -> bool {
+    let Expression::Identifier(id) = unwrap_ts_wrappers(callee) else {
+        return false;
+    };
+    scoped.imports.get(id.name.as_str()).is_some_and(|import| {
+        matches!(import.source.as_str(), "vitest/config" | "vite")
+            && matches!(
+                import.imported.as_str(),
+                "mergeConfig" | "defineConfig" | "defineProject"
+            )
+    })
 }

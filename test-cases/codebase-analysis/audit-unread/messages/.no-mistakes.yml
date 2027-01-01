@@ -1,0 +1,11 @@
+rules:
+  - rule: doc-consistency
+    scope: repository
+    message: Update docs
+    options:
+      requiredSubstrings: [{ file: guide.md, substring: Install }]
+      bannedPatterns: [{ files: ["*.md"], pattern: FIXME, message: Remove placeholder }]
+  - rule: no-git-identity-mutation
+    scope: repository
+    message: Keep identity
+    include: ["*.sh"]

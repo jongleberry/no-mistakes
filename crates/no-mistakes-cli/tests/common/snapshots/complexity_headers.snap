@@ -1,0 +1,295 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "default": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sample.cs",
+          "line": 17,
+          "message": "function `Sample::neighbor` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "public int neighbor(bool x) => x ? 1 : 0;",
+          "target": "Sample::neighbor"
+        },
+        {
+          "file": "sample.go",
+          "line": 5,
+          "message": "function `neighbor` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "func neighbor(x bool) int { if x { return 1 }; return 0 }",
+          "target": "neighbor"
+        },
+        {
+          "file": "sample.java",
+          "line": 17,
+          "message": "function `Sample::neighbor` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "public int neighbor(boolean x) { return x ? 1 : 0; }",
+          "target": "Sample::neighbor"
+        },
+        {
+          "file": "sample.js",
+          "line": 17,
+          "message": "function `Sample::neighbor` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "neighbor(x) { return x ? 1 : 0; }",
+          "target": "Sample::neighbor"
+        },
+        {
+          "file": "sample.kt",
+          "line": 16,
+          "message": "function `neighbor` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "fun neighbor(x: Boolean): Int = if (x) 1 else 0",
+          "target": "neighbor"
+        },
+        {
+          "file": "sample.php",
+          "line": 17,
+          "message": "function `neighbor` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "function neighbor($x) { return $x ? 1 : 0; }",
+          "target": "neighbor"
+        },
+        {
+          "file": "sample.py",
+          "line": 14,
+          "message": "function `neighbor` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "def neighbor(x): return 1 if x else 0",
+          "target": "neighbor"
+        },
+        {
+          "file": "sample.rb",
+          "line": 6,
+          "message": "function `neighbor` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "def neighbor(x)",
+          "target": "neighbor"
+        },
+        {
+          "file": "sample.rs",
+          "line": 16,
+          "message": "function `neighbor` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "fn neighbor(x: bool) -> i32 { if x { 1 } else { 0 } }",
+          "target": "neighbor"
+        },
+        {
+          "file": "sample.swift",
+          "line": 16,
+          "message": "function `neighbor` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "func neighbor(_ x: Bool) -> Int { return x ? 1 : 0 }",
+          "target": "neighbor"
+        },
+        {
+          "file": "sample.ts",
+          "line": 17,
+          "message": "function `Sample::neighbor` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "neighbor(x: boolean) { return x ? 1 : 0; }",
+          "target": "Sample::neighbor"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "include": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "generated.cs",
+          "line": 3,
+          "message": "function `Sample::generated` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "public int generated(bool x) => x ? 1 : 0;",
+          "target": "Sample::generated"
+        },
+        {
+          "file": "generated.go",
+          "line": 3,
+          "message": "function `generated` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "func generated(x bool) int { if x { return 1 }; return 0 }",
+          "target": "generated"
+        },
+        {
+          "file": "generated.java",
+          "line": 3,
+          "message": "function `Sample::generated` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "public int generated(boolean x) { return x ? 1 : 0; }",
+          "target": "Sample::generated"
+        },
+        {
+          "file": "generated.js",
+          "line": 3,
+          "message": "function `Sample::generated` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "generated(x) { return x ? 1 : 0; }",
+          "target": "Sample::generated"
+        },
+        {
+          "file": "generated.kt",
+          "line": 2,
+          "message": "function `generated` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "fun generated(x: Boolean): Int = if (x) 1 else 0",
+          "target": "generated"
+        },
+        {
+          "file": "generated.php",
+          "line": 3,
+          "message": "function `generated` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "function generated($x) { return $x ? 1 : 0; }",
+          "target": "generated"
+        },
+        {
+          "file": "generated.py",
+          "line": 2,
+          "message": "function `generated` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "def generated(x): return 1 if x else 0",
+          "target": "generated"
+        },
+        {
+          "file": "generated.rb",
+          "line": 2,
+          "message": "function `generated` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "def generated(x)",
+          "target": "generated"
+        },
+        {
+          "file": "generated.rs",
+          "line": 2,
+          "message": "function `generated` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "fn generated(x: bool) -> i32 { if x { 1 } else { 0 } }",
+          "target": "generated"
+        },
+        {
+          "file": "generated.swift",
+          "line": 2,
+          "message": "function `generated` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "func generated(_ x: Bool) -> Int { return x ? 1 : 0 }",
+          "target": "generated"
+        },
+        {
+          "file": "generated.ts",
+          "line": 3,
+          "message": "function `Sample::generated` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "generated(x: boolean) { return x ? 1 : 0; }",
+          "target": "Sample::generated"
+        },
+        {
+          "file": "sample.cs",
+          "line": 17,
+          "message": "function `Sample::neighbor` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "public int neighbor(bool x) => x ? 1 : 0;",
+          "target": "Sample::neighbor"
+        },
+        {
+          "file": "sample.go",
+          "line": 5,
+          "message": "function `neighbor` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "func neighbor(x bool) int { if x { return 1 }; return 0 }",
+          "target": "neighbor"
+        },
+        {
+          "file": "sample.java",
+          "line": 17,
+          "message": "function `Sample::neighbor` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "public int neighbor(boolean x) { return x ? 1 : 0; }",
+          "target": "Sample::neighbor"
+        },
+        {
+          "file": "sample.js",
+          "line": 17,
+          "message": "function `Sample::neighbor` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "neighbor(x) { return x ? 1 : 0; }",
+          "target": "Sample::neighbor"
+        },
+        {
+          "file": "sample.kt",
+          "line": 16,
+          "message": "function `neighbor` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "fun neighbor(x: Boolean): Int = if (x) 1 else 0",
+          "target": "neighbor"
+        },
+        {
+          "file": "sample.php",
+          "line": 17,
+          "message": "function `neighbor` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "function neighbor($x) { return $x ? 1 : 0; }",
+          "target": "neighbor"
+        },
+        {
+          "file": "sample.py",
+          "line": 14,
+          "message": "function `neighbor` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "def neighbor(x): return 1 if x else 0",
+          "target": "neighbor"
+        },
+        {
+          "file": "sample.rb",
+          "line": 6,
+          "message": "function `neighbor` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "def neighbor(x)",
+          "target": "neighbor"
+        },
+        {
+          "file": "sample.rs",
+          "line": 16,
+          "message": "function `neighbor` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "fn neighbor(x: bool) -> i32 { if x { 1 } else { 0 } }",
+          "target": "neighbor"
+        },
+        {
+          "file": "sample.swift",
+          "line": 16,
+          "message": "function `neighbor` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "func neighbor(_ x: Bool) -> Int { return x ? 1 : 0 }",
+          "target": "neighbor"
+        },
+        {
+          "file": "sample.ts",
+          "line": 17,
+          "message": "function `Sample::neighbor` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "neighbor(x: boolean) { return x ? 1 : 0; }",
+          "target": "Sample::neighbor"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

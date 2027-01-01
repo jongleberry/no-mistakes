@@ -15,11 +15,12 @@ mod nestjs;
 mod query_params;
 mod records;
 mod shape;
+mod tanstack_start;
 #[cfg(test)]
 mod tests;
 use crate::server_routes_extract::model::FileFacts;
 pub use commonjs::is_client_http_module;
-use helpers::const_string;
+use helpers::{const_string, VERBS};
 use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentExpression, BlockStatement, CallExpression, CatchClause,
     ExportDefaultDeclaration, ExportNamedDeclaration, ForInStatement, ForOfStatement, ForStatement,
@@ -30,9 +31,6 @@ use oxc_ast_visit::{walk, Visit};
 pub use shape::has_server_route_shape_from_program;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::Path;
-pub(super) const VERBS: &[&str] = &[
-    "get", "post", "put", "patch", "delete", "del", "head", "options", "all",
-];
 pub fn extract_program(
     path: &Path,
     source: &str,
@@ -42,6 +40,7 @@ pub fn extract_program(
     visitor.visit_with_named_handlers(program);
     visitor.resolve_hono_aliases();
     visitor.apply_mounts(program);
+    visitor.collect_tanstack_start_routes(program);
     visitor.classify_commonjs_middleware(program);
     visitor.facts
 }
@@ -87,13 +86,15 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
     fn visit_variable_declarator(&mut self, decl: &oxc_ast::ast::VariableDeclarator<'a>) {
         let init = decl.init.as_ref();
         let commonjs_source = init.and_then(|init| commonjs::server_module_from_require(init));
+        if let Some(init) = init {
+            self.record_destructured_bindings(&decl.id, init);
+        }
+        // Clear shadowed names before binding destructured CommonJS imports.
+        self.const_strings.record_declarator(&decl.id, init);
         let mut bun_bound = commonjs_source
             .as_deref()
             .map(|source| self.record_commonjs_pattern(&decl.id, source))
             .unwrap_or_default();
-        if let Some(init) = init {
-            self.record_destructured_bindings(&decl.id, init);
-        }
         let name = helpers::binding_name(&decl.id);
         if commonjs_source.as_deref() == Some("bun") {
             if let Some(local) = &name {
@@ -101,7 +102,6 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
             }
         }
         self.bun.note_pattern_excluding(&decl.id, &bun_bound);
-        self.const_strings.record_declarator(&decl.id, init);
         if let (Some(name), Some(init)) = (name, init) {
             self.record_initialized_binding(&name, init, commonjs_source.as_deref());
             self.walk_factory_declarator(decl, &name);

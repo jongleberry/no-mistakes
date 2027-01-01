@@ -1,0 +1,6 @@
+diff --git a/a/run.js b/a/run.js
+--- a/a/run.js
++++ b/a/run.js
+@@ -1 +1 @@
+-void 0;
++console.log(1);

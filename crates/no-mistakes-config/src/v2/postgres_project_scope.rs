@@ -1,5 +1,4 @@
 use anyhow::{bail, Result};
-use serde_yaml::Value;
 
 use super::schema::{NoMistakesConfig, ProjectPostgresTrustedSqlTag};
 
@@ -56,11 +55,7 @@ pub fn materialize(config: &mut NoMistakesConfig) -> Result<()> {
 
 fn reject_user_sql_include_locked(config: &NoMistakesConfig) -> Result<()> {
     for (index, rule) in config.rules.iter().enumerate() {
-        let locked = rule
-            .options
-            .as_mapping()
-            .and_then(|map| map.get(Value::String("sqlIncludeLocked".to_string())));
-        if locked.is_some() {
+        if rule.options.contains_key("sqlIncludeLocked") {
             bail!(
                 "rules[{index}] options.sqlIncludeLocked is internal and cannot be set; remove it"
             );

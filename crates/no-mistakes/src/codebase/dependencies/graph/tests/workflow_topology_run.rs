@@ -18,7 +18,7 @@ fn workflow_run_resolution_handles_cycles_cargo_and_unsafe_inputs() {
         cargo_file.clone(),
     ]);
     let mut bins = CargoBinIndex::default();
-    bins.insert(None, "tool".to_string(), cargo_file.clone());
+    bins.insert(None, "tool".to_string(), vec![cargo_file.clone()]);
     let mut resolver = WorkflowRunResolver::new(&root, &universe, &bins, None);
 
     assert_eq!(
@@ -41,10 +41,13 @@ fn workflow_run_resolution_handles_cycles_cargo_and_unsafe_inputs() {
         .resolve("npm run missing", &root.parent().unwrap().join("outside"))
         .is_empty());
     assert!(resolver.resolve("ONLY_ENV=set", &root).is_empty());
-    assert_eq!(resolver.nearest_package_json(root.parent().unwrap()), None);
     assert_eq!(
-        resolver.nearest_package_json(&root.join("scripts")),
-        Some(root.join("package.json"))
+        resolver.nearest_package_json(root.parent().unwrap(), &mut HashSet::new()),
+        None
+    );
+    assert_eq!(
+        resolver.nearest_package_json(&root.join("scripts"), &mut HashSet::new()),
+        Some(vec![root.join("package.json")])
     );
     let mut targets = HashSet::new();
     resolver.resolve_cargo_targets(&[], &mut targets);
@@ -91,29 +94,42 @@ fn workflow_working_directory_and_local_action_resolution_are_scoped() {
     let universe = HashSet::from([action.clone()]);
     let action_dirs = [root.join(".github/actions")];
     assert_eq!(
-        resolve_local_action_descriptor(&root, "./.github/actions/local", &universe, &action_dirs,),
-        Some(action)
+        resolve_local_action_descriptors(
+            &root,
+            "./.github/actions/local",
+            &universe,
+            &action_dirs,
+            None
+        ),
+        vec![action]
     );
-    assert_eq!(
-        resolve_local_action_descriptor(&root, "actions/checkout@v4", &universe, &action_dirs),
+    assert!(resolve_local_action_descriptors(
+        &root,
+        "actions/checkout@v4",
+        &universe,
+        &action_dirs,
         None
-    );
-    assert_eq!(
-        resolve_local_action_descriptor(&root, "./${{ matrix.action }}", &universe, &action_dirs,),
+    )
+    .is_empty());
+    assert!(resolve_local_action_descriptors(
+        &root,
+        "./${{ matrix.action }}",
+        &universe,
+        &action_dirs,
         None
-    );
-    assert_eq!(
-        resolve_local_action_descriptor(&root, "./../outside", &universe, &action_dirs),
-        None
+    )
+    .is_empty());
+    assert!(
+        resolve_local_action_descriptors(&root, "./../outside", &universe, &action_dirs, None)
+            .is_empty()
     );
     let outside_action = root.join("other-actions/local/action.yml");
-    assert_eq!(
-        resolve_local_action_descriptor(
-            &root,
-            "./other-actions/local",
-            &HashSet::from([outside_action]),
-            &action_dirs,
-        ),
-        None
-    );
+    assert!(resolve_local_action_descriptors(
+        &root,
+        "./other-actions/local",
+        &HashSet::from([outside_action]),
+        &action_dirs,
+        None,
+    )
+    .is_empty());
 }

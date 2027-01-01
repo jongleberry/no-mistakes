@@ -4,10 +4,6 @@ fn aggregate_prepared_domains_do_not_reload_the_unified_config() {
         include_str!("../prepared.rs"),
         include_str!("../prepared/session_entry.rs")
     );
-    let playwright = concat!(
-        include_str!("../../playwright/rules/prepared_entrypoints.rs"),
-        include_str!("../../playwright/rules/prepared.rs"),
-    );
     let graph = concat!(
         include_str!("../../codebase/dependencies/graph/files_config_prepared.rs"),
         include_str!("../../playwright/graph/settings.rs")
@@ -28,15 +24,6 @@ fn aggregate_prepared_domains_do_not_reload_the_unified_config() {
     );
     assert!(!aggregate.contains("load_v2_config_from_visible"));
     assert!(!aggregate.contains("prepare_check_from_visible"));
-    let aggregate_playwright = playwright
-        .split("pub fn prepare_from_snapshot")
-        .nth(1)
-        .and_then(|source| source.split("fn prepare_with_settings").next())
-        .expect("aggregate Playwright preparation body");
-    assert!(aggregate_playwright.contains("settings_from_loaded_v2"));
-    assert!(!aggregate_playwright.contains("load_settings_from_visible"));
-    assert!(playwright.contains("load_settings_from_visible"));
-    assert!(playwright.contains("prepared_selections"));
     assert!(graph.contains("settings_from_loaded_v2"));
     assert!(!graph.contains("load_settings_from_visible"));
     let aggregate_rules = rules
@@ -59,21 +46,6 @@ fn aggregate_react_filters_the_shared_snapshot_without_rediscovery() {
         assert!(!source.contains("discover_visible_paths"));
         assert!(!source.contains("expand_globs(root"));
     }
-}
-
-#[test]
-fn aggregate_storybook_reuses_the_scoped_tsconfig_catalog() {
-    let prepared = include_str!("../../codebase/rules/require_storybook_stories/prepared.rs");
-
-    assert!(prepared.contains("ScopedImportResolver::new_in_session"));
-    assert!(prepared.contains("prepared_tsconfig_catalog"));
-    assert!(prepared.contains(".files()"));
-    assert_eq!(
-        prepared
-            .matches("ScopedImportResolver::new_in_session")
-            .count(),
-        1
-    );
 }
 
 #[test]

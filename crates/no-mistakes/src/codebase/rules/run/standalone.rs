@@ -45,12 +45,25 @@ pub(super) fn run_check(
         &visible_paths,
     );
     let prepared_tsconfig = prepared_tsconfig?;
-    let prepared_playwright = crate::playwright::rules::prepare_from_snapshot(
+    let prepared_tsconfig_catalog = Arc::new(super::prepared_tsconfig_catalog(
+        root,
+        tsconfig_path,
+        &prepared_tsconfig,
+        &visible_paths,
+        &sources,
+        Some(&config),
+    ));
+    let workspace =
+        crate::codebase::package_analysis::load_indexed_from_source_store(root, &sources)
+            .unwrap_or_default();
+    let prepared_playwright = crate::playwright::rules::prepare_from_snapshot_with_catalog(
         root,
         config_path,
         &config,
         Arc::clone(&snapshot),
         Arc::new(prepared_tsconfig.clone()),
+        Arc::clone(&prepared_tsconfig_catalog),
+        Arc::new(workspace),
     );
     let prepared_playwright = prepared_playwright?;
     let graph_plan = try_canonical_graph_plan(&config)?;
@@ -71,14 +84,14 @@ pub(super) fn run_check(
         .transpose()?;
 
     let mut fact_plan = standalone_fact_plan(&config)?;
-    crate::codebase::postgres::configure_prepared_postgres_plan(root, &config, &mut fact_plan)?;
-    crate::codebase::postgres::assign_prepared_embedded_sql_options(&config, &mut fact_plan)?;
+    let pg = crate::codebase::postgres_analysis::hooks();
+    (pg.configure_plan)(root, &config, &mut fact_plan)?;
+    (pg.assign_embedded_sql_options)(&config, &mut fact_plan)?;
     fact_plan.embedded_sql = !fact_plan.embedded_sql_options.is_empty();
-    fact_plan.postgres_schema_catalog_paths =
-        crate::codebase::postgres::configured_schema_catalog_paths(
-            &config,
-            crate::codebase::postgres::SCHEMA_CATALOG_RULE_IDS,
-        )?;
+    fact_plan.postgres_schema_catalog_paths = (pg.configured_schema_catalog_paths)(
+        &config,
+        crate::codebase::postgres::SCHEMA_CATALOG_RULE_IDS,
+    )?;
     if let (Some(plan), Some(prepared)) = (graph_plan, prepared_graph.as_ref()) {
         let (graph_facts, graph_context) =
             crate::codebase::dependencies::graph::ts_fact_plan_and_context_for_plan_with_prepared(
@@ -92,6 +105,8 @@ pub(super) fn run_check(
             super::super::postgres_held_client::factory_end_groups(&config);
     }
     fact_plan.graph.query_chunk_proofs |= config.rule_configured(super::QUERY_REACHED_PER_ITEM);
+    fact_plan.graph.recursion_facts |=
+        super::super::query_reached_per_item::needs_recursion_facts(&config);
     fact_plan.graph.per_item_calls |=
         super::super::no_single_enqueue_in_loop::demands_analysis(&config);
     crate::codebase::rules::forbidden_calls::configure_argument_facts(
@@ -133,14 +148,6 @@ pub(super) fn run_check(
         &inferred_roots,
         &mut fact_plan,
     );
-    let prepared_tsconfig_catalog = Arc::new(super::prepared_tsconfig_catalog(
-        root,
-        tsconfig_path,
-        &prepared_tsconfig,
-        &visible_paths,
-        &sources,
-        Some(&config),
-    ));
     fact_plan.query_annotation_catalog = Some(Arc::clone(&prepared_tsconfig_catalog));
     if rule_enabled(&config, TEST_NO_UNMOCKED_DYNAMIC_IMPORTS) {
         fact_plan.integration_runner_configs = Some(Arc::new(

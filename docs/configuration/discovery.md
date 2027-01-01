@@ -2,7 +2,10 @@
 
 Configuration discovery determines which settings apply to a project. A
 consistent discovery order keeps analysis reproducible when a repository
-contains several applications.
+contains several applications. Legacy `.guardrailsrc` files are not read as a
+compatibility input: silently ignoring one would look like an empty
+configuration, so configuration-loading commands stop and direct the project
+to `.no-mistakes.yml` instead.
 
 Built-in skip folders such as `fixtures` and `dist` keep generated and sample
 files out of analysis. A file in `fixtures` that analyzed code imports is real
@@ -23,6 +26,9 @@ results can miss calls and callers there.
 
 A change behind a shared fixture can select its tests even across
 project boundaries. Explicitly excluded directories stay outside the chain.
-Ordinary source targets keep priority over tracked output files.
+Ordinary source targets keep priority over tracked output files. Predicted
+emitted JS outputs from a tsconfig with `rootDir` and `outDir` can be added as
+virtual nodes even when not yet built or gitignored, while `filesystem.skipDirectories`
+still excludes those outputs and their sources.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/discovery.md)

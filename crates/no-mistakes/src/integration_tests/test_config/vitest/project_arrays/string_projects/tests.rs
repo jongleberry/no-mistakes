@@ -111,6 +111,15 @@ fn active_string_project_cycles_are_skipped() {
 }
 
 #[test]
+fn project_glob_removes_one_native_parent_before_converting_separators() {
+    let base = Path::new(r"repo/pkg\inner");
+    assert_eq!(
+        super::project_pattern(base, "../apps/*"),
+        base.parent().unwrap().join("apps/*")
+    );
+}
+
+#[test]
 fn absolute_project_globs_use_slashes_for_windows_paths() {
     let pattern = slash_path(Path::new(r"C:\repo\configs\..\packages\*"));
     let candidate = slash_path(Path::new(r"C:\repo\packages\e2e"));

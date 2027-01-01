@@ -4,7 +4,8 @@ use crate::codebase::ts_resolver::TsConfig;
 use crate::playwright::analysis::discover::discover_test_files_from_visible;
 use crate::playwright::playwright_config;
 
-pub(crate) fn discover_playwright_test_files(
+#[doc(hidden)]
+pub fn discover_playwright_test_files(
     root: &Path,
     settings: &Settings,
     facts: Option<&dyn TsFactLookup>,

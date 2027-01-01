@@ -1,0 +1,1 @@
+{ "name": "jsdoc-forms", "private": true, "type": "module", "workspaces": ["packages/*"] }

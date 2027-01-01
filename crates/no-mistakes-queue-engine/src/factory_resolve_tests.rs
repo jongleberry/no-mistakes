@@ -10,6 +10,7 @@ fn path() -> PathBuf {
 fn worker(queue_name: Option<&str>) -> WorkerSite {
     WorkerSite {
         file: path(),
+        library: None,
         line: 1,
         queue_name: queue_name.map(str::to_string),
         queue_name_import: None,
@@ -37,7 +38,12 @@ fn producer(job: Option<&str>) -> ProducerSite {
         raw_job: None,
         worker_index: None,
         ordering_key: None,
+        possible: false,
+        job_possible: false,
+        scheduler_start: None,
+        dedup_case: None,
         self_dedup: false,
+        glide_only: false,
         priority: crate::extract_model::EnqueuePriority::Unprioritized,
     }
 }

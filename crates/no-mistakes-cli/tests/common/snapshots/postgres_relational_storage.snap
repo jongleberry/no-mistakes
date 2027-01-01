@@ -1732,6 +1732,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
   },
   "unknown_option": {
     "exitCode": 2,
-    "stderr": "error: ../../configs/unknown-option.yml:6: invalid options for rule `postgres-relational-storage` at options.bogusOption: unknown field `bogusOption`, expected one of `schemaCatalogPath`, `allowedTypes`, `encodedIdTypes`, `encodedIdNamePatterns`, `aliases`, `opaqueIds`, `opaqueJson`, `checkJson`, `checkSharedPrimaryKeys`, `sharedPrimaryKeys`, `checkCompositePrimaryKeys`, `checkGeneratedCompositePrimaryKeys`, `compositePrimaryKeys`\n"
+    "stderr": "error: ../../configs/unknown-option.yml:6: invalid options for rule `postgres-relational-storage` at options.bogusOption: unknown field `bogusOption`, expected one of `schemaCatalogPath`, `allowedTypes`, `encodedIdTypes`, `encodedIdNamePatterns`, `aliases`, `opaqueIds`, `opaqueJson`, `checkJson`, `checkSharedPrimaryKeys`, `sharedPrimaryKeys`, `checkCompositePrimaryKeys`, `checkGeneratedCompositePrimaryKeys`, `compositePrimaryKeys`, `effort`, `unanalyzable`\n"
   }
 }

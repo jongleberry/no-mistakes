@@ -182,8 +182,8 @@ The `pnpm-workspace-filters` preset cannot judge three kinds of selector:
 
 `options.unanalyzable` decides what happens: `advise` (default) gives an advisory
 that does not change the exit code, `report` gives a finding, and `ignore` omits
-it. Missing folders that can be judged are findings under every value. The other
-presets and `keys` have no unanalyzable inputs.
+it. Missing folders that can be judged are findings under every value. The same policy
+applies when a selected file cannot be read, for all presets and `keys`.
 
 ## Suppression
 
@@ -203,4 +203,4 @@ enforces required config shape and values.
 
 ## Invalid UTF-8
 
-Config files and preset documents are decoded lossily, so a missing path next to a stray byte is still reported. A file that cannot be read for any other reason is skipped.
+Config files and preset documents are decoded lossily, so a missing path next to a stray byte is still reported. Other read failures follow `options.unanalyzable` (default `advise`).

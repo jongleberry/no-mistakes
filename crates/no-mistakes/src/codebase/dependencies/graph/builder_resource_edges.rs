@@ -28,6 +28,7 @@ fn collect_resource_edges_for_plan(
         &edge_inputs.interner,
         edge_inputs.plan.vitest_barrel_runtime,
         ResourceResolvers {
+            links: edge_inputs.graph_files.linked_inputs.as_deref(),
             module_urls: &module_urls,
             session,
         },
@@ -114,9 +115,13 @@ fn append_possible_module_urls(
         })
         .collect();
     for (reader, files) in matches {
-        let imports = pass.targets.entry(reader.clone()).or_default();
+        let extras = pass
+            .targets
+            .entry(inputs.interner.intern_path(reader))
+            .or_default()
+            .extras_mut();
         for file in files {
-            imports.possible_edges.push((
+            extras.possible_edges.push((
                 NodeId::file_in(&inputs.interner, reader),
                 NodeId::file_in(&inputs.interner, &file),
                 EdgeKind::Resource,

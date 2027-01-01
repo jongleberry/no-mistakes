@@ -60,6 +60,6 @@ pub(in crate::integration_tests::test_config::vitest::project_arrays) fn keep_un
 
 fn mark(options: &mut Options) {
     options.incomplete_projects = true;
-    options.unread_include = true;
+    options.include_gap.unread = true;
     options.unread_root = true;
 }

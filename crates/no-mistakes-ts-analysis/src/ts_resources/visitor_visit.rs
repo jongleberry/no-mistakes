@@ -18,9 +18,14 @@ impl<'a> Visit<'a> for ResourceVisitor<'a> {
     fn visit_variable_declaration(&mut self, declaration: &VariableDeclaration<'a>) {
         for declarator in &declaration.declarations {
             self.visit_variable_declarator(declarator);
+            self.bind_protobuf_root(declarator);
             if declaration.kind == VariableDeclarationKind::Const {
                 self.bind_module_directory(declarator);
                 self.bind_script_path(declarator);
+                self.bind_file_base(declarator);
+                if !self.file_bases.is_empty() {
+                    self.bind_file_helper(declarator, false);
+                }
             }
         }
     }
@@ -156,6 +161,10 @@ impl<'a> Visit<'a> for ResourceVisitor<'a> {
         self.pop_lexical_scope();
     }
 
+    fn visit_identifier_reference(&mut self, id: &oxc_ast::ast::IdentifierReference<'a>) {
+        self.record_reader_reference(id.name.as_str(), id.span.start);
+    }
+
     fn visit_call_expression(&mut self, call: &oxc_ast::ast::CallExpression<'a>) {
         if !self.mock_candidate && call.arguments.len() == 1 {
             let method = call
@@ -168,8 +177,10 @@ impl<'a> Visit<'a> for ResourceVisitor<'a> {
         }
         self.record_import_meta_resolve(call);
         self.record_node_script(call);
+        let start = self.read_arguments.len();
         self.record_call(call);
         walk::walk_call_expression(self, call);
+        self.read_arguments.truncate(start);
     }
 
     fn visit_new_expression(&mut self, new: &oxc_ast::ast::NewExpression<'a>) {
@@ -179,6 +190,7 @@ impl<'a> Visit<'a> for ResourceVisitor<'a> {
 
     fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {
         for name in assignment_target_names(&assignment.left) {
+            self.record_reader_reference(&name, assignment.span.start);
             self.invalidate_binding(&name);
         }
         walk::walk_assignment_expression(self, assignment);

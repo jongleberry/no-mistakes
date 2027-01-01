@@ -16,33 +16,33 @@ fn reachable_callback_argument_scopes(
                 && call.invocation
                     == crate::codebase::dependencies::extract::InvocationKind::Callback
                 && facts.callback_arguments.binary_search(&call.offset).is_ok()
-                && import_scope_is_reachable(
-                    call.caller.as_deref(),
-                    call.caller_id,
-                    facts,
-                    reachable,
-                )
+                && import_scope_is_reachable(call.caller.as_deref(), call.caller_id, facts, reachable)
         })
         .map(|call| crate::codebase::dependencies::extract::CallableId(call.offset))
         .collect()
 }
 
 fn import_file_pass(
-    path: &Path,
-    facts: &crate::codebase::ts_source::facts::TsFileFacts,
-    reachable: &std::collections::HashSet<crate::codebase::dependencies::extract::CallableId>,
+    (path, facts, reachable): (
+        &Path,
+        &crate::codebase::ts_source::facts::TsFileFacts,
+        &std::collections::HashSet<crate::codebase::dependencies::extract::CallableId>,
+    ),
+    plan: GraphBuildPlan,
     resolver: &dyn ImportResolution,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     template_index: &TemplatePathIndex<'_>,
     interner: &PathInterner,
 ) -> FileImportPass {
     let graph_files = template_index.graph_files;
+    let mut emit = None;
     let mut edges = Vec::new();
+    let mut edge_roles = fx_map();
     let mut targets = Vec::new();
     let mut possible_edges = Vec::new();
     let mut template_prefixes = Vec::new();
     let mut callback_argument_scopes = None;
-    for (index, extracted) in module_references(facts).enumerate() {
+    for (index, extracted) in graph_module_references(facts, plan.jsdoc_imports).enumerate() {
         for_each_import_operation(extracted, |imp| {
             if imp.computed {
                 if matches!(imp.kind, ImportKind::Dynamic | ImportKind::Require) {
@@ -84,6 +84,7 @@ fn import_file_pass(
                 &imp.specifier,
                 workspace,
                 graph_files,
+                interner,
             );
             targets.push((
                 imp.specifier.clone(),
@@ -121,21 +122,25 @@ fn import_file_pass(
                 },
             ));
             if let Some(kind) = kind {
-                let runtime = classification.additional_runtime_path(imp.kind)
-                    .and_then(|entry| graph_files.visible_path(entry));
-                for target in std::iter::once(target_path).chain(runtime.map(Some)) {
-                    edges.extend(import_edge(interner, path, kind, imp, target, &classification));
+                if let Some(links) = graph_files.linked_inputs.as_ref().filter(|l| l.has_directory_links()) {
+                    links.import_links((path, imp, kind), &classification, workspace, interner, &mut edges);
                 }
-                if let Some(target) = classification
-                    .possible_path()
-                    .and_then(|file| graph_files.visible_path(file))
-                    .filter(|file| links_target(kind, file))
+                if let Some(raw_targets) =
+                    resolved_import_edge_targets(edge_kind, &classification, imp, graph_files)
                 {
-                    possible_edges.push((
-                        NodeId::file_in(interner, path),
-                        NodeId::file_in(interner, target),
-                        kind,
-                    ));
+                    for target in raw_targets.into_iter().filter(|t| links_target(kind, t)) {
+                        let edge = (NodeId::file_in(interner, path), NodeId::file_in(interner, target), kind);
+                        let emit = emit.get_or_insert_with(|| graph_files.role_emit_with(path, plan.import_roles, Some(resolver)));
+                        let context = ImportRoleContext::new(path, imp, workspace, facts, index, emit.as_ref());
+                        append_import_edge((&mut edges, &mut edge_roles), edge, context, &classification, graph_files, interner);
+                    }
+                } else {
+                    edges.extend(import_edge(interner, path, kind, imp, target_path, &classification));
+                }
+                for raw in classification.possible_paths() {
+                    for target in graph_files.visible_paths(raw).into_iter().filter(|t| links_target(kind, t)) {
+                        possible_edges.push((NodeId::file_in(interner, path), NodeId::file_in(interner, target), kind));
+                    }
                 }
             }
         });
@@ -167,6 +172,7 @@ fn import_file_pass(
             call.specifier,
             workspace,
             graph_files,
+            interner,
         );
         targets.push((
             call.specifier.to_owned(),
@@ -187,13 +193,7 @@ fn import_file_pass(
             },
         ));
     }
-    FileImportPass {
-        importer: path.to_path_buf(),
-        edges,
-        possible_edges,
-        targets,
-        template_prefixes,
-    }
+    FileImportPass { importer: path.to_path_buf(), edges, edge_roles, possible_edges, targets, template_prefixes }
 }
 
 type RecordedImportTarget = (String, ImportKind, bool, ImportTargetRecord);

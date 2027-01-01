@@ -75,9 +75,14 @@ fn sites_for_file(
     let invocations: crate::fx::FxHashSet<_> = graph
         .call_sites_in_file(path)
         .iter()
-        .filter(|site| site.invocation == InvocationKind::Call)
+        .filter(|site| {
+            matches!(
+                site.invocation,
+                InvocationKind::Call | InvocationKind::Construct
+            )
+        })
         .filter(|site| site.target_nodes().any(|node| targets.contains(node)))
-        .map(|site| (site.offset, site.source_callee.as_str()))
+        .map(|site| (site.offset, site.source_callee.as_ref()))
         .collect();
     if invocations.is_empty() && value.is_none() {
         return Vec::new();
@@ -133,6 +138,12 @@ fn sites_for_file(
                 .get(&(raw.offset, raw.end))
                 .is_some_and(|required| required.is_none_or(|name| name == raw.callee))
         })
+        .chain(
+            facts
+                .constructors
+                .iter()
+                .filter(|raw| invocations.contains(&(raw.offset, raw.callee.as_str()))),
+        )
         .map(|raw| CallSite {
             file: rel_str(path, root),
             line: raw.line,

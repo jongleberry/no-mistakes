@@ -8,12 +8,18 @@
     "messageId": "throwing-query",
     "endLine": 4,
     "endColumn": 47,
-    "fix": {
-      "range": [
-        85,
-        131
-      ],
-      "text": "screen.getByText(\"Save\")"
-    }
+    "suggestions": [
+      {
+        "messageId": "removeAssertion",
+        "fix": {
+          "range": [
+            85,
+            131
+          ],
+          "text": "screen.getByText(\"Save\")"
+        },
+        "desc": "Remove the assertion and keep the query."
+      }
+    ]
   }
 ]

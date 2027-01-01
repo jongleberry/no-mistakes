@@ -16,13 +16,18 @@ rule:
     - pattern: facts::domain::collect_domain_facts($$$)
     - pattern: crate::codebase::ts_source::facts::domain::collect_domain_facts($$$)
 files:
-  - "crates/no-mistakes/src/**"
+  - "crates/*/src/**"
 ignores:
   # The per-file extraction directory is covered by
   # no-domain-fact-collection-owner, which permits only its owner function
   # instead of exempting one whole file.
   - "crates/no-mistakes/src/codebase/ts_source/facts/collect/**"
-  - "crates/no-mistakes/src/**/tests/**"
-  - "crates/no-mistakes/src/**/*_tests.rs"
-  - "crates/no-mistakes/src/**/tests.rs"
-  - "crates/no-mistakes/src/**/test_support.rs"
+  # Keep crates/no-mistakes/src/tests/** (production `tests` CLI command modules) in scope.
+  - "crates/*/src/?*/**/tests/**"
+  - "crates/no-mistakes-napi/src/tests/**"
+  - "crates/no-mistakes-playwright/src/tests/**"
+  - "crates/*/src/**/*_tests.rs"
+  - "crates/*/src/**/*_tests/**"
+  - "crates/*/src/**/tests.rs"
+  - "crates/*/src/**/test_support.rs"
+  - "crates/*/src/**/test_support/**"

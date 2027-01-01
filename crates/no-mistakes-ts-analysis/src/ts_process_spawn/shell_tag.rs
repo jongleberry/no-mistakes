@@ -24,7 +24,9 @@ pub(super) fn extract_bun_shell_chain<'a>(
         }
         match unwrap_ts_wrappers(&member.object) {
             Expression::TaggedTemplateExpression(tagged) => {
-                if resolve_bun_callee(semantic, &tagged.tag, 0) != Some(BunCallee::Shell) {
+                if resolve_bun_callee(semantic, &tagged.tag, 0) != Some(BunCallee::Shell)
+                    && imported_tag(semantic, &tagged.tag).is_none()
+                {
                     return None;
                 }
                 return Some((tagged, cwd_calls.into_iter().find_map(|c| c)));
@@ -63,4 +65,29 @@ pub(super) fn bun_template(
     }
     let launch = shell_launch(words.finish(), &|token| ctx.resolve(token, cwd).is_some());
     ctx.push(launch, cwd, Some(offset), out);
+}
+
+pub(super) fn imported_tag(
+    semantic: Option<&oxc_semantic::Semantic<'_>>,
+    tag: &Expression<'_>,
+) -> Option<(String, String)> {
+    let semantic = semantic?;
+    let Expression::Identifier(id) = unwrap_ts_wrappers(tag) else {
+        return None;
+    };
+    let symbol = semantic
+        .scoping()
+        .get_reference(id.reference_id.get()?)
+        .symbol_id()?;
+    let decl = semantic.scoping().symbol_declaration(symbol);
+    let nodes = semantic.nodes();
+    let oxc_ast::AstKind::ImportSpecifier(spec) = nodes.kind(decl) else {
+        return None;
+    };
+    let oxc_ast::AstKind::ImportDeclaration(import) = nodes.parent_kind(decl) else {
+        return None;
+    };
+    let source = no_mistakes_ts_facts::ast::js_literal(&import.source);
+    (source.starts_with('.') && !import.import_kind.is_type() && !spec.import_kind.is_type())
+        .then(|| (source.to_string(), spec.imported.name().to_string()))
 }

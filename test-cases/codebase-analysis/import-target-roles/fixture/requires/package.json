@@ -1,0 +1,1 @@
+{"name":"load-example","private":true,"imports":{"#entry":{"types":"./api.d.ts","default":"./run.js"}}}

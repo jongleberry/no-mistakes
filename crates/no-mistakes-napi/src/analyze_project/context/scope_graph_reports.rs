@@ -66,10 +66,7 @@ impl PreparedScope {
             &self.symbol_facts,
             &session,
         );
-        let (entries, roots) = collected?;
-        let mut output = Vec::new();
-        no_mistakes::codebase::symbols::output::write_json(&roots, &entries, &mut output)?;
-        json_raw_text(String::from_utf8(output)?)
+        json_raw_text(collected?.json()?)
     }
 
     pub(super) fn flow_report(
@@ -79,8 +76,15 @@ impl PreparedScope {
     ) -> Result<Box<RawValue>> {
         let raw = super::flow_options(request, options)?;
         let parsed: crate::options::FlowOptions = serde_json::from_str(&raw)?;
+        let format = parsed.format;
         let options = crate::project::build_flow_options(parsed)?;
-        Ok(json_raw_report(&self.traversal.flow_report(&options)?))
+        let report = self.traversal.flow_report(&options)?;
+        match format {
+            crate::options::JsonOutputFormat::Json => Ok(json_raw_report(&report)),
+            crate::options::JsonOutputFormat::CompactJson => {
+                json_raw_text(no_mistakes::cli::to_compact_json_string(&report)?)
+            }
+        }
     }
 
     pub(super) fn effects_report(
@@ -170,6 +174,11 @@ impl PreparedScope {
             .as_ref()
             .and_then(|calls| calls.projection_for(&file).zip(calls.diagnostics_for(&file)))
             .context("ordinary call-sites projection is missing")?;
+        let facts = projection
+            .facts
+            .as_deref()
+            .unwrap_or_else(|| self.traversal.prepared_facts());
+        let files = projection.files.import_sources(Some(facts));
         let report = no_mistakes::codebase::queries::call_sites::project_report(
             root,
             &file,
@@ -177,11 +186,8 @@ impl PreparedScope {
             symbols,
             no_mistakes::codebase::queries::call_sites::PreparedCallSitesProjection {
                 graph: &projection.graph,
-                facts: projection
-                    .facts
-                    .as_deref()
-                    .unwrap_or_else(|| self.traversal.prepared_facts()),
-                files: projection.files.indexable(),
+                facts,
+                files: files.as_ref(),
                 diagnostics,
             },
         )?;

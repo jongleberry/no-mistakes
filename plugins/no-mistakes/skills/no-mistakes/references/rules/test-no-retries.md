@@ -4,6 +4,10 @@
 
 Run `no-mistakes check --root <root> --format json` with this rule enabled.
 
+For a Playwright conditional `retries` list, keep each `count` at or below
+`maxRetries`. The largest known count sets the bound when all entries are
+readable. A dynamic count can still produce an unverified finding.
+
 Check Bun `test.retry` defaults and per-test retry options, Vitest `test.retry` and suite or test `retry` options, Playwright
 `retries` and `test.describe.configure()`, Jest `jest.retryTimes()`, GitHub
 Actions retry steps, and opt-in `include`-matched `.config/nextest.toml` /

@@ -150,3 +150,20 @@ pub(super) fn capture_line(facts: &Facts, path: &Path, target: &Path, name: &str
     }
     map.files.get(path)?.capture_lines.get(name).copied()
 }
+
+impl super::view::View {
+    pub(super) fn declaration_info_in(
+        &self,
+        path: &Path,
+        name: &str,
+    ) -> Option<(u32, &'static str)> {
+        declarations(&self.facts, path)?
+            .filter(|(n, _, _)| *n == name)
+            .map(|(_, line, kind)| (line, kind))
+            .min()
+    }
+
+    pub(crate) fn is_test_file(&self, path: &Path, runnable_only: bool) -> bool {
+        is_test_file(&self.facts, &self.root, path, runnable_only)
+    }
+}

@@ -40,6 +40,7 @@ impl<'a> Bindings<'a> {
         let CSharpCallKind::Member {
             receiver_chain,
             receiver_created_type,
+            literal_type,
             is_this,
             ..
         } = &call.kind
@@ -51,7 +52,7 @@ impl<'a> Bindings<'a> {
         } else if let [ident] = receiver_chain.as_slice() {
             self.value_type(call, ident, *is_this)
         } else {
-            receiver_created_type.as_deref()
+            receiver_created_type.as_deref().or(*literal_type)
         }
     }
 

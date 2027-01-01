@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: CLI integration test harness exercises the compiled no-mistakes binary
 //! CLI query and test-planning integration tests.
 
 // Share stateless fixture helpers across the modules in this harness.
@@ -24,6 +25,8 @@ mod cli_changes_diff;
 mod cli_ci;
 #[path = "cli_codebase_acceptance.rs"]
 mod cli_codebase_acceptance;
+#[path = "cli_compact_json.rs"]
+mod cli_compact_json;
 #[path = "cli_computed_created_require.rs"]
 mod cli_computed_created_require;
 #[path = "cli_computed_import.rs"]
@@ -32,6 +35,8 @@ mod cli_computed_import;
 mod cli_config_resolve;
 #[path = "cli_dart_visibility.rs"]
 mod cli_dart_visibility;
+#[path = "cli_deep_chains.rs"]
+mod cli_deep_chains;
 #[path = "cli_deleted_import_priority.rs"]
 mod cli_deleted_import_priority;
 #[path = "cli_diagnostic_resources.rs"]
@@ -40,6 +45,10 @@ mod cli_diagnostic_resources;
 mod cli_diagnostics;
 #[path = "cli_dot_slash_globs.rs"]
 mod cli_dot_slash_globs;
+#[path = "cli_emitted_test_sources.rs"]
+mod cli_emitted_test_sources;
+#[path = "cli_emitted_test_sources_forced_skipped.rs"]
+mod cli_emitted_test_sources_forced_skipped;
 #[path = "cli_exported_value_receivers.rs"]
 mod cli_exported_value_receivers;
 #[path = "cli_extra.rs"]
@@ -60,6 +69,8 @@ mod cli_graph_config;
 mod cli_import_usages;
 #[path = "cli_imported_skipped_files.rs"]
 mod cli_imported_skipped_files;
+#[path = "cli_incomplete_edits.rs"]
+mod cli_incomplete_edits;
 #[path = "cli_infra_swift.rs"]
 mod cli_infra_swift;
 #[path = "cli_integration_route_coverage.rs"]
@@ -116,6 +127,10 @@ mod cli_rule_scope_test_files;
 mod cli_rust_name_resolution;
 #[path = "cli_rust_symbol_recall.rs"]
 mod cli_rust_symbol_recall;
+#[path = "cli_vitest_workers_inputs.rs"]
+mod cli_vitest_workers_inputs;
+#[path = "cli_vue_symbols.rs"]
+mod cli_vue_symbols;
 
 #[path = "cli_rust_workspace_aliases.rs"]
 mod cli_rust_workspace_aliases;
@@ -213,10 +228,14 @@ mod cli_lock_fallback;
 mod cli_borrowed_rust_files;
 #[path = "cli_borrowed_rust_unread.rs"]
 mod cli_borrowed_rust_unread;
+#[path = "cli_go_build_diff.rs"]
+mod cli_go_build_diff;
 #[path = "cli_go_command_folders.rs"]
 mod cli_go_command_folders;
 #[path = "cli_go_context.rs"]
 mod cli_go_context;
+#[path = "cli_go_nested_module_deps.rs"]
+mod cli_go_nested_module_deps;
 #[path = "cli_go_program_plans.rs"]
 mod cli_go_program_plans;
 #[path = "cli_native_program_plans.rs"]
@@ -273,3 +292,7 @@ fn structured_dependents_keep_selectors_with_their_files() {
     let report: serde_json::Value = serde_json::from_str(&json).unwrap();
     assert_eq!(report["roots"], serde_json::json!(["a.mjs#a", "b.mjs#b"]));
 }
+
+// Regressions across graph queries and import resolution.
+#[path = "cli_review_8908.rs"]
+mod cli_review_8908;

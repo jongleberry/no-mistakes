@@ -99,3 +99,33 @@ fn fastify_runtime_write_order_keeps_only_current_plugin_metadata() {
     assert!(!json.contains("routes/rebound-disabled/"), "{json}");
     assert!(!json.contains("/old/current"), "{json}");
 }
+
+#[test]
+fn express_chains_keep_routes_only_on_known_receivers() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/server-route-client-boundary/fixture/express-chain");
+    let output = run(&["server", "routes", "--root", root.to_str().unwrap()]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(
+        stdout(&output).lines().collect::<Vec<_>>(),
+        [
+            "get api/users/chains.ts -> /users",
+            "get api/users/chains.ts -> /users",
+            "get api/users/chains.ts -> /enabled",
+            "get api/users/chains.ts -> /disabled",
+            "get api/users/chains.ts -> /engine",
+            "get api/users/chains.ts -> /param",
+            "all api/users/chains.ts -> /all",
+            "get api/users/chains.ts -> /after-all",
+            "post api/users/chains.ts -> /router",
+            "get api/users/prefix.ts -> /",
+            "get api/users/routes.ts -> /users",
+            "get api/users/routes.ts -> /count",
+            "post api/users/routes.ts -> /users",
+        ]
+    );
+}

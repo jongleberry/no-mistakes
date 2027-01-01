@@ -144,13 +144,14 @@ fn cli_parity_builders_cover_defaults_and_validation() {
     );
 
     let invalid_framework = crate::cli_parity::build_plan_args(crate::options::TestsPlanOptions {
-        framework: Some("mocha".to_string()),
+        framework: Some("vittest".to_string()),
         ..Default::default()
     })
     .unwrap_err();
-    assert!(invalid_framework
-        .to_string()
-        .contains("unknown test framework: mocha"));
+    let message = invalid_framework.to_string();
+    assert!(message.contains("unknown test framework: vittest"));
+    assert!(message.contains("expected one of"));
+    assert!(message.contains("vitest"));
 
     let missing_test = crate::cli_parity::build_why_args(Default::default()).unwrap_err();
     assert!(missing_test.to_string().contains("test is required"));

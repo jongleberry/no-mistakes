@@ -16,6 +16,11 @@ fn require_files_in_subdirs_json_matches_snapshot() {
         "require_files_in_subdirs",
         &[
             ("pass", fixture("pass"), config("queues-required.yml")),
+            (
+                "dot_relative",
+                fixture("email-enqueues"),
+                config("dot-relative.yml"),
+            ),
             ("fail", fixture("fail"), config("queues-required.yml")),
             (
                 "nested_direct_child_pass",

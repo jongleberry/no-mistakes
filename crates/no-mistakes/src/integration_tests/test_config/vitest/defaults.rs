@@ -3,7 +3,7 @@ use nodejs_semver::Range;
 use std::path::Path;
 use std::sync::Arc;
 
-fn local_manifest(dir: &Path) -> Option<Arc<serde_json::Value>> {
+pub(super) fn local_manifest(dir: &Path) -> Option<Arc<serde_json::Value>> {
     let path = dir.join("package.json");
     if let Some(sources) = cached_sources() {
         let path = sources.validated_regular_path(dir, &path)?;
@@ -16,6 +16,27 @@ fn local_manifest(dir: &Path) -> Option<Arc<serde_json::Value>> {
 /// Vitest 4 removed dist from the default exclusions. Keep tests eligible
 /// when the local manifest cannot establish an older runner.
 pub(crate) fn excludes_dist(dir: &Path) -> bool {
+    before(dir, ">=4")
+}
+
+pub(super) fn modern_projects(dir: &Path) -> bool {
+    if before(dir, ">=5") {
+        return false;
+    }
+    // A project can use a hoisted runner without declaring it locally.
+    dir.ancestors()
+        .find_map(|base| {
+            let package = local_manifest(&no_mistakes_invocation::RepoPath::resolve_os_path(
+                base,
+                "node_modules/vitest",
+            ))?;
+            let version = semver::Version::parse(package.get("version")?.as_str()?).ok()?;
+            Some(version.major >= 5)
+        })
+        .unwrap_or(true)
+}
+
+fn before(dir: &Path, threshold: &str) -> bool {
     let Some(manifest) = local_manifest(dir) else {
         return false;
     };
@@ -27,7 +48,7 @@ pub(crate) fn excludes_dist(dir: &Path) -> bool {
         let Some(range) = value.as_str().and_then(|raw| Range::parse(raw).ok()) else {
             return false;
         };
-        if range.allows_any(&Range::parse(">=4").expect("valid Vitest version range")) {
+        if range.allows_any(&Range::parse(threshold).expect("valid Vitest version range")) {
             return false;
         }
         declared = true;

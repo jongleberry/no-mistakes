@@ -16,6 +16,7 @@ pub(super) fn native_input(
         }
     };
     CollectedFileComplexity {
+        skipped_generated: false,
         file,
         functions,
         unanalyzable,

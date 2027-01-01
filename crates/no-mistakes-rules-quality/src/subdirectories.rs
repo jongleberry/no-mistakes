@@ -71,7 +71,7 @@ fn pattern_matches(
     file_set: &HashSet<&PathBuf>,
 ) -> Result<bool> {
     if is_glob(pattern) {
-        let glob = GlobBuilder::new(pattern)
+        let glob = GlobBuilder::new(pattern.trim_start_matches("./"))
             .literal_separator(true)
             .build()?
             .compile_matcher();

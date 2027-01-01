@@ -1,0 +1,10 @@
+rules:
+  - rule: forbidden-calls
+    scope: repository
+    include: ['**/*.ts']
+    options:
+      roots: [{ file: entry.ts }]
+      traversal: transitive
+      targets: [{ global: fetch }]
+      unknownCalls: ignore
+      unanalyzable: advise

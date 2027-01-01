@@ -1,6 +1,8 @@
 use crate::codebase::analysis_dataset::ConfigWithEmit;
 use crate::codebase::dependencies::extract::is_tsx_file;
-use crate::codebase::ts_resolver::{normalize_path, TsConfig};
+use crate::codebase::dependencies::graph::GraphFiles;
+use crate::codebase::ts_resolver::{normalize_path, PreparedVisible, TsConfig};
+use crate::codebase::ts_source::discover_files_from_visible;
 use crate::codebase::ts_symbols::{extract_symbols_at_path, FileSymbols};
 use anyhow::{Context, Result};
 use std::path::{Path, PathBuf};
@@ -13,10 +15,7 @@ pub(crate) use targets::{
     resolve_targets, resolve_targets_with_session,
 };
 
-/// Resolved root, tsconfig, and the single absolute target file. Shared setup
-/// for every lightweight query command so `--root`/`--tsconfig` fallback and
-/// path normalization behave identically (and match `SymbolIndex` keys, which
-/// are built from `normalize_path(root.join(rel))`).
+/// Shared root, config and normalized target for lightweight queries.
 pub(crate) struct Target {
     pub root: PathBuf,
     pub visible_paths: Arc<crate::codebase::ts_source::VisiblePathSnapshot>,
@@ -26,7 +25,7 @@ pub(crate) struct Target {
     dataset: Arc<crate::codebase::analysis_dataset::AnalysisDataset>,
     explicit_tsconfig: Option<PathBuf>,
     pub(crate) explicit_config: Option<PathBuf>,
-    visible_files: Arc<OnceLock<crate::fx::PathSet>>,
+    visible_files: Arc<OnceLock<PreparedVisible>>,
     tsconfig: OnceLock<std::result::Result<ConfigWithEmit, String>>,
 }
 
@@ -34,7 +33,7 @@ pub(crate) struct Target {
 /// of [`Target`] lets single-file queries stay single-file queries.
 pub(crate) struct ReversePrepared {
     pub graph_files: crate::codebase::dependencies::graph::GraphFiles,
-    pub tsconfig_catalog: crate::codebase::ts_resolver::TsConfigCatalog,
+    pub tsconfig_catalog: Arc<crate::codebase::ts_resolver::TsConfigCatalog>,
     pub workspace: Arc<crate::codebase::workspace_resolution::IndexedWorkspaceMap>,
     pub runtime_workspace: Arc<crate::codebase::workspace_resolution::IndexedWorkspaceMap>,
 }
@@ -57,6 +56,10 @@ impl Target {
     }
 
     pub(crate) fn visible_files(&self) -> &crate::fx::PathSet {
+        self.visible_scope().paths_arc()
+    }
+
+    pub(super) fn visible_scope(&self) -> &PreparedVisible {
         self.visible_files.get_or_init(|| {
             self.dataset
                 .paths_for(&self.root)
@@ -104,23 +107,23 @@ impl Target {
     }
 
     pub(crate) fn prepare_reverse(&self) -> Result<ReversePrepared> {
-        let mut prepared = self.prepare_reverse_base()?;
+        let mut prepared = self.prepare_reverse_base(false)?;
         prepared.graph_files.add_explicit_root(&self.abs_file);
         Ok(prepared)
     }
 
-    pub(crate) fn prepare_reverse_base(&self) -> Result<ReversePrepared> {
+    pub(crate) fn prepare_call_sites_base(&self) -> Result<ReversePrepared> {
+        self.prepare_reverse_base(true)
+    }
+
+    fn prepare_reverse_base(&self, caller_configs: bool) -> Result<ReversePrepared> {
         let visible_paths = self.dataset.paths_for(&self.root);
-        let all = crate::codebase::ts_source::discover_files_from_visible(
-            &self.root,
-            &[],
-            &visible_paths,
+        let all = discover_files_from_visible(&self.root, &[], &visible_paths);
+        let mut graph_files = GraphFiles::from_files_with_resource_candidates(
+            all,
+            self.visible_paths.paths_for(&self.root).as_ref().clone(),
         );
-        let mut graph_files =
-            crate::codebase::dependencies::graph::GraphFiles::from_files_with_resource_candidates(
-                all,
-                self.visible_paths.paths_for(&self.root).as_ref().clone(),
-            );
+        graph_files.query_imports = self.query_links()?;
         graph_files.set_deferred_skipped_candidates(
             &self.root,
             Arc::clone(&visible_paths),
@@ -135,6 +138,16 @@ impl Target {
                 self.tsconfig()?.clone(),
                 Some(path.clone()),
             ),
+            // Calls need each importer's own paths even without a baseUrl.
+            None if caller_configs => crate::codebase::ts_resolver::CatalogBuilder::new(
+                &self.root,
+                &[],
+                &visible_paths,
+                Some(&self.sources),
+                Some(&workspace),
+            )
+            .with_visible_covering_ownership()
+            .build(),
             None => crate::codebase::ts_resolver::TsConfigCatalog::covering_with_workspace(
                 &self.root,
                 &visible_paths,
@@ -144,7 +157,7 @@ impl Target {
         };
         Ok(ReversePrepared {
             graph_files,
-            tsconfig_catalog,
+            tsconfig_catalog: Arc::new(tsconfig_catalog),
             workspace,
             runtime_workspace,
         })
@@ -170,8 +183,7 @@ pub(crate) fn rel_str(abs: &Path, root: &Path) -> String {
     crate::codebase::ts_source::relative_slash_path(root, abs)
 }
 
-/// Parse a file's top-level exports and named imports. Error messages include
-/// the path for context.
+/// Parse top-level exports and named imports with file-scoped errors.
 pub(crate) fn read_symbols(
     abs_file: &Path,
     sources: &crate::codebase::ts_source::SourceStore,

@@ -11,6 +11,7 @@ mod expression;
 mod js_string;
 mod lexical_bindings;
 mod module_names;
+pub mod namespace_path;
 mod parse_count;
 mod parsed_cache;
 mod source_kind;
@@ -27,16 +28,14 @@ pub use lexical_bindings::{
 pub use parse_count::ParseCountRegistry;
 #[cfg(any(test, feature = "parse-count"))]
 pub use parse_count::{begin_parse_count, begin_parse_count_this_thread, finish_parse_count};
-pub use parsed_cache::offset::current_diagnostic_offset;
+pub use parsed_cache::offset::{current_diagnostic_offset, failed_imports};
 pub use parsed_cache::{legacy_symbols_share_standard_parse, ParsedProgramCache};
 pub use source_kind::{parse_symbols, source_type};
 
 thread_local! {
     static REQUEST_PARSE_CACHES: RefCell<Vec<ParsedProgramCache>> = const { RefCell::new(Vec::new()) };
 }
-
 struct RequestParseCacheGuard;
-
 impl Drop for RequestParseCacheGuard {
     fn drop(&mut self) {
         REQUEST_PARSE_CACHES.with(|caches| {
@@ -193,7 +192,8 @@ pub fn with_recovered_program_status_observed<T>(
 
 mod compatibility;
 pub use compatibility::{
-    with_legacy_symbols_program_observed, with_recovered_typescript_program_observed,
+    with_legacy_symbols_program_observed, with_recovered_component_program_observed,
+    with_recovered_typescript_program_observed,
 };
 
 #[cfg(test)]

@@ -22,7 +22,7 @@ pub(super) fn split_config<'a>(
             && rule
                 .options
                 .get("language")
-                .and_then(serde_yaml::Value::as_str)
+                .and_then(|value| value.as_str())
                 == Some("rust")
         {
             rule.enabled = false;

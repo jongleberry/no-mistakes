@@ -58,7 +58,8 @@ fn rust_imports_modules_and_qualified_calls_keep_their_names() {
         "/../../fixtures/name-resolution/lib.rs"
     ));
     let file = syn::parse_file(source).unwrap();
-    let members = super::super::extract_rust_syn(&file, None, true).members;
+    let sources = crate::codebase::lang_frontends::test_support::store_for(&[]);
+    let members = super::super::extract_rust_syn(&file, None, true, &sources).members;
     let modules: Vec<_> = members
         .items
         .definitions
@@ -79,4 +80,38 @@ fn rust_imports_modules_and_qualified_calls_keep_their_names() {
         conversion.written.segments.as_slice(),
         members.exports_complete,
     ));
+}
+
+#[test]
+fn rust_item_collection_requires_an_explicit_opt_out_and_reference_demand_wins() {
+    use crate::codebase::lang_frontends::test_support::store_for;
+
+    let file = syn::parse_file(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/name-resolution/lib.rs"
+    )))
+    .unwrap();
+    let extract = |sources: &_| super::super::extract_rust_syn(&file, None, true, sources).members;
+    let open = store_for(&[]);
+    let full = extract(&open);
+    assert!(!full.items.definitions.is_empty());
+    assert!(!full.items.uses.is_empty());
+
+    let traversal = store_for(&[]);
+    traversal.declare_no_rust_item_queries();
+    let mut graph_only = full.clone();
+    graph_only.items = Default::default();
+    assert_eq!(extract(&traversal), graph_only);
+
+    for references_first in [false, true] {
+        let shared = store_for(&[]);
+        if references_first {
+            shared.request_rust_origins();
+        }
+        shared.declare_no_rust_item_queries();
+        if !references_first {
+            shared.request_rust_origins();
+        }
+        assert_eq!(extract(&shared), full);
+    }
 }

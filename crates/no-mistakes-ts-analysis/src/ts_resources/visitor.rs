@@ -24,11 +24,15 @@ pub(super) struct ResourceVisitor<'a> {
     /// evaluated eagerly rather than through a class callable wrapper.
     pub(super) aggregate_id_stack: Vec<Option<CallableId>>,
     pub(super) anonymous_scopes: usize,
-    /// The path argument of the last recognized file read or glob.
-    pub(super) read_argument: Option<oxc_span::Span>,
+    /// Successful read spans in active calls. A loader array can have mixed results.
+    pub(super) read_arguments: Vec<oxc_span::Span>,
     /// Start of the URL that the last worker constructor takes as its script.
     pub(super) worker_url: Option<u32>,
     pub(super) facts: ResourceFacts,
+    pub(super) has_fs_import: bool,
+    pub(super) file_literals: Vec<String>,
+    pub(super) file_bases: Vec<String>,
+    pub(super) file_helpers: HashMap<u32, super::visitor_file_helpers::FileHelper>,
     pub(super) script_paths: Vec<String>,
     pub(super) html: HashMap<String, String>,
     pub(super) mock_candidate: bool,
@@ -45,9 +49,13 @@ impl Default for ResourceVisitor<'_> {
             aggregate_stack: Vec::new(),
             aggregate_id_stack: Vec::new(),
             anonymous_scopes: 0,
-            read_argument: None,
+            read_arguments: Vec::new(),
             worker_url: None,
             facts: ResourceFacts::default(),
+            has_fs_import: false,
+            file_literals: Vec::new(),
+            file_bases: Vec::new(),
+            file_helpers: HashMap::new(),
             script_paths: Vec::new(),
             html: HashMap::new(),
             mock_candidate: false,

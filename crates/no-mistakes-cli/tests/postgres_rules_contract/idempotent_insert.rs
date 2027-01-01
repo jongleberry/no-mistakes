@@ -1,8 +1,6 @@
 use super::{run_filesystem_rules, Path};
 use no_mistakes::codebase::postgres::SchemaCatalog;
-use no_mistakes::codebase::rules::postgres_idempotent_insert::{
-    evaluate_sql_batch, BatchPolicyOptions, SqlInput,
-};
+use no_mistakes::postgres_idempotent_insert::{evaluate_sql_batch, BatchPolicyOptions, SqlInput};
 
 #[test]
 fn prepared_idempotent_insert_preserves_replay_diagnostics() {

@@ -1,0 +1,184 @@
+//! Evaluates a required/imported local Jest config factory call such as
+//! `module.exports = make({ setupFilesAfterEnv: [...] })` or `require("./base")({ ... })`.
+
+mod commit;
+mod eval;
+mod export;
+mod function;
+mod local;
+mod post_writes;
+mod reexport;
+
+use super::super::super::shared_project_arrays as project_imports;
+use super::spreads::Scope;
+use super::{factory, shared, JestRawOptions};
+use crate::codebase::ts_source::unwrap_ts_wrappers;
+use anyhow::Result;
+use eval::EvalEnv;
+use export::{lookup_export, top_level_functions, ExportLookup};
+use function::extract_callable;
+use oxc_ast::ast::{CallExpression, Expression, Program};
+use std::collections::BTreeMap;
+use std::path::Path;
+
+/// Evaluates `module.exports = make(arg)` when `make` resolves to a local JS/TS file
+/// or a same-file helper function.
+pub(super) fn parse_exported_factory_call(
+    program: &Program<'_>,
+    bindings: &BTreeMap<String, &Expression<'_>>,
+    source: &str,
+    scope: &Scope<'_>,
+) -> Result<Option<JestRawOptions>> {
+    let mut options = JestRawOptions::default();
+    if apply_exported_factory_call(program, bindings, source, scope, &mut options)? {
+        Ok(Some(options))
+    } else {
+        Ok(None)
+    }
+}
+
+/// Evaluates an exported factory call directly into `options`.
+pub(super) fn apply_exported_factory_call(
+    program: &Program<'_>,
+    bindings: &BTreeMap<String, &Expression<'_>>,
+    source: &str,
+    scope: &Scope<'_>,
+    options: &mut JestRawOptions,
+) -> Result<bool> {
+    let Some(exported) = factory::exported_expression(program) else {
+        return Ok(false);
+    };
+    let Expression::CallExpression(call) =
+        unwrap_ts_wrappers(shared::expression_value(exported, bindings))
+    else {
+        return Ok(false);
+    };
+    apply_factory_call(call, bindings, source, scope, options)
+}
+
+/// Attempt to apply `expr` if it is a call to a local non-`node_modules` imported factory.
+pub(super) fn try_apply_factory_call(
+    expr: &Expression<'_>,
+    bindings: &BTreeMap<String, &Expression<'_>>,
+    source: &str,
+    scope: &Scope<'_>,
+    options: &mut JestRawOptions,
+) -> Result<bool> {
+    let Expression::CallExpression(call) = unwrap_ts_wrappers(expr) else {
+        return Ok(false);
+    };
+    apply_factory_call(call, bindings, source, scope, options)
+}
+
+/// Evaluates a local non-`node_modules` imported factory `call` into `options`.
+pub(super) fn apply_factory_call(
+    call: &CallExpression<'_>,
+    bindings: &BTreeMap<String, &Expression<'_>>,
+    source: &str,
+    scope: &Scope<'_>,
+    options: &mut JestRawOptions,
+) -> Result<bool> {
+    let Some((path, imported)) = scope.resolve_local_import_with_bindings(&call.callee, bindings)
+    else {
+        return local::try_apply_same_file_call(call, bindings, source, scope, options);
+    };
+    options.imported_configs.insert(path.clone());
+    let mut candidate = JestRawOptions::default();
+    let call_args: Option<Vec<_>> = call.arguments.iter().map(|a| a.as_expression()).collect();
+    let site = EvalEnv {
+        bindings,
+        source,
+        scope,
+    };
+    let evaluated = call_args.is_some_and(|args| {
+        evaluate_imported(
+            &path,
+            &imported,
+            &args,
+            &site,
+            true,
+            &mut candidate,
+            options,
+        )
+    });
+    if evaluated {
+        commit::commit_candidate(options, candidate);
+        return Ok(true);
+    }
+    local::mark_factory_fallback(call, bindings, source, scope, options)?;
+    Ok(true)
+}
+
+fn evaluate_imported(
+    path: &Path,
+    imported: &str,
+    call_args: &[&Expression<'_>],
+    site: &EvalEnv<'_>,
+    can_reexport: bool,
+    candidate: &mut JestRawOptions,
+    options: &mut JestRawOptions,
+) -> bool {
+    let is_script = matches!(
+        path.extension().and_then(|ext| ext.to_str()),
+        Some("js" | "jsx" | "cjs" | "mjs" | "ts" | "tsx" | "cts" | "mts")
+    );
+    if !is_script {
+        return false;
+    }
+    project_imports::read_imported_program(path, |callee_program, callee_source| {
+        let callee_bindings = shared::top_level_object_bindings(callee_program);
+        let fn_decls = top_level_functions(callee_program);
+        let callee_scope = Scope::new(
+            callee_program,
+            path,
+            site.scope.resolver(),
+            site.scope.ancestors(),
+        );
+        match lookup_export(
+            callee_program,
+            imported,
+            &callee_bindings,
+            &fn_decls,
+            &callee_scope,
+        ) {
+            ExportLookup::Local(callee) => {
+                let Some((params_def, body_expr)) = extract_callable(callee) else {
+                    return Ok(false);
+                };
+                let params = commit::bind_params(&params_def, call_args, site.bindings);
+                let callee = post_writes::CalleeEnv {
+                    program: callee_program,
+                    bindings: &callee_bindings,
+                    source: callee_source,
+                    scope: &callee_scope,
+                };
+                post_writes::eval_local(body_expr, params, site, &callee, path, candidate)
+            }
+            ExportLookup::Reexport(next_path, next_imported) if can_reexport => {
+                options.imported_configs.insert(next_path.clone());
+                Ok(evaluate_imported(
+                    &next_path,
+                    &next_imported,
+                    call_args,
+                    site,
+                    false,
+                    candidate,
+                    options,
+                ))
+            }
+            ExportLookup::StarReexport(sources) if can_reexport => {
+                Ok(reexport::evaluate_star_reexport(
+                    sources,
+                    imported,
+                    call_args,
+                    site,
+                    candidate,
+                    options,
+                    evaluate_imported,
+                ))
+            }
+            _ => Ok(false),
+        }
+    })
+    .unwrap_or(false)
+}

@@ -1,4 +1,4 @@
-use super::*;
+use super::super::*;
 use std::path::PathBuf;
 
 pub(crate) fn add_distinct_worker_file_edges(
@@ -46,12 +46,6 @@ pub(in super::super) fn add_queue_edges(
 }
 
 impl DepGraph {
-    pub(crate) fn with_sorted_call_sites(mut self, sites: Vec<ResolvedCallSite>) -> Self {
-        self.call_sites_by_file = index_sorted_call_sites_by_file(&sites);
-        self.resolved_call_sites = sites;
-        self
-    }
-
     pub(crate) fn merge_canonical_edges(&mut self, edges: Vec<Edge>) {
         let current = std::mem::take(&mut self.edges);
         let nodes = current.forward_keys().cloned().collect::<Vec<_>>();

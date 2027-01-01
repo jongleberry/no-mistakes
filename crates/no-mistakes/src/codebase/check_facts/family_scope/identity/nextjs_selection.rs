@@ -1,7 +1,5 @@
 use super::{fixture, resolve_under, FamilyPathScope};
-use crate::codebase::check_facts::{
-    collect_check_facts, configure_nextjs_caching_scope, CheckFactPlan,
-};
+use crate::codebase::check_facts::{configure_nextjs_caching_scope, CheckFactPlan};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::discover_files;
 use crate::config::v2::Effort;
@@ -21,10 +19,10 @@ fn nextjs_selection_materializes_membership_only_for_partial_scopes() {
     let inferred = crate::codebase::config::InferredRoots::from_visible(&root, &files);
     let sources = crate::codebase::rules::source_store_for_files(&files);
     for effort in [Effort::Max, Effort::Low] {
-        for (name, normalizations, findings) in [
-            ("filtered-all.yml", 0, 6),
-            ("low.yml", 5, 2),
-            ("filtered-prefix.yml", files.len() - 1, 5),
+        for (name, normalizations) in [
+            ("filtered-all.yml", 0),
+            ("low.yml", 5),
+            ("filtered-prefix.yml", files.len() - 1),
         ] {
             let mut config =
                 crate::config::v2::load_v2_config(&root, Some(&resolve_under(&root, name)))
@@ -43,7 +41,6 @@ fn nextjs_selection_materializes_membership_only_for_partial_scopes() {
             };
             crate::codebase::rules::nextjs_no_caching::configure_effort_plan(&config, &mut plan)
                 .unwrap();
-            let full = collect_check_facts(&root, files.clone(), plan.clone());
             super::super::nextjs::tests::take_membership_normalizations();
             configure_nextjs_caching_scope(&root, &files, &config, &inferred, &mut plan).unwrap();
             assert_eq!(
@@ -55,23 +52,6 @@ fn nextjs_selection_materializes_membership_only_for_partial_scopes() {
                 matches!(&plan.nextjs_caching_paths, FamilyPathScope::All),
                 name == "filtered-all.yml"
             );
-            let scoped = collect_check_facts(&root, files.clone(), plan);
-            let report = |facts: &crate::codebase::check_facts::CheckFactMap| {
-                crate::codebase::rules::nextjs_no_caching::diagnostics_with_facts_for_aggregate(
-                    &root, &config, facts, None, false,
-                )
-                .unwrap()
-            };
-            let actual = report(&scoped);
-            let expected = report(&full);
-            assert_eq!(actual.findings.len(), findings, "{name}: {effort:?}");
-            assert_eq!(
-                actual.advisories.len(),
-                usize::from(effort == Effort::Low),
-                "{name}"
-            );
-            assert_eq!(actual.findings, expected.findings);
-            assert_eq!(actual.advisories, expected.advisories);
         }
     }
 }

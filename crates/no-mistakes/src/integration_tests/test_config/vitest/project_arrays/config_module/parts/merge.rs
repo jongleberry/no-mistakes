@@ -1,4 +1,46 @@
-use super::Config;
+use super::{merge_arguments, Config, Ctx, Scope};
+use anyhow::Result;
+use oxc_ast::ast::CallExpression;
+
+#[derive(Clone, Copy)]
+pub(in super::super) enum Expansion {
+    Local,
+    RootOnly,
+    Merged,
+}
+
+/// Resolve the winning scalar before expanding any lists. Nested merges and
+/// imported arguments inherit the outer pass, so each list expands only once.
+pub(in super::super) fn read_merge(
+    call: &CallExpression<'_>,
+    direct: bool,
+    scope: Scope<'_, '_>,
+    ctx: &mut Ctx<'_, '_>,
+) -> Result<Config> {
+    let Some(base) = ctx
+        .project_base
+        .clone()
+        .filter(|_| matches!(scope.projects, Expansion::Local))
+    else {
+        return merge_arguments(call, direct, scope, ctx);
+    };
+    let roots = Scope {
+        projects: Expansion::RootOnly,
+        ..scope
+    };
+    let merged = merge_arguments(call, direct, roots, ctx)?;
+    if let Some(root) = merged.options.root {
+        ctx.project_base = Some(base.join(root).into());
+    }
+    let projects = Scope {
+        projects: Expansion::Merged,
+        ..scope
+    };
+    let result = merge_arguments(call, direct, projects, ctx);
+    ctx.project_base = Some(base);
+    result
+}
+
 use crate::integration_tests::test_config::vitest::options::combined_aliases;
 
 impl Config {
@@ -12,6 +54,13 @@ impl Config {
         self.projects.options.extend(next.projects.options);
         let base = &mut self.options;
         let next = next.options;
+        base.plugins_declared |= next.plugins_declared;
+        base.storybook = crate::integration_tests::test_config::vitest::storybook::join(
+            base.storybook.take(),
+            next.storybook,
+        );
+        base.unread_storybook = next.unread_storybook.or(base.unread_storybook.take());
+        base.conditions = std::mem::take(&mut base.conditions).merged(next.conditions);
         base.aliases = combined_aliases(next.aliases, std::mem::take(&mut base.aliases));
         base.test_aliases =
             combined_aliases(next.test_aliases, std::mem::take(&mut base.test_aliases));
@@ -19,15 +68,23 @@ impl Config {
         base.deadlines.overlay(next.deadlines);
         base.concurrent = next.concurrent.or(base.concurrent);
         base.name = next.name.or(base.name.take());
-        if next.root.is_some() || next.unread_root {
+        // Vite merges the two keys independently. Vitest reads test.root first.
+        if (next.root.is_some() || next.unread_root)
+            && (base.shadowed_root.is_none()
+                || next.shadowed_root.is_some()
+                || partial
+                || next.hidden_root)
+        {
             // A part that only can set `root` leaves the earlier one as the guess.
             if next.root.is_some() || !(partial || next.hidden_root) {
                 base.root = next.root;
+                base.shadowed_root = next.shadowed_root;
             }
             base.unread_root = next.unread_root;
         }
+        base.discovery_dir = next.discovery_dir.or(base.discovery_dir.take());
         base.include = joined(base.include.take(), next.include);
-        base.unread_include |= next.unread_include;
+        base.include_gap.merge(next.include_gap);
         base.exclude = joined(base.exclude.take(), next.exclude);
         base.unread_exclude |= next.unread_exclude;
         base.alias_sources.extend(next.alias_sources);

@@ -1,6 +1,15 @@
 # `no-mistakes symbols` — full reference
 
+For a mixed TS/JS list request, read JSON or YAML stdout even on a nonzero
+exit. Use `files` for the usable answers and `unanalyzed[].file` and
+`unanalyzed[].reason` to locate each error. Fix those files and repeat the
+request. If all fail, read stderr instead.
+
 Find every named export and (optionally) named import of one or more TS/JS files.
+
+For `reExport.namesNotListed: true`, inspect the file at `reExport.resolved`
+when available. The wildcard row does not enumerate its exports. Named and
+namespace re-exports omit this marker.
 
 ## When to use a different tool
 
@@ -110,6 +119,14 @@ src/queues.mts:3:withRetry
   module, such as `import("x").then()`, `React.lazy()` or a namespace passed on
   as a value, and files that read it outside any function. Such a row has no
   `symbol`; for a whole module, `via` names the import kind
+- When a function shares a local name with an imported type, signature impact
+  keeps every caller of the function, including calls through barrels and calls
+  that never name the type. Check parameters and inferred return types before
+  ruling out a caller. Keep the suggested tests in your plan.
+- A successfully parsed file can appear in both callers and `unanalyzed` with
+  the reason `Cannot determine whether this import reads the type or the same-named function`.
+  Inspect that import and any computed namespace access. Treat the file as a
+  possible caller until you can establish which member it reads.
 - Source text is decoded lossily before parsing. Signature-impact JSON includes
   `unanalyzed: [{ file, reason }]` and an `unanalyzed-files` warning for unrelated
   failures with retained source. Failures that could change the target result are errors:

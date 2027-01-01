@@ -1,3 +1,4 @@
+require("./api-tests/python-runner-native");
 require("./api-tests/rule-examples");
 require("./api-tests/declarations-indexed-predicates");
 require("./api-tests/declarations-enqueue-patterns");
@@ -32,6 +33,7 @@ require("./api-tests/postgres-lock-inventory");
 require("./api-tests/declarations-grouping");
 require("./api-tests/declarations-duplicate-keyed-lookups");
 require("./api-tests/declarations-graph");
+require("./api-tests/declarations-import-roles");
 require("./api-tests/declarations-queue-factories");
 require("./api-tests/queue-single-flight");
 require("./api-tests/rust-workspace-aliases");
@@ -44,6 +46,8 @@ require("./api-tests/declarations-sql");
 require("./api-tests/declarations-audit");
 require("./api-tests/declarations-runtime");
 require("./api-tests/declarations-server-routes");
+require("./api-tests/declarations-compact-json");
+require("./api-tests/declarations-saved-artifacts");
 
 const {
   assert,
@@ -586,6 +590,14 @@ test("SQL executor profiles expose rule-local identifier and raw tag contracts",
   assert.match(report, /rawSqlTags\?: PostgresRawSqlTag\[\];/);
 });
 
+test("signature impact exposes additional import paths", () => {
+  const impact = readFileSync(join(packageRoot, "signature-impact-types.d.ts"), "utf8");
+  assert.match(
+    impact,
+    /export interface SignatureImpactResult \{[^}]*affectedImports\?: string\[\];/,
+  );
+});
+
 test("signature impact marks possible extension callers", () => {
   const impact = readFileSync(join(packageRoot, "signature-impact-types.d.ts"), "utf8");
   assert.match(impact, /export interface SignatureImpactCaller \{[^}]*possible\?: true;/);
@@ -625,6 +637,7 @@ test("per-item query configuration exports optional capped cursor exemption", ()
   assert.match(declarations, /effects: string\[\];/);
   assert.match(declarations, /allow\?: QueryReachedPerItemAllowEntry\[\];/);
   assert.match(declarations, /exemptCappedCursorPageReads\?: boolean;/);
+  assert.match(declarations, /checkRecursion\?: boolean;/);
   assert.match(declarations, /languages\?: string\[\];/);
   assert.match(declarations, /export interface QueryReachedPerItemAllowEntry/);
   assert.match(declarations, /file: string;/);
@@ -795,6 +808,8 @@ test("complexity exports its rule options and programmatic report types", () => 
     /thresholds\?: ComplexityFolderThreshold\[\];/,
   );
   assert.match(types, /export interface ComplexityRuleOptions \{[^}]*fileMax\?: number;/);
+  assert.match(types, /export interface ComplexityRuleOptions \{[^}]*includeGenerated\?: boolean;/);
+  assert.match(types, /export interface ComplexityOptions \{[^}]*includeGenerated\?: boolean;/);
   assert.match(types, /export interface ComplexityBaselineEntry/);
   assert.match(types, /export type ComplexityFileTotal = Omit<ComplexityBaselineEntry, "symbol">/);
   assert.match(types, /fileTotals\?: ComplexityFileTotal\[\];/);
@@ -1048,10 +1063,13 @@ test("table shape options export catalog comment evidence", () => {
   assert.match(types, /generatedFrom\?: PostgresTableShapeGeneratedFrom;/);
   assert.match(types, /matchDefaultOnlyRangePartition\?: boolean;/);
   const catalog = readFileSync(join(packageRoot, "postgres-catalog-types.d.ts"), "utf8");
+  assert.match(catalog, /export type PostgresCompleteCatalogInput =/);
   assert.match(
     catalog,
-    /physicalPartition: \{\s+key: string;[^}]*defaultOnly\?: boolean;[^}]*defaultLeafOnly\?: boolean;/,
+    /export interface PostgresCatalogPhysicalPartition \{\s+key: string;[^}]*defaultOnly\?: boolean;[^}]*defaultLeafOnly\?: boolean;\s+\}/,
   );
+  assert.match(catalog, /physicalPartition: PostgresCatalogPhysicalPartition \| null;/);
+  assert.match(catalog, /physicalPartition\?: PostgresCatalogPhysicalPartition \| null;/);
   assert.match(types, /reportDuplicateColumnSets\?: boolean;/);
   assert.match(types, /commentReasonTokens\?: string\[\];/);
   assert.match(types, /reportUnreferencedObjects\?: boolean;/);
@@ -1649,7 +1667,7 @@ test("setup edge details preserve Vitest and Jest declaration names", () => {
     declarations
       .replace(/\s+/g, " ")
       .includes(
-        'export type VitestSetupField = | "setupFiles" | "setupFilesAfterEnv" | "globalSetup" | "globalTeardown" | "runner" | "environment" | "snapshotEnvironment";',
+        'export type VitestSetupField = | "setupFiles" | "setupFilesAfterEnv" | "globalSetup" | "globalTeardown" | "runner" | "environment" | "snapshotEnvironment" | "poolOptions.workers" | "cloudflareTest";',
       ),
   );
 });
@@ -1675,10 +1693,86 @@ test("effects and RSC expose optional source gaps", () => {
   }
 });
 
+test("incomplete edits have typed graph and symbol diagnostics", () => {
+  const symbols = readFileSync(join(packageRoot, "symbol-traversal-types.d.ts"), "utf8");
+  assert.match(symbols, /namesNotListed\?: true;/);
+  assert.match(symbols, /unanalyzed\?: .*UnanalyzedFile\[\];/);
+  const diagnostics = readFileSync(join(packageRoot, "traversal-diagnostics.d.ts"), "utf8");
+  assert.match(diagnostics, /"source-parse-error"/);
+});
+
+test(
+  "incomplete edits preserve sibling symbols in both async APIs",
+  {
+    skip: !process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH?.endsWith(".node"),
+  },
+  async () => {
+    const api = require("../index.js");
+    for (const [folder, good, bad] of [
+      ["broken", "hue.ts", "mix.ts"],
+      ["javascript", "mist.js", "fog.js"],
+    ]) {
+      const root = join(packageRoot, "../../test-cases/codebase-analysis/incomplete-edits", folder);
+      const files = [bad, good];
+      const result = await api.symbols({ root, files });
+      assert.deepEqual(
+        result.files.map((file) => file.path),
+        [good],
+      );
+      assert.deepEqual(
+        result.unanalyzed.map((file) => file.file),
+        [bad],
+      );
+      assert.match(result.unanalyzed[0].reason, /syntax error/);
+      const batch = await api.analyzeProject({
+        root,
+        reports: [{ type: "symbols", id: "list", files }],
+      });
+      assert.deepEqual(batch.reports[0].result, result);
+      await assert.rejects(api.symbols({ root, files: [bad] }), /syntax error/);
+    }
+  },
+);
+
+test(
+  "incomplete edits use the import-only graph in both async APIs",
+  {
+    skip: !process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH?.endsWith(".node"),
+  },
+  async () => {
+    const api = require("../index.js");
+    for (const folder of ["clean", "broken", "recovered"]) {
+      const root = join(packageRoot, "../../test-cases/codebase-analysis/incomplete-edits", folder);
+      const options = { files: ["mix.ts"], relationships: ["import"] };
+      const result = await api.dependencies({ root, ...options });
+      const batch = await api.analyzeProject({
+        root,
+        reports: [{ type: "dependencies", id: "deps", ...options }],
+      });
+      assert.deepEqual(batch.reports[0].result, result);
+      assert.deepEqual(
+        result.files.map((file) => file.path),
+        folder === "broken" ? [] : ["hue.ts"],
+      );
+      assert.deepEqual(
+        result.diagnostics.map((item) => item.file),
+        folder === "clean" ? [] : ["mix.ts"],
+      );
+    }
+  },
+);
+
 test("Vitest working directory is optional on targets and impacted checks", () => {
   const types = readFileSync(join(packageRoot, "test-plan-result-types.d.ts"), "utf8");
   assert.match(types, /export interface TestExecutionTarget \{[^}]*cwd\?: string;/);
   const ci = readFileSync(join(packageRoot, "ci-types.d.ts"), "utf8");
   assert.match(ci, /export interface CheckCommand \{[^}]*cwd\?: string;/);
   assert.match(types, /export interface GroupedExecutionTarget \{[^}]*cwd\?: string;/);
+});
+
+test("Python runner settings are publicly named", () => {
+  const types = readFileSync(join(packageRoot, "test-types.d.ts"), "utf8");
+  assert.match(types, /export type PythonTestRunner = "pytest" \| "unittest" \| "django"/);
+  assert.match(types, /export type PythonTestConfig =/);
+  assert.match(types, /runner: "django"; settingsModule: string/);
 });

@@ -23,6 +23,7 @@ pub(crate) struct CspPolicySet {
     policies: Vec<CspPolicy>,
     /// A `Content-Security-Policy-Report-Only` policy was left out.
     left_out_report_only: bool,
+    pub(super) unread_value: bool,
 }
 
 impl CspPolicySet {
@@ -40,6 +41,7 @@ impl CspPolicySet {
 
     pub(crate) fn extend(&mut self, other: Self) {
         self.policies.extend(other.policies);
+        self.unread_value |= other.unread_value;
         self.left_out_report_only |= other.left_out_report_only;
     }
 
@@ -60,7 +62,7 @@ impl CspPolicySet {
         }
         Self {
             policies,
-            left_out_report_only: false,
+            ..Self::default()
         }
     }
 

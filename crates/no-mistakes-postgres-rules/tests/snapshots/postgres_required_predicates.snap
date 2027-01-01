@@ -1,5 +1,5 @@
 ---
-source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
   "all_triggers_combined": {
@@ -951,10 +951,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "sql/left-join.sql",
-          "line": 2,
-          "message": "sql/left-join.sql:2: queries against topics must include `parent_id IS NOT NULL`",
+          "line": 3,
+          "message": "sql/left-join.sql:3: queries against topics must include `parent_id IS NOT NULL`",
           "rule": "postgres-required-predicates",
-          "sourceLine": "FROM posts",
+          "sourceLine": "LEFT JOIN topics ON topics.id = posts.topic_id;",
           "target": "topics"
         }
       ],

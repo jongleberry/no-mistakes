@@ -51,9 +51,15 @@ fn test_filter_from_configs(
             base,
             extract_test_property_strings(&source, "include"),
         ));
+        let roots = extract_property_strings(&source, "rootDir");
+        let jest_root = match (config_file.runner, roots.as_slice()) {
+            (super::discovery::Runner::Jest, [dir]) =>
+                Some(crate::codebase::ts_resolver::normalize_path(&base.join(dir))),
+            _ => None,
+        };
         config_includes.extend(normalize_matcher_patterns(
             root,
-            base,
+            jest_root.as_deref().unwrap_or(base),
             extract_property_strings(&source, "testMatch"),
         ));
         include_regex.extend(extract_test_regexes(&source));
@@ -81,3 +87,6 @@ fn test_filter_from_configs(
         required: None,
     })
 }
+
+#[cfg(test)]
+mod tests;

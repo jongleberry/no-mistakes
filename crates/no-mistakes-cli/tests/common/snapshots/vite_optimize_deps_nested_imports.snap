@@ -491,6 +491,304 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "import_alias": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/widgets/index.js",
+          "import": "widgets > #internal/util",
+          "line": 1,
+          "message": "runtime import \"#internal/util\" from widgets is not covered by optimizeDeps.include; add \"widgets > #internal/util\"",
+          "rule": "vite-optimize-deps-nested-imports",
+          "sourceLine": "export { label } from \"#internal/util\";",
+          "target": "uncovered-runtime-import"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "import_alias_conditional_browser": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "vite.config.ts",
+          "import": "widgets > #conditional",
+          "line": 1,
+          "message": "cannot verify vite-optimize-deps-nested-imports: imports alias \"#conditional\" in package widgets cannot be resolved (the target conditions resolve to different targets); write a static imports target that resolves to a local script or package so this check can verify nested imports",
+          "rule": "vite-optimize-deps-nested-imports",
+          "sourceLine": "export default { optimizeDeps: { include: [\"widgets > #conditional\"] } };",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "import_alias_conditional_order": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/widgets/src/node.js",
+          "import": "widgets > items",
+          "line": 1,
+          "message": "runtime import \"items\" from widgets is not covered by optimizeDeps.include; add \"widgets > items\"",
+          "rule": "vite-optimize-deps-nested-imports",
+          "sourceLine": "import { item } from \"items\";",
+          "target": "uncovered-runtime-import"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "import_alias_conditional_types": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/widgets/src/node.js",
+          "import": "widgets > items",
+          "line": 1,
+          "message": "runtime import \"items\" from widgets is not covered by optimizeDeps.include; add \"widgets > items\"",
+          "rule": "vite-optimize-deps-nested-imports",
+          "sourceLine": "import { item } from \"items\";",
+          "target": "uncovered-runtime-import"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "import_alias_covered": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "import_alias_include_closure": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/widgets/src/util.js",
+          "import": "widgets > items",
+          "line": 1,
+          "message": "runtime import \"items\" from widgets is not covered by optimizeDeps.include; add \"widgets > items\"",
+          "rule": "vite-optimize-deps-nested-imports",
+          "sourceLine": "import { item } from \"items\";",
+          "target": "uncovered-runtime-import"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "import_alias_local_gap": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/widgets/src/util.js",
+          "import": "widgets > items",
+          "line": 1,
+          "message": "runtime import \"items\" from widgets is not covered by optimizeDeps.include; add \"widgets > items\"",
+          "rule": "vite-optimize-deps-nested-imports",
+          "sourceLine": "import { item } from \"items\";",
+          "target": "uncovered-runtime-import"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "import_alias_non_script": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/widgets/index.js",
+          "import": "widgets > items",
+          "line": 6,
+          "message": "runtime import \"items\" from widgets is not covered by optimizeDeps.include; add \"widgets > items\"",
+          "rule": "vite-optimize-deps-nested-imports",
+          "sourceLine": "import { item } from \"items\";",
+          "target": "uncovered-runtime-import"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "import_alias_non_script_missing": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "vite.config.ts",
+          "import": "widgets > #missing-data",
+          "line": 1,
+          "message": "cannot verify vite-optimize-deps-nested-imports: imports alias \"#missing-data\" in package widgets cannot be resolved (local target ./missing.json cannot be resolved); write a static imports target that resolves to a local script or package so this check can verify nested imports",
+          "rule": "vite-optimize-deps-nested-imports",
+          "sourceLine": "export default { optimizeDeps: { include: [\"widgets > #missing-data\"] } };",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "import_alias_package_dev": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "vite.config.ts",
+          "import": "widgets > #dep",
+          "line": 1,
+          "message": "nested include \"widgets > #dep\" is not a declared dependency of widgets; declare items under dependencies, optionalDependencies, peerDependencies, or bundledDependencies, or remove the include entry if there is no runtime import",
+          "rule": "vite-optimize-deps-nested-imports",
+          "sourceLine": "export default { optimizeDeps: { include: [\"widgets > #dep\"] } };",
+          "target": "invalid-nested-child"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "import_alias_package_uncovered": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/widgets/index.js",
+          "import": "widgets > items",
+          "line": 1,
+          "message": "runtime import \"#dep\" from widgets is not covered by optimizeDeps.include; declare items in its dependencies and add \"widgets > items\"",
+          "rule": "vite-optimize-deps-nested-imports",
+          "sourceLine": "export { item } from \"#dep\";",
+          "target": "uncovered-runtime-import"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "import_alias_suppression": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "vite.config.ts",
+          "import": "widgets > #broken",
+          "line": 6,
+          "message": "cannot verify vite-optimize-deps-nested-imports: imports alias \"#broken\" in package widgets cannot be resolved (local target ./src/missing cannot be resolved); write a static imports target that resolves to a local script or package so this check can verify nested imports",
+          "rule": "vite-optimize-deps-nested-imports",
+          "sourceLine": "\"widgets > #broken\",",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "import_alias_undefined": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "vite.config.ts",
+          "import": "widgets > #missing",
+          "line": 1,
+          "message": "nested include \"widgets > #missing\" uses imports alias \"#missing\", but widgets does not define it in package.json imports; define the alias or remove the include entry",
+          "rule": "vite-optimize-deps-nested-imports",
+          "sourceLine": "export default { optimizeDeps: { include: [\"widgets > #missing\"] } };",
+          "target": "invalid-nested-child"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "import_alias_unresolvable": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "vite.config.ts",
+          "import": "widgets > #broken",
+          "line": 1,
+          "message": "cannot verify vite-optimize-deps-nested-imports: imports alias \"#broken\" in package widgets cannot be resolved (local target ./src/missing cannot be resolved); write a static imports target that resolves to a local script or package so this check can verify nested imports",
+          "rule": "vite-optimize-deps-nested-imports",
+          "sourceLine": "export default { optimizeDeps: { include: [\"widgets > #broken\"] } };",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "include_chains": {
     "exitCode": 1,
     "report": {

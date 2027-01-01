@@ -22,9 +22,7 @@ pub(in crate::integration_tests::test_config::vitest) fn string_project_roots_wi
     let Some(visible) = resolver.visible_files() else {
         return Vec::new();
     };
-    let pattern = crate::codebase::ts_resolver::normalize_path(
-        &base.join(specifier.trim_start_matches("./")),
-    );
+    let pattern = super::project_pattern(base, specifier);
     let glob = specifier.contains(['*', '?', '[', '{']).then(|| {
         GlobBuilder::new(&slash_path(&pattern))
             .literal_separator(true)

@@ -1,3 +1,4 @@
+mod python;
 use super::path_globs::{field_error, validate_globs};
 use super::NoMistakesConfig;
 use crate::source_locations::ConfigPath;
@@ -23,6 +24,7 @@ fn validate_runner_glob(field: ConfigPath, pattern: &str) -> Result<()> {
 
 pub(super) fn validate(config: &NoMistakesConfig) -> Result<()> {
     use crate::v2::schema::StringOrList;
+    python::validate(config)?;
     for (runner, configs) in [
         ("vitest", &config.tests.vitest.configs),
         ("jest", &config.tests.jest.configs),

@@ -117,30 +117,16 @@ fn empty_fragment_tags_match_disabled_graph_demand() {
 }
 
 #[test]
-fn malformed_fragment_options_keep_the_graph_plan_and_options_error() {
+fn malformed_fragment_options_keep_the_graph_plan() {
     let directory = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/postgres-sql-fragment-escape/configs");
     let mut config =
         crate::config::v2::load_v2_config(&directory, Some(&directory.join("empty-tags.yml")))
             .unwrap();
-    config.rules[0].options["trustedSqlTags"] = serde_yaml::Value::String("invalid".to_string());
+    config.rules[0].options["trustedSqlTags"] = "invalid".into();
     config.rules[0].include.push("[".to_string());
 
     assert!(try_canonical_graph_plan(&config).unwrap().is_some());
-    let error = crate::codebase::rules::postgres_sql_fragment_escape::check_with_graph(
-        &directory,
-        &config,
-        None,
-        &crate::codebase::check_facts::CheckFactMap::default(),
-        None,
-        None,
-    )
-    .err()
-    .expect("malformed fragment options must fail");
-    assert!(
-        error.to_string().contains("options.trustedSqlTags"),
-        "{error:#}"
-    );
 }
 
 #[test]
@@ -200,64 +186,6 @@ fn prepared_rules_collect_independent_rule_bodies_in_parallel() {
         collector.contains("rayon::join"),
         "independent rule bodies must collect in parallel"
     );
-}
-
-fn playwright_coverage_check(
-    root: &std::path::Path,
-    prepared_playwright: Option<&crate::playwright::rules::PreparedPlaywrightRules>,
-) -> Vec<RuleFinding> {
-    let config = crate::config::v2::load_v2_config(root, None).unwrap();
-    assert!(
-        crate::playwright::rules::configured(&config),
-        "fixture must enable a Playwright rule"
-    );
-    let shared = crate::codebase::check_facts::CheckFactMap::default();
-    let tsconfig = crate::codebase::ts_resolver::TsConfig {
-        dir: root.to_path_buf(),
-        paths_dir: root.to_path_buf(),
-        ..Default::default()
-    };
-    let catalog =
-        crate::codebase::ts_resolver::TsConfigCatalog::forced(root, tsconfig.clone(), None);
-    run_check_with_config_and_facts_and_playwright(PreparedRulesCheck {
-        session: crate::codebase::analysis_session::AnalysisSession::disabled(),
-        root,
-        config_path: None,
-        tsconfig_path: None,
-        shared: &shared,
-        prepared_playwright,
-        config: &config,
-        prepared_graph: None,
-        prepared_tsconfig: &tsconfig,
-        prepared_tsconfig_catalog: &catalog,
-        prepared_vitest_projects: None,
-        prepared_playwright_projects: None,
-        inferred_roots: None,
-        sources: None,
-    })
-    .unwrap()
-}
-
-#[test]
-fn independent_playwright_runs_without_prepared_rules() {
-    let root = crate::playwright::test_support::fixture_path(&["nextjs-coverage", "uncovered"]);
-    let findings = playwright_coverage_check(&root, None);
-    assert!(findings
-        .iter()
-        .any(|finding| finding.rule == crate::playwright::rules::PLAYWRIGHT_COVERAGE));
-}
-
-#[test]
-fn independent_playwright_runs_with_prepared_rules() {
-    let root = crate::playwright::test_support::fixture_path(&["nextjs-coverage", "uncovered"]);
-    let config = crate::config::v2::load_v2_config(&root, None).unwrap();
-    let prepared = crate::playwright::rules::prepare(&root, None, &config)
-        .unwrap()
-        .expect("uncovered fixture should prepare Playwright rules");
-    let findings = playwright_coverage_check(&root, Some(&prepared));
-    assert!(findings
-        .iter()
-        .any(|finding| finding.rule == crate::playwright::rules::PLAYWRIGHT_COVERAGE));
 }
 
 #[test]

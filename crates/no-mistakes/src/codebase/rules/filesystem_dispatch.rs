@@ -26,18 +26,11 @@ use super::{
     package_json_export_target_prefix, package_json_nested_workspace_coverage,
     package_json_no_exact_versions, package_json_registry_only, package_json_required_fields,
     package_json_workspace_coverage, pnpm_overrides_ban, pnpm_release_age_policy,
-    postgres_bounded_statements, postgres_conflict_ordering, postgres_explain_write_rollback,
-    postgres_explicit_columns, postgres_generated_column_predicates,
-    postgres_grouping_not_aggregation, postgres_idempotent_insert, postgres_indexed_predicates,
-    postgres_json_relation_ids, postgres_lock_inventory, postgres_lock_ordering,
-    postgres_lock_reason, postgres_lock_written_rows_only, postgres_no_duplicate_keyed_lookups,
-    postgres_no_generated_column_writes, postgres_no_offset, postgres_no_test_state_mutation,
-    postgres_no_transformed_uuid_predicates, postgres_require_query_annotation,
-    postgres_required_predicates, postgres_sql_shape_policy, postgres_sql_statement_policy,
+    postgres_explain_write_rollback, postgres_sql_statement_policy,
     production_dependency_declarations, require_files_in_subdirs, require_test_per_subdir,
-    required_companion_imports, required_local_docs, rust_rules_combined, shellcheck_runner,
-    strict_package_layout, structured_config_policy, swift_max_lines_per_file, swift_no_raw_print,
-    swift_no_unguarded_darwin_import, swift_viewmodel_main_actor,
+    required_companion_imports, required_local_docs, rust_rules_combined, shared_pending_id,
+    shellcheck_runner, strict_package_layout, structured_config_policy, swift_max_lines_per_file,
+    swift_no_raw_print, swift_no_unguarded_darwin_import, swift_viewmodel_main_actor,
     terraform_iam_no_undocumented_wildcards, test_email_domain_policy, test_fixture_size_cap,
     test_no_dependency_pins, test_reliability, tsconfig_alias_folder_mapping,
     tsconfig_file_coverage, tsconfig_gate_coverage, version_pin_consistency,
@@ -61,13 +54,15 @@ use actions_ids::{
     GITHUB_ACTIONS_STEP_TIMEOUTS, GITHUB_ACTIONS_TEST_TIMEOUT_LITERALS,
     GITHUB_ACTIONS_VITEST_PROJECT_SELECTION, GITHUB_ACTIONS_WORKFLOW_SCRIPT_PATHS,
 };
-mod call_site_facts;
+#[doc(hidden)]
+pub mod call_site_facts;
 mod candidate_helpers;
 mod candidate_index;
 mod candidate_inventory;
 pub(in crate::codebase::rules) use super::dependabot_cooldown_policy;
 mod entrypoints;
-mod execute;
+#[doc(hidden)]
+pub mod execute;
 pub use super::github_actions_run_command_policy;
 pub use super::github_actions_workflow_script_paths;
 pub use candidate_index::rule_candidates;
@@ -114,10 +109,10 @@ use super::{
     POSTGRES_REQUIRE_QUERY_ANNOTATION, POSTGRES_SQL_SHAPE_POLICY, POSTGRES_SQL_STATEMENT_POLICY,
     POSTGRES_STATUS_WITH_LIFECYCLE_TIMESTAMPS, POSTGRES_TABLE_SHAPE,
     PRODUCTION_DEPENDENCY_DECLARATIONS, REACT_NO_NESTED_BUTTONS_AND_LINKS,
-    REQUIRED_COMPANION_IMPORTS, REQUIRED_DOC_SECTION, REQUIRED_LOCAL_DOCS,
-    REQUIRE_FILES_IN_SUBDIRS, REQUIRE_TEST_PER_SUBDIR, RUST_MAX_LINES_PER_FILE,
-    RUST_NO_INLINE_ALLOWS, RUST_NO_INLINE_TESTS, SHELLCHECK_RUNNER, STRICT_PACKAGE_LAYOUT,
-    STRUCTURED_CONFIG_POLICY, SWIFT_MAX_LINES_PER_FILE, SWIFT_NO_RAW_PRINT,
+    REACT_NO_SHARED_PENDING_ID, REQUIRED_COMPANION_IMPORTS, REQUIRED_DOC_SECTION,
+    REQUIRED_LOCAL_DOCS, REQUIRE_FILES_IN_SUBDIRS, REQUIRE_TEST_PER_SUBDIR,
+    RUST_MAX_LINES_PER_FILE, RUST_NO_INLINE_ALLOWS, RUST_NO_INLINE_TESTS, SHELLCHECK_RUNNER,
+    STRICT_PACKAGE_LAYOUT, STRUCTURED_CONFIG_POLICY, SWIFT_MAX_LINES_PER_FILE, SWIFT_NO_RAW_PRINT,
     SWIFT_NO_UNGUARDED_DARWIN_IMPORT, SWIFT_VIEWMODEL_MAIN_ACTOR,
     TERRAFORM_IAM_NO_UNDOCUMENTED_WILDCARDS, TEST_EMAIL_DOMAIN_POLICY, TEST_FIXTURE_SIZE_CAP,
     TEST_NO_DEPENDENCY_PINS, TEST_NO_RETRIES, TSCONFIG_ALIAS_FOLDER_MAPPING,
@@ -181,6 +176,5 @@ pub fn filesystem_rule_ids() -> &'static [&'static str] {
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
 
-pub(in crate::codebase::rules) use run_rule_engines::run_postgres;
 #[cfg(feature = "test-support")]
 pub use run_rule_engines::run_sourced;

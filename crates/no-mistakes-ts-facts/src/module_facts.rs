@@ -5,10 +5,14 @@ use oxc_span::GetSpan;
 pub mod arguments;
 mod importer_precision;
 mod legacy_references;
+mod manual;
+pub use manual::{ManualForward, ManualMock, ModuleMockCall};
 mod modules;
+pub(crate) use modules::qualifier_root;
 mod node_loaders;
 mod reads;
 mod receiver_safety;
+mod separate;
 mod static_dynamic;
 pub use node_loaders::NodeLoaderCall;
 pub use reads::{may_load_module, module_reads, ModuleRead};
@@ -61,12 +65,14 @@ pub fn extract_selected(
             span: None,
         });
     }
+    let mut type_imports = Vec::new();
     for id in scoping.symbol_ids() {
         let scope = scoping.symbol_scope_id(id);
         let name = scoping.symbol_name(id);
         let flags = scoping.symbol_flags(id);
-        if !scoping.symbol_redeclarations(id).is_empty() {
-            if importer_precision::overload(semantic, id) {
+        let origins = separate::origins(semantic, id);
+        if origins.is_none() && !scoping.symbol_redeclarations(id).is_empty() {
+            if importer_precision::importer_safe(semantic, id) {
                 let span = scoping.symbol_span(id);
                 facts.importer_safe.push((span.start, span.end));
             }
@@ -80,16 +86,26 @@ pub fn extract_selected(
             .scope_parent_id(scope)
             .and_then(|parent| scoping.find_binding(parent, scoping.symbol_ident(id)))
             .map(|parent| parent.index());
+        let mut types = Vec::new();
         let mut references = scoping
             .get_resolved_references(id)
-            .map(|reference| {
+            .filter_map(|reference| {
                 let flags = reference.flags();
                 // `typeof Value` is a type query, not a runtime evaluation.
-                BindingReference {
+                let usage = BindingReference {
                     span: semantic.nodes().kind(reference.node_id()).span().into(),
                     runtime: flags.is_value() && !flags.is_value_as_type(),
                     read: flags.is_read(),
+                    type_query: flags.is_value_as_type()
+                        || (flags.is_type()
+                            && separate::in_type_query(semantic, reference.node_id())),
                     type_only: flags.is_type() || flags.is_value_as_type(),
+                };
+                if origins.is_some() && usage.type_only && !usage.type_query {
+                    types.push(usage);
+                    None
+                } else {
+                    Some(usage)
                 }
             })
             .collect();
@@ -105,7 +121,7 @@ pub fn extract_selected(
         } else {
             scope
         };
-        facts.bindings.push(ModuleBinding {
+        let mut binding = ModuleBinding {
             id: id.index(),
             name: name.into(),
             scope_id: reported_scope.index(),
@@ -116,7 +132,11 @@ pub fn extract_selected(
             type_only: !flags.is_value() && (!flags.is_import() || flags.is_type_import()),
             shadows,
             references,
-        });
+        };
+        if let Some((import, value)) = origins {
+            type_imports.push(separate::split(&mut binding, import, value, types));
+        }
+        facts.bindings.push(binding);
     }
     facts.scopes = scoping
         .scope_descendants_from_root()
@@ -126,6 +146,7 @@ pub fn extract_selected(
         })
         .collect();
     modules::collect(semantic, &mut facts, collect);
+    separate::attach(&mut facts, type_imports);
     receiver_safety::collect(semantic, &mut facts);
     facts.transparent_receiver_writes =
         std::sync::Arc::new(arguments::transparent_receiver_writes(semantic));

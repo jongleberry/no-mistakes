@@ -2,8 +2,8 @@
 //! normalization and their reporting of files that could not be read.
 
 use super::diagnostics::Reason;
-use super::render::{render, resolve_format, Report};
-use crate::cli::Format;
+use super::render::{render, render_compact, resolve_compact_format, resolve_format, Report};
+use crate::cli::{CompactJsonFormat, Format};
 use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::dependencies::graph::TsFactLookup;
 use crate::codebase::import_usages::paths::normalize_input_path;
@@ -88,6 +88,18 @@ pub(super) fn print<R: Report + AsRef<super::QueryDiagnostics>>(
     report.as_ref().warn_source_skips();
     let format = resolve_format(json, format, io::stdout().is_terminal());
     render(report, format, &mut io::stdout().lock())?;
+    Ok(ExitCode::SUCCESS)
+}
+
+/// Write a finished report supporting opt-in `compact-json`.
+pub(super) fn print_compact<R: Report + AsRef<super::QueryDiagnostics>>(
+    report: &R,
+    json: bool,
+    format: Option<CompactJsonFormat>,
+) -> Result<ExitCode> {
+    report.as_ref().warn_source_skips();
+    let format = resolve_compact_format(json, format, io::stdout().is_terminal());
+    render_compact(report, format, &mut io::stdout().lock())?;
     Ok(ExitCode::SUCCESS)
 }
 

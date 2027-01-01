@@ -5,13 +5,11 @@ use no_mistakes_invocation::RepoPath;
 use serde::Deserialize;
 use std::path::PathBuf;
 
+use crate::baseline_file_io as write;
 pub use no_mistakes_postgres_engine::lock_inventory::{
     LockInventoryBaseline, LockInventoryBaselineSite, LockInventoryBaselineUnanalyzed,
     LockInventoryReport, LockInventorySite, LockInventoryUnanalyzedDelta, UnanalyzedLockSite,
 };
-#[cfg(test)]
-mod tests;
-use crate::baseline_file_io as write;
 
 #[derive(Debug, Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
@@ -43,7 +41,7 @@ pub fn run(options: &PostgresLockInventoryOptions) -> Result<LockInventoryReport
     let sources = session
         .existing_sources_for(&root)
         .expect("discovered inventory owns sources");
-    let facts = crate::codebase::postgres::prepare_rule_sql_facts(
+    let facts = (crate::codebase::postgres_analysis::hooks().prepare_rule_sql_facts)(
         &root,
         &files,
         std::sync::Arc::clone(&sources),

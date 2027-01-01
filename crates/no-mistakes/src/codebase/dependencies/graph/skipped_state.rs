@@ -9,8 +9,12 @@ enum SkippedCandidateSource {
     },
 }
 
-/// Source files in built-in skipped folders that a universe may admit when an
-/// analyzed file imports them.
+type RunnerCandidates =
+    dashmap::DashMap<std::ffi::OsString, std::sync::Arc<std::sync::OnceLock<bool>>>;
+
+/// Source files in built-in skipped folders, and emitted outputs (including
+/// unbuilt/virtual ones outside skipped folders), that a universe may admit
+/// when an analyzed file imports them.
 #[derive(Default)]
 struct SkippedFiles {
     root: PathBuf,
@@ -23,7 +27,9 @@ struct SkippedFiles {
     /// True when at least one non-excluded `fixtures` file lies outside
     /// `build`, `coverage`, `dist`, and `target`.
     fixtures_outside_build_output: bool,
+    emitted: EmittedOutputsState,
     tiers: std::sync::OnceLock<std::sync::Arc<SkippedTiers>>,
+    runner_candidates: std::sync::OnceLock<RunnerCandidates>,
     /// Importers retained by the combined fixture and build-output filter.
     build_importers: Option<Vec<PathBuf>>,
     /// Cached repo-wide count of omitted build-output imports for dependents.
@@ -53,10 +59,12 @@ impl SkippedTiers {
         session: &crate::codebase::analysis_session::AnalysisSession,
     ) -> &std::sync::Arc<dyn crate::codebase::ts_resolver::VisiblePathLookup> {
         self.reachable_visible.get_or_init(|| {
-            let base: std::sync::Arc<dyn crate::codebase::ts_resolver::VisiblePathLookup> =
-                session.normalized_visible(&self.ordinary);
-            let extra: std::sync::Arc<dyn crate::codebase::ts_resolver::VisiblePathLookup> =
-                session.normalized_visible(&self.candidates);
+            let base = session.normalized_visible(&self.ordinary);
+            let extra = session.normalized_visible(&self.candidates);
+            // Reuse both frozen memberships for reverse canonical lookups.
+            // A skipped target need not trigger a scan of every ordinary file.
+            let _ = self.ordinary.scoped_visible.set(base.paths_arc().clone());
+            let _ = self.candidates.scoped_visible.set(extra.paths_arc().clone());
             std::sync::Arc::new(UnionVisible::new(base, extra))
         })
     }
@@ -67,7 +75,8 @@ impl SkippedTiers {
 }
 
 impl GraphFiles {
-    pub(crate) fn set_deferred_skipped_candidates(
+    #[doc(hidden)]
+    pub fn set_deferred_skipped_candidates(
         &mut self,
         root: &Path,
         visible_paths: std::sync::Arc<Vec<PathBuf>>,
@@ -81,21 +90,17 @@ impl GraphFiles {
             follow_build_output,
             &visible_paths,
         );
-        self.skipped = if masks.admittable == 0 && masks.withheld_build_output == 0 {
-            SkippedFiles::default()
-        } else {
-            SkippedFiles {
-                root,
-                source: SkippedCandidateSource::Deferred {
-                    visible_paths,
-                    skip_directories: skip_directories.into(),
-                    follow_build_output,
-                },
-                candidate_dir_mask: masks.admittable,
-                withheld_build_output_mask: masks.withheld_build_output,
-                fixtures_outside_build_output: masks.fixtures_outside_build_output,
-                ..SkippedFiles::default()
-            }
+        self.skipped = SkippedFiles {
+            root,
+            source: SkippedCandidateSource::Deferred {
+                visible_paths,
+                skip_directories: skip_directories.into(),
+                follow_build_output,
+            },
+            candidate_dir_mask: masks.admittable,
+            withheld_build_output_mask: masks.withheld_build_output,
+            fixtures_outside_build_output: masks.fixtures_outside_build_output,
+            ..SkippedFiles::default()
         };
     }
 
@@ -108,24 +113,22 @@ impl GraphFiles {
         session: &crate::codebase::analysis_session::AnalysisSession,
     ) -> Vec<PathBuf> {
         session.record_work("graph.skipped_candidate_scans", 1);
-        match &self.skipped.source {
+        let mut candidates = match &self.skipped.source {
             SkippedCandidateSource::Empty => Vec::new(),
-            SkippedCandidateSource::Deferred {
-                visible_paths,
-                skip_directories,
-                follow_build_output,
-            } => crate::codebase::ts_source::discover_skipped_import_candidates(
-                &self.skipped.root,
-                skip_directories,
-                *follow_build_output,
-                visible_paths,
-            ),
-        }
+            SkippedCandidateSource::Deferred { visible_paths, skip_directories, follow_build_output } => {
+                crate::codebase::ts_source::discover_skipped_import_candidates(
+                    &self.skipped.root, skip_directories, *follow_build_output, visible_paths,
+                )
+            }
+        };
+        candidates.extend(self.skipped.emitted.outputs.iter().cloned());
+        candidates
     }
 
     /// The universe changed, so what was resolved over it no longer holds.
     fn forget_skipped_resolution(&mut self) {
         self.skipped.tiers.take();
+        self.skipped.runner_candidates.take();
         self.skipped.build_importers = None;
         self.skipped.omitted_build_output_count = std::sync::OnceLock::new();
         self.skipped.probed = false;
@@ -177,20 +180,17 @@ impl GraphFiles {
         let candidate_dir_mask = self.skipped.candidate_dir_mask;
         let withheld_build_output_mask = self.skipped.withheld_build_output_mask;
         let fixtures_outside_build_output = self.skipped.fixtures_outside_build_output;
+        let emitted = self.skipped.emitted.clone();
         self.skipped = SkippedFiles {
-            root: self.skipped.root.clone(),
-            source,
-            candidate_dir_mask,
-            withheld_build_output_mask,
-            fixtures_outside_build_output,
-            tiers: std::sync::OnceLock::from(tiers),
-            omitted_build_output_count: std::sync::OnceLock::new(),
-            build_importers: None,
-            tiered: true,
-            probed: false,
+            root: self.skipped.root.clone(), source, candidate_dir_mask, withheld_build_output_mask,
+            fixtures_outside_build_output, emitted, tiers: std::sync::OnceLock::from(tiers),
+            omitted_build_output_count: std::sync::OnceLock::new(), build_importers: None,
+            runner_candidates: Default::default(),
+            tiered: true, probed: false,
         };
     }
 }
 
+include!("skipped_emitted.rs");
 include!("skipped_state_config.rs");
 include!("skipped_state_universe.rs");

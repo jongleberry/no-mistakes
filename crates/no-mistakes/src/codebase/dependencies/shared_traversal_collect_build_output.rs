@@ -87,23 +87,37 @@ fn checkout_diagnostic(
 ) -> Option<crate::codebase::ts_resolver::TsConfigDiagnostic> {
     use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
     let plan = graph::GraphBuildPlan::from_allowed(allowed);
-    if !matches!(direction, Direction::Dependents)
-        || args.depth == Some(0)
-        || !roots.iter().any(|root| {
-            if let Some(path) = root.as_file() {
-                return (plan.imports && extract::is_indexable(path))
-                    || ((plan.assets || plan.imports)
-                        && crate::codebase::ts_resolver::has_explicit_non_source_extension(path));
-            }
-            plan.imports && matches!(root, NodeId::Module(_))
-        })
-    {
+    let source_imports = plan.imports || plan.workspace || plan.route_imports;
+    if !matches!(direction, Direction::Dependents) || args.depth == Some(0) {
         return None;
     }
-    let sources = shared.dataset.sources_for(&shared.root);
-    let missing = sources
-        .inventory()
-        .omitted_sources(&shared.root, &shared.config.filesystem.skip_directories);
+    let inventory = shared.dataset.sources_for(&shared.root);
+    let inventory = inventory.inventory();
+    let queries = |ext: &str| {
+        plan.language_frontends
+            && roots
+                .iter()
+                .filter_map(NodeId::as_file)
+                .any(|path| path.extension().is_some_and(|value| value == ext))
+    };
+    let mut missing = inventory.omitted_package_sources(
+        &shared.root,
+        &shared.config,
+        queries("py"),
+        queries("rs"),
+    );
+    if roots.iter().any(|root| {
+        if let Some(path) = root.as_file() {
+            return (source_imports && extract::is_indexable(path))
+                || ((plan.assets || plan.imports)
+                    && crate::codebase::ts_resolver::has_explicit_non_source_extension(path));
+        }
+        source_imports && matches!(root, NodeId::Module(_))
+    }) {
+        missing.extend(
+            inventory.omitted_sources(&shared.root, &shared.config.filesystem.skip_directories),
+        );
+    }
     if missing.is_empty() {
         return None;
     }
@@ -136,6 +150,14 @@ fn direct_missing_readers(
         .iter()
         .filter_map(|name| TestRunner::from_name(name))
         .collect();
+    // An absent config can select tests with arbitrary names. Count the
+    // config itself once, without guessing its includes or changing discovery.
+    let configs = crate::codebase::test_discovery::omitted_runner_configs(
+        &shared.root,
+        &shared.config,
+        &runners,
+        missing,
+    );
     let projects = shared
         .prepared_test_projects
         .as_ref()
@@ -148,9 +170,11 @@ fn direct_missing_readers(
         missing
             .iter()
             .filter(|path| {
-                if paths.as_ref().is_some_and(|spec| {
-                    spec.matches_path(path.strip_prefix(&shared.root).unwrap_or(path))
-                }) {
+                if configs.contains(*path)
+                    || paths.as_ref().is_some_and(|spec| {
+                        spec.matches_path(path.strip_prefix(&shared.root).unwrap_or(path))
+                    })
+                {
                     return true;
                 }
                 let rel = crate::codebase::ts_source::relative_slash_path(&shared.root, path);

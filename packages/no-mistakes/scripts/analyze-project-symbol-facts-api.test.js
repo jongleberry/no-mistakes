@@ -365,3 +365,111 @@ test(
     );
   },
 );
+
+test(
+  "Rust dependents and owner queries share facts in either order",
+  { skip: !compiled },
+  async () => {
+    const api = require("../index.js");
+    const root = join(__dirname, "../../../fixtures/rust-binding-paths");
+    const file = "src/parser.rs";
+    const deps = { type: "dependents", files: [file] };
+    const calls = { type: "callSites", file, exportName: "paint" };
+    const impact = { type: "symbols", files: [file], mode: "signature-impact", symbol: "paint" };
+    const expected = new Map();
+    for (const report of [deps, calls, impact]) {
+      const { type, ...options } = report;
+      expected.set(type, await api[type]({ root, ...options }));
+    }
+    for (const report of [calls, impact]) {
+      assert.equal(expected.get(report.type).candidates[0].references[0].file, "src/screen.rs");
+    }
+    for (const reports of [
+      [deps],
+      [deps, calls, impact, deps],
+      [impact, deps, calls, impact],
+      [calls, deps, impact, calls],
+    ]) {
+      const batch = await api.analyzeProject({ root, reports });
+      assert.deepEqual(
+        batch.reports.map((entry) => entry.result),
+        reports.map((report) => expected.get(report.type)),
+      );
+    }
+  },
+);
+
+test("prepared symbols preserve the supported entry next to Vue", { skip: !compiled }, async () => {
+  const api = require("../index.js");
+  const project = join(__dirname, "../../../test-cases/codebase-analysis/symbols-output/fixture");
+  const files = ["src/Card.vue", "src/a.mts"];
+  const { reports } = await api.analyzeProject({
+    root: project,
+    reports: [{ type: "symbols", mode: "list", files }],
+  });
+  const batch = reports[0].result;
+  assert.deepEqual(
+    batch.files.map((entry) => entry.path),
+    ["src/a.mts"],
+  );
+  assert.equal(batch.files[0].exports[0].name, "alpha");
+  const reason =
+    "symbols does not support Vue single-file components (.vue). Use dependents to find importers.";
+  assert.deepEqual(batch.unanalyzed, [{ file: "src/Card.vue", reason }]);
+  assert.deepEqual(batch, await api.symbols({ root: project, files }));
+  const impact = {
+    type: "symbols",
+    mode: "signature-impact",
+    files: ["src/Card.vue"],
+    symbol: "Card",
+  };
+  await assert.rejects(api.analyzeProject({ root: project, reports: [impact] }), (error) =>
+    error.message.includes(`src/Card.vue: ${reason}`),
+  );
+});
+
+test(
+  "React render fetches agree across standalone and batched reports",
+  { skip: !compiled },
+  async () => {
+    const api = require("../index.js");
+    const root = join(
+      __dirname,
+      "../../../test-cases/react-traits-components/render-fetch/fixture",
+    );
+    const targets = ["Timing.tsx"];
+    const target = "Timing.tsx#Eager";
+    const analysis = await api.reactAnalyze({ root, targets });
+    const usages = await api.reactUsages({ root, target });
+    assert.deepEqual(analysis.find((row) => row.name === "Deferred").fetches, []);
+    assert.equal(usages.target.fetches.length, 6);
+    assert.deepEqual(usages.target.fetches, analysis.find((row) => row.name === "Eager").fetches);
+    const batch = await api.analyzeProject({
+      root,
+      reports: [
+        { type: "reactAnalyze", targets },
+        { type: "reactUsages", target },
+      ],
+    });
+    assert.deepEqual(batch.reports[0].result, analysis);
+    assert.deepEqual(batch.reports[1].result, usages);
+  },
+);
+
+test("React render fetches respect scan and target boundaries", { skip: !compiled }, async () => {
+  const api = require("../index.js");
+  const fixtures = join(__dirname, "../../../test-cases/react-traits-usages");
+  for (const [path, target, targets] of [
+    ["outside-prepared-props/fixture/app", "../shared/Badge.tsx#Badge", ["Plain.tsx"]],
+    ["recovered-target/fixture", "lib/Tag.tsx#Tag", ["src/Page.tsx"]],
+    ["recovered-target/fixture", "lib/Card.js#Card", ["src/CardPage.tsx"]],
+  ]) {
+    const root = join(fixtures, path);
+    const standalone = await api.reactUsages({ root, target, targets });
+    const batch = await api.analyzeProject({
+      root,
+      reports: [{ type: "reactUsages", target, targets }],
+    });
+    assert.deepEqual(batch.reports[0].result, standalone, target);
+  }
+});

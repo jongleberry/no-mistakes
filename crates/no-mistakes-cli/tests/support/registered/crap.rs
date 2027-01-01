@@ -4,8 +4,8 @@ use crate::codebase::rules::crap::{check_with_files, diagnostics_prepared, RULE_
 use crate::codebase::rules::source_store_for_files;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::config::v2::NoMistakesConfig;
-use crate::registration::quality::metrics::crap::{add_demands, run_application};
 use crate::test_support::{git_commit_all, git_init, materialize_saved_fixture};
+use no_mistakes_register_quality::metrics::crap::{add_demands, run_application};
 use std::collections::BTreeMap;
 use std::path::Path;
 

@@ -40,7 +40,7 @@ pub(super) fn bench_stage_imports(c: &mut Criterion) {
         preflight
             .resolved_call_sites()
             .iter()
-            .filter(|site| site.file == caller)
+            .filter(|site| site.file.as_ref() == caller.as_path())
             .count(),
         48
     );

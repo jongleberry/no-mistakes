@@ -1,4 +1,5 @@
-use super::bindings::{fs_promise_method, import_binding, require_module, Binding};
+use super::bindings::{fs_promise_method, import_binding, Binding};
+use super::bindings_require::require_module;
 use super::ResourceCallKind;
 use oxc_ast::ast::Expression;
 use std::collections::HashMap;

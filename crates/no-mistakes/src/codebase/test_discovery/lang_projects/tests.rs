@@ -25,7 +25,7 @@ fn empty_language_lists_discover_no_projects() {
         TestRunner::Elixir,
         TestRunner::Dart,
     ] {
-        assert!(language_projects(&root, &config, runner).is_empty());
+        assert!(language_projects(&root, &config, runner, &[]).is_empty());
     }
 }
 
@@ -34,7 +34,7 @@ fn python_projects_scope_configured_package_globs() {
     let root = fixture_root();
     let mut config = NoMistakesConfig::default();
     config.tests.python.packages = vec!["app".to_string()];
-    let projects = language_projects(&root, &config, TestRunner::Python);
+    let projects = language_projects(&root, &config, TestRunner::Python, &[]);
     assert_eq!(projects.len(), 1);
     assert_eq!(projects[0].config.as_deref(), Some("app"));
     assert!(projects[0]
@@ -55,7 +55,7 @@ fn cargo_projects_read_package_name_from_manifest() {
         "missing".to_string(),
         "unnamed".to_string(),
     ];
-    let projects = language_projects(&root, &config, TestRunner::Cargo);
+    let projects = language_projects(&root, &config, TestRunner::Cargo, &[]);
     assert_eq!(projects[0].runner_project_arg.as_deref(), Some("app"));
     assert_eq!(projects[1].runner_project_arg.as_deref(), Some("missing"));
     assert_eq!(projects[2].runner_project_arg.as_deref(), Some("unnamed"));
@@ -65,7 +65,7 @@ fn cargo_projects_read_package_name_from_manifest() {
 fn non_language_runner_returns_no_projects() {
     let root = fixture_root();
     let config = NoMistakesConfig::default();
-    assert!(language_projects(&root, &config, TestRunner::Vitest).is_empty());
+    assert!(language_projects(&root, &config, TestRunner::Vitest, &[]).is_empty());
 }
 
 #[test]
@@ -77,7 +77,7 @@ fn php_projects_preserve_laravel_framework() {
     let mut config = NoMistakesConfig::default();
     config.tests.php.apps = vec![".".to_string()];
     config.tests.php.framework = Some("laravel".to_string());
-    let projects = language_projects(&root, &config, TestRunner::Php);
+    let projects = language_projects(&root, &config, TestRunner::Php, &[]);
     assert_eq!(projects[0].runner_project_arg.as_deref(), Some("laravel"));
 }
 
@@ -89,7 +89,7 @@ fn java_projects_scope_configured_package_globs() {
     );
     let mut config = NoMistakesConfig::default();
     config.tests.java.packages = vec![".".to_string()];
-    let projects = language_projects(&root, &config, TestRunner::Java);
+    let projects = language_projects(&root, &config, TestRunner::Java, &[]);
     assert_eq!(projects.len(), 1);
     assert_eq!(projects[0].config.as_deref(), Some("."));
     assert!(projects[0]
@@ -106,7 +106,7 @@ fn kotlin_projects_scope_configured_package_globs() {
     );
     let mut config = NoMistakesConfig::default();
     config.tests.kotlin.packages = vec![".".to_string()];
-    let projects = language_projects(&root, &config, TestRunner::Kotlin);
+    let projects = language_projects(&root, &config, TestRunner::Kotlin, &[]);
     assert_eq!(projects.len(), 1);
     assert_eq!(projects[0].config.as_deref(), Some("."));
     assert!(projects[0]
@@ -123,7 +123,7 @@ fn elixir_projects_scope_configured_app_globs() {
     );
     let mut config = NoMistakesConfig::default();
     config.tests.elixir.apps = vec![".".to_string()];
-    let projects = language_projects(&root, &config, TestRunner::Elixir);
+    let projects = language_projects(&root, &config, TestRunner::Elixir, &[]);
     assert_eq!(projects.len(), 1);
     assert_eq!(projects[0].config.as_deref(), Some("."));
     assert!(projects[0]
@@ -140,11 +140,41 @@ fn dart_projects_scope_configured_package_globs() {
     );
     let mut config = NoMistakesConfig::default();
     config.tests.dart.packages = vec![".".to_string()];
-    let projects = language_projects(&root, &config, TestRunner::Dart);
+    let projects = language_projects(&root, &config, TestRunner::Dart, &[]);
     assert_eq!(projects.len(), 1);
     assert_eq!(projects[0].config.as_deref(), Some("."));
     assert!(projects[0]
         .include
         .iter()
         .any(|glob| glob.contains("_test.dart")));
+}
+
+#[test]
+fn rails_projects_scope_minitest_prefix_suite_to_standalone_roots() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis/minitest-prefix/fixture"),
+    );
+    let mut config = NoMistakesConfig::default();
+    config.tests.rails.apps = vec![".".to_string(), "web".to_string()];
+    let visible = vec![
+        root.join("web/bin/rails"),
+        root.join("web/config/application.rb"),
+    ];
+    let projects = language_projects(&root, &config, TestRunner::Rails, &visible);
+    assert_eq!(projects.len(), 2);
+    assert!(projects[0]
+        .include
+        .iter()
+        .all(|glob| !glob.contains("test_*.rb")));
+    assert_eq!(projects[0].additional_suites.len(), 1);
+    assert_eq!(
+        projects[0].additional_suites[0].include,
+        vec!["**/test/**/test_*.rb"]
+    );
+    assert_eq!(
+        projects[0].additional_suites[0].exclude,
+        vec!["**/test/**/test_helper.rb", "web/**/test/**/test_*.rb"]
+    );
+    assert!(projects[1].additional_suites.is_empty());
 }

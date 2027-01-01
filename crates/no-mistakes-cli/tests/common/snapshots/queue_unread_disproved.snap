@@ -111,14 +111,23 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "queueFile": null,
           "queueName": "orders",
           "sourceLine": "keep({ id }, { attempts: 2, priority: 1, removeOnComplete: false });"
+        },
+        {
+          "file": "src/recount.ts",
+          "job": "recount",
+          "kind": "unbounded-job-retention",
+          "line": 7,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
+          "queueFile": "src/stock-default.ts",
+          "queueName": "stock",
+          "sourceLine": "return this.queue.add(\"recount\", { id });"
         }
       ],
       "react": [],
       "rules": [],
       "warnings": [
         "queues-check: src/orders.ts:6 unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known",
-        "queues-check: src/orders.ts:8 unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known",
-        "queues-check: src/recount.ts:7 unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known"
+        "queues-check: src/orders.ts:8 unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known"
       ]
     }
   }

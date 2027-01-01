@@ -15,6 +15,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 mod bindings;
 mod branches;
+mod commonjs;
 mod enqueue_calls;
 pub(super) mod forwarding;
 mod helpers;
@@ -29,7 +30,6 @@ pub(super) use rate_limit::State as RateLimitState;
 mod wait_wrappers;
 mod waits;
 mod worker_sites;
-
 pub(super) struct QueueVisitor<'a> {
     pub path: &'a Path,
     pub source: &'a str,
@@ -62,10 +62,12 @@ pub(super) struct QueueVisitor<'a> {
     pub record_waits: bool,
     pub scoping: Option<&'a oxc_semantic::Scoping>,
     pub wait_aliases: FxHashMap<SymbolId, u32>,
-    pub current_case: Option<String>,
+    pub current_case: Option<crate::dedup_case::DedupCase>,
     pub entry_guard: Option<u32>,
     pub sweep_labels: Vec<String>,
     pub single_flight: super::single_flight::State,
+    pub queue_require: bool,
+    pub requires: no_mistakes_ts_facts::commonjs::Requires<'a>,
     pub namespace_imports: HashMap<String, String>,
     pub processor_spans: Vec<(u32, u32, u32)>, // (start, end, worker declaration start)
     pub claimed_processors: Vec<usize>,
@@ -77,18 +79,15 @@ pub(super) struct QueueVisitor<'a> {
     pub worker_rate_limit: super::extract_worker_rate_limit::State,
     pub shared_rate_limit: rate_limit::State,
 }
-
 impl<'a> Visit<'a> for QueueVisitor<'a> {
     fn visit_import_declaration(&mut self, import: &ImportDeclaration<'a>) {
         self.register_import(import);
         walk::walk_import_declaration(self, import);
     }
-
     fn visit_import_expression(&mut self, import: &ImportExpression<'a>) {
         self.note_namespace_source(&import.source);
         walk::walk_import_expression(self, import);
     }
-
     fn visit_variable_declarator(&mut self, decl: &VariableDeclarator<'a>) {
         self.note_wait_variable(decl);
         crate::extract_processor::work::declaration(self, decl);
@@ -138,10 +137,12 @@ impl<'a> Visit<'a> for QueueVisitor<'a> {
         walk::walk_export_default_declaration(self, decl);
     }
     fn visit_function(&mut self, func: &Function<'a>, flags: ScopeFlags) {
+        self.note_namespace_params(func.span, &func.params);
         self.note_wait_function(func);
         super::extract_factory::visit_function(self, func, flags);
     }
     fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {
+        self.note_namespace_params(arrow.span, &arrow.params);
         super::extract_factory::visit_arrow(self, arrow);
     }
     fn visit_switch_statement(&mut self, stmt: &SwitchStatement<'a>) {
@@ -179,6 +180,7 @@ impl<'a> Visit<'a> for QueueVisitor<'a> {
         super::extract_factory::visit_catch(self, clause);
     }
     fn visit_class(&mut self, class: &Class<'a>) {
+        self.note_namespace_fields(class);
         super::extract_factory::visit_class(self, class);
     }
     fn visit_static_block(&mut self, block: &StaticBlock<'a>) {

@@ -76,22 +76,6 @@ pub(super) fn run(
             },
         )?);
     }
-    if duplication {
-        output.append(no_mistakes::perf_trace::rule(
-            "analysis.filesystem_rules.duplication",
-            || {
-                rules::duplication::diagnostics_prepared(
-                    root,
-                    config,
-                    files,
-                    facts,
-                    &prepared.sources,
-                    prepared.session,
-                    defer_suppression,
-                )
-            },
-        )?);
-    }
     let mut remaining = config.clone();
     super::handled::mark(&mut remaining, |id| {
         matches!(
@@ -99,6 +83,18 @@ pub(super) fn run(
             rules::COMPLEXITY | rules::COVERAGE_PATCH | rules::CRAP | rules::DUPLICATION
         )
     });
+    let sources = prepared.sources.clone();
+    let owned_session = (duplication
+        && rules::rule_enabled(config, rules::test_no_duplicate_bodies::RULE_ID)
+        && prepared.session.is_none())
+    .then(|| {
+        no_mistakes::codebase::analysis_session::AnalysisSession::new(sources.observer().cloned())
+    });
+    let session = prepared.session.or(owned_session.as_deref());
+    let prepared = rules::filesystem_dispatch::PreparedFilesystemRuleInputs {
+        session,
+        ..prepared
+    };
     let rest = super::dynamodb::run(
         root,
         &remaining,
@@ -109,6 +105,22 @@ pub(super) fn run(
         defer_suppression,
     )?;
     output.append(rest);
+    if duplication {
+        output.append(no_mistakes::perf_trace::rule(
+            "analysis.filesystem_rules.duplication",
+            || {
+                rules::duplication::diagnostics_prepared(
+                    root,
+                    config,
+                    files,
+                    facts,
+                    &sources,
+                    session,
+                    defer_suppression,
+                )
+            },
+        )?);
+    }
     no_mistakes::codebase::rules::analysis_policy::dedup_findings(&mut output.findings);
     output.advisories.sort();
     output.advisories.dedup();

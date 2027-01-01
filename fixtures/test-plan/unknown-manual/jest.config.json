@@ -1,0 +1,10 @@
+{
+  "extensionsToTreatAsEsm": [".ts"], "transform": {},
+  "testMatch": [
+    "<rootDir>/constant-jest.test.ts",
+    "<rootDir>/dynamic-jest.test.ts",
+    "<rootDir>/forwarded-jest.test.ts",
+    "<rootDir>/literal-jest.test.ts",
+    "<rootDir>/union-jest.test.ts"
+  ]
+}

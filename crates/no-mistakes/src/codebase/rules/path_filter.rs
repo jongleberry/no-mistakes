@@ -7,7 +7,8 @@ use no_mistakes_rule_kernel::path_filter::{self as kernel, ProjectScope, RuleSco
 
 mod findings;
 mod markdown;
-pub(crate) use findings::filter_findings;
+#[doc(hidden)]
+pub use findings::filter_findings;
 #[doc(hidden)]
 pub use kernel::GlobMatcher;
 #[doc(hidden)]
@@ -23,9 +24,9 @@ pub fn retain_scoped(
     let include = GlobMatcher::new(include, &format!("{label} include"))?;
     let exclude = GlobMatcher::new(exclude, &format!("{label} exclude"))?;
     paths.retain(|path| {
-        let rel = crate::codebase::ts_source::relative_slash_path(root, path);
-        (include.is_empty() || include.is_match(&rel))
-            && (exclude.is_empty() || !exclude.is_match(&rel))
+        let rel = crate::codebase::ts_source::relative_slash_path_cow(root, path);
+        (include.is_empty() || include.is_match(rel.as_ref()))
+            && (exclude.is_empty() || !exclude.is_match(rel.as_ref()))
     });
     Ok(())
 }
@@ -61,7 +62,8 @@ impl RulePathFilter {
         Self::new_with_inferred(root, config, rule, &mut inferred_roots)
     }
 
-    pub(crate) fn with_directory_scope(
+    #[doc(hidden)]
+    pub fn with_directory_scope(
         root: &Path,
         config: &NoMistakesConfig,
         rule: &RuleDef,
@@ -77,7 +79,8 @@ impl RulePathFilter {
         )
     }
 
-    pub(crate) fn may_match_below(&self, directory: &Path) -> bool {
+    #[doc(hidden)]
+    pub fn may_match_below(&self, directory: &Path) -> bool {
         self.0.may_match_below(directory)
     }
 
@@ -107,7 +110,7 @@ impl RulePathFilter {
         )
     }
 
-    pub(crate) fn new_with_inferred(
+    pub fn new_with_inferred(
         root: &Path,
         config: &NoMistakesConfig,
         rule: &RuleDef,

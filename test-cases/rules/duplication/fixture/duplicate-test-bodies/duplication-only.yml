@@ -1,0 +1,5 @@
+version: 2
+rules:
+  - rule: duplication
+    scope: repository
+    include: ["exact/**/*.test.ts"]

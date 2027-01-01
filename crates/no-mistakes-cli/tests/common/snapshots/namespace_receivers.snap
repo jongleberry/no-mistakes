@@ -1,0 +1,277 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "followups": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/send.ts",
+          "line": 5,
+          "message": "Job options could not be judged because the receiver may be a queue from a module namespace. Import the queue by name.",
+          "rule": "queues-check",
+          "sourceLine": "queues[name].add(\"ship\", {});",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/routes/read.ts",
+          "line": 10,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "client.get(\"/let\");"
+        },
+        {
+          "file": "src/routes/read.ts",
+          "line": 12,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "legacy.get(\"/var\");"
+        },
+        {
+          "file": "src/routes/read.ts",
+          "line": 14,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "fixed.get(\"/const\");"
+        },
+        {
+          "file": "src/routes/read.ts",
+          "line": 2,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "imported().get(\"/imported\");"
+        },
+        {
+          "file": "src/routes/read.ts",
+          "line": 22,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "forwarded().get(\"/forwarded\");"
+        },
+        {
+          "file": "src/routes/read.ts",
+          "line": 4,
+          "message": "cannot verify server-route-client-boundary: cannot determine whether the factory returns an HTTP client. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "wrapped().get(\"/wrapped\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/routes/read.ts",
+          "line": 5,
+          "message": "cannot verify server-route-client-boundary: cannot determine whether the factory returns an HTTP client. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "block().get(\"/block\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/routes/read.ts",
+          "line": 50,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "kept.get(\"/kept\");"
+        },
+        {
+          "file": "src/routes/read.ts",
+          "line": 53,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "hoisted.get(\"/hoisted\");"
+        },
+        {
+          "file": "src/routes/read.ts",
+          "line": 59,
+          "message": "cannot verify server-route-client-boundary: the receiver may have been replaced on another path. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "conditional.get(\"/maybe\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/routes/read.ts",
+          "line": 62,
+          "message": "cannot verify server-route-client-boundary: cannot determine whether the factory returns an HTTP client. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "getWrapped().get(\"/uncertain\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/routes/read.ts",
+          "line": 63,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "relay().get(\"/relay\");"
+        },
+        {
+          "file": "src/routes/read.ts",
+          "line": 71,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "maybe.get(\"/else\");"
+        },
+        {
+          "file": "src/routes/read.ts",
+          "line": 73,
+          "message": "cannot verify server-route-client-boundary: the receiver may have been replaced on another path. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "maybe.get(\"/after\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/routes/read.ts",
+          "line": 76,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "current.get(\"/outer\");"
+        },
+        {
+          "file": "src/routes/read.ts",
+          "line": 78,
+          "message": "cannot verify server-route-client-boundary: the receiver may have been replaced on another path. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "current.get(\"/possibly-empty\");",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "members": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/send.ts",
+          "line": 9,
+          "message": "Job options could not be judged because the receiver may be a queue from a module namespace. Import the queue by name.",
+          "rule": "queues-check",
+          "sourceLine": "jobs[key].add(\"dynamic\", {});",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "src/send.ts",
+          "job": "b",
+          "kind": "missing-job-option",
+          "line": 5,
+          "message": "job options missing attempts",
+          "queueFile": "src/jobs/mail.ts",
+          "queueName": "mail",
+          "sourceLine": "jobs.mail.add(\"b\", {});"
+        },
+        {
+          "file": "src/send.ts",
+          "job": "d",
+          "kind": "missing-job-option",
+          "line": 6,
+          "message": "job options missing attempts",
+          "queueFile": "src/jobs/mail.ts",
+          "queueName": "mail",
+          "sourceLine": "all.jobs.mail.add(\"d\", {});"
+        },
+        {
+          "file": "src/send.ts",
+          "job": "e",
+          "kind": "missing-job-option",
+          "line": 7,
+          "message": "job options missing attempts",
+          "queueFile": "src/jobs/mail.ts",
+          "queueName": "mail",
+          "sourceLine": "tasks.mail.add(\"e\", {});"
+        },
+        {
+          "file": "src/send.ts",
+          "job": "literal",
+          "kind": "missing-job-option",
+          "line": 17,
+          "message": "job options missing attempts",
+          "queueFile": "src/jobs/mail.ts",
+          "queueName": "mail",
+          "sourceLine": "outbound[\"mail\"].add(\"literal\", {});"
+        },
+        {
+          "file": "src/send.ts",
+          "job": "nested",
+          "kind": "missing-job-option",
+          "line": 20,
+          "message": "job options missing attempts",
+          "queueFile": "src/jobs/mail.ts",
+          "queueName": "mail",
+          "sourceLine": "registry.dispatch.jobs.mail.add(\"nested\", {});"
+        }
+      ],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/routes/read.ts",
+          "line": 17,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "connections[\"http\"].get(\"/static\");"
+        },
+        {
+          "file": "src/routes/read.ts",
+          "line": 20,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "all.services.net.http.get(\"/nested\");"
+        },
+        {
+          "file": "src/routes/read.ts",
+          "line": 5,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "ns.http.get(\"/x\");"
+        },
+        {
+          "file": "src/routes/read.ts",
+          "line": 6,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "net.http.get(\"/y\");"
+        },
+        {
+          "file": "src/routes/read.ts",
+          "line": 7,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "network.http.get(\"/z\");"
+        },
+        {
+          "file": "src/routes/read.ts",
+          "line": 9,
+          "message": "cannot verify server-route-client-boundary: cannot determine the imported receiver’s export. Bind the receiver to a local with an explicit type. Move HTTP requests outside route folders.",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "ns[key].get(\"/dynamic\");",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

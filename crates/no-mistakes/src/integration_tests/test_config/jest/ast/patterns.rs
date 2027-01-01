@@ -1,6 +1,6 @@
 use super::{shared, unwrap_ts_wrappers, JestRawOptions};
 use crate::codebase::ts_source::line_number;
-use crate::integration_tests::runner_config::record_unresolved_jest_config;
+use crate::integration_tests::{runner_config::record_jest_gap, types::JestGap};
 use oxc_ast::ast::{ArrayExpressionElement, Expression};
 use oxc_span::GetSpan;
 use std::collections::{BTreeMap, BTreeSet};
@@ -20,11 +20,10 @@ struct PatternCollector<'a> {
 impl<'a> PatternCollector<'a> {
     fn collect(&mut self, expr: &'a Expression<'a>, require_array: bool) {
         let resolved = unwrap_ts_wrappers(shared::expression_value(expr, self.bindings));
-        let line = line_number(self.source, expr.span().start) as u32;
         if let Expression::ArrayExpression(array) = resolved {
             if !self.active_arrays.insert(array.span.start) {
                 self.has_dynamic = true;
-                record_unresolved_jest_config(self.path, line);
+                record_jest_gap(self.path, JestGap::Setting(self.key.to_owned()));
                 return;
             }
             for item in &array.elements {
@@ -34,7 +33,7 @@ impl<'a> PatternCollector<'a> {
                     self.collect(item, false);
                 } else {
                     self.has_dynamic = true;
-                    record_unresolved_jest_config(self.path, line);
+                    record_jest_gap(self.path, JestGap::Setting(self.key.to_owned()));
                 }
             }
             self.active_arrays.remove(&array.span.start);
@@ -58,7 +57,7 @@ impl<'a> PatternCollector<'a> {
             self.values.push(text);
         } else {
             self.has_dynamic = true;
-            record_unresolved_jest_config(self.path, line);
+            record_jest_gap(self.path, JestGap::Setting(self.key.to_owned()));
         }
     }
 }

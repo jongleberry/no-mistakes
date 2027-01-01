@@ -24,7 +24,8 @@ pub fn run_filesystem_rules_with_config_snapshot_catalog_sources_facts_suppressi
     next_config::run(root, config, files, prepared, facts, true)
 }
 
-pub(super) fn register_demand(
+#[doc(hidden)]
+pub fn register_demand(
     root: &Path,
     config: &crate::config::v2::NoMistakesConfig,
     consumer: &str,
@@ -77,7 +78,7 @@ pub(super) fn report_unresolved_vitest(
     };
     let applications = config.rule_applications(consumer);
     let option = |rule: &crate::config::v2::schema::RuleDef, name: &str| {
-        rule.options.get(name).and_then(serde_yaml::Value::as_bool)
+        rule.options.get(name).and_then(|value| value.as_bool())
     };
     let explicit_only = |rule| option(rule, "explicitProjectsOnly") == Some(true);
     let needs_projects = match consumer {
@@ -96,7 +97,7 @@ pub(super) fn report_embedded_parse_failures(
     root: &Path,
     config: &crate::config::v2::NoMistakesConfig,
     files: &[PathBuf],
-    failures: &[crate::codebase::postgres::prepared::EmbeddedSqlParseFailure],
+    failures: &[crate::codebase::postgres_analysis::EmbeddedSqlParseFailure],
     session: Option<&AnalysisSession>,
 ) -> Result<()> {
     use crate::codebase::check_outcome::{CheckFailure, CheckInputFailure};

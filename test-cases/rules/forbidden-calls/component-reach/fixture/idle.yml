@@ -1,0 +1,9 @@
+rules:
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      roots: [{ module: idle.ts }]
+      traversal: transitive
+      targets:
+        - moduleExport: { module: 'example-api', export: execute }
+      maxDepth: 3

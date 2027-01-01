@@ -4,6 +4,7 @@ mod kind;
 mod lines;
 mod load;
 mod native;
+mod python_receivers;
 pub(crate) mod rust_selection;
 mod signature_impact;
 mod symbols;
@@ -147,6 +148,8 @@ pub(crate) fn ensure_list_mode(args: &SymbolsArgs) -> Result<()> {
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod branch_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod dead_rows_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod fixture_lines_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

@@ -9,7 +9,7 @@ use std::sync::{Arc, OnceLock};
 type Output = (Vec<RuleFinding>, Vec<RuleFinding>);
 struct Projection {
     options: Arc<Options>,
-    key: Arc<serde_yaml::Value>,
+    key: Arc<crate::config::v2::schema::RuleOptions>,
     result: OnceLock<Output>,
 }
 
@@ -97,7 +97,7 @@ impl RustScans {
         &self,
         root: &Path,
         file: &Path,
-        key: &serde_yaml::Value,
+        key: &crate::config::v2::schema::RuleOptions,
     ) -> Option<Output> {
         if root != self.root {
             return None;

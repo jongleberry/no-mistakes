@@ -25,7 +25,7 @@ fn constructed_receivers(
     if open.is_empty() && file.abstract_classes.is_empty() {
         return fx_map();
     }
-    for call in file.function_calls() {
+    for call in file.raw_function_calls() {
         if call.invocation != InvocationKind::Construct {
             continue;
         }
@@ -173,8 +173,8 @@ impl CallableFileIndex {
             edges.push((site.source_node(interner), node.clone(), EdgeKind::Call));
             known.push(ResolvedCallCandidate {
                 target: KnownCallTarget::RepositoryFunction {
-                    file: file.clone(),
-                    scope,
+                    file: Arc::clone(file),
+                    scope: interner.intern_str(scope),
                 },
                 node: Some(node),
             });
@@ -182,10 +182,10 @@ impl CallableFileIndex {
         if has_unknown || !known.is_empty() {
             known.push(ResolvedCallCandidate {
                 target: KnownCallTarget::RepositoryFunction {
-                    file: file.clone(),
-                    scope: scope.clone(),
+                    file: Arc::clone(file),
+                    scope: Arc::clone(scope),
                 },
-                node: site.target_node.take(),
+                node: site.target_node.take().map(|n| *n),
             });
             site.target = ResolvedCallTarget::Alternatives(
                 ResolvedCallAlternatives::new(known, has_unknown).into(),

@@ -27,14 +27,17 @@ macro_rules! reasons {
 reasons! {
     OperationalError => "operational-error",
     ParseError => "parse-error",
+    ComponentResourceGap => "component-resource-gap",
     MissingFacts => "missing-facts",
     MissingSymbols => "missing-symbols",
     ComputedCreatedRequire => "computed-created-require",
+    JsdocImport => "jsdoc-import",
     IncompleteCjsExports => "incomplete-cjs-exports",
     UnknownTypesVersion => "unknown-types-version",
     ComputedImport => "computed-import",
     UnreadInclude => "unread-include",
     UnresolvedGlob => "unresolved-glob",
+    UnprovenPythonReceiver => "unproven-python-receiver",
     BuildOutputImportsSkipped => "build-output-imports-skipped",
     // Only the named-file queries (`stringLiterals`, `staticCallProperties`),
     // which publish their own unions.

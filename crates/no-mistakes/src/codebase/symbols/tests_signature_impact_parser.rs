@@ -14,7 +14,7 @@ fn file_backed_symbol_workers_report_absolute_parse_paths() {
     let args = args_for(&root, files.to_vec(), Format::Json);
 
     crate::ast::begin_parse_count(&root);
-    let (entries, _) = collect_entries(&args).unwrap();
+    let SymbolBatch { entries, .. } = collect_entries(&args).unwrap();
     let counts = crate::ast::finish_parse_count(&root);
 
     assert_eq!(entries.len(), files.len());

@@ -1,7 +1,22 @@
-use super::{partner_file, CloneMatch, CloneSpan};
+use super::{CloneMatch, CloneSpan, Covered};
 use std::collections::{BTreeMap, BTreeSet};
 
 type Position<'a> = (&'a str, u32, u32);
+
+pub(super) fn filter_covered(
+    matches: Vec<CloneMatch>,
+    covered: Option<Covered<'_>>,
+) -> Vec<CloneMatch> {
+    let Some(covered) = covered else {
+        return matches;
+    };
+    components(matches.iter())
+        .into_iter()
+        .filter(|group| !covered(&members(group)))
+        .flatten()
+        .cloned()
+        .collect()
+}
 
 fn position(span: &CloneSpan) -> Position<'_> {
     (&span.file, span.start_offset, span.end_offset)
@@ -85,6 +100,17 @@ pub(super) fn members(group: &[&CloneMatch]) -> Vec<CloneSpan> {
         }
     }
     members.into_values().cloned().collect()
+}
+
+/// The other file of a finding's target, `<file>#<hash>:<hash>` with an optional `#<occurrence>`.
+pub fn partner_file(target: &str) -> Option<&str> {
+    let (mut file, mut hashes) = target.rsplit_once('#')?;
+    if hashes.bytes().all(|byte| byte.is_ascii_digit()) {
+        (file, hashes) = file.rsplit_once('#')?;
+    }
+    let (first, second) = hashes.split_once(':')?;
+    let hex = |hash: &str| !hash.is_empty() && hash.bytes().all(|byte| byte.is_ascii_hexdigit());
+    (hex(first) && hex(second)).then_some(file)
 }
 
 /// Include every member when auditing stale entries for deleted or unscanned files.

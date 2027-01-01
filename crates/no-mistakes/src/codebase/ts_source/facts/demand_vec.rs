@@ -42,8 +42,9 @@ impl<T> DemandVec<T> {
         self.0.as_deref().unwrap_or(&[])
     }
 
-    #[cfg(any(test, feature = "test-instrumentation"))]
-    pub(crate) fn as_mut_vec(&mut self) -> &mut Vec<T> {
+    #[cfg(any(test, feature = "test-instrumentation", feature = "test-support"))]
+    #[doc(hidden)]
+    pub fn as_mut_vec(&mut self) -> &mut Vec<T> {
         self.0.get_or_insert_with(Vec::new)
     }
 }

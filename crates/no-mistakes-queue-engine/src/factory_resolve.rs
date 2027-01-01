@@ -24,6 +24,10 @@ pub(super) fn resolve_imported_queue_names<R: ImportResolverFacade>(
 }
 
 enum Update {
+    Namespace {
+        file: PathBuf,
+        exported: String,
+    },
     Binding {
         file: PathBuf,
         binding: String,
@@ -104,6 +108,9 @@ fn pending_updates<R: ImportResolverFacade>(
 
 fn apply_update(facts: &mut HashMap<PathBuf, FileFacts>, update: Update) -> bool {
     match update {
+        Update::Namespace { file, exported } => facts
+            .get_mut(&file)
+            .is_some_and(|f| f.forwarding.queue_namespaces.insert(exported)),
         Update::Binding {
             file,
             binding,

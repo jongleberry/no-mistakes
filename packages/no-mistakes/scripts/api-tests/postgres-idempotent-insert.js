@@ -38,7 +38,7 @@ test("postgres-idempotent-insert rule options, batch DTOs, and async facade are 
     "fileName: string;",
     "sql: string;",
     "inputs: PostgresIdempotentInsertSqlInput[];",
-    "catalog: PostgresCompleteCatalog;",
+    "catalog: PostgresCompleteCatalogInput;",
     "line: number;",
     "column: number;",
     "head: string;",

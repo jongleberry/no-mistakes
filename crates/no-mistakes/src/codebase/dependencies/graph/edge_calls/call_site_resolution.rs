@@ -9,6 +9,7 @@ struct CallSiteResolution<'a, 'b> {
     resolver: &'a dyn ImportResolution,
     indexes: &'a CallableResolutionIndexes,
     path: &'a std::path::Path,
+    interned_file: Arc<std::path::Path>,
     index: &'a CallableFileIndex,
     /// Whether any file declares a namespace; without one, no import can
     /// lead to a namespace member and the lookups are skipped.
@@ -29,7 +30,8 @@ impl CallSiteResolution<'_, '_> {
             .flatten()
             .filter(|assignment| assignment.completed_at <= call.offset) {
             return self.finish(call, ResolvedCallTarget::RepositoryFunction {
-                file: path.to_path_buf(), scope: assignment.scope.clone(),
+                file: Arc::clone(&self.interned_file),
+                scope: self.edge_inputs.interner.intern_str(&assignment.scope),
             }, Some(assignment.id));
         }
         let resolved_callee = index
@@ -53,47 +55,39 @@ impl CallSiteResolution<'_, '_> {
                     .flatten()
             })
             .or_else(|| {
-                index.resolve_this_member(
-                    call.caller.as_deref(),
-                    call.caller_id,
-                    &call.callee,
-                    call.invocation,
-                )
+                index.resolve_this_member(call.caller.as_deref(), call.caller_id, &call.callee, call.invocation)
             })
-            .unwrap_or_else(|| ResolvedLocalCallee {
-                callee: call.callee.clone(),
-                callable_id: None,
-            });
+            .unwrap_or_else(|| ResolvedLocalCallee { callee: call.callee.clone(), callable_id: None });
         let callable_id = constructor_bridge_id(call).or(resolved_callee.callable_id).or_else(|| {
             index.resolve_local_callable_id(call.callee_binding_scope, &resolved_callee.callee)
         });
         let target_identity = match call_target_identity(index, call, &resolved_callee.callee) {
             CallTargetIdentity::ModuleExport
-                if self.import_hidden_by_body(call, &resolved_callee.callee) =>
-            {
-                CallTargetIdentity::Unknown
-            }
+                if self.import_hidden_by_body(call, &resolved_callee.callee) => CallTargetIdentity::Unknown,
             identity => identity,
         };
         let target = match target_identity {
             CallTargetIdentity::RepositoryFunction => resolve_local_call_scope(
-                call.caller.as_deref(),
-                call.callee_binding_scope,
-                &resolved_callee.callee,
-                &index.known_scopes,
-                &index.class_scopes,
+                call.caller.as_deref(), call.callee_binding_scope, &resolved_callee.callee,
+                &index.known_scopes, &index.class_scopes,
             )
             .map(|scope| (path.to_path_buf(), scope.to_string())),
-            CallTargetIdentity::ModuleExport
-            | CallTargetIdentity::Global
-            | CallTargetIdentity::Unknown => None,
+            CallTargetIdentity::ModuleExport | CallTargetIdentity::Global | CallTargetIdentity::Unknown => None,
         };
         if let Some((target, id)) = self.namespace_member(call, target_identity) {
             return self.finish(call, target, Some(id));
         }
         let resolved_target = match (target_identity, target) {
             (CallTargetIdentity::RepositoryFunction, Some((file, scope))) => {
-                ResolvedCallTarget::RepositoryFunction { file, scope }
+                let file = if file == path {
+                    Arc::clone(&self.interned_file)
+                } else {
+                    self.edge_inputs.interner.intern_path(file)
+                };
+                ResolvedCallTarget::RepositoryFunction {
+                    file,
+                    scope: self.edge_inputs.interner.intern_str(scope),
+                }
             }
             (CallTargetIdentity::ModuleExport, _) => resolve_imported_call_target(
                 self.edge_inputs,
@@ -112,7 +106,7 @@ impl CallSiteResolution<'_, '_> {
             })
             .unwrap_or(ResolvedCallTarget::Unknown),
             (CallTargetIdentity::Global, _) => ResolvedCallTarget::Global {
-                name: resolved_callee.callee,
+                name: self.edge_inputs.interner.intern_str(resolved_callee.callee),
             },
             _ => ResolvedCallTarget::Unknown,
         };
@@ -137,11 +131,15 @@ impl CallSiteResolution<'_, '_> {
             .iter()
             .filter(|call| !recorded.contains(&(call.caller_id, call.offset, call.invocation)) || unnamed_values.contains(&call.offset))
             .map(|call| ResolvedCallSite {
-        alternatives: Vec::new(), returned_from: Vec::new(), typed_from: Vec::new(), returned_member_from: Vec::new(), target_node: None,
-                file: self.path.to_path_buf(),
-                caller: call.caller.clone(),
+                extras: None,
+                target_node: None,
+                file: Arc::clone(&self.interned_file),
+                caller: call
+                    .caller
+                    .as_deref()
+                    .map(|c| self.edge_inputs.interner.intern_str(c)),
                 caller_id: call.caller_id,
-                source_callee: "<unknown>".to_string(),
+                source_callee: self.edge_inputs.interner.intern_str("<unknown>"),
                 line: call.line,
                 offset: call.offset,
                 invocation: call.invocation,
@@ -188,7 +186,7 @@ impl CallSiteResolution<'_, '_> {
                 namespace_escaped: false,
                 dynamic_base: call.callee == DYNAMIC_BASE_CALLEE,
                 global_base: match site.target {
-                    ResolvedCallTarget::Global { name } => Some(name),
+                    ResolvedCallTarget::Global { name } => Some(name.to_string()),
                     _ => None,
                 },
             });

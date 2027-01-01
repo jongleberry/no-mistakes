@@ -93,7 +93,7 @@ fn find_origin(
         crate::codebase::ts_source::FrozenPathRemapper::from_paths(files.keys().cloned());
     collector::find_target_export_origin(
         target,
-        imported,
+        (imported, false),
         files,
         resolver,
         workspace,

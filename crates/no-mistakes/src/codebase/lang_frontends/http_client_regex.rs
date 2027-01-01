@@ -51,7 +51,7 @@ pub(super) fn php() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
         Regex::new(
-            r#"\bHttp::(?:get|post|put|patch|delete)\(\s*(?:"([^"\\?]+(?:\?(?:[^"\\]|\\.)*)?)"|'([^'\\?]+(?:\?(?:[^'\\]|\\.)*)?)')\s*[,)]"#,
+            r#"\bHttp::(get|post|put|patch|delete)\(\s*(?:"([^"\\?]+(?:\?(?:[^"\\]|\\.)*)?)"|'([^'\\?]+(?:\?(?:[^'\\]|\\.)*)?)')\s*[,)]"#,
         )
         .expect("laravel http")
     })
@@ -61,7 +61,7 @@ pub(super) fn php_request() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
         Regex::new(
-            r#"->request\(\s*['"](?:GET|POST|PUT|PATCH|DELETE)['"]\s*,\s*(?:"([^"\\?]+(?:\?(?:[^"\\]|\\.)*)?)"|'([^'\\?]+(?:\?(?:[^'\\]|\\.)*)?)')\s*[,)]"#,
+            r#"->request\(\s*['"](GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)['"]\s*,\s*(?:"([^"\\?]+(?:\?(?:[^"\\]|\\.)*)?)"|'([^'\\?]+(?:\?(?:[^'\\]|\\.)*)?)')\s*[,)]"#,
         )
         .expect("php request")
     })
@@ -72,7 +72,7 @@ pub(super) fn jvm() -> &'static Regex {
     RE.get_or_init(|| {
         Regex::new(
             r#"(?x)
-            \.(?:getForObject|getForEntity|postForObject|postForEntity|exchange)\(\s*
+            \.(getForObject|getForEntity|postForObject|postForEntity|exchange)\(\s*
                 (?:"([^"]+)"|URI\.create\(\s*"([^"]+)"\s*\))\s*[,)]
             |\.uri\(\s*"([^"]+)"\s*[,)]
             "#,

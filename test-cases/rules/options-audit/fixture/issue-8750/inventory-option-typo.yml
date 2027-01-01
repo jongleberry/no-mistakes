@@ -1,0 +1,9 @@
+rules:
+  - rule: postgres-lock-inventory
+    scope: repository
+    options:
+      unanalyzible: advise
+  - rule: postgres-indexed-predicates
+    scope: repository
+    options:
+      unanalyzible: advise

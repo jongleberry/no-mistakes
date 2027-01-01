@@ -8,7 +8,8 @@ use std::sync::Arc;
 
 #[derive(Clone)]
 pub struct NativeSqlRatchetScope {
-    pub(crate) rule_id: String,
+    #[doc(hidden)]
+    pub rule_id: String,
     require_sql_extension: bool,
     sql_include: Option<Arc<globset::GlobSet>>,
     filters: Option<Arc<RuleGlobFilter>>,
@@ -17,7 +18,8 @@ pub struct NativeSqlRatchetScope {
 }
 
 impl NativeSqlRatchetScope {
-    pub(crate) fn new(
+    #[doc(hidden)]
+    pub fn new(
         rule_id: &str,
         include: &[String],
         root: &Path,
@@ -37,7 +39,8 @@ impl NativeSqlRatchetScope {
         })
     }
 
-    pub(crate) fn for_writes(
+    #[doc(hidden)]
+    pub fn for_writes(
         include: &[String],
         root: &Path,
         config: &NoMistakesConfig,
@@ -56,7 +59,8 @@ impl NativeSqlRatchetScope {
         })
     }
 
-    pub(crate) fn with_filters(mut self, include: &[String], exclude: &[String]) -> Result<Self> {
+    #[doc(hidden)]
+    pub fn with_filters(mut self, include: &[String], exclude: &[String]) -> Result<Self> {
         if !include.is_empty() || !exclude.is_empty() {
             self.filters = Some(Arc::new(RuleGlobFilter::new(
                 &self.rule_id,
@@ -67,7 +71,8 @@ impl NativeSqlRatchetScope {
         Ok(self)
     }
 
-    pub(crate) fn includes(&self, path: &Path, relative: &str) -> bool {
+    #[doc(hidden)]
+    pub fn includes(&self, path: &Path, relative: &str) -> bool {
         (!self.require_sql_extension || path.extension().is_some_and(|ext| ext == "sql"))
             && self.sql_include.as_ref().is_none_or(|globs| {
                 crate::codebase::postgres::matches_sql_include_relative(path, relative, globs)

@@ -56,44 +56,34 @@ fn build_report_from_prepared(
                 args.files[0].display()
             );
         };
-    let impact_edges = signature_impact_edges();
+    // Caller names are resolved separately from graph traversal. Keep the
+    // same bounded probes when identifying the local binding of an export.
+    let ordinary = session.normalized_visible(&visible_files);
+    let lookup: std::sync::Arc<dyn crate::codebase::ts_resolver::VisiblePathLookup> =
+        match graph_files.import_links() {
+            Some(inputs) => inputs.resolver_scope(ordinary),
+            None => ordinary,
+        };
+    let resolver = crate::codebase::ts_resolver::ScopedImportResolver::new_in_session_with_prepared(
+        tsconfig_catalog, lookup, *session,
+    );
+    let imports = SplitImports { context, resolver: &resolver, remapper: &remapper };
+    let mut split_paths = BTreeSet::new();
     let (exports, export_nodes, targets) =
-        export_paths(graph, facts, target_file, root, &definition, interner);
-    let mut entries = graph.dependents_of_symbol_nodes(&targets, None, Some(&impact_edges));
+        export_paths(&imports, target_file, root, &definition, interner, &mut split_paths);
+    let mut unanalyzed = signature_impact_unanalyzed(context, target_file, &exports)?;
+    // Callers can depend on the imported type via parameters or an inferred
+    // return. Use the same traversal as for any other function.
+    note_uncertain_readers(&imports, &split_paths, &mut unanalyzed);
+    let mut entries = graph.signature_callers(&targets, &signature_impact_edges());
     let target_symbols =
         signature_target_symbols(target_file, symbol, &export_nodes, &visible_files, facts);
-    let unanalyzed = signature_impact_unanalyzed(context, target_file, &exports)?;
-    let file_import_edges = HashSet::from([EdgeKind::DynamicImport, EdgeKind::Require]);
-    let mut file_entry_target_symbols: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-    for root_path in interned_file_root_paths(&export_nodes, target_file) {
-        let file_root = NodeId::file_in(interner, &root_path);
-        let symbols_for_root = target_symbols.get(&root_path).cloned().unwrap_or_default();
-        let file_entries = graph.dependents_of(
-            std::slice::from_ref(&file_root),
-            Some(1),
-            Some(&file_import_edges),
-        );
-        if !symbols_for_root.is_empty() {
-            for entry in &file_entries {
-                if has_file_level_import_edge(&entry.via) {
-                    if let Some(path) = entry.node.as_file() {
-                        file_entry_target_symbols
-                            .entry(relative_slash_path(root, path))
-                            .or_default()
-                            .extend(symbols_for_root.iter().cloned());
-                    }
-                }
-            }
-        }
-        entries.extend(file_entries);
-    }
+    let file_entry_target_symbols = add_file_imports(
+        context, &export_nodes, target_file, &target_symbols, &mut entries,
+    );
     let local_caller_context =
         prepare_local_caller_context(facts, workspace, &visible_files, &remapper);
-    let resolver = crate::codebase::ts_resolver::ScopedImportResolver::from_lookup(
-        tsconfig_catalog,
-        local_caller_context.visible_files,
-        Some(session),
-    );
+    let mut affected_imports = BTreeSet::new();
     let production_extra_callers = local_caller_entries(
         &local_caller_context,
         &target_symbols,
@@ -101,6 +91,7 @@ fn build_report_from_prepared(
         &resolver,
         test_filter,
         false,
+        &mut affected_imports,
     );
     let test_extra_callers = local_caller_entries(
         &local_caller_context,
@@ -109,6 +100,7 @@ fn build_report_from_prepared(
         &resolver,
         test_filter,
         true,
+        &mut affected_imports,
     );
     let suggested_entries = suggested_test_entries(
         graph,
@@ -135,18 +127,19 @@ fn build_report_from_prepared(
         facts,
     };
 
+    let production_callers = caller_entries(&entries, &caller_context, false, &production_extra_callers);
+    let test_callers = caller_entries(&entries, &caller_context, true, &test_extra_callers);
+    for caller in production_callers.iter().chain(&test_callers) {
+        affected_imports.remove(&caller.file);
+    }
     Ok(SignatureImpactReport {
         selection: Default::default(),
         roots: vec![format!("{}#{}", args.files[0].display(), symbol)],
         symbol: symbol.to_string(),
         definition,
-        production_callers: caller_entries(
-            &entries,
-            &caller_context,
-            false,
-            &production_extra_callers,
-        ),
-        test_callers: caller_entries(&entries, &caller_context, true, &test_extra_callers),
+        production_callers,
+        test_callers,
+        affected_imports,
         warnings: signature_impact_warnings(&suggested_tests, &unanalyzed),
         unanalyzed,
         exports,
@@ -156,8 +149,7 @@ fn build_report_from_prepared(
 
 include!("impact_collect_failures.rs");
 
-/// Shared, `want_tests`-independent inputs for [`local_caller_entries`], computed once per
-/// `signature-impact` run and reused for both the production and test passes.
+/// Shared inputs for both caller passes.
 struct LocalCallerContext<'a> {
     facts: &'a TsFactMap,
     workspace: &'a crate::codebase::workspace_resolution::IndexedWorkspaceMap,
@@ -165,14 +157,7 @@ struct LocalCallerContext<'a> {
     remapper: &'a crate::codebase::ts_source::FrozenPathRemapper,
 }
 
-/// Resolves the workspace map once and pairs it with the already-collected import/symbol
-/// `facts` (built once in [`collect_report`] and shared with the `DepGraph` build), so
-/// [`local_caller_entries`] can be called for both `want_tests` values without repeating the
-/// file walk, parse pass, or workspace resolution.
-///
-/// `facts`, `workspace`, and `visible_files` are all request-scoped values
-/// prepared by the caller. Keeping this helper read-only prevents a second
-/// parser pass or repository discovery while serving production and test callers.
+/// Borrow prepared inputs so neither pass rediscovers files or parses sources.
 fn prepare_local_caller_context<'a>(
     facts: &'a TsFactMap,
     workspace: &'a crate::codebase::workspace_resolution::IndexedWorkspaceMap,

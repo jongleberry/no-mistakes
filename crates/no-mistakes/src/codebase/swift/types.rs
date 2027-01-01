@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::PathBuf;
 
 #[derive(Debug, Clone, Default)]
-pub(crate) struct SwiftPackageFacts {
+pub struct SwiftPackageFacts {
     pub package_root: PathBuf,
     pub manifest_paths: Vec<PathBuf>,
     pub local_package_paths: Vec<String>,
@@ -18,7 +18,8 @@ pub(crate) struct SwiftPackageFacts {
     pub has_unread_products: bool,
     /// Manifest lines that can add targets, dependencies or local packages that
     /// these facts do not hold.
-    pub manifest_gaps: Vec<(PathBuf, super::manifest::ManifestGap)>,
+    pub(crate) manifest_gaps: Vec<(PathBuf, super::manifest::ManifestGap)>,
+    pub(crate) has_parse_error: bool,
     pub targets: BTreeMap<String, SwiftTargetFacts>,
     pub xcode: Option<super::xcode::SwiftXcodeOrigin>,
 }
@@ -44,13 +45,19 @@ impl SwiftPackageFacts {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum SwiftResourcePath {
+    Declared(String),
+    Resolved(PathBuf),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct SwiftResource {
-    pub path: String,
+    pub path: SwiftResourcePath,
     pub copies_whole: bool,
 }
 
 #[derive(Debug, Clone, Default)]
-pub(crate) struct SwiftTargetFacts {
+pub struct SwiftTargetFacts {
     pub name: String,
     pub is_test: bool,
     pub dependencies: Vec<String>,
@@ -61,7 +68,7 @@ pub(crate) struct SwiftTargetFacts {
     pub import_packages: BTreeSet<String>,
     pub guessed_root: bool,
     pub roots: Vec<PathBuf>,
-    pub resources: Vec<SwiftResource>,
+    pub(crate) resources: Vec<SwiftResource>,
     pub sources: Option<Vec<PathBuf>>,
     pub exclude: Vec<PathBuf>,
     pub root_excludes: BTreeMap<PathBuf, Vec<PathBuf>>,
@@ -86,14 +93,22 @@ impl SwiftTestMethod {
     }
 }
 
+#[derive(Debug, Clone)]
+pub(crate) enum XCTestClass {
+    Base(String),
+    Final(String),
+}
+
 #[derive(Debug, Clone, Default)]
-pub(crate) struct SwiftFileFacts {
+pub struct SwiftFileFacts {
+    pub(crate) xctest_class: Option<XCTestClass>,
+    pub has_parse_error: bool,
     pub path: PathBuf,
     pub target: Option<String>,
     pub is_support: bool,
     pub possible_bases: BTreeSet<String>,
     pub test_classes: BTreeSet<String>,
-    pub test_methods: BTreeSet<SwiftTestMethod>,
+    pub(crate) test_methods: BTreeSet<SwiftTestMethod>,
     pub has_nested_test_suites: bool,
     pub filter_blocker: Option<&'static str>,
     pub result_names: Vec<String>,
@@ -105,14 +120,15 @@ pub(crate) struct SwiftFileFacts {
     pub references: Vec<String>,
     pub helper_calls: Vec<String>,
     pub endpoint_paths: Vec<String>,
+    #[doc(hidden)]
     pub routes: Vec<NativeRouteFact>,
     pub http_call_facts: Vec<NativeHttpCallFact>,
-    pub invocations: super::source::invocations::SwiftFileInvocations,
+    pub(crate) invocations: super::source::invocations::SwiftFileInvocations,
     pub exports: super::exports::SwiftExportFacts,
 }
 
 #[derive(Debug, Clone, Default)]
-pub(crate) struct SwiftFactMap {
+pub struct SwiftFactMap {
     pub packages: Vec<SwiftPackageFacts>,
     pub files: BTreeMap<PathBuf, SwiftFileFacts>,
     pub declarations: HashMap<String, BTreeSet<PathBuf>>,

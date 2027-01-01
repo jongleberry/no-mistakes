@@ -55,7 +55,8 @@ impl CatalogBuilder<'_> {
                 }
                 Err(error) => return Err(error),
             };
-            let base = match self.load_for(normalize_path(&base), config_dir) {
+            let base_path = normalize_path(&base);
+            let base = match self.load_for(base_path.clone(), config_dir) {
                 Ok(base) => base,
                 Err(error) if package_extends => {
                     effective.missing_base();
@@ -73,6 +74,7 @@ impl CatalogBuilder<'_> {
                 }
             };
             effective.inherit(base);
+            self.record_linked_extends(&base_path, &mut effective);
         }
         effective.apply_own(&value, path, &dir, &|reference| {
             self.resolve_config_value(&dir, reference)
@@ -134,8 +136,24 @@ fn is_package_extends(dir: &Path, value: &str) -> bool {
     !value.starts_with('.') && !Path::new(&value).is_absolute()
 }
 
-fn forced_effective_config(root: &Path, path: &Path) -> Option<EffectiveConfig> {
+fn forced_effective_config(
+    root: &Path,
+    path: &Path,
+) -> (Option<EffectiveConfig>, BTreeSet<TsConfigDiagnostic>) {
     let path = normalize_path(path);
-    let mut builder = CatalogBuilder::new(root, std::slice::from_ref(&path), std::slice::from_ref(&path), None, None);
-    builder.load_effective(&path).ok()
+    let mut builder = CatalogBuilder::new(
+        root,
+        std::slice::from_ref(&path),
+        std::slice::from_ref(&path),
+        None,
+        None,
+    );
+    let effective = match builder.load_effective(&path) {
+        Ok(effective) => Some(effective),
+        Err(error) => {
+            builder.invalid_config(&path, error);
+            None
+        }
+    };
+    (effective, builder.diagnostics)
 }

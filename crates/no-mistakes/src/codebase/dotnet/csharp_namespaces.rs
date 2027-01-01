@@ -102,7 +102,7 @@ fn using_target(node: Node<'_>, source: &str) -> Option<(String, bool)> {
     Some((target, is_global))
 }
 
-fn qualified_name(node: Option<Node<'_>>, source: &str) -> Option<String> {
+pub(super) fn qualified_name(node: Option<Node<'_>>, source: &str) -> Option<String> {
     let node = node?;
     let mut parts = String::new();
     let mut stack = vec![node];

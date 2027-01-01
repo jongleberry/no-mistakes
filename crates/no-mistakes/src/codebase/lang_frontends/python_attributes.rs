@@ -78,11 +78,11 @@ include!("python_calls.rs");
 
 impl Reader<'_> {
     fn bind(&mut self, name: &str, module: Option<String>) {
-        self.scopes
-            .last_mut()
-            .expect("module scope")
-            .guards
-            .remove(name);
+        let last = self.scopes.last_mut().expect("module scope");
+        last.guards.remove(name);
+        if module.as_deref() != Some("<router>") {
+            last.fastapi_locals.remove(name);
+        }
         let index = self.scopes.len() - 1;
         let owner = if self.scopes[index].globals.contains(name) {
             0

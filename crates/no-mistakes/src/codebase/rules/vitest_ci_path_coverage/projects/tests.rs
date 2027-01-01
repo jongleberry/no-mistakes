@@ -53,6 +53,7 @@ fn project_pattern_helpers_cover_roots_relative_patterns_and_excludes() {
         unproven_include: Vec::new(),
         any_folder: Default::default(),
         matcher_warnings: Vec::new(),
+        vitest_conditions: Default::default(),
         runtime_aliases: Default::default(),
         additional_suites: Vec::new(),
         vitest_concurrent: false,
@@ -180,6 +181,7 @@ fn named_trigger_coverage_uses_targets_or_the_trigger_name() {
             paths: vec!["src/**".to_string(), "!./src/generated/**".to_string()],
             task_inputs: Vec::new(),
             targets: vec!["backend".to_string()],
+            tests: Vec::new(),
             superseded_by_changes: false,
             include_changed_tests: None,
         });
@@ -193,6 +195,7 @@ fn named_trigger_coverage_uses_targets_or_the_trigger_name() {
             paths: vec!["package.json".to_string()],
             task_inputs: Vec::new(),
             targets: Vec::new(),
+            tests: Vec::new(),
             superseded_by_changes: false,
             include_changed_tests: None,
         });

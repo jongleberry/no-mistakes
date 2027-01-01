@@ -7,6 +7,43 @@ use crate::fx::{FxHashMap, PathSet};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
+pub(in super::super) struct OwnershipInput<'a, 'b> {
+    pub(in super::super) files: &'a [PathBuf],
+    pub(in super::super) inventory: &'a PathSet,
+    pub(in super::super) roots: &'b PathSet,
+    pub(in super::super) external: &'b [(PathBuf, PathBuf)],
+    pub(in super::super) graph: &'b super::super::WorkspaceDepGraph,
+    pub(in super::super) raw: &'b FxHashMap<PathBuf, toml::Value>,
+    pub(in super::super) packages: &'a FxHashMap<PathBuf, super::Package>,
+    pub(in super::super) links: Option<&'b super::super::super::LinkedInputs>,
+}
+
+pub(super) fn check_std_feature_cfg(
+    file: &Path,
+    owner: &Path,
+    package: &super::Package,
+    raw: &FxHashMap<PathBuf, toml::Value>,
+    parsed: Option<&mut syntax::Parsed>,
+) {
+    if let Some(source) = parsed.filter(|p| p.std_feature_cfg) {
+        // Only modern editions resolve absolute paths via the extern prelude.
+        if package.legacy(|| Some(file))
+            || source
+                .bindings
+                .iter()
+                .any(|binding| binding.name == "std" && binding.path.import.is_none())
+            || raw
+                .get(owner)
+                .is_none_or(super::super::manifests::workspace_deps::binds_std)
+        {
+            source.unjudgeable_test_macro = true;
+            source.unresolved_fixture_read = true;
+            let kind = Kind::UnjudgeableMacro;
+            source.why.note(kind, None);
+        }
+    }
+}
+
 #[derive(Default)]
 pub(in super::super) struct TargetOwners {
     pub(in super::super) builds: FxHashMap<PathBuf, super::build::BuildFiles>,

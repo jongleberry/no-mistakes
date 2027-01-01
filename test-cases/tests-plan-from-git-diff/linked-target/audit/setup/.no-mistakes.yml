@@ -1,0 +1,5 @@
+version: 2
+filesystem:
+  skipDirectories: [real]
+tests:
+  vitest: {configs: vitest.config.ts}

@@ -2,7 +2,7 @@ use pulldown_cmark::{Event, HeadingLevel, Parser, Tag, TagEnd};
 
 fn default_include_patterns() -> Vec<String> {
     let source = super::read(
-        &super::repo_root().join("crates/no-mistakes/src/codebase/rules/no_raw_ephemeral_port.rs"),
+        &super::repo_root().join("crates/no-mistakes-register-ops/src/no_raw_ephemeral_port.rs"),
     );
     let file = syn::parse_file(&source).expect("no_raw_ephemeral_port.rs must parse");
     let item = file

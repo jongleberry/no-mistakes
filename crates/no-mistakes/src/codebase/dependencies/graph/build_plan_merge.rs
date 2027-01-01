@@ -6,8 +6,12 @@ impl GraphBuildPlan {
     pub fn include(&mut self, other: Self) {
         self.include_call_analysis(other);
         self.imports |= other.imports;
+        self.import_roles |= other.import_roles;
+        self.jsdoc_imports |= other.jsdoc_imports;
+        self.injected_require |= other.injected_require;
         self.route_imports |= other.route_imports;
         self.workspace |= other.workspace;
+        self.emitted_outputs |= other.emitted_outputs;
         self.runtime_workspace_entries |= other.runtime_workspace_entries;
         self.package |= other.package;
         self.tests |= other.tests;
@@ -23,6 +27,7 @@ impl GraphBuildPlan {
         self.process |= other.process;
         self.assets |= other.assets;
         self.resources |= other.resources;
+        self.generated_sources |= other.generated_sources;
         self.react |= other.react;
         self.jsx_renders |= other.jsx_renders;
         self.symbols |= other.symbols;

@@ -7,6 +7,7 @@ pub(super) fn resolve_entry_file(
     file_path: &Path,
     root: &Path,
     visible_files: Option<&dyn crate::ts_resolver::VisiblePathLookup>,
+    mut missing: impl FnMut(&Path),
 ) -> Option<PathBuf> {
     let base = if let Some(cwd) = cwd {
         no_mistakes_invocation::RepoPath::resolve_os_path(root, cwd)
@@ -27,10 +28,15 @@ pub(super) fn resolve_entry_file(
     let root_candidate = crate::ts_resolver::normalize_path(
         &no_mistakes_invocation::RepoPath::resolve_os_path(root, token),
     );
+    missing(&candidate);
+    if candidate == root_candidate {
+        return None;
+    }
     if path_is_visible_file(&root_candidate, visible_files) {
         return Some(root_candidate);
     }
 
+    missing(&root_candidate);
     None
 }
 

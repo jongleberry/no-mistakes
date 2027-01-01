@@ -74,6 +74,11 @@ when the caller uses `Promise.all`.
 
 ## What it catches/requires
 
+A local function can return a callback that only updates a private number
+and computes a numeric result. Repeating that arithmetic cannot reach a
+query. An unknown factory or a callback that reads another object still
+needs analysis.
+
 Calls inside open-ended `for`, `for...of`, `for...in`, `while`, and `do` bodies are per-item.
 Callbacks to `map`, `flatMap`, `forEach`, `filter`, `some`, `every`, `reduce`, and
 `find` are also per-item. Promise combiners (`all`, `allSettled`, `any`, `race`)
@@ -273,8 +278,86 @@ rules:
 | --- | --- | --- |
 | `effects` | Empty | Required non-empty list of configured effect family names. |
 | `allow` | Empty | Existing callsites to exempt by repository-relative `file`, optional `function`, optional `callee`, and optional one-based `line`. All supplied selectors must match. |
-| `exemptCappedCursorPageReads` | `false` | Exempt only proven sequential page reads in counted cursor loops. |
+| `exemptCappedCursorPageReads` | `false` | Exempt proven sequential page reads in counted cursor loops and, with `checkRecursion`, recursion. |
+| `checkRecursion` | `false` | Report recursion that repeats a configured effect sink. Once-only retries stay quiet. Uncertain paths follow `unanalyzable`. |
 | `languages` | Empty | Shipped frontends that also project per-item call-policy facts. TypeScript stays on when this is omitted. Each name needs its configured `tests` root. |
+
+### Recursive queries (`options.checkRecursion`)
+
+With `checkRecursion` enabled, the rule follows resolved calls across files.
+Exclusions can break a cycle. A path filter limits where findings appear.
+If a cycle in scope can call a file that failed to parse, the check reports
+the source failure even when the file is outside the filter. Partial checks
+also mark the affected caller as incomplete.
+
+A parse failure can also hide the return call that would complete a cycle.
+When an in-scope function reaches a configured query and calls into a
+failed source, that call follows `options.unanalyzable` even if the graph
+shows no cycle. An unused import or a caller without a query stays quiet.
+For a single self-call it also recognizes these cases.
+
+- A top-level `if` without an `else` returns from the function itself. The
+  recursive call is inside that arm and every sink comes later, or the sinks
+  are in returning arms before the call. A callback's return cannot end the
+  enclosing function.
+- One plain `if` tests an unchanged parameter as `p`, `!p`, `p === literal`
+  or `p !== literal`. The call in the true arm passes a boolean, finite
+  number, string or null literal that makes the test false on re-entry.
+  For example, `if (!done) return visit(true)` retries at most once.
+- With `exemptCappedCursorPageReads`, the body has four statements. A counter
+  comparison returns at the cap, a single `const` awaits the only sink with
+  the cursor, `if (!result.next) return` checks the next cursor, and a direct
+  tail call forwards that same member. The counter moves toward a numeric
+  literal or an unchanged limit parameter by a positive literal step.
+
+An ordinary recursion finding requires proof that both the cycle and a query
+run on every pass. Each call in the cycle and each helper on the way to the
+query must have a known owner and one resolved target. The same test applies
+to the query itself. Each must run unconditionally, except that a direct
+self-call can re-enable its own plain parameter test.
+
+Only resolved direct calls inside the repository can prove a starting value.
+A default parameter value counts only when one of those calls omits the
+argument. An exported function that nothing in the repository calls has an
+unknown starting value, even with a default.
+Passing the function to another call or a JSX prop, storing it in an object
+or array, assigning it to another binding, or calling it from a file that
+failed to parse leaves the starting value unknown. These cases follow
+`options.unanalyzable` even if a direct call passes a literal. A re-export
+alone does not count as a use.
+
+For a direct tail call that steps an unchanged counter by a positive integer
+literal, the rule checks the guard at entry and after one step. For example,
+after an unconditional query, `if (depth === 0) return` followed by
+`return visit(depth - 1)` repeats with `visit(3)`. Both `visit(0)` and
+`visit(1)` stay quiet because they make at most one self-call. With no known
+starting depth, the same body follows `options.unanalyzable`. A retry that
+starts at zero and increments under `attempt < 1` stops after one retry.
+
+A conditional shortcut cannot hide an unconditional route to the same
+query. The finding shows the shortest proven route, even under `ignore`.
+
+For example, `if (first) await read(); await visit(false)` is uncertain. The
+call to `visit` repeats, but the query is guarded. A conditional expression,
+short-circuit operator, optional call, loop, switch, try/catch, logical
+assignment or default in a parameter or destructuring pattern also prevents
+proof. A labelled break can skip later calls in its block. Calling a generator
+creates an iterator without running the body, and defining a class does
+not run instance field initializers. These uncertain paths follow
+`options.unanalyzable`. A loop can still produce a separate per-item finding. Writes in
+parameter initializers and loop targets invalidate the literal retry proof.
+
+For example, if `a()` reads and calls `b(false)`, and `b(flag)` calls `a()`
+only when `flag` is true, both calls are uncertain. Removing the guard makes
+both calls reportable. A call with two possible cycle targets stays uncertain.
+A nested arrow or function expression bound to a variable has its own retry
+parameters. An inline callback keeps the enclosing owner.
+Uncertain cases follow `options.unanalyzable`. These include opposite branches,
+nested guards, compound conditions, property tests, reassigned parameters,
+const references, omitted retry arguments and retries that might enable a
+different call. The rule never infers a retry value from object properties.
+Choose how to handle uncertainty with `options.unanalyzable` (`report`, `advise` with `unresolved-dispatch`, or
+`ignore`). Batch repeated work or use a justified `allow` entry.
 
 Effect `targets` match resolved module/export bindings, including aliased
 imports, namespace members, static lexical aliases, and named callbacks. The
@@ -809,7 +892,7 @@ TypeScript-only. No shipped language is declined.
 
 ### Unanalyzable inputs
 
-Nothing is silently treated as clean (how analysis works). TypeScript and JavaScript findings judge parsed call shapes against configured declarations, so `options.unanalyzable` changes them only for a [table indexed at run time](#tables-indexed-at-run-time). Unproven calls in a language named by `options.languages` follow `options.unanalyzable`: `report` (the default) is a finding, `advise` is an advisory with cause kind `unresolved-dispatch`, and `ignore` drops the call. A language named in `options.languages` whose configured roots match no file with that language's extensions is reported the same way (file `<language> roots`), so a misspelled root cannot turn the policy off silently. Rust `map`, `filter`, and `inspect` closures count as per-item only when the receiver chain shows a collection (`iter()`, `into_iter()`, a range, `chars()`, and similar); `Option::map` stays once. Ruby, PHP and the other Tree-sitter frontends treat `where`/`select` arguments as callbacks only when they are closures or known function values, so `User.where(active: true)` is not a finding.
+In TypeScript and JavaScript, `options.unanalyzable` applies to a [table indexed at run time](#tables-indexed-at-run-time) and to uncertain recursive calls when `checkRecursion` is enabled. Setting it to `ignore` hides both kinds of uncertainty. Unproven calls in a language named by `options.languages` follow `options.unanalyzable`: `report` (the default) is a finding, `advise` is an advisory with cause kind `unresolved-dispatch`, and `ignore` drops the call. A language named in `options.languages` whose configured roots match no file with that language's extensions is reported the same way (file `<language> roots`), so a misspelled root cannot turn the policy off silently. Rust `map`, `filter`, and `inspect` closures count as per-item only when the receiver chain shows a collection (`iter()`, `into_iter()`, a range, `chars()`, and similar); `Option::map` stays once. Ruby, PHP and the other Tree-sitter frontends treat `where`/`select` arguments as callbacks only when they are closures or known function values, so `User.where(active: true)` is not a finding.
 
 A custom rule `message` is shown before the text of proven and unproven findings.
 

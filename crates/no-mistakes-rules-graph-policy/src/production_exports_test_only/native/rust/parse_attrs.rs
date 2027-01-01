@@ -1,0 +1,167 @@
+use super::parse::{ParsedRustFile, RustUse};
+use syn::{Attribute, Item, UseTree};
+
+#[derive(Clone, Copy)]
+pub(super) struct UseFlags {
+    pub(super) is_reexport: bool,
+    pub(super) in_cfg_test: bool,
+    pub(super) is_cfg_gated: bool,
+}
+
+pub(super) fn collect_use_tree(
+    tree: &UseTree,
+    mod_path: &[String],
+    scope: &[usize],
+    prefix: &mut Vec<String>,
+    flags: UseFlags,
+    out: &mut ParsedRustFile,
+) {
+    match tree {
+        UseTree::Path(p) => {
+            prefix.push(p.ident.to_string());
+            collect_use_tree(&p.tree, mod_path, scope, prefix, flags, out);
+            prefix.pop();
+        }
+        UseTree::Group(g) => {
+            for item in &g.items {
+                collect_use_tree(item, mod_path, scope, prefix, flags, out);
+            }
+        }
+        UseTree::Name(n) => {
+            let mut segs = prefix.clone();
+            if n.ident != "self" {
+                segs.push(n.ident.to_string());
+            }
+            if !segs.is_empty() {
+                out.uses.push(RustUse {
+                    mod_path: mod_path.to_vec(),
+                    scope: scope.to_vec(),
+                    segments: segs,
+                    alias: None,
+                    is_glob: false,
+                    is_reexport: flags.is_reexport,
+                    in_cfg_test: flags.in_cfg_test,
+                    is_cfg_gated: flags.is_cfg_gated,
+                    line: n.ident.span().start().line.max(1),
+                });
+            }
+        }
+        UseTree::Rename(r) => {
+            let mut segs = prefix.clone();
+            if r.ident != "self" {
+                segs.push(r.ident.to_string());
+            }
+            if !segs.is_empty() {
+                out.uses.push(RustUse {
+                    mod_path: mod_path.to_vec(),
+                    scope: scope.to_vec(),
+                    segments: segs,
+                    alias: Some(r.rename.to_string()),
+                    is_glob: false,
+                    is_reexport: flags.is_reexport,
+                    in_cfg_test: flags.in_cfg_test,
+                    is_cfg_gated: flags.is_cfg_gated,
+                    line: r.rename.span().start().line.max(1),
+                });
+            }
+        }
+        UseTree::Glob(g) => {
+            out.uses.push(RustUse {
+                mod_path: mod_path.to_vec(),
+                scope: scope.to_vec(),
+                segments: prefix.clone(),
+                alias: None,
+                is_glob: true,
+                is_reexport: flags.is_reexport,
+                in_cfg_test: flags.in_cfg_test,
+                is_cfg_gated: flags.is_cfg_gated,
+                line: g.star_token.span.start().line.max(1),
+            });
+        }
+    }
+}
+
+pub(super) use super::parse_cfg::{
+    has_cfg_test, has_non_test_cfg, item_attrs, item_has_non_test_cfg,
+};
+
+/// `#[cfg(test)]` or a test-runner attribute (`#[test]`, `#[tokio::test]`): the item only runs under test.
+pub(super) fn is_test_item(attrs: &[Attribute]) -> bool {
+    has_cfg_test(attrs)
+        || attrs.iter().any(|attr| {
+            attr.path()
+                .segments
+                .last()
+                .is_some_and(|seg| seg.ident == "test")
+        })
+}
+
+pub(super) fn item_has_cfg_test(item: &Item) -> bool {
+    has_cfg_test(item_attrs(item))
+}
+
+pub(super) fn is_entrypoint(name: &str, attrs: &[Attribute], is_fn: bool) -> bool {
+    if is_fn && name == "main" {
+        return true;
+    }
+    attrs.iter().any(|attr| {
+        let last = attr.path().segments.last().map(|s| s.ident.to_string());
+        if matches!(
+            last.as_deref(),
+            Some(
+                "no_mangle"
+                    | "export_name"
+                    | "proc_macro"
+                    | "proc_macro_derive"
+                    | "proc_macro_attribute"
+                    | "napi"
+                    | "wasm_bindgen"
+            )
+        ) {
+            return true;
+        }
+        if last.as_deref() == Some("unsafe") {
+            let mut inner_entry = false;
+            let _ = attr.parse_nested_meta(|meta| {
+                if meta.path.is_ident("no_mangle") || meta.path.is_ident("export_name") {
+                    inner_entry = true;
+                }
+                Ok(())
+            });
+            return inner_entry;
+        }
+        false
+    })
+}
+
+pub(super) fn extract_path_attr(attrs: &[Attribute]) -> Option<String> {
+    for attr in attrs {
+        if !attr.path().is_ident("path") {
+            continue;
+        }
+        if let syn::Meta::NameValue(nv) = &attr.meta {
+            if let syn::Expr::Lit(expr_lit) = &nv.value {
+                if let syn::Lit::Str(lit) = &expr_lit.lit {
+                    return Some(lit.value());
+                }
+            }
+        }
+    }
+    None
+}
+
+/// An item-position macro call can generate public declarations the index never sees. A
+/// `macro_rules!` definition and `include!` (reported by the reference visitor) do not.
+pub(super) fn item_macro_unanalyzable(mac: &syn::ItemMacro) -> Option<(usize, String)> {
+    if mac.ident.is_some() || mac.mac.path.is_ident("include") {
+        return None;
+    }
+    let name = mac.mac.path.segments.last()?;
+    Some((
+        name.ident.span().start().line.max(1),
+        format!(
+            "Rust macro `{}!` may generate public items that cannot be statically indexed",
+            name.ident
+        ),
+    ))
+}

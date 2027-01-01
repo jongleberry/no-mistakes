@@ -6,6 +6,10 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+// Count distinct function bodies (including module initializers and per-instance
+// copies), so reusing a shared base costs the same as visiting it in the spec.
+pub const FUNCTION_LIMIT: usize = 4096;
+
 mod access;
 mod builtins;
 mod calls;

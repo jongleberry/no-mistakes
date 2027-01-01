@@ -1,0 +1,1 @@
+{"compilerOptions":{"paths":{"@shared":["./real/shared.ts"]}},"include":["alias/*.ts","unrelated.test.ts"]}

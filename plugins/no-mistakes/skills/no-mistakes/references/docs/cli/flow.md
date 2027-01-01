@@ -14,7 +14,8 @@ A file or export that does not exist is an error with exit code 2. See
 
 Key options: `--root`, `--config`, `--tsconfig`, `--direction` (default
 `both`), `--depth` (default `2`), repeatable `--relationship`, `--format`
-(default `human`), and `--json`.
+(default `human`; `--format compact-json` emits compact JSON v1 with
+`compactVersion: 1` and zero-based node indices in `edges`), and `--json`.
 
 The Node API exports `TraversalDirection` for this selector.
 

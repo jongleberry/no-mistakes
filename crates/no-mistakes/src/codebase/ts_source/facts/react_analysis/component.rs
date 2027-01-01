@@ -9,7 +9,8 @@ pub struct ComponentFacts {
     pub file: String,
     pub environment: Environment,
     #[serde(skip)]
-    pub(crate) returns_only_null: bool,
+    #[doc(hidden)]
+    pub returns_only_null: bool,
     pub has_state: bool,
     pub has_props: bool,
     pub passes_props: bool,
@@ -22,7 +23,8 @@ pub struct ComponentFacts {
     /// resolves `rendered` and `import_specifiers`.
     pub children: Vec<ComponentRef>,
     #[serde(skip)]
-    pub(crate) rendered: Vec<RenderedChild>,
+    #[doc(hidden)]
+    pub rendered: Vec<RenderedChild>,
     /// Children that only the trait report follows; not in `rendered`.
     #[serde(skip)]
     pub(crate) followed: Vec<RenderedChild>,
@@ -81,12 +83,40 @@ pub struct ComponentRef {
     pub file: String,
 }
 
+#[cfg(feature = "test-support")]
+impl ComponentFacts {
+    #[doc(hidden)]
+    pub fn test_client(name: &str, file: &str, children: Vec<ComponentRef>) -> Self {
+        Self {
+            name: name.to_string(),
+            file: file.to_string(),
+            environment: Environment::Client,
+            has_state: false,
+            has_props: false,
+            passes_props: false,
+            uses_memo: false,
+            uses_context_provider: false,
+            uses_suspense: false,
+            fetches: Vec::new(),
+            dependencies: Vec::new(),
+            children,
+            returns_only_null: false,
+            rendered: Vec::new(),
+            followed: Default::default(),
+            locals: Default::default(),
+            import_specifiers: Default::default(),
+            inherited_from_children: None,
+        }
+    }
+}
+
 /// A component an element renders, as its file writes it.
 #[derive(Debug, Clone)]
-pub(crate) struct RenderedChild {
-    pub(crate) name: String,
+#[doc(hidden)]
+pub struct RenderedChild {
+    pub name: String,
     /// The import it comes from; `None` for a component of the same file.
-    pub(crate) specifier: Option<String>,
+    pub specifier: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -109,9 +139,10 @@ impl std::fmt::Display for Environment {
     }
 }
 
-pub(crate) struct FileAnalysis {
-    pub(crate) components: Arc<Vec<ComponentFacts>>,
-    pub(crate) forwards: Vec<(String, RenderedChild)>,
+#[doc(hidden)]
+pub struct FileAnalysis {
+    pub components: Arc<Vec<ComponentFacts>>,
+    pub forwards: Vec<(String, RenderedChild)>,
 }
 
 impl FileAnalysis {

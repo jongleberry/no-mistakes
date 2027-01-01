@@ -6,7 +6,7 @@ use crate::config::v2::schema::StringOrList;
 use anyhow::{bail, Context, Result};
 use std::path::{Path, PathBuf};
 
-pub(crate) struct ExpandRequest<'a> {
+pub struct ExpandRequest<'a> {
     pub rule: &'a str,
     /// Accept a root file that has no call site, such as an import-only test.
     pub allow_sourceless: bool,
@@ -20,26 +20,49 @@ pub(crate) struct ExpandRequest<'a> {
     pub target_roots: &'a [PathBuf],
 }
 
-pub(crate) fn expand(input: ExpandRequest<'_>) -> Result<Vec<NodeId>> {
+pub fn expand(input: ExpandRequest<'_>) -> Result<Vec<NodeId>> {
     expand_with_files(input).map(|(nodes, _)| nodes)
 }
 
 /// Expanded call roots plus the source files the selectors named, including
 /// files that have no call site and so contribute no call node.
-pub(crate) fn expand_with_files(input: ExpandRequest<'_>) -> Result<(Vec<NodeId>, Vec<PathBuf>)> {
+pub fn expand_with_files(input: ExpandRequest<'_>) -> Result<(Vec<NodeId>, Vec<PathBuf>)> {
     expand_with_callbacks(input, |_, _| bail!("callbackOf requires forbidden-calls"))
 }
 
-pub(crate) fn expand_with_callbacks(
+pub fn expand_with_callbacks(
     input: ExpandRequest<'_>,
     select: impl FnMut(&super::root::CallbackSelector, &[PathBuf]) -> Result<Vec<NodeId>>,
 ) -> Result<(Vec<NodeId>, Vec<PathBuf>)> {
     expand_mapped(input, select, |_, node| node)
 }
 
-pub(super) fn expand_mapped<T: Ord>(
+pub fn expand_mapped<T: Ord>(
     input: ExpandRequest<'_>,
     mut select: impl FnMut(&super::root::CallbackSelector, &[PathBuf]) -> Result<Vec<NodeId>>,
+    map: impl Fn(Option<&Path>, NodeId) -> T,
+) -> Result<(Vec<T>, Vec<PathBuf>)> {
+    let graph = input.graph;
+    expand_projected(
+        input,
+        |root, callback| match (root, callback) {
+            (CallRoot::Files { files }, Some(selector)) => select(selector, files).map(Some),
+            _ => Ok(Some(graph.expand_call_roots(std::slice::from_ref(root)))),
+        },
+        map,
+    )
+}
+
+/// Project while the selector is still known. A file node alone cannot
+/// distinguish a module selector from a whole-file selector. None means
+/// the projection reported an unreadable source through its own policy.
+#[doc(hidden)]
+pub fn expand_projected<T: Ord>(
+    input: ExpandRequest<'_>,
+    mut project: impl FnMut(
+        &CallRoot,
+        Option<&super::root::CallbackSelector>,
+    ) -> Result<Option<Vec<NodeId>>>,
     map: impl Fn(Option<&Path>, NodeId) -> T,
 ) -> Result<(Vec<T>, Vec<PathBuf>)> {
     let mut nodes = Vec::new();
@@ -55,10 +78,11 @@ pub(super) fn expand_mapped<T: Ord>(
         if let Some(call_root) =
             expand_selector(&input, selector, &exclude_roots, &mut skipped_unknown)?
         {
-            if let (Root::Callback(root), CallRoot::Files { files }) = (selector, &call_root) {
+            if let Root::Callback(root) = selector {
                 selected_callbacks = true;
                 nodes.extend(
-                    select(&root.callback_of, files)?
+                    project(&call_root, Some(&root.callback_of))?
+                        .unwrap_or_default()
                         .into_iter()
                         .map(|node| map(None, node)),
                 );
@@ -80,9 +104,9 @@ pub(super) fn expand_mapped<T: Ord>(
             CallRoot::Function { file, .. } => files.push(file.clone()),
             CallRoot::Files { files: selected } => files.extend(selected.iter().cloned()),
         }
-        let expanded = input
-            .graph
-            .expand_call_roots(std::slice::from_ref(&call_root));
+        let Some(expanded) = project(&call_root, None)? else {
+            continue;
+        };
         if expanded.is_empty() && !input.allow_sourceless {
             bail!(
                 "{}: a configured root resolves to no callable source",
@@ -102,96 +126,5 @@ pub(super) fn expand_mapped<T: Ord>(
     Ok((nodes, files))
 }
 
-fn expand_selector(
-    input: &ExpandRequest<'_>,
-    selector: &Root,
-    exclude_roots: &GlobMatcher,
-    skipped_unknown: &mut bool,
-) -> Result<Option<CallRoot>> {
-    match selector {
-        Root::File(selector) => {
-            let file = require_file(input.rule, input.root, &selector.file, "file root")?;
-            if excludes_root(input.root, &file, exclude_roots) {
-                return Ok(None);
-            }
-            reject_parse_error(input.rule, input.graph, input.root, &file)?;
-            Ok(Some(CallRoot::File(file)))
-        }
-        Root::Module(selector) => {
-            let file = require_file(input.rule, input.root, &selector.module, "module root")?;
-            if excludes_root(input.root, &file, exclude_roots) {
-                return Ok(None);
-            }
-            reject_parse_error(input.rule, input.graph, input.root, &file)?;
-            Ok(Some(CallRoot::Module(file)))
-        }
-        Root::Function(selector) => {
-            let file = require_file(
-                input.rule,
-                input.root,
-                &selector.function.file,
-                "function root",
-            )?;
-            if excludes_root(input.root, &file, exclude_roots) {
-                return Ok(None);
-            }
-            reject_parse_error(input.rule, input.graph, input.root, &file)?;
-            Ok(Some(CallRoot::Function {
-                file,
-                symbol: selector.function.symbol.clone(),
-            }))
-        }
-        Root::Vitest(selector) => {
-            let catalog = input.vitest.context(format!(
-                "{} Vitest roots require a prepared Vitest project catalog",
-                input.rule
-            ))?;
-            let (files, unknown) = catalog.matching_files(
-                input.root,
-                &catalog_names(&selector.vitest),
-                input.graph_files,
-            )?;
-            if files.is_empty() && unknown {
-                *skipped_unknown = true;
-                return Ok(None);
-            }
-            collection_root(input, files, "Vitest root matched no files", exclude_roots)
-        }
-        Root::Playwright(PlaywrightRoot { playwright }) => {
-            let catalog = input.playwright.context(format!(
-                "{} Playwright roots require a prepared Playwright project catalog",
-                input.rule
-            ))?;
-            let (files, unknown) = catalog.matching_files(
-                input.root,
-                &catalog_names(playwright),
-                input.graph_files,
-            )?;
-            if files.is_empty() && unknown {
-                *skipped_unknown = true;
-                return Ok(None);
-            }
-            collection_root(
-                input,
-                files,
-                "Playwright root matched no files",
-                exclude_roots,
-            )
-        }
-        Root::Callback(super::root::CallbackRoot { files: glob, .. })
-        | Root::Glob(super::root::GlobRoot { glob }) => {
-            let patterns = glob.values();
-            let mut files = super::super::matching_files(
-                input.root,
-                &patterns,
-                input.graph_files,
-                input.target_roots,
-            )?;
-            files.sort();
-            files.dedup();
-            collection_root(input, files, "glob root matched no files", exclude_roots)
-        }
-    }
-}
-
+include!("expand_selector.rs");
 include!("collection_root.rs");

@@ -1,2 +1,5 @@
 {"type":"info","data":"Listing licenses"}
+{"type":"progressStart","data":{"id":0,"total":1}}
+{"type":"progressTick","data":{"id":0,"current":1}}
+{"type":"progressFinish","data":{"id":0}}
 {"type":"table","data":{"head":["name","license"],"body":[["safe-mit@1.0.0","MIT"],["gpl-dep@2.0.0","GPL-3.0-only"],["@acme/mystery@1.1.0","Unknown"],["blank-dep@1.2.0",""]]}}

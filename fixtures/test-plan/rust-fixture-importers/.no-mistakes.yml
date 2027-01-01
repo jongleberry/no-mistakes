@@ -1,0 +1,7 @@
+tests:
+  rust:
+    packages: ["."]
+  python:
+    packages: ["."]
+  php:
+    apps: ["."]

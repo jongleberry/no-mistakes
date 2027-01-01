@@ -14,7 +14,7 @@ pub(crate) enum VitestImportReceiver {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum VitestReceiverRef<'a> {
+pub enum VitestReceiverRef<'a> {
     Direct,
     Unproven { imported_from: Option<&'a str> },
 }

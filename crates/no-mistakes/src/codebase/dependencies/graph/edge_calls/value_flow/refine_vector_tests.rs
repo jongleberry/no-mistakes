@@ -52,7 +52,7 @@ pub(super) fn refine_iteration(
             .values
             .sites
             .get(&site.offset)
-            .and_then(|sites| sites.get(site.source_callee.as_str()))
+            .and_then(|sites| sites.get(site.source_callee.as_ref()))
             .and_then(|key| index.values.calls.get(key));
         let Some(call) = call else {
             continue;

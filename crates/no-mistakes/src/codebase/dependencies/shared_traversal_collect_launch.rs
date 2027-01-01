@@ -10,7 +10,6 @@ fn report_graph(
         shared.graph_shared()
     }
 }
-
 /// What the traversal reached. A filter can leave out the file a gap is about
 /// and keep the report it changes.
 fn reached_before_filters(entries: &[graph::NodeEntry]) -> Vec<NodeId> {
@@ -27,9 +26,6 @@ fn answered_files<'a>(nodes: [&'a [NodeId]; 2], entries: &'a [graph::NodeEntry])
         .collect()
 }
 
-/// Unreadable launches, undecided Rust names and omitted server routes can
-/// change the answer. Each follows its missing edge kind (`process`,
-/// `rust-use`, or `route-ref` and `http-call` for routes).
 fn graph_gap_diagnostics(
     use_symbols: bool,
     shared: &SharedTraversalContext,
@@ -41,15 +37,27 @@ fn graph_gap_diagnostics(
 ) -> Result<Vec<crate::codebase::ts_resolver::TsConfigDiagnostic>> {
     let wants = |kind| allowed.is_none_or(|kinds| kinds.contains(&kind));
     let (launches, names) = (wants(EdgeKind::ProcessSpawn), wants(EdgeKind::RustUse));
+    let python = matches!(direction, Direction::Dependents)
+        && wants(EdgeKind::PythonReference)
+        && entrypoints.iter().any(|ep| {
+            ep.symbol.is_some() && ep.file.extension().is_some_and(|ext| ext == "py")
+        });
     let mut diagnostics = Vec::new();
     let routes = wants(EdgeKind::RouteRef) || wants(EdgeKind::HttpCall);
-    if launches || names || routes || wants(EdgeKind::Resource) {
+    let navigation = wants(EdgeKind::RouteTest);
+    if launches || names || python || routes || navigation || wants(EdgeKind::Resource) {
         let graph = report_graph(use_symbols, shared, allowed)?;
+        let nav = graph.playwright_navigations();
+        if navigation && !nav.limited.is_empty() {
+            let forward = matches!(direction, Direction::Deps)
+                .then(|| roots.iter().chain(before).filter_map(NodeId::as_file).collect());
+            diagnostics.extend(nav.limit_diagnostics(forward));
+        }
         if wants(EdgeKind::Resource) {
             let answered = answered_files([roots, before], entries);
             diagnostics.extend(graph.unreadable_bundles(&answered, matches!(direction, Direction::Deps)));
         }
-        if routes && !graph.route_omissions().is_empty() {
+        if routes && (!graph.route_omissions().is_empty() || !graph.mount_gaps().is_empty()) {
             let answered = answered_files([roots, before], entries);
             diagnostics.extend(graph.route_diagnostics(&answered, matches!(direction, Direction::Deps), wants));
         }
@@ -68,6 +76,9 @@ fn graph_gap_diagnostics(
             if matches!(direction, Direction::Dependents) {
                 diagnostics.extend(receiver_gaps(shared, entrypoints));
             }
+        }
+        if python {
+            diagnostics.extend(python_receiver_gaps(shared, entrypoints));
         }
     }
     Ok(diagnostics)
@@ -185,3 +196,5 @@ fn name_diagnostics(
 }
 
 include!("shared_traversal_computed.rs");
+
+include!("shared_traversal_python_receivers.rs");

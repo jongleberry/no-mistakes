@@ -31,9 +31,14 @@ rule:
           - pattern: $ITER.into_par_iter().filter_map(|$ITEM| { $$$BODY })
         stopBy: end
 files:
-  - "crates/no-mistakes/src/**"
+  - "crates/*/src/**"
 ignores:
-  - "crates/no-mistakes/src/**/tests/**"
-  - "crates/no-mistakes/src/**/*_tests.rs"
-  - "crates/no-mistakes/src/**/tests.rs"
-  - "crates/no-mistakes/src/**/test_support.rs"
+  # Keep crates/no-mistakes/src/tests/** (production `tests` CLI command modules) in scope.
+  - "crates/*/src/?*/**/tests/**"
+  - "crates/no-mistakes-napi/src/tests/**"
+  - "crates/no-mistakes-playwright/src/tests/**"
+  - "crates/*/src/**/*_tests.rs"
+  - "crates/*/src/**/*_tests/**"
+  - "crates/*/src/**/tests.rs"
+  - "crates/*/src/**/test_support.rs"
+  - "crates/*/src/**/test_support/**"

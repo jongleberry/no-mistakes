@@ -87,10 +87,20 @@ pub fn diff(args: &ChangesDiffArgs) -> Result<ChangesReport> {
         }
     };
     let reasons: Vec<_> = base.reasons.iter().chain(&head.reasons).cloned().collect();
+    let visible_paths = head.sources.inventory().target_file_paths();
+    if let Err(error) = crate::config::v2::effective_v2_config_path_from_visible(
+        &head.root,
+        args.config.as_deref(),
+        &visible_paths,
+    ) {
+        if no_mistakes_config::v2::discover::legacy_guardrails::is_legacy_guardrails_error(&error) {
+            return Err(error);
+        }
+    }
     let config = match load_v2_config_from_source_store(
         &head.root,
         args.config.as_deref(),
-        &head.sources.inventory().target_file_paths(),
+        &visible_paths,
         &head.sources,
     ) {
         Ok(config) => config,

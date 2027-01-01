@@ -13,13 +13,16 @@ use crate::model::{
     FunctionComplexity,
 };
 use syn::visit::{self as syn_visit, Visit};
-use syn::{File, Pat, Type};
+use syn::File;
+mod names;
+use names::{impl_type_name, unwrap_paren_pat};
 
 pub(super) struct Frame {
     pub(super) name: String,
     pub(super) start_line: u32,
     pub(super) end_line: u32,
     pub(super) complexity: u32,
+    annotation: Option<u32>,
     pub(super) incomplete: bool,
     span: proc_macro2::Span,
 }
@@ -80,6 +83,7 @@ impl RustComplexityCollector<'_> {
             start_line: span.start().line as u32,
             end_line: span.end().line as u32,
             complexity: 1,
+            annotation: None,
             incomplete: false,
             span,
         });
@@ -87,11 +91,12 @@ impl RustComplexityCollector<'_> {
 
     pub(super) fn enter_fn_block(
         &mut self,
-        local: String,
         span: proc_macro2::Span,
+        attrs: &[syn::Attribute],
         sig: &syn::Signature,
         block: &syn::Block,
     ) {
+        let local = sig.ident.to_string();
         let name = self.scoped_name(&local);
         let start_line = sig.fn_token.span.start().line as u32;
         self.declarations.push(DeclarationSpan {
@@ -104,6 +109,14 @@ impl RustComplexityCollector<'_> {
         self.enter_span(name, span);
         if let Some(frame) = self.stack.last_mut() {
             frame.start_line = start_line;
+            frame.annotation = attrs
+                .iter()
+                .find(|a| {
+                    // syn lowers /// comments to #[doc = "..."]. Keep #[doc(hidden)].
+                    matches!(a.style, syn::AttrStyle::Outer)
+                        && !matches!(&a.meta, syn::Meta::NameValue(v) if v.path.is_ident("doc"))
+                })
+                .map(|a| a.pound_token.span.start().line as u32);
         }
         self.visit_block(block);
         self.exit();
@@ -116,6 +129,7 @@ impl RustComplexityCollector<'_> {
             FunctionComplexity {
                 file: self.file.to_string(),
                 name: frame.name,
+                alternate_lines: [frame.annotation, None],
                 start_line: frame.start_line,
                 end_line: frame.end_line,
                 complexity: frame.complexity,
@@ -128,25 +142,6 @@ impl RustComplexityCollector<'_> {
         let saved = std::mem::take(&mut self.stack);
         walk_body(self);
         self.stack = saved;
-    }
-}
-
-pub(super) fn unwrap_paren_pat(mut pat: &Pat) -> &Pat {
-    while let Pat::Paren(inner) = pat {
-        pat = inner.pat.as_ref();
-    }
-    pat
-}
-
-pub(super) fn impl_type_name(ty: &Type) -> String {
-    match ty {
-        Type::Path(p) => p
-            .path
-            .segments
-            .last()
-            .map_or_else(|| "impl".into(), |s| s.ident.to_string()),
-        Type::Reference(r) => impl_type_name(&r.elem),
-        _ => "impl".to_string(),
     }
 }
 

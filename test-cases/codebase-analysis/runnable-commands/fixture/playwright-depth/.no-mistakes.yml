@@ -1,0 +1,2 @@
+tests:
+  playwright: { configs: playwright.config.js }

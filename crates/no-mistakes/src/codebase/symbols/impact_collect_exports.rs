@@ -41,13 +41,14 @@ fn binding_exports(
 }
 
 fn export_paths(
-    graph: &DepGraph,
-    facts: &TsFactMap,
+    imports: &SplitImports<'_>,
     target_file: &Path,
     root: &Path,
     definition: &SymbolLocation,
     interner: &crate::codebase::analysis_session::PathInterner,
+    split_paths: &mut BTreeSet<NodeId>,
 ) -> (Vec<SymbolLocation>, BTreeSet<NodeId>, Vec<NodeId>) {
+    let PreparedReportContext { graph, facts, .. } = imports.context;
     let mut exports = binding_exports(facts, target_file, definition);
     let mut export_nodes = BTreeSet::new();
     let mut frontier = Vec::new();
@@ -55,15 +56,23 @@ fn export_paths(
     for export in &exports {
         let node = NodeId::symbol_in(interner, target_file, &export.symbol);
         if export_nodes.insert(node.clone()) {
-            frontier.push((node, export.symbol.clone()));
-            frontier.push((file.clone(), export.symbol.clone()));
+            frontier.push((node, export.symbol.clone(), false));
+            frontier.push((file.clone(), export.symbol.clone(), false));
         }
     }
-    let targets = export_nodes.iter().cloned().collect();
-    while let Some((node, current_symbol)) = frontier.pop() {
+    let mut targets: Vec<_> = export_nodes.iter().cloned().collect();
+    while let Some((node, current_symbol, split)) = frontier.pop() {
         if let Some(neighbors) = graph.dependents_of_node(&node) {
             for (neighbor, _) in neighbors {
                 let NodeId::Symbol { file, symbol, .. } = neighbor else {
+                    for (function, name) in imports.split_functions(neighbor, &node, &current_symbol, interner) {
+                        if export_nodes.insert(function.clone()) {
+                            split_paths.insert(function.clone());
+                            targets.push(function.clone());
+                            frontier.push((function, name.clone(), true));
+                            frontier.push((neighbor.clone(), name, true));
+                        }
+                    }
                     continue;
                 };
                 // An import rejected for one name may re-export another alias.
@@ -73,14 +82,24 @@ fn export_paths(
                         .flatten()
                     {
                         let local_import_export =
-                            local_import_export(facts, file, symbol, &current_symbol);
-                        if location.kind == "re-export" || local_import_export {
-                            frontier.push((neighbor.clone(), symbol.to_string()));
+                            local_import_export(imports, file, symbol, &current_symbol, &node);
+                        if location.kind == "re-export" || local_import_export.is_some() {
+                            let declaration = local_import_export == Some(Relay::LocalFunction);
+                            let split = split || declaration || local_import_export == Some(Relay::SplitSpecifier);
+                            if split {
+                                split_paths.insert(neighbor.clone());
+                            }
+                            frontier.push((neighbor.clone(), symbol.to_string(), split));
                             frontier.push((
                                 NodeId::file_in(interner, file.clone()),
                                 symbol.to_string(),
+                                split,
                             ));
-                            exports.insert(location);
+                            // A declaration is a caller target but does not
+                            // itself publish the imported type.
+                            if !declaration {
+                                exports.insert(location);
+                            }
                             export_nodes.insert(neighbor.clone());
                         }
                     }
@@ -91,28 +110,56 @@ fn export_paths(
     (exports.into_iter().collect(), export_nodes, targets)
 }
 
-fn local_import_export(facts: &TsFactMap, file: &Path, symbol: &str, current_symbol: &str) -> bool {
-    facts
-        .get(file)
-        .and_then(|facts| Some((facts.source.as_ref()?, facts.symbols.as_ref()?)))
-        .and_then(|(source, symbols)| {
-            let local = symbols.exports.iter().find_map(|export| {
-                if matches!(export.kind, ExportKind::ReExport { .. })
-                    || export_name(&export.kind, &export.name) != symbol
-                {
-                    return None;
-                }
-                Some(export.local.as_deref().unwrap_or(&export.name))
-            })?;
-            let direct_import_export = symbols.imports.iter().any(|import| {
-                import.local == local
-                    && (import.imported == current_symbol || import.imported == "*")
-            });
-            (direct_import_export
-                || value_alias_export(source, &symbols.imports, symbol, current_symbol))
-            .then_some(())
-        })
-        .is_some()
+#[derive(PartialEq)]
+enum Relay {
+    LocalFunction,
+    Ordinary,
+    SplitSpecifier,
+}
+
+// The declaration and its barrels can carry the impact of a type change
+// even when the declaration exports only the function.
+fn local_import_export(
+    imports: &SplitImports<'_>,
+    file: &Path,
+    symbol: &str,
+    current_symbol: &str,
+    current: &NodeId,
+) -> Option<Relay> {
+    let facts = imports.context.facts.get(file)?;
+    let symbols = facts.symbols.as_ref()?;
+    let mut candidates = symbols.exports.iter().filter(|export| {
+        !matches!(export.kind, ExportKind::ReExport { .. })
+            && export_name(&export.kind, &export.name) == symbol
+    });
+    let first = candidates.next()?;
+    let selected = if first.separate_from_type_import(symbols) {
+        // A call to a different dependency inside this function must still
+        // reach all of its callers, even if the dependency has the same name.
+        let local = first.local.as_ref().unwrap_or(&first.name);
+        let owner = current.as_file()?;
+        if !symbols.imports.iter().any(|import| {
+            import.is_type_only && import.local == *local && import.imported == current_symbol
+                && imports.resolves_to(file, import, owner)
+        }) {
+            return None;
+        }
+        let Some(ty) = candidates.find(|export| export.is_type_only) else {
+            return Some(Relay::LocalFunction);
+        };
+        ty
+    } else {
+        first
+    };
+    let local = selected.local.as_ref().unwrap_or(&selected.name);
+    let direct = symbols.imports.iter().any(|import| {
+        import.local == *local && (import.imported == current_symbol || import.imported == "*")
+    });
+    if direct && selected.is_type_only && symbols.functions_beside_type_imports.contains(local) {
+        return Some(Relay::SplitSpecifier);
+    }
+    (direct || value_alias_export(facts.source.as_ref()?, &symbols.imports, symbol, current_symbol))
+        .then_some(Relay::Ordinary)
 }
 
 pub(super) fn value_alias_export(

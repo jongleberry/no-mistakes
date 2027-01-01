@@ -79,7 +79,12 @@ pub fn prepare_file<'a>(
     let Some(language) = DuplicationLanguage::from_path(path) else {
         return PreparedFile::Skipped;
     };
-    let source = match sources.read_source_path(path) {
+    let read = if language == DuplicationLanguage::CSharp {
+        crate::codebase::lang_frontends::source_text::read_frontend_source(path, sources)
+    } else {
+        sources.read_source_path(path)
+    };
+    let source = match read {
         Ok(source) => source,
         Err(error) => {
             return PreparedFile::Unanalyzable(

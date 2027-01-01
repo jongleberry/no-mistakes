@@ -62,7 +62,8 @@ fn clean_partial_reports_disclose_coverage_except_findings_only_paths() {
 
 #[test]
 fn excluded_files_are_all_named_even_with_a_visible_input() {
-    let fixture = no_mistakes::test_support::materialize_saved_fixture(&fixture_root("frameworks"));
+    let fixture =
+        no_mistakes_core::test_support::materialize_saved_fixture(&fixture_root("frameworks"));
     git2::Repository::init(fixture.path()).unwrap();
     let output = run_cli(
         &fixture.path().to_path_buf(),

@@ -1,7 +1,59 @@
 # Node/N-API Guide
 
+For Cargo, `testsPlan()` keeps one `selectedTests` entry per file. When a
+library root has both library tests and doctests, that entry carries both
+reasons and both targets. The doctest execution target is a separate
+`executionTargets` command with `baseCommand: ["cargo", "test"]` and `--doc`
+in `runnerArgs`, including when the configured runner is Nextest.
+
+When Playwright navigation reaches its per-spec function limit, `testsPlan()`
+keeps the spec with a `playwright-navigation-unresolved` warning. The limit
+alone leaves changes unaccounted. Both `dependents()` and `dependencies()`
+report `playwright-navigation-limit` for potentially missing route edges.
+For `dependencies()` the spec must be a root or reached before output filters.
+
+`testsPlan()` follows [component imports](graph-edges.md#component-imports) (including
+MDX ESM imports) and Angular template and style assets. `deadExports()` counts
+script imports even when the binding appears only in markup.
+
+For `dependents()`, `dependencies()`, `related()` and their `analyzeProject()` reports,
+a root still listed in the Git index or `HEAD` but absent from the working
+tree gets a `missing-traversal-root` diagnostic. This can happen after a
+deletion, a staged rename or a sparse checkout. Only resolved edges count,
+so an empty `files` list cannot rule out dependencies or dependents.
+
+For TypeScript and JavaScript, `symbols()` and the corresponding `analyzeProject()`
+report return usable files alongside optional `unanalyzed` entries with a
+`file` and `reason`. The request still fails when no file has an answer.
+A wildcard row carries `reExport.namesNotListed: true` because
+it identifies the source and leaves individual names unlisted.
+The ordinary import graph keeps recovered imports. Route-import traversal
+skips files with syntax errors. Look for `source-parse-error` in traversal
+diagnostics and test plan or impacted check warnings before trusting an empty result.
+
 The async `testsPlan()` and `testsTargets()` APIs expose the same optional
 Vitest `cwd` as `tests plan` and `tests targets`. See [test selection](node-api/test-selection.md).
+
+`testsPlan()` returns the same `unconfigured-test-runner` warning as the CLI
+when a named framework plan is empty, the requested runner is not configured,
+another runner is configured, and planner discovery finds no tests that runner
+could plan for any change. The warning is part of `TestPlanWarning`; its `file`
+names the missing `tests.<runner>` setting (`tests.rust` for Cargo) and its
+message names the requested and configured runners.
+
+`stringLiterals()`, `flow()`, `resolveCheck()`, `testsPlan()`, and
+`testsTargets()` (plus their matching reports in `analyzeProject()`) accept
+`format?: "json" | "compact-json"`. Omitting `format` or passing `"json"`
+preserves the existing output shape. Passing `"compact-json"` emits versioned
+compact JSON v1 (`compactVersion: 1`) using the exported types
+`JsonOutputFormat`, `CompactJsonVersion`, `CompactStringLiteralsResult`,
+`CompactFlowReport`, `CompactResolveCheckResult`,
+`CompactResolveCheckBatchResult`, `CompactTestPlan`, and
+`CompactTestsTargetsReport`. Existing typed options still return full reports.
+`CompactJsonOptions<T>` selects compact output, including through
+`collectDiagnostics()`. Single-file results carry a required version while
+batch entries use `CompactResolveCheckRow`. Saved compact JSON plans restore
+hoisted warning messages when read by the comment, graph and why APIs.
 
 `testsPlan()` and each `testsPlan` report in `analyzeProject()` accept
 `reportSizeLimit` (a finite nonnegative integer or `"off"`). After the file
@@ -45,6 +97,11 @@ The async [`fetches()`](cli/fetches.md) report includes calls behind rendered
 React lazy components with fixed imports. For a proven string constant, the
 call keeps the argument in `rawPath` and the resolved URL in `path`.
 
+For TypeScript and JavaScript signature impact, `symbols()` and the matching
+`analyzeProject()` report return `affectedImports` when additional files
+import the selected binding. These sorted paths identify potential rename
+impact separately from caller and export records.
+
 For C# signature impact, async `symbols()` marks a `SignatureImpactCaller`
 with `possible: true` when only a possible extension call connects the file
 to the declaration. This applies to both `productionCallers` and `testCallers`.
@@ -69,6 +126,13 @@ The corresponding `dependencies()` and `dependents()` traversals identify
 uncertain callers with a `computed-import` diagnostic. An
 `omitted-server-route` diagnostic identifies a registration whose public
 path is unknown. Its `candidates` list names the affected handler files.
+
+`deadExports()` and its `analyzeProject()` report expose the same optional
+`reason` and `additionalReasons` as [dead-exports](cli/dead-exports.md).
+A retained or uncertain result can have zero importers without setting
+`anyDead`. This includes React Router and Remix route modules, roots and
+server entries. An unresolved route factory can produce `react-router-unknown`
+with `uncertain: true`.
 
 `importers()`, `exportsOf()`, `deadExports()` and `callSites()` resolve callers
 with the nested project's `baseUrl` and effective `paths`. Mapped files can
@@ -130,11 +194,13 @@ Playwright project selectors for `integration-test-no-mocks` and
 
 Async `check()` and `analyzeProject()` use the same `playwright-test-flow` registrationPackages configuration as CLI `check` for wrapped fixture registrars.
 
+Full `check()` and `analyzeProject()` check reports list unmatched and unreadable test patterns in `warnings`. Vitest includes use test planning semantics. The same reports flag leading bangs that test discovery, project rule scopes and check commands read literally. They skip project includes inherited by full-suite triggers, where a leading bang subtracts files. Directory warnings account for command glob normalization. Pattern warnings identify the setting before exclusions and test filters apply. They also flag literal leading bangs in impact, category and Playwright test paths. A rule warning identifies a selected Bun or Vitest project when exclusions remove every match.
+
 Async `check()` and `analyzeProject()` apply configured `forbidden-calls` callback roots. The package exports `ForbiddenCallCallbackRoot` and `ForbiddenCallCallbackSelector` for configuration authors.
 
 Configured `lint-rule-enforcement` and `forbidden-lint-suppressions` share Biome, legacy ESLint and TypeScript findings across asynchronous `check()` and `analyzeProject()` check reports. The latter rule also checks Python and Go suppression comments in selected files.
 
-`complexity()` returns per-function McCabe scores for JavaScript, TypeScript, Rust, C#, Swift, PHP, Ruby, Java, Kotlin, Go and Python. The CLI and async `check()` and `analyzeProject()` check reports use the same scores for `complexity` and coverage-based `crap` findings. Both `CrapRuleOptions` and `CoveragePatchRuleOptions` accept `lcovProviders?: LcovProviders`, a mapping from report globs to `LcovProvider` (Bun or Vitest V8).
+`complexity()` returns per-function McCabe scores for JavaScript, TypeScript, Rust, C#, Swift, PHP, Ruby, Java, Kotlin, Go and Python. Generated headers are skipped by default. The `includeGenerated` boolean enables them for direct scores and independently for the complexity and CRAP rules. The CLI and async `check()` and `analyzeProject()` check reports use the same scores for `complexity` and coverage-based `crap` findings. Both `CrapRuleOptions` and `CoveragePatchRuleOptions` accept `lcovProviders?: LcovProviders`, a mapping from report globs to `LcovProvider` (Bun or Vitest V8).
 
 `postgresLockInventory()` returns the same report as `postgres lock-inventory`.
 With reason tracking enabled, optional `reasonCounts` summarizes declared
@@ -172,6 +238,11 @@ call on a value could use that method and the receiver type is unknown.
 This includes private and trait methods. The diagnostic identifies the possible
 caller in `file` and the queried file in `candidates`. Known unrelated packages
 are excluded. A matching method name alone creates no dependency.
+
+For a Python method, `dependents()` returns `unproven-python-receiver` when a
+matching method call uses a receiver whose class or method owner cannot be
+proven. The diagnostic identifies the call in `file` and `line`; the unproven
+call creates no dependency.
 
 A source or manifest of another configured language that cannot be read appears
 in `diagnostics` with kind `unreadable-source`, and in the `warnings` of
@@ -306,6 +377,12 @@ without dropping results from readable files. Both standalone calls and
 their shape and send warnings to stderr. A batched `check` retains its own
 input scope and completeness report.
 
+When Symfony Messenger cannot determine a message type, both `queueCheck()`
+and its batched equivalent return a report with `findings` and `diagnostics`
+even without requesting diagnostics. The warning identifies which side of
+the queue could not be checked. Other default results remain arrays.
+The exported `QueueCheckResult` covers both shapes.
+
 The asynchronous `queueCheck` API reports the same `single-flight-ordering`
 findings as `queues check`. Each `QueueCheckFinding` identifies one enqueue
 and names both sites and keys in its message. The aggregate check includes
@@ -323,8 +400,11 @@ them. [SQL output facts](node-api/postgres-extraction.md#sql-output-facts)
 distinguish a discarded call from a fragment that reaches an output.
 
 The asynchronous `postgresIdempotentInsert` API runs `postgres-idempotent-insert`
-over ordered `{ fileName, sql }` inputs and a `PostgresCompleteCatalog` without
-executing SQL or caller code. It accepts the rule's trigger exceptions
+over ordered `{ fileName, sql }` inputs and a catalog typed as
+`PostgresCompleteCatalogInput` without executing SQL or caller code. A generated
+`PostgresCompleteCatalog` satisfies that input type; saved or hand-written
+catalogs may omit the serde-defaulted `comment`, `identity`, and
+`physicalPartition` facts. It accepts the rule's trigger exceptions
 (`replaySafeTriggerFunctions`, `triggerWrittenColumns`) and check toggles, and
 returns `PostgresIdempotentInsertReport` (`{ findings, advisories, diagnostics }`)
 with source attribution and explicit `PostgresIdempotentInsertDiagnostic`

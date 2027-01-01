@@ -13,8 +13,9 @@ pub fn resolve_tsconfig(
     resolve_tsconfig_from_visible(arg, root, &visible_paths)
 }
 
+#[doc(hidden)]
 #[path = "ts_resolver/declarations.rs"]
-pub(crate) mod declarations;
+pub mod declarations;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod catalog_coverage_tests;

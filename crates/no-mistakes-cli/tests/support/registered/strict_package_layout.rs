@@ -1,10 +1,10 @@
-use crate::registration::quality::path_layout::strict_package_layout::check_with_files;
 use crate::{codebase, config};
 use codebase::rules::strict_package_layout::{check, RULE_ID};
 use config::v2::{
     schema::{RuleDef, RuleScope},
     NoMistakesConfig,
 };
+use no_mistakes_register_quality::path_layout::strict_package_layout::check_with_files;
 use std::path::PathBuf;
 
 fn fixture(path: &str) -> PathBuf {

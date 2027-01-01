@@ -37,6 +37,7 @@ pub(in super::super) fn add_changed_member(
         return Ok(());
     };
     let Some(path) = ctx.resolver.resolve(source, ctx.path) else {
+        options.push(unresolved_entry());
         return Ok(());
     };
     let Ok(source) = read_request_source(&path) else {

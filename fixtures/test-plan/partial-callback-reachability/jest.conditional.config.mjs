@@ -1,0 +1,1 @@
+export default () => { if (process.env.CI) return { testMatch: ["<rootDir>/known/**/*.test.js"], setupFilesAfterEnv: ["<rootDir>/test/setup.ts"] }; else return { testMatch: ["<rootDir>/extra/*.test.js"] }; };

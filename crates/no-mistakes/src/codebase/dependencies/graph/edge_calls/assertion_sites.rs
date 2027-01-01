@@ -1,31 +1,29 @@
 impl DepGraph {
-    pub(crate) fn assertion_call_sites(&self) -> &[ResolvedCallSite] {
+    pub fn assertion_call_sites(&self) -> &[ResolvedCallSite] {
         &self.assertion_call_sites.sites
     }
 }
 
 impl ResolvedCallSite {
     fn unresolved_inline_accessor(
+        interner: &PathInterner,
         path: &Path,
         call: &crate::codebase::dependencies::extract::UnknownCall,
     ) -> Self {
         Self {
-            file: path.to_path_buf(),
-            caller: call.caller.clone(),
+            file: interner.intern_path(path),
+            caller: call.caller.as_deref().map(|c| interner.intern_str(c)),
             caller_id: call.caller_id,
             line: call.line,
             offset: call.offset,
             invocation: call.invocation,
-            source_callee: if call.invocation == InvocationKind::Get {
-                Self::INLINE_GETTER.to_string()
+            source_callee: interner.intern_str(if call.invocation == InvocationKind::Get {
+                Self::INLINE_GETTER
             } else {
-                Self::INLINE_SETTER.to_string()
-            },
+                Self::INLINE_SETTER
+            }),
             target: ResolvedCallTarget::Unknown,
-            alternatives: Vec::new(),
-            returned_from: Vec::new(),
-            typed_from: Vec::new(),
-            returned_member_from: Vec::new(),
+            extras: None,
             target_node: None,
         }
     }
@@ -35,12 +33,12 @@ impl ResolvedCallSite {
 
     pub(crate) fn is_unresolved_inline_accessor(&self) -> bool {
         matches!(
-            (self.invocation, self.source_callee.as_str()),
+            (self.invocation, self.source_callee.as_ref()),
             (InvocationKind::Get, Self::INLINE_GETTER) | (InvocationKind::Set, Self::INLINE_SETTER)
         )
     }
 
-    pub(crate) fn in_conditional_parameters(&self, facts: &TsFileFacts) -> bool {
+    pub fn in_conditional_parameters(&self, facts: &TsFileFacts) -> bool {
         self.caller_id
             .and_then(|owner| facts.value_flow.formal_parameter_spans.get(&owner))
             .is_some_and(|&(start, end)| (start..end).contains(&self.offset))
@@ -85,7 +83,7 @@ impl DepGraph {
     ) -> &[ForwardedAssertionSite] {
         self.assertion_call_sites
             .forwarded
-            .get(&site.file)
+            .get(site.file.as_ref())
             .and_then(|calls| calls.get(&(site.offset, site.invocation)))
             .map_or(&[], Vec::as_slice)
     }
@@ -95,7 +93,7 @@ impl DepGraph {
     pub(crate) fn assertion_inputs(&self, site: &ResolvedCallSite) -> &[(usize, AssertionInput)] {
         self.assertion_call_sites
             .inputs
-            .get(&site.file)
+            .get(site.file.as_ref())
             .and_then(|calls| calls.get(&(site.offset, site.invocation)))
             .map_or(&[], Vec::as_slice)
     }
@@ -106,7 +104,7 @@ impl DepGraph {
     ) -> Option<&ForwardedAssertionSite> {
         self.assertion_call_sites
             .parameter_invocations
-            .get(&site.file)?
+            .get(site.file.as_ref())?
             .get(&site.offset)
             .filter(|projected| {
                 projected.site.invocation == site.invocation
@@ -118,9 +116,9 @@ impl DepGraph {
 
 impl DepGraph {
     pub(crate) fn assertion_defaults(&self, site: &ResolvedCallSite) -> &[(usize, bool)] {
-        self.assertion_call_sites.defaults.get(&site.file)
+        self.assertion_call_sites.defaults.get(site.file.as_ref())
             .and_then(|calls| calls.get(&(site.offset, site.invocation)))
-            .and_then(|callees| callees.get(&site.source_callee))
+            .and_then(|callees| callees.get(site.source_callee.as_ref()))
             .map_or(&[], Vec::as_slice)
     }
 }

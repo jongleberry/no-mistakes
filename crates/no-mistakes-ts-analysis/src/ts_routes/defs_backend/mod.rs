@@ -13,6 +13,8 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::rc::Rc;
 
+mod express;
+
 include!("types.rs");
 include!("visitor.rs");
 include!("shadows.rs");

@@ -92,6 +92,7 @@ fn resource_only_graph_keeps_jest_mapped_manual_mocks_without_imports() {
         ModuleNameMapping {
             pattern: "^@src/(.*)$".to_owned(),
             replacements: vec![expand_root_dir_in_value("<rootDir>/src/$1", &root)],
+            require_from: None,
         },
     );
     let graph = DepGraph::build_with_plan(&root, &config, plan)
@@ -138,6 +139,7 @@ fn collect_resource_edges(
         interner,
         false,
         ResourceResolvers {
+            links: None,
             module_urls: &module_urls,
             session: &crate::codebase::analysis_session::AnalysisSession::disabled(),
         },
@@ -245,6 +247,7 @@ fn resource_only_graph_retains_json_manual_mock_edges_and_ts_precedence() {
         ModuleNameMapping {
             pattern: "^@catalog/(.*)$".to_owned(),
             replacements: vec![expand_root_dir_in_value("<rootDir>/mapped/$1", &root)],
+            require_from: None,
         },
     );
     let graph = DepGraph::build_with_plan(&root, &config, plan)

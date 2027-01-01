@@ -34,6 +34,9 @@ impl Mappings {
     }
 }
 
+mod extensions;
+pub use extensions::accepts_page_extension;
+
 pub fn collect(path: &std::path::Path, program: Option<&Program<'_>>) -> Mappings {
     let path = path.to_owned();
     let Some((mount, ordered)) = program.and_then(config::rules) else {

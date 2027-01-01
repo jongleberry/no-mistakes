@@ -12,7 +12,7 @@ use rustc_hash::FxHashSet;
 enum LeftoversSource {
     Alias(Request),
     Field(Request, u8),
-    Cursor(Request),
+    Cursor(usize),
 }
 
 impl FlowIndex {
@@ -35,6 +35,16 @@ impl FlowIndex {
             Expression::BooleanLiteral(value) => LeftoversGuard::literal(value.value),
             _ if self.absence_literal(test) => LeftoversGuard::literal(false),
             _ => {
+                if let Some((calls, present)) = self.carried_presence_tests(test) {
+                    let mut guard = LeftoversGuard::unknown(false);
+                    let outcome = if !present {
+                        &mut guard.when_true
+                    } else {
+                        &mut guard.when_false
+                    };
+                    *outcome = Some(calls.into_iter().map(LeftoversSource::Cursor).collect());
+                    return guard;
+                }
                 let Some((source, on_true)) = self.leftovers_test(test) else {
                     return LeftoversGuard::unknown(!self.read_only_count_filter(test));
                 };
@@ -109,24 +119,12 @@ impl FlowIndex {
         };
         let source = match unwrap_ast(value) {
             Expression::Identifier(id) => LeftoversSource::Alias(self.request(id.name.as_str())),
-            Expression::StaticMemberExpression(member)
-                if member.property.name == "LastEvaluatedKey" =>
-            {
-                LeftoversSource::Cursor(self.request(&name(&member.object)?))
-            }
             Expression::StaticMemberExpression(member) => {
                 let mask = subset_mask(member.property.name.as_str());
                 if mask == 0 {
                     return None;
                 }
                 LeftoversSource::Field(self.request(&name(&member.object)?), mask)
-            }
-            Expression::ComputedMemberExpression(member)
-                if member
-                    .static_property_name()
-                    .is_some_and(|key| key == "LastEvaluatedKey") =>
-            {
-                LeftoversSource::Cursor(self.request(&name(&member.object)?))
             }
             _ => return None,
         };
@@ -149,10 +147,8 @@ impl FlowIndex {
         };
         for source in outcome.iter().flatten() {
             match source {
-                LeftoversSource::Cursor((id, _)) => {
-                    if let Some(crate::flow_index::Binding::Call(call)) = self.binding(id) {
-                        self.mutations.entry(call).or_default().cursor_absent = true;
-                    }
+                LeftoversSource::Cursor(call) => {
+                    self.mutations.entry(*call).or_default().cursor_absent = true;
                 }
                 LeftoversSource::Alias(source) => {
                     if let Some(paths) = self.batch_paths() {

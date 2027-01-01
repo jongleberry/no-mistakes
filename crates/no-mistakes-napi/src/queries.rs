@@ -65,6 +65,7 @@ struct ResolveCheckOptions {
     files: Option<Vec<String>>,
     root: Option<String>,
     tsconfig: Option<String>,
+    format: crate::options::JsonOutputFormat,
 }
 
 fn require_file(file: &str) -> napi::Result<()> {
@@ -154,3 +155,6 @@ pub(crate) use static_call_properties::{
 };
 pub mod string_literals;
 pub(crate) use string_literals::{build_string_literals_args, StringLiteralsOptions};
+
+#[cfg(test)]
+mod tests;

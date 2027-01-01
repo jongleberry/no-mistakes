@@ -114,6 +114,9 @@ pub(super) fn file_reports(
         });
         if ignored.is_some() {
             row.status = Status::Ignored;
+            if row.compiler_target == Some(None) {
+                row.compiler_target = None;
+            }
             row.ignored_by = ignored;
         }
     }

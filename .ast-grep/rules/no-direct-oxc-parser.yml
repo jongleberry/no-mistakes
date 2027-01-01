@@ -14,19 +14,17 @@ rule:
     - pattern: Parser::new($ALLOCATOR, $SOURCE, $SOURCE_TYPE)
     - pattern: oxc_parser::Parser::new($ALLOCATOR, $SOURCE, $SOURCE_TYPE)
 files:
-  - "crates/no-mistakes/src/**"
-  - "crates/no-mistakes-ts-analysis/src/**"
-  - "crates/no-mistakes-postgres-engine/src/**"
+  - "crates/*/src/**"
 ignores:
-  - "crates/no-mistakes/src/**/tests/**"
-  - "crates/no-mistakes/src/**/*_tests.rs"
-  - "crates/no-mistakes/src/**/tests.rs"
-  - "crates/no-mistakes/src/**/test_support.rs"
-  - "crates/no-mistakes-ts-analysis/src/**/tests/**"
-  - "crates/no-mistakes-ts-analysis/src/**/*_tests.rs"
-  - "crates/no-mistakes-ts-analysis/src/**/tests.rs"
-  - "crates/no-mistakes-ts-analysis/src/**/test_support.rs"
-  - "crates/no-mistakes-postgres-engine/src/**/tests/**"
-  - "crates/no-mistakes-postgres-engine/src/**/*_tests.rs"
-  - "crates/no-mistakes-postgres-engine/src/**/tests.rs"
-  - "crates/no-mistakes-postgres-engine/src/**/test_support.rs"
+  # Covered by no-direct-oxc-parser-owner, which permits construction only
+  # inside the parser adapter owner function.
+  - "crates/no-mistakes-ts-facts/src/**"
+  # Keep crates/no-mistakes/src/tests/** (production `tests` CLI command modules) in scope.
+  - "crates/*/src/?*/**/tests/**"
+  - "crates/no-mistakes-napi/src/tests/**"
+  - "crates/no-mistakes-playwright/src/tests/**"
+  - "crates/*/src/**/*_tests.rs"
+  - "crates/*/src/**/*_tests/**"
+  - "crates/*/src/**/tests.rs"
+  - "crates/*/src/**/test_support.rs"
+  - "crates/*/src/**/test_support/**"

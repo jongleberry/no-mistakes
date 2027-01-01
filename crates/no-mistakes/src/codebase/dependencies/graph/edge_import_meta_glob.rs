@@ -1,6 +1,7 @@
 /// The resolve inputs a glob match needs, shared by the edge builder, the
 /// reverse symbol index and the reverse query diagnostics.
 pub(crate) struct GlobMatchInputs<'a> {
+    report_roles: bool,
     pub(crate) root: &'a Path,
     tsconfig: &'a TsConfig,
     tsconfig_catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
@@ -8,6 +9,11 @@ pub(crate) struct GlobMatchInputs<'a> {
 }
 
 impl<'a> GlobMatchInputs<'a> {
+    pub(crate) fn with_import_roles(mut self, report: bool) -> Self {
+        self.report_roles = report;
+        self
+    }
+
     pub(crate) fn new(
         root: &'a Path,
         tsconfig: &'a TsConfig,
@@ -15,6 +21,7 @@ impl<'a> GlobMatchInputs<'a> {
         graph_files: &'a GraphFiles,
     ) -> Self {
         Self {
+            report_roles: false,
             root,
             tsconfig,
             tsconfig_catalog,
@@ -31,6 +38,20 @@ impl<'a> From<&GraphEdgeBuildInputs<'a>> for GlobMatchInputs<'a> {
             inputs.tsconfig_catalog,
             inputs.graph_files,
         )
+    }
+}
+
+fn failed_linked_glob(
+    glob: &no_mistakes_ts_facts::extract::ImportMetaGlob,
+    import_name: Option<&str>,
+) -> no_mistakes_ts_facts::extract::ComputedGlob {
+    no_mistakes_ts_facts::extract::ComputedGlob {
+        line: glob.line,
+        specifier: String::new(),
+        patterns: glob.patterns.clone(),
+        rooted: false,
+        import_name: import_name.map(str::to_owned),
+        asset_query: glob.asset_query,
     }
 }
 
@@ -54,30 +75,35 @@ fn append_glob_edges(
         unresolved_globs,
     } in per_file
     {
+        for edge in &edges {
+            if edge.1.as_file().is_some_and(is_indexable) {
+                merge_edge_role(&mut pass.edge_roles, &edge.0, &edge.1, edge.2, ImportRoles::RUNTIME);
+            }
+        }
         pass.edges.extend(edges);
         if !unresolved.is_empty() || !glob_targets.is_empty() || !unresolved_globs.is_empty() {
-            let entry = pass.targets.entry(path).or_default();
-            entry.unresolved_glob_aliases.extend(unresolved);
-            entry.glob_targets.extend(glob_targets);
-            entry.unresolved_globs.extend(unresolved_globs);
+            let extras = pass.targets.entry(inputs.interner.intern_path(path)).or_default().extras_mut();
+            extras.unresolved_glob_aliases.extend(unresolved);
+            extras.glob_targets.extend(glob_targets);
+            extras.unresolved_globs.extend(unresolved_globs);
         }
     }
 }
 
 /// One alternative of one pattern, rooted where Vite roots it.
-struct GlobRule {
-    base: std::path::PathBuf,
-    matcher: ImportGlob,
-    negative: bool,
+struct GlobRule { base: std::path::PathBuf, matcher: ImportGlob, negative: bool }
+
+impl GlobRule {
+    fn matches(&self, target: &Path, exhaustive: bool) -> bool {
+        target.strip_prefix(&self.base).is_ok_and(|relative| self.matcher.matches(relative, exhaustive))
+    }
 }
 
 fn glob_includes(rules: &[GlobRule], target: &Path, exhaustive: bool) -> bool {
     let mut included = false;
     for rule in rules {
         // Vite's ignore list skips dot files exactly as its positive patterns do.
-        if target
-            .strip_prefix(&rule.base)
-            .is_ok_and(|relative| rule.matcher.matches(relative, exhaustive))
+        if rule.matches(target, exhaustive)
         {
             if rule.negative {
                 return false;

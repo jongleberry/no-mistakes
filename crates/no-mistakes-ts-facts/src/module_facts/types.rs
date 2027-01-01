@@ -21,6 +21,9 @@ pub struct BindingReference {
     pub type_only: bool,
     #[serde(skip)]
     pub read: bool,
+    /// An erased reference to a value, distinct from a type alias use.
+    #[serde(skip)]
+    pub type_query: bool,
 }
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -116,15 +119,6 @@ pub struct ModuleDiagnostic {
     pub message: String,
     pub span: Option<ModuleSpan>,
 }
-#[derive(Debug, Clone)]
-pub struct ModuleMockCall {
-    pub automock: bool,
-    pub hoisted: bool,
-    pub import_kind: crate::extract::ImportKind,
-    pub specifier: Option<String>,
-    pub factory_span: Option<ModuleSpan>,
-    pub full: bool,
-}
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct TypeScriptModuleFacts {
     #[serde(rename = "sourceFacts", skip_serializing_if = "Option::is_none")]
@@ -134,7 +128,9 @@ pub struct TypeScriptModuleFacts {
     #[serde(skip)]
     pub receiver_safe_exports: crate::fx::FxHashSet<String>,
     #[serde(skip)]
-    pub module_mock_calls: Vec<ModuleMockCall>,
+    pub module_mock_calls: Vec<super::ModuleMockCall>,
+    #[serde(skip)]
+    pub manual_mocks: Vec<super::ManualMock>,
     #[serde(skip)]
     pub module_mock_actual_spans: Vec<ModuleSpan>,
     /// Potential Node-origin calls, consumed only as unresolved loader findings.
@@ -144,6 +140,8 @@ pub struct TypeScriptModuleFacts {
     pub require_bindings: Vec<RequireBinding>,
     #[serde(skip)]
     pub mock_import_spans: Vec<ModuleSpan>,
+    #[serde(skip)]
+    pub spy_members: crate::fx::FxHashMap<usize, Vec<String>>,
     /// Byte ranges of `unsupported` diagnostics that cannot hide an importer
     /// (overloads, ambient declarations, whole-file CommonJS export assignments).
     /// They stay in `diagnostics` so module completeness is unchanged.
@@ -191,6 +189,9 @@ pub struct TypeScriptModuleFacts {
     #[serde(skip)]
     pub path_provenance: Option<std::sync::Arc<super::arguments::PathProvenance>>,
     pub imports: Vec<ModuleImport>,
+    /// Qualified inline imports under `typeof` select a value, not an alias.
+    #[serde(skip)]
+    pub import_type_queries: Vec<u32>,
     pub exports: Vec<ModuleExport>,
     pub bindings: Vec<ModuleBinding>,
     pub scopes: Vec<ModuleScope>,

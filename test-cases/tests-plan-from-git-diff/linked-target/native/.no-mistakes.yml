@@ -1,0 +1,14 @@
+infra:
+  terraform:
+    moduleRoots: [env, alias]
+tests:
+  rust: {packages: ["."]}
+  python: {packages: ["."]}
+  go: {modules: ["."]}
+  rails: {apps: ["."]}
+  elixir: {apps: ["."]}
+  dart: {packages: ["."]}
+  vitest:
+    projects:
+      unit:
+        include: ["*.test.ts"]

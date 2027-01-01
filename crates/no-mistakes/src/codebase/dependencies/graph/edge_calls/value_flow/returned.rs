@@ -1,8 +1,15 @@
 use super::{ValueFlowResolution, FlowValue, BoundArguments, TsFactLookup, invocation_argument, ResolvedCallTarget, resolve_exported_callable, ExportResolutionTrace, ExportedCallableResolution, agreed_value, CallableFileIndex, ValueExpression, CallableResolutionIndexes};
 
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub(super) enum ActiveCall {
+    Site(u32, u32),
+    Returns(super::CallableId),
+}
+
 impl ValueFlowResolution<'_, '_> {
     pub(super) fn returned(&mut self, path: &std::path::Path, offset: u32, end: u32) -> FlowValue {
-        let key = (path.to_path_buf(), offset, end);
+        // Resolving the callee may itself follow calls before we know its identity.
+        let key = (path.to_path_buf(), ActiveCall::Site(offset, end));
         if !self.calls_visiting.insert(key.clone()) {
             return FlowValue::Unknown;
         }
@@ -61,15 +68,15 @@ impl ValueFlowResolution<'_, '_> {
                     ..
                 }) = &target
                 {
-                    factory = Some((specifier.clone(), export_path.clone()));
+                    factory = Some((specifier.to_string(), export_path.to_string()));
                 }
                 let target = match target {
                     FlowValue::Callable { file, id, .. } => Some((file, id)),
                     FlowValue::Target(ResolvedCallTarget::ModuleExport {
-                        repository_target: Some((file, _)),
+                        repository_target: Some(target),
                         callable_id: Some(id),
                         ..
-                    }) => Some((file, id)),
+                    }) => Some((target.0.to_path_buf(), id)),
                     FlowValue::Target(ResolvedCallTarget::ModuleExport {
                         specifier,
                         export_path,
@@ -133,12 +140,7 @@ impl ValueFlowResolution<'_, '_> {
                 let value = if let Some(value) = direct {
                     value
                 } else {
-                    agreed_value(
-                        returns
-                            .iter()
-                            .map(|value| self.value(&file, value))
-                            .collect(),
-                    )
+                    self.return_agreement(&file, id, returns)
                 };
                 self.foreign_acquisition = previous_foreign;
                 if self.acquisition_context.is_some() {
@@ -166,6 +168,27 @@ impl ValueFlowResolution<'_, '_> {
         } else {
             result
         }
+    }
+
+    fn return_agreement(
+        &mut self,
+        file: &std::path::Path,
+        id: super::CallableId,
+        returns: &[ValueExpression],
+    ) -> FlowValue {
+        // Distinct recursive sites share the same return list. Expanding it again
+        // while active visits permutations of the branches. Keep uncertainty on
+        // this path only: a sibling may have different arguments or receivers.
+        if let [only] = returns {
+            return agreed_value(vec![self.value(file, only)]);
+        }
+        let key = (file.to_path_buf(), ActiveCall::Returns(id));
+        if !self.calls_visiting.insert(key.clone()) {
+            return FlowValue::Unknown;
+        }
+        let values = returns.iter().map(|value| self.value(file, value)).collect();
+        self.calls_visiting.remove(&key);
+        agreed_value(values)
     }
 }
 

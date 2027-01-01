@@ -175,6 +175,13 @@ fn workspace_maps_to_workspace_import() {
 }
 
 #[test]
+fn emitted_output_maps_to_emitted_output_edge() {
+    let set = relationship_filter(&[RelationshipArg::EmittedOutput]).unwrap();
+    assert!(set.contains(&EdgeKind::EmittedOutput));
+    assert_eq!(set.len(), 1);
+}
+
+#[test]
 fn package_maps_to_package_dependency() {
     let set = relationship_filter(&[RelationshipArg::Package]).unwrap();
     assert!(set.contains(&EdgeKind::PackageDependency));

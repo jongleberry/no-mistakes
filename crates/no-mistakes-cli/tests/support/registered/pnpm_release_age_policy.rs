@@ -1,16 +1,16 @@
-use crate::registration::quality::package_config::pnpm_release_age_policy::{
+use crate::{codebase, config};
+use codebase::rules::source_store_for_files;
+use config::v2::{
+    schema::{RuleDef, RuleScope},
+    NoMistakesConfig,
+};
+use no_mistakes_register_quality::package_config::pnpm_release_age_policy::{
     bunfig::{is_valid_bun_duration, is_valid_minimum_release_age},
     diagnostics_with_files_and_sources,
     included_exclude::included_exclude,
     inputs,
     policy::{self, check_with_complete_names as policy_check, ExcludeEntry, Snapshot},
     scan, Options, RULE_ID,
-};
-use crate::{codebase, config};
-use codebase::rules::source_store_for_files;
-use config::v2::{
-    schema::{RuleDef, RuleScope},
-    NoMistakesConfig,
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rules_quality::pnpm_release_age_policy::PermanentPackage;

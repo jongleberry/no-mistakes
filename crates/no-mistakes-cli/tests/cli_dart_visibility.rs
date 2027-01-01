@@ -159,3 +159,22 @@ fn dart_test_helpers_are_relative_to_the_importing_test() {
     assert!(output.status.success(), "{output:?}");
     assert_eq!(stdout(&output).trim(), "mailer/test/send_test.dart");
 }
+
+#[test]
+fn conditional_directives_keep_each_import_and_export() {
+    for (source, target) in [
+        ("test/run_test.dart", "lib/io.dart"),
+        ("lib/api.dart", "lib/web.dart"),
+    ] {
+        let edges = fixture_edges("dart-branches", "dependencies", source);
+        for path in ["lib/stub.dart", target] {
+            assert!(
+                edges[path]
+                    .as_array()
+                    .unwrap()
+                    .contains(&json!("dart-import")),
+                "{edges}"
+            );
+        }
+    }
+}

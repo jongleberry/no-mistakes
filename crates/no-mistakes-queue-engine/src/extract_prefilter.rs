@@ -48,9 +48,10 @@ pub fn source_may_have_queue_facts(
         b"RateLimitError",
         b"export *",
     ];
-    STATIC_NEEDLES
-        .iter()
-        .any(|needle| contains_bytes(haystack, needle))
+    commonjs_barrel_candidate(source)
+        || STATIC_NEEDLES
+            .iter()
+            .any(|needle| contains_bytes(haystack, needle))
         || (contains_bytes(haystack, b"rateLimit") && contains_bytes(haystack, b"import"))
         || factory_names
             .iter()
@@ -75,6 +76,10 @@ pub fn source_may_have_queue_facts(
             .enqueue_and_wait
             .iter()
             .any(|name| contains_bytes(haystack, name.as_bytes()))
+}
+
+pub(crate) fn commonjs_barrel_candidate(source: &str) -> bool {
+    source.contains("exports") && no_mistakes_ts_facts::commonjs::may_need_scoping(source)
 }
 
 #[cfg(test)]

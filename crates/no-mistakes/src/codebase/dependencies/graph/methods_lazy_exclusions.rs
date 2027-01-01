@@ -14,6 +14,7 @@ impl DepGraph {
             max_depth,
             allowed,
             excluded,
+            Some(EdgeRoleView::reverse(self)),
         )
     }
 
@@ -32,10 +33,28 @@ impl DepGraph {
             max_depth,
             allowed,
             excluded,
+            Some(EdgeRoleView::reverse(self)),
+            None,
         )
     }
 
-    pub(crate) fn deps_of_excluding_files(
+    pub(crate) fn signature_callers(
+        &self,
+        roots: &[NodeId],
+        allowed: &HashSet<EdgeKind>,
+    ) -> Vec<NodeEntry> {
+        bfs_skipping_symbol_owner_files_excluding_files(
+            &normalize_nodes(roots),
+            self.traversal_edges().reverse_view(),
+            None,
+            Some(allowed),
+            &HashSet::new(),
+            Some(EdgeRoleView::reverse(self)),
+            Some(&self.selector_import_sites.bare_import_edges),
+        )
+    }
+
+    pub fn deps_of_excluding_files(
         &self,
         roots: &[NodeId],
         allowed: Option<&HashSet<EdgeKind>>,
@@ -48,6 +67,7 @@ impl DepGraph {
             None,
             allowed,
             excluded,
+            Some(EdgeRoleView::forward(self)),
         )
     }
 }

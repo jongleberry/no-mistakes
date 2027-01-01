@@ -139,30 +139,28 @@
     "Build and test resource values are periodic samples. Test samples through cancellation are diagnostic and excluded from completed test resource comparisons."
   ],
   "phaseMeasurement": {
-    "run": "https://github.com/jongleberry/no-mistakes/actions/runs/51465959130",
-    "job": "https://github.com/jongleberry/no-mistakes/actions/runs/51465959130/job/159043312389",
-    "runAttempt": 1,
-    "preparedVersion": "0.117.0",
-    "conclusion": "integration step timed out",
-    "unitStepSeconds": 533,
+    "run": "https://github.com/jongleberry/no-mistakes/actions/runs/53046448719",
+    "job": "https://github.com/jongleberry/no-mistakes/actions/runs/53046448719/job/164258611961",
+    "preparedVersion": "0.121.0",
+    "elapsedMinutes": 78,
+    "unitStepSeconds": 490,
     "integrationStepTimeoutSeconds": 900,
-    "maximumPhaseShare": 0.6,
-    "rulesReportedTests": 1190,
-    "rulesRegisteredTests": 1191,
-    "estimateSourceRun": "https://github.com/jongleberry/no-mistakes/actions/runs/50979717945",
+    "maximumPhaseShare": 0.5,
     "phaseSeconds": {
-      "Run Rust tests (integration, PostgreSQL)": { "suite_cli_postgres": 412.49 },
-      "Run Rust tests (integration, rules)": { "suite_cli_rules": 301 },
+      "Run Rust tests (integration, PostgreSQL)": { "suite_cli_postgres": 420 },
+      "Run Rust tests (integration, rules)": { "suite_cli_rules": 341 },
+      "Run Rust tests (integration, query plans)": { "cli_test_plan_": 290 },
+      "Run Rust tests (integration, query other)": { "remainingQueries": 341 },
       "Run Rust tests (integration, rest)": {
-        "suite_cli_package_config": 29.58,
-        "suite_cli_queries": 169.47,
-        "suite_contracts": 25,
-        "otherCrates": 35
+        "suite_cli_package_config": 98,
+        "testPlan": 81,
+        "suite_contracts": 73,
+        "otherAndAudit": 26
       }
     },
     "notes": [
-      "suite_cli_rules was cut off with one test unreported, so its time is a lower bound.",
-      "suite_contracts and the other crates were not reached. Their times are estimates: the earlier run took 19 and 26 seconds, scaled for the slower runner."
+      "Rest timed out at 907 seconds including 629.59 seconds for 2917 queries.",
+      "Shard estimates assign each gap between completions to the next test, starting at harness start. The 1139 cli_test_plan_ matches account for 289.09 seconds. Round both shards and the remainder up. Four concurrent workers make these estimates approximate."
     ]
   }
 }

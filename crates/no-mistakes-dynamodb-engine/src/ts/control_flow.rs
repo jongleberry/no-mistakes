@@ -70,15 +70,20 @@ impl FlowIndex {
         let outer = self.enter_child_loop(stmt.span.start as usize, summarized);
         use oxc_ast_visit::Visit;
         self.visit_for_statement_left(&stmt.left);
+        self.clear_carried_for_left(&stmt.left);
         self.visit_expression(&stmt.right);
+        self.record_for_of_items(&stmt.left, &stmt.right);
         self.record_chunk_binding(&stmt.left);
-        self.visit_statement(&stmt.body);
-        self.finish_loop(&stmt.body, None, None);
-        self.pop();
         let iterable = unwrap_ast(&stmt.right);
+        let nonempty = matches!(iterable, Expression::ArrayExpression(a)
+            if a.elements.iter().any(|item| !matches!(item, ArrayExpressionElement::SpreadElement(_))));
+        if !nonempty {
+            self.save_cursor_exit();
+        }
+        self.visit_statement(&stmt.body);
+        self.finish_loop(&stmt.body, None, None, true);
+        self.pop();
         if !matches!(iterable, Expression::ArrayExpression(a) if a.elements.is_empty()) {
-            let nonempty = matches!(iterable, Expression::ArrayExpression(a)
-                if a.elements.iter().any(|item| !matches!(item, ArrayExpressionElement::SpreadElement(_))));
             self.complete_child(nonempty, super::retry_paths::direct_target(&stmt.body));
         }
         self.current = outer;
@@ -167,6 +172,7 @@ impl FlowIndex {
                 self.merge_function_var_response(id.name.as_str());
             }
         }
+        self.record_carried_decl(decl);
     }
 }
 

@@ -1,7 +1,7 @@
 mod file_arg;
 
 use crate::types::{CheckCommand, CheckKind, SelectedTestTarget};
-pub use file_arg::split_runner_file_arg;
+pub use file_arg::{selector_boundary, split_runner_file_arg};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub const MAX_GROUPED_COMMAND_CHARS: usize = 24_000;

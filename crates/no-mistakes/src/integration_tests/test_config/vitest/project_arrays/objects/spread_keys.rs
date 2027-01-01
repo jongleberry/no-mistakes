@@ -10,6 +10,7 @@ pub(in crate::integration_tests::test_config::vitest::project_arrays) const ROOT
 /// The same fields inside `test`.
 pub(in crate::integration_tests::test_config::vitest::project_arrays) const TEST_KEYS: &[&str] = &[
     "name",
+    "dir",
     "root",
     "extends",
     "typecheck",

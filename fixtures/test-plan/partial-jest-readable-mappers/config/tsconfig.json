@@ -1,0 +1,1 @@
+{"compilerOptions":{"paths":{"@/*":["m*"],"virtual:thing":["virtual"]}}}

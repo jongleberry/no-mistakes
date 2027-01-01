@@ -1,7 +1,12 @@
 {
-  // Require explicit error severity
-  "linter": {"rules": {"suspicious": {"noVar": "error"}}},
+  // A rule with options must not invalidate the required level.
+  "linter": {
+    "rules": {
+      "suspicious": {"noVar": {"level": "error"}},
+      "complexity": {"noExcessiveCognitiveComplexity": {"level": "warn", "options": {"maxAllowedComplexity": 20}}}
+    }
+  },
   "overrides": [
-    {"includes": ["samples/off.js"], "linter": {"rules": {"suspicious": {"noVar": "off"}}}}
+    {"includes": ["samples/off.js"], "linter": {"rules": {"suspicious": {"noVar": {"level": "off"}}}}}
   ]
 }

@@ -1,0 +1,2 @@
+filesystem: {skipFiles: ["consumer.custom"]}
+tests: {vitest: {configs: [computed.config.ts]}}

@@ -42,6 +42,7 @@ pub(crate) fn build_impacted_checks_args(
         // N-API timings are collected into the structured response by the
         // binding; they must never print CLI progress to the Node process.
         timings: false,
+        full_warning_files: options.full_warning_files,
         diagnose_empty: false,
     })
 }

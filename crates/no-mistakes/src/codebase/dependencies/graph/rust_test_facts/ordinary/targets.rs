@@ -5,7 +5,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum BuildTargetGap {
+#[doc(hidden)]
+pub enum BuildTargetGap {
     ParseError,
     UnjudgeableInclude,
     MissingInclude,

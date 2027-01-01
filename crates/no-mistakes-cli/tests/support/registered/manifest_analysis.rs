@@ -1,7 +1,3 @@
-use crate::registration::quality::package_config::{
-    exact_versions as package_json_no_exact_versions, pnpm_overrides_ban, pnpm_release_age_policy,
-    registry_only as package_json_registry_only,
-};
 use crate::{codebase, config};
 use anyhow::Result;
 use codebase::rules::source_store_for_files;
@@ -9,6 +5,10 @@ use codebase::ts_source::SourceStore;
 use config::v2::{
     schema::{RuleDef, RuleScope},
     NoMistakesConfig,
+};
+use no_mistakes_register_quality::package_config::{
+    exact_versions as package_json_no_exact_versions, pnpm_overrides_ban, pnpm_release_age_policy,
+    registry_only as package_json_registry_only,
 };
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use std::path::{Path, PathBuf};

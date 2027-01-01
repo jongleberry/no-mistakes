@@ -3,6 +3,7 @@ mod carried;
 mod cursor;
 mod key;
 mod properties;
+pub(super) use properties::spread_alias;
 
 use super::super::{control_flow::name, literals::unwrap_ast};
 use super::expressions::Outcomes;
@@ -26,8 +27,10 @@ impl FlowIndex {
                     flow.visit_return_value(value);
                 }
             });
+            self.credit_matched_item_return(value);
         }
         self.record_pending_cursor_loss();
+        self.cursor_flow.live = false;
         if let Some(paths) = self.batch_paths() {
             paths.break_to(None);
         }
@@ -102,6 +105,12 @@ impl FlowIndex {
                     return;
                 }
                 let response = self.calls.entry(key).or_default();
+                if !state.owes_key() {
+                    // A separate exit returning the whole page cannot verify
+                    // what the helper did on this items-only exit.
+                    response.ambiguous_items |= response.helper_received_key;
+                    return;
+                }
                 if may_supply_cursor || uncertain {
                     // Unknown return keys may themselves carry the cursor.
                     response.ambiguous_items |= may_supply_cursor || state.possible_cursor_strip;

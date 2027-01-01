@@ -22,7 +22,7 @@ impl NativeSyntaxGap {
             || self.affects_scope(caller_scope)
     }
 
-    pub(crate) fn affects_scope(&self, caller_scope: Option<&str>) -> bool {
+    pub fn affects_scope(&self, caller_scope: Option<&str>) -> bool {
         self.affects_file_scope
             || match (self.enclosing_scope.as_deref(), caller_scope) {
                 (None, _) => true,
@@ -183,18 +183,15 @@ pub(crate) fn push_native_call_site(
         edges.push((src, dest.clone(), EdgeKind::Call));
     }
     sites.push(ResolvedCallSite {
-        file: input.file.to_path_buf(),
-        caller: input.caller,
+        file: interner.intern_path(input.file),
+        caller: input.caller.map(|caller| interner.intern_str(caller)),
         caller_id: None,
         line: input.line,
         offset: input.offset,
         invocation: input.invocation,
-        source_callee: input.source_callee,
+        source_callee: interner.intern_str(input.source_callee),
         target: input.target,
-        alternatives: Vec::new(),
-        returned_from: Vec::new(),
-        typed_from: Vec::new(),
-        returned_member_from: Vec::new(),
-        target_node,
+        extras: None,
+        target_node: target_node.map(Box::new),
     });
 }

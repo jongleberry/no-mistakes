@@ -39,6 +39,7 @@ An unmatched name such as `public.events_archive` follows the rule's existing
 - [Workflow forbidden events](workflow-topology-policy-forbidden-events.md)
 - [Workflow secrets inherit policy](workflow-topology-policy-secrets-inherit.md)
 - [Changed-file checks](checks.md)
+- [Generated sources](generated-sources.md)
 - [Infrastructure (Terraform/OpenTofu)](infra.md)
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/README.md)

@@ -65,6 +65,7 @@ fn yaml_read_failures_retain_and_cache_the_original_io_error() {
     let first = sources.parse_yaml_path(&missing).unwrap_err();
     let second = sources.parse_yaml_path(&missing).unwrap_err();
     assert!(first.is_io());
+    assert_eq!(super::yaml_error_line(&first), 1);
     assert!(std::error::Error::source(&first).is_some());
     let YamlLoadError::Io(first_io) = first else {
         panic!("missing YAML must retain its filesystem error");
@@ -106,6 +107,7 @@ fn yaml_syntax_failures_retain_and_cache_the_original_parser_error() {
     });
     let message = errors[0].to_string();
     assert!(!errors[0].is_io());
+    assert!(super::yaml_error_line(&errors[0]) >= 1);
     assert!(std::error::Error::source(&errors[0]).is_some());
     let YamlLoadError::Syntax(first_syntax) = &errors[0] else {
         panic!("malformed YAML must retain its parser error");

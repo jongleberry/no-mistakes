@@ -38,7 +38,7 @@ fn disable_directive_audit_handles_empty_invalid_and_unresolvable_coverage_patch
     // Disabled coverage-patch rule with invalid options -> skipped cleanly, no reads.
     let mut disabled = config.clone();
     disabled.rules[0].enabled = false;
-    disabled.rules[0].options = serde_yaml::Value::Null;
+    disabled.rules[0].options = Default::default();
     let prepared = PreparedDisableDirectives::prepare(root, &disabled, &files, &sources).unwrap();
     assert!(prepared.findings(&[]).is_empty());
     assert_eq!(sources.physical_read_count(), 0);

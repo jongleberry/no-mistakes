@@ -1,0 +1,5 @@
+controllers:
+  resource: ../src/Yaml/
+  type: attribute
+  prefix: /api
+  exclude: ../src/Yaml/Hidden.php

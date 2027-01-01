@@ -286,8 +286,8 @@ fn duplication_groups_and_generated_headers() {
         let findings = result[case]["report"]["rules"].as_array().unwrap();
         assert_eq!(findings.len(), 1, "{case}: {findings:?}");
         let message = findings[0]["message"].as_str().unwrap();
-        assert!(message.contains("b.go:1–11"));
-        for generated in ["c.go:2–12", "d.go:2–12"] {
+        assert!(message.contains("b.go:3–11"));
+        for generated in ["c.go:4–12", "d.go:4–12"] {
             assert_eq!(message.contains(generated), case != "default");
         }
     }
@@ -303,4 +303,111 @@ fn duplication_keeps_tokens_for_vitest_setup_files() {
         &[],
     );
     assert_eq!(result["setup"]["exitCode"], 0);
+}
+
+#[test]
+fn duplication_whole_test_overlap_matches_snapshot() {
+    let root = rules_path("duplication", "fixture", "duplicate-test-bodies");
+    let result = assert_saved_fixture_report(
+        "duplication_whole_test_overlap",
+        &[
+            ("both", root.clone(), root.join("both.yml")),
+            ("mixed", root.clone(), root.join("mixed.yml")),
+            ("advisory", root.clone(), root.join("advisory.yml")),
+            ("ratchet", root.clone(), root.join("ratchet.yml")),
+            ("php", root.clone(), root.join("php.yml")),
+            ("rust", root.clone(), root.join("rust.yml")),
+            (
+                "duplication_only",
+                root.clone(),
+                root.join("duplication-only.yml"),
+            ),
+            ("described", root.clone(), root.join("described.yml")),
+            ("shared_setup", root.clone(), root.join("shared-setup.yml")),
+            ("suppressed", root.clone(), root.join("suppressed.yml")),
+            ("kept", root.clone(), root.join("kept.yml")),
+            ("python", root.clone(), root.join("python.yml")),
+        ],
+        &[],
+        &[],
+    );
+    let rules_for = |case: &str| -> Vec<&str> {
+        let mut rules: Vec<&str> = result[case]["report"]["rules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|finding| finding["rule"].as_str().unwrap())
+            .collect();
+        rules.sort_unstable();
+        rules
+    };
+    assert_eq!(
+        result["advisory"]["report"]["advisories"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+    let ratchet = &result["ratchet"]["report"]["baselineRatchet"];
+    assert_eq!(
+        ratchet["baselined"][0]["kind"],
+        "advisory:test-no-duplicate-bodies"
+    );
+    assert_eq!(ratchet["new"][0]["kind"], "advisory:duplication");
+    assert_eq!(rules_for("mixed"), ["duplication"]);
+    assert_eq!(result["mixed"]["exitCode"], 1);
+    assert_eq!(
+        rules_for("php"),
+        ["duplication", "test-no-duplicate-bodies"]
+    );
+    assert_eq!(rules_for("rust"), ["test-no-duplicate-bodies"]);
+    assert_eq!(rules_for("both"), ["test-no-duplicate-bodies"]);
+    assert_eq!(rules_for("duplication_only"), ["duplication"]);
+    assert_eq!(rules_for("described"), ["test-no-duplicate-bodies"]);
+    assert_eq!(
+        rules_for("shared_setup"),
+        ["duplication", "test-no-duplicate-bodies"]
+    );
+    assert_eq!(rules_for("suppressed"), ["duplication"]);
+    assert_eq!(
+        rules_for("kept"),
+        [
+            "duplication",
+            "duplication",
+            "duplication",
+            "test-no-duplicate-bodies",
+            "test-no-duplicate-bodies",
+        ]
+    );
+    assert_eq!(rules_for("python"), ["test-no-duplicate-bodies"]);
+}
+
+#[test]
+fn duplication_imports_split_token_stream() {
+    let root = rules_path("duplication", "fixture", "imports");
+    let result = assert_saved_fixture_report(
+        "duplication_imports",
+        &[
+            ("headers", root.clone(), root.join(".no-mistakes.yml")),
+            ("body", root.clone(), root.join("body.yml")),
+        ],
+        &[],
+        &[],
+    );
+    assert_eq!(result["headers"]["exitCode"], 0);
+    assert!(result["headers"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+    let body = result["body"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(body.len(), 3);
+    assert!(body
+        .iter()
+        .any(|r| r["file"] == "body/a.go" && r["line"] == 5));
+    assert!(body
+        .iter()
+        .any(|r| r["file"] == "body/FileScopedA.cs" && r["line"] == 3));
+    assert!(body
+        .iter()
+        .any(|r| r["file"] == "body/BlockA.cs" && r["line"] == 2));
 }

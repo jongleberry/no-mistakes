@@ -9,14 +9,6 @@ macro_rules! allow_empty_component_return {
     };
 }
 
-macro_rules! record_react_detail_pass {
-    () => {
-        if let Some(observer) = $crate::diagnostics::current() {
-            observer.increment("react.detail_passes", 1);
-        }
-    };
-}
-
 use super::FileAnalysis;
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::ts_source::SourceStore;

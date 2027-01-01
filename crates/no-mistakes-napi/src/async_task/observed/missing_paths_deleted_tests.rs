@@ -151,3 +151,33 @@ fn shallow_clone_warns_neutrally_in_single_and_batch_calls() {
         usages["warnings"]
     );
 }
+
+#[test]
+fn missing_traversal_root_warns_only_when_absent() {
+    for state in ["deleted", "renamed", "sparse", "present"] {
+        let fixture = no_mistakes::test_support::traversal_root_fixture(state);
+        for api in [
+            crate::dependents_json_impl as Api,
+            crate::dependencies_json_impl,
+            crate::related_json_impl,
+        ] {
+            let body = call(
+                api,
+                json!({"root": fixture.path(), "files": ["src/value.mjs"]}),
+            )
+            .unwrap();
+            if state == "present" {
+                assert_eq!(body["diagnostics"], json!([]));
+                continue;
+            }
+            assert_eq!(body["files"], json!([]));
+            let diagnostics = body["diagnostics"].as_array().unwrap();
+            assert!(
+                diagnostics.iter().any(|item| {
+                    item["kind"] == "missing-traversal-root" && item["file"] == "src/value.mjs"
+                }),
+                "{state}: {body}"
+            );
+        }
+    }
+}

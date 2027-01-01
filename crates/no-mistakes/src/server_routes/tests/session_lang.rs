@@ -22,7 +22,38 @@ pub(crate) fn prepared_with_empty_client_relationships(
 
 pub(crate) fn merge_language_route_facts(
     prepared: &crate::server_routes::PreparedServerAnalysis,
-    facts: &mut std::collections::HashMap<PathBuf, crate::server_routes::model::FileFacts>,
+    facts: &mut crate::server_routes::model::FileFactsMap,
 ) {
     super::super::lang::merge_language_route_facts_with_calls(prepared, facts, None, None);
+}
+
+#[test]
+fn heuristic_get_and_delete_skip_options_and_literal_only_args() {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/ast-snippets/server-routes/fixture/heuristic-config-get.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let facts = crate::ast::with_program(&path, &source, |program, _| {
+        crate::server_routes::extract::extract_program(&path, &source, program)
+    })
+    .unwrap();
+    let routes: Vec<_> = facts
+        .routes
+        .iter()
+        .map(|route| (route.method.as_str(), route.raw_path.as_str()))
+        .collect();
+    assert_eq!(
+        routes,
+        vec![
+            ("get", "/real"),
+            ("get", "/with-opts"),
+            ("get", "/a"),
+            ("get", "/b"),
+            ("delete", "/c"),
+            ("get", "/d"),
+            ("get", "/f"),
+            ("get", "/g"),
+            ("get", "/h"),
+            ("get", "/e"),
+        ]
+    );
 }

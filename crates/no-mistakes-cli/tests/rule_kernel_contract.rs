@@ -142,3 +142,69 @@ fn check_reports_stale_baseline_entries_from_complete_coverage() {
         })
     );
 }
+
+#[test]
+fn authored_options_round_trip_without_a_parser_type() {
+    use no_mistakes::config::v2::schema::RuleOptions;
+
+    let rule: RuleDef =
+        serde_yaml::from_str(include_str!("../../../test-cases/rust-api/rule.yml")).unwrap();
+    let options: &RuleOptions = &rule.options;
+    let raw = options.decode::<serde_json::Value>().unwrap();
+    assert_eq!(raw, json!({"effort":"low","limit":7,"labels":["on","007"]}));
+    assert_eq!(RuleOptions::new(&raw).unwrap(), *options);
+    assert_eq!(
+        rule.try_rule_options::<serde_json::Value>().unwrap(),
+        json!({"limit":7,"labels":["on","007"]})
+    );
+    assert_eq!(serde_json::to_value(&rule).unwrap()["options"], raw);
+
+    let mut empty = RuleOptions::default();
+    assert!(empty.is_empty());
+    empty.set("label", "on").unwrap();
+    assert!(empty.contains_key("label"));
+    assert_eq!(empty.string("label"), Some("on"));
+    assert!(RuleOptions::new(42).unwrap().set("limit", 1).is_err());
+}
+
+#[test]
+fn authored_options_preserve_non_string_keys_and_tags_during_edits() {
+    use no_mistakes::config::v2::schema::RuleOptions;
+
+    let mut rule: RuleDef =
+        serde_yaml::from_str(include_str!("../../../test-cases/rust-api/nested.yml")).unwrap();
+    let overrides = rule.options["overrides"].clone();
+    let groups = rule.options.get_mut("groups").unwrap();
+    assert_eq!(groups[0]["count"].as_u64(), Some(7));
+    groups[0]["name"] = "sample".into();
+    *groups = groups
+        .as_sequence()
+        .unwrap()
+        .filter(|group| group["enabled"].as_bool() == Some(true))
+        .cloned()
+        .collect();
+    assert_eq!(groups[0]["name"], "sample");
+    assert_eq!(groups.as_sequence().unwrap().len(), 1);
+    assert_eq!(rule.options.keys().unwrap().count(), 2);
+    let saved = serde_yaml::to_string(&rule.options).unwrap();
+    assert!(saved.contains("42: !limit 12"), "{saved}");
+    let mut restored: RuleOptions = serde_yaml::from_str(&saved).unwrap();
+    assert_eq!(restored.remove("overrides"), Some(overrides));
+    restored.retain_keys(|key| key.as_str() != Some("groups"));
+    assert_eq!(restored, RuleOptions::empty_mapping());
+}
+
+#[test]
+fn authored_options_inherit_project_settings_from_null() {
+    let config = no_mistakes::config::v2::discover::parse_v2_config_quiet(
+        Path::new("."),
+        include_str!("../../../test-cases/rust-api/project.yml"),
+        Path::new(".no-mistakes.yml"),
+    )
+    .unwrap();
+    let options = &config.rules[0].options;
+    assert_eq!(options["importSpecifier"], "@synthetic/ledger");
+    assert_eq!(options["trustedSqlTags"][0]["name"], "statement");
+    assert_eq!(options["sqlInclude"][0], "ledger/ddl/**");
+    assert_eq!(options["sqlIncludeLocked"], true);
+}

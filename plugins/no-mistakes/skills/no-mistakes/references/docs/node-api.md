@@ -10,6 +10,20 @@ discovery cause the check to fail with the excluded paths.
 The `no-mistakes` npm package exposes async functions backed by the same Rust
 analysis as the CLI. Use it for repeated structured queries without subprocess overhead.
 
+`stringLiterals()`, `flow()`, `resolveCheck()`, `testsPlan()`, and
+`testsTargets()` (plus their matching reports in `analyzeProject()`) accept
+`format?: "json" | "compact-json"`. Omitting `format` or passing `"json"`
+preserves the existing output shape. Passing `"compact-json"` emits versioned
+compact JSON v1 (`compactVersion: 1`) using the exported types
+`JsonOutputFormat`, `CompactJsonVersion`, `CompactStringLiteralsResult`,
+`CompactFlowReport`, `CompactResolveCheckResult`,
+`CompactResolveCheckBatchResult`, `CompactTestPlan`, and
+`CompactTestsTargetsReport`. Existing typed options still return full reports.
+`CompactJsonOptions<T>` selects compact output, including through
+`collectDiagnostics()`. Single-file results carry a required version while
+batch entries use `CompactResolveCheckRow`. Saved compact JSON plans restore
+hoisted warning messages when read by the comment, graph and why APIs.
+
 When [`baselineRatchet`](configuration/baseline-ratchet.md) is configured,
 `check()` and check reports from `analyzeProject()` include
 `CheckReport.baselineRatchet`. The async `writeCheckBaseline(options)` function
@@ -32,7 +46,7 @@ other failing check channels.
 The opt-in [`complexity`](../rules/complexity.md) rule runs through async `check()`
 and `analyzeProject()` check reports, sharing the CLI's single-parse TS/JS
 walk, Rust `syn` walk, optional `fileMax` total, per-folder `thresholds`, `baselineFile`/`exceptions`
-ratchet, and `countOptionalChaining` toggle. Call async `complexity(options)`
+ratchet, `includeGenerated` (default `false`), and `countOptionalChaining` toggle. Call async `complexity(options)`
 (`complexityJson`) to retrieve raw per-function `ComplexityReport` metrics
 directly; `ComplexityRuleOptions`, `ComplexityFolderThreshold`, `ComplexityCombinedThreshold`,
 `ComplexityBaselineEntry`, `ComplexityBaseline`, `ComplexityOptions`,
@@ -275,10 +289,10 @@ runtime binding. The exported `EntrypointEffectBarrierOptions`,
 `EntrypointEffectBarrierBarrier`, and `EntrypointEffectBarrierAllowEntry`
 types describe the YAML rule options.
 
-`query-reached-per-item` accepts `exemptCappedCursorPageReads` and `languages`
-in the rule's YAML `options`, selected by `check({ root, config })` or an
-`analyzeProject()` check report. `exemptCappedCursorPageReads` defaults to
-`false`. `languages` lists shipped frontends (`python`, `go`, `rust`, `rails`,
+`query-reached-per-item` accepts `exemptCappedCursorPageReads`, `checkRecursion`,
+and `languages` in the rule's YAML `options`, selected by `check({ root, config })`
+or an `analyzeProject()` check report. `exemptCappedCursorPageReads` and
+`checkRecursion` both default to `false`. `languages` lists shipped frontends (`python`, `go`, `rust`, `rails`,
 `php`, `java`, `kotlin`, `elixir`, `dart`, `swift`, `dotnet`) that share that
 check report; it defaults to empty, so TypeScript behavior is unchanged. There
 is no new binding. The exported `QueryReachedPerItemOptions` and
@@ -366,7 +380,7 @@ it.
 | `reactCheck` | `ReactCheckOptions` | those of `reactAnalyze`, `assertNoFetch` |
 | `reactUsages` | `ReactUsagesOptions` | `root`, `tsconfig`, `config`, `targets`, `files`, `target`, `include` |
 | `resolveConfig` | `ConfigResolveOptions` | `root`, `config`, `view`; `tsconfig` (no effect) |
-| `check` | `CheckOptions` | the project and the `check` flags; no `files`, `targets` or `filters` |
+| `check` | `CheckOptions` | `root`, `tsconfig`, `config`, `files`, `base`, `connectionEnv`, `catalogConflicts`, `catalogConflictTreatment`, `timings`, `effort`, `only`, `skip`, `includeSuppressed`, `includeRunnerConfigDeadlines`, `includeSqlVerdicts`; no `targets` or `filters` |
 | `playwrightEdges` | `PlaywrightOptions` | `root`, `config`, `playwrightConfig`, `project`, `app`, `assertConditionalTests`, `allowSkippedTests` |
 | `playwrightCheck` | `PlaywrightCheckOptions` | those of `playwrightEdges`, `assertUniqueTestIds`, `assertUniqueHtmlIds` |
 | `playwrightTests`, `playwrightRelated` | `PlaywrightTestsOptions`, `PlaywrightRelatedOptions` | those of `playwrightEdges`, `files` |
@@ -403,6 +417,13 @@ Look for `unreadable-markdown` in `diagnostics` of `dependencies()` and
 `dependents()`, and in `warnings` of `testsPlan()`, `testsImpact()` and
 `impactedChecks()`. It names a Markdown page (`file`) whose links are missing.
 
+An empty named-framework `testsPlan()` result carries `unconfigured-test-runner`
+when the requested runner is not configured, another runner is, and planner
+discovery finds no tests that runner could plan for any change. Read the
+warning's message for the requested and configured runners, then configure the
+missing `tests.<runner>` section (`tests.rust` for Cargo) or use a
+configured runner.
+
 For `dependencies()`, `dependents()` and their batched `analyzeProject()`
 reports, look for `dotnet-msbuild-fallback` in `diagnostics`. Each entry gives
 the failed, missing, unreadable or invalid configured .NET project (or, without
@@ -425,6 +446,12 @@ applies a failed .NET project only to a test it could own (a C# test, or a file
 under its folder or in its compile items): the path carries it in
 `fallbackReason`, and the call rejects only when there is no path. With
 `framework: "cargo"`, it treats each `unreadable-source` warning the same way.
+
+For a root listed in the index or `HEAD` but absent from the working tree,
+check `diagnostics` for `missing-traversal-root`. Its `file` identifies the
+missing path. Restore it, include it in the sparse checkout or query the new
+name after a rename. An empty `files` list cannot rule out dependencies or
+dependents.
 
 For `dependencies()`, `dependents()`, `related()`, and their batched
 `analyzeProject()` reports, a file deleted in an earlier Git commit (or a
@@ -667,6 +694,7 @@ returned in `rules` from `check()` and `analyzeProject()`.
 The async `check()` and `analyzeProject()` check reports include the configured cross-module type and JSX rules. They return proven findings in `rules` and use the shared `unanalyzable` policy for uncertain cases. [`no-placeholder-never-type-reexports`](../rules/no-placeholder-never-type-reexports.md), [`playwright-consistent-component-attribute`](../rules/playwright-consistent-component-attribute.md)
 
 The opt-in [`react-no-nested-buttons-and-links`](../rules/react-no-nested-buttons-and-links.md) rule runs through async `check()` via `checkJson` and through the `analyzeProject()` check report. It uses common YAML rule options, returns definite nested controls in `rules`, and routes unanalyzable shapes through `options.unanalyzable` (defaulting to `advise` in `advisories`).
+The opt-in [`react-no-shared-pending-id`](../rules/react-no-shared-pending-id.md) rule runs through async `check()` via `checkJson` and through the `analyzeProject()` check report, reusing the single prepared parse pass and routing unresolved wiring through `options.unanalyzable` (defaulting to `advise` in `advisories`).
 The opt-in [`swift-max-lines-per-file`](../rules/swift-max-lines-per-file.md)
 rule runs through async `check()` via `checkJson` and through the
 `analyzeProject()` check report.
@@ -818,6 +846,9 @@ Python f-strings such as `requests.get(f"/users/{uid}")` also link when the
 client and local path are known. Calls using `.format()`, `%` or `+` retain possible local routes. URLs on external
 hosts produce no edge. Both entrypoints are the async functions the CLI JSON commands
 call.
+Read `DeadExportResult.reason` alongside `uncertain` for [implicit consumers](cli/dead-exports.md).
+Use `anyDead` for the gate in both direct and batched reports.
+
 `symbols`, `deadExports`, and `callSites` return the same JSON rows as the
 CLI for a configured Swift, .NET, Python, Go, Rust, Rails, PHP, Java, Kotlin,
 Elixir, or Dart file. Language symbols report the recorded declaration line.
@@ -849,7 +880,7 @@ and `importers` stay TypeScript.
 | `postgres catalog --output <path>` | `generatePostgresCatalog({ ...options, output: path })` returns the [catalog](cli/postgres-catalog.md#complete-coverage), including row-security metadata in complete coverage. |
 | `postgres catalog --format markdown --output <path>` | `generatePostgresCatalog({ ...options, format: "markdown", output: path })` returns the [schema reference](cli/postgres-catalog.md#markdown-schema-reference) as a string. |
 | `postgres parse-sql` | `parsePostgresSql(sourceOrSources)` |
-| Source-only `postgres-idempotent-insert` batch check | `postgresIdempotentInsert({ inputs, catalog, replaySafeTriggerFunctions, triggerWrittenColumns })` evaluates ordered `{ fileName, sql }` text against a `PostgresCompleteCatalog` without executing SQL or caller code, returning `PostgresIdempotentInsertReport` (`{ findings, advisories, diagnostics }`). |
+| Source-only `postgres-idempotent-insert` batch check | `postgresIdempotentInsert({ inputs, catalog, replaySafeTriggerFunctions, triggerWrittenColumns })` evaluates ordered `{ fileName, sql }` text against a `PostgresCompleteCatalogInput` without executing SQL or caller code, returning `PostgresIdempotentInsertReport` (`{ findings, advisories, diagnostics }`). |
 | Source-only TS/JS executor SQL extraction | `extractExecutedPostgresSql({ sources, importSpecifier, includeDiagnostics: true })` |
 | Selected TS/JS modules | `analyzeTypeScriptModules({ root, files, sources, sourceFacts })` |
 | `flow`                                     | `flow(options)`                                                                                                                                                                                                                                                            |
@@ -865,7 +896,7 @@ and `importers` stay TypeScript.
 | `effects`                                  | `effects(options)`                                                                                                                                                                                                                                                         |
 | `rsc-callers`                              | `rscCallers(options)`                                                                                                                                                                                                                                                      |
 | `registry-extension`                       | `registryExtension(options)`                                                                                                                                                                                                                                               |
-| `tests plan`                               | `testsPlan(options)`; `framework` accepts `vitest`, `playwright`, `dotnet`, `swift`, `python`, `go`, `cargo`, `rails`, `php`, `java`, `kotlin`, `elixir`, `dart`, or `jest`. Import `TestPlanFramework` for that union instead of indexing `TestExecutionTarget['runner']`. Returns `inventory` (`TestPlanInventory`, `TestPlanInventoryScope`, `TestPlanInventorySources`, `TestPlanInventoryProject`) describing the analyzed scope and per-source file counts |
+| `tests plan`                               | `testsPlan(options)`; `framework` accepts `vitest`, `playwright`, `dotnet`, `swift`, `python`, `go`, `cargo`, `rails`, `php`, `java`, `kotlin`, `elixir`, `dart`, `bun`, `node`, or `jest`. Import `TestPlanFramework` for that union instead of indexing `TestExecutionTarget['runner']`. Returns `inventory` (`TestPlanInventory`, `TestPlanInventoryScope`, `TestPlanInventorySources`, `TestPlanInventoryProject`) describing the analyzed scope and per-source file counts |
 | `tests targets`                            | `testsTargets(options)`                                                                                                                                                                                                                                                    |
 | `tests impact`                             | `testsImpact(options)`                                                                                                                                                                                                                                                     |
 | `tests why`                                | `testsWhy(options)`                                                                                                                                                                                                                                                        |
@@ -873,7 +904,7 @@ and `importers` stay TypeScript.
 | `tests audit` | `testsAudit(options)` compares versioned plan/observation artifacts; see [artifact contract and producer recipe](cli/tests-audit.md) |
 | `tests graph`                              | `testsGraph(options)` or `testsGraphMermaid(options)`                                                                                                                                                                                                                      |
 | `playwright check\|edges\|related\|tests`  | `playwrightCheck`, `playwrightEdges`, `playwrightRelated`, `playwrightTests`                                                                                                                                                                                               |
-| `queues edges\|related\|check`             | `queueEdges`, `queueRelated`, `queueCheck`. `queueEdges` and `queueRelated` return Kafka static topic literals in TypeScript, Python, Go, Rust, Ruby, PHP, Java, Kotlin, Elixir, Dart, C#, and Swift as `QueueEdge` rows; import `QueueEdge` from the package entry. `queueCheck` returns `QueueCheckFinding[]`, or `QueueCheckReport` with `includeDiagnostics: true`. The job identity is `<cluster>:<topic>` when a project cluster is set, and the bare topic otherwise. |
+| `queues edges\|related\|check`             | `queueEdges`, `queueRelated`, `queueCheck`. `queueEdges` and `queueRelated` return Kafka static topic literals in TypeScript, Python, Go, Rust, Ruby, PHP, Java, Kotlin, Elixir, Dart, C#, and Swift as `QueueEdge` rows; import `QueueEdge` from the package entry. `queueCheck` returns `QueueCheckFinding[]`, or `QueueCheckReport` for unknown Messenger types or with `includeDiagnostics: true`. The job identity is `<cluster>:<topic>` when a project cluster is set, and the bare topic otherwise. |
 | `server routes\|edges\|related\|contracts` | `serverRouteList`, `serverRouteEdges`, `serverRouteRelated`, `serverContracts`                                                                                                                                                                                                                                                                                                                                                                                    |
 | `react analyze\|check\|usages`             | `reactAnalyze`, `reactCheck`, `reactUsages`. With `includeDiagnostics: true` the first two return `ReactAnalyzeReport` and `ReactCheckReport`                                                                                                                                                                                                                                                                                                                     |
 | `infra resource-refs\|outputs\|test-for`   | `infraResourceRefs`, `infraOutputs`, `infraTestFor`                                                                                                                                                                                                                                                                                                                                                                                                               |
@@ -895,7 +926,7 @@ queue facts as the CLI.
 
 `queueCheck()` reports `shared-queue-rate-limit` when a processor throws `RateLimitError` or calls `.rateLimit()` on a queue that carries more than one known job name, and abstains when that set is unknown.
 `queueCheck()` also reports `worker-rate-limit-per-process` when `.rateLimit()` is called on a binding that resolves to a `Worker`, a `Worker` subclass, or a configured worker factory, and abstains with a diagnostic on `QueueReport.diagnostics` only when an unresolved receiver's binding originates from a queue module or worker construction. On a multi-job queue, calling `worker.rateLimit()` inside a processor emits both `shared-queue-rate-limit` and `worker-rate-limit-per-process`.
-Pass `{ includeDiagnostics: true }` to `queueCheck()` (or `{ type: "queueCheck", includeDiagnostics: true }` in `analyzeProject()`, typed by `QueueCheckOptions` and `BatchedQueueCheckOptions`) to receive a `QueueCheckReport` (`{ findings, diagnostics }`) instead of the default bare `QueueCheckFinding[]` array. The diagnostics include `debounce-ttl` abstentions when deduplication options are dynamic.
+Pass `{ includeDiagnostics: true }` to `queueCheck()` (or `{ type: "queueCheck", includeDiagnostics: true }` in `analyzeProject()`, typed by `QueueCheckOptions` and `BatchedQueueCheckOptions`) to receive a `QueueCheckReport` (`{ findings, diagnostics }`) on every call. Otherwise, narrow `QueueCheckResult` with `Array.isArray(result)`. Unknown Symfony Messenger types return a report with diagnostics by default, and other calls return `QueueCheckFinding[]`. The diagnostics include `debounce-ttl` abstentions when deduplication options are dynamic.
 Aggregate `check()` also surfaces unresolved `worker-rate-limit-per-process` receiver diagnostics in `CheckReport.warnings` without turning a clean run into a failure.
 Source directives for `queues-check` suppress these warnings in aggregate `check()` and batched `check` queries. Set `includeSuppressed: true` to see matching warnings in the suppression ledger.
 Import the exported `QueueRateLimitFindingKind` type for the rate-limit-specific values `"shared-queue-rate-limit" | "worker-rate-limit-per-process"`.
@@ -987,7 +1018,7 @@ TypeScript `@deprecated` annotation.
 | `dependents` | `dependents(options)` |
 | `effects` | `effects(options)` |
 | `exportsOf` | `exportsOf(options)` |
-| `postgresIdempotentInsert` | `postgresIdempotentInsert(options)` (`PostgresIdempotentInsertBatchOptions`) evaluates `postgres-idempotent-insert` over ordered `{ fileName, sql }` inputs (`PostgresIdempotentInsertSqlInput[]`) and a `PostgresCompleteCatalog`, returning `PostgresIdempotentInsertReport` (`{ findings, advisories, diagnostics }`) with `PostgresIdempotentInsertDiagnostic[]` for unparseable SQL. `PostgresIdempotentInsertOptions` types YAML rule configuration including `schemaCatalogPath`. |
+| `postgresIdempotentInsert` | `postgresIdempotentInsert(options)` (`PostgresIdempotentInsertBatchOptions`) evaluates `postgres-idempotent-insert` over ordered `{ fileName, sql }` inputs (`PostgresIdempotentInsertSqlInput[]`) and a `PostgresCompleteCatalogInput`, returning `PostgresIdempotentInsertReport` (`{ findings, advisories, diagnostics }`) with `PostgresIdempotentInsertDiagnostic[]` for unparseable SQL. `PostgresIdempotentInsertOptions` types YAML rule configuration including `schemaCatalogPath`. |
 | `postgresLockInventory` | `postgresLockInventory(options)` |
 | `generatePostgresCatalog` | `generatePostgresCatalog(options)` |
 | `parsePostgresSql` | `parsePostgresSql(sourceOrSources)` |
@@ -1051,6 +1082,10 @@ contains a project-relative `file` and diagnostic `reason`; a nonempty array add
 an `unanalyzed-files` warning. A failed file that could affect the target rejects
 the request. Files without retained source also reject the request because their
 imports cannot establish independence.
+
+For TS/JS export changes, read `result.affectedImports ?? []` in standalone
+or batched reports for matching import paths outside exports and callers.
+Check these candidates with TypeScript before treating them as failures.
 
 ## PostgreSQL catalog generation
 

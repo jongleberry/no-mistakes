@@ -185,11 +185,13 @@ fn visit_ts_import_type_with_scope(collector: &mut ImportCollector, import: &TSI
         .facts
         .literal_import_spans
         .push((import.span.start, specifier.clone().into_owned(), ImportKind::Type));
-    collector.push(
-        specifier.as_ref(),
-        ImportKind::Type,
-        import.span.start as usize,
-    );
+    let index = collector.imports.len();
+    collector.push(specifier.as_ref(), ImportKind::Type, import.span.start as usize);
+    if collector.imports.len() > index {
+        if let Some(name) = crate::module_facts::qualifier_root(import) {
+            collector.namespace.facts.type_qualifiers.insert(index, name);
+        }
+    }
     walk::walk_ts_import_type(collector, import);
 }
 include!("extract_import_meta_glob_facts.rs");

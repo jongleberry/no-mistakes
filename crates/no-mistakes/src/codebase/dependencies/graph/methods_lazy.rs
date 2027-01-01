@@ -5,7 +5,7 @@ impl DepGraph {
         &self.resource_diagnostics
     }
 
-    pub(crate) fn dotnet_solution_errors(
+    pub fn dotnet_solution_errors(
         &self,
     ) -> &[crate::codebase::dotnet::DotnetSolutionDiagnostic] {
         &self.dotnet_solution_errors
@@ -29,13 +29,7 @@ impl DepGraph {
         let overlay = if self.vitest_setup_projects.is_empty() {
             None
         } else {
-            Some(self.effective_edges.get_or_init(|| {
-                crate::edge_index::SetupEdgeOverlay::from_setup_edges(
-                    &self.edges,
-                    self.materialize_vitest_setup_edges(None),
-                    |(node, kind)| adjacency_sort_key(node, *kind),
-                )
-            }))
+            Some(&self.effective_edges.get_or_init(|| SetupTraversal::new(self)).overlay)
         };
         crate::edge_index::TraversalEdges::new(&self.edges, overlay)
     }
@@ -47,13 +41,13 @@ impl DepGraph {
 
     /// Every file whose facts could not be collected, with the reason. The
     /// order is unspecified, so a caller that reports these must sort.
-    pub(crate) fn parse_errors(&self) -> impl Iterator<Item = (&Path, &str)> {
+    pub fn parse_errors(&self) -> impl Iterator<Item = (&Path, &str)> {
         self.parse_errors
             .iter()
             .map(|(path, error)| (path.as_path(), error.as_str()))
     }
 
-    pub(crate) fn contains_file(&self, path: &Path) -> bool {
+    pub fn contains_file(&self, path: &Path) -> bool {
         self.traversal_edges().contains_forward(&NodeId::file(
             crate::codebase::ts_resolver::normalize_path(path),
         ))
@@ -81,10 +75,10 @@ impl DepGraph {
         allowed: Option<&HashSet<EdgeKind>>,
     ) -> Vec<NodeEntry> {
         let roots = normalize_nodes(roots);
-        bfs(&roots, self.traversal_edges(), max_depth, allowed)
+        bfs(&roots, self.traversal_edges(), max_depth, allowed, Some(EdgeRoleView::forward(self)))
     }
 
-    pub(crate) fn deps_of_in_file_universe(
+    pub fn deps_of_in_file_universe(
         &self,
         roots: &[NodeId],
         max_depth: Option<usize>,
@@ -92,13 +86,8 @@ impl DepGraph {
         file_universe: &crate::fx::PathSet,
     ) -> Vec<NodeEntry> {
         let roots = normalize_nodes(roots);
-        bfs_in_file_universe(
-            &roots,
-            self.traversal_edges(),
-            max_depth,
-            allowed,
-            file_universe,
-        )
+        let role_view = EdgeRoleView::forward(self);
+        bfs_in_file_universe(&roots, self.traversal_edges(), max_depth, allowed, file_universe, Some(role_view))
     }
 
     /// Find all nodes that transitively reference `roots` (reverse direction).
@@ -109,7 +98,7 @@ impl DepGraph {
         allowed: Option<&HashSet<EdgeKind>>,
     ) -> Vec<NodeEntry> {
         let roots = normalize_nodes(roots);
-        bfs(&roots, self.traversal_edges().reverse_view(), max_depth, allowed)
+        bfs(&roots, self.traversal_edges().reverse_view(), max_depth, allowed, Some(EdgeRoleView::reverse(self)))
     }
 
     /// Reverse traversal for symbol roots. The graph includes file -> symbol
@@ -122,12 +111,8 @@ impl DepGraph {
         allowed: Option<&HashSet<EdgeKind>>,
     ) -> Vec<NodeEntry> {
         let roots = normalize_nodes(roots);
-        bfs_skipping_symbol_owner_files(
-            &roots,
-            self.traversal_edges().reverse_view(),
-            max_depth,
-            allowed,
-        )
+        let role_view = EdgeRoleView::reverse(self);
+        bfs_skipping_symbol_owner_files(&roots, self.traversal_edges().reverse_view(), max_depth, allowed, Some(role_view))
     }
 
     /// Find all files that import `symbol` from `file`, transitively.
@@ -153,12 +138,14 @@ impl DepGraph {
         &self.root
     }
 
-    pub(crate) fn has_reverse_node(&self, node: &NodeId) -> bool {
+    #[doc(hidden)]
+    pub fn has_reverse_node(&self, node: &NodeId) -> bool {
         self.traversal_edges().contains_reverse(node)
     }
 
     /// The external modules that some file imports, in unspecified order.
-    pub(crate) fn imported_modules(&self) -> impl Iterator<Item = (&NodeId, &str)> {
+    #[doc(hidden)]
+    pub fn imported_modules(&self) -> impl Iterator<Item = (&NodeId, &str)> {
         let nodes = self.traversal_edges().reverse_keys();
         nodes.filter_map(|node| match node {
             NodeId::Module(specifier) => Some((node, &**specifier)),
@@ -171,7 +158,7 @@ impl DepGraph {
     }
 
     /// File targets of `ProcessSpawn` or `UnreadableLaunch` edges.
-    pub(crate) fn spawned_files(&self) -> impl Iterator<Item = &Path> {
+    pub fn spawned_files(&self) -> impl Iterator<Item = &Path> {
         self.traversal_edges()
             .iter_edges()
             .filter_map(|(_, to, kind)| {
@@ -181,7 +168,7 @@ impl DepGraph {
             })
     }
 
-    pub(crate) fn is_backend_route_file(&self, path: &Path) -> bool {
+    pub fn is_backend_route_file(&self, path: &Path) -> bool {
         self.backend_route_files.contains(path)
     }
 

@@ -1,8 +1,8 @@
-use crate::registration::quality::path_layout::file_extension_policy::check_with_files_and_sources;
 use crate::{check_runner, codebase, config};
 use codebase::rules::{file_extension_policy, source_store_for_files, RuleFinding};
 use config::v2::schema::{RuleDef, RuleScope, RuleSeverity};
 use config::v2::{DisableDirectivePolicy, NoMistakesConfig};
+use no_mistakes_register_quality::path_layout::file_extension_policy::check_with_files_and_sources;
 use std::path::{Path, PathBuf};
 
 fn check_with_files(

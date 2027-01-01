@@ -4,20 +4,20 @@ use crate::codebase::swift::SwiftFileFacts;
 use std::collections::BTreeSet;
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum XcodeTestSelector {
+pub enum XcodeTestSelector {
     Class(String),
     Method { class: String, arg: String },
     TopLevel,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum XcodeFileTestPlanMatch {
+pub enum XcodeFileTestPlanMatch {
     AllExcluded,
     NoRestriction,
     Narrowed(BTreeSet<XcodeTestSelector>),
 }
 
-pub(crate) fn evaluate_file_against_binding(
+pub fn evaluate_file_against_binding(
     binding: &SwiftXcodeBinding,
     target_name: &str,
     file: Option<&SwiftFileFacts>,

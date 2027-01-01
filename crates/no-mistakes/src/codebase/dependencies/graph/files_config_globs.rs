@@ -54,7 +54,36 @@ pub(crate) fn authored_project_glob(root: Option<&str>, glob: &str) -> String {
     }
 }
 
-pub(crate) fn prefix_project_globs(root: Option<&str>, globs: &[String]) -> Vec<String> {
+pub(in crate::codebase::dependencies::graph) fn resolve_graph_playwright_configs(
+    root: &Path,
+    v2_config: Option<&crate::config::v2::NoMistakesConfig>,
+    visible_paths: &[PathBuf],
+) -> Vec<PathBuf> {
+    if let Some(configs) = v2_config.and_then(|c| c.tests.playwright.configs.as_ref()) {
+        return configs
+            .values()
+            .into_iter()
+            .map(|path| crate::config::resolve(root, Path::new(&path)))
+            .collect();
+    }
+    let root = crate::codebase::ts_resolver::normalize_path(root);
+    let mut configs: Vec<PathBuf> = visible_paths
+        .iter()
+        .filter(|path| {
+            crate::codebase::ts_resolver::normalize_path(path).parent() == Some(root.as_path())
+        })
+        .filter(|path| {
+            path.file_name()
+                .is_some_and(crate::playwright::config::is_playwright_config_name)
+        })
+        .cloned()
+        .collect();
+    configs.sort();
+    configs
+}
+
+#[doc(hidden)]
+pub fn prefix_project_globs(root: Option<&str>, globs: &[String]) -> Vec<String> {
     let prefix = project_glob_prefix(root);
     globs
         .iter()

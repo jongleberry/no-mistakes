@@ -1,5 +1,31 @@
 use super::{check_runner, CheckArgs, PathBuf, Result};
 
+#[cfg(any(test, feature = "test-support"))]
+pub fn run_root_for_test(root: PathBuf) -> Result<std::process::ExitCode> {
+    super::run(CheckArgs {
+        root,
+        config: None,
+        tsconfig: None,
+        effort: None,
+        files: Vec::new(),
+        only: Vec::new(),
+        skip: Vec::new(),
+        format: super::CheckFormat::Human,
+        json: false,
+        include_suppressed: false,
+        include_runner_config_deadlines: false,
+        write_baseline: false,
+        allow_growth: false,
+        include_sql_verdicts: false,
+        connection_env: None,
+        catalog_conflicts: Default::default(),
+        catalog_conflict_treatment: Default::default(),
+        base: None,
+        timings: false,
+        verbose_timings: false,
+    })
+}
+
 pub(super) fn run_selected_checks(
     root: PathBuf,
     args: &CheckArgs,
@@ -49,18 +75,4 @@ pub(super) fn run_selected_checks(
             root, config, tsconfig, suppressed, deadlines, options,
         ),
     }
-}
-
-pub(super) fn has_failures(results: &check_runner::CheckResults) -> bool {
-    results.has_blocking_incomplete()
-        || !results.react.is_empty()
-        || !results.queues.is_empty()
-        || !results.rules.is_empty()
-        || !results.integration.is_empty()
-        || !results.codebase.is_empty()
-        || results.warnings.len() > results.analysis_warning_count
-        || results
-            .baseline_ratchet
-            .as_ref()
-            .is_some_and(|report| report.has_failures())
 }

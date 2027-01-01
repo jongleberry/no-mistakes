@@ -8,6 +8,36 @@ Use a runtime membership check for input names. A literal union helps statement
 checks enumerate possible SQL, but cannot validate external input. Avoid
 unchecked keyed record access, which can return inherited properties.
 
+At maximum effort, the rule follows a direct call to a local synchronous
+helper with a single return. For example, if `inventory()` returns
+`` `SELECT sku FROM ${process.env.WAREHOUSE}.stock` ``, then
+`query(inventory())` reports `process.env.WAREHOUSE`. A substitution in
+`WHERE units > ${count}` alone does not name a relation. When the schema is
+a plain parameter or a chain of `const` aliases such as `const table = schema`,
+the rule checks the argument supplied at that call. Transformations such as
+`schema.toLowerCase()` follow the configured `unanalyzable` policy whether
+written inline or assigned to a local. The same policy applies to destructured
+and rest inputs, dynamic keys and SQL the rule cannot reconstruct and parse.
+
+A membership guard, configured identifier validator or finite-domain assertion
+that bounds a parameter or a local value before the return counts just as it
+does inline. If a helper forwards a name into a template, every return path
+must validate it. One unchecked path keeps the caller’s source in the report.
+Node’s imported, required and ambient `process` bindings remain environment
+sources. A choice between two literal names stays bounded.
+
+Literal SQL returns stay clean. Returning concatenated SQL or storing a
+template in a local and returning that local follows `unanalyzable` when
+the rule cannot reconstruct the statement. Return the template directly
+so the rule can check its identifier substitutions.
+
+If a clause such as `ORDER BY sku ${direction}` prevents parsing the rebuilt
+SQL, the entire call follows `unanalyzable`. The default `report` fails
+`check` when parsing fails. Use separate literal SQL branches to
+make the statement parseable. Set `unanalyzable: advise` to receive a
+generic advisory instead. An unparseable statement has no separate finding
+for an environment-sourced schema.
+
 At maximum effort, a helper in an identifier position can return a finite
 set of names. For example, a switch returning only `"id"` or `"email"` passes.
 An awaited async switch and a helper that returns a module constant such as

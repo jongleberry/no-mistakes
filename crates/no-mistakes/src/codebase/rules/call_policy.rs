@@ -1,12 +1,12 @@
 //! Shared call-graph root selection, argument scope, and call-site helpers.
 
 pub(crate) mod argument_scope;
-pub(crate) mod root;
+pub mod root;
 mod root_files;
-pub(crate) mod roots;
+pub mod roots;
 mod shared;
 
-pub(crate) use argument_scope::{argument_facts_covered, requires_arguments};
+pub use argument_scope::{argument_facts_covered, requires_arguments};
 pub use argument_scope::{configure_argument_facts, ArgumentFactScope};
 pub(crate) use shared::root_options;
 #[doc(hidden)]
@@ -18,7 +18,7 @@ use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::codebase::ts_source::module_facts::arguments::ArgumentValues;
 use crate::config::v2::NoMistakesConfig;
 
-pub(crate) const FORBIDDEN_CALLS_RULE_ID: &str = "forbidden-calls";
+pub const FORBIDDEN_CALLS_RULE_ID: &str = "forbidden-calls";
 pub(crate) use no_mistakes_testing_engine::ids::TEST_NO_LIVE_REPOSITORY_SCAN as TEST_NO_LIVE_REPOSITORY_SCAN_RULE_ID;
 
 #[doc(hidden)]
@@ -52,7 +52,7 @@ pub fn playwright_roots_configured(config: &NoMistakesConfig) -> bool {
 }
 
 /// Report the Vitest configs that a call root of this rule needs and that were not read.
-pub(crate) fn report_unresolved_vitest(
+pub fn report_unresolved_vitest(
     config: &NoMistakesConfig,
     rule: &str,
     catalog: Option<&super::PreparedVitestProjectCatalog>,
@@ -62,14 +62,15 @@ pub(crate) fn report_unresolved_vitest(
         return;
     };
     // A project declared in `tests.vitest.projects` does not depend on a config.
-    let declared =
-        |name: &serde_yaml::Value| name.as_str().is_some_and(|name| catalog.declares(name));
+    let declared = |name: &crate::config::v2::schema::RuleOptions| {
+        name.as_str().is_some_and(|name| catalog.declares(name))
+    };
     let every_project = rule == TEST_NO_LIVE_REPOSITORY_SCAN_RULE_ID
         && super::test_no_live_repository_scan::uses_default_roots(config);
     let needs_configs = every_project
         || catalog_roots(config, rule, "vitest").iter().any(|root| {
             root.as_sequence()
-                .is_none_or(|names| !names.iter().all(declared))
+                .is_none_or(|mut names| !names.all(declared))
         });
     if needs_configs {
         super::vitest_project_catalog::record_unresolved_vitest_projects(
@@ -85,7 +86,11 @@ fn catalog_root_configured(config: &NoMistakesConfig, key: &str) -> bool {
 }
 
 /// The value of every catalog root of this kind, such as `true` or a name list.
-fn catalog_roots(config: &NoMistakesConfig, rule: &str, key: &str) -> Vec<serde_yaml::Value> {
+fn catalog_roots(
+    config: &NoMistakesConfig,
+    rule: &str,
+    key: &str,
+) -> Vec<crate::config::v2::schema::RuleOptions> {
     config
         .rule_applications(rule)
         .iter()

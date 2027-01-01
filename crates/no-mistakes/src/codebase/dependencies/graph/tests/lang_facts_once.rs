@@ -118,7 +118,7 @@ fn lang_facts_once_queue_routes_and_graph_extract_each_file_once() {
         config.clone(),
         std::sync::Arc::clone(&session),
     );
-    let mut route_facts = std::collections::HashMap::new();
+    let mut route_facts = crate::fx::fx_map();
     crate::server_routes::tests::session_lang::merge_language_route_facts(
         &prepared,
         &mut route_facts,
@@ -134,7 +134,9 @@ fn lang_facts_once_queue_routes_and_graph_extract_each_file_once() {
         &crate::codebase::analysis_session::PathInterner::new(),
         &session,
         super::FrontendEdgeFlags {
+            links: None,
             resources: &[],
+            ts_facts: None,
             symbols: false,
             correspondence: false,
             skip_rust: false,

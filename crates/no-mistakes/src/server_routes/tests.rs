@@ -2,8 +2,7 @@ pub(crate) mod session_lang;
 
 use super::*;
 use crate::codebase::ts_source::facts::react_analysis::server::{Binding, MountSite};
-use crate::server_routes::model::{FileFacts, ImportBinding, RouteSite};
-use std::collections::HashMap;
+use crate::server_routes::model::{FileFacts, FileFactsMap, ImportBinding, RouteSite};
 use std::path::{Path, PathBuf};
 
 mod extra;
@@ -454,7 +453,7 @@ fn stored_client_calls_match_braced_and_literal_server_routes() {
         implicit_head: false,
     };
     let routes = vec![route_site("/users/{id}"), route_site("/health")];
-    let mut facts = HashMap::from([
+    let mut facts = FileFactsMap::from_iter([
         (
             server,
             FileFacts {
@@ -488,4 +487,12 @@ fn stored_client_calls_match_braced_and_literal_server_routes() {
         to: "/health".to_string(),
         kind: EdgeKind::ClientCall,
     }));
+}
+
+#[test]
+fn msw_handlers_leave_shadowed_router_visible() {
+    let report = analyze_project(&fixture("msw-handlers"), None, &[]).unwrap();
+    let mut paths: Vec<_> = report.routes.iter().map(|r| r.route.as_str()).collect();
+    paths.sort_unstable();
+    assert_eq!(paths, ["/direct", "/live", "/nested"]);
 }

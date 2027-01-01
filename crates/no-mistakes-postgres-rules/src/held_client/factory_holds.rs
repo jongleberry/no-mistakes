@@ -1,3 +1,4 @@
+use super::factory_selection::{FactoryCall, Selection};
 use super::helpers::HelperResolver;
 use super::holds::ResolvedCheckout;
 use super::model::{
@@ -35,6 +36,15 @@ pub(super) fn resolve_factory_checkout(
         hidden_scopes: checkout.hidden_scopes.clone(),
         hold_start: checkout.hold_start,
         hold_end: checkout.hold_end,
+        factory_call: if factory.pool.is_some()
+            || (held_pools.is_empty() && factory.pool_argument.is_none())
+        {
+            FactoryCall::from_site(site, factory.pool_argument, |_| {
+                Selection::explicit(held_pools.first().copied())
+            })
+        } else {
+            None
+        },
         pools: held_pools,
         is_factory: true,
     })

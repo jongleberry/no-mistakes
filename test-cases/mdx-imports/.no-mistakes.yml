@@ -1,0 +1,6 @@
+checks:
+  commands:
+    - name: render
+      entrypoints: [page.mdx]
+      command: [pnpm, build]
+      fileArgs: none

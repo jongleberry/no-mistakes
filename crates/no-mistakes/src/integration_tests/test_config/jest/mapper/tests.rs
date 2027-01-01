@@ -20,6 +20,7 @@ fn jest_mapper_preserves_the_load_for_mapped_and_unmatched_setup_imports() {
         &[ModuleNameMapping {
             pattern: "^alias$".into(),
             replacements: vec!["reef".into()],
+            require_from: None,
         }],
     )
     .unwrap();

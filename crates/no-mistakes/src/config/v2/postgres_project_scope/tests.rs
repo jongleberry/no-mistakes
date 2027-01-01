@@ -4,7 +4,6 @@ use crate::config::v2::discover::parse_v2_config_quiet;
 use crate::config::v2::schema::NoMistakesConfig;
 
 mod edges;
-mod executor_names;
 
 pub(super) fn parse(yaml: &str) -> anyhow::Result<NoMistakesConfig> {
     parse_v2_config_quiet(Path::new("."), yaml, Path::new(".no-mistakes.yml"))
@@ -14,7 +13,6 @@ fn strings(config: &NoMistakesConfig, index: usize, key: &str) -> Vec<String> {
     config.rules[index].options[key]
         .as_sequence()
         .unwrap_or_else(|| panic!("{key} should be a list"))
-        .iter()
         .map(|value| value.as_str().unwrap().to_string())
         .collect()
 }
@@ -39,46 +37,6 @@ rules:
   - rule: postgres-require-query-annotation
     projects: [db]
 "#;
-
-#[test]
-fn shared_project_injects_equal_executor_options_and_one_profile() {
-    let config = parse(SHARED).unwrap();
-    assert!(config.postgres_project_scope_materialized);
-    for rule in &config.rules {
-        assert_eq!(rule.options["importSpecifier"], "@example/db");
-        assert_eq!(
-            strings(&config, 0, "executorFactoryNames"),
-            strings(&config, 1, "executorFactoryNames")
-        );
-        assert_eq!(
-            rule.options["schemaCatalogPath"],
-            "backend/data-stores/psql/schema-snapshot/catalog.json"
-        );
-        assert_eq!(rule.options["sqlIncludeLocked"], true);
-        assert!(rule.options.get("executorNames").is_none());
-    }
-    assert_eq!(
-        strings(&config, 0, "sqlInclude"),
-        ["backend/migrations/**".to_string()]
-    );
-    let profiles = crate::codebase::postgres::configured_embedded_sql_options(
-        &config,
-        &["postgres-no-offset", "postgres-require-query-annotation"],
-    )
-    .unwrap();
-    assert_eq!(profiles.len(), 1);
-    assert_eq!(profiles[0].import_specifier, "@example/db");
-    assert_eq!(
-        profiles[0].executor_names,
-        ["query".to_string(), "read".to_string(), "write".to_string()]
-    );
-    assert_eq!(profiles[0].executor_factory_names, ["beginTransaction"]);
-    assert_eq!(profiles[0].executor_type_names, ["TransactionQuery"]);
-    assert!(profiles[0]
-        .executor_factory_names
-        .iter()
-        .all(|name| name != "query"));
-}
 
 #[test]
 fn rule_cannot_widen_or_restate_postgres_project_scope() {
@@ -254,10 +212,6 @@ rules:
     .unwrap();
     assert!(strings(&locked, 0, "sqlInclude").is_empty());
     assert_eq!(locked.rules[0].options["sqlIncludeLocked"], true);
-    let opts: crate::codebase::rules::postgres_identifier_length::Options =
-        locked.rules[0].try_rule_options().unwrap();
-    assert!(opts.sql_include.is_empty());
-    assert!(opts.sql_include_locked);
 }
 
 #[test]
@@ -319,22 +273,25 @@ rules:
 "#,
     )
     .unwrap();
-    let column: crate::codebase::rules::postgres_column_naming::Options =
-        naming.rules[0].try_rule_options().unwrap();
-    assert_eq!(column.schema_catalog_path, "backend/catalog.json");
+    assert_eq!(
+        naming.rules[0].options["schemaCatalogPath"].as_str(),
+        Some("backend/catalog.json")
+    );
     assert!(naming.rules[0].options.get("importSpecifier").is_none());
     assert!(naming.rules[0].options.get("sqlIncludeLocked").is_none());
-    let keys: crate::codebase::rules::postgres_key_column_types::Options =
-        naming.rules[1].try_rule_options().unwrap();
-    assert_eq!(keys.schema_catalog_path, "backend/catalog.json");
+    assert_eq!(
+        naming.rules[1].options["schemaCatalogPath"].as_str(),
+        Some("backend/catalog.json")
+    );
     assert!(naming.rules[1]
         .options
         .get("executorFactoryNames")
         .is_none());
     assert!(naming.rules[1].options.get("sqlIncludeLocked").is_none());
-    let storage: crate::codebase::rules::postgres_relational_storage::Options =
-        naming.rules[2].try_rule_options().unwrap();
-    assert_eq!(storage.schema_catalog_path, "backend/catalog.json");
+    assert_eq!(
+        naming.rules[2].options["schemaCatalogPath"].as_str(),
+        Some("backend/catalog.json")
+    );
     assert!(naming.rules[2].options.get("importSpecifier").is_none());
     assert!(naming.rules[2].options.get("sqlIncludeLocked").is_none());
 }

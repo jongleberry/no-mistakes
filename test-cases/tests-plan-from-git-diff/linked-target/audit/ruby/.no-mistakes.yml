@@ -1,0 +1,3 @@
+version: 2
+tests:
+  rails: {apps: [apps/a, shared]}

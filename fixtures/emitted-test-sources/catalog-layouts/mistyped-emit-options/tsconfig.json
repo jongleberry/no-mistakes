@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    "noEmit": "false",
+    "emitDeclarationOnly": 1,
+    "jsx": true,
+    "rootDir": "src",
+    "outDir": "dist",
+    "paths": {
+      "@app/*": ["./src/*"]
+    }
+  },
+  "include": ["src"]
+}

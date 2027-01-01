@@ -49,7 +49,7 @@ impl<'ast> Collector<'_, 'ast> {
         Some((root, self.literal_property(init, key.as_str()?)?))
     }
 
-    fn literal_property(
+    pub(super) fn literal_property(
         &self,
         value: &'ast Expression<'ast>,
         key: &str,

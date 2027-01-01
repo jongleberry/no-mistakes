@@ -7,7 +7,7 @@ use crate::codebase::ts_resolver::normalize_path;
 use std::path::Path;
 
 /// Without patterns, only the text of the call can narrow the matches.
-pub(crate) fn may_load_glob(importer: &Path, glob: &ComputedGlob, target: &Path) -> bool {
+pub fn may_load_glob(importer: &Path, glob: &ComputedGlob, target: &Path) -> bool {
     if glob.patterns.is_empty() {
         may_load(importer, &glob.specifier, target)
     } else {
@@ -42,7 +42,7 @@ fn extension_allows(pattern: &str, target: &Path) -> bool {
 
 /// Only a template that starts with a relative path narrows the targets. Any
 /// other computed path (a variable, a concatenation, an alias) may name any file.
-pub(crate) fn may_load(importer: &Path, specifier: &str, target: &Path) -> bool {
+pub fn may_load(importer: &Path, specifier: &str, target: &Path) -> bool {
     let Some((fixed, _)) = specifier.split_once("${}") else {
         return true;
     };

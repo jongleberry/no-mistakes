@@ -51,7 +51,7 @@ pub(super) fn parse_program(
             .and_then(|error| error.labels.iter().next())
             .map(|label| label.offset() as usize);
         Ok(ParsedProgram {
-            diagnostic_offset,
+            diagnostic: super::offset::Diagnostic::new(diagnostic_offset, &parsed),
             program: parsed.program,
             tokens: crate::ast::token_demand::requested(path).then_some(parsed.tokens),
             syntax_error,
@@ -67,6 +67,14 @@ fn parse_with_source_type<'a>(
 ) -> crate::ast::ParserReturn<'a> {
     if mode == ParseMode::LegacySymbols {
         return crate::ast::parse_symbols(path, &owner.allocator, &owner.source, owner.source_type);
+    }
+    if let ParseMode::Component {
+        allow_return: true, ..
+    } = mode
+    {
+        return crate::ast::with_top_level_return(path, || {
+            crate::ast::parse(path, &owner.allocator, &owner.source, owner.source_type)
+        });
     }
     let parse = |source_type| crate::ast::parse(path, &owner.allocator, &owner.source, source_type);
     let parsed = parse(owner.source_type);
@@ -92,6 +100,11 @@ fn source_type(path: &Path, mode: ParseMode) -> anyhow::Result<SourceType> {
             crate::ast::source_type(path).map_err(Into::into)
         }
         ParseMode::TypeScriptFallback => crate::ast::source_type(path).or(Ok(SourceType::ts())),
+        ParseMode::Component { jsx, .. } => Ok(if jsx {
+            SourceType::tsx()
+        } else {
+            SourceType::ts()
+        }),
         ParseMode::LegacySymbols => {
             let is_tsx = matches!(
                 path.extension().and_then(|extension| extension.to_str()),

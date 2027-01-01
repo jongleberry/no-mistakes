@@ -7,15 +7,7 @@ use no_mistakes_postgres_engine::{
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "kebab-case")]
-pub enum BodyPolicy {
-    #[default]
-    Ignore,
-    #[serde(alias = "require-bound")]
-    Advise,
-    Report,
-}
+pub use no_mistakes_rule_kernel::config::postgres::BodyPolicy;
 
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]

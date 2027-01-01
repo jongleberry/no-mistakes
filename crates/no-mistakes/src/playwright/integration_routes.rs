@@ -1,6 +1,7 @@
 //! Supplemental route facts retain runner and helper ownership. They never
 //! pretend that an integration test is a browser navigation.
-pub(crate) use crate::codebase::playwright_facts::integration::{configured, RouteLink};
+pub use crate::codebase::playwright_facts::integration::configured;
+pub(crate) use crate::codebase::playwright_facts::integration::RouteLink;
 
 mod edges;
 mod links;

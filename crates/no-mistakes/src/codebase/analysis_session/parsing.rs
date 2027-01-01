@@ -3,6 +3,7 @@ use super::{
 };
 use std::cell::Cell;
 
+mod component;
 pub(crate) mod unread;
 
 impl AnalysisSession {

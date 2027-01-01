@@ -27,7 +27,7 @@ fn graph_files_constructor_does_not_eagerly_canonicalize() {
     let source = include_str!("../graph_files.rs");
     let constructor = graph_files_source_function_body(
         source,
-        "pub(crate) fn from_files_with_resource_candidates_excluding_indexable(",
+        "pub fn from_files_with_resource_candidates_excluding_indexable(",
     );
     assert!(
         !constructor.contains("canonicalize"),
@@ -35,7 +35,7 @@ fn graph_files_constructor_does_not_eagerly_canonicalize() {
     );
     let visible_path_source = include_str!("../graph_files_visible.rs");
     let visible_path =
-        graph_files_source_function_body(visible_path_source, "pub(crate) fn visible_path(");
+        graph_files_source_function_body(visible_path_source, "pub fn visible_path(");
     assert!(
         visible_path.contains("canonicalize"),
         "visible_path must keep the lazy canonicalize fallback"
@@ -51,7 +51,7 @@ fn graph_files_visible_does_not_build_a_pathbuf_hashset() {
     );
     let constructor = graph_files_source_function_body(
         source,
-        "pub(crate) fn from_files_with_resource_candidates_excluding_indexable(",
+        "pub fn from_files_with_resource_candidates_excluding_indexable(",
     );
     assert!(
         constructor.contains("vec![1u8; all.len()]"),
@@ -98,7 +98,7 @@ fn playwright_fact_analysis_forwards_prepared_graph_files() {
     for (source, signature) in [
         (
             include_str!("../../../../playwright/analysis/pipeline_entrypoints.rs"),
-            "pub(crate) fn analyze_with_policy_from_snapshot(",
+            "pub fn analyze_with_policy_from_snapshot(",
         ),
         (
             include_str!("../../../../playwright/analysis/pipeline_entrypoints.rs"),
@@ -106,11 +106,11 @@ fn playwright_fact_analysis_forwards_prepared_graph_files() {
         ),
         (
             include_str!("../../../../playwright/analysis/pipeline_selectors.rs"),
-            "pub(crate) fn analyze_selectors_with_policy_from_snapshot(",
+            "pub fn analyze_selectors_with_policy_from_snapshot(",
         ),
         (
             include_str!("../../../../playwright/analysis/pipeline_selectors.rs"),
-            "pub(crate) fn analyze_selectors_with_policy_and_facts_from_snapshot(",
+            "pub fn analyze_selectors_with_policy_and_facts_from_snapshot(",
         ),
     ] {
         let body = graph_files_source_function_body(source, signature);

@@ -80,7 +80,7 @@ it("checks focus before or after an allowed Bun condition", () => {
   expect(findings.map((finding) => finding.column)).toEqual([18, 21, 12]);
 });
 
-it("keeps Bun query fixes independent of neighboring Vitest setup", async () => {
+it("keeps Bun query suggestions independent of neighboring Vitest setup", async () => {
   const name = "test-no-unfailable-assertion/jest-dom-setup/bun.test.ts";
   const filename = resolve(__dirname, "../../../test-cases/eslint-snippets/fixture", name);
   const findings = lint(
@@ -88,7 +88,9 @@ it("keeps Bun query fixes independent of neighboring Vitest setup", async () => 
     { "no-mistakes/test-no-unfailable-assertion": "error" },
     filename,
   );
-  expect(findings.map((finding) => finding.fix?.text)).toEqual(['screen.getByText("Save")']);
+  expect(findings.map((finding) => finding.suggestions[0].fix.text)).toEqual([
+    'screen.getByText("Save")',
+  ]);
   await expect(JSON.stringify(findings, null, 2)).toMatchFileSnapshot(
     "./snapshots/bun-test/query-fix.snap",
   );

@@ -63,12 +63,19 @@ pub(crate) fn normalize(facts: &mut LangFactMap) {
             }
         }
         for file in files {
-            file.methods
-                .retain_mut(|(_, method)| resolve(method, &bindings));
+            file.methods.retain_mut(|(_, method)| {
+                let valid = resolve(method, &bindings);
+                if !valid {
+                    file.opaque_methods.push(method.name.clone());
+                }
+                valid
+            });
             file.interfaces.retain_mut(|(detail, methods)| {
                 let valid = methods.iter_mut().all(|method| resolve(method, &bindings));
                 if !valid {
                     file.unsupported_interfaces.push(detail.clone());
+                    file.opaque_requirements
+                        .extend(methods.iter().map(|m| m.name.clone()));
                 }
                 valid
             });

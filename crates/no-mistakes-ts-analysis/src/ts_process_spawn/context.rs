@@ -11,6 +11,7 @@ pub(super) struct SpawnContext<'a> {
     pub(super) source: &'a str,
     pub(super) root: &'a Path,
     pub(super) visible_files: Option<&'a dyn crate::ts_resolver::VisiblePathLookup>,
+    pub(super) keep_probe: &'a dyn Fn(&Path) -> bool,
     pub(super) semantic: Option<&'a oxc_semantic::Semantic<'a>>,
     /// Where the launch being read starts.
     pub(super) at: Cell<u32>,
@@ -19,10 +20,18 @@ pub(super) struct SpawnContext<'a> {
 
 impl SpawnContext<'_> {
     pub(super) fn resolve(&self, token: &str, cwd: Option<&str>) -> Option<PathBuf> {
-        resolve_entry_file(token, cwd, self.file_path, self.root, self.visible_files)
+        resolve_entry_file(
+            token,
+            cwd,
+            self.file_path,
+            self.root,
+            self.visible_files,
+            |_| {},
+        )
     }
 
-    /// Adds an edge for the script and for each loaded file that exists.
+    /// Records resolved scripts and loaded files, plus failed probes
+    /// accepted by `keep_probe` so their directory links remain traceable.
     /// `offset` is where the launching call starts.
     pub(super) fn push(
         &self,
@@ -37,12 +46,27 @@ impl SpawnContext<'_> {
         // A bare loaded name, as in `--import tsx`, is a package.
         let loaded = launch.loaded.iter().filter(|m| looks_like_file_path(m));
         for token in launch.script.iter().chain(loaded) {
-            if let Some(entry) = self.resolve(token, cwd) {
+            let mut record = |entry| {
                 out.push(SpawnEdge {
                     spawner: self.file_path.to_path_buf(),
                     entry,
                     offset,
                 });
+            };
+            // Preserve failed linked probes without shadowing a root fallback.
+            if let Some(entry) = resolve_entry_file(
+                token,
+                cwd,
+                self.file_path,
+                self.root,
+                self.visible_files,
+                |path| {
+                    if (self.keep_probe)(path) {
+                        record(path.to_owned());
+                    }
+                },
+            ) {
+                record(entry);
             }
         }
     }

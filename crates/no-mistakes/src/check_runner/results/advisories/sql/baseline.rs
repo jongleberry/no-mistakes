@@ -50,7 +50,9 @@ pub(super) fn record(
     let mut legacy_details: BTreeMap<_, (BTreeSet<&str>, BTreeSet<String>)> = BTreeMap::new();
     for row in rows {
         let check = format!("{}:{:?}", row.subcheck, row.status);
-        for (owner, current, legacy) in facts.baseline_advisory_owners(row) {
+        for (owner, current, legacy) in
+            (no_mistakes::codebase::postgres_analysis::hooks().baseline_advisory_owners)(facts, row)
+        {
             let entry = legacy_details.entry(legacy_key(&owner)).or_default();
             entry
                 .0

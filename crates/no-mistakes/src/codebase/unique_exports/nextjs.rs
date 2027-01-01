@@ -34,7 +34,7 @@ pub(super) fn is_framework_export(rel: &str, name: &str, app_rel: Option<&str>) 
 /// or Pages Router file, root or `src/` middleware, instrumentation, proxy, or
 /// instrumentation-client, or a root `next.config` code file. Callers decide
 /// which roots are `type: nextjs`.
-pub(crate) fn is_framework_entrypoint_file(path: &Path, project_root: &Path) -> bool {
+pub fn is_framework_entrypoint_file(path: &Path, project_root: &Path) -> bool {
     let Some(rel) = project_rel(path, project_root) else {
         return false;
     };
@@ -46,7 +46,7 @@ pub(crate) fn is_framework_entrypoint_file(path: &Path, project_root: &Path) -> 
 /// `next.config`, `middleware`, and `instrumentation` are whole-file because
 /// the framework loads the module. Every other convention exempts only the
 /// names Next reads.
-pub(crate) fn framework_consumed_export(path: &Path, project_root: &Path, name: &str) -> bool {
+pub fn framework_consumed_export(path: &Path, project_root: &Path, name: &str) -> bool {
     let Some(rel) = project_rel(path, project_root) else {
         return false;
     };

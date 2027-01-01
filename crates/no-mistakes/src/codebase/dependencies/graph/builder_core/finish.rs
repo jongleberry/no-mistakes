@@ -1,38 +1,25 @@
 {
+        let builder_core_components::EdgeBuildState {
+            supplemental_references,
+            test_plan_queue_edges,
+            mut forward,
+            selector_import_sites,
+            resource_edge_details,
+            resource_diagnostics,
+            playwright_navigations,
+            module_files,
+            mut callable_export_resolutions,
+            mut resolved_call_sites,
+            assertion_call_sites,
+            opaque_external_members,
+            call_prerequisites,
+            mut call_execution,
+            class_declarations,
+        } = edge_state;
         crate::invocation::check_timeout()?;
         let call_interner = edge_inputs.interner.clone();
         let mut callable_nodes = if plan.calls {
-            files
-                .iter()
-                .flat_map(|path| {
-                    facts
-                        .and_then(|facts| facts.get_ts_facts(path))
-                        .into_iter()
-                        .flat_map({
-                            let interner = call_interner.clone();
-                            move |file| {
-                                let interner = interner.clone();
-                                let mut ids_by_scope: FxHashMap<&str, Vec<_>> = fx_map();
-                                for (id, scope) in &file.callable_scope_ids {
-                                    ids_by_scope.entry(scope.as_str()).or_default().push(*id);
-                                }
-                                file.callable_scopes.iter().flat_map(move |scope| {
-                                    match ids_by_scope.get(scope.as_str()).map(Vec::as_slice) {
-                                        None | Some([]) => {
-                                            vec![NodeId::symbol_in(&interner, path, scope)]
-                                        }
-                                        Some(ids) => ids
-                                            .iter()
-                                            .map(|id| {
-                                                NodeId::callable_in(&interner, path, scope, *id)
-                                            })
-                                            .collect(),
-                                    }
-                                })
-                            }
-                        })
-                })
-                .collect::<Vec<_>>()
+            builder_core_callable_nodes::file_callable_nodes(files, facts, &call_interner)
         } else {
             Vec::new()
         };
@@ -55,29 +42,29 @@
             );
         }
         callable_nodes.extend(entry_point_nodes(&resolved_call_sites, &call_interner));
+        callable_nodes.retain(|node| matches!(node, NodeId::Symbol { .. }));
         callable_nodes.sort();
         callable_nodes.dedup();
-        let mut callable_nodes_by_file: FxHashMap<PathBuf, Vec<NodeId>> = fx_map();
-        for node in &callable_nodes {
-            if let NodeId::Symbol { file, .. } = node {
-                callable_nodes_by_file
-                    .entry(file.as_ref().to_path_buf())
-                    .or_default()
-                    .push(node.clone());
-            }
-        }
-        // Offset-based occurrence lookups require callbacks and direct calls in source order.
-        sort_resolved_call_sites(&mut resolved_call_sites);
-        let call_sites_by_file = index_sorted_call_sites_by_file(&resolved_call_sites);
+        let (callable_nodes, callable_nodes_by_file, import_targets) =
+            builder_core_compact::finalize_graph_storage(
+                callable_nodes,
+                &mut resolved_call_sites,
+                &mut callable_export_resolutions,
+                &mut call_execution,
+                import_targets,
+            );
+        let mut call_sites_by_file = index_sorted_call_sites_by_file(&resolved_call_sites);
+        call_sites_by_file.shrink_to_fit();
         let rust_names = rust_test_facts::rust_names(&edge_inputs, &session);
         let rust_test_facts = if plan.rust_test_facts {
-            let sources = graph_edge_sources(&session, &edge_inputs);
-            let (facts, edges) = rust_test_facts::collect(
-                root, graph_files.all(), &sources, &edge_inputs.interner,
-                plan.rust_test_plan || plan.rust_impact,
-            );
-            merge_edges(&mut forward, edges);
-            facts.with_name_links(&edge_inputs, rust_names.as_ref(), &forward)
+            crate::perf_trace::trace("graph.rust_test_facts", || {
+                let (facts, edges) = rust_test_facts::collect(
+                    root, graph_files.all(), &edge_sources, &edge_inputs.interner,
+                    plan.rust_test_plan || plan.rust_impact, defer_fixtures, graph_files.linked_inputs.as_deref(),
+                );
+                merge_edges(&mut forward, edges);
+                facts.with_name_links(&edge_inputs, rust_names.as_ref(), &forward)
+            })
         } else {
             Default::default()
         };
@@ -114,6 +101,8 @@
             dotnet_solution_errors,
             dotnet_project_diagnostics,
             edges: edge_index_from_forward_map(forward),
+            edge_roles,
+            callable_nodes,
             callable_nodes_by_file,
             callable_export_resolutions,
             module_files,
@@ -149,14 +138,19 @@
                 .collect(),
             native_syntax_gaps,
             supplemental_references,
+            test_plan_queue_edges,
             parse_errors: fact_diagnostics.parse_errors,
+            component_scripts: fact_diagnostics.component_scripts,
+            component_resource_gaps: fact_diagnostics.component_resource_gaps,
             skipped_http_helpers: fact_diagnostics.skipped_http_helpers,
             resource_edge_details,
             selector_import_sites,
             unresolved_playwright_projects: Vec::new(),
             browser_setting_warnings: Vec::new(),
             resource_diagnostics,
+            plan_diagnostics: OnceLock::new(),
             playwright_navigations,
+            plan_links: graph_files.linked_inputs.clone(),
             include_mapped_imports: plan.imports,
             import_targets,
             visible_files: graph_files.all_shared(),

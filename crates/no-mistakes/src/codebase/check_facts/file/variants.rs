@@ -3,6 +3,7 @@ use crate::codebase::check_facts::{CheckFactPlan, CheckFileFacts, PlaywrightFact
 use std::path::Path;
 use std::sync::Arc;
 
+mod components;
 mod errors;
 use errors::{fill_parse_errors, read_errors, recovered_error_facts};
 mod parse_modes;
@@ -11,14 +12,16 @@ use parse_modes::{collect_legacy_variants, collect_standard_variants, VariantPar
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
 
-pub(crate) struct CheckFactVariant<'a> {
-    pub(crate) root: &'a Path,
-    pub(crate) plan: &'a CheckFactPlan,
-    pub(crate) playwright: Option<&'a PlaywrightFactPlan>,
-    pub(crate) collect_tests: bool,
+#[doc(hidden)]
+pub struct CheckFactVariant<'a> {
+    pub root: &'a Path,
+    pub plan: &'a CheckFactPlan,
+    pub playwright: Option<&'a PlaywrightFactPlan>,
+    pub collect_tests: bool,
 }
 
-pub(crate) fn collect_file_fact_variants_with_session(
+#[doc(hidden)]
+pub fn collect_file_fact_variants_with_session(
     session: &crate::codebase::analysis_session::AnalysisSession,
     path: &Path,
     variants: &[CheckFactVariant<'_>],
@@ -99,7 +102,7 @@ fn collect_variants_unchecked(
                 (Arc::clone(&source), None),
                 false,
             );
-        } else {
+        } else if !variant.plan.component_script(path) {
             parse_variants.push((index, variant));
         }
         if variant.plan.production_import_paths.contains(path)
@@ -110,6 +113,7 @@ fn collect_variants_unchecked(
             parse_variants.push((index, variant));
         }
     }
+    components::project(session, path, &source, variants, &mut results);
     if parse_variants.is_empty() {
         super::production_imports::project(session, path, &source, variants, &mut results);
         return results;

@@ -7,6 +7,29 @@ use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
 use oxc_ast_visit::Visit;
 use rustc_hash::FxHashMap;
 
+// A spread of the form `...(next && { next })` cannot supply any other value.
+pub(in crate::ts::flow) fn spread_alias<'s, 'a>(
+    value: &'s Expression<'a>,
+) -> Option<&'s Expression<'a>> {
+    let Expression::LogicalExpression(expr) = unwrap_ast(value) else {
+        return None;
+    };
+    if expr.operator != oxc_syntax::operator::LogicalOperator::And {
+        return None;
+    }
+    let test = unwrap_ast(&expr.left);
+    let alias = test.get_identifier_reference()?;
+    let Expression::ObjectExpression(object) = unwrap_ast(&expr.right) else {
+        return None;
+    };
+    let [ObjectPropertyKind::ObjectProperty(prop)] = object.properties.as_slice() else {
+        return None;
+    };
+    (!prop.key.is_computed()
+        && unwrap_ast(&prop.value).get_identifier_reference()?.name == alias.name)
+        .then_some(test)
+}
+
 impl FlowIndex {
     pub(super) fn capture_return_properties(
         &mut self,
@@ -54,7 +77,9 @@ impl FlowIndex {
                     let cursors = self.carried(&spread.argument);
                     spread_keys = Some((format!("...{}", spread.span.start), cursors));
                     self.visit_object_property_kind(entry);
-                    may_supply_cursor = true;
+                    may_supply_cursor |= !spread_alias(&spread.argument)
+                        .and_then(|alias| self.bare_key(alias))
+                        .is_some_and(|key| !key.whole);
                 }
             }
             // An unknown key may overwrite a capture. Keep its name so

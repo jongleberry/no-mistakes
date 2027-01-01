@@ -126,7 +126,7 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 ### Unanalyzable inputs
 
-Nothing is silently treated as clean; this rule has no unanalyzable inputs because it compares explicitly configured document facts that are read directly from files, so `options.unanalyzable` has no effect on it.
+For a selected file that cannot be read, `options.unanalyzable` defaults to `report` (a failing finding). Use `advise` for a non-failing advisory or `ignore` to omit it.
 
 ## Suppression
 
@@ -163,4 +163,4 @@ and `countCanonicalHtmlListItems`.
 
 ## Invalid UTF-8
 
-Invalid UTF-8 is decoded lossily and scanned, so a violation next to a stray byte is still reported. A file that cannot be read for any other reason is skipped and produces no finding.
+Invalid UTF-8 is decoded lossily and scanned, so a violation next to a stray byte is still reported. Other read failures follow `options.unanalyzable` (default `report`).

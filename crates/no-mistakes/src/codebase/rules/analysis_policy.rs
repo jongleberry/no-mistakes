@@ -177,7 +177,8 @@ fn patterns(rule: &RuleDef, name: &str) -> Result<Option<Vec<String>>> {
     rule.options
         .get(name)
         .map(|value| {
-            serde_yaml::from_value(value.clone())
+            value
+                .decode()
                 .map_err(|error| anyhow::anyhow!("{}: invalid options.{name}: {error}", rule.rule))
         })
         .transpose()

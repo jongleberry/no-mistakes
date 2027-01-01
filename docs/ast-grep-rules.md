@@ -70,6 +70,12 @@ Add an entry only for the documented owner of a fallback, or for a test-only
 helper the rule text already names. An ignored file hides every later match in
 that file, so review its diff for the regression the rule exists to catch.
 
+The discarded-source-read, platform-cfg and raw-path rules reserve
+`tests_*.rs` for test-only modules. The workspace coverage test follows Rust
+module declarations from library and binary roots, including `#[path]` and
+literal `include!` targets. A feature such as `test-support` can enable a
+module without `cfg(test)`, so it still needs a production name.
+
 ## Rules
 
 ### `no-duplicate-test-runner-sources`
@@ -202,11 +208,10 @@ Four narrow rules protect the shared analysis boundary:
 - `no-aggregate-standalone-analysis` covers aggregate `check`,
   `analyzeProject`, and impacted-check aggregation paths. It rejects standalone
   discovery, resolver, graph, fact, or extractor calls that bypass prepared
-  invocation state. `impacted_checks` is declared under `tests` via `#[path]`
-  while keeping its source files in `crates/no-mistakes/src/impacted_checks/`
-  so this rule's `**/tests/**` test-directory ignore does not exclude it; update
-  the rule's `files`/`ignores` if those files move under a `tests/` directory or
-  a dedicated testing crate.
+  invocation state. `impacted_checks` lives in
+  `crates/no-mistakes-test-plan/src/impacted_checks/` (with its own
+  `files`/`ignores` entries in the rule); update the rule's `files`/`ignores`
+  if those files move again.
 
 The analysis clock policy is enforced by Clippy `disallowed_methods` in
 `clippy.toml`; documented expectations identify observer and deadline clock owners.
@@ -251,6 +256,12 @@ generic Rust/JS patterns can observe:
   `dependencies/extract_*.rs`. The per-file import walk uses the same
   interned keys; look up names with `&str` on nested FxHash tables, not
   `get(&(scope, name.to_string()))` on a SipHash `(scope, String)` map.
+- `no-java-symbol-parent` guards `java_symbols` and `walk_children` in
+  `lang_frontends/correspondence_symbols.rs`. Tree-sitter searches from the
+  root for `Node::parent()`. Repeating that search for each named child can
+  make the walk quadratic without changing the symbols. Pass the parent from
+  the traversal instead. The separate `ancestors` helper supports targeted
+  Go scope checks and remains outside the rule.
 - `no-global-edge-vector-dedup` protects canonical graph finalization in
   `edge_index/build.rs`. A full `edges` vector there must be produced by the
   normalized-adjacency flatten, not globally sorted and deduplicated after the

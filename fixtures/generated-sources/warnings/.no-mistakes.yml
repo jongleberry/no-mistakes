@@ -1,0 +1,6 @@
+generatedSources:
+  - name: catalog
+    inputs: [schema.json, typo.json]
+    outputs: [gen, gen/model.ts]
+  - inputs: [schema.json]
+    outputs: [missing.ts]

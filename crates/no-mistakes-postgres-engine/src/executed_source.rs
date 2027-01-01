@@ -4,7 +4,7 @@ pub mod imports;
 pub mod output;
 mod sql_outputs;
 mod types;
-pub use sql_outputs::{SqlOutput, SqlOutputKind};
+pub use sql_outputs::{SqlOutput, SqlOutputCondition, SqlOutputKind};
 pub use types::{ExecutedPostgresResolvedImport, ExecutedPostgresSource, ExecutedPostgresSql};
 
 /// Executed statements plus missing-type and unresolved-receiver diagnostics.

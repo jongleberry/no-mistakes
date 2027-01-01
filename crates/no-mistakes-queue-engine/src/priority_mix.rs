@@ -59,21 +59,48 @@ pub(super) fn mixed_priority_findings(
     findings
 }
 
+#[derive(Clone, Copy)]
+struct Place<'a> {
+    file: &'a Path,
+    line: usize,
+    job: Option<&'a str>,
+    // None means multiple known positive priorities at this call.
+    priority: Option<EnqueuePriority>,
+}
+
 fn report_queue(root: &Path, queue: &QueueKey, group: &[&InternalProducer]) -> Vec<CheckFinding> {
-    if group
-        .iter()
-        .any(|producer| producer.site.priority == EnqueuePriority::Dynamic)
-    {
-        return Vec::new();
-    }
-    let mut plain = Vec::new();
-    let mut ranked = Vec::new();
+    let mut plain = Vec::<Place>::new();
+    let mut ranked = Vec::<Place>::new();
+    let mut calls = HashMap::new();
     for producer in group {
-        match producer.site.priority {
-            EnqueuePriority::Unprioritized => plain.push(*producer),
-            EnqueuePriority::Prioritized(_) => ranked.push(*producer),
-            EnqueuePriority::Dynamic => {}
+        let site = &producer.site;
+        let places = match site.priority {
+            EnqueuePriority::Unprioritized => &mut plain,
+            EnqueuePriority::Prioritized(_) => &mut ranked,
+            EnqueuePriority::Dynamic => return Vec::new(),
+        };
+        // Count a scheduler once per side before selecting the minority. Keep only
+        // details common to all alternatives on that side.
+        if let Some(start) = site.scheduler_start {
+            let key = (
+                &site.file,
+                start,
+                site.priority == EnqueuePriority::Unprioritized,
+            );
+            let index = *calls.entry(key).or_insert(places.len());
+            if let Some(place) = places.get_mut(index) {
+                if place.priority != Some(site.priority) {
+                    place.priority = None;
+                }
+                continue;
+            }
         }
+        places.push(Place {
+            file: &site.file,
+            line: site.line,
+            job: site.job.as_deref(),
+            priority: Some(site.priority),
+        });
     }
     if plain.is_empty() || ranked.is_empty() {
         return Vec::new();
@@ -91,52 +118,35 @@ fn report_queue(root: &Path, queue: &QueueKey, group: &[&InternalProducer]) -> V
 fn emit(
     root: &Path,
     queue: &QueueKey,
-    reported: &[&InternalProducer],
-    others: &[&InternalProducer],
+    reported: &[Place<'_>],
+    others: &[Place<'_>],
 ) -> Vec<CheckFinding> {
-    let others = ordered(others);
+    let mut others = others.to_vec();
+    others.sort_by_key(|p| (p.file, p.line, p.job));
     reported
         .iter()
         .map(|producer| CheckFinding {
             kind: "mixed-priority".to_string(),
-            file: relative_string(root, &producer.site.file),
-            line: producer.site.line,
+            file: relative_string(root, producer.file),
+            line: producer.line,
             queue_file: Some(relative_string(root, &queue.queue_file)),
             queue_name: Some(queue.queue_name.clone()),
-            job: producer.site.job.clone(),
+            job: producer.job.map(str::to_owned),
             message: message(&queue.queue_name, producer, &others, root),
             severity: None,
         })
         .collect()
 }
 
-fn ordered<'a>(producers: &[&'a InternalProducer]) -> Vec<&'a InternalProducer> {
-    let mut ordered = producers.to_vec();
-    ordered.sort_by(|left, right| {
-        (
-            left.site.file.as_path(),
-            left.site.line,
-            left.site.job.as_deref(),
-        )
-            .cmp(&(
-                right.site.file.as_path(),
-                right.site.line,
-                right.site.job.as_deref(),
-            ))
-    });
-    ordered
-}
-
-fn message(
-    queue: &str,
-    producer: &InternalProducer,
-    others: &[&InternalProducer],
-    root: &Path,
-) -> String {
-    let (own, rest) = match producer.site.priority {
-        EnqueuePriority::Prioritized(value) => {
+fn message(queue: &str, producer: &Place<'_>, others: &[Place<'_>], root: &Path) -> String {
+    let (own, rest) = match producer.priority {
+        Some(EnqueuePriority::Prioritized(value)) => {
             (format!("sets priority {value}"), "enqueue with priority 0")
         }
+        None => (
+            "sets a priority greater than 0".to_string(),
+            "enqueue with priority 0",
+        ),
         _ => (
             "enqueues with priority 0".to_string(),
             "set a priority greater than 0",
@@ -152,18 +162,14 @@ fn message(
     )
 }
 
-fn label(root: &Path, producer: &InternalProducer) -> String {
-    let place = format!(
-        "{}:{}",
-        relative_string(root, &producer.site.file),
-        producer.site.line
-    );
-    match (producer.site.job.as_deref(), producer.site.priority) {
-        (Some(job), EnqueuePriority::Prioritized(value)) => {
+fn label(root: &Path, producer: &Place<'_>) -> String {
+    let place = format!("{}:{}", relative_string(root, producer.file), producer.line);
+    match (producer.job, producer.priority) {
+        (Some(job), Some(EnqueuePriority::Prioritized(value))) => {
             format!("{place} ({job}, priority {value})")
         }
         (Some(job), _) => format!("{place} ({job})"),
-        (None, EnqueuePriority::Prioritized(value)) => format!("{place} (priority {value})"),
+        (None, Some(EnqueuePriority::Prioritized(value))) => format!("{place} (priority {value})"),
         (None, _) => place,
     }
 }

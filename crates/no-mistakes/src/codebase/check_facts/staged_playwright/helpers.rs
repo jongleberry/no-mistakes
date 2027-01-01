@@ -28,11 +28,13 @@ pub(super) fn with_imports(mut plan: CheckFactPlan) -> CheckFactPlan {
 
 pub(super) fn graph_plan(plan: &CheckFactPlan) -> CheckFactPlan {
     CheckFactPlan {
+        component_calls: plan.component_calls.clone(),
         forbidden_call_arguments: plan.forbidden_call_arguments.clone(),
         postgres_importer_evidence: plan.needs_sql_importers(),
         graph: plan.graph,
         call_site_paths: plan.call_site_paths.clone(),
         nested_control_paths: plan.nested_control_paths.clone(),
+        shared_pending_id_paths: plan.shared_pending_id_paths.clone(),
         vitest_default_exclude_paths: plan.vitest_default_exclude_paths.clone(),
         csp_allowed_origins_paths: plan.csp_allowed_origins_paths.clone(),
         dynamodb_access_safety_scans: plan.dynamodb_access_safety_scans.clone(),

@@ -108,7 +108,7 @@ impl RuleSelection {
             "github-actions-no-required-pr-path-filters" | "shellcheck-runner" => {
                 for key in ["workflows", "shellFiles"] {
                     if let Some(paths) = option(key).and_then(|v| v.as_sequence()) {
-                        if paths.iter().filter_map(|v| v.as_str()).any(|p| {
+                        if paths.filter_map(|v| v.as_str()).any(|p| {
                             let path = crate::config::resolve(root, Path::new(p));
                             self.files.binary_search(&path).is_err()
                         }) {

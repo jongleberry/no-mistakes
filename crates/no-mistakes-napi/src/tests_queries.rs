@@ -130,7 +130,7 @@ fn pass4b_query_cli_and_napi_reports_share_gitignore_visibility() {
             files: vec![PathBuf::from("query/source.ts")],
             root: Some(root),
             tsconfig: None,
-            format: Some(no_mistakes::cli::Format::Json),
+            format: Some(no_mistakes::cli::CompactJsonFormat::Json),
             json: true,
         },
     )
@@ -196,4 +196,23 @@ fn reverse_collection_diagnostics_match_cli_and_napi() {
     let no_scan: serde_json::Value = serde_json::from_str(&no_scan).unwrap();
     assert!(no_scan.get("partial").is_none());
     assert!(no_scan.get("incompleteFiles").is_none());
+}
+
+include!("tests_component_targets.rs");
+
+#[test]
+fn graphql_importers_keep_partial_results() {
+    let source = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/graphql-import-gaps");
+    let fixture = no_mistakes::test_support::materialize_saved_fixture(&source);
+    for tests in [false, true] {
+        let options = json!({
+            "root": fixture.path(), "file": "src/fragment.graphql", "tests": tests
+        });
+        let output = importers_json_impl(crate::options::test_json_arg(options)).unwrap();
+        let report: serde_json::Value = serde_json::from_str(&output).unwrap();
+        assert_eq!(report["directImporters"], json!(["src/query.graphql"]));
+        assert_eq!(report["partial"], true, "{report}");
+        assert_eq!(report["incompleteFiles"][0]["file"], "src/fragment.graphql");
+    }
 }

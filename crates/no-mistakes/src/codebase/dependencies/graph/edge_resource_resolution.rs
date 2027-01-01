@@ -9,7 +9,13 @@ fn resource_resolution_key(
             ResourceResolutionKey::HtmlBundle(resolve_resource_path(root, consumer, &call.path))
         }
         ResourceCallKind::ReadFile | ResourceCallKind::ReadFileSync => {
-            ResourceResolutionKey::Exact(resolve_resource_path(root, consumer, &call.path))
+            let fallback = resolve_resource_path(root, consumer, &call.path);
+            if matches!(call.path.base, ResourcePathBase::IncludeDirs(_)) {
+                let paths = call.path.include_paths().map(|path| resolve_resource_path(root, consumer, &path));
+                ResourceResolutionKey::FirstExisting(paths.chain([fallback]).collect())
+            } else {
+                ResourceResolutionKey::Exact(fallback)
+            }
         }
         ResourceCallKind::ReadDirectory | ResourceCallKind::ReadDirectorySync => {
             ResourceResolutionKey::Directory(resolve_resource_path(root, consumer, &call.path))
@@ -49,7 +55,7 @@ fn resolve_resource_path(root: &Path, consumer: &Path, path: &ResourcePath) -> P
     let raw = no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(&path.value));
     let candidate = PathBuf::from(raw);
     let base = match path.base {
-        ResourcePathBase::AnalysisRoot => root,
+        ResourcePathBase::AnalysisRoot | ResourcePathBase::IncludeDirs(_) => root,
         ResourcePathBase::SourceModule => consumer.parent().unwrap_or(root),
     };
     let resolved = if candidate.is_absolute() {
@@ -61,7 +67,8 @@ fn resolve_resource_path(root: &Path, consumer: &Path, path: &ResourcePath) -> P
 }
 
 fn normalize_glob_pattern(pattern: &str) -> String {
-    let mut normalized = no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(pattern));
+    let mut normalized =
+        no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(pattern));
     while let Some(stripped) = normalized.strip_prefix("./") {
         normalized = stripped.to_string();
     }
@@ -80,9 +87,11 @@ fn expand_resource_key(
 /// The range of byte-ordered `candidates` that holds every target of `key`.
 fn key_candidates<'a>(key: &ResourceResolutionKey, candidates: &'a [PathBuf]) -> &'a [PathBuf] {
     match key {
-        ResourceResolutionKey::HtmlBundle(path) | ResourceResolutionKey::Exact(path) => exact_candidate(path, candidates),
+        ResourceResolutionKey::HtmlBundle(path) | ResourceResolutionKey::Exact(path) => {
+            exact_candidate(path, candidates)
+        }
         // Each name is looked up on its own in `matching_targets`.
-        ResourceResolutionKey::Emitted(_) => candidates,
+        ResourceResolutionKey::Emitted(_) | ResourceResolutionKey::FirstExisting(_) => candidates,
         ResourceResolutionKey::Directory(directory) => paths_with_prefix(candidates, directory),
         ResourceResolutionKey::Glob { cwd, pattern } => {
             let directory = cwd.join(literal_directory(pattern));
@@ -96,13 +105,16 @@ fn key_candidates<'a>(key: &ResourceResolutionKey, candidates: &'a [PathBuf]) ->
 /// leave both on disk, and a change to either counts.
 fn emitted_targets(path: &Path, candidates: &[PathBuf]) -> Vec<PathBuf> {
     let paths = emitted_module_paths(path);
-    let found = paths.iter().flat_map(|path| exact_candidate(path, candidates));
+    let found = paths
+        .iter()
+        .flat_map(|path| exact_candidate(path, candidates));
     found.cloned().collect()
 }
 
 fn exact_candidate<'a>(path: &Path, candidates: &'a [PathBuf]) -> &'a [PathBuf] {
-    let found = candidates
-        .binary_search_by(|candidate| crate::codebase::ts_source::cmp_os_str_paths(candidate, path));
+    let found = candidates.binary_search_by(|candidate| {
+        crate::codebase::ts_source::cmp_os_str_paths(candidate, path)
+    });
     found.map_or(&[], |index| &candidates[index..=index])
 }
 
@@ -117,9 +129,15 @@ fn literal_directory(pattern: &str) -> &str {
 fn matching_targets(key: &ResourceResolutionKey, all: &[PathBuf]) -> Option<Vec<PathBuf>> {
     let candidates = all.iter();
     let mut targets: Vec<_> = match key {
-        ResourceResolutionKey::HtmlBundle(path) | ResourceResolutionKey::Exact(path) => {
-            candidates.filter(|candidate| *candidate == path).cloned().collect()
-        }
+        ResourceResolutionKey::HtmlBundle(path) | ResourceResolutionKey::Exact(path) => candidates
+            .filter(|candidate| *candidate == path)
+            .cloned()
+            .collect(),
+        ResourceResolutionKey::FirstExisting(paths) => paths
+            .iter()
+            .find_map(|path| exact_candidate(path, all).first().cloned())
+            .into_iter()
+            .collect(),
         ResourceResolutionKey::Emitted(paths) => paths
             .iter()
             .map(|path| emitted_targets(path, all))
@@ -129,37 +147,14 @@ fn matching_targets(key: &ResourceResolutionKey, all: &[PathBuf]) -> Option<Vec<
             .filter(|candidate| candidate.parent() == Some(directory))
             .cloned()
             .collect(),
-        ResourceResolutionKey::Glob { cwd, pattern } => glob_targets(candidates, cwd, pattern)?,
+        ResourceResolutionKey::Glob { cwd, pattern } => glob_targets(all, cwd, pattern, None)?,
     };
     targets.sort();
     targets.dedup();
     Some(targets)
 }
 
-fn glob_targets(
-    candidates: std::slice::Iter<'_, PathBuf>,
-    cwd: &Path,
-    pattern: &str,
-) -> Option<Vec<PathBuf>> {
-    let mut builder = GlobBuilder::new(pattern);
-    builder.literal_separator(true);
-    let matcher = builder.build().ok()?.compile_matcher();
-    let matches_absolute_path = Path::new(pattern).is_absolute();
-    let targets = candidates
-        .filter(|candidate| {
-            let target = if matches_absolute_path {
-                Some(candidate.as_path())
-            } else {
-                candidate.strip_prefix(cwd).ok()
-            };
-            target.is_some_and(|path| {
-                matcher.is_match(no_mistakes_invocation::RepoPath::slash_portable_display(path))
-            })
-        })
-        .cloned()
-        .collect();
-    Some(targets)
-}
+include!("edge_resource_glob.rs");
 
 /// Preserve the lexical path stored in the graph, but never permit a visible
 /// path that resolves through a symlink outside the analysis root to become a

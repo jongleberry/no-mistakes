@@ -2,8 +2,8 @@
 //! could still use.
 use super::unread_uses::UnreadUses;
 use super::{load, view, PreparedLangContext};
-use crate::codebase::queries::diagnostics::QueryDiagnostics;
-use anyhow::Result;
+use crate::codebase::queries::diagnostics::{QueryDiagnostics, Reason};
+use anyhow::{Context, Result};
 use std::path::Path;
 
 pub(crate) struct DeadExportRow {
@@ -12,10 +12,12 @@ pub(crate) struct DeadExportRow {
     pub importer_count: usize,
     /// No use is known, but one cannot be ruled out.
     pub uncertain: bool,
+    pub reason: Option<&'static str>,
 }
 
 pub(crate) struct DeadExportRows {
     pub file: String,
+    pub generated: bool,
     pub rows: Vec<DeadExportRow>,
     pub diagnostics: QueryDiagnostics,
 }
@@ -62,22 +64,81 @@ fn build_dead_rows(view: &view::View, names: &[String]) -> Result<DeadExportRows
     wanted.sort();
     wanted.dedup();
     let mut unread = UnreadUses::new(view);
+    let go_facts = match &view.facts {
+        view::Facts::Lang(facts, project, _) if view.frontend() == super::kind::Frontend::Go => {
+            Some(project(facts))
+        }
+        _ => None,
+    };
+    let contracts = go_facts
+        .map(|facts| {
+            crate::codebase::lang_frontends::go_interfaces::contracts(facts, &view.abs_file)
+        })
+        .unwrap_or_default();
+    let mut extensions = match &view.facts {
+        view::Facts::Dotnet(facts) => crate::codebase::dotnet::csharp_invocations::extension_usage(
+            facts,
+            &view.abs_file,
+            &wanted,
+        ),
+        _ => Default::default(),
+    };
     let rows = wanted
         .into_iter()
         .map(|name| {
-            let users = view.reference_files(&name);
+            let mut users = view.reference_files(&name);
+            let (reason, possible) = if let Some(usage) = extensions.remove(&name) {
+                let proven = !usage.files.is_empty();
+                users.extend(usage.files);
+                (
+                    (proven || (users.is_empty() && usage.possible)).then_some("csharp-extension"),
+                    usage.possible,
+                )
+            } else if go_facts.is_some_and(|facts| {
+                crate::codebase::lang_frontends::go_test_function(facts, &view.abs_file, &name)
+            }) {
+                (Some("go-test"), false)
+            } else if contracts.retained.contains(name.as_str()) {
+                (Some("go-interface"), false)
+            } else if contracts.possible.contains(name.as_str()) && users.is_empty() {
+                (Some("go-interface"), true)
+            } else {
+                (None, false)
+            };
             let more = unread.add(&view.abs_file, &name, &users);
             DeadExportRow {
                 referenced: !users.is_empty(),
                 importer_count: users.len(),
-                uncertain: users.is_empty() && (more || !declared.contains(&name)),
+                reason,
+                uncertain: users.is_empty()
+                    && (possible || (reason.is_none() && (more || !declared.contains(&name)))),
                 name,
             }
         })
         .collect();
+    let source = view
+        .sources
+        .read_source_path(&view.abs_file)
+        .with_context(|| format!("reading {}", view.abs_file.display()))?;
+    let generated = crate::codebase::generated_sources::is_generated_file(
+        &view.root,
+        &view.abs_file,
+        Some(&source),
+        &view.generated_sources,
+    );
+    let mut diagnostics = unread.diagnostics();
+    for file in &contracts.incomplete {
+        diagnostics.record_gap(
+            file,
+            &view.root,
+            Reason::ParseError,
+            "Could not parse Go declarations for interface analysis".into(),
+        );
+    }
     Ok(DeadExportRows {
         file: view.rel_file.clone(),
+        generated,
         rows,
-        diagnostics: unread.diagnostics(),
+        diagnostics,
     })
 }

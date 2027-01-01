@@ -51,7 +51,8 @@ fn required_source_config_errors_fail_before_reading_the_selected_files() {
             let mut config = config(&root, rule);
             let files = files(&root, &config);
             if invalid == "options" {
-                config.rules[0].options = true.into();
+                config.rules[0].options =
+                    no_mistakes_rule_kernel::config::rules::RuleOptions::new(true).unwrap();
             } else {
                 config.rules[0].include = vec!["[".into()];
             }
@@ -65,7 +66,8 @@ fn required_source_config_errors_fail_before_reading_the_selected_files() {
     }
     let mut config = config(&root, "structured-config-policy");
     let files = files(&root, &config);
-    config.rules[0].options["policies"][0]["files"] = serde_yaml::to_value(["["]).unwrap();
+    config.rules[0].options["policies"][0]["files"] =
+        no_mistakes_rule_kernel::config::rules::RuleOptions::new(["["]).unwrap();
     let sources = crate::codebase::rules::source_store_for_files(&files);
     assert!(
         crate::codebase::rules::structured_config_policy::diagnostics_with_files_and_sources(

@@ -10,16 +10,20 @@ use std::path::Path;
 mod conditional_spread_tests;
 pub(crate) mod defaults;
 mod json_projects;
+mod mappings;
 mod merge;
+mod merge_setups;
 mod modules;
 mod options;
 mod patterns;
 mod project_arrays;
-pub(crate) mod setup_resolution;
+#[doc(hidden)]
+pub mod setup_resolution;
+mod storybook;
 mod suites;
 #[cfg(test)]
 pub(in crate::integration_tests) mod tests;
-use merge::{default_include, merge_options};
+pub(crate) use merge::default_include;
 pub(super) use options::{Extends, ListSource, Options};
 use setup_resolution::resolve_setup_dependencies;
 
@@ -45,7 +49,16 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
             }
             return Ok(options
                 .into_iter()
-                .map(|options| to_project(config_dir, root, options.validated(path), resolver))
+                .map(|options| {
+                    to_project(
+                        path,
+                        config_dir,
+                        root,
+                        mapped.unwrap_or(root),
+                        options.validated(path),
+                        resolver,
+                    )
+                })
                 .collect());
         }
         Some(config) => config,
@@ -70,31 +83,42 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
         }
         vec![root_options]
     } else {
-        let merged = config.projects.into_iter().map(|project| {
-            if project.standalone_config {
-                project
-            } else {
-                merge_options(&root_options, project)
-            }
-        });
-        merged.collect()
+        let modern = defaults::modern_projects(config_dir);
+        merge::projects(&root_options, config.projects, modern)
     };
     Ok(options
         .into_iter()
-        .map(|options| to_project(config_dir, root, options.validated(path), resolver))
+        .map(|options| {
+            to_project(
+                path,
+                config_dir,
+                root,
+                mapped.unwrap_or(root),
+                options.validated(path),
+                resolver,
+            )
+        })
         .collect())
 }
 
 /// An unread config can own unmatched tests in any folder because its root is unknown.
 pub(in crate::integration_tests) fn unread_project(input: ConfigProjectInput<'_>) -> ConfigProject {
     let options = project_arrays::unread_config();
-    let mut project = to_project(input.config_dir, input.root, options, input.resolver);
+    let mut project = to_project(
+        input.path,
+        input.config_dir,
+        input.root,
+        input.root,
+        options,
+        input.resolver,
+    );
     project.config = Some(input.raw.to_string());
     project.workspace = is_vitest_project_array_path(input.path);
     project
 }
 
 pub(crate) use patterns::is_vitest_project_array_path;
+pub(crate) use project_arrays::is_vitest_project_config;
 
 pub(in crate::integration_tests) fn parse_json_with_resolver(
     source: &str,
@@ -102,97 +126,16 @@ pub(in crate::integration_tests) fn parse_json_with_resolver(
     config_dir: &Path,
     root: &Path,
     resolver: &dyn ImportResolution,
+    mapped: Option<&Path>,
 ) -> Result<Vec<ConfigProject>> {
-    json_projects::parse(source, path, config_dir, root, resolver)
+    json_projects::parse(
+        source,
+        path,
+        config_dir,
+        root,
+        mapped.unwrap_or(root),
+        resolver,
+    )
 }
 
-fn to_project(
-    config_dir: &Path,
-    root: &Path,
-    mut options: Options,
-    resolver: &dyn ImportResolution,
-) -> ConfigProject {
-    let config_dir = options.config_base.as_deref().unwrap_or(config_dir);
-    let unproven_include = options.unproven_include();
-    let any_folder = options.any_folder();
-    let mut include = options.include.unwrap_or_else(default_include);
-    if options.proven_only || options.unread_exclude {
-        include.retain(|pattern| !unproven_include.contains(pattern));
-    }
-    let project_root = options
-        .root
-        .as_deref()
-        .map(|project_root| {
-            if project_root.is_absolute() {
-                project_root.to_path_buf()
-            } else {
-                config_dir.join(project_root)
-            }
-        })
-        .unwrap_or_else(|| config_dir.to_path_buf());
-    let project_root = crate::codebase::ts_resolver::normalize_path(&project_root);
-    let mut modules = modules::dependencies(options.modules);
-    resolve_setup_dependencies(
-        options
-            .setup_files
-            .iter_mut()
-            .chain(options.global_setup.iter_mut())
-            .flatten()
-            .chain(&mut modules),
-        &project_root,
-        root,
-        resolver,
-    );
-    if let Some(setups) = options.setup_files.as_mut() {
-        merge::dedupe_resolved_setups(setups);
-    }
-    if let Some(setups) = options.global_setup.as_mut() {
-        merge::dedupe_resolved_setups(setups);
-    }
-    // An explicit test.exclude replaces the runner defaults, even when empty.
-    let exclude = options
-        .exclude
-        .unwrap_or_else(|| defaults::exclude(config_dir));
-    patterns::include_source(
-        &mut include,
-        &options.suites.in_source,
-        &exclude,
-        &project_root,
-        resolver,
-    );
-    ConfigProject {
-        config: None,
-        run_config: options.standalone_config_path.map(|path| {
-            no_mistakes_testing_engine::vitest_project_merge::RunConfig::AlsoReads(
-                relative_slash_path(root, &path),
-            )
-        }),
-        workspace: false,
-        policy_name: options.name.clone(),
-        runner_project_arg: options.name,
-        scope: Some(relative_slash_path(root, &project_root)),
-        include: patterns::prefix_globs(root, &project_root, &include),
-        exclude: patterns::prefix_globs(root, &project_root, &exclude),
-        jest: None,
-        directory_fallback: None,
-        declared_deadlines: options.deadlines,
-        unproven_include: patterns::prefix_globs(root, &project_root, &unproven_include),
-        any_folder,
-        matcher_warnings: Vec::new(),
-        runtime_aliases: options::combined_aliases(options.test_aliases, options.aliases),
-        additional_suites: options.suites.patterns(root, &project_root),
-        vitest_concurrent: options.concurrent.unwrap_or(false),
-        module_name_mapper: Vec::new(),
-        playwright_storage_state: None,
-        playwright_patterns: None,
-        playwright_dependencies: Vec::new(),
-        playwright_name_unresolved: false,
-        vitest_setup: options
-            .setup_files
-            .into_iter()
-            .flatten()
-            .chain(options.global_setup.into_iter().flatten())
-            .chain(modules)
-            .collect(),
-    }
-}
+include!("vitest/materialize.rs");

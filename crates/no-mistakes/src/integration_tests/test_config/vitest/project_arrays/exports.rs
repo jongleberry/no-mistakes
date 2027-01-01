@@ -63,7 +63,15 @@ fn exported_options_lookup(
         parent,
         exported,
         &export_scan_ops(),
-        exported_options_lookup,
+        // A star re-export bypasses imported_options. Check the module
+        // that actually supplied the list before returning to the barrel.
+        |program, source, path, ctx, name| {
+            let mut found = exported_options_lookup(program, source, path, ctx, name)?;
+            if let Some(entries) = &mut found {
+                changed::add_changed_entry(entries, (program, source), path, (name, None), ctx)?;
+            }
+            Ok(found)
+        },
     )
 }
 

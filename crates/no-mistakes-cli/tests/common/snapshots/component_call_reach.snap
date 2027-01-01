@@ -1,0 +1,196 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "attributes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Page.mdx",
+          "import": "execute",
+          "line": 3,
+          "message": "forbidden call: module export `example-api#execute`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "<Example render={function () { return execute('restricted') }} />",
+          "target": "module export `example-api#execute`"
+        },
+        {
+          "file": "Page.mdx",
+          "import": "execute",
+          "line": 5,
+          "message": "forbidden call: module export `example-api#execute`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "<Example model={class { run() { execute('restricted') } }} />",
+          "target": "module export `example-api#execute`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "broken": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Broken.vue",
+          "line": 1,
+          "message": "cannot check calls in component script: 1:15: syntax error: Unexpected token",
+          "rule": "forbidden-calls",
+          "sourceLine": "<script>const = ;</script>",
+          "target": "unknown component script"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "capped": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "view.ts",
+          "import": "execute",
+          "line": 2,
+          "message": "forbidden call: module export `example-api#execute`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "execute('top')",
+          "target": "module export `example-api#execute`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "idle": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "lazy": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "loaded": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "view.ts",
+          "import": "execute",
+          "line": 2,
+          "message": "forbidden call: module export `example-api#execute`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "execute('top')",
+          "target": "module export `example-api#execute`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "reachable": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "view.ts",
+          "import": "execute",
+          "line": 2,
+          "message": "forbidden call: module export `example-api#execute`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "execute('top')",
+          "target": "module export `example-api#execute`"
+        },
+        {
+          "file": "view.ts",
+          "import": "execute",
+          "line": 5,
+          "message": "forbidden call: module export `example-api#execute`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "execute('called')",
+          "target": "module export `example-api#execute`"
+        },
+        {
+          "file": "view.ts",
+          "import": "execute",
+          "line": 9,
+          "message": "forbidden call: module export `example-api#execute`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "execute('deeper')",
+          "target": "module export `example-api#execute`"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "two": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "view.ts",
+          "import": "execute",
+          "line": 2,
+          "message": "forbidden call: module export `example-api#execute`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "execute('top')",
+          "target": "module export `example-api#execute`"
+        },
+        {
+          "file": "view.ts",
+          "import": "execute",
+          "line": 5,
+          "message": "forbidden call: module export `example-api#execute`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "execute('called')",
+          "target": "module export `example-api#execute`"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

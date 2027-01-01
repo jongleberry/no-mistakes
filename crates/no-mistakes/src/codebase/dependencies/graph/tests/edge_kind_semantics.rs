@@ -168,8 +168,16 @@ fn workspace_paths_preserve_runtime_and_non_runtime_edge_kinds() {
     assert_eq!(
         lazy_neighbors,
         vec![
-            (NodeId::file(target.clone()), EdgeKind::RequireResolve),
-            (NodeId::file(target), EdgeKind::WorkspaceTypeImport),
+            (
+                NodeId::file(target.clone()),
+                EdgeKind::RequireResolve,
+                ImportRoles::RUNTIME
+            ),
+            (
+                NodeId::file(target),
+                EdgeKind::WorkspaceTypeImport,
+                ImportRoles::COMPILER
+            ),
         ]
     );
 }

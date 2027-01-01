@@ -4,13 +4,13 @@ pub fn run(mut args: TraverseArgs, direction: Direction) -> Result<()> {
     let cwd_early = std::env::current_dir().context("reading current directory")?;
     let mut timings = crate::codebase::timing::PhaseTimings::start();
 
+    let format = resolve_format(args.json, args.format, io::stdout().is_terminal());
     let (result, shared) = collect_with_context(&args, direction, &cwd_early, &mut timings)?;
     #[expect(
         clippy::mem_forget,
         reason = "the CLI exits after the output; freeing millions of facts one by one only delays it"
     )]
     std::mem::forget(shared);
-    let format = resolve_format(args.json, args.format, io::stdout().is_terminal());
     let mut computed = std::collections::BTreeMap::<_, Vec<String>>::new();
     for diagnostic in &result.diagnostics {
         let kind = diagnostic.kind;
@@ -53,8 +53,11 @@ pub fn run(mut args: TraverseArgs, direction: Direction) -> Result<()> {
                 ));
             }
         }
-        if diagnostic.kind
-            == crate::codebase::ts_resolver::TsConfigDiagnosticKind::DeletedEntrypoint
+        if matches!(
+            kind,
+            crate::codebase::ts_resolver::TsConfigDiagnosticKind::DeletedEntrypoint
+                | crate::codebase::ts_resolver::TsConfigDiagnosticKind::MissingTraversalRoot
+        )
         {
             if let Some(file) = &diagnostic.file {
                 crate::diagnostics::print_stderr(format_args!(
@@ -69,6 +72,7 @@ pub fn run(mut args: TraverseArgs, direction: Direction) -> Result<()> {
             crate::codebase::ts_resolver::TsConfigDiagnosticKind::SwiftManifestIncomplete
                 | crate::codebase::ts_resolver::TsConfigDiagnosticKind::SwiftXcodeIncomplete
                 | crate::codebase::ts_resolver::TsConfigDiagnosticKind::OmittedServerRoute
+                | crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnprovenPythonReceiver
         ) {
             if let Some(file) = &diagnostic.file {
                 let line = diagnostic
@@ -85,7 +89,8 @@ pub fn run(mut args: TraverseArgs, direction: Direction) -> Result<()> {
             continue;
         }
         let suffix = match kind {
-            crate::codebase::ts_resolver::TsConfigDiagnosticKind::ComputedImport => {
+            crate::codebase::ts_resolver::TsConfigDiagnosticKind::ComputedImport
+            | crate::codebase::ts_resolver::TsConfigDiagnosticKind::JsdocImport => {
                 if let Some(file) = &diagnostic.file {
                     computed
                         .entry(&diagnostic.detail)
@@ -95,6 +100,7 @@ pub fn run(mut args: TraverseArgs, direction: Direction) -> Result<()> {
                 continue;
             }
             crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnreadableLaunchFolder
+            | crate::codebase::ts_resolver::TsConfigDiagnosticKind::SourceParseError
             | crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnconfiguredLanguage
             | crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnplacedRustName => "",
             crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnanalyzableGoSource => {

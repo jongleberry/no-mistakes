@@ -37,9 +37,10 @@ fn low_level_collectors_cover_empty_invalid_and_non_visible_branches() {
         &resolver,
         &Default::default(),
         &graph_files,
-        false,
+        GraphBuildPlan::default(),
         &crate::codebase::analysis_session::PathInterner::new()
     )
+    .0
     .is_empty());
     let imports_path = root.join("packages/api/src/users.mts");
     let imports_items = vec![ExtractedImport {
@@ -59,12 +60,12 @@ fn low_level_collectors_cover_empty_invalid_and_non_visible_branches() {
         ..Default::default()
     };
     let imports = vec![(&imports_path, &imports_facts, Default::default())];
-    let edges = collect_workspace_edges(
+    let (edges, _) = collect_workspace_edges(
         &imports,
         &resolver,
         &workspace,
         &graph_files,
-        false,
+        GraphBuildPlan::default(),
         &crate::codebase::analysis_session::PathInterner::new(),
     );
     assert_eq!(edges.len(), 1);
@@ -95,9 +96,10 @@ fn low_level_collectors_cover_empty_invalid_and_non_visible_branches() {
         &resolver,
         &workspace,
         &graph_files,
-        false,
+        GraphBuildPlan::default(),
         &crate::codebase::analysis_session::PathInterner::new()
     )
+    .0
     .is_empty());
 
     let manifest_edges = (crate::codebase::package_analysis::hooks().manifest_edges)(
@@ -121,6 +123,7 @@ fn low_level_collectors_cover_empty_invalid_and_non_visible_branches() {
             &resolver,
             &Default::default(),
             &graph_files,
+            GraphBuildPlan::default(),
             &crate::codebase::analysis_session::PathInterner::new(),
         )
         .len(),
@@ -153,6 +156,7 @@ fn low_level_collectors_cover_empty_invalid_and_non_visible_branches() {
         &resolver,
         &Default::default(),
         &graph_files,
+        GraphBuildPlan::default(),
         &crate::codebase::analysis_session::PathInterner::new(),
     )
     .is_empty());
@@ -183,6 +187,7 @@ fn low_level_collectors_cover_empty_invalid_and_non_visible_branches() {
         &resolver,
         &workspace,
         &graph_files,
+        GraphBuildPlan::default(),
         &crate::codebase::analysis_session::PathInterner::new(),
     );
     assert_eq!(require_resolve_edges.len(), 1);
@@ -192,9 +197,10 @@ fn low_level_collectors_cover_empty_invalid_and_non_visible_branches() {
         &resolver,
         &workspace,
         &graph_files,
-        false,
+        GraphBuildPlan::default(),
         &crate::codebase::analysis_session::PathInterner::new(),
     )
+    .0
     .is_empty());
     assert_eq!(package_name_from_spec("@scope/pkg/path"), "@scope/pkg");
     assert_eq!(package_name_from_spec("@scope"), "@scope");

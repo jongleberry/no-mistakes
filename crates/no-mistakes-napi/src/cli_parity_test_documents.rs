@@ -30,14 +30,15 @@ fn load_plan_document(
     options: TestsPlanDocumentOptions,
     parse_context: &'static str,
 ) -> AnyhowResult<no_mistakes::tests::TestPlan> {
+    use no_mistakes::tests::TestPlan;
     match (options.plan_json, options.plan) {
         (Some(_), Some(_)) => bail!("pass only one of `plan` and `planJson`: each names the saved plan to read"),
-        (Some(serde_json::Value::String(raw)), None) => serde_json::from_str(&raw),
-        (Some(value), None) => serde_json::from_value(value),
+        (Some(serde_json::Value::String(raw)), None) => TestPlan::from_saved_json(&raw),
+        (Some(value), None) => TestPlan::from_saved_value(value),
         (None, Some(path)) => {
             let content = std::fs::read_to_string(&path)
                 .with_context(|| format!("Failed to read plan from {path}"))?;
-            serde_json::from_str(&content)
+            TestPlan::from_saved_json(&content)
         }
         (None, None) => bail!("plan or planJson is required"),
     }

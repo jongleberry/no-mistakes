@@ -147,3 +147,5 @@ fn computed_import_filters_warn_for_created_require_and_stay_silent_when_unrelat
         );
     }
 }
+
+mod jsdoc_tests;

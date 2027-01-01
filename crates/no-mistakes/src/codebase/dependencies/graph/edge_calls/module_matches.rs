@@ -1,5 +1,6 @@
 impl DepGraph {
-    pub(crate) fn matches_module_export(
+    #[doc(hidden)]
+    pub fn matches_module_export(
         &self,
         module: &str,
         export: &str,
@@ -30,14 +31,18 @@ impl DepGraph {
         )
     }
 
-    pub(crate) fn candidate_matches_file_export<'a>(
+    pub fn candidate_matches_file_export<'a>(
         &self,
         mut files: impl Iterator<Item = &'a std::path::PathBuf>,
         export: &str,
         candidate: ResolvedCallCandidateRef<'_>,
     ) -> bool {
         files.any(|file| {
-            match self.callable_export_resolutions.get(&(file.clone(), export.to_string())) {
+            match self
+                .callable_export_resolutions
+                .get(file.as_path())
+                .and_then(|exports| exports.get(export))
+            {
                 Some(ExportedCallableResolution::Callable(producer, scope, id)) => {
                     let target = id.map_or_else(
                         || NodeId::symbol(producer, scope.clone()),

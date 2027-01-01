@@ -93,7 +93,7 @@ pub(super) fn catalogs(
             let Some(path) = rule
                 .options
                 .get("schemaCatalogPath")
-                .and_then(serde_yaml::Value::as_str)
+                .and_then(|value| value.as_str())
                 .filter(|path| !path.is_empty())
             else {
                 continue;

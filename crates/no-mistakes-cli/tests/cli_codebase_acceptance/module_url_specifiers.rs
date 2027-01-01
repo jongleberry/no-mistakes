@@ -143,6 +143,7 @@ fn resolve_check_resolves_a_worker_url_as_a_bundler_does() {
             json!({ "specifier": specifier, "kind": "url", "status": status, "computed": false });
         if let Some(target) = target {
             row["resolved"] = json!(target);
+            row["runtimeTarget"] = json!(target);
         }
         assert_eq!(report["imports"], json!([row]), "{file}");
         let failed = *status == "unresolved";

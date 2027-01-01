@@ -1,5 +1,8 @@
 use super::{Collector, Scope, ScopeKind};
-use oxc_ast::ast::{BindingPattern, ClassType, Expression, FormalParameters, FunctionType};
+use oxc_ast::ast::{
+    BindingPattern, ClassType, Expression, FormalParameters, FunctionType,
+    ImportDeclarationSpecifier::ImportSpecifier,
+};
 use oxc_ast::ast_kind::AstKind;
 use oxc_span::{GetSpan, Span};
 use oxc_syntax::scope::ScopeId;
@@ -75,8 +78,15 @@ impl<'a> Collector<'a> {
     pub fn enter_node(&mut self, kind: AstKind<'a>) {
         super::mutations::record_node(&mut self.bindings, kind);
         match kind {
-            AstKind::Program(program) => {
-                self.push_span(program.span, ScopeKind::Function);
+            AstKind::Program(program) => self.push_span(program.span, ScopeKind::Function),
+            AstKind::ImportDeclaration(import) if !import.import_kind.is_type() => {
+                for spec in import.specifiers.iter().flatten() {
+                    if spec.local().name == "undefined"
+                        && !matches!(spec, ImportSpecifier(s) if s.import_kind.is_type())
+                    {
+                        self.mask("undefined", self.current().start);
+                    }
+                }
             }
             AstKind::Function(func) => {
                 if func.r#type == FunctionType::FunctionDeclaration {

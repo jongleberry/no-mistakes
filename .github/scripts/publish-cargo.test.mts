@@ -450,7 +450,7 @@ test("the release workflow runs current publish tooling against the validated re
       'node "$RUNNER_TEMP/cargo-publish-tools/.github/scripts/publish-cargo.mts" "${{ needs.prepare.outputs.version }}"',
     "publish step must run the workflow-owned publish-cargo.mts against the release version",
   );
-  assert.equal(publish["timeout-minutes"], 10);
+  assert.equal(publish["timeout-minutes"], 50);
   const tooling = job.steps.find((step) => step.name === "Checkout Cargo publish tooling");
   assert.equal(tooling.with.ref, "${{ github.workflow_sha }}");
   assert.equal(tooling.with["persist-credentials"], false);
@@ -467,7 +467,7 @@ test("the release workflow runs current publish tooling against the validated re
       stepNames.indexOf("Checkout release commit"),
   );
   assert.ok(stepNames.indexOf("Install Node.js") < stepNames.indexOf("Publish Cargo crates"));
-  assert.equal(job["timeout-minutes"], 15);
+  assert.equal(job["timeout-minutes"], 60);
 });
 const workflow = readWorkflow(path.join(root, ".github/workflows/release.yml"));
 const steps = workflow.jobs["validate-packages"].steps;

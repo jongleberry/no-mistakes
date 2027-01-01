@@ -32,7 +32,9 @@ pub(super) fn parse(object: &Map<String, Value>, path: &Path) -> Result<Options>
     for key in ["typecheck", "benchmark"] {
         if let Some(fields) = object.get(key).and_then(Value::as_object) {
             let suite = suites.get_mut(key);
-            suite.enabled = fields.get("enabled").and_then(Value::as_bool);
+            suite.enabled = fields
+                .get("enabled")
+                .map(|value| value.as_bool().ok_or_else(|| path.to_owned()));
             let include = optional_strings(fields, "include");
             let exclude = optional_strings(fields, "exclude");
             if include.is_err() || exclude.is_err() {
@@ -64,6 +66,7 @@ pub(super) fn parse(object: &Map<String, Value>, path: &Path) -> Result<Options>
         },
         name: optional_name(object)?,
         root: optional_string(object, "root")?.map(std::path::PathBuf::from),
+        discovery_dir: optional_string(object, "dir")?.map(|dir| Ok(Some(dir.into()))),
         include: optional_strings(object, "include")?,
         exclude: optional_strings(object, "exclude")?,
         setup_files: dependencies(object, "setupFiles", VitestSetupField::SetupFiles, path)?,
@@ -83,6 +86,7 @@ pub(super) fn parse(object: &Map<String, Value>, path: &Path) -> Result<Options>
 pub(super) fn merge(base: &mut Options, nested: Options) {
     base.modules = nested.modules;
     base.suites = nested.suites;
+    base.discovery_dir = nested.discovery_dir;
     base.concurrent = nested.concurrent.or(base.concurrent);
     base.deadlines = nested.deadlines;
     base.name = nested.name.or(base.name.take());

@@ -1,10 +1,16 @@
+use crate::codebase::lang_frontends::kafka::KafkaFile;
 use crate::codebase::lang_frontends::{
-    scan_kafka_file, topic_identity, LangFactMap, LangFileFacts, LangFrontendConfig, RustMembers,
+    scan_kafka_file, scan_kafka_ts_fallback, topic_identity, LangFactMap, LangFileFacts,
+    LangFrontendConfig, RustMembers,
 };
 include!("rust_symbol_edges.rs");
 include!("php_edges.rs");
+mod linked_imports;
+include!("lock_imports.rs");
 struct FrontendEdgeFlags<'a> {
+    links: Option<&'a GraphFiles>,
     resources: &'a [PathBuf],
+    ts_facts: Option<&'a dyn TsFactLookup>,
     symbols: bool,
     correspondence: bool,
     skip_rust: bool,
@@ -20,7 +26,9 @@ fn collect_language_frontend_edges(
     flags: FrontendEdgeFlags<'_>,
 ) -> Vec<Edge> {
     let FrontendEdgeFlags {
+        links,
         resources,
+        ts_facts,
         symbols,
         correspondence,
         skip_rust,
@@ -38,6 +46,10 @@ fn collect_language_frontend_edges(
     let mut edges = Vec::new();
     if !config_is_empty(&config) {
         let facts = session.lang_frontend_facts(root, all_files, &config, sources);
+        if let Some(links) = links {
+            linked_imports::emit(links, &facts, &mut edges, interner);
+        }
+        emit_lock_imports(&facts, options, interner, &mut edges);
         let correspondence_facts = correspondence.then(|| facts.correspondence(sources));
         if !facts.python.template_users.is_empty() {
             for path in resources.iter().filter(|path| !path.extension().is_some_and(|ext| ext == "py")) {
@@ -150,14 +162,7 @@ fn collect_language_frontend_edges(
         emit_route_edges(root, &facts.elixir, options, &mut edges, interner);
     }
     if !options.queue_enqueues.is_empty() || !options.queue_workers.is_empty() {
-        emit_kafka_edges(
-            root,
-            all_files.as_slice(),
-            options,
-            sources.as_ref(),
-            &mut edges,
-            interner,
-        );
+        emit_kafka_edges(root, all_files.as_slice(), options, sources.as_ref(), ts_facts, &mut edges, interner);
     }
     edges
 }

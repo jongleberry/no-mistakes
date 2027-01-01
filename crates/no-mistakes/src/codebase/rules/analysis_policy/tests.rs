@@ -13,8 +13,8 @@ const ADOPTERS: &[RuleEffortSupport] = &[RuleEffortSupport {
 }];
 fn file_only_scope(_: &RuleDef, partner: &RuleDef) -> bool {
     partner.tests == Default::default()
-        && partner.options.as_mapping().is_none_or(|options| {
-            options.keys().all(|key| {
+        && partner.options.keys().is_none_or(|mut options| {
+            options.all(|key| {
                 matches!(
                     key.as_str(),
                     Some("include" | "exclude" | "effort" | "unanalyzable" | "unanalyzableSql")
@@ -207,7 +207,7 @@ fn real_test_adopter_judges_literals_and_routes_unsupported_shapes() {
         // The saved consumer is the complete scope for this invocation.
         config.rules[0].include = vec!["src/adopter.ts".into()];
         config.rules[1].include = config.rules[0].include.clone();
-        config.rules[0].options["unanalyzable"] = serde_yaml::to_value(policy).unwrap();
+        config.rules[0].options.set("unanalyzable", policy).unwrap();
         let (diagnostics, deep_calls) = run_adopter(&mut config);
         assert_eq!(
             deep_calls, 0,

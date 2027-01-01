@@ -9,8 +9,8 @@ use crate::codebase::ts_source::facts::{TsFactMap, TsFileFacts};
 use std::path::Path;
 
 mod glob;
-pub(crate) use glob::may_load;
-pub(crate) use glob::may_load_glob as glob_may_load;
+pub use glob::may_load;
+pub use glob::may_load_glob as glob_may_load;
 
 const CALL_MESSAGE: &str = "An import() or require() builds its path at run time; reverse results \
                             may omit its target";
@@ -53,11 +53,8 @@ impl QueryDiagnostics {
             let Some((reason, message)) = gap.filter(|_| !listed) else {
                 continue;
             };
-            self.incomplete_files.push(QueryIncompleteFile {
-                file: rel,
-                reason,
-                message: message.into(),
-            });
+            self.incomplete_files
+                .push(QueryIncompleteFile::new(rel, reason, message.into()));
         }
         self.incomplete_files.sort_by(|a, b| a.file.cmp(&b.file));
         self.partial = !self.incomplete_files.is_empty();

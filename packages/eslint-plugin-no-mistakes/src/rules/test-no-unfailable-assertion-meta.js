@@ -16,6 +16,8 @@ const DEFAULT_SEVERITIES = {
 const SEVERITY_SCHEMA = { enum: ["error", "advisory", "off"] };
 
 const MESSAGES = {
+  removeAssertion: "Remove the assertion and keep the query.",
+  assertInDocument: "Check that the element is in the document with toBeInTheDocument().",
   "defined-by-type":
     "{{prefix}}Assertion cannot fail: the checked value's type excludes undefined. Assert on a concrete value or behavior instead.",
   "same-value":
@@ -39,7 +41,7 @@ const MESSAGES = {
 
 const RULE_META = {
   type: "problem",
-  fixable: "code",
+  hasSuggestions: true,
   docs: {
     description: "disallow assertions that cannot fail",
     recommended: false,

@@ -1,0 +1,7 @@
+tests:
+  vitest:
+    projects:
+      unit:
+        include: ["**/*.spec.ts"]
+  playwright:
+    selectorRoots: [ui]

@@ -5,10 +5,9 @@
 /// `.gitignore` but no `.git` metadata. Combined with default `parents(true)`,
 /// that also reads `.gitignore` files *above* a git worktree. Cursor worktrees
 /// live under `~/.cursor/worktrees`, whose parent `.gitignore` is `*`, so every
-/// fallback walk would return no files. When `.git` exists as a file or
-/// directory at `root` or an ancestor, require a git root so the ignore crate
-/// stops there. Otherwise keep local gitignore matching and disable parent
-/// search.
+/// fallback walk would return no files. A worktree pointer or a Git directory
+/// with HEAD enables parent matching up to the checkout boundary. A leftover
+/// directory without HEAD must not expose ad-hoc roots to ancestor ignores.
 pub fn ignore_walk_builder(root: &Path) -> WalkBuilder {
     let mut builder = WalkBuilder::new(root);
     if has_git_metadata(root) {
@@ -20,5 +19,9 @@ pub fn ignore_walk_builder(root: &Path) -> WalkBuilder {
 }
 
 fn has_git_metadata(start: &Path) -> bool {
-    start.ancestors().any(|dir| dir.join(".git").exists())
+    start.ancestors().any(|dir| {
+        let git = dir.join(".git");
+        git.metadata()
+            .is_ok_and(|metadata| metadata.is_file() || git.join("HEAD").is_file())
+    })
 }

@@ -414,7 +414,7 @@ fn page_config(page: &str, rule: &str) -> String {
         if yaml["rules"].as_sequence().is_some_and(|rules| {
             rules
                 .iter()
-                .any(|entry| RuleDef::raw_id(entry) == Some(rule))
+                .any(|entry| RuleDef::raw_id(|key| entry.get(key)?.as_str()) == Some(rule))
         }) {
             return config;
         }

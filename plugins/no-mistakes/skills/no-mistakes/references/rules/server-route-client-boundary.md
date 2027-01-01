@@ -26,6 +26,37 @@ bundle.
 
 ## What it catches/requires
 
+A route that imports `export const api = axios.create()` and calls
+`api.get("/orders")` crosses the same boundary as an inline client. The check
+follows named and default exports, client factories, barrels, path aliases and
+workspace imports even when the helper lives outside the route project.
+A call like `net.api.get("/orders")` also counts when `net` is a namespace
+import or a named namespace re-export. A computed member that could select
+the client makes the call `unanalyzable`. A `Map` with a `get` method stays
+quiet. A conditional choice between a client and a map makes the call
+`unanalyzable`.
+
+The same checks apply to static CommonJS loads such as
+`const { api: http } = require("./client")` and to namespace factories such as
+`made.getHttp().get("/orders")`. A redeclaration reads the previous value
+before replacing it. If a branch or a loop that might run zero times leaves
+a choice between a client and a collection, the check reports
+`unanalyzable`. A namespace member hidden by a local export cannot contribute
+a client to a computed lookup. CommonJS clients can be assigned directly
+to `module.exports`, exported through a local variable or assigned to
+`module.exports.api`. A Map exported the same way stays quiet.
+
+A factory can return an imported client or configure interceptors before
+returning a new one. Local `const`, `let` and `var` bindings keep the factory
+result until reassignment. A route
+crosses the boundary whether it calls that factory itself or imports the
+result from a helper. If the factory creates a client but the return value
+cannot be determined, the call is `unanalyzable` for both expression and block bodies. A factory that builds only
+a Map stays quiet.
+
+For an uncertain wrapper such as `() => wrap(axios.create())`, return the
+client directly and keep the request outside the route directory.
+
 Files selected as client/helper code must not live beneath configured server
 route directories. The project configuration supplies the route scope.
 
@@ -121,6 +152,10 @@ export async function getUsers() {
 
 The resolved Express route establishes the folder boundary; the Axios call
 in its sibling file violates it.
+
+Keep clients outside the folder even when Express registers a handler after
+middleware, as in `app.use(express.json()).get('/users', list)`. A setting
+lookup such as `app.get('env')` does not establish a route.
 
 ## Fix
 

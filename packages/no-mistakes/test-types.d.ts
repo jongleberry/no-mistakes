@@ -9,6 +9,15 @@ export interface VitestProjectPolicy {
   integration_suites?: Record<string, string[]>;
 }
 
+/** Explicit runner for tests.python in the repository configuration. */
+export type PythonTestRunner = "pytest" | "unittest" | "django";
+
+/** Configuration read by testsPlan and testsTargets from the same config file. */
+export type PythonTestConfig = { packages?: string[] } & (
+  | { runner: "django"; settingsModule: string }
+  | { runner?: Exclude<PythonTestRunner, "django">; settingsModule?: string }
+);
+
 /** Runner binary configured under `tests.rust.runner` in `.no-mistakes.yml`. */
 export type CargoTestRunner = "nextest" | "cargo-test";
 
@@ -39,6 +48,8 @@ export type UnresolvedTestConfig = "warn" | "error";
 
 /** Whole percentage, absolute test file count, or opt out of compact plans. */
 export type FullSuiteThreshold = `${number}%` | number | "off";
+/** Return all files in planner warnings. Defaults to a five-file preview. */
+export type FullWarningFiles = boolean;
 export type ReportSizeLimit = number | "off";
 
 /** Shared option bag for `testsPlan()`. Direct-owner plans omit incompatible fields via `TestsPlanOptions`. */
@@ -79,6 +90,7 @@ export interface TestsPlanOptionsBase {
   environment?: string;
   /** Recommend the full suite above this threshold. Defaults to 50% of scoped test files. "off" disables only the file threshold; reportSizeLimit still applies. */
   fullSuiteThreshold?: FullSuiteThreshold;
+  fullWarningFiles?: FullWarningFiles;
   /** Maximum UTF-16 units of native plan JSON, as a finite nonnegative integer or "off". Defaults to 536870888. */
   reportSizeLimit?: ReportSizeLimit;
   limitPercent?: number;
@@ -90,6 +102,8 @@ export interface TestsPlanOptionsBase {
   includeComment?: boolean;
   /** Keep only selected tests whose relative path matches one of these globs. */
   includeGlob?: string[];
+  /** Output JSON shape. Defaults to `"json"`. */
+  format?: "json";
 }
 
 /**
@@ -141,6 +155,8 @@ export interface TestsTargetsOptions {
   /** Path to the no-mistakes config file (e.g. .no-mistakes.yml). Auto-discovered in root if omitted. */
   config?: string;
   files: string[];
+  /** Output JSON shape. Defaults to `"json"`. */
+  format?: "json";
 }
 
 export type * from "./test-plan-result-types";

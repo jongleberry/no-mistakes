@@ -12,28 +12,32 @@ mod cache;
 pub use cache::VitestPlanGaps;
 pub(crate) mod deadline_evidence;
 mod prepared;
+#[cfg(any(test, feature = "test-support"))]
+#[path = "../runner_config_access.rs"]
+mod runner_config_access;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
-#[cfg(any(test, feature = "test-support"))]
-mod tests_access;
 #[doc(hidden)]
 pub use cache::with_request_sources;
 pub(in crate::integration_tests) use cache::{
-    cached_sources, read_request_source, scoped_resolver, with_program,
+    cached_sources, read_request_source, read_runner_config, scoped_resolver, with_program,
 };
 pub(in crate::integration_tests) use cache::{
-    forget_ignored_jest_projects, record_jest_gap, record_plain_config,
-    record_unresolved_jest_config, record_unresolved_projects, record_unresolved_vitest_projects,
-    record_vitest_source_gap, without_jest_gaps,
+    forget_ignored_jest_projects, linked_visible_files, record_jest_gap, record_plain_config,
+    record_storybook_project, record_unresolved_jest_config, record_unresolved_projects,
+    record_unresolved_vitest_projects, record_vitest_pattern_gap, record_vitest_source_gap,
+    without_jest_gaps,
 };
 pub(crate) use cache::{
-    take_jest_gaps, take_unresolved_projects, take_vitest_plan_gaps,
-    with_unresolved_vitest_projects,
+    take_jest_gaps, take_linked_roots, take_unresolved_projects, take_vitest_plan_gaps,
+    with_unresolved_vitest_projects, LinkedDiscoveryRoot,
 };
 #[doc(hidden)]
 pub use prepared::prepare_dynamic_configs;
 pub use prepared::{configured_runner_config_dirs, configured_runner_config_dirs_from_visible};
-pub(crate) use prepared::{prepare, prepare_with_catalog_and_sources};
+pub(crate) use prepared::{
+    prepare, prepare_vitest_configs_with_catalog, prepare_with_catalog_and_sources,
+};
 pub use prepared::{
     prepare_runner_configs_with_catalog, prepare_runner_configs_with_deadline_evidence,
 };

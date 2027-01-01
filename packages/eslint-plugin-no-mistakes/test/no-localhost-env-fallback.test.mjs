@@ -55,3 +55,14 @@ it("resolves the same bindings and defaults in oxlint", () => {
     result.stderr,
   ).toEqual(lines);
 });
+
+it("recognizes imported process bindings and skips local shadows", () => {
+  const input = fixture(`${id}/imports.ts`);
+  const reports = lint(input, { [rule]: ["error", { names }] }, "imports.ts");
+  expect(reports.map((m) => m.line)).toEqual([6, 7, 8, 9]);
+});
+
+it.each(["for-of.ts", "for-in.ts"])("ignores destructuring in loop heads in %s", (file) => {
+  const input = fixture(`${id}/${file}`);
+  expect(lint(input, { [rule]: ["error", { names }] }, file)).toEqual([]);
+});

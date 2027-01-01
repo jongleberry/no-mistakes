@@ -1,6 +1,7 @@
 "use strict";
 
 const { ruleSuppression } = require("../rule-suppression");
+const { isProcessSpecifier } = require("./argv-main-fragments");
 const { unwrapExpression } = require("./async-ast");
 const { resolveRuntimeVariable } = require("./async-target-bindings");
 const { literalString, memberPropertyName, propertyName } = require("./ast-property-name");
@@ -23,15 +24,27 @@ function matches(name, pattern) {
   return offset <= name.length - suffix.length;
 }
 
+function processBinding(node, context) {
+  const variable = resolveRuntimeVariable(node, context);
+  if (!variable) return node.name === "process" ? "process" : null;
+  const def = variable.defs.length === 1 ? variable.defs[0] : null;
+  if (def?.type !== "ImportBinding" || !isProcessSpecifier(def.parent?.source)) return null;
+  const specifier = def.node;
+  if (["ImportDefaultSpecifier", "ImportNamespaceSpecifier"].includes(specifier.type))
+    return "process";
+  if (specifier.type === "ImportSpecifier" && propertyName(specifier.imported) === "env")
+    return "env";
+  return null;
+}
+
 function environment(node, context) {
   const member = unwrapExpression(node);
+  if (member?.type === "Identifier") return processBinding(member, context) === "env";
   if (memberPropertyName(member) !== "env") return false;
   const root = unwrapExpression(member.object);
   if (root.type === "MetaProperty")
     return root.meta.name === "import" && root.property.name === "meta";
-  return (
-    root.type === "Identifier" && root.name === "process" && !resolveRuntimeVariable(root, context)
-  );
+  return root.type === "Identifier" && processBinding(root, context) === "process";
 }
 
 module.exports = {

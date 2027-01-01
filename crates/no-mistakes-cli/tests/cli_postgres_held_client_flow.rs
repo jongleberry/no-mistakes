@@ -371,3 +371,23 @@ fn postgres_held_client_shared_pool_json_matches_snapshot() {
             .is_empty());
     }
 }
+
+#[test]
+fn postgres_held_client_pool_argument_default_json_matches_snapshot() {
+    let root = rules_path(RULE, "fixture", "pool-argument-default");
+    let reports = assert_saved_fixture_report(
+        "postgres_held_client_pool_argument_default",
+        &[("defaults", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let rules = reports["defaults"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(rules.len(), 17);
+    assert_eq!(
+        rules
+            .iter()
+            .filter(|r| r["target"] == "unanalyzable")
+            .count(),
+        7
+    );
+}

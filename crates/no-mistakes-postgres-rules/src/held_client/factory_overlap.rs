@@ -1,4 +1,4 @@
-use super::factory_holds::FactoryCall;
+use super::factory_selection::{FactoryCall, Selection};
 use super::helpers::HelperResolver;
 use super::holds::ResolvedCheckout;
 use super::model::{ArgExpr, CallSite, CallableKey, FileId};
@@ -26,7 +26,7 @@ impl super::mappers::Holder<'_> {
                     && (checkout.hold_start..checkout.hold_end).contains(&site.offset)
             })
             .filter_map(|checkout| {
-                let first = checkout.opaque_factory?;
+                let first = checkout.factory_call?;
                 // A helper receiving this handle can join instead of taking its
                 // fallback checkout. Arguments to the factory itself select a pool.
                 if first.declaration != callee
@@ -42,11 +42,20 @@ impl super::mappers::Holder<'_> {
             });
         let mut uncertain = None;
         for first in held {
-            for next in FactoryCall::from_site(site).into_iter().chain(
+            let calls = std::iter::once((self.file, site, None)).chain(
                 summaries
                     .immediate_calls(callee)
-                    .filter_map(FactoryCall::from_site),
-            ) {
+                    .map(|inner| (callee.file, inner, Some((self.file, site)))),
+            );
+            for (file, call, caller) in calls {
+                let Some(factory) = helpers.resolve_factory(pools.project, file, call) else {
+                    continue;
+                };
+                let Some(next) = FactoryCall::from_site(call, factory.pool_argument, |arg| {
+                    Selection::argument(pools, file, call, arg, caller)
+                }) else {
+                    continue;
+                };
                 let message = if first.declaration == next.declaration {
                     SECOND_CHECKOUT
                 } else if helpers.shared_pool(first.declaration, next.declaration) {
@@ -54,10 +63,11 @@ impl super::mappers::Holder<'_> {
                 } else {
                     continue;
                 };
-                if !first.has_arguments && !next.has_arguments {
+                if first.selection == Selection::Unknown || next.selection == Selection::Unknown {
+                    uncertain = Some(("unanalyzable", UNKNOWN_POOL));
+                } else if first.selection == next.selection {
                     return Some((super::TARGET_HELD_POOL_QUERY, message));
                 }
-                uncertain = Some(("unanalyzable", UNKNOWN_POOL));
             }
         }
         uncertain

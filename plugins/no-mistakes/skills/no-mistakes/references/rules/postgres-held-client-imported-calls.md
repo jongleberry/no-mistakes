@@ -66,9 +66,18 @@ join the transaction, so it can miss a helper that ignores the handle.
 
 Passing the first handle to a helper that queries it, or awaiting
 `tx.commit()` before opening the next transaction, avoids the overlap.
-When the pool cannot be traced and either call takes arguments, a call such
-as `beginTransaction({ client: readPool })` may select another pool.
-The overlap is then `unanalyzable`.
+With both `pool` and `poolArgument`, the name identifies the default pool.
+Omitting that argument or passing `undefined` uses the default, even if
+other arguments are present. For example, with the pool at index 1,
+`beginBoundedTransaction(5)` and `beginBoundedTransaction(5, undefined)`
+use the same default. An explicit pool overrides the default. Two calls
+that pass the same pool overlap, while calls that pass different pools
+stay quiet. If either pool argument cannot be resolved, a possible
+overlap is `unanalyzable`. The same comparison applies inside one helper.
+
+Without a configured pool position, an argument such as
+`beginTransaction({ client: readPool })` can redirect a hidden pool.
+That overlap is also `unanalyzable`.
 
 A spread can hide the callback or pool that determines the client lifetime.
 With the callback at index 1, `withTx(pool, ...args)` is `unanalyzable`.
@@ -482,6 +491,7 @@ rules:
         - module: src/db.ts
           export: beginBoundedTransaction
           pool: primary
+          poolArgument: 1
       extraModules:
         - "@example/pg"
       externalModules:
@@ -520,8 +530,9 @@ rules:
   `pool` string. Surrounding whitespace is trimmed.
   The name applies to direct calls and calls inside one local or imported
   helper. Arguments that might redirect either checkout still go through
-  `unanalyzable`. If the wrapper takes the pool directly, set `poolArgument`
-  to its zero-based position. An options object containing a client is
+  `unanalyzable`. Set `poolArgument` to the zero-based position of
+  a direct pool override. In the example above, pass the limit first and
+  omit the second argument or pass `undefined` to use `primary`. An options object containing a client is
   not a direct pool argument. `rollbackOnDispose` and `clientProperty` are
   accepted for
   [`postgres-explain-write-rollback`](postgres-explain-write-rollback.md) and

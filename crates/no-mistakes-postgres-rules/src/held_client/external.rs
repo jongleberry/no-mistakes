@@ -192,6 +192,7 @@ fn expr_is_external_receiver(
         | ArgExpr::Object(_)
         | ArgExpr::Callable(_)
         | ArgExpr::Field { .. }
+        | ArgExpr::Undefined
         | ArgExpr::Unknown => false,
     }
 }

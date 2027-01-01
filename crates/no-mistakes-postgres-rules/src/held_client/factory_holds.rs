@@ -1,7 +1,8 @@
+use super::factory_selection::{FactoryCall, Selection};
 use super::helpers::HelperResolver;
 use super::holds::ResolvedCheckout;
 use super::model::{
-    ArgExpr, CallSite, CallTarget, CallableKey, FileId, HeldCheckout, PoolId, ProjectProjection,
+    ArgExpr, CallSite, CallTarget, FileId, HeldCheckout, PoolId, ProjectProjection,
 };
 use super::pool_use::Reach;
 use super::pools::PoolResolver;
@@ -35,10 +36,12 @@ pub(super) fn resolve_factory_checkout(
         hidden_scopes: checkout.hidden_scopes.clone(),
         hold_start: checkout.hold_start,
         hold_end: checkout.hold_end,
-        opaque_factory: if (held_pools.is_empty() || factory.pool.is_some())
-            && factory.pool_argument.is_none()
+        factory_call: if factory.pool.is_some()
+            || (held_pools.is_empty() && factory.pool_argument.is_none())
         {
-            FactoryCall::from_site(site)
+            FactoryCall::from_site(site, factory.pool_argument, |_| {
+                Selection::explicit(held_pools.first().copied())
+            })
         } else {
             None
         },
@@ -107,28 +110,4 @@ pub(super) fn is_factory_client_call(site: &CallSite, checkouts: &[ResolvedCheck
                     client == name && client_scope.is_none_or(|s| s == scope)
                 })
     })
-}
-
-/// A configured declaration is evidence for its default pool only. An
-/// options argument can redirect a checkout even when its shape is unknown.
-#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
-pub(super) struct FactoryCall {
-    pub(super) declaration: CallableKey,
-    pub(super) has_arguments: bool,
-}
-
-impl FactoryCall {
-    pub(super) fn from_site(site: &CallSite) -> Option<Self> {
-        // An unknown prefix already has a diagnostic at the factory call.
-        if site.spread_at == Some(0) {
-            return None;
-        }
-        let CallTarget::RepoCallable { callee, .. } = site.target else {
-            return None;
-        };
-        Some(Self {
-            declaration: callee,
-            has_arguments: !site.arguments.is_empty() || site.spread_at.is_some(),
-        })
-    }
 }

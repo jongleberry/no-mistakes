@@ -834,9 +834,12 @@ unless the planner selects the whole configured suite. Apart from an untraced
 fixture, a file does not use this unlisted-package fallback only when a test
 target or a `#[cfg(test)]` module positively reaches it and no product target
 or build script statically reads or embeds it. An incomplete build script
-disables this test-only exception. Absence from the product module
-tree is not enough: a `.rs` file that no target or module declares still uses
-the fallback.
+disables this exception if there is a dependency override or if its package
+or any transitive dependent is listed in `tests.rust.packages` or has a
+binary. An empty package list puts every package in scope. A file missing
+from the product module tree still needs positive evidence of test use.
+For example, a `.rs` file that no target or module declares still uses the
+fallback.
 
 In an unlisted package, a changed file under `test-cases/` or `fixtures/` selects
 the whole configured suite if no test traces it, regardless of its extension.

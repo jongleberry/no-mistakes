@@ -137,6 +137,15 @@ impl EffectiveConfig {
         if let Some(verbatim) = compiler.get("verbatimModuleSyntax") {
             self.verbatim_module_syntax = Some(parse_optional_bool(verbatim, path, "verbatimModuleSyntax")?);
         }
+        if let Some(types) = compiler.get("types") {
+            self.type_options.types = parse_types_option(types);
+        }
+        if let Some(type_roots) = compiler.get("typeRoots") {
+            self.type_options.type_roots = parse_type_roots_option(type_roots, dir, &self.config_dir);
+        }
+        if let Some(detection) = compiler.get("moduleDetection") {
+            self.type_options.module_detection_force = parse_module_detection_force(detection);
+        }
         Ok(())
     }
 }

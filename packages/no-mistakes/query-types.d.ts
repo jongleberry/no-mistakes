@@ -249,11 +249,23 @@ export interface ResolveCheckImport {
   ignoredBy?: ResolveCheckIgnoredBy;
 }
 
+/**
+ * Structured warning emitted when ambient module discovery could not fully
+ * inspect part of a tsconfig's scope.
+ */
+export interface ResolveCheckWarning {
+  type: "ambient-declaration-incomplete";
+  /** Root-relative path of the file, directory, or tsconfig that left ambient discovery incomplete. */
+  file: string;
+  message: string;
+}
+
 export interface ResolveCheckResult {
   file: string;
   allResolve: boolean;
   imports: ResolveCheckImport[];
   unresolved: string[];
+  warnings?: ResolveCheckWarning[];
 }
 
 export interface ResolveCheckBatchResult {

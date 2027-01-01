@@ -4,11 +4,11 @@
   "maybe": [],
   "assign": [
     {
-      "column": 46,
-      "endColumn": 61,
-      "endLine": 5,
+      "column": 5,
+      "endColumn": 20,
+      "endLine": 7,
       "file": "grid.js",
-      "line": 5,
+      "line": 7,
       "message": "Another row may have opened during the await. Use a state updater that clears only the saved row.",
       "messageId": "stale",
       "ruleId": "no-mistakes/react-no-stale-row-close",
@@ -17,8 +17,8 @@
   ],
   "left": [
     {
-      "column": 35,
-      "endColumn": 50,
+      "column": 37,
+      "endColumn": 52,
       "endLine": 5,
       "file": "grid.js",
       "line": 5,
@@ -30,11 +30,11 @@
   ],
   "guard-else": [
     {
-      "column": 42,
-      "endColumn": 57,
-      "endLine": 5,
+      "column": 10,
+      "endColumn": 25,
+      "endLine": 6,
       "file": "grid.js",
-      "line": 5,
+      "line": 6,
       "message": "Another row may have opened during the await. Use a state updater that clears only the saved row.",
       "messageId": "stale",
       "ruleId": "no-mistakes/react-no-stale-row-close",
@@ -43,11 +43,11 @@
   ],
   "simple": [
     {
-      "column": 25,
-      "endColumn": 40,
-      "endLine": 5,
+      "column": 5,
+      "endColumn": 20,
+      "endLine": 6,
       "file": "grid.js",
-      "line": 5,
+      "line": 6,
       "message": "Another row may have opened during the await. Use a state updater that clears only the saved row.",
       "messageId": "stale",
       "ruleId": "no-mistakes/react-no-stale-row-close",
@@ -69,11 +69,11 @@
   ],
   "attempt": [
     {
-      "column": 31,
-      "endColumn": 46,
-      "endLine": 5,
+      "column": 7,
+      "endColumn": 22,
+      "endLine": 7,
       "file": "grid.js",
-      "line": 5,
+      "line": 7,
       "message": "Another row may have opened during the await. Use a state updater that clears only the saved row.",
       "messageId": "stale",
       "ruleId": "no-mistakes/react-no-stale-row-close",
@@ -82,11 +82,11 @@
   ],
   "outer": [
     {
-      "column": 35,
-      "endColumn": 50,
-      "endLine": 5,
+      "column": 7,
+      "endColumn": 22,
+      "endLine": 7,
       "file": "grid.js",
-      "line": 5,
+      "line": 7,
       "message": "Another row may have opened during the await. Use a state updater that clears only the saved row.",
       "messageId": "stale",
       "ruleId": "no-mistakes/react-no-stale-row-close",
@@ -95,11 +95,11 @@
   ],
   "result": [
     {
-      "column": 48,
-      "endColumn": 63,
-      "endLine": 5,
+      "column": 15,
+      "endColumn": 30,
+      "endLine": 6,
       "file": "grid.js",
-      "line": 5,
+      "line": 6,
       "message": "Another row may have opened during the await. Use a state updater that clears only the saved row.",
       "messageId": "stale",
       "ruleId": "no-mistakes/react-no-stale-row-close",
@@ -132,11 +132,11 @@
   "foreign": [],
   "namespace": [
     {
-      "column": 25,
-      "endColumn": 40,
-      "endLine": 5,
+      "column": 5,
+      "endColumn": 20,
+      "endLine": 6,
       "file": "grid.js",
-      "line": 5,
+      "line": 6,
       "message": "Another row may have opened during the await. Use a state updater that clears only the saved row.",
       "messageId": "stale",
       "ruleId": "no-mistakes/react-no-stale-row-close",
@@ -145,11 +145,11 @@
   ],
   "default": [
     {
-      "column": 25,
-      "endColumn": 40,
-      "endLine": 5,
+      "column": 5,
+      "endColumn": 20,
+      "endLine": 6,
       "file": "grid.js",
-      "line": 5,
+      "line": 6,
       "message": "Another row may have opened during the await. Use a state updater that clears only the saved row.",
       "messageId": "stale",
       "ruleId": "no-mistakes/react-no-stale-row-close",

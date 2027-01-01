@@ -13,6 +13,10 @@ A signature change can break callers even when imports stay the same. Each
 matching call identifies its location and, where known, the enclosing caller,
 argument count, spreads and coarse argument shapes.
 
+TypeScript and JavaScript constructor calls such as `new Paint("blue")`
+show the arguments passed to the exported class. A local parameter named
+`Paint` shadows the import, so constructing that parameter does not count.
+
 A TypeScript caller can reach an exported function through a nested project's
 `paths` mapping even when the target lies outside its `baseUrl`. A root alias
 that does not apply to the caller cannot establish a call site.

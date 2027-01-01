@@ -28,7 +28,7 @@ fn merge_vitest_barrel_runtime(
         })
         .collect();
     sites.vitest_initialization.eager_imports = eager_vitest_imports(inputs, facts, import_targets);
-    let edges = import_targets
+    let loads: Vec<_> = import_targets
         .par_iter()
         .flat_map_iter(|(importer, targets)| {
             facts
@@ -46,15 +46,16 @@ fn merge_vitest_barrel_runtime(
                     };
                     let barrel = FileNode::new(inputs.interner.intern_path(target));
                     barrels.contains(&barrel).then(|| {
-                        (
-                            NodeId::file_in(&inputs.interner, importer),
-                            NodeId::File(barrel),
-                            EdgeKind::DynamicImport,
-                        )
+                        (FileNode::new(inputs.interner.intern_path(importer)), barrel)
                     })
                 })
         })
         .collect();
+    // importActual and importMock share the file edge with import().
+    let edges = loads.into_iter().map(|pair| {
+        sites.named_dynamic_imports.remove(&pair);
+        (NodeId::File(pair.0), NodeId::File(pair.1), EdgeKind::DynamicImport)
+    }).collect();
     merge_edges(forward, edges);
 }
 

@@ -80,7 +80,6 @@ fn vitest_keeps_file_level_dependencies_when_needed() {
     assert_eq!(
         plan("ambient/dark.ts")["groups"][0]["selected"],
         json!([
-            "tests/dynamic.test.ts",
             "tests/import-actual.test.ts",
             "tests/import-mock.test.ts",
             "tests/namespace.test.ts"
@@ -307,4 +306,47 @@ fn vitest_keeps_json_initialization_with_a_transform() {
             "tests/theme.test.ts"
         ])
     );
+}
+
+#[test]
+fn vitest_lazy_barrel_keeps_uncertain_reads_and_load_effects() {
+    let selected = |changed: &str| {
+        plan_fixture("vitest-lazy-palette", changed)["groups"][0]["selected"].clone()
+    };
+    assert_eq!(
+        selected("cool.ts"),
+        json!([
+            "actual.test.ts",
+            "computed.test.ts",
+            "conditional.test.ts",
+            "glob.test.ts",
+            "mint.test.ts",
+            "missing.test.ts",
+            "mixed.test.ts",
+            "optional.test.ts",
+            "reassigned.test.ts",
+            "thenable.test.ts"
+        ])
+    );
+    assert_eq!(
+        selected("warm.ts"),
+        json!([
+            "actual.test.ts",
+            "blush.test.ts",
+            "computed.test.ts",
+            "conditional.test.ts",
+            "glob.test.ts",
+            "missing.test.ts",
+            "mixed.test.ts",
+            "optional.test.ts",
+            "reassigned.test.ts",
+            "shadow.test.ts",
+            "thenable.test.ts"
+        ])
+    );
+    assert_eq!(selected("register.ts"), selected("paints.ts"));
+    assert_eq!(selected("register.ts").as_array().unwrap().len(), 12);
+    assert_eq!(selected("finish.ts"), json!(["thenable.test.ts"]));
+    let missing = plan_fixture("vitest-lazy-palette", "absent.ts");
+    assert_eq!(missing["warnings"][0]["type"], "unknown-changed-file");
 }

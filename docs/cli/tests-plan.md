@@ -525,7 +525,13 @@ these warnings.
 A design system often exports every component from one barrel file. When one of
 them changes, a Vitest or Playwright plan selects the pages that import that
 name, so a change to a dialog does not run the tests of every page with a
-button. When the names cannot be read, the plan keeps the test.
+button. This includes a named read from `await import('./components')`.
+The plan keeps tests that can observe a sibling's initialization or read
+the whole namespace. It also keeps them when the names cannot be proved.
+
+An explicit Playwright project can include specs outside its runner's
+`testDir`. When a page changes, the plan also considers those specs' visits
+and selectors using that project's base URL and test ID attribute.
 
 A known Playwright match can establish which project owns a file. An
 unresolved exclusion keeps broader selections in the plan.

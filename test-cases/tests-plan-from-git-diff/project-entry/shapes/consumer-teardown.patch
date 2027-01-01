@@ -1,0 +1,7 @@
+diff --git a/playwright.config.ts b/playwright.config.ts
+--- a/playwright.config.ts
++++ b/playwright.config.ts
+@@ -13,2 +13,3 @@
+     { name: 'firefox', use: devices['Desktop Firefox'] },
++    { name: 'mobile', teardown: 'firefox' },
+   ],

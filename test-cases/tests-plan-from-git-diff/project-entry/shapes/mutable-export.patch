@@ -1,0 +1,11 @@
+diff --git a/playwright.config.ts b/playwright.config.ts
+--- a/playwright.config.ts
++++ b/playwright.config.ts
+@@ -4,3 +4,3 @@
+ // Browser settings
+-export default defineConfig({
++module.exports = defineConfig({
+   testDir: './tests',
+@@ -15 +15,2 @@
+ })
++module.exports.projects[1].workers = module.exports.projects[2].workers

@@ -142,6 +142,18 @@ fn push_star_reexport_candidate_edges(
                 export_symbol.clone(),
             ));
         }
+    } else {
+        // The selector projection records intermediates above. The ordinary
+        // symbol walk also needs the immediate hop when it starts mid-chain.
+        for direct in candidate.direct_star_targets {
+            if direct != candidate.target && direct != inputs.path {
+                edges.push((
+                    export_symbol.clone(),
+                    NodeId::symbol_in(interner, direct, &candidate.symbol),
+                    candidate.kind,
+                ));
+            }
+        }
     }
     edges.push((
         NodeId::file_in(interner, inputs.path),

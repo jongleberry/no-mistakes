@@ -24,7 +24,7 @@ pub(super) fn record(
         scan.set_ratchet_scope(root, config, rule)?;
     }
     scan.non_ts_application = non_ts_application.cloned().map(std::sync::Arc::new);
-    let scans = grouped.entry(profile).or_default();
+    let scans = grouped.entry(profile.into()).or_default();
     if !scans
         .iter()
         .any(|existing| existing.same_application(&scan))

@@ -28,7 +28,8 @@ fn configured_clients(
                     line: skipped.line,
                     affected_files: Default::default(),
                     message: format!(
-                        "Configured HTTP helper URL could not be resolved ({:?}). Caller results may be incomplete. Use a static root-relative URL.",
+                        "{}{:?}). Caller results may be incomplete. Use a static root-relative URL.",
+                        Diagnostic::CONFIGURED_HELPER_PREFIX,
                         skipped.reason
                     ),
                 }),

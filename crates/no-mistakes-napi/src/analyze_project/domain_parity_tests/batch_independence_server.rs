@@ -24,4 +24,21 @@ fn configured_clients_match_individual_server_reports() {
             .iter()
             .any(|edge| edge["calls"][0]["method"] == "POST" && edge["calls"][1]["line"] == 4));
     }
+    let contract_request = json!({"type":"serverContracts"});
+    let batched = batch(&root, ".no-mistakes.yml", vec![contract_request.clone()]);
+    assert_eq!(batched.len(), 1);
+    let contracts = &batched[0];
+    assert_eq!(
+        *contracts,
+        separate(
+            &root,
+            ".no-mistakes.yml",
+            crate::server_contracts_json_impl,
+            &contract_request
+        )
+    );
+    assert_eq!(contracts["diagnostics"], json!([]));
+    assert_eq!(contracts["clientRefs"], json!([]));
+    assert_eq!(contracts["mismatches"], json!([]));
+    assert!(contracts.get("unjudged").is_none(), "{contracts}");
 }

@@ -1,3 +1,14 @@
+impl ServerContractsReport {
+    pub fn warn_diagnostics(&self) {
+        for diagnostic in &self.diagnostics {
+            eprintln!(
+                "warning: {}:{}: {}",
+                diagnostic.file, diagnostic.line, diagnostic.message
+            );
+        }
+    }
+}
+
 struct ClientContractCollector<'a> {
     root: &'a Path,
     patterns: &'a [(&'a ServerRoute, String)],
@@ -7,23 +18,6 @@ struct ClientContractCollector<'a> {
 }
 
 impl ClientContractCollector<'_> {
-    fn push_helper(
-        &mut self,
-        path: &Path,
-        call: &crate::codebase::ts_source::facts::domain::ProjectHttpCall,
-    ) {
-        if let crate::codebase::ts_source::facts::domain::ProjectHttpCall::Route {
-            line,
-            method,
-            path: url,
-            ..
-        } = call
-        {
-            let known = (method != "unknown").then_some(method.as_str());
-            self.push(path, *line as u32, url, known);
-        }
-    }
-
     fn push(&mut self, path: &Path, line: u32, pattern: &str, method: Option<&str>) {
         let Some(query_params) = query_params_from_pattern(pattern) else {
             return;

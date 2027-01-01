@@ -122,9 +122,6 @@ pub fn analyze_contracts_with_prepared(
             unjudged: &mut unjudged,
         };
         for (path, file_facts) in &facts {
-            for call in &file_facts.project_http_calls {
-                collector.push_helper(path, call);
-            }
             for route_ref in &file_facts.route_refs {
                 collector.push(
                     path,
@@ -170,9 +167,16 @@ pub fn analyze_contracts_with_prepared(
         ))
     });
 
+    let diagnostics = route_report
+        .diagnostics
+        .iter()
+        .filter(|diagnostic| !diagnostic.is_configured_helper())
+        .cloned()
+        .collect();
+
     Ok(ServerContractsReport {
         routes,
-        diagnostics: route_report.diagnostics.clone(),
+        diagnostics,
         client_refs,
         mismatches,
         unjudged,

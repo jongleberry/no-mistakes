@@ -165,6 +165,12 @@ pub struct Diagnostic {
 
 impl Diagnostic {
     pub(crate) const UNKNOWN_AUTOLOAD: &'static str = "Cannot resolve Fastify autoload prefix. Use a static directory and literal prefix options.";
+    pub(crate) const CONFIGURED_HELPER_PREFIX: &'static str =
+        "Configured HTTP helper URL could not be resolved (";
+
+    pub(crate) fn is_configured_helper(&self) -> bool {
+        self.message.starts_with(Self::CONFIGURED_HELPER_PREFIX)
+    }
 }
 
 #[derive(Debug, Clone, Default, Eq, PartialEq, Ord, PartialOrd, Serialize)]

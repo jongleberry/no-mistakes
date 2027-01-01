@@ -167,12 +167,10 @@ fn configured_clients_keep_sites_through_both_directions() {
         ("src/verbs.ts", 3, "unknown", "/items/42?view=card")
     );
     let contracts = analyze_contracts(&root, None, report, &[]).unwrap();
-    assert!(contracts
-        .client_refs
-        .iter()
-        .any(|site| site.file == "src/verbs.ts"
-            && site.line == 3
-            && site.query_params == ["view"]));
+    assert!(contracts.client_refs.is_empty());
+    assert!(contracts.mismatches.is_empty());
+    assert!(contracts.unjudged.is_empty());
+    assert!(contracts.diagnostics.is_empty());
     assert!(both
         .iter()
         .any(|e| e.to == "src/page.tsx" && e.calls.len() == 2));

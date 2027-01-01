@@ -9,6 +9,7 @@ pub(crate) struct QueryGap {
     pub span: (u32, u32),
     pub reason: SqlResidualReason,
     pub application: String,
+    pub context: String,
 }
 
 impl CheckFactMap {
@@ -19,6 +20,7 @@ impl CheckFactMap {
         span: (u32, u32),
         reason: SqlResidualReason,
         application: String,
+        context: String,
     ) {
         if span.0 >= span.1 {
             return;
@@ -28,6 +30,7 @@ impl CheckFactMap {
             span,
             reason,
             application,
+            context,
         });
     }
 

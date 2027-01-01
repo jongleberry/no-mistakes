@@ -89,6 +89,7 @@ pub(crate) fn check_with_files_sources_and_facts(
                                 span,
                                 crate::postgres::SqlResidualReason::OpaqueSqlTail,
                                 String::new(),
+                                String::new(),
                             );
                             findings.push(finding);
                         }

@@ -13,6 +13,7 @@ struct Group<'a> {
     advising: BTreeSet<String>,
     reasons: BTreeSet<SqlResidualReason>,
     members: BTreeSet<&'a RuleFinding>,
+    context: BTreeSet<&'a str>,
     line: usize,
     show_span: bool,
 }
@@ -90,16 +91,18 @@ impl<'a> Groups<'a> {
             }
             let severity = if blocking { "" } else { "advisory " };
             let labels = group.labels();
+            let context = group.context.iter().copied().collect::<String>();
             let detail = if group.show_span {
                 format!(" (bytes {}..{})", span.0, span.1)
             } else {
                 String::new()
             };
             diagnostic_line!(
-                "{severity}{}:{}{detail} {}. Affected rules: {}",
+                "{severity}{}:{}{detail} {}{}. Affected rules: {}",
                 SafeText(file),
                 group.line,
                 group.cause(),
+                SafeText(&context),
                 SafeText(&labels)
             );
         }
@@ -108,10 +111,11 @@ impl<'a> Groups<'a> {
 }
 
 impl<'a> Group<'a> {
-    fn add(&mut self, row: &'a RuleFinding, gap: &QueryGap, prefix: &str, blocking: bool) {
+    fn add(&mut self, row: &'a RuleFinding, gap: &'a QueryGap, prefix: &str, blocking: bool) {
         self.line = row.line;
         self.members.insert(row);
         self.reasons.insert(gap.reason);
+        self.context.insert(&gap.context);
         let labels = if blocking {
             &mut self.blocking
         } else {

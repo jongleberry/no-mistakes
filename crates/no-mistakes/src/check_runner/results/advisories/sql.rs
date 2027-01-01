@@ -63,6 +63,7 @@ pub fn merge_sql(
                 rows[0].span,
                 reason,
                 message::application_prefix(rows[0], multiple),
+                message::format_known_prefix(&rows, true) + &message::format_helpers(&rows),
             );
         }
         advisories.push(finding);

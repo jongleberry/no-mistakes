@@ -1,5 +1,5 @@
 ---
-source: crates/no-mistakes-cli/tests/cli_postgres_query_groups.rs
+source: crates/no-mistakes-cli/tests/cli_postgres_site_identity.rs
 expression: human
 ---
 advisories (1):

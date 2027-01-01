@@ -142,7 +142,7 @@ fn is_low_guidance(raw: &str) -> bool {
         || raw.starts_with("leading annotation is not visible at effort low")
 }
 
-fn format_known_prefix(rows: &[&SqlObligationVerdict], replace_markers: bool) -> String {
+pub(super) fn format_known_prefix(rows: &[&SqlObligationVerdict], replace_markers: bool) -> String {
     rows.iter()
         .filter_map(|row| row.known_prefix.as_deref())
         .collect::<BTreeSet<_>>()
@@ -182,7 +182,7 @@ pub(super) fn replace_placeholders(text: &str) -> String {
     out
 }
 
-fn format_helpers(rows: &[&SqlObligationVerdict]) -> String {
+pub(super) fn format_helpers(rows: &[&SqlObligationVerdict]) -> String {
     let helper_lines = rows
         .iter()
         .flat_map(|row| row.helper_lines.iter().copied())

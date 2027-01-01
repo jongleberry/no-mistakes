@@ -92,7 +92,7 @@ pub fn diagnostics_with_files_sources_and_facts(
             out.unanalyzable.clear();
         } else if policy != no_mistakes_core::config::v2::Unanalyzable::Ignore {
             for (span, finding, reason) in out.query_gaps.drain(..) {
-                facts.record_query_gap(&finding, span, reason, String::new());
+                facts.record_query_gap(&finding, span, reason, String::new(), String::new());
             }
         }
         out.unanalyzable.append(&mut out.rule_local_gaps);

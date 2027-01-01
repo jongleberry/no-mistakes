@@ -99,6 +99,7 @@ fn diagnostics(
                             span,
                             crate::postgres::SqlResidualReason::OpaqueSqlTail,
                             String::new(),
+                            String::new(),
                         );
                     }
                 },

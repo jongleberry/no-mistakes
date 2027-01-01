@@ -569,9 +569,11 @@ Commands that read the edges also name a glob that matches no file. See the
 
 When neither project queue globs nor a queue policy configures queue
 analysis, `tests plan` still follows TypeScript and JavaScript queue edges
-whose queue or worker constructor resolves to glide-mq. This projection is
-limited to `tests plan` and the test part of `impacted-checks`: dependency
-queries and checks do not gain these edges.
+whose queue or worker constructor resolves to glide-mq, provided the project
+imports glide-mq or declares it in a package manifest. Projects without that
+evidence do not collect project queue facts. This projection is limited to
+`tests plan` and the test part of `impacted-checks`: dependency queries and
+checks do not gain these edges.
 BullMQ, Asynq, Kafka, and other queue projections keep their existing
 test-selection behavior.
 

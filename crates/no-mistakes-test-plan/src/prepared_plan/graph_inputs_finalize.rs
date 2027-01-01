@@ -20,6 +20,7 @@ pub(super) struct PreliminaryGraphInputs {
     pub(super) runner_graph_context: no_mistakes_core::codebase::ts_source::facts::TsFactContext,
     pub(super) playwright_fact_plan:
         Option<no_mistakes_core::codebase::check_facts::PlaywrightFactPlan>,
+    pub(super) automatic_queue_evidence: bool,
 }
 
 pub(super) fn prepare_test_projects(
@@ -69,6 +70,7 @@ pub(super) struct FinalizeGraphInputs<'a> {
         no_mistakes_core::codebase::test_discovery::PreparedTestProjects,
     pub(super) graph_plan: GraphBuildPlan,
     pub(super) codebase_config: &'a no_mistakes_core::codebase::config::Config,
+    pub(super) automatic_queue_evidence: bool,
 }
 
 pub(super) fn finalize_resolver_and_config(
@@ -95,6 +97,7 @@ pub(super) fn finalize_resolver_and_config(
         mut prepared_test_projects,
         graph_plan,
         codebase_config,
+        automatic_queue_evidence,
     } = input;
     tsconfig_candidate_roots.extend(prepared_test_projects.tsconfig_candidate_roots(root));
     let tsconfig_catalog =
@@ -137,7 +140,7 @@ pub(super) fn finalize_resolver_and_config(
             visible_paths,
             test_filter.clone(),
         )?
-        .with_test_plan_queue_edges();
+        .with_test_plan_queue_edges(automatic_queue_evidence);
     super::queue_diff_facts::apply(collected, sources, config, &mut prepared_graph_config);
     prepared_test_projects.reresolve_vitest_setups(
         root,

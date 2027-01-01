@@ -40,6 +40,7 @@ mod native_filters;
 mod plan_inputs_guard;
 mod queue_diff_facts;
 mod queue_glob_warnings;
+mod queue_project_evidence;
 mod request;
 mod runner_discovery;
 mod rust_fixture_seeds;
@@ -55,6 +56,7 @@ mod skipped;
 mod sql_inputs;
 mod swift_graph_scope;
 mod swift_graph_scope_dotnet;
+mod tsconfig_candidates;
 mod tsconfig_warnings;
 #[cfg(any(test, feature = "test-support"))]
 pub use tsconfig_warnings::is_compiler_config_source;

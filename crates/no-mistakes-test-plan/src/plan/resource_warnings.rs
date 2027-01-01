@@ -7,6 +7,14 @@ use no_mistakes_core::tests::{
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
+fn is_sample_only(test: &SelectedTest) -> bool {
+    !test.reasons.is_empty()
+        && test
+            .reasons
+            .iter()
+            .all(|reason| !reason.via.is_empty() && reason.via.iter().all(|v| v == "sample"))
+}
+
 pub(crate) fn finish_configured(
     framework: TestFramework,
     warning_files: WarningFiles,
@@ -26,7 +34,10 @@ pub(crate) fn finish_configured(
                 &mut seen,
             );
         }
-        for test_path in selected_map.keys() {
+        for (test_path, test) in selected_map {
+            if is_sample_only(test) {
+                continue;
+            }
             push_resource_diagnostics_for_framework(
                 graph,
                 root,
@@ -60,25 +71,43 @@ pub(crate) fn collect_direct_owner(
     warning_files: WarningFiles,
     root: &Path,
     graph: &DepGraph,
-    files: impl Iterator<Item = impl AsRef<Path>>,
+    (changed_files, deleted_files, selected_paths): (&[PathBuf], &[PathBuf], &[PathBuf]),
     warnings: &mut Vec<Warning>,
     seen: &mut HashSet<WarningKey>,
 ) {
-    for file in files {
-        push_resource_diagnostics_for_framework(
-            graph,
-            root,
-            file.as_ref(),
-            Some(framework),
-            warnings,
-            seen,
-        );
+    if !graph.resource_diagnostics().is_empty() {
+        for file in changed_files
+            .iter()
+            .chain(deleted_files)
+            .chain(selected_paths)
+        {
+            push_resource_diagnostics_for_framework(
+                graph,
+                root,
+                file,
+                Some(framework),
+                warnings,
+                seen,
+            );
+        }
+        let selected_set: HashSet<&Path> = selected_paths.iter().map(PathBuf::as_path).collect();
+        let starts: Vec<NodeId> = changed_files.iter().map(NodeId::file).collect();
+        for consumer in graph.reached_diagnostic_consumers(&starts, |p| selected_set.contains(p)) {
+            push_resource_diagnostics_for_framework(
+                graph,
+                root,
+                &consumer,
+                Some(framework),
+                warnings,
+                seen,
+            );
+        }
     }
     group_dynamic_resource_warnings(warnings, Some(framework), warning_files);
 }
 
 pub(crate) fn finish_generic(
-    (root, graph, changed_files, test_filter): (&Path, &DepGraph, &[PathBuf], &TestFileFilter),
+    (root, graph, starts, test_filter): (&Path, &DepGraph, &[NodeId], &TestFileFilter),
     selected_map: &HashMap<PathBuf, SelectedTest>,
     warnings: &mut Vec<Warning>,
     seen: &mut HashSet<WarningKey>,
@@ -88,9 +117,8 @@ pub(crate) fn finish_generic(
         for test_path in selected_map.keys() {
             push_resource_diagnostics_for_framework(graph, root, test_path, None, warnings, seen);
         }
-        let starts: Vec<NodeId> = changed_files.iter().map(NodeId::file).collect();
         for consumer in
-            graph.reached_diagnostic_consumers(&starts, |p| test_filter.is_match(root, p))
+            graph.reached_diagnostic_consumers(starts, |p| test_filter.is_match(root, p))
         {
             push_resource_diagnostics_for_framework(graph, root, &consumer, None, warnings, seen);
         }

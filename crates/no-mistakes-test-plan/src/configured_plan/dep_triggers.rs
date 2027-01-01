@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 #[path = "dep_triggers_named.rs"]
 mod dep_triggers_named;
 #[path = "dep_triggers_validate.rs"]
-mod dep_triggers_validate;
+pub(crate) mod dep_triggers_validate;
 
 #[derive(Debug, Default)]
 pub struct DependencyTriggers {
@@ -39,13 +39,7 @@ pub fn dependency_triggers(
 ) -> Result<DependencyTriggers> {
     let plan = framework_plan(config, framework);
     dep_triggers_validate::validate_targeted_targets(config, framework, prepared)?;
-    dep_triggers_validate::validate_targeted_tests(
-        root,
-        config,
-        framework,
-        discovered_test_files,
-        prepared,
-    )?;
+    dep_triggers_validate::validate_targeted_tests(root, config, framework, prepared)?;
     let dependency_only_changed_files: Vec<PathBuf> = changed_files
         .iter()
         .filter(|path| !prepared.is_dependency_only_manifest(path, Some(framework)))

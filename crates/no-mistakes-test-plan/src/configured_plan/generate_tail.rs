@@ -22,6 +22,7 @@ struct FinalizeInputs<'a> {
 }
 
 fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
+    use crate::plan::warnings::resource_warnings::finish_configured;
     let FinalizeInputs {
         owners, warning_files, framework, root, config, changed_files, deleted_files, discovered_tests,
         graph, prepared, cargo_view, native_dependency_candidates, native_semantic_seeds,
@@ -97,7 +98,8 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
             if let Some(mut fallback) = fallback {
                 warnings.extend(vitest_setup_fallback.into_lockfile_diagnostics(&used));
                 fallback.warnings.extend(warnings);
-                fallback.warnings = sorted_warnings(fallback.warnings);
+                let ctx = (root, graph, changed_files, &all_tests[..]);
+                finish_configured(framework, warning_files, ctx, &selected_map, &mut fallback.warnings);
                 return Ok(Ok(fallback));
             }
         }
@@ -183,9 +185,7 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
     };
     Ok(no_mistakes_core::perf_trace::trace("tests_plan.assemble", || {
         warnings.extend(extra_diagnostics);
-        crate::plan::warnings::resource_warnings::finish_configured(
-            framework, warning_files, (root, graph, changed_files, all_tests), &selected_map, &mut warnings,
-        );
+        finish_configured(framework, warning_files, (root, graph, changed_files, all_tests), &selected_map, &mut warnings);
         let mut plan = TestPlan {
             changed_files: Vec::new(), selected_tests: sorted_selected_tests(selected_map),
             groups: group_results,

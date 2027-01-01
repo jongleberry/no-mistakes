@@ -61,11 +61,12 @@ pub(super) fn resolve(
     }
     let mut scope = FallbackScope::default();
     for &framework in frameworks {
-        let Some(trigger) = framework_plan(&prepared.config, framework)
+        let Some((trigger_index, trigger)) = framework_plan(&prepared.config, framework)
             .full_suite_triggers
             .triggers
             .iter()
-            .find(|trigger| trigger.name == name)
+            .enumerate()
+            .find(|(_, trigger)| trigger.name == name)
         else {
             continue;
         };
@@ -83,7 +84,7 @@ pub(super) fn resolve(
             let compiled = compile_ordered_patterns(&trigger.tests).map_err(|error| {
                 format!("Invalid `tests` glob in fallback trigger `{name}`: {error}")
             })?;
-            let matched: BTreeSet<PathBuf> = discovered
+            let runner_tests: Vec<(PathBuf, String)> = discovered
                 .tests
                 .iter()
                 .filter(|path| {
@@ -93,14 +94,28 @@ pub(super) fn resolve(
                             .get(*path)
                             .is_some_and(|targets| targets.iter().any(|t| t.runner == runner_key))
                 })
-                .filter(|path| matches_ordered(&compiled, &relative_path(&prepared.root, path)))
-                .cloned()
+                .map(|path| (path.clone(), relative_path(&prepared.root, path)))
                 .collect();
-            if matched.is_empty() {
-                return Err(format!(
-                    "Fallback trigger `{name}` matched no discovered {runner_key} tests"
-                ));
-            }
+            let discovered_rel: Vec<String> =
+                runner_tests.iter().map(|(_, rel)| rel.clone()).collect();
+            let config_label = prepared.config_path().map_or_else(
+                || "<in-memory config>".to_string(),
+                |path| path.display().to_string(),
+            );
+            crate::configured_plan::dep_triggers::dep_triggers_validate::check_trigger_test_patterns(
+                &config_label,
+                runner_key,
+                trigger_index,
+                &trigger.tests,
+                &compiled,
+                &discovered_rel,
+            )
+            .map_err(|error| error.to_string())?;
+            let matched: BTreeSet<PathBuf> = runner_tests
+                .into_iter()
+                .filter(|(_, rel)| matches_ordered(&compiled, rel))
+                .map(|(path, _)| path)
+                .collect();
             scope.tests.insert(runner_key, matched);
         }
     }

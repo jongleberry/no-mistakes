@@ -1,10 +1,9 @@
-use super::{framework_plan, test_runner, TestFramework};
+use super::{framework_plan, test_runner, OrderedPattern, TestFramework};
 use anyhow::Result;
 use no_mistakes_core::codebase::test_discovery::TestRunner;
 use no_mistakes_core::config::v2::schema::{NoMistakesConfig, TestPlanProjectDependency};
 use no_mistakes_core::tests::plan::relative_path;
-use std::collections::HashSet;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 pub(super) fn validate_targeted_targets(
     config: &NoMistakesConfig,
@@ -88,11 +87,40 @@ fn validate_runner_targets(
     Ok(())
 }
 
+pub(crate) fn check_trigger_test_patterns(
+    config_label: &str,
+    runner_name: &str,
+    trigger_index: usize,
+    raw_patterns: &[String],
+    compiled: &[OrderedPattern],
+    discovered_rel: &[String],
+) -> Result<()> {
+    let field_base = format!(
+        "{config_label}.testPlan.{runner_name}.fullSuiteTriggers.triggers[{trigger_index}].tests"
+    );
+    for (pat_index, (raw, pat)) in raw_patterns.iter().zip(compiled).enumerate() {
+        if !pat.is_negated() && !discovered_rel.iter().any(|rel| pat.is_match(rel)) {
+            anyhow::bail!(
+                "{field_base}[{pat_index}] pattern `{raw}` matched no discovered {runner_name} tests"
+            );
+        }
+    }
+    if !discovered_rel
+        .iter()
+        .any(|rel| super::matches_ordered(compiled, rel))
+    {
+        anyhow::bail!(
+            "{field_base} ({}) matched no discovered {runner_name} tests",
+            raw_patterns.join(", ")
+        );
+    }
+    Ok(())
+}
+
 pub(super) fn validate_targeted_tests(
     root: &Path,
     config: &NoMistakesConfig,
     framework: TestFramework,
-    discovered_test_files: &HashSet<PathBuf>,
     prepared: &crate::prepared_plan::PreparedTestPlanRequest,
 ) -> Result<()> {
     let triggers = &framework_plan(config, framework)
@@ -107,7 +135,9 @@ pub(super) fn validate_targeted_tests(
         || "<in-memory config>".to_string(),
         |path| path.display().to_string(),
     );
-    let discovered_rel: Vec<String> = discovered_test_files
+    let discovered = prepared.discover_tests(framework)?;
+    let discovered_rel: Vec<String> = discovered
+        .tests
         .iter()
         .map(|path| relative_path(root, path))
         .collect();
@@ -116,24 +146,14 @@ pub(super) fn validate_targeted_tests(
             continue;
         }
         let compiled = super::compile_ordered_patterns(&trigger.tests)?;
-        let field_base =
-            format!("{config_label}.testPlan.{runner_name}.fullSuiteTriggers.triggers[{trigger_index}].tests");
-        for (pat_index, (raw, pat)) in trigger.tests.iter().zip(&compiled).enumerate() {
-            if !pat.is_negated() && !discovered_rel.iter().any(|rel| pat.is_match(rel)) {
-                anyhow::bail!(
-                    "{field_base}[{pat_index}] pattern `{raw}` matched no discovered {runner_name} tests"
-                );
-            }
-        }
-        if !discovered_rel
-            .iter()
-            .any(|rel| super::matches_ordered(&compiled, rel))
-        {
-            anyhow::bail!(
-                "{field_base} ({}) matched no discovered {runner_name} tests",
-                trigger.tests.join(", ")
-            );
-        }
+        check_trigger_test_patterns(
+            &config_label,
+            runner_name,
+            trigger_index,
+            &trigger.tests,
+            &compiled,
+            &discovered_rel,
+        )?;
     }
     Ok(())
 }

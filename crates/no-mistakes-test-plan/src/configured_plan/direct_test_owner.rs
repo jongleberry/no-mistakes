@@ -165,11 +165,11 @@ fn direct_owner_warnings(
         prepared.args().warning_files(),
         &prepared.root,
         graph,
-        prepared
-            .changed_files
-            .iter()
-            .chain(prepared.collected.deleted.iter())
-            .chain(selected_paths.iter()),
+        (
+            &prepared.changed_files,
+            &prepared.collected.deleted,
+            &selected_paths,
+        ),
         &mut warnings,
         &mut warnings_seen,
     );

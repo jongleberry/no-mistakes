@@ -158,22 +158,12 @@ pub fn group_dynamic_resource_warnings(
         let first = &group[0];
         let locations = group
             .iter()
-            .filter_map(|w| w.line.map(|line| format!("`{}:{line}`", w.file)));
-        let list = if matches!(warning_files, WarningFiles::All) {
-            locations.collect::<Vec<_>>().join(", ")
-        } else {
-            let shown = locations
-                .take(MAX_INDIVIDUAL_DYNAMIC_WARNINGS)
-                .collect::<Vec<_>>()
-                .join(", ");
-            let runner = framework
-                .map(|fw| format!(" {}", crate::tests::plan_config::framework_name(fw)))
-                .unwrap_or_default();
-            format!(
-                "{shown} and {} more (see all {count} with `no-mistakes tests plan{runner} --format explain` using the same inputs)",
-                count - MAX_INDIVIDUAL_DYNAMIC_WARNINGS
-            )
+            .map(|w| format!("`{}:{}`", w.file, w.line.unwrap_or_default()));
+        let wf = match (warning_files, framework) {
+            (WarningFiles::Preview, Some(fw)) => WarningFiles::Framework(fw),
+            (wf, _) => wf,
         };
+        let list = wf.render_limited(locations, ", ", MAX_INDIVIDUAL_DYNAMIC_WARNINGS);
         kept.push(Warning {
             r#type: kind.to_string(),
             message: format!(

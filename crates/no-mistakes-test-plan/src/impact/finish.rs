@@ -15,6 +15,7 @@ pub(super) fn finish(
         deleted_files,
         whole_files,
         uncertain_files,
+        start_nodes,
     } = inputs;
     let (unread_page_tests, unread_pages) =
         crate::unread_markdown::unread_page_tests(root, &impact_graph.unread_markdown, |page| {
@@ -95,13 +96,13 @@ pub(super) fn finish(
         (
             root,
             &impact_graph.graph,
-            changed_files,
+            start_nodes,
             &impact_graph.test_filter,
         ),
         &selected_map,
         &mut warnings,
         &mut warnings_seen,
-        no_mistakes_core::tests::WarningFiles::Preview,
+        no_mistakes_core::tests::WarningFiles::All,
     );
     let mut selected_tests: Vec<SelectedTest> = selected_map.into_values().collect();
     for test in &mut selected_tests {
@@ -151,6 +152,7 @@ pub(super) struct Inputs {
     pub(super) deleted_files: Vec<PathBuf>,
     pub(super) whole_files: Vec<PathBuf>,
     pub(super) uncertain_files: Vec<PathBuf>,
+    pub(super) start_nodes: Vec<super::NodeId>,
 }
 
 impl Inputs {

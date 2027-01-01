@@ -27,6 +27,7 @@ pub struct RouteHelperRef {
     pub wrapper_pattern: Option<String>,
     pub file: String,
     pub line: u32,
+    pub method: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -60,10 +61,10 @@ pub struct PlaywrightRequestCall {
     pub origin: PlaywrightTestOrigin,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct PlaywrightRouteFacts {
     /// Already resolved references retained separately for test-only client sources.
-    pub direct_patterns: Vec<String>,
+    pub direct_refs: Vec<RouteRef>,
     pub requests: Vec<PlaywrightRequestCall>,
     pub test_exports: Vec<PlaywrightTestExport>,
     pub star_reexports: Vec<String>,

@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "typeRoots": ["./type-roots-primary"],
+    "noEmit": true
+  },
+  "files": ["custom-roots-ref/refs.d.ts"]
+}

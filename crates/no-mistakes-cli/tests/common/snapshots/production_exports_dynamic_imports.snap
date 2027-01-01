@@ -3,7 +3,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
   "dynamic_imports": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [
         {
@@ -65,7 +65,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/unresolved-consumer.mts",
           "line": 4,
-          "message": "cannot analyze production export importers: unresolved module selector `./missing.mjs` prevents complete per-symbol analysis; use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: unresolved module selector `./missing.mjs` prevents complete per-symbol analysis. Check the import path and module resolution. If the module is generated, generate it before running check or declare its specifier in generatedModules for a targeted diagnostic",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "export const missingModule = import(\"./missing.mjs\").then((mod) => mod.X);",
           "target": "unanalyzable"
@@ -93,29 +93,30 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "return await wrap(() => import(\"./wrapped.mjs\"));",
           "target": "unanalyzable"
-        },
-        {
-          "file": "tests/mock-factory.test.mts",
-          "line": 7,
-          "message": "cannot analyze production export importers: symbol consumers of `InfiniteScroll` include an unknown import selector: tests/mock-factory.test.mts:7 `../src/mock-helper.mjs` (dynamic or require selector); use explicit named imports and statically analyzable exports",
-          "rule": "production-exports-only-used-by-tests",
-          "sourceLine": "vi.mock(import(\"../src/mock-target.mjs\"), async () => import(\"../src/mock-helper.mjs\"));",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "tests/mock-factory.test.mts",
-          "line": 7,
-          "message": "cannot analyze production export importers: symbol consumers of `Target` include an unknown import selector: tests/mock-factory.test.mts:7 `../src/mock-target.mjs` (dynamic or require selector); use explicit named imports and statically analyzable exports",
-          "rule": "production-exports-only-used-by-tests",
-          "sourceLine": "vi.mock(import(\"../src/mock-target.mjs\"), async () => import(\"../src/mock-helper.mjs\"));",
-          "target": "unanalyzable"
         }
       ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "src/mock-helper.mts",
+          "line": 2,
+          "message": "production export `InfiniteScroll` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export const InfiniteScroll = 1;",
+          "target": "InfiniteScroll"
+        },
+        {
+          "file": "src/mock-target.mts",
+          "line": 1,
+          "message": "production export `Target` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export const Target = 1;",
+          "target": "Target"
+        }
+      ],
       "skills": [
         {
           "name": "testing-rules",

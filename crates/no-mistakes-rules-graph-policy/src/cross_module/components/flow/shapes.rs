@@ -126,6 +126,22 @@ impl<'a> Shapes<'a> {
             self.cycle |= result.is_none();
             return result.unwrap_or(Field::Unknown);
         }
+        if let Some(input) = self.file.inputs.get(&symbol) {
+            if input.excluded.iter().any(|key| key == self.name) {
+                return Field::Absent;
+            }
+            if let Some(callers) = &input.callers {
+                // Recursive calls cannot establish absence.
+                self.bindings.insert(symbol, Some(Field::Unknown));
+                // Presence belongs to the caller, never to the forwarding site.
+                let result = match self.field(callers) {
+                    Field::Absent => Field::Absent,
+                    _ => Field::Unknown,
+                };
+                self.bindings.insert(symbol, Some(result));
+                return result;
+            }
+        }
         let Some(shape) = self.file.objects.get(&symbol) else {
             return Field::Unknown;
         };

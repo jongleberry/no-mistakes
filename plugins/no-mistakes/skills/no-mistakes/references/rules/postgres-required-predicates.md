@@ -622,3 +622,7 @@ tables, that those `CREATE TABLE` statements are unconditional, and that
 Suppress it with a `# no-mistakes-disable-next-line postgres-required-predicates: reason`
 comment above the rule entry. A project with no migration setting, or a saved
 catalog, never gets this finding.
+
+
+To apply only `requireMatches` to selected outputs, use
+[`postgresRequireMatches`](../postgres-source.md#check-selected-sql-variants).

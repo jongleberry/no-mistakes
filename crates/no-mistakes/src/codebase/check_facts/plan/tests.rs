@@ -105,11 +105,11 @@ fn embedded_sql_rule_ids_union_without_duplicating_a_rule() {
     )
     .unwrap();
     let mut plan = CheckFactPlan {
-        embedded_sql_rule_ids: [(read.clone(), vec![predicates.clone()])].into(),
+        embedded_sql_rule_ids: [(read.clone().into(), vec![predicates.clone()])].into(),
         ..Default::default()
     };
     plan.include(CheckFactPlan {
-        embedded_sql_rule_ids: [(read.clone(), vec![predicates, columns, excluded])].into(),
+        embedded_sql_rule_ids: [(read.clone().into(), vec![predicates, columns, excluded])].into(),
         ..Default::default()
     });
     let ids: Vec<_> = plan

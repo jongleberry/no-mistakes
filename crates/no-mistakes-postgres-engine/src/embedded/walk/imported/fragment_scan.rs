@@ -63,6 +63,7 @@ pub(super) fn scan_fragment_exports(visitor: &mut ScopeVisitor<'_>, program: &Pr
                 visitor.exported_constants.insert(
                     name.to_string(),
                     ExportedConstant {
+                        numeric: false,
                         member_read: None,
                         fragment: true,
                         sql: RecoveredSql {

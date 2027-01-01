@@ -181,11 +181,11 @@ pub(super) fn track_loop<'a>(
                 finish_scope(summary, writes, stack.last_mut());
             }
         }
-        Some("if" | "case") => {
+        Some("if" | "elif" | "case") => {
             if let Some(writes) = stack.last_mut() {
-                writes.cond_depth += 1;
+                writes.cond_depth += usize::from(keyword != Some("elif"));
             }
-            if keyword == Some("if") && iter.next() == Some("!") && iter.next() == Some("while") {
+            if keyword != Some("case") && super::super::condition_loop(iter) {
                 stack.push(Writes::new(index, Scope::Repeat));
             }
         }

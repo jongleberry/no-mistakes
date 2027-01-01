@@ -137,7 +137,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/code.mts",
           "line": 2,
-          "message": "cannot analyze production export importers: unresolved module selector `./build/generated.mjs` prevents complete per-symbol analysis; use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: unresolved module selector `./build/generated.mjs` prevents complete per-symbol analysis. Check the import path and module resolution. If the module is generated, generate it before running check or declare its specifier in generatedModules for a targeted diagnostic",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import { generated } from \"./build/generated.mjs\";",
           "target": "unanalyzable"
@@ -145,7 +145,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/directory.mts",
           "line": 2,
-          "message": "cannot analyze production export importers: unresolved module selector `./build` prevents complete per-symbol analysis; use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: unresolved module selector `./build` prevents complete per-symbol analysis. Check the import path and module resolution. If the module is generated, generate it before running check or declare its specifier in generatedModules for a targeted diagnostic",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import entry from \"./build\";",
           "target": "unanalyzable"
@@ -153,7 +153,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/missing.mts",
           "line": 2,
-          "message": "cannot analyze production export importers: unresolved module selector `./missing.wav` prevents complete per-symbol analysis; use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: unresolved module selector `./missing.wav` prevents complete per-symbol analysis. Check the import path and module resolution. If the module is generated, generate it before running check or declare its specifier in generatedModules for a targeted diagnostic",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import missing from \"./missing.wav\";",
           "target": "unanalyzable"
@@ -161,7 +161,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.mts",
           "line": 2,
-          "message": "cannot analyze production export importers: unresolved module selector `./build/clip.wav?raw` prevents complete per-symbol analysis; use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: unresolved module selector `./build/clip.wav?raw` prevents complete per-symbol analysis. Check the import path and module resolution. If the module is generated, generate it before running check or declare its specifier in generatedModules for a targeted diagnostic",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import raw from \"./build/clip.wav?raw\";",
           "target": "unanalyzable"

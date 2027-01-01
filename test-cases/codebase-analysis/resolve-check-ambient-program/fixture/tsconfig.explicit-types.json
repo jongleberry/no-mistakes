@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "moduleResolution": "bundler",
+    "module": "esnext",
+    "noEmit": true,
+    "types": ["explicit-ambient"]
+  },
+  "include": ["src/types-check.ts"]
+}

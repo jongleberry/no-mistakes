@@ -126,7 +126,6 @@ pub(super) fn expand(
     super::nested_assets::expand(
         inputs,
         &mut core.assets,
-        &mut diagnostics.component_resource_gaps,
         pending,
         |path| sources.graphql_imports(path),
         |path, _, imports| {
@@ -142,6 +141,13 @@ pub(super) fn expand(
             (targets, gaps)
         },
         is_graphql_document,
+        |path, gaps| {
+            super::nested_assets::record_string_gaps(
+                &mut diagnostics.component_resource_gaps,
+                path,
+                gaps,
+            );
+        },
     );
 }
 

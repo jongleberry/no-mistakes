@@ -11,6 +11,8 @@ mod context;
 mod exports;
 #[path = "package_installed.rs"]
 mod installed_package;
+#[path = "package_installed_subpath.rs"]
+mod installed_package_subpath;
 #[path = "package_mode.rs"]
 mod mode;
 #[path = "package_name.rs"]
@@ -19,9 +21,14 @@ mod name;
 mod paths;
 #[path = "package_source.rs"]
 mod source;
-pub use installed_package::{installed_package, InstalledPackage};
-use name::package_name;
+pub use installed_package::{installed_package, installed_package_with_options, InstalledPackage};
+pub use installed_package_subpath::DiskProbeOptions;
+pub use name::package_name;
 pub use source::{matches_runtime_export, resolve_source};
+
+pub fn exports_subpath_files(exports: &serde_json::Value, subpath: &str) -> Option<Vec<String>> {
+    exports::subpath_files(exports, subpath).ok()
+}
 
 pub fn resolve_in_context(
     specifier: &str,

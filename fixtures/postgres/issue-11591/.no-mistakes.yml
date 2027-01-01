@@ -1,0 +1,9 @@
+rules:
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    options:
+      unanalyzableSql: advise
+      bannedStatements: [ALTER SYSTEM]
+      importSpecifier: '@data-stores/psql'
+      executorTypeNames: [PoolClient, TransactionQuery]
+      include: ['**/*.mts']

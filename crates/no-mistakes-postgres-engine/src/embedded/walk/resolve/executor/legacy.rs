@@ -26,13 +26,12 @@ pub(super) fn legacy_executor_call(
     match unwrap_ts_wrappers(argument) {
         Expression::Identifier(ident) => {
             let mut binding = visitor.lookup(ident.name.as_str());
-            if binding.is_none() && visitor.executor_options.track_transaction_helpers {
+            // Imported SQL strings need the same deferred export proof in every
+            // profile. A local (even a dynamic shadow) always takes precedence.
+            if binding.is_none() {
                 if let Some(sql) =
-                    super::super::super::imported::constants::appended_identifier(visitor, ident)
+                    super::super::super::imported::constants::executor_text(visitor, ident)
                 {
-                    if let Some(signals) = visitor.reuse_signals {
-                        signals.used_tx_appended_identifier.set(true);
-                    }
                     return EmbeddedSqlCall {
                         line,
                         callee,

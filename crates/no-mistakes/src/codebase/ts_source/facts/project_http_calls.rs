@@ -11,6 +11,7 @@ pub(crate) enum ProjectHttpCall {
     /// outermost enclosing function when nothing else in the module references
     /// it. `None` means the call may run whenever the module is evaluated.
     Route {
+        line: usize,
         method: String,
         path: String,
         owner: Option<String>,
@@ -74,6 +75,7 @@ fn configured_calls(
                     .then_some(name)
                 });
                 ProjectHttpCall::Route {
+                    line: fetch.line,
                     method: fetch.method,
                     path: fetch.path,
                     owner,

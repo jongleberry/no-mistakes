@@ -9,6 +9,7 @@ mod tests;
 mod matches;
 pub use matches::RequiredMatch;
 mod scan;
+pub use scan::{evaluate_matches, MatchBatch, MatchReport};
 mod validate;
 pub use scan::{
     catalog_findings, needs_partition_facts, sql_finding, statement_findings, Finding, Obligations,

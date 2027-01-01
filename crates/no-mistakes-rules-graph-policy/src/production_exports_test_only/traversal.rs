@@ -58,14 +58,19 @@ mod walk;
 pub(super) use walk::consumers;
 
 /// Unbounded unknown targets can hide a production consumer of any export.
-pub(super) fn incomplete_sources(
-    graph: &DepGraph,
-    facts: &CheckFactMap,
-) -> Vec<(PathBuf, usize, String)> {
+#[derive(Default)]
+pub(super) struct Incomplete {
+    pub(super) rows: Vec<(PathBuf, usize, String)>,
+    // Only unresolved modules, never a missing export from a resolved file.
+    pub(super) modules: std::collections::BTreeMap<usize, String>,
+}
+
+pub(super) fn incomplete_sources(graph: &DepGraph, facts: &CheckFactMap) -> Incomplete {
     if let Some(observer) = no_mistakes_core::diagnostics::current() {
         observer.increment("production_exports.incomplete_scans", 1);
     }
-    let mut incomplete = Vec::new();
+    let mut gaps = Incomplete::default();
+    let incomplete = &mut gaps.rows;
     for file in facts.graph_file_universe() {
         if !no_mistakes_core::codebase::dependencies::extract::is_indexable(file) {
             continue;
@@ -86,7 +91,7 @@ pub(super) fn incomplete_sources(
             ));
             continue;
         }
-        super::selector_gaps::push_binding_gaps(file, ts, &mut incomplete);
+        super::selector_gaps::push_binding_gaps(file, ts, incomplete);
         for import in ts.imports.iter().filter(|import| {
             import.computed
                 && !(ts.module_bindings.is_some()
@@ -99,11 +104,11 @@ pub(super) fn incomplete_sources(
                 "Runtime-resolved import target; exports reached through it are unknown".to_owned(),
             ));
         }
-        push_module_selector_gaps(file, ts, graph, &mut incomplete);
+        push_module_selector_gaps(file, ts, graph, incomplete, &mut gaps.modules);
     }
     let globs = graph.unknown_glob_loads().iter();
     incomplete.extend(globs.map(|(file, line, reason)| (file.clone(), *line, (*reason).into())));
-    incomplete
+    gaps
 }
 
 fn push_module_selector_gaps(
@@ -111,6 +116,7 @@ fn push_module_selector_gaps(
     ts: &TsFileFacts,
     graph: &DepGraph,
     incomplete: &mut Vec<(PathBuf, usize, String)>,
+    modules: &mut std::collections::BTreeMap<usize, String>,
 ) {
     let Some(edges) = graph.dependencies_of_node(&NodeId::file(file)) else {
         return;
@@ -123,20 +129,21 @@ fn push_module_selector_gaps(
         let NodeId::Module(module) = target else {
             continue;
         };
+        let resolved_symbol = module
+            .rsplit_once('#')
+            .filter(|(path, _)| Path::new(path).is_absolute());
         let sites = graph.unknown_selector_sites(file, target);
         if !sites.is_empty() {
             for site in sites {
-                let detail = module
-                    .rsplit_once('#')
-                    .filter(|(path, _)| Path::new(path).is_absolute())
-                    .map_or_else(
-                        || format!("unresolved module selector `{}`", site.specifier),
-                        |(_, symbol)| {
-                            format!("unresolved symbol `{symbol}` from `{}`", site.specifier)
-                        },
-                    );
+                let detail = resolved_symbol.map_or_else(
+                    || format!("unresolved module selector `{}`", site.specifier),
+                    |(_, symbol)| format!("unresolved symbol `{symbol}` from `{}`", site.specifier),
+                );
                 let message = format!("{detail} prevents complete per-symbol analysis");
                 if seen.insert((site.line, message.clone())) {
+                    if resolved_symbol.is_none() {
+                        modules.insert(incomplete.len(), site.specifier.clone());
+                    }
                     incomplete.push((file.to_path_buf(), site.line, message));
                 }
             }
@@ -144,6 +151,9 @@ fn push_module_selector_gaps(
         }
         let (line, message) = super::selector_gaps::module_gap_message(ts, module);
         if seen.insert((line, message.clone())) {
+            if resolved_symbol.is_none() {
+                modules.insert(incomplete.len(), module.to_string());
+            }
             incomplete.push((file.to_path_buf(), line, message));
         }
     }

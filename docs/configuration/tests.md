@@ -123,3 +123,8 @@ importable from the package directory.
 Omitting the runner keeps the existing filename convention. Tests importing
 `django.test` warn when the inferred command runs unittest or when it runs
 pytest without apparent Django setup.
+
+Declared HTTP clients connect application requests to server routes in
+both dependency queries and server caller reports. An explicit function
+declaration can identify an imported request function, and a method
+argument can distinguish reads from writes through the same helper.

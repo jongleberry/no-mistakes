@@ -130,8 +130,12 @@ an owned directory and a bounded relative pattern. A dynamic child, parent
 escape, or absolute pattern still needs review.
 
 A sibling export can still have known callers when another test reads
-`helpers.label`, `helpers["label"]`, or a default literal. Passing the whole
-namespace or invoking a receiver-dependent method keeps the conservative check.
+`helpers.label`, `helpers["label"]`, or a default literal. A direct Vitest spy on a receiver-safe
+sibling function selects only that function. A spy on the scanner, a dynamic
+key or an escaped namespace still leaves its callers uncertain. A literal
+fixture path passed to a named helper can establish a bounded read. A
+`for…of` loop evaluates the iterable once, so it can read a fresh URL before
+entering the loop. Passing the whole namespace or invoking a receiver-dependent method keeps the conservative check.
 
 Only module directories below the analysis root contribute glob syntax.
 A forwarded default uses the directory where the default was defined.

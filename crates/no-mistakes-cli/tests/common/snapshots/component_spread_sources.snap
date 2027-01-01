@@ -1,0 +1,235 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "sources": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "callers.tsx",
+          "line": 15,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "return <Box {...rest} title={label} />;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "callers.tsx",
+          "line": 19,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "return <Box {...props} title={label} />;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "callers.tsx",
+          "line": 23,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "return <Box {...props} title={label} />;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "callers.tsx",
+          "line": 33,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Unsafe {...external} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "callers.tsx",
+          "line": 35,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Alias {...external} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "callers.tsx",
+          "line": 45,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "return <Box {...rest} title={label} />;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "callers.tsx",
+          "line": 61,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "return <Box {...props} title={title} />;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "callers.tsx",
+          "line": 67,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "return <Box {...props} title={title} />;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "callers.tsx",
+          "line": 79,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "return <Box {...props} />;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "indirect.tsx",
+          "line": 5,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "return <Box {...props} />;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "indirect.tsx",
+          "line": 8,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "export const view = <Changed {...{ \"data-testid\": \"bad\" }} />;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "objects.tsx",
+          "line": 43,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Tile {...external} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "objects.tsx",
+          "line": 44,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Tile {...absent} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "objects.tsx",
+          "line": 46,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Tile {...conditional} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "objects.tsx",
+          "line": 47,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Tile {...opaque} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "objects.tsx",
+          "line": 48,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Tile {...changed} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "objects.tsx",
+          "line": 49,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Tile {...escaped} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "objects.tsx",
+          "line": 50,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Tile {...local} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "objects.tsx",
+          "line": 51,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Tile {...renamed} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "objects.tsx",
+          "line": 52,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Tile {...optional} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "objects.tsx",
+          "line": 53,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Tile {...reassigned} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "objects.tsx",
+          "line": 54,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Tile {...shadowed} />",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "callers.tsx",
+          "line": 31,
+          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <div> at callers.tsx:2.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Bad data-testid=\"bad\" />",
+          "target": "data-testid"
+        },
+        {
+          "file": "callers.tsx",
+          "line": 32,
+          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <div> at callers.tsx:2.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Bad {...{ \"data-testid\": \"bad\" }} />",
+          "target": "data-testid"
+        },
+        {
+          "file": "objects.tsx",
+          "line": 40,
+          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <div> at objects.tsx:6.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Tile {...marked} />",
+          "target": "data-testid"
+        },
+        {
+          "file": "objects.tsx",
+          "line": 42,
+          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <div> at objects.tsx:6.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Tile {...old} />",
+          "target": "data-testid"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-consistent-component-attribute"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

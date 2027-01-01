@@ -110,6 +110,10 @@ pub fn into_ordered_path_exclusion(
         .collect()
 }
 
+mod query_gaps;
+#[doc(hidden)]
+pub use query_gaps::QueryApplication;
+pub(crate) use query_gaps::QueryGap;
 mod sql_verdicts;
 pub use batch::{collect_check_fact_batch_with_session, BatchCheckFactRequest};
 pub(crate) use collect::graph_only_files;

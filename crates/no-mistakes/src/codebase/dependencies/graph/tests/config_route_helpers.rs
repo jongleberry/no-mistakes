@@ -105,42 +105,49 @@ fn route_helper_ref_patterns_cover_local_and_imported_variants() {
                 wrapper_pattern: None,
                 file: "src/client.ts".to_string(),
                 line: 1,
+                method: None,
             },
             crate::codebase::ts_routes::refs::RouteHelperRef {
                 callee: "entityHref".to_string(),
                 wrapper_pattern: None,
                 file: "src/client.ts".to_string(),
                 line: 2,
+                method: None,
             },
             crate::codebase::ts_routes::refs::RouteHelperRef {
                 callee: "localHref".to_string(),
                 wrapper_pattern: None,
                 file: "src/client.ts".to_string(),
                 line: 3,
+                method: None,
             },
             crate::codebase::ts_routes::refs::RouteHelperRef {
                 callee: "entityHref".to_string(),
                 wrapper_pattern: Some("/admin{route_helper}/settings".to_string()),
                 file: "src/client.ts".to_string(),
                 line: 4,
+                method: None,
             },
             crate::codebase::ts_routes::refs::RouteHelperRef {
                 callee: "defaultEntityHref".to_string(),
                 wrapper_pattern: None,
                 file: "src/client.ts".to_string(),
                 line: 5,
+                method: None,
             },
             crate::codebase::ts_routes::refs::RouteHelperRef {
                 callee: "links.entityHref".to_string(),
                 wrapper_pattern: None,
                 file: "src/client.ts".to_string(),
                 line: 6,
+                method: None,
             },
             crate::codebase::ts_routes::refs::RouteHelperRef {
                 callee: "missing.entityHref".to_string(),
                 wrapper_pattern: None,
                 file: "src/client.ts".to_string(),
                 line: 7,
+                method: None,
             },
         ],
         ..TsFileFacts::default()
@@ -228,6 +235,7 @@ fn route_helper_ref_patterns_follow_named_reexport_barrels() {
             wrapper_pattern: None,
             file: "src/client.ts".to_string(),
             line: 1,
+            method: None,
         }],
         ..TsFileFacts::default()
     };
@@ -293,6 +301,7 @@ fn route_helper_ref_patterns_follow_star_reexport_barrels() {
             wrapper_pattern: None,
             file: "src/client.ts".to_string(),
             line: 1,
+            method: None,
         }],
         ..TsFileFacts::default()
     };
@@ -367,6 +376,7 @@ fn route_helper_ref_patterns_try_all_star_reexport_barrels() {
             wrapper_pattern: None,
             file: "src/client.ts".to_string(),
             line: 1,
+            method: None,
         }],
         ..TsFileFacts::default()
     };
@@ -432,6 +442,7 @@ fn route_helper_ref_patterns_follow_namespace_reexport_barrels() {
             wrapper_pattern: None,
             file: "src/client.ts".to_string(),
             line: 1,
+            method: None,
         }],
         ..TsFileFacts::default()
     };
@@ -488,6 +499,7 @@ fn route_helper_ref_patterns_ignore_unresolved_named_reexport_barrels() {
             wrapper_pattern: None,
             file: "src/client.ts".to_string(),
             line: 1,
+            method: None,
         }],
         ..TsFileFacts::default()
     };

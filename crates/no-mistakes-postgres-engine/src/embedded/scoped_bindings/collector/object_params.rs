@@ -57,6 +57,7 @@ impl ScopeCollector {
                             ident.name.as_str(),
                             ident.span.start,
                             annotated,
+                            param.optional,
                         );
                     }
                     self.record_undeclared(

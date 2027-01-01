@@ -7,15 +7,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
-          "file": "helpers/list-files.ts",
-          "import": "readdirSync",
-          "line": 4,
-          "message": "unresolved root: `readdirSync` enumerates a directory whose root is a parameter, but tests/unresolved-root.test.ts:9 passes `\"fixtures\"`, an unproven variable. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
-          "rule": "test-no-live-repository-scan",
-          "sourceLine": "return readdirSync(dir);",
-          "target": "unresolved root"
-        },
-        {
           "file": "tests/path-edge.test.ts",
           "import": "globSync",
           "line": 21,
@@ -1689,15 +1680,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
-          "file": "helpers/list-files.ts",
-          "import": "readdirSync",
-          "line": 4,
-          "message": "unresolved root: `readdirSync` enumerates a directory whose root is a parameter, but tests/unresolved-root.test.ts:9 passes `\"fixtures\"`, an unproven variable. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
-          "rule": "test-no-live-repository-scan",
-          "sourceLine": "return readdirSync(dir);",
-          "target": "unresolved root"
-        },
-        {
           "file": "tests/path-edge.test.ts",
           "import": "globSync",
           "line": 21,
@@ -2431,15 +2413,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
-          "file": "helpers/list-files.ts",
-          "import": "readdirSync",
-          "line": 4,
-          "message": "unresolved root: `readdirSync` enumerates a directory whose root is a parameter, but tests/unresolved-root.test.ts:9 passes `\"fixtures\"`, an unproven variable. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
-          "rule": "test-no-live-repository-scan",
-          "sourceLine": "return readdirSync(dir);",
-          "target": "unresolved root"
-        },
-        {
           "file": "tests/remaining-shapes.test.ts",
           "import": "import.meta.glob",
           "line": 17,
@@ -2893,15 +2866,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     "exitCode": 1,
     "report": {
       "advisories": [
-        {
-          "file": "helpers/list-files.ts",
-          "import": "readdirSync",
-          "line": 4,
-          "message": "unresolved root: `readdirSync` enumerates a directory whose root is a parameter, but tests/unresolved-root.test.ts:9 passes `\"fixtures\"`, an unproven variable. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
-          "rule": "test-no-live-repository-scan",
-          "sourceLine": "return readdirSync(dir);",
-          "target": "unresolved root"
-        },
         {
           "file": "tests/path-edge.test.ts",
           "import": "globSync",
@@ -3789,15 +3753,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
-          "file": "helpers/list-files.ts",
-          "import": "readdirSync",
-          "line": 4,
-          "message": "unresolved root: `readdirSync` enumerates a directory whose root is a parameter, but tests/unresolved-root.test.ts:9 passes `\"fixtures\"`, an unproven variable. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
-          "rule": "test-no-live-repository-scan",
-          "sourceLine": "return readdirSync(dir);",
-          "target": "unresolved root"
-        },
-        {
           "file": "helpers/policy-scan.ts",
           "import": "readdirSync",
           "line": 5,
@@ -4534,15 +4489,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
-        {
-          "file": "helpers/list-files.ts",
-          "import": "readdirSync",
-          "line": 4,
-          "message": "unresolved root: `readdirSync` enumerates a directory whose root is a parameter, but tests/unresolved-root.test.ts:9 passes `\"fixtures\"`, an unproven variable. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
-          "rule": "test-no-live-repository-scan",
-          "sourceLine": "return readdirSync(dir);",
-          "target": "unresolved root"
-        },
         {
           "file": "helpers/policy-scan.ts",
           "import": "readdirSync",

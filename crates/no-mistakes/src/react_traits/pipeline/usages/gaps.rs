@@ -20,14 +20,18 @@ pub(super) struct Context<'a, 'b> {
 }
 
 impl<'a> Context<'a, '_> {
-    pub fn evidence(&self, expr: &Expression<'a>, wrapper: SymbolId) -> LoaderGap {
+    pub fn evidence(&self, exprs: &[&Expression<'a>], wrapper: Option<SymbolId>) -> LoaderGap {
         let mut visitor = Sources {
             context: self,
             seen: HashSet::new(),
             gap: LoaderGap::default(),
         };
-        visitor.visit_expression(expr);
-        visitor.writes(wrapper);
+        for expr in exprs {
+            visitor.visit_expression(expr);
+        }
+        if let Some(symbol) = wrapper {
+            visitor.writes(symbol);
+        }
         visitor.gap
     }
 }

@@ -129,6 +129,11 @@ fn server_route_client_boundary_json_matches_snapshot() {
                 ".no-mistakes.yml",
             ),
             c(
+                "global_fetch_constructors",
+                "rules/server-route-client-boundary/fixture/global-fetch-constructors",
+                ".no-mistakes.yml",
+            ),
+            c(
                 "express_middleware",
                 "rules/server-route-client-boundary/fixture/express-middleware",
                 ".no-mistakes.yml",

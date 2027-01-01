@@ -59,8 +59,8 @@
         let rust_test_facts = if plan.rust_test_facts {
             crate::perf_trace::trace("graph.rust_test_facts", || {
                 let (facts, edges) = rust_test_facts::collect(
-                    root, graph_files.all(), &edge_sources, &edge_inputs.interner,
-                    plan.rust_test_plan || plan.rust_impact, defer_fixtures, graph_files.linked_inputs.as_deref(),
+                    root, &graph_files.all_shared(), &edge_sources, &edge_inputs.interner,
+                    plan.rust_test_plan || plan.rust_impact, defer_fixtures, graph_files.linked_inputs.as_ref(),
                 );
                 merge_edges(&mut forward, edges);
                 facts.with_name_links(&edge_inputs, rust_names.as_ref(), &forward)

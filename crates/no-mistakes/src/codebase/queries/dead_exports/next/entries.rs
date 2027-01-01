@@ -48,11 +48,18 @@ pub(super) fn supported(stem: &str, export: &Export, version: &str) -> bool {
         "middleware" => ">=12",
         "proxy" => ">=16",
         "mdx-components" => ">=13.1.2",
-        "page" | "layout" if !is_default_value(export) => match export.name.as_str() {
+        _ if export.name == "maxDuration" && !is_default_value(export) => ">=13.4.10",
+        // A default component's local name is not a named segment option.
+        "page" | "layout" if is_default_value(export) => ">=13",
+        "page" | "layout" => match export.name.as_str() {
+            "metadata" | "generateMetadata" => ">=13.2.0",
+            "viewport" | "generateViewport" => ">=14",
             "experimental_ppr" => "15",
-            "ensureStatic" | "instant" | "prefetch" => ">=16",
-            _ => return true,
+            "instant" | "prefetch" => ">=16.3.0",
+            "ensureStatic" => ">=16.4.0",
+            _ => ">=13",
         },
+        "route" => ">=13.2.0",
         _ => return true,
     };
     Range::parse(version).map_or(true, |range| {

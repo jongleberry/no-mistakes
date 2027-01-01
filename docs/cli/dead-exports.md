@@ -57,28 +57,35 @@ or contributes a name to paths output.
   private folders beginning with `_` can still be reported dead.
   The Next config default at the project root has reason `next-config`.
   Type-only names and unrelated helpers stay eligible for removal.
-  - Pages (`next-page`) and layouts (`next-layout`) supply the default component,
-    `metadata`, `generateMetadata`, `viewport`, `generateViewport`,
-    `generateStaticParams` and segment settings. Next 15 supports
-    `experimental_ppr`. Next 16 supports `ensureStatic`, `instant` and `prefetch`.
+  A feature counts when the declared Next.js range includes a supporting
+  version. An unreadable version such as a workspace reference cannot rule
+  out a consumer.
+  - Pages (`next-page`) and layouts (`next-layout`) supply a default component,
+    `generateStaticParams` and segment settings since Next 13. Next 13.2 adds
+    `metadata` and `generateMetadata`. Next 14 adds `viewport` and
+    `generateViewport`. Only Next 15 reads `experimental_ppr`. Next 16.3 adds
+    `instant` and `prefetch`, and 16.4 adds `ensureStatic`. These page and
+    layout options do not protect names in route handlers or helper files.
   - Templates, loading and error boundaries, root global errors, not-found
     components and parallel route defaults supply only the default export
     (`next-component`). Next 15.1 adds the `forbidden` and `unauthorized`
     defaults in any segment. Next 15.4 adds the `global-not-found` default
     at the active app root only.
-  - Route handlers (`next-route`) supply `GET`, `HEAD`, `POST`, `PUT`, `PATCH`,
-    `DELETE`, `OPTIONS`, `generateStaticParams` and segment settings.
+  - Since Next 13.2, route handlers (`next-route`) supply named exports
+    `GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS`,
+    `generateStaticParams` and segment settings. A default function named
+    `GET` still needs a consumer.
   - Metadata routes (`next-metadata`) supply a default and segment settings.
     These include root robots and manifest files, sitemaps (also
     `generateSitemaps`), icons, apple icons, Open Graph images and Twitter
     images. Images can supply `size`, `contentType` and `generateImageMetadata`.
     Only Open Graph and Twitter images also supply `alt`.
   - Shared segment settings are `dynamic`, `dynamicParams`, `revalidate`,
-    `fetchCache`, `runtime`, `preferredRegion` and `maxDuration`. A setting
-    can be valid only in some rendering modes.
+    `fetchCache`, `runtime`, `preferredRegion` and, since Next 13.4.10,
+    `maxDuration`. The check does not infer the rendering mode.
   - At the project root or directly in `src`, Next.js recognizes these
     entry files. The same names inside a route or a nested utility folder
-    have no special meaning. Version checks use the declared Next.js range.
+    have no special meaning.
     - `instrumentation` supplies `register` since 13.2 and `onRequestError`
       since 15 (`next-instrumentation`). Client instrumentation in
       `instrumentation-client` supplies `onRouterTransitionStart` since

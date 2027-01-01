@@ -126,7 +126,9 @@ fn file_contract(stem: &str, ext: &str, export: &Export) -> Option<&'static str>
         }
         "template" | "loading" | "error" | "global-error" | "not-found" | "default"
         | "forbidden" | "unauthorized" | "global-not-found" => default.then_some("next-component"),
-        "route" => (is_route_method(export) || segment || name == "generateStaticParams")
+        // A default function named GET does not provide a named GET export.
+        "route" => (!default
+            && (is_route_method(export) || segment || name == "generateStaticParams"))
             .then_some("next-route"),
         "robots" | "manifest" | "sitemap" => {
             (default || segment || (stem == "sitemap" && name == "generateSitemaps"))

@@ -196,6 +196,16 @@ are followed through the import graph and accepted only when they come from
 
 `server edges` includes Playwright requests from specs while excluding ordinary
 client calls and server registrations in tests.
+
+`server edges`, `server related`, and `dependents` match known HTTP methods
+when both the caller and the route declare one. `HEAD` requests match `GET`
+routes unless an explicit `HEAD` route matches the same path; `all` and `use`
+routes and route modules exporting multiple methods match each declared verb.
+Unknown methods on either side keep the link. Fixed prefixes and suffixes
+around dynamic path segments (such as `:name.md` or `v-:name.md`) must agree,
+while unknown template interpolations keep every possible match regardless of
+registration order. Test plans keep recall-safe route matching so no test is
+dropped because of method or affix narrowing.
 Fixture verification follows namespace calls such as `fixtures.test(...)` and
 re-exports until it finds the binding or exhausts the graph. An unreadable
 fixture import warns at the request. A URL built from an explicit context

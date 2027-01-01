@@ -6,7 +6,8 @@ use crate::codebase::ts_source::facts::call_sites::{record_call_site, CallSiteFa
 use crate::codebase::ts_trpc::{finish_trpc_calls, scoped_procedure_path_from_call, TrpcCallFact};
 use no_mistakes_ts_analysis::fetch_method::FetchMethodEnv;
 use oxc_ast::ast::{
-    ArrowFunctionExpression, CallExpression, ExportDefaultDeclaration, Function, Program,
+    ArrowFunctionExpression, CallExpression, ExportDefaultDeclaration, Function, NewExpression,
+    Program,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
@@ -16,6 +17,7 @@ pub(super) struct FusedDomainCalls {
     pub http_calls: Vec<HttpCall>,
     pub trpc_calls: Vec<TrpcCallFact>,
     pub call_sites: Vec<CallSiteFact>,
+    pub(crate) constructors: Vec<CallSiteFact>,
     pub call_owners: Vec<CallOwnerFact>,
 }
 
@@ -82,7 +84,10 @@ impl<'a> DomainCallVisitor<'a, '_> {
             record_call_site(
                 self.source,
                 nearest.map(|(name, _)| name),
-                call,
+                &call.callee,
+                &call.arguments,
+                call.span,
+                call.optional,
                 &mut self.hits.call_sites,
             );
             if let Some((caller, caller_offset)) = nearest {
@@ -98,6 +103,23 @@ impl<'a> DomainCallVisitor<'a, '_> {
 }
 
 impl<'a> Visit<'a> for DomainCallVisitor<'a, '_> {
+    fn visit_new_expression(&mut self, new: &NewExpression<'a>) {
+        if self.collect_call_sites {
+            // Keep construction separate from ordinary calls used by domain checks.
+            let nearest = self.call_site_scope.iter().rev().flatten().next().copied();
+            record_call_site(
+                self.source,
+                nearest.map(|(name, _)| name),
+                &new.callee,
+                &new.arguments,
+                new.span,
+                false,
+                &mut self.hits.constructors,
+            );
+        }
+        walk::walk_new_expression(self, new);
+    }
+
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         self.record_call(call);
         walk::walk_call_expression(self, call);

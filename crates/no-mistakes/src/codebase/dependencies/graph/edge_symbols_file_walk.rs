@@ -7,7 +7,7 @@ struct ExportedValueEdgeInputs<'a> {
     workspace: &'a crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     visible_files: &'a dyn crate::codebase::ts_resolver::VisiblePathLookup,
     graph_files: &'a GraphFiles,
-    http_route_defs: &'a [(PathBuf, String)],
+    http_route_defs: &'a [RouteDef],
     interner: &'a PathInterner,
     exported_values: Vec<String>,
     caller_to_export: &'a HashMap<String, Vec<String>>,

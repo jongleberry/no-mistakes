@@ -2,15 +2,17 @@
 
 mod child;
 mod escapes;
+mod guard_keys;
 mod match_pair;
 
 use super::facts::{ActionCall, GuardKind, RowGuard, UnitFacts, ValueSource};
 use super::link::{Link, TargetResolution};
 use escapes::{collect_child_guarded, report_setter_escapes};
+use guard_keys::GuardKeys;
 use match_pair::{check_action_pair, is_globally_locked, resolve_state};
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use no_mistakes_core::fx::FxHashSet;
-use std::collections::BTreeMap;
+
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -53,27 +55,18 @@ pub(super) fn analyze_file(link: &Link<'_>, path: &Path) -> Vec<Issue> {
     issues
 }
 
-type GuardKeys =
-    BTreeMap<(PathBuf, String, usize, Vec<(PathBuf, String, usize)>), FxHashSet<String>>;
 fn analyze_unit<'a>(link: &Link<'a>, path: &Path, unit: &'a UnitFacts, issues: &mut Vec<Issue>) {
-    let mut distinct_keys: GuardKeys = BTreeMap::new();
+    let mut distinct_keys = GuardKeys::default();
     let mut row_guarded = FxHashSet::default();
     for guard in &unit.guards {
         let GuardKind::EqRow { source, row_key } = &guard.kind else {
             continue;
         };
-        let Some(st) = resolve_state(link, path, unit, source) else {
+        let state = resolve_state(link, path, unit, source);
+        distinct_keys.record(guard, source, row_key, state.as_ref());
+        let Some(st) = state else {
             continue;
         };
-        distinct_keys
-            .entry((
-                st.owner_file.clone(),
-                st.owner_unit.name.clone(),
-                st.state.id,
-                st.calls.clone(),
-            ))
-            .or_default()
-            .insert(row_key.fingerprint());
         if guard.in_list
             && st.owner_file == path
             && st.owner_unit.name == unit.name
@@ -104,27 +97,21 @@ fn check_unit_guard(
     let GuardKind::EqRow { source, row_key } = &guard.kind else {
         return;
     };
-    let Some(st) = resolve_state(link, path, unit, source) else {
-        if guard.in_list && guard.action.is_some() && !guard.global_locked_sources.contains(source)
-        {
-            if let Some(hook_name) = unresolved_hook_name(link, path, unit, source) {
-                issues.push(Issue {
-                    file: path.to_path_buf(),
-                    line: guard.line,
-                    kind: IssueKind::UnanalyzableHook { hook_name },
-                });
-            }
+    let state = resolve_state(link, path, unit, source);
+    if !distinct_keys.multi_row(guard, source, state.as_ref()) {
+        return;
+    }
+    let Some(st) = state else {
+        if let Some(hook_name) = unresolved_hook_name(link, path, unit, source) {
+            issues.push(Issue {
+                file: path.to_path_buf(),
+                line: guard.line,
+                kind: IssueKind::UnanalyzableHook { hook_name },
+            });
         }
         return;
     };
-    let key = (
-        st.owner_file.clone(),
-        st.owner_unit.name.clone(),
-        st.state.id,
-        st.calls.clone(),
-    );
-    let multi_row = guard.in_list || distinct_keys.get(&key).is_some_and(|ks| ks.len() >= 2);
-    if !multi_row || is_globally_locked(link, path, unit, guard, &st) {
+    if is_globally_locked(link, path, unit, guard, &st) {
         return;
     }
     let Some(action) = &guard.action else {

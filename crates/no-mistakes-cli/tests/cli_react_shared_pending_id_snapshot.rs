@@ -98,3 +98,20 @@ fn check_json_snapshot_pending_delegation() {
     assert_eq!(report["rules"].as_array().unwrap().len(), 18);
     assert_eq!(report["advisories"].as_array().unwrap().len(), 12);
 }
+
+#[test]
+fn check_json_snapshot_pending_bindings_regression() {
+    let reports = assert_saved_fixture_report(
+        "react_pending_bindings_regression",
+        &[(
+            "bindings",
+            rules_path(RULE, "bindings-regression", "."),
+            rules_path(RULE, "configs", "check.yml"),
+        )],
+        &[],
+        &[],
+    );
+    let report = &reports["bindings"]["report"];
+    assert_eq!(report["rules"].as_array().unwrap().len(), 6);
+    assert_eq!(report["advisories"].as_array().unwrap().len(), 2);
+}

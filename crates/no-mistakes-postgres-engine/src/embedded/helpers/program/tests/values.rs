@@ -41,6 +41,19 @@ fn values_forks_and_failures_in_expressions() {
     assert_eq!(one(&p, "nullish", &[lit("y")]), "sql:SELECT 1y");
     fails(&p, "nullish", std::slice::from_ref(&s));
     assert_eq!(
+        one(
+            &p,
+            "unionFieldNullishHole",
+            &[object(&[("tail", SiteArg::Null)])]
+        ),
+        "sql:SELECT 1 WHERE x = $1"
+    );
+    fails(
+        &p,
+        "unionFieldNullishHole",
+        &[object(&[("tail", s.clone())])],
+    );
+    assert_eq!(
         one(&p, "negationValue", &[SiteArg::Bool(true)]),
         "sql:SELECT $1"
     );

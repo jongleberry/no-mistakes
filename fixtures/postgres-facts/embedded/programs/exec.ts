@@ -143,6 +143,9 @@ export function typeofNarrowsBranch(id) {
 export function nullableStringTypeof(id: string | null) {
   return sql`SELECT 1 WHERE `.append(typeof id === "string" ? sql`x = ${id}` : sql`x IS NULL`);
 }
+export function groupedBuilderNullTypeof(id: (SQLStatement | null) | string) {
+  return sql`SELECT 1 WHERE `.append(typeof id === "string" ? sql`x = ${id}` : sql`x IS NULL`);
+}
 // `typeof` tests on values that can still be undefined or null at runtime.
 export function optionalTypeofParam(q: SQLStatement, name?: string) {
   if (typeof name === "string") q.append(sql` WHERE id = ${name}`);
@@ -681,6 +684,10 @@ export function nullishFragment() {
 }
 export function nullishSqlFallback(a) {
   return a ?? sql`SELECT 1`;
+}
+export function unionFieldNullishHole({ tail }: { tail: SQLStatement | null }) {
+  const where = tail ?? null;
+  return sql`SELECT 1 WHERE x = ${where}`;
 }
 export function nullishNestedFallback(x) {
   return sql`SELECT * FROM n14 WHERE a = ${x ?? sql`SELECT * FROM n14b OFFSET 4`} OFFSET 5`;

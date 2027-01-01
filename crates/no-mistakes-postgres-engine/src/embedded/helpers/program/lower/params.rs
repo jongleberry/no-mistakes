@@ -86,7 +86,8 @@ fn field(
     let (name, default) = bound(property)?;
     let default = default.map(|default| expr::lower(scope, default));
     let member = annotation.and_then(|ty| member_type(ty, &key));
-    let typed = member.is_some_and(|(ty, _)| is_builder(ty, scope.ctx.builder_types));
+    let typed =
+        member.is_some_and(|(ty, _)| scalar_type::may_be_builder(ty, scope.ctx.builder_types));
     let builds = matches!(
         default,
         Some(Expr::Sql(..) | Expr::RawSql(..) | Expr::Append(..) | Expr::Call(..))

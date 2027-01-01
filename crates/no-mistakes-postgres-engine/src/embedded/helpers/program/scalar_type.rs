@@ -36,8 +36,8 @@ impl ScalarType {
     }
 }
 
-/// The one primitive type every scalar member of `ty` names. Non-scalar
-/// union members (a builder, for instance) do not count against it.
+/// The one primitive type every non-builder scalar member of `ty` names.
+/// Builder members are skipped; any other non-scalar member means `None`.
 pub fn scalar_type(ty: &TSType<'_>, builders: &HashSet<String>) -> Option<ScalarType> {
     let one = match ty {
         TSType::TSStringKeyword(_) | TSType::TSTemplateLiteralType(_) => Some(ScalarType::String),
@@ -48,17 +48,12 @@ pub fn scalar_type(ty: &TSType<'_>, builders: &HashSet<String>) -> Option<Scalar
         TSType::TSParenthesizedType(inner) => return scalar_type(&inner.type_annotation, builders),
         TSType::TSUnionType(union) => {
             let mut found = None;
-            for part in &union.types {
-                if may_be_builder(part, builders) {
-                    continue;
-                }
-                let part = scalar_type(part, builders)?;
-                if found.is_some_and(|known| known != part) {
-                    return None;
-                }
-                found = Some(part);
-            }
-            return found;
+            return union
+                .types
+                .iter()
+                .all(|part| union_member(part, builders, &mut found))
+                .then_some(found)
+                .flatten();
         }
         TSType::TSTypeReference(reference)
             if matches!(
@@ -73,7 +68,49 @@ pub fn scalar_type(ty: &TSType<'_>, builders: &HashSet<String>) -> Option<Scalar
     one
 }
 
-fn may_be_builder(ty: &TSType<'_>, builders: &HashSet<String>) -> bool {
+/// Adds one union member to the scalar type being collected. `false` when a
+/// non-builder member is not that scalar type; builder members themselves skip.
+fn union_member(
+    ty: &TSType<'_>,
+    builders: &HashSet<String>,
+    found: &mut Option<ScalarType>,
+) -> bool {
+    if builder_member(ty, builders) {
+        return true;
+    }
+    match ty {
+        TSType::TSUnionType(union) => union
+            .types
+            .iter()
+            .all(|part| union_member(part, builders, found)),
+        TSType::TSParenthesizedType(inner) => union_member(&inner.type_annotation, builders, found),
+        _ => {
+            let Some(kind) = scalar_type(ty, builders) else {
+                return false;
+            };
+            if found.is_some_and(|known| known != kind) {
+                return false;
+            }
+            *found = Some(kind);
+            true
+        }
+    }
+}
+
+/// Directly a builder type, through parentheses. A union recurses instead, so
+/// its non-builder members still count.
+fn builder_member(ty: &TSType<'_>, builders: &HashSet<String>) -> bool {
+    match ty {
+        TSType::TSParenthesizedType(inner) => builder_member(&inner.type_annotation, builders),
+        TSType::TSTypeReference(reference) => matches!(
+            &reference.type_name,
+            TSTypeName::IdentifierReference(name) if builders.contains(name.name.as_str())
+        ),
+        _ => false,
+    }
+}
+
+pub(super) fn may_be_builder(ty: &TSType<'_>, builders: &HashSet<String>) -> bool {
     match ty {
         TSType::TSUnionType(union) => union.types.iter().any(|ty| may_be_builder(ty, builders)),
         TSType::TSParenthesizedType(inner) => may_be_builder(&inner.type_annotation, builders),

@@ -176,6 +176,10 @@ fn typeof_tests_use_type_annotations_and_narrowing() {
         ["sql:SELECT 1 WHERE x = $1", "sql:SELECT 1 WHERE x IS NULL"]
     );
     assert_eq!(
+        exec(&p, "groupedBuilderNullTypeof", &[SiteArg::Scalar]).unwrap(),
+        ["sql:SELECT 1 WHERE x = $1", "sql:SELECT 1 WHERE x IS NULL"]
+    );
+    assert_eq!(
         exec(&p, "unresolvedPredicateChoice", &[SiteArg::Scalar]).unwrap(),
         ["sql:SELECT 1 WHERE x = $1", "sql:SELECT 1 WHERE x IS NULL"]
     );

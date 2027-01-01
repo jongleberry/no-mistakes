@@ -5,7 +5,7 @@ use super::{Expr, ScalarType};
 #[derive(Clone, PartialEq, Eq)]
 pub struct Param {
     pub name: String,
-    /// `SQLStatement`-typed or in a union with it: may receive a builder.
+    /// Directly `SQLStatement`-typed: may receive a caller-owned builder.
     pub builder: bool,
     /// Annotated as a primitive value, so it cannot be or hold a builder.
     pub scalar: bool,

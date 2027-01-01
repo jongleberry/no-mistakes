@@ -48,7 +48,7 @@ pub fn analyze_swift_resolved_changes(
                 &mut analysis,
                 "swift-resolved-no-baseline",
                 format!(
-                    "Could not determine old content of `{relative}`. Provide `--base` to enable targeted Swift dependency analysis; full-suite selection requires global fallback opt-in."
+                    "Could not determine old content of `{relative}`. Provide `--base` to enable targeted Swift dependency analysis; full-suite selection requires a matching trigger or global fallback opt-in."
                 ),
                 relative,
             );
@@ -59,7 +59,7 @@ pub fn analyze_swift_resolved_changes(
                 &mut analysis,
                 "swift-resolved-no-baseline",
                 format!(
-                    "Could not read `{relative}` at base ref `{base}`; full-suite selection requires global fallback opt-in"
+                    "Could not read `{relative}` at base ref `{base}`; full-suite selection requires a matching trigger or global fallback opt-in"
                 ),
                 relative,
             );
@@ -70,7 +70,7 @@ pub fn analyze_swift_resolved_changes(
                 &mut analysis,
                 "swift-resolved-no-baseline",
                 format!(
-                    "Could not determine new content of `{relative}` in diff-only mode. Provide `--head` to enable targeted Swift dependency analysis; full-suite selection requires global fallback opt-in."
+                    "Could not determine new content of `{relative}` in diff-only mode. Provide `--head` to enable targeted Swift dependency analysis; full-suite selection requires a matching trigger or global fallback opt-in."
                 ),
                 relative,
             );

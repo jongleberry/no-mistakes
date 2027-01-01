@@ -267,7 +267,13 @@ Key flags:
   `dotnet-dependency-no-baseline` uses that same kind for `.csproj`,
   `Directory.Packages.props`, and NuGet lockfiles.
   `swift-manifest-no-baseline` and `swift-resolved-no-baseline` use it for
-  `Package.swift` and `Package.resolved`.
+  `Package.swift` and `Package.resolved`. Without a usable baseline, matching
+  `fullSuiteTriggers` still apply to all these Swift and .NET files.
+  A deleted Swift manifest selects the full suite when a trigger matches.
+  Otherwise native fallback selects its package tests. If the fallback reason
+  says the selection exceeded the threshold, use `--full-suite-threshold off`
+  to see the selected files.
+  Supply `--base` for dependency analysis even if that trigger selected tests.
   `fallback_triggered: true` is not completeness. A dynamic Vitest
   `setupFiles` fallback can still select only that project's tests.
   Example: only `package.json`, `tooling/package.json`, and `pnpm-lock.yaml`

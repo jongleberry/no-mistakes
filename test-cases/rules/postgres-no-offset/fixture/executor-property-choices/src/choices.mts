@@ -117,3 +117,53 @@ export async function computedProperty(options: QueryOptions) {
   const run = options['query'] ?? write
   await run('SELECT id FROM computed_property OFFSET 1')
 }
+
+export async function guardedNullableExecutor(query: QueryExecutor | null) {
+  if (!query) return
+  await query('SELECT id FROM guarded_nullable_executor OFFSET 1')
+}
+
+export async function optionalPropertyCall(options: MaybeQueryOptions) {
+  await options.query?.('SELECT id FROM optional_property_call OFFSET 1')
+}
+
+export async function directNullablePropertyCall(options: MaybeQueryOptions) {
+  await options.query('SELECT id FROM direct_nullable_property_call OFFSET 1')
+}
+
+export async function guardedOptionalProperty(options: { query?: QueryExecutor }) {
+  if (!options.query) return
+  await options.query('SELECT id FROM guarded_optional_property OFFSET 1')
+}
+
+type NullableQueryOptions = { query: QueryExecutor | null }
+
+export async function assertedNullableProperty(options: NullableQueryOptions) {
+  await options.query!('SELECT id FROM asserted_nullable_property OFFSET 1')
+}
+
+export async function selfTestedConditionalProperty(options?: NullableQueryOptions) {
+  const run = options?.query ? options?.query : write
+  await run('SELECT id FROM self_tested_conditional_property OFFSET 1')
+}
+
+export async function guardedNullableClient(client: { query: QueryExecutor } | null) {
+  if (client) await client.query('SELECT id FROM guarded_nullable_client OFFSET 1')
+}
+
+type FallbackProperties = { a?: QueryExecutor; b?: QueryExecutor }
+
+export async function chainedFallbackProperties(options: FallbackProperties) {
+  const run = options.a ?? options.b ?? write
+  await run('SELECT id FROM chained_fallback_properties OFFSET 1')
+}
+
+export async function incompleteChainedFallbackProperties(options: FallbackProperties) {
+  const run = options.a ?? options.b
+  await run('SELECT id FROM incomplete_chained_fallback_properties OFFSET 1')
+}
+
+export async function negatedSelfTestedConditionalProperty(options?: NullableQueryOptions) {
+  const run = !options?.query ? write : options?.query
+  await run('SELECT id FROM negated_self_tested_conditional_property OFFSET 1')
+}

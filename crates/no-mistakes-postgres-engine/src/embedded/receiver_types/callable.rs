@@ -74,6 +74,9 @@ fn follow(
             let (value, at, home) = project(env, inner, prior, file, module)?;
             follow(env, &value, step, &at, &home, false)
         }
+        Type::Optional(inner) if matches!(step, Step::Parameter(_)) => {
+            follow(env, inner, step, file, module, value_name)
+        }
         Type::Object(_, _, _, true) if matches!(step, Step::Callable(true)) => {
             Ok((base.clone(), file.to_path_buf(), module.clone()))
         }

@@ -59,7 +59,8 @@ impl ScopeVisitor<'_> {
                 &branch.alternate,
                 "unproven conditional consequent",
                 "unproven conditional alternate",
-                false,
+                absent_ok || self.choice_guard_covers(&branch.test, &branch.consequent, true),
+                absent_ok || self.choice_guard_covers(&branch.test, &branch.alternate, false),
             ),
             Expression::LogicalExpression(branch) if branch.operator != LogicalOperator::And => {
                 self.join_executors(
@@ -68,6 +69,7 @@ impl ScopeVisitor<'_> {
                     "unproven fallback left operand",
                     "unproven fallback right operand",
                     true,
+                    absent_ok,
                 )
             }
             Expression::ChainExpression(chain) => {
@@ -153,10 +155,11 @@ impl ScopeVisitor<'_> {
         right: &Expression<'_>,
         left_gap: &'static str,
         right_gap: &'static str,
-        fallback: bool,
+        left_absent_ok: bool,
+        right_absent_ok: bool,
     ) -> Option<Choice> {
-        let a = self.callable_arm(left, fallback);
-        let b = self.callable_arm(right, false);
+        let a = self.callable_arm(left, left_absent_ok);
+        let b = self.callable_arm(right, right_absent_ok);
         // SQL text alone does not make a choice between two loggers an executor.
         if a.is_none() && b.is_none() {
             return None;

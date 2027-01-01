@@ -39,6 +39,14 @@ impl<'r> Env<'r> {
     }
 }
 
+impl super::Request {
+    pub(crate) fn allow_absent(&mut self) {
+        for item in &mut self.0 {
+            item.absent_ok = true;
+        }
+    }
+}
+
 pub(super) fn prove(
     env: &Env<'_>,
     ty: &Type,
@@ -49,7 +57,13 @@ pub(super) fn prove(
     env.spend()?;
     match ty {
         Type::Executor(..) if path.is_empty() => Ok(()),
-        Type::Executor(source, name) => imported(env, source, name, path, file),
+        Type::Executor(source, name) => {
+            if (env.resolve)(source, name, file).is_none() {
+                Err(format!("unresolved executor property {}", path[0]))
+            } else {
+                imported(env, source, name, path, file)
+            }
+        }
         Type::Generic(reason) | Type::Gap(reason) => Err(reason.to_string()),
         Type::Readonly(inner) if !module.names.contains_key("Readonly") => {
             prove(env, inner, path, file, module)
@@ -125,10 +139,11 @@ fn object(
     module: &Module,
 ) -> Result<(), String> {
     if path.is_empty() {
-        if let Some(query) = fields
-            .get("query")
-            .filter(|ty| matches!(ty, Type::Name(_) | Type::Import(..) | Type::Executor(..)))
-        {
+        if let Some(query) = fields.get("query").and_then(|ty| match ty {
+            Type::Optional(inner) if env.absent_ok => Some(inner.as_ref()),
+            ty @ (Type::Name(_) | Type::Import(..) | Type::Executor(..)) => Some(ty),
+            _ => None,
+        }) {
             super::callable::project(env, query, &super::Step::Callable(false), file, module)
                 .map_err(|_| "object is not a configured executor")?;
             return Ok(());

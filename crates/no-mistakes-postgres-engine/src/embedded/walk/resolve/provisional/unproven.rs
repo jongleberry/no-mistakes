@@ -107,8 +107,17 @@ fn push_text_branch(
 pub(super) fn record_choice(
     visitor: &mut ScopeVisitor<'_>,
     call: &CallExpression<'_>,
-    choice: crate::embedded::receiver_types::Choice,
+    mut choice: crate::embedded::receiver_types::Choice,
 ) {
+    if call.optional
+        || unwrap_ts_wrappers(&call.callee)
+            .as_member_expression()
+            .is_some_and(|member| member.optional())
+    {
+        for request in choice.reads.values_mut() {
+            request.absent_ok = true;
+        }
+    }
     let span = call.callee.span();
     let name = visitor.source[span.start as usize..span.end as usize].to_owned();
     // Source-only extraction consumes confirmed calls without a project resolver.

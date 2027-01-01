@@ -15,6 +15,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 pub struct ImpactGraph {
+    pub(crate) sources: Arc<SourceStore>,
     pub config_warnings: Vec<no_mistakes_core::tests::Warning>,
     pub unread_markdown: Vec<crate::unread_markdown::UnreadPage>,
     pub graph: DepGraph,

@@ -17,7 +17,13 @@ Playwright project can still produce a targeted plan.
 
 A dynamic Playwright `storageState` path can hide a dependency even when
 all projects are known. Plans warn about that path but recommend the full suite
-for it only if a changed or deleted file has a `.json` extension or no extension.
+only when a changed file ending in `.json` or with no extension could contain saved state.
+A readable JSON file qualifies if it has a top-level `cookies`, `origins` or
+`credentials` key. Arrays and schemas with only nested keys do not qualify.
+A file with no extension whose text does not start with `{`, such as a script
+or a Dockerfile, does not qualify either.
+Deleted, unreadable or malformed files and diffs removing a state key keep
+the fallback because the planner cannot rule out a state change.
 Package manifests (`package.json`), recognized lockfiles and TypeScript or
 JavaScript compiler configs have a known purpose and do not count as state.
 Inline state objects name no file. The warning stays advisory in error mode

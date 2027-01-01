@@ -114,19 +114,21 @@ fn use_factories_keep_paths_from_every_return() {
 }
 
 #[test]
-fn use_factories_unreadable_return_preserves_fallback() {
+fn use_factories_unreadable_return_falls_back_only_for_state_files() {
     let known = plan("unknown.yml", "session.data");
     assert_eq!(
         known["selected_tests"].as_array().unwrap().len(),
         4,
         "{known}"
     );
-    let result = plan("unknown.yml", "api/schema.json");
-    assert_eq!(result["fallback_triggered"], true, "{result}");
-    assert!(
-        result["warnings"].to_string().contains("storageState"),
-        "{result}"
-    );
+    for (changed, fallback) in [("state.json", true), ("api/schema.json", false)] {
+        let result = plan("unknown.yml", changed);
+        assert_eq!(result["fallback_triggered"], fallback, "{result}");
+        assert!(
+            result["warnings"].to_string().contains("storageState"),
+            "{result}"
+        );
+    }
 }
 
 #[test]

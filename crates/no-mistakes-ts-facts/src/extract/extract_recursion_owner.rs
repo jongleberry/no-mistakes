@@ -16,10 +16,7 @@ impl RecursionCollector {
             .items
             .iter()
             .map(|param| {
-                let init = param.initializer.as_deref().or_else(|| match &param.pattern {
-                    BindingPattern::AssignmentPattern(assign) => Some(&assign.right),
-                    _ => None,
-                })?;
+                let init = param.initializer.as_deref()?;
                 Some(eval_arg_proof(init, &no_cb, &no_consts))
             })
             .collect()
@@ -70,12 +67,12 @@ impl RecursionCollector {
                 if decl.kind == VariableDeclarationKind::Const {
                     for d in &decl.declarations {
                         if let (Some(name), Some(init)) = (binding_identifier_name(&d.id), &d.init) {
-                            let proof = if let Some(owner) = &self.owner {
-                                eval_arg_proof(init, &self.callback_params, &owner.const_proofs)
-                            } else {
-                                RecursiveArgProof::Opaque
-                            };
                             if let Some(owner) = &mut self.owner {
+                                let proof = eval_arg_proof(
+                                    init,
+                                    &self.callback_params,
+                                    &owner.const_proofs,
+                                );
                                 if !matches!(proof, RecursiveArgProof::Opaque) {
                                     owner.const_proofs.insert(name.to_string(), proof);
                                 }

@@ -12,28 +12,19 @@ fn eval_arg_proof(
             let mut props: Vec<(String, RecursiveArgProof)> = Vec::new();
             for prop in &obj.properties {
                 match prop {
-                    ObjectPropertyKind::SpreadProperty(_) => props.clear(),
+                    ObjectPropertyKind::SpreadProperty(_)
+                    | ObjectPropertyKind::MethodProperty(_) => props.clear(),
                     ObjectPropertyKind::ObjectProperty(p) => {
                         if p.key.is_computed() {
                             props.clear();
-                        } else if let Some(key) = p.key.static_name() {
-                            if let Some(key) = key.as_str() {
-                                props.retain(|(k, _)| k != key);
-                                props.push((
-                                    key.to_owned(),
-                                    eval_arg_proof(&p.value, callback_params, const_proofs),
-                                ));
-                            }
-                        }
-                    }
-                    ObjectPropertyKind::MethodProperty(m) => {
-                        if m.key.is_computed() {
-                            props.clear();
-                        } else if let Some(key) = m.key.static_name() {
-                            if let Some(key) = key.as_str() {
-                                props.retain(|(k, _)| k != key);
-                                props.push((key.to_owned(), RecursiveArgProof::TruthyNonNullish));
-                            }
+                        } else if let Some(key) =
+                            p.key.static_name().and_then(|k| k.as_str().map(str::to_owned))
+                        {
+                            props.retain(|(k, _)| k != &key);
+                            props.push((
+                                key,
+                                eval_arg_proof(&p.value, callback_params, const_proofs),
+                            ));
                         }
                     }
                 }

@@ -106,9 +106,6 @@ impl ParamGuardKind {
     /// Evaluates this guard against `proof`: `Some(true)` means the guard surely
     /// holds, `Some(false)` means it surely does not, and `None` means unknown.
     pub fn evaluate(&self, proof: &RecursiveArgProof) -> Option<bool> {
-        if matches!(proof, RecursiveArgProof::Opaque) {
-            return None;
-        }
         match self {
             Self::Truthy | Self::Falsy => {
                 let truthy = match proof {

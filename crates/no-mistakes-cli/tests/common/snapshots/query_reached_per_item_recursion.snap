@@ -148,6 +148,24 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "postgres: readPages → readPages → read"
         },
         {
+          "file": "src/paging.mts",
+          "import": "readPagesCountdown",
+          "line": 21,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `readPagesCountdown` reaches `postgres` via readPagesCountdown → readPagesCountdown → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return readPagesCountdown(result.next, remaining - 1);",
+          "target": "postgres: readPagesCountdown → readPagesCountdown → read"
+        },
+        {
+          "file": "src/paging.mts",
+          "import": "readPagesLiteralCap",
+          "line": 31,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `readPagesLiteralCap` reaches `postgres` via readPagesLiteralCap → readPagesLiteralCap → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return readPagesLiteralCap(result.next, page + 1);",
+          "target": "postgres: readPagesLiteralCap → readPagesLiteralCap → read"
+        },
+        {
           "file": "src/proofs.mts",
           "import": "defaultRetry",
           "line": 27,
@@ -164,6 +182,33 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "return nonNullZero(id, 0);",
           "target": "postgres: nonNullZero → nonNullZero → write"
+        },
+        {
+          "file": "src/proofs.mts",
+          "import": "reassignedOptsMember",
+          "line": 61,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `reassignedOptsMember` reaches `postgres` via reassignedOptsMember → reassignedOptsMember → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return reassignedOptsMember(id, { retried: true });",
+          "target": "postgres: reassignedOptsMember → reassignedOptsMember → write"
+        },
+        {
+          "file": "src/proofs.mts",
+          "import": "reassignedRetry",
+          "line": 42,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `reassignedRetry` reaches `postgres` via reassignedRetry → reassignedRetry → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return reassignedRetry(id, true);",
+          "target": "postgres: reassignedRetry → reassignedRetry → write"
+        },
+        {
+          "file": "src/proofs.mts",
+          "import": "updatedAttempt",
+          "line": 50,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `updatedAttempt` reaches `postgres` via updatedAttempt → updatedAttempt → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return updatedAttempt(id, 1);",
+          "target": "postgres: updatedAttempt → updatedAttempt → write"
         }
       ],
       "warnings": []
@@ -260,11 +305,38 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/proofs.mts",
+          "import": "reassignedOptsMember",
+          "line": 61,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `reassignedOptsMember` reaches `postgres` via reassignedOptsMember → reassignedOptsMember → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return reassignedOptsMember(id, { retried: true });",
+          "target": "postgres: reassignedOptsMember → reassignedOptsMember → write"
+        },
+        {
+          "file": "src/proofs.mts",
+          "import": "reassignedRetry",
+          "line": 42,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `reassignedRetry` reaches `postgres` via reassignedRetry → reassignedRetry → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return reassignedRetry(id, true);",
+          "target": "postgres: reassignedRetry → reassignedRetry → write"
+        },
+        {
+          "file": "src/proofs.mts",
           "import": "spreadOverwrite",
           "line": 9,
           "message": "recursive call is unanalyzable: `spreadOverwrite` reaches a configured effect sink, and guarded recursive call has an opaque argument so repetition cannot be proven; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return spreadOverwrite(id, { retried: true, ...opts });"
+        },
+        {
+          "file": "src/proofs.mts",
+          "import": "updatedAttempt",
+          "line": 50,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `updatedAttempt` reaches `postgres` via updatedAttempt → updatedAttempt → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return updatedAttempt(id, 1);",
+          "target": "postgres: updatedAttempt → updatedAttempt → write"
         },
         {
           "file": "src/unanalyzable.mts",
@@ -359,6 +431,24 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "postgres: readPages → readPages → read"
         },
         {
+          "file": "src/paging.mts",
+          "import": "readPagesCountdown",
+          "line": 21,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `readPagesCountdown` reaches `postgres` via readPagesCountdown → readPagesCountdown → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return readPagesCountdown(result.next, remaining - 1);",
+          "target": "postgres: readPagesCountdown → readPagesCountdown → read"
+        },
+        {
+          "file": "src/paging.mts",
+          "import": "readPagesLiteralCap",
+          "line": 31,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `readPagesLiteralCap` reaches `postgres` via readPagesLiteralCap → readPagesLiteralCap → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return readPagesLiteralCap(result.next, page + 1);",
+          "target": "postgres: readPagesLiteralCap → readPagesLiteralCap → read"
+        },
+        {
           "file": "src/proofs.mts",
           "import": "defaultRetry",
           "line": 27,
@@ -375,6 +465,33 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "return nonNullZero(id, 0);",
           "target": "postgres: nonNullZero → nonNullZero → write"
+        },
+        {
+          "file": "src/proofs.mts",
+          "import": "reassignedOptsMember",
+          "line": 61,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `reassignedOptsMember` reaches `postgres` via reassignedOptsMember → reassignedOptsMember → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return reassignedOptsMember(id, { retried: true });",
+          "target": "postgres: reassignedOptsMember → reassignedOptsMember → write"
+        },
+        {
+          "file": "src/proofs.mts",
+          "import": "reassignedRetry",
+          "line": 42,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `reassignedRetry` reaches `postgres` via reassignedRetry → reassignedRetry → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return reassignedRetry(id, true);",
+          "target": "postgres: reassignedRetry → reassignedRetry → write"
+        },
+        {
+          "file": "src/proofs.mts",
+          "import": "updatedAttempt",
+          "line": 50,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `updatedAttempt` reaches `postgres` via updatedAttempt → updatedAttempt → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return updatedAttempt(id, 1);",
+          "target": "postgres: updatedAttempt → updatedAttempt → write"
         }
       ],
       "warnings": []
@@ -475,6 +592,24 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "postgres: readPages → readPages → read"
         },
         {
+          "file": "src/paging.mts",
+          "import": "readPagesCountdown",
+          "line": 21,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `readPagesCountdown` reaches `postgres` via readPagesCountdown → readPagesCountdown → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return readPagesCountdown(result.next, remaining - 1);",
+          "target": "postgres: readPagesCountdown → readPagesCountdown → read"
+        },
+        {
+          "file": "src/paging.mts",
+          "import": "readPagesLiteralCap",
+          "line": 31,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `readPagesLiteralCap` reaches `postgres` via readPagesLiteralCap → readPagesLiteralCap → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return readPagesLiteralCap(result.next, page + 1);",
+          "target": "postgres: readPagesLiteralCap → readPagesLiteralCap → read"
+        },
+        {
           "file": "src/proofs.mts",
           "import": "computedOverwrite",
           "line": 20,
@@ -502,11 +637,38 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/proofs.mts",
+          "import": "reassignedOptsMember",
+          "line": 61,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `reassignedOptsMember` reaches `postgres` via reassignedOptsMember → reassignedOptsMember → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return reassignedOptsMember(id, { retried: true });",
+          "target": "postgres: reassignedOptsMember → reassignedOptsMember → write"
+        },
+        {
+          "file": "src/proofs.mts",
+          "import": "reassignedRetry",
+          "line": 42,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `reassignedRetry` reaches `postgres` via reassignedRetry → reassignedRetry → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return reassignedRetry(id, true);",
+          "target": "postgres: reassignedRetry → reassignedRetry → write"
+        },
+        {
+          "file": "src/proofs.mts",
           "import": "spreadOverwrite",
           "line": 9,
           "message": "recursive call is unanalyzable: `spreadOverwrite` reaches a configured effect sink, and guarded recursive call has an opaque argument so repetition cannot be proven; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return spreadOverwrite(id, { retried: true, ...opts });"
+        },
+        {
+          "file": "src/proofs.mts",
+          "import": "updatedAttempt",
+          "line": 50,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `updatedAttempt` reaches `postgres` via updatedAttempt → updatedAttempt → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return updatedAttempt(id, 1);",
+          "target": "postgres: updatedAttempt → updatedAttempt → write"
         },
         {
           "file": "src/unanalyzable.mts",

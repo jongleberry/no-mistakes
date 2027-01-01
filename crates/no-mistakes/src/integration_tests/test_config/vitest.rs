@@ -54,7 +54,7 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
                         path,
                         config_dir,
                         root,
-                        mapped.unwrap_or(root),
+                        mapped,
                         options.validated(path),
                         resolver,
                     )
@@ -93,7 +93,7 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
                 path,
                 config_dir,
                 root,
-                mapped.unwrap_or(root),
+                mapped,
                 options.validated(path),
                 resolver,
             )
@@ -108,7 +108,7 @@ pub(in crate::integration_tests) fn unread_project(input: ConfigProjectInput<'_>
         input.path,
         input.config_dir,
         input.root,
-        input.root,
+        None,
         options,
         input.resolver,
     );
@@ -128,14 +128,32 @@ pub(in crate::integration_tests) fn parse_json_with_resolver(
     resolver: &dyn ImportResolution,
     mapped: Option<&Path>,
 ) -> Result<Vec<ConfigProject>> {
-    json_projects::parse(
-        source,
-        path,
-        config_dir,
-        root,
-        mapped.unwrap_or(root),
-        resolver,
-    )
+    json_projects::parse(source, path, config_dir, root, mapped, resolver)
+}
+
+fn cwd_root_for_aliases(
+    runner_config: &Path,
+    config_dir: &Path,
+    root: &Path,
+    mapped: Option<&Path>,
+    standalone_config: bool,
+) -> Option<std::path::PathBuf> {
+    use crate::codebase::ts_resolver::normalize_path;
+    let norm_root = normalize_path(root);
+    if let Some(dir) = mapped {
+        return (normalize_path(dir) == norm_root).then_some(norm_root);
+    }
+    if !standalone_config
+        && normalize_path(config_dir) == norm_root
+        && runner_config
+            .parent()
+            .map(normalize_path)
+            .as_deref()
+            == Some(norm_root.as_path())
+    {
+        return Some(norm_root);
+    }
+    None
 }
 
 include!("vitest/materialize.rs");

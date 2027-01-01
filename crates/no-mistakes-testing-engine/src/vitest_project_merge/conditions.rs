@@ -30,6 +30,7 @@ impl VitestConditions {
 pub struct UnreadVitestAlias {
     pub path: std::path::PathBuf,
     pub line: u32,
+    pub offset: u32,
     pub field: &'static str,
 }
 

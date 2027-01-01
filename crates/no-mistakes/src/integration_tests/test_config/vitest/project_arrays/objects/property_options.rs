@@ -99,18 +99,18 @@ fn apply_accessor(
 ) {
     options.conditions.unknown |=
         matches!(name, Some("ssr" | "resolve" | "browser" | "environment"));
+    let unknown_alias = |field| {
+        let offset = property.span.start;
+        let line = crate::codebase::ts_source::line_number(ctx.source, offset) as u32;
+        VitestAliases::unknown_at(ctx.path.to_path_buf(), line, offset, field)
+    };
     match name {
         Some("dir") if ctx.test_scope.is_nested() => options.discovery_dir = Some(Err(())),
         Some("alias") if ctx.test_scope.is_nested() => {
-            let line =
-                crate::codebase::ts_source::line_number(ctx.source, property.span.start) as u32;
-            options.test_aliases =
-                VitestAliases::unknown_at(ctx.path.to_path_buf(), line, "test.alias");
+            options.test_aliases = unknown_alias("test.alias");
         }
         Some("resolve") if !ctx.test_scope.is_nested() => {
-            let line =
-                crate::codebase::ts_source::line_number(ctx.source, property.span.start) as u32;
-            options.aliases = VitestAliases::unknown_at(ctx.path.to_path_buf(), line, "resolve");
+            options.aliases = unknown_alias("resolve");
         }
         Some("sequence") if !nested_test => options.concurrent = Some(true),
         Some("testTimeout") if !nested_test => {

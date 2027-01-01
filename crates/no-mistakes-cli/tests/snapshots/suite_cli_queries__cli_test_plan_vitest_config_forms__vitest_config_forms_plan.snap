@@ -1,5 +1,6 @@
 ---
 source: crates/no-mistakes-cli/tests/cli_test_plan_vitest_config_forms.rs
+assertion_line: 146
 expression: text
 ---
 ## async-function
@@ -147,7 +148,7 @@ src/price.ts: fallback=true
   --config vitest.function-initializer.config.ts src/price.test.ts
   vitest-substring-filter checks/price.check.ts:0
   test-config-fallback vitest.function-initializer.config.ts:11
-  test-config-fallback vitest.function-initializer.config.ts:12
+  test-config-fallback vitest.function-initializer.config.ts:10
 vitest.setup.ts: fallback=true
   --config vitest.function-initializer.config.ts checks/price.check.ts
   --config vitest.function-initializer.config.ts other/orphan.test.ts
@@ -158,7 +159,7 @@ vitest.setup.ts: fallback=true
   --config vitest.function-initializer.config.ts src/price.test.ts
   vitest-substring-filter checks/price.check.ts:0
   test-config-fallback vitest.function-initializer.config.ts:11
-  test-config-fallback vitest.function-initializer.config.ts:12
+  test-config-fallback vitest.function-initializer.config.ts:10
 ## function-initializer-push
 src/price.ts: fallback=true
   --config vitest.function-initializer-push.config.ts checks/price.check.ts
@@ -319,12 +320,12 @@ vitest.setup.ts: fallback=true
 src/price.ts: fallback=false
   --config vitest.initializer.config.ts checks/price.check.ts
   --config vitest.initializer.config.ts src/price.test.ts
-  test-config-fallback vitest.initializer.config.ts:21
+  test-config-fallback vitest.initializer.config.ts:7
 vitest.setup.ts: fallback=false
   --config vitest.initializer.config.ts checks/price.check.ts
   --config vitest.initializer.config.ts src/heavy.test.ts
   --config vitest.initializer.config.ts src/price.test.ts
-  test-config-fallback vitest.initializer.config.ts:21
+  test-config-fallback vitest.initializer.config.ts:7
 ## initializer-helper
 src/price.ts: fallback=true
   --config vitest.initializer-helper.config.ts src/price.test.ts

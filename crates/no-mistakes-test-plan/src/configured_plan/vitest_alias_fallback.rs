@@ -20,21 +20,31 @@ pub(crate) struct AliasFallback {
 }
 
 pub(crate) fn warnings(root: &Path, projects: Option<&[ConfigProject]>) -> Vec<Warning> {
-    let entries: BTreeSet<(String, u32, &'static str)> = projects
+    let mut grouped: BTreeMap<(String, &'static str), BTreeSet<(u32, u32)>> = BTreeMap::new();
+    for unread in projects
         .unwrap_or_default()
         .iter()
         .flat_map(|project| &project.unread_vitest_aliases)
-        .map(|unread| (relative_path(root, &unread.path), unread.line, unread.field))
-        .collect();
-    entries
+    {
+        grouped
+            .entry((relative_path(root, &unread.path), unread.field))
+            .or_default()
+            .insert((unread.line, unread.offset));
+    }
+    grouped
         .into_iter()
-        .map(|(file, line, field)| Warning {
-            r#type: crate::unresolved_config::WARNING_TYPE.into(),
-            file,
-            line: Some(line),
-            message: format!(
-                "Cannot resolve Vitest `{field}` statically. Use a plain object or array of `{{ find, replacement }}` entries with fixed string keys, same-file const spreads, and static string, `path.resolve`, or `fileURLToPath(new URL(...))` replacements."
-            ),
+        .map(|((file, field), sites)| {
+            let first_line = sites.first().map(|(line, _)| *line).unwrap_or(1);
+            let count = sites.len();
+            let noun = if count == 1 { "entry" } else { "entries" };
+            Warning {
+                r#type: crate::unresolved_config::WARNING_TYPE.into(),
+                file,
+                line: Some(first_line),
+                message: format!(
+                    "Cannot resolve {count} Vitest `{field}` {noun} statically. Use a plain object or array of `{{ find, replacement }}` entries with fixed string keys, const or imported spreads, `Object.entries(map).map(([find, replacement]) => ({{ find, replacement }}))`, and static string, `path.resolve`, or `fileURLToPath(new URL(...))` replacements."
+                ),
+            }
         })
         .collect()
 }

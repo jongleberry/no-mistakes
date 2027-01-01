@@ -1,108 +1,96 @@
-use super::{push_unread, resolve_same_file_binding, shared, Ctx, Expression, ListSource};
-use crate::integration_tests::test_config::vitest::project_arrays::objects::config_root::config_root;
+use super::{
+    line_of, push_unread, read_value, resolve_same_file_binding, shared, AliasKind, Ctx,
+    Expression, ListSource, ReadState,
+};
+use crate::integration_tests::test_config::vitest::options::AliasTarget;
+use crate::integration_tests::test_config::vitest::project_arrays::objects::config_root::{
+    config_root, cwd_path,
+};
 use no_mistakes_testing_engine::vitest_project_merge::UnreadVitestAlias;
 use oxc_ast::ast::{ArrayExpression, ArrayExpressionElement, ObjectExpression, ObjectPropertyKind};
 use oxc_span::GetSpan;
-use std::collections::BTreeSet;
 
-pub(super) fn read_object<'a>(
-    map: &'a ObjectExpression<'a>,
-    field: &'static str,
-    ctx: &Ctx<'a, '_>,
-    sources: &mut Vec<ListSource>,
-    seen: &mut BTreeSet<u32>,
-    readable: &mut Vec<(String, String)>,
-    unread: &mut Vec<UnreadVitestAlias>,
-) {
-    if !seen.insert(map.span.start) {
-        push_unread(unread, ctx, map.span.start, field);
+pub(super) fn read_object(map: &ObjectExpression<'_>, ctx: &mut Ctx<'_, '_>, state: &mut ReadState<'_>) {
+    if !state.seen.insert(map.span.start) {
+        push_unread(state.unread, ctx, map.span.start, state.field);
         return;
     }
     for property in &map.properties {
         match property {
             ObjectPropertyKind::ObjectProperty(property) => {
                 let Some(key) = property.key.static_name() else {
-                    push_unread(unread, ctx, property.span.start, field);
+                    push_unread(state.unread, ctx, property.span.start, state.field);
                     continue;
                 };
                 let Some(key) = key.as_str() else {
-                    push_unread(unread, ctx, property.span.start, field);
+                    push_unread(state.unread, ctx, property.span.start, state.field);
                     continue;
                 };
-                let Some(target) = read_replacement(&property.value, ctx, sources) else {
-                    push_unread(unread, ctx, property.span.start, field);
+                let Some(target) = read_replacement(
+                    &property.value,
+                    property.span.start,
+                    state.field,
+                    ctx,
+                    state.sources,
+                ) else {
+                    push_unread(state.unread, ctx, property.span.start, state.field);
                     continue;
                 };
                 // Object assignment replaces the value without moving the key past
                 // overlapping prefixes. Separate alias maps still use runner precedence.
-                if let Some((_, previous)) = readable.iter_mut().find(|(name, _)| name == key) {
+                if let Some((_, previous)) = state.readable.iter_mut().find(|(name, _)| name == key)
+                {
                     *previous = target;
                 } else {
-                    readable.push((key.to_owned(), target));
+                    state.readable.push((key.to_owned(), target));
                 }
             }
             ObjectPropertyKind::SpreadProperty(spread) => {
-                match resolve_same_file_binding(&spread.argument, ctx, sources) {
-                    Some(Expression::ObjectExpression(nested)) => {
-                        read_object(nested, field, ctx, sources, seen, readable, unread);
-                    }
-                    _ => push_unread(unread, ctx, spread.span.start, field),
-                }
+                read_value(&spread.argument, AliasKind::Object, ctx, state);
             }
             ObjectPropertyKind::MethodProperty(method) => {
-                push_unread(unread, ctx, method.span.start, field);
+                push_unread(state.unread, ctx, method.span.start, state.field);
             }
         }
     }
-    seen.remove(&map.span.start);
+    state.seen.remove(&map.span.start);
 }
 
-pub(super) fn read_array<'a>(
-    list: &'a ArrayExpression<'a>,
-    field: &'static str,
-    ctx: &Ctx<'a, '_>,
-    sources: &mut Vec<ListSource>,
-    seen: &mut BTreeSet<u32>,
-    readable: &mut Vec<(String, String)>,
-    unread: &mut Vec<UnreadVitestAlias>,
-) {
-    if !seen.insert(list.span.start) {
-        push_unread(unread, ctx, list.span.start, field);
+pub(super) fn read_array(list: &ArrayExpression<'_>, ctx: &mut Ctx<'_, '_>, state: &mut ReadState<'_>) {
+    if !state.seen.insert(list.span.start) {
+        push_unread(state.unread, ctx, list.span.start, state.field);
         return;
     }
     for element in &list.elements {
         match element {
             ArrayExpressionElement::SpreadElement(spread) => {
-                match resolve_same_file_binding(&spread.argument, ctx, sources) {
-                    Some(Expression::ArrayExpression(nested)) => {
-                        read_array(nested, field, ctx, sources, seen, readable, unread);
-                    }
-                    _ => push_unread(unread, ctx, spread.span.start, field),
-                }
+                read_value(&spread.argument, AliasKind::Array, ctx, state);
             }
             ArrayExpressionElement::Elision(elision) => {
-                push_unread(unread, ctx, elision.span.start, field);
+                push_unread(state.unread, ctx, elision.span.start, state.field);
             }
             other => {
                 let Some(expr) = other.as_expression() else {
-                    push_unread(unread, ctx, other.span().start, field);
+                    push_unread(state.unread, ctx, other.span().start, state.field);
                     continue;
                 };
-                match read_array_entry(expr, ctx, sources) {
-                    Some(pair) => readable.push(pair),
-                    None => push_unread(unread, ctx, expr.span().start, field),
+                match read_array_entry(expr, state.field, ctx, state.sources) {
+                    Some(pair) => state.readable.push(pair),
+                    None => push_unread(state.unread, ctx, expr.span().start, state.field),
                 }
             }
         }
     }
-    seen.remove(&list.span.start);
+    state.seen.remove(&list.span.start);
 }
 
 fn read_array_entry(
     expr: &Expression<'_>,
+    field: &'static str,
     ctx: &Ctx<'_, '_>,
     sources: &mut Vec<ListSource>,
-) -> Option<(String, String)> {
+) -> Option<(String, AliasTarget)> {
+    let entry_offset = expr.span().start;
     let Expression::ObjectExpression(entry) = resolve_same_file_binding(expr, ctx, sources)? else {
         return None;
     };
@@ -118,7 +106,13 @@ fn read_array_entry(
                 find = Some(shared::optional_string(resolved, ctx.source)?);
             }
             "replacement" => {
-                replacement = Some(read_replacement(&property.value, ctx, sources)?);
+                replacement = Some(read_replacement(
+                    &property.value,
+                    entry_offset,
+                    field,
+                    ctx,
+                    sources,
+                )?);
             }
             _ => return None,
         }
@@ -128,10 +122,25 @@ fn read_array_entry(
 
 fn read_replacement(
     value: &Expression<'_>,
+    entry_offset: u32,
+    field: &'static str,
     ctx: &Ctx<'_, '_>,
     sources: &mut Vec<ListSource>,
-) -> Option<String> {
+) -> Option<AliasTarget> {
     let resolved = resolve_same_file_binding(value, ctx, sources)?;
-    let target = config_root(resolved, ctx).ok().flatten()?;
-    Some(no_mistakes_invocation::RepoPath::slash_os_display(&target))
+    if let Some(target) = config_root(resolved, ctx).ok().flatten() {
+        return Some(AliasTarget::Resolved(
+            no_mistakes_invocation::RepoPath::slash_os_display(&target),
+        ));
+    }
+    let rel = cwd_path(resolved, ctx)?;
+    Some(AliasTarget::Cwd {
+        rel,
+        site: UnreadVitestAlias {
+            path: ctx.path.to_path_buf(),
+            line: line_of(ctx, entry_offset),
+            offset: entry_offset,
+            field,
+        },
+    })
 }

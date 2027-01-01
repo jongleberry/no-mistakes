@@ -11,6 +11,7 @@ fn base_project(config: Option<&str>, project_name: Option<&str>) -> ConfigProje
         unread_vitest_aliases: vec![UnreadVitestAlias {
             path: PathBuf::from("/repo/vitest.config.ts"),
             line: 7,
+            offset: 0,
             field: "resolve.alias",
         }],
         ..ConfigProject::default()
@@ -140,8 +141,74 @@ fn warning_message_includes_file_line_and_rewrite_advice() {
     assert_eq!(list[0].r#type, "test-config-fallback");
     assert_eq!(list[0].file, "vitest.config.ts");
     assert_eq!(list[0].line, Some(7));
-    assert!(list[0].message.contains("`resolve.alias`"));
+    assert!(list[0]
+        .message
+        .contains("Cannot resolve 1 Vitest `resolve.alias` entry statically."));
     assert!(list[0].message.contains("fileURLToPath(new URL(...))"));
+}
+
+#[test]
+fn warnings_group_per_file_and_field_and_deduplicate_same_offset() {
+    let root = Path::new("/repo");
+    let mut a = base_project(Some("vitest.config.ts"), Some("a"));
+    a.unread_vitest_aliases = vec![
+        UnreadVitestAlias {
+            path: PathBuf::from("/repo/vitest.config.ts"),
+            line: 12,
+            offset: 120,
+            field: "resolve.alias",
+        },
+        UnreadVitestAlias {
+            path: PathBuf::from("/repo/vitest.config.ts"),
+            line: 12,
+            offset: 145,
+            field: "resolve.alias",
+        },
+        UnreadVitestAlias {
+            path: PathBuf::from("/repo/vitest.config.ts"),
+            line: 20,
+            offset: 260,
+            field: "resolve.alias",
+        },
+        UnreadVitestAlias {
+            path: PathBuf::from("/repo/vitest.config.ts"),
+            line: 5,
+            offset: 40,
+            field: "resolve",
+        },
+    ];
+    let mut b = base_project(Some("vitest.config.ts"), Some("b"));
+    b.unread_vitest_aliases = vec![
+        UnreadVitestAlias {
+            path: PathBuf::from("/repo/vitest.config.ts"),
+            line: 12,
+            offset: 120,
+            field: "resolve.alias",
+        },
+        UnreadVitestAlias {
+            path: PathBuf::from("/repo/other.config.ts"),
+            line: 9,
+            offset: 80,
+            field: "test.alias",
+        },
+    ];
+    let list = warnings(root, Some(&[a, b]));
+    assert_eq!(list.len(), 3);
+    assert_eq!(list[0].file, "other.config.ts");
+    assert_eq!(list[0].line, Some(9));
+    assert!(list[0]
+        .message
+        .contains("Cannot resolve 1 Vitest `test.alias` entry statically."));
+    assert_eq!(list[1].file, "vitest.config.ts");
+    assert_eq!(list[1].line, Some(5));
+    assert!(list[1]
+        .message
+        .contains("Cannot resolve 1 Vitest `resolve` entry statically."));
+    assert_eq!(list[2].file, "vitest.config.ts");
+    assert_eq!(list[2].line, Some(12));
+    assert!(list[2]
+        .message
+        .contains("Cannot resolve 3 Vitest `resolve.alias` entries statically."));
 }
 
 #[test]

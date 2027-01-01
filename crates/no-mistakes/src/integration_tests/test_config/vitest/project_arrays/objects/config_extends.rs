@@ -3,7 +3,6 @@ use super::{shared, Ctx, Options};
 use crate::integration_tests::test_config::vitest::Extends;
 use crate::integration_tests::types::{VitestSetupDependency, VitestSetupField};
 use anyhow::Result;
-use no_mistakes_testing_engine::vitest_project_merge::RuntimeAliases;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 mod deadline_inheritance;
@@ -27,7 +26,7 @@ pub(super) fn resolve_config_extends(options: &mut Options, ctx: &mut Ctx<'_, '_
     };
     if !ctx.seen.insert(path.clone()) {
         options.conditions.unknown = true;
-        options.aliases.runtime = RuntimeAliases::Unknown;
+        options.aliases.obscure();
         inherit_unresolved_deadlines(options, ctx);
         return Ok(());
     }
@@ -130,7 +129,7 @@ fn add_unresolved_config_extends(
 ) {
     inherit_unresolved_deadlines(options, ctx);
     options.conditions.unknown = true;
-    options.aliases.runtime = RuntimeAliases::Unknown;
+    options.aliases.obscure();
     candidates.insert(ctx.path.to_path_buf());
     let extends_path = Path::new(&specifier);
     if extends_path.is_absolute() || specifier.starts_with('.') {

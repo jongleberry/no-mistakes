@@ -1,6 +1,5 @@
 use super::merge_setups::inherit_setup_files;
 use super::{Extends, Options};
-use no_mistakes_testing_engine::vitest_project_merge::RuntimeAliases;
 pub(super) fn projects(root: &Options, entries: Vec<Options>, modern: bool) -> Vec<Options> {
     entries
         .into_iter()
@@ -49,12 +48,9 @@ pub(super) fn merge_options(root: &Options, mut project: Options, modern: bool) 
         match project.extends {
             Some(Extends::True) => super::options::combined_vitest_aliases(local, parent.clone()),
             Some(Extends::Unknown { .. }) => {
-                let combined = super::options::combined_vitest_aliases(local, parent.clone());
-                super::options::VitestAliases {
-                    runtime: RuntimeAliases::Unknown,
-                    readable: combined.readable,
-                    unread: combined.unread,
-                }
+                let mut combined = super::options::combined_vitest_aliases(local, parent.clone());
+                combined.obscure();
+                combined
             }
             _ => local,
         }

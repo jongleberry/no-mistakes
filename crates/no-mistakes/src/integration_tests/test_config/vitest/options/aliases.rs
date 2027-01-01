@@ -1,11 +1,32 @@
 use no_mistakes_testing_engine::vitest_project_merge::UnreadVitestAlias;
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(in crate::integration_tests::test_config) struct AliasSite {
+    pub(in crate::integration_tests::test_config) path: PathBuf,
+    pub(in crate::integration_tests::test_config) line: u32,
+    pub(in crate::integration_tests::test_config) offset: u32,
+}
+
+#[derive(Clone, Debug)]
+pub(in crate::integration_tests::test_config) enum AliasTarget {
+    Resolved(String),
+    Cwd { rel: PathBuf, site: UnreadVitestAlias },
+}
+
+#[derive(Default, Clone, Copy, PartialEq, Eq, Debug)]
+pub(in crate::integration_tests::test_config) enum AliasState {
+    #[default]
+    Absent,
+    Known,
+    Unknown,
+}
+
 #[derive(Default, Clone)]
 pub(in crate::integration_tests::test_config) struct VitestAliases {
-    pub(in crate::integration_tests::test_config) runtime: RuntimeAliases,
-    /// Readable `(find, replacement)` pairs retained for test planning even when
-    /// a sibling entry was unreadable (`runtime == RuntimeAliases::Unknown`).
-    pub(in crate::integration_tests::test_config) readable: Vec<(String, String)>,
+    pub(in crate::integration_tests::test_config) state: AliasState,
+    /// Readable `(find, target)` pairs retained for test planning even when
+    /// a sibling entry was unreadable (`state == AliasState::Unknown`).
+    pub(in crate::integration_tests::test_config) readable: Vec<(String, AliasTarget)>,
     /// Explicit unreadable `resolve`, `resolve.alias`, or `test.alias` sites.
     pub(in crate::integration_tests::test_config) unread: Vec<UnreadVitestAlias>,
 }
@@ -13,7 +34,7 @@ pub(in crate::integration_tests::test_config) struct VitestAliases {
 impl VitestAliases {
     pub(in crate::integration_tests::test_config) fn empty_vite() -> Self {
         Self {
-            runtime: RuntimeAliases::Vite(Vec::new()),
+            state: AliasState::Known,
             readable: Vec::new(),
             unread: Vec::new(),
         }
@@ -21,7 +42,7 @@ impl VitestAliases {
 
     pub(in crate::integration_tests::test_config) fn unknown_silent() -> Self {
         Self {
-            runtime: RuntimeAliases::Unknown,
+            state: AliasState::Unknown,
             readable: Vec::new(),
             unread: Vec::new(),
         }
@@ -30,87 +51,99 @@ impl VitestAliases {
     pub(in crate::integration_tests::test_config) fn unknown_at(
         path: PathBuf,
         line: u32,
+        offset: u32,
         field: &'static str,
     ) -> Self {
-        Self {
-            runtime: RuntimeAliases::Unknown,
-            readable: Vec::new(),
-            unread: vec![UnreadVitestAlias { path, line, field }],
-        }
+        let unread = vec![UnreadVitestAlias { path, line, offset, field }];
+        Self { state: AliasState::Unknown, readable: Vec::new(), unread }
     }
 
     pub(in crate::integration_tests::test_config) fn from_read(
-        readable: Vec<(String, String)>,
+        readable: Vec<(String, AliasTarget)>,
         mut unread: Vec<UnreadVitestAlias>,
     ) -> Self {
         unread.sort();
         unread.dedup();
-        let runtime = if unread.is_empty() {
-            RuntimeAliases::Vite(readable.clone())
-        } else {
-            RuntimeAliases::Unknown
-        };
-        Self {
-            runtime,
-            readable,
-            unread,
-        }
+        let state = if unread.is_empty() { AliasState::Known } else { AliasState::Unknown };
+        Self { state, readable, unread }
     }
 
     pub(in crate::integration_tests::test_config) fn is_absent(&self) -> bool {
-        matches!(self.runtime, RuntimeAliases::Absent)
-            && self.readable.is_empty()
-            && self.unread.is_empty()
+        self.state == AliasState::Absent && self.readable.is_empty() && self.unread.is_empty()
     }
 
     pub(in crate::integration_tests::test_config) fn obscure(&mut self) {
-        self.runtime = RuntimeAliases::Unknown;
+        self.state = AliasState::Unknown;
     }
 
     pub(in crate::integration_tests::test_config) fn mark_unread(
         &mut self,
-        site: Option<&(PathBuf, u32)>,
+        site: Option<&AliasSite>,
         field: &'static str,
     ) {
-        self.runtime = RuntimeAliases::Unknown;
-        if let Some((path, line)) = site {
+        self.state = AliasState::Unknown;
+        if let Some(site) = site {
             self.unread.push(UnreadVitestAlias {
-                path: path.clone(),
-                line: *line,
+                path: site.path.clone(),
+                line: site.line,
+                offset: site.offset,
                 field,
             });
             self.unread.sort();
             self.unread.dedup();
         }
     }
-}
 
-// First match wins. Put test aliases before resolve aliases and later mergeConfig parts first.
-pub(super) fn combined_aliases(
-    preferred: RuntimeAliases,
-    fallback: RuntimeAliases,
-) -> RuntimeAliases {
-    use RuntimeAliases::{Absent, Unknown, Vite};
-    match (preferred, fallback) {
-        (Unknown, _) | (_, Unknown) => Unknown,
-        (Absent, aliases) | (aliases, Absent) => aliases,
-        (Vite(mut aliases), Vite(other)) => {
-            aliases.extend(other);
-            Vite(aliases)
+    pub(in crate::integration_tests::test_config) fn materialize(
+        self,
+        cwd_root: Option<&Path>,
+    ) -> (Vec<(String, String)>, RuntimeAliases, Vec<UnreadVitestAlias>) {
+        let mut resolved = Vec::with_capacity(self.readable.len());
+        let mut unread = self.unread;
+        let mut unresolved_cwd = false;
+        for (find, target) in self.readable {
+            match target {
+                AliasTarget::Resolved(path) => resolved.push((find, path)),
+                AliasTarget::Cwd { rel, site } => {
+                    if let Some(root) = cwd_root {
+                        let abs = crate::codebase::ts_resolver::normalize_path(&root.join(rel));
+                        resolved.push((find, no_mistakes_invocation::RepoPath::slash_os_display(&abs)));
+                    } else {
+                        unresolved_cwd = true;
+                        unread.push(site);
+                    }
+                }
+            }
         }
+        unread.sort();
+        unread.dedup();
+        let runtime = match self.state {
+            AliasState::Absent => RuntimeAliases::Absent,
+            AliasState::Unknown => RuntimeAliases::Unknown,
+            AliasState::Known if unresolved_cwd || !unread.is_empty() => RuntimeAliases::Unknown,
+            AliasState::Known => RuntimeAliases::Vite(resolved.clone()),
+        };
+        (resolved, runtime, unread)
     }
 }
 
+// First match wins. Put test aliases before resolve aliases and later mergeConfig parts first.
 pub(in crate::integration_tests::test_config) fn combined_vitest_aliases(
     mut preferred: VitestAliases,
     fallback: VitestAliases,
 ) -> VitestAliases {
+    use AliasState::{Absent, Known, Unknown};
+    let state = match (preferred.state, fallback.state) {
+        (Unknown, _) | (_, Unknown) => Unknown,
+        (Absent, other) | (other, Absent) => other,
+        (Known, Known) => Known,
+    };
     preferred.readable.extend(fallback.readable);
     preferred.unread.extend(fallback.unread);
     preferred.unread.sort();
     preferred.unread.dedup();
     VitestAliases {
-        runtime: combined_aliases(preferred.runtime, fallback.runtime),
+        state,
         readable: preferred.readable,
         unread: preferred.unread,
     }
@@ -129,12 +162,10 @@ impl Options {
             list.incomplete |= is_stale(&list.source);
         }
         if self.test_alias_sources.iter().any(is_stale) {
-            self.test_aliases
-                .mark_unread(self.test_alias_site.as_ref(), "test.alias");
+            self.test_aliases.mark_unread(self.test_alias_site.as_ref(), "test.alias");
         }
         if self.alias_sources.iter().any(is_stale) {
-            self.aliases
-                .mark_unread(self.alias_site.as_ref(), "resolve.alias");
+            self.aliases.mark_unread(self.alias_site.as_ref(), "resolve.alias");
         }
         let includes = self.include_sources.iter();
         for source in includes.filter(|source| is_stale(source)) {

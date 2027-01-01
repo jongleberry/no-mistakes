@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import * as NsAll from "./hooks/ns-reexport";
+import { LocalRaw, RawNs, ReexportedNs } from "./hooks/ns-reexport";
 import useDefaultArrow from "./hooks/default-arrow";
 import useDefaultAnon from "./hooks/default-anon";
 import { readOnlyFetch } from "./hooks/raw";
@@ -14,10 +14,8 @@ declare function saveItem(id: string): Promise<void>;
 export function MoreNamespaceCases({ items }: { items: Item[] }) {
   const a = useDefaultArrow();
   const b = useDefaultAnon();
-  const c = NsAll.ReexportedNs.useAliasedHook();
-  const d = NsAll.LocalRaw.useTupleMutation();
-  const e = NsAll.RawNs.readOnlyFetch;
-  void e;
+  const c = ReexportedNs.useAliasedHook();
+  const [dId, dRun] = LocalRaw.useTupleMutation();
 
   return (
     <ul>
@@ -32,7 +30,7 @@ export function MoreNamespaceCases({ items }: { items: Item[] }) {
           <button disabled={c.target === item.id} onClick={() => c.mutate(item.id)}>
             C
           </button>
-          <button disabled={d[0] === item.id} onClick={() => d[1](item.id)}>
+          <button disabled={dId === item.id} onClick={() => dRun(item.id)}>
             D
           </button>
         </li>
@@ -115,7 +113,7 @@ export function MoreGuardsAndClears({ items }: { items: Item[] }) {
   async function saveSix(id: string) {
     setSix(id);
     try {
-      await NsAll.RawNs.readOnlyFetch(id);
+      await RawNs.readOnlyFetch(id);
     } finally {
       setSix(null);
     }
@@ -153,7 +151,7 @@ export function DefaultDestructureCard({
 }
 
 export function DefaultDestructureParent({ items }: { items: Item[] }) {
-  const actions = NsAll.ReexportedNs.useAliasedHook();
+  const actions = ReexportedNs.useAliasedHook();
   return (
     <ul>
       {items.map((item) => (

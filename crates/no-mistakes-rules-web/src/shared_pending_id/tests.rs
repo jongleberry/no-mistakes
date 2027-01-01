@@ -219,9 +219,11 @@ fn coverage_fixture_exercises_cross_module_locks_clears_and_escapes() {
             ("inline-and-prop-bool.tsx", 83),
             ("inline-and-prop-bool.tsx", 114),
             ("inline-and-prop-bool.tsx", 117),
-            ("more-cases.tsx", 26),
-            ("more-cases.tsx", 29),
-            ("more-cases.tsx", 133),
+            ("more-cases.tsx", 24),
+            ("more-cases.tsx", 27),
+            ("more-cases.tsx", 30),
+            ("more-cases.tsx", 33),
+            ("more-cases.tsx", 147),
             ("prop-bool-row.tsx", 25),
         ],
         "findings: {:#?}\nadvisories: {:#?}",
@@ -249,4 +251,42 @@ fn coverage_fixture_exercises_cross_module_locks_clears_and_escapes() {
     let disabled = run_dir("coverage-disabled-parse-error", "parse-error.yml");
     assert!(disabled.findings.is_empty(), "{:#?}", disabled.findings);
     assert!(disabled.advisories.is_empty(), "{:#?}", disabled.advisories);
+}
+
+#[test]
+fn namespace_imports_reach_binding_and_reexport_helpers() {
+    let diagnostics = run_dir("coverage", "check.yml");
+    let has_finding = |file: &str, line: usize, cite: &str| {
+        diagnostics
+            .findings
+            .iter()
+            .any(|f| f.file == file && f.line == line && f.message.contains(cite))
+    };
+    let has_finding_in_range = |file: &str, start: usize, end: usize| {
+        diagnostics
+            .findings
+            .iter()
+            .any(|f| f.file == file && (start..=end).contains(&f.line))
+    };
+
+    assert!(
+        has_finding("more-cases.tsx", 30, "hooks/raw.ts:42"),
+        "expected Export::From -> Export::Namespace finding: {:#?}",
+        diagnostics.findings
+    );
+    assert!(
+        has_finding("more-cases.tsx", 33, "hooks/raw.ts:11"),
+        "expected Export::Local namespace finding: {:#?}",
+        diagnostics.findings
+    );
+    assert!(
+        !has_finding_in_range("more-cases.tsx", 115, 140),
+        "expected export * read-only helper to keep saveSix quiet: {:#?}",
+        diagnostics.findings
+    );
+    assert!(
+        !has_finding_in_range("barrel-and-namespace.tsx", 31, 50),
+        "expected direct Export::Namespace hook with isBusy to stay quiet: {:#?}",
+        diagnostics.findings
+    );
 }

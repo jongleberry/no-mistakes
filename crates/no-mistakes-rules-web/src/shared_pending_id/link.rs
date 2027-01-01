@@ -1,5 +1,7 @@
 //! Cross-file resolution of hooks, components, and helpers via `DepGraph`.
 
+mod namespace;
+
 use super::facts::{Export, FilePendingFacts, Target, UnitFacts};
 use no_mistakes_core::codebase::check_facts::CheckFactMap;
 use no_mistakes_core::codebase::dependencies::extract::ImportKind;
@@ -30,12 +32,13 @@ impl<'a> Link<'a> {
         root: &'a Path,
         selected: FxHashSet<PathBuf>,
     ) -> Self {
+        let exported = RefCell::default();
         Self {
             facts,
             graph,
             root,
             selected,
-            exported: RefCell::new(FxHashMap::default()),
+            exported,
         }
     }
 
@@ -64,7 +67,11 @@ impl<'a> Link<'a> {
         let mut seen = FxHashSet::default();
         let (name, found) = match target {
             Target::Local(name) => (name, self.local(file, name, &mut seen)),
-            Target::Import(spec, name) => (name, self.resolve_export(file, spec, name)),
+            Target::Import(spec, name) => (
+                name,
+                self.resolve_module(file, spec)
+                    .and_then(|m| self.exported(m, name)),
+            ),
             Target::Member(spec, ns, name) => {
                 let m = self
                     .resolve_module(file, spec)
@@ -76,10 +83,6 @@ impl<'a> Link<'a> {
             || TargetResolution::Unresolved { name: name.clone() },
             TargetResolution::Resolved,
         )
-    }
-
-    fn resolve_export(&self, file: &Path, spec: &str, name: &str) -> Option<Key> {
-        self.exported(self.resolve_module(file, spec)?, name)
     }
 
     pub(super) fn resolve_unit(
@@ -95,33 +98,29 @@ impl<'a> Link<'a> {
 
     pub(super) fn is_read_only_helper(&self, file: &Path, target: &Target) -> bool {
         let (mod_path, name) = match target {
-            Target::Local(name) => (file.to_path_buf(), name),
-            Target::Import(spec, name) => {
-                (self.resolve_module(file, spec).unwrap_or_default(), name)
-            }
-            Target::Member(spec, ns, name) => {
-                let m = self
-                    .resolve_module(file, spec)
-                    .and_then(|m| self.namespace(&m, ns, &mut FxHashSet::default()));
-                (m.unwrap_or_default(), name)
-            }
+            Target::Local(name) => (Some(file.to_path_buf()), name),
+            Target::Import(spec, name) => (self.resolve_module(file, spec), name),
+            Target::Member(spec, ns, name) => (
+                self.resolve_module(file, spec)
+                    .and_then(|m| self.namespace(&m, ns, &mut FxHashSet::default())),
+                name,
+            ),
         };
-        self.file(&mod_path)
-            .and_then(|f| f.read_only_fns.get(name))
-            .copied()
+        mod_path
+            .and_then(|p| self.file(&p)?.read_only_fns.get(name).copied())
             .unwrap_or(false)
     }
 
     fn resolve_module(&self, file: &Path, specifier: &str) -> Option<PathBuf> {
         let graph = self.graph?;
-        for kind in [ImportKind::Static, ImportKind::Dynamic, ImportKind::Require] {
-            if let Some(ImportTarget::File(path)) =
-                graph.runtime_import_target(file, specifier, kind)
-            {
-                return Some(path.to_owned());
-            }
-        }
-        None
+        [ImportKind::Static, ImportKind::Dynamic, ImportKind::Require]
+            .into_iter()
+            .find_map(
+                |kind| match graph.runtime_import_target(file, specifier, kind) {
+                    Some(ImportTarget::File(path)) => Some(path.to_owned()),
+                    _ => None,
+                },
+            )
     }
 
     fn exported(&self, module: PathBuf, name: &str) -> Option<Key> {
@@ -167,32 +166,6 @@ impl<'a> Link<'a> {
                 let first = found.next()?;
                 found.all(|other| other == first).then_some(first)
             }
-        }
-    }
-
-    fn namespace(&self, file: &Path, name: &str, seen: &mut FxHashSet<Key>) -> Option<PathBuf> {
-        if !seen.insert((file.to_path_buf(), format!("*{name}"))) {
-            return None;
-        }
-        let facts = self.file(file)?;
-        let (spec, imported) = match facts.exports.get(name) {
-            Some(Export::Namespace(spec)) => return self.resolve_module(file, spec),
-            Some(Export::From(spec, imported)) => (spec.as_str(), imported.as_str()),
-            Some(Export::Local(local)) => {
-                let (spec, imported) = facts.imports.get(local)?;
-                (spec.as_str(), imported.as_str())
-            }
-            None => {
-                return facts.stars.iter().find_map(|spec| {
-                    self.namespace(&self.resolve_module(file, spec)?, name, seen)
-                });
-            }
-        };
-        let module = self.resolve_module(file, spec)?;
-        if imported == "*" {
-            Some(module)
-        } else {
-            self.namespace(&module, imported, seen)
         }
     }
 }

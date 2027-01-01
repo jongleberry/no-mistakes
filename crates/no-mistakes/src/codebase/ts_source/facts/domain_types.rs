@@ -8,6 +8,7 @@ use std::sync::Arc;
 pub struct TsFactContext {
     pub checkout_methods: Arc<[String]>,
     pub factory_end_groups: Arc<[Arc<[String]>]>,
+    pub(crate) literal_properties: bool,
     pub(crate) literal_targets:
         Arc<HashMap<PathBuf, crate::codebase::ts_source::facts::literal_sets::Targets>>,
     pub value_flow_exclude: Arc<std::collections::BTreeSet<PathBuf>>,

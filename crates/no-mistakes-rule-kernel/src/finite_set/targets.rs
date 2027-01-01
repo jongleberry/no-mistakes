@@ -1,9 +1,18 @@
 use super::{SetSpec, Variant};
 use std::collections::BTreeSet;
 
+#[derive(Debug, Clone)]
+pub struct ImportedField {
+    pub module: std::path::PathBuf,
+    pub exported: String,
+    pub property: String,
+}
+
 #[derive(Debug, Default, Clone)]
 pub struct LiteralSet {
     pub line: usize,
+    /// Explicit module, exported type and field requiring an absence proof.
+    pub exclusions: Vec<ImportedField>,
     pub values: BTreeSet<String>,
     pub property_error: Option<&'static str>,
     pub unsupported: BTreeSet<usize>,

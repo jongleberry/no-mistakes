@@ -1,5 +1,6 @@
 use super::bindings::ModuleBindings;
 use super::{line_number, Collector, LiteralSet, Target};
+use no_mistakes_rule_kernel::finite_set::ImportedField;
 use no_mistakes_rule_kernel::finite_set::Variant;
 use oxc_ast::ast::{
     TSInterfaceDeclaration, TSLiteral, TSSignature, TSType, TSTypeAliasDeclaration,
@@ -75,6 +76,7 @@ fn collect(collector: &mut Collector<'_, '_>, name: &str, start: u32, root: Opti
                 *ignore_undefined,
                 &collector.bindings,
                 &mut offset,
+                &mut set.exclusions,
             );
             set.line = line_number(collector.source, offset);
             let ty = selected?;
@@ -99,6 +101,7 @@ fn select<'a>(
     ignore_undefined: bool,
     bindings: &ModuleBindings<'a>,
     offset: &mut u32,
+    exclusions: &mut Vec<ImportedField>,
 ) -> Result<&'a TSType<'a>> {
     let mut steps = path.split('.');
     let mut ty = match (root, variant) {
@@ -110,7 +113,7 @@ fn select<'a>(
         )?,
         (Root::Object(_), Some(_)) => return Err(VARIANT),
         (Root::Alias(ty), selector) => match selector {
-            Some(tag) => branch(ty, tag, bindings)?,
+            Some(tag) => branch(ty, tag, bindings, exclusions)?,
             None => ty,
         },
     };
@@ -121,7 +124,7 @@ fn select<'a>(
         if step == "[]" {
             ty = element(ty, bindings)?;
         } else {
-            ty = field(ty, step, bindings, ignore_undefined, offset)?;
+            ty = field(ty, step, bindings, ignore_undefined, offset, exclusions)?;
         }
     }
     Ok(ty)
@@ -131,6 +134,7 @@ fn branch<'a>(
     ty: &'a TSType<'a>,
     tag: &Variant,
     bindings: &ModuleBindings<'a>,
+    exclusions: &mut Vec<ImportedField>,
 ) -> Result<&'a TSType<'a>> {
     let TSType::TSUnionType(union) = resolve(ty, bindings)? else {
         return Err(VARIANT);
@@ -138,7 +142,7 @@ fn branch<'a>(
     let mut selected = None;
     for item in &union.types {
         let discriminator =
-            field(item, &tag.property, bindings, false, &mut 0).map_err(|_| VARIANT)?;
+            field(item, &tag.property, bindings, false, &mut 0, exclusions).map_err(|_| VARIANT)?;
         if string(discriminator).ok_or(VARIANT)? == tag.value && selected.replace(item).is_some() {
             return Err(VARIANT);
         }

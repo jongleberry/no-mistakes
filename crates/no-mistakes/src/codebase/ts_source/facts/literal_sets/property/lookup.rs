@@ -1,4 +1,5 @@
 use super::{ModuleBindings, Result, ARRAY, REQUIRED, VARIANT};
+use no_mistakes_rule_kernel::finite_set::ImportedField;
 use oxc_ast::ast::{PropertyKey, TSSignature, TSType, TSTypeName, TSTypeOperatorOperator};
 
 const UNIQUE: &str = "declare the required property in exactly one intersection member and use only statically known object types";
@@ -69,11 +70,18 @@ pub(super) fn field<'a>(
     bindings: &ModuleBindings<'a>,
     allow_optional: bool,
     offset: &mut u32,
+    exclusions: &mut Vec<ImportedField>,
 ) -> Result<&'a TSType<'a>> {
     let mut pending = vec![ty];
     let mut seen = std::collections::BTreeSet::new();
     let mut found = None;
     while let Some(item) = pending.pop() {
+        if !seen.is_empty() {
+            if let Some(import) = bindings.imported_member(item, name)? {
+                exclusions.push(import);
+                continue;
+            }
+        }
         match resolve(item, bindings)? {
             TSType::TSTypeLiteral(object) => {
                 members(&object.members, name, allow_optional, offset, &mut found)?;

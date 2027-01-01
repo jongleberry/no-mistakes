@@ -103,6 +103,9 @@ pub fn collect_file_facts_from_program_with_semantic(
         kafka_ts: kafka_ts::for_plan(plan, context, path, source, program, semantic),
         sql_relations,
         next_mappings: domain::next_mappings(path, program, plan.next_mappings, !parsed),
+        literal_shapes: context
+            .literal_properties
+            .then(|| Arc::new(literal_sets::imports::shapes(program))),
         literal_sets: literal_sets::for_file(context, path, program),
         string_literals,
         erased_imports,

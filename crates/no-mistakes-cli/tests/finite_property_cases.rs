@@ -25,3 +25,13 @@ fn finite_property_generic() {
     )];
     assert_saved_fixture("finite_property_generic", &cases);
 }
+
+#[test]
+fn finite_property_intersection() {
+    let cases = [rule(
+        "imported-intersection",
+        "finite-set-consistency/imported-intersection",
+        ".no-mistakes.yml",
+    )];
+    assert_saved_fixture("finite_property_intersection", &cases);
+}

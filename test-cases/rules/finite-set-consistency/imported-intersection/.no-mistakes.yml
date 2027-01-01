@@ -1,0 +1,58 @@
+rules:
+  - name: Compare lists
+    rule: finite-set-consistency
+    scope: repository
+    options:
+      sets:
+        - {name: list, file: t.mts, kind: ts-array-literal, target: LIST, minSize: 2}
+        - {name: Three, file: t.mts, kind: ts-literal-union, target: Three, property: "status", minSize: 2}
+        - {name: Four, file: t.mts, kind: ts-literal-union, target: Four, property: "status", minSize: 2}
+        - {name: WithPlain, file: t.mts, kind: ts-literal-union, target: WithPlain, property: status, minSize: 2}
+        - {name: WithChild, file: t.mts, kind: ts-literal-union, target: WithChild, property: status, minSize: 2}
+        - {name: WithMerged, file: t.mts, kind: ts-literal-union, target: WithMerged, property: status, minSize: 2}
+        - {name: WithNarrow, file: t.mts, kind: ts-literal-union, target: WithNarrow, property: status, minSize: 2}
+        - {name: WithIndex, file: t.mts, kind: ts-literal-union, target: WithIndex, property: status, minSize: 2}
+        - {name: WithMapped, file: t.mts, kind: ts-literal-union, target: WithMapped, property: status, minSize: 2}
+        - {name: WithGeneric, file: t.mts, kind: ts-literal-union, target: WithGeneric, property: status, minSize: 2}
+        - {name: WithConditional, file: t.mts, kind: ts-literal-union, target: WithConditional, property: status, minSize: 2}
+        - {name: WithComputed, file: t.mts, kind: ts-literal-union, target: WithComputed, property: status, minSize: 2}
+        - {name: WithLocalAlias, file: t.mts, kind: ts-literal-union, target: WithLocalAlias, property: status, minSize: 2}
+        - {name: WithInherited, file: t.mts, kind: ts-literal-union, target: WithInherited, property: status, minSize: 2}
+        - {name: WithOtherName, file: t.mts, kind: ts-literal-union, target: WithOtherName, property: status, minSize: 2}
+        - {name: WithViaBarrel, file: t.mts, kind: ts-literal-union, target: WithViaBarrel, property: status, minSize: 2}
+        - {name: WithAbsent, file: t.mts, kind: ts-literal-union, target: WithAbsent, property: status, minSize: 2}
+        - {name: WithDrift, file: t.mts, kind: ts-literal-union, target: WithDrift, property: status, minSize: 2}
+        - {name: WithWithout, file: t.mts, kind: ts-literal-union, target: WithWithout, property: status, minSize: 2}
+        - {name: WithModel, file: t.mts, kind: ts-literal-union, target: WithModel, property: status, minSize: 2}
+        - {name: WithState, file: t.mts, kind: ts-literal-union, target: WithState, property: status, minSize: 2}
+        - {name: WithHidden, file: t.mts, kind: ts-literal-union, target: WithHidden, property: status, minSize: 2}
+        - {name: WithCycle, file: t.mts, kind: ts-literal-union, target: WithCycle, property: status, minSize: 2}
+        - {name: WithMethod, file: t.mts, kind: ts-literal-union, target: WithMethod, property: status, minSize: 2}
+        - {name: WithInvalid, file: t.mts, kind: ts-literal-union, target: WithInvalid, property: status, minSize: 2}
+        - {name: WithHiddenClass, file: t.mts, kind: ts-literal-union, target: WithHiddenClass, property: status, minSize: 2}
+      comparisons:
+        - {left: Three, right: list}
+        - {left: Four, right: list}
+        - {left: WithPlain, right: list}
+        - {left: WithChild, right: list}
+        - {left: WithMerged, right: list}
+        - {left: WithNarrow, right: list}
+        - {left: WithIndex, right: list}
+        - {left: WithMapped, right: list}
+        - {left: WithGeneric, right: list}
+        - {left: WithConditional, right: list}
+        - {left: WithComputed, right: list}
+        - {left: WithLocalAlias, right: list}
+        - {left: WithInherited, right: list}
+        - {left: WithOtherName, right: list}
+        - {left: WithViaBarrel, right: list}
+        - {left: WithAbsent, right: list}
+        - {left: WithDrift, right: list}
+        - {left: WithWithout, right: list}
+        - {left: WithModel, right: list}
+        - {left: WithState, right: list}
+        - {left: WithHidden, right: list}
+        - {left: WithCycle, right: list}
+        - {left: WithMethod, right: list}
+        - {left: WithInvalid, right: list}
+        - {left: WithHiddenClass, right: list}

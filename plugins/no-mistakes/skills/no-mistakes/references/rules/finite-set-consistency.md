@@ -136,6 +136,13 @@ apply only to `ts-literal-union` with a property.
   This covers `T[]`, `readonly T[]`, `Array<T>` and `ReadonlyArray<T>`. Rename
   any local or imported type that shadows a built-in array type.
 
+- For an intersection, declare the selected field on one side only.
+  Use a named relative import with the explicit TypeScript extension for
+  the other side. The rule checks direct exports of object type aliases
+  and simple interfaces, including local aliases to those declarations.
+  Inherited or merged interfaces, mapped or generic types, re-exports,
+  index signatures and unresolved imports remain unanalyzable.
+
 ## Valid example
 
 Two configured `STATUS` arrays containing the same static values pass an

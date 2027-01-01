@@ -47,12 +47,32 @@ impl FiniteSetInputs for PreparedInputs<'_> {
 
     fn literal_set(&self, path: &Path, key: &Target) -> Option<LiteralFacts<'_>> {
         let file = self.facts?.get_ts_facts(path)?;
+        let set = file.literal_sets.as_ref().and_then(|sets| sets.get(key));
+        if let Some(set) = set {
+            for field in &set.exclusions {
+                let proven = self
+                    .facts?
+                    .get_ts_facts(&field.module)
+                    .filter(|file| file.parse_error.is_none() && file.operational_error.is_none())
+                    .and_then(|file| file.literal_shapes.as_ref())
+                    .and_then(|shapes| shapes.get(&field.exported))
+                    .is_some_and(|keys| !keys.contains(&field.property));
+                if !proven {
+                    return Some(LiteralFacts {
+                        error: Some(
+                            "cannot prove the imported intersection member omits the property",
+                        ),
+                        set: None,
+                    });
+                }
+            }
+        }
         Some(LiteralFacts {
             error: file
                 .operational_error
                 .as_deref()
                 .or(file.parse_error.as_deref()),
-            set: file.literal_sets.as_ref().and_then(|sets| sets.get(key)),
+            set,
         })
     }
 

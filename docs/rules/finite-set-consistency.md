@@ -40,6 +40,13 @@ field without collecting values from other branches.
 The same path works for built-in `Array<T>` and `ReadonlyArray<T>`. A local
 or imported type with either name can describe a different shape.
 
+For `type Row = Meta & { state: 'new' | 'ready' }`, the rule can compare
+`state` when `Meta` comes from a named relative import such as
+`import type { Meta } from './meta.mts'` and the direct export is
+`export type Meta = { id: string }`. A second `state`, even an optional
+one, could narrow the union. An unreadable file, a re-export or an open
+index signature also leaves the comparison unproven.
+
 ## Valid example
 
 Two configured `STATUS` arrays containing the same static values pass an

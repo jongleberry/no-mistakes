@@ -1,0 +1,187 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+assertion_line: 172
+---
+{
+  "imported-intersection": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "t.mts",
+          "line": 1,
+          "message": "`WithAbsent.status` is unanalyzable: cannot prove the imported intersection member omits the property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "import type { Other } from './other.mts'",
+          "target": "WithAbsent"
+        },
+        {
+          "file": "t.mts",
+          "line": 1,
+          "message": "`WithChild.status` is unanalyzable: cannot prove the imported intersection member omits the property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "import type { Other } from './other.mts'",
+          "target": "WithChild"
+        },
+        {
+          "file": "t.mts",
+          "line": 1,
+          "message": "`WithComputed.status` is unanalyzable: cannot prove the imported intersection member omits the property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "import type { Other } from './other.mts'",
+          "target": "WithComputed"
+        },
+        {
+          "file": "t.mts",
+          "line": 1,
+          "message": "`WithConditional.status` is unanalyzable: cannot prove the imported intersection member omits the property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "import type { Other } from './other.mts'",
+          "target": "WithConditional"
+        },
+        {
+          "file": "t.mts",
+          "line": 1,
+          "message": "`WithCycle.status` is unanalyzable: cannot prove the imported intersection member omits the property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "import type { Other } from './other.mts'",
+          "target": "WithCycle"
+        },
+        {
+          "file": "t.mts",
+          "line": 1,
+          "message": "`WithHidden.status` is unanalyzable: cannot prove the imported intersection member omits the property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "import type { Other } from './other.mts'",
+          "target": "WithHidden"
+        },
+        {
+          "file": "t.mts",
+          "line": 1,
+          "message": "`WithHiddenClass.status` is unanalyzable: cannot prove the imported intersection member omits the property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "import type { Other } from './other.mts'",
+          "target": "WithHiddenClass"
+        },
+        {
+          "file": "t.mts",
+          "line": 1,
+          "message": "`WithIndex.status` is unanalyzable: cannot prove the imported intersection member omits the property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "import type { Other } from './other.mts'",
+          "target": "WithIndex"
+        },
+        {
+          "file": "t.mts",
+          "line": 1,
+          "message": "`WithInherited.status` is unanalyzable: cannot prove the imported intersection member omits the property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "import type { Other } from './other.mts'",
+          "target": "WithInherited"
+        },
+        {
+          "file": "t.mts",
+          "line": 1,
+          "message": "`WithInvalid.status` is unanalyzable: cannot prove the imported intersection member omits the property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "import type { Other } from './other.mts'",
+          "target": "WithInvalid"
+        },
+        {
+          "file": "t.mts",
+          "line": 1,
+          "message": "`WithMapped.status` is unanalyzable: cannot prove the imported intersection member omits the property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "import type { Other } from './other.mts'",
+          "target": "WithMapped"
+        },
+        {
+          "file": "t.mts",
+          "line": 1,
+          "message": "`WithMerged.status` is unanalyzable: cannot prove the imported intersection member omits the property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "import type { Other } from './other.mts'",
+          "target": "WithMerged"
+        },
+        {
+          "file": "t.mts",
+          "line": 1,
+          "message": "`WithMethod.status` is unanalyzable: cannot prove the imported intersection member omits the property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "import type { Other } from './other.mts'",
+          "target": "WithMethod"
+        },
+        {
+          "file": "t.mts",
+          "line": 1,
+          "message": "`WithModel.status` is unanalyzable: cannot prove the imported intersection member omits the property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "import type { Other } from './other.mts'",
+          "target": "WithModel"
+        },
+        {
+          "file": "t.mts",
+          "line": 1,
+          "message": "`WithNarrow.status` is unanalyzable: cannot prove the imported intersection member omits the property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "import type { Other } from './other.mts'",
+          "target": "WithNarrow"
+        },
+        {
+          "file": "t.mts",
+          "line": 1,
+          "message": "`WithState.status` is unanalyzable: cannot prove the imported intersection member omits the property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "import type { Other } from './other.mts'",
+          "target": "WithState"
+        },
+        {
+          "file": "t.mts",
+          "line": 1,
+          "message": "`WithViaBarrel.status` is unanalyzable: cannot prove the imported intersection member omits the property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "import type { Other } from './other.mts'",
+          "target": "WithViaBarrel"
+        },
+        {
+          "file": "t.mts",
+          "line": 14,
+          "message": "`WithGeneric.status` is unanalyzable: generic or ambiguous imported intersection member. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "type WithGeneric = { status: 'a' | 'b' } & Generic<number>",
+          "target": "WithGeneric"
+        },
+        {
+          "file": "t.mts",
+          "line": 22,
+          "message": "list contains `b` but WithDrift does not",
+          "rule": "finite-set-consistency",
+          "sourceLine": "type WithDrift = { status: 'a' | 'c' } & Other",
+          "target": "b"
+        },
+        {
+          "file": "t.mts",
+          "line": 23,
+          "message": "`WithWithout.status` is unanalyzable: missing or unsupported property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "type WithWithout = { id: 'a' | 'b' } & Plain",
+          "target": "WithWithout"
+        },
+        {
+          "file": "t.mts",
+          "line": 4,
+          "message": "WithDrift contains `c` but list does not",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export const LIST = ['a','b'] as const",
+          "target": "c"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

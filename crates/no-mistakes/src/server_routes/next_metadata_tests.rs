@@ -1,5 +1,6 @@
 use super::*;
-use std::path::PathBuf;
+use crate::server_routes::{analyze_project, ProjectReport};
+use std::path::{Path, PathBuf};
 
 fn fixture(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -21,6 +22,22 @@ fn route_pairs(report: &ProjectReport) -> Vec<(&str, &str, String)> {
             )
         })
         .collect()
+}
+
+#[test]
+fn next_metadata_package_root_accounts_for_src_app() {
+    assert_eq!(
+        package_root_for_app(Path::new("/repo"), Path::new("/repo/web/src/app")),
+        PathBuf::from("/repo/web")
+    );
+    assert_eq!(
+        package_root_for_app(Path::new("/repo"), Path::new("/repo/web/app")),
+        PathBuf::from("/repo/web")
+    );
+    assert_eq!(
+        package_root_for_app(Path::new("/repo"), Path::new("/repo/app")),
+        PathBuf::from("/repo")
+    );
 }
 
 #[test]

@@ -6,8 +6,6 @@ mod lang;
 pub mod model;
 mod mounts;
 pub(crate) mod next_metadata;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod next_metadata_tests;
 pub use no_mistakes_ts_analysis::server_routes_extract::normalize;
 mod related;
 mod remix;

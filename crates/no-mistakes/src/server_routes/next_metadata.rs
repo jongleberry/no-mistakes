@@ -174,3 +174,7 @@ fn metadata_mount(
         Some(AppMount::Unresolved { .. }) | None => Err(()),
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "next_metadata_tests.rs"]
+mod tests;

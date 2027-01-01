@@ -1,3 +1,12 @@
+use super::{
+    collect_project_server_routes, collect_route_edges_with_graph_files, effective_ts_fact_plan,
+    graph_config_options, project_route_def_inputs, ts_fact_context_from_options, EdgeKind,
+    GraphBuildPlan, GraphFiles, PathInterner, RouteGraphResolution,
+};
+use crate::codebase::analysis_session::AnalysisSession;
+use crate::codebase::ts_source::facts::collect_ts_facts_with_context;
+use std::path::PathBuf;
+
 #[test]
 fn next_metadata_routes_join_the_shared_route_graph() {
     let root = crate::codebase::ts_resolver::normalize_path(
@@ -24,13 +33,46 @@ fn next_metadata_routes_join_the_shared_route_graph() {
     assert!(facts[&sitemap].next_metadata_exports.generate_sitemaps);
 
     let resolver = crate::codebase::ts_resolver::ImportResolver::new(&tsconfig);
-    let edges = collect_route_edges(
+    let graph_files = GraphFiles::from_files(all_files.to_vec());
+    let session = AnalysisSession::disabled();
+    let project_routes = collect_project_server_routes(project_route_def_inputs(
         &root,
-        &tsconfig,
-        &resolver,
         &all_files,
+        &tsconfig,
+        None,
+        Some(&facts),
+        &session,
+        &options,
+    ));
+    assert!(
+        project_routes
+            .routes
+            .iter()
+            .any(|route| route.file == "app/robots.ts" && route.method == "get"),
+        "{:?}",
+        project_routes
+            .routes
+            .iter()
+            .map(|route| (&route.file, &route.route, &route.method))
+            .collect::<Vec<_>>()
+    );
+
+    let edges = collect_route_edges_with_graph_files(
+        &root,
+        RouteGraphResolution {
+            route_projection: Default::default(),
+            tsconfig: &tsconfig,
+            tsconfig_catalog: None,
+            session: &session,
+            plan,
+            dotnet_facts: None,
+            swift_facts: None,
+        },
+        &resolver,
+        &graph_files,
         Some(&facts),
         Some(&options),
+        &PathInterner::new(),
     );
     let client = root.join("src/client.ts");
     for target in [

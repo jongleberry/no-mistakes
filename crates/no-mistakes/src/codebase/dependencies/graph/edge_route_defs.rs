@@ -164,3 +164,7 @@ fn collect_backend_routes_from_graph_inputs(
         pattern_globset,
     )
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "edge_route_defs_tests.rs"]
+mod edge_route_defs_tests;

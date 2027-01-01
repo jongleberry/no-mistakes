@@ -10,4 +10,8 @@ workspace package or a barrel file is not left out. A file that cannot be parsed
 is named in the report, so one broken file neither hides its callers nor stops the
 whole query.
 
+A helper that renders a component parameter can hide a caller from an API
+change. Direct calls with a known component argument or default now lead to
+the helper’s JSX location. Repeated calls with the same component count once.
+
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/react-usages.md)

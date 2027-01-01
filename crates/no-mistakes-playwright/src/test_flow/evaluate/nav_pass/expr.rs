@@ -78,8 +78,15 @@ impl<'a> NavPass<'a, '_, '_> {
                 }
                 Ok((NavValue::Other, nav))
             }
+            Value::Navigation(call) => self.eval_call(
+                frame,
+                &call.callee,
+                &call.args,
+                (call.awaited, Some(call)),
+                line,
+            ),
             Value::Call(callee, args, awaited) => {
-                self.eval_call(frame, callee, args, *awaited, line)
+                self.eval_call(frame, callee, args, (*awaited, None), line)
             }
             Value::Await(inner) => self.eval_await(frame, inner, line),
             Value::New(callee, args) => self.eval_new(frame, callee, args, line),

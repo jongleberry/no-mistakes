@@ -316,7 +316,7 @@ fn collect_usage_file_facts_keeps_import_specifiers_unresolved() {
     let file = fixture().join("app/pages/home.tsx");
     let source = std::fs::read_to_string(&file).unwrap();
     let facts = crate::ast::with_program(&file, &source, |program, _| {
-        collect_usage_file_facts(&file, &source, program)
+        collect_usage_file_facts(&file, &source, program, None)
     })
     .unwrap();
     assert!(!facts.imports.is_empty());
@@ -409,6 +409,31 @@ fn split_workspace_react_usages_follow_main() {
 }
 
 #[test]
+fn helper_parameters_preserve_callsite_identity() {
+    let root = fixture()
+        .join("../../helper/fixture")
+        .canonicalize()
+        .unwrap();
+    let query = |target| run_usages(&root, None, target, &[], &UsagesInclude::all()).unwrap();
+    let lamp = query("lamp.tsx#Lamp");
+    let shade = query("lamp.tsx#Shade");
+    let lines = |report: &UsagesReport| {
+        report
+            .callsites
+            .iter()
+            .map(|site| site.line)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(lines(&lamp), [4, 10, 17, 39, 43]);
+    assert_eq!(lines(&shade), [4, 14, 37, 43]);
+    assert_eq!(lamp.callsites[0].props, ["lit"]);
+    assert_eq!(lamp.callsites[1].props, ["dim"]);
+    assert!(lamp.callsites[2].has_spread);
+    assert_eq!(shade.callsites[1].props, ["override"]);
+    assert!(lamp.incomplete_files.is_empty());
+}
+
+#[test]
 fn dynamic_named_exports_keep_jsx_props_and_spreads() {
     let root = fixture()
         .join("../../dynamic/fixture")
@@ -416,7 +441,7 @@ fn dynamic_named_exports_keep_jsx_props_and_spreads() {
         .unwrap();
     let report = run_usages(&root, None, "panel.tsx#Panel", &[], &UsagesInclude::all()).unwrap();
     let sites = report.callsites;
-    assert_eq!(sites.len(), 2);
+    assert_eq!(sites.len(), 3);
     assert_eq!(sites[0].component, "Panel");
     assert_eq!(sites[0].file, "screen.tsx");
     assert_eq!(sites[0].line, 11);
@@ -424,13 +449,16 @@ fn dynamic_named_exports_keep_jsx_props_and_spreads() {
     assert!(!sites[0].has_spread);
     assert_eq!(sites[1].line, 12);
     assert!(sites[1].has_spread);
+    assert_eq!(sites[2].line, 39);
+    assert_eq!(sites[2].props, ["preview"]);
 
     for target in ["screen.tsx#Second", "screen.tsx"] {
         let wrapper = run_usages(&root, None, target, &[], &UsagesInclude::all()).unwrap();
-        assert_eq!(wrapper.callsites.len(), 1, "{target}");
+        assert_eq!(wrapper.callsites.len(), 2, "{target}");
         let site = &wrapper.callsites[0];
         assert_eq!(site.component, "Second");
         assert_eq!(site.line, 12);
+        assert_eq!(wrapper.callsites[1].line, 39);
         assert!(site.has_spread);
     }
 }

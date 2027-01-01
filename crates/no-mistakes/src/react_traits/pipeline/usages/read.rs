@@ -57,7 +57,7 @@ pub(super) fn failed(facts: &CheckFileFacts) -> Read {
 
 fn collect(file: &Path, source: &str, program: &Program<'_>, root: Option<&Path>) -> Parsed {
     (
-        Arc::new(collect_usage_file_facts(file, source, program)),
+        Arc::new(collect_usage_file_facts(file, source, program, None)),
         Arc::new(extract_symbols_from_program(program, source)),
         root.map(|root| {
             crate::react_traits::analyze::file::analyze_program(file, root, source, program, None)

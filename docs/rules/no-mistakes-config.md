@@ -31,6 +31,11 @@ The `roots` options for `rust-max-lines-per-file`, `rust-no-inline-allows`, and
 Both repository-relative and absolute paths use the Rust rules' path
 normalization.
 
+`playwright-test-flow` also reads `tests.playwright.navigationHelpers`.
+It follows readable implementations first. Otherwise a declared call counts
+as one navigation on its single tracked page. Missing evidence of confirmation
+or interaction leaves the flow incomplete.
+
 `tests.playwright.navigationHelpers` accepts bare or dotted callee names
 with an optional zero-based destination argument index (`name[index]`).
 Entries such as `navigateTo`, `navigation.navigateTo` and `navigation.navigateTo[1]`

@@ -15,6 +15,8 @@ fn dotnet_only_edge_plan_omits_http_calls() {
     let edges = collect_dotnet_edges_with_diagnostics(
         &root,
         &files,
+        &files,
+        true,
         Some(&options),
         None,
         None,

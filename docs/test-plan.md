@@ -245,11 +245,24 @@ alone does not request it. Diff-only mode needs `--head` to compare new content.
 
 An unsupported dynamic declaration in `Package.swift` still seeds the owning
 package and its downstream dependents, because a plan prefers one test too many
-to a missed one. A configured `fullSuiteTriggers` pattern that matches the
+to a missed one. A missing `--base` or unreadable revision for `Package.swift`
+likewise seeds the package and its downstream dependents while keeping
+`swift-manifest-no-baseline` and `dependency-baseline-missing` without enabling
+the global fallback. A configured `fullSuiteTriggers` pattern that matches the
 manifest also still selects the full suite, without the global fallback.
 A deleted Swift manifest also honors a matching trigger. Without a match,
 native fallback selects the affected package's tests. A full-suite plan can
 have an empty test list when the selection exceeds the configured threshold.
+
+Static source and data file reads in C# (`File.ReadAllText`, `File.ReadAllLines`,
+`File.ReadLines`, `File.ReadAllBytes`, `File.OpenRead`, `File.OpenText`,
+`XDocument.Load`, `XElement.Load`, `XmlDocument.Load`, `new StreamReader(...)`)
+and Swift (`String(contentsOf:)`, `String(contentsOfFile:)`, `Data(contentsOf:)`,
+`NSString(contentsOf:)`, `NSData(contentsOf:)`, `FileManager.default.contents(atPath:)`)
+emit `resource` edges — including through static path/reader helpers and test
+data rows such as `[InlineData]` — so tests that read a changed source or markup
+file stay in `selected_tests` even without a project reference. Bare filenames,
+temporary paths, and dynamic paths do not create speculative edges.
 
 ## Breaking Change: Implicit Git Removed
 

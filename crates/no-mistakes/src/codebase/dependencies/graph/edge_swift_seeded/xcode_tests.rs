@@ -82,6 +82,7 @@ fn seeded_swift_edges_preserve_xcode_multi_owner_and_visibility_boundaries() {
             &all_files,
             &options,
             &SwiftReverseSeeds { inputs: vec![seed.clone()], expansion: Vec::new() },
+            None,
             &mut seeded,
             &interner,
         );

@@ -18,6 +18,7 @@ pub struct SwiftReverseSeeds {
 
 struct SwiftEdgeInputs<'a> {
     resource_candidates: &'a [PathBuf],
+    include_resources: bool,
     route_projection: Arc<RouteProjection>,
     root: &'a Path,
     tsconfig: &'a TsConfig,
@@ -61,15 +62,8 @@ fn collect_swift_edges_with_facts(
 
     let mut edges = Vec::new();
     if let Some(seeds) = inputs.reverse_seeds {
-        collect_swift_seeded_edges(
-            inputs.root,
-            facts,
-            inputs.all_files,
-            config_options,
-            seeds,
-            &mut edges,
-            interner,
-        );
+        let resources = inputs.include_resources.then_some(inputs.resource_candidates);
+        collect_swift_seeded_edges(inputs.root, facts, inputs.all_files, config_options, seeds, resources, &mut edges, interner);
     } else {
         let scope = SwiftScope::new(facts);
         collect_scoped_swift_imports(facts, &mut edges, interner, &scope, || {});
@@ -77,6 +71,9 @@ fn collect_swift_edges_with_facts(
         collect_swift_package_edges(facts, &mut edges, interner);
         collect_swift_manifest_edges(facts, inputs.all_files, &mut edges, interner);
         collect_swift_route_edges(inputs.root, facts, config_options, &mut edges, interner);
+        if inputs.include_resources {
+            collect_swift_file_read_edges(inputs.root, facts, inputs.resource_candidates, &mut edges, interner);
+        }
     }
     collect_swift_resources(facts, inputs.resource_candidates, &mut edges, interner);
     collect_swift_http_edges(
@@ -97,6 +94,7 @@ fn collect_swift_edges_with_facts(
     edges
 }
 
+include!("edge_swift_file_reads.rs");
 include!("edge_swift_seeded_index.rs");
 include!("edge_swift_seeded_roots.rs");
 include!("edge_swift_seeded_maps.rs");

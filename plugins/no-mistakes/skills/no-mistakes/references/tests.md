@@ -270,10 +270,16 @@ Key flags:
   `Package.swift` and `Package.resolved`. Without a usable baseline, matching
   `fullSuiteTriggers` still apply to all these Swift and .NET files.
   A deleted Swift manifest selects the full suite when a trigger matches.
-  Otherwise native fallback selects its package tests. If the fallback reason
-  says the selection exceeded the threshold, use `--full-suite-threshold off`
-  to see the selected files.
+  Otherwise native fallback selects its package tests. Without a matching
+  trigger, a non-deleted `Package.swift` without a baseline still seeds its own
+  package tests and downstream local packages that depend on it while keeping
+  `dependency-baseline-missing` (global fallback remains opt-in). If the
+  fallback reason says the selection exceeded the threshold, use
+  `--full-suite-threshold off` to see the selected files.
   Supply `--base` for dependency analysis even if that trigger selected tests.
+  Static C# and Swift file-read calls (and static path/reader helpers) add
+  `resource` edges so tests reading changed source or markup files stay in
+  `selected_tests` even without a project reference.
   `fallback_triggered: true` is not completeness. A dynamic Vitest
   `setupFiles` fallback can still select only that project's tests.
   Example: only `package.json`, `tooling/package.json`, and `pnpm-lock.yaml`

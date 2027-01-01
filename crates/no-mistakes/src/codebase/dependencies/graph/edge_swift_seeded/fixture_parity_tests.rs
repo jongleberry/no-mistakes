@@ -93,6 +93,7 @@ fn assert_fixture_parity(root: &Path, config: Option<&Path>) {
             &all_files,
             &options,
             &SwiftReverseSeeds { inputs: vec![seed.clone()], expansion: Vec::new() },
+            None,
             &mut seeded,
             &interner,
         );
@@ -140,6 +141,7 @@ fn assert_fixture_parity(root: &Path, config: Option<&Path>) {
                 inputs: vec![group[0].clone()],
                 expansion: group[1..].to_vec(),
             },
+            None,
             &mut seeded,
             &interner,
         );

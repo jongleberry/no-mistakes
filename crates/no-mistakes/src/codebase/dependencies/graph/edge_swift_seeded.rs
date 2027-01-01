@@ -6,18 +6,19 @@ struct SwiftSeededState<'a> {
 }
 
 fn collect_swift_seeded_edges<'a>(
-    root: &Path,
+    root: &'a Path,
     facts: &'a crate::codebase::swift::SwiftFactMap,
     all_files: &'a [PathBuf],
     config_options: &GraphConfigOptions,
     seeds: &SwiftReverseSeeds,
+    resource_candidates: Option<&'a [PathBuf]>,
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
 ) {
     if seeds.inputs.is_empty() && seeds.expansion.is_empty() {
         return;
     }
-    let index = SwiftReverseIndex::build(root, facts, all_files, config_options);
+    let index = SwiftReverseIndex::build(root, facts, all_files, config_options, resource_candidates);
     // Every seed — input or expansion — keeps its own traversal with its own
     // state. The plan reports one reason per input, so every input needs its
     // own complete reverse tree, and a shared traversal would drop the paths
@@ -56,6 +57,9 @@ fn expand_swift_seeds<'a>(
         collect_swift_import_candidates(index, curr, &mut state, &mut candidates);
         collect_swift_decl_candidates(index, curr, &mut state, &mut candidates);
         collect_swift_package_candidates(index, curr, &state, &mut candidates);
+        if let Some(readers) = index.reverse_resource_edges.get(curr) {
+            out_resources(readers, curr, &state, &mut candidates);
+        }
         if candidates.is_empty() {
             continue;
         }

@@ -98,6 +98,22 @@ pub fn native_semantic_seed_candidates(
             root,
         );
     }
+    for manifest in prepared
+        .swift_manifest_analysis
+        .baseline_missing_seeds
+        .iter()
+        .filter(|_| matches!(framework, None | Some(TestFramework::Swift)))
+    {
+        // A missing-baseline manifest already warns and marks the plan
+        // incomplete, so seed its package closure without emitting a second
+        // untraceable warning when that package defines no tests.
+        candidates.extend(swift_manifest_seed_candidates(
+            root,
+            std::slice::from_ref(manifest),
+            graph,
+            all_test_set,
+        ));
+    }
     for artifact in prepared
         .dotnet_dependency_analysis
         .artifacts

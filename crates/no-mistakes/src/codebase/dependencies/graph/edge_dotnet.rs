@@ -1,6 +1,8 @@
 fn collect_dotnet_edges_with_diagnostics(
     root: &Path,
     all_files: &[PathBuf],
+    resource_candidates: &[PathBuf],
+    include_resources: bool,
     config_options: Option<&GraphConfigOptions>,
     prepared_facts: Option<&crate::codebase::dotnet::DotnetFactMap>,
     sources: Option<&crate::codebase::ts_source::SourceStore>,
@@ -36,6 +38,9 @@ fn collect_dotnet_edges_with_diagnostics(
     collect_dotnet_project_edges(facts, &mut edges, interner);
     collect_dotnet_dependency_file_edges(facts, all_files, sources, &mut edges, interner);
     collect_dotnet_route_edges(root, facts, config_options, &mut edges, interner);
+    if include_resources {
+        collect_dotnet_file_read_edges(root, facts, resource_candidates, &mut edges, interner);
+    }
     (edges, diagnostics)
 }
 
@@ -134,6 +139,7 @@ fn dotnet_route_file_allowed(root: &Path, path: &Path, options: &GraphConfigOpti
     globset.is_match(no_mistakes_invocation::RepoPath::slash_os_display(rel))
 }
 
+include!("edge_dotnet_file_reads.rs");
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "edge_dotnet_tests.rs"]
 mod edge_dotnet_tests;

@@ -39,6 +39,7 @@ fn assert_shared_reference(src: &str, primary: &str, dst: &str, owner: &str, nam
             inputs: vec![to.clone()],
             expansion: Vec::new(),
         },
+        None,
         &mut seeded,
         &interner,
     );

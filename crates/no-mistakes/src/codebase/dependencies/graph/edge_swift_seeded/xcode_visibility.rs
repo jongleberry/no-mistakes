@@ -109,6 +109,7 @@ fn xcode_edges(
                 .collect(),
             expansion: Vec::new(),
         },
+        None,
         &mut seeded,
         interner,
     );

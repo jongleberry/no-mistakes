@@ -173,6 +173,7 @@ fn seeded_swift_edges_match_full_bfs_and_cut_fanout_on_multi_target_graph() {
             &all_files,
             &options,
             &SwiftReverseSeeds { inputs: vec![seed.clone()], expansion: Vec::new() },
+            None,
             &mut seeded,
             &interner,
         );
@@ -198,6 +199,7 @@ fn seeded_swift_edges_match_full_bfs_and_cut_fanout_on_multi_target_graph() {
         &all_files,
         &options,
         &SwiftReverseSeeds { inputs: Vec::new(), expansion: Vec::new() },
+        None,
         &mut empty,
         &interner,
     );

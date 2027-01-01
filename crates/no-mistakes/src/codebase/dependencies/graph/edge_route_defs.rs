@@ -87,9 +87,11 @@ fn collect_project_server_routes(inputs: ProjectRouteDefInputs<'_>) -> ProjectRo
         inputs.root,
         inputs.tsconfig,
         inputs.tsconfig_catalog,
-        &route_files,
-        inputs.all_files,
-        inputs.metadata_apps,
+        crate::codebase::ts_source::facts::react_analysis::ServerRouteProjectionFiles {
+            route_files: &route_files,
+            all_files: inputs.all_files,
+            metadata_apps: inputs.metadata_apps,
+        },
         facts,
         inputs.session,
     );

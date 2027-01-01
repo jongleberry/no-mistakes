@@ -135,7 +135,7 @@ pub(crate) fn merge_next_metadata_facts(
                 )));
                 continue;
             };
-            let path = super::normalize::join_paths(&mount, &metadata.path);
+            let path = super::normalize::join_paths(mount, &metadata.path);
             entry.routes.push(RouteSite {
                 file: metadata.file.clone(),
                 line: 1,

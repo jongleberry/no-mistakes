@@ -63,7 +63,18 @@ When the plan warns about Storybook patterns or tags, run the browser project
 without file filters. Keep patterns literal to make the list readable. A
 file with a skipped story can still contain runnable stories. Declare the
 addon call directly in the array. A namespace call, wrapper or spread can
-hide its options. Declare stories in the initial list instead of mutating it.
+hide its options. Declare stories in the initial list. The plan keeps
+those candidates and warns about later mutations. If no pattern is readable,
+the project contributes no stories. Run the browser project without file
+filters even when the selection is empty. Config directory names such as
+`[ui]` match literally.
+
+If `Storybook test tags` warns or fails a strict plan, check the story and
+preview default exports. Replace imported or re-exported metadata with a
+local object. Replace unresolved spreads and computed keys with explicit
+properties and use a literal `tags` array. A local `export { meta as default }`
+is readable. When parsing a story fails, as it can for Svelte and Vue,
+the plan warns about a filter only if the source mentions `tags`.
 With `testPlan.unresolvedConfig: error`, an unreadable Storybook pattern or
 tag filter can now fail the command. Check the meta, story exports and
 preview default export for tags. Component props named `tags` are ignored.

@@ -60,3 +60,29 @@ fn ordinary_imported_fragment_forms_are_read() {
         marked(&root, "// GAP")
     );
 }
+
+#[test]
+fn returning_projection_keeps_locks_and_only_the_opaque_gap() {
+    let name = "returning-projection";
+    let root = rules_path("postgres-lock-inventory", "fixture", name);
+    super::super::check_json_snapshot::assert_saved_fixture(
+        "postgres_lock_inventory_returning_projection",
+        &[(name, root.clone(), root.join(".no-mistakes.yml"))],
+    );
+    let report = run(&PostgresLockInventoryOptions {
+        root,
+        config: Some(".no-mistakes.yml".into()),
+        write_baseline: false,
+    })
+    .unwrap();
+    assert_eq!(
+        report
+            .unanalyzed
+            .iter()
+            .map(|gap| (gap.line, gap.reason.as_str()))
+            .collect::<Vec<_>>(),
+        [(37, "executor SQL could not be resolved")]
+    );
+    assert_eq!(report.sites.len(), 1);
+    assert_eq!(report.sites[0].line, 23);
+}

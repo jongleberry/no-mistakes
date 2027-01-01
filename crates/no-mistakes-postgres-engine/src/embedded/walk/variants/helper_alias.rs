@@ -32,3 +32,17 @@ pub(super) fn contains(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>) -> boo
     }
     false
 }
+
+/// A direct local builder result has its aliases tracked by
+/// refresh_builder_identity. Subsequent mutations invalidate the stored forms.
+pub(super) fn tracked_result<'a>(visitor: &ScopeVisitor<'_>, mut expr: &'a Expression<'a>) -> bool {
+    while let Expression::CallExpression(call) = unwrap_ts_wrappers(expr) {
+        if let Some(base) = super::template::append::receiver(call) {
+            expr = base;
+            continue;
+        }
+        return matches!(unwrap_ts_wrappers(&call.callee), Expression::Identifier(id)
+            if !visitor.shadowed_locally(id.name.as_str()) && visitor.functions.parameter_builder(id.name.as_str()).is_some_and(|builder| builder.has_guards()));
+    }
+    false
+}

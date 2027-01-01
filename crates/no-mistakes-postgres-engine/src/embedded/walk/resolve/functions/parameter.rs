@@ -14,14 +14,17 @@ use oxc_ast::ast::{
 use std::collections::HashSet;
 
 mod fragment;
+mod guard;
 use fragment::{alias_or_append, append};
 
 pub(in crate::embedded::walk) struct ParameterBuilder {
     pub(in crate::embedded::walk) parameter_index: usize,
+    guards: Vec<guard::Guard>,
     pub(super) parameter_count: usize,
     pub(in crate::embedded::walk) fragments: Vec<ParameterFragment>,
 }
 
+#[derive(Clone)]
 pub(in crate::embedded::walk) struct ParameterFragment {
     pub(in crate::embedded::walk) append_site: u32,
     pub(in crate::embedded::walk) sql: String,
@@ -31,10 +34,20 @@ pub(in crate::embedded::walk) struct ParameterFragment {
 }
 
 impl ParameterBuilder {
+    pub(in crate::embedded::walk) fn has_guards(&self) -> bool {
+        !self.guards.is_empty()
+    }
+    pub(in crate::embedded::walk) fn mutates(&self) -> bool {
+        self.has_guards() || !self.fragments.is_empty()
+    }
     pub(in crate::embedded::walk) fn checked_argument<'call, 'ast>(
         &self,
         call: &'call CallExpression<'ast>,
     ) -> Option<&'call Expression<'ast>> {
+        if !self.guards.is_empty() && !call.optional && matches!(call.arguments.len(), 1 | 2) {
+            // fragments_for verifies every property before using the result.
+            return call.arguments.first()?.as_expression();
+        }
         if call.optional || call.arguments.len() != self.parameter_count {
             return None;
         }
@@ -99,6 +112,7 @@ pub(super) fn summarize(
     let (parameter_index, parameter_name) = builder?;
     let mut aliases = HashSet::from([parameter_name]);
     let mut fragments = Vec::new();
+    let mut guards = Vec::new();
     let mut statements = body.statements.iter().peekable();
     while let Some(statement) = statements.next() {
         match statement {
@@ -129,6 +143,9 @@ pub(super) fn summarize(
                     alias_or_append(&statement.expression, &aliases, params, shadows, source)??;
                 fragments.push(appended);
             }
+            Statement::IfStatement(branch) if parameter_index == 0 => {
+                guards.push(guard::summarize(branch, params, &aliases, fragments.len())?);
+            }
             Statement::ReturnStatement(ret) if statements.peek().is_none() => {
                 let returned = ret.argument.as_ref()?;
                 match unwrap_ts_wrappers(returned) {
@@ -141,6 +158,7 @@ pub(super) fn summarize(
                 }
                 return Some(ParameterBuilder {
                     parameter_index,
+                    guards,
                     parameter_count: params.items.len(),
                     fragments,
                 });

@@ -32,11 +32,10 @@ impl ScopeVisitor<'_> {
         }
         // Stored typed-helper results alias a mutable caller builder. Its
         // current SQL cannot become a snapshot for a later execution.
-        let variants = if declaration
-            .init
-            .as_ref()
-            .is_some_and(|init| super::helper_alias::contains(self, init))
-        {
+        let variants = if declaration.init.as_ref().is_some_and(|init| {
+            super::helper_alias::contains(self, init)
+                && !(self.declaring_plain_const && super::helper_alias::tracked_result(self, init))
+        }) {
             None
         } else {
             variants

@@ -1,6 +1,5 @@
 use super::super::ScopeVisitor;
 use super::{expression, Recovered, ValueKind};
-use crate::embedded::EmbeddedSqlKind;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression};
 
@@ -24,7 +23,11 @@ pub(super) fn recover(
         match unwrap_ts_wrappers(argument) {
             Expression::Identifier(name) => {
                 let binding = visitor.lookup(name.name.as_str())?;
-                if !binding.sql_builder || binding.kind == EmbeddedSqlKind::Dynamic {
+                // A finite choice of SQL prefixes has no single SQL text.
+                if !builder.has_guards()
+                    && (!binding.sql_builder
+                        || binding.kind == crate::embedded::EmbeddedSqlKind::Dynamic)
+                {
                     return None;
                 }
             }
@@ -38,7 +41,7 @@ pub(super) fn recover(
         {
             return None;
         }
-        for fragment in &builder.fragments {
+        for fragment in builder.fragments_for(call, visitor)?.iter() {
             let mut suffix = Recovered {
                 value: ValueKind::Sql,
                 sql: fragment.sql.clone(),

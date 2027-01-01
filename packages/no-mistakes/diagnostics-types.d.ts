@@ -125,3 +125,10 @@ export interface DiagnosticOperations {
   validateMermaidMarkdown: typeof Api.validateMermaidMarkdown;
   writeCheckBaseline: typeof Api.writeCheckBaseline;
 }
+
+/** Arguments must satisfy every operation in a selector union. */
+export type DiagnosticArguments<K extends keyof DiagnosticOperations> = (
+  K extends unknown ? (...args: Parameters<DiagnosticOperations[K]>) => void : never
+) extends (...args: infer Args) => void
+  ? Args
+  : never;

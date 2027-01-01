@@ -33,6 +33,38 @@ function markRequiredArm(expression, suspended) {
   if (arm) suspended.add(arm);
 }
 
+function exitsCase(statement) {
+  switch (statement.type) {
+    case "BlockStatement":
+      return statement.body.some(exitsCase);
+    case "IfStatement":
+      return (
+        statement.alternate && exitsCase(statement.consequent) && exitsCase(statement.alternate)
+      );
+    case "BreakStatement":
+    case "ContinueStatement":
+    case "ReturnStatement":
+    case "ThrowStatement":
+      return true;
+    default:
+      return false;
+  }
+}
+
+function markCaseContinuation(branch, child, suspended) {
+  if (exitsCase(child)) return;
+  const { cases } = branch.parent;
+  // Fallthrough enters the next statement list without evaluating its test.
+  for (let i = cases.indexOf(branch); i < cases.length; i++) {
+    const { consequent } = cases[i];
+    const start = cases[i] === branch ? consequent.indexOf(child) + 1 : 0;
+    for (let j = start; j < consequent.length; j++) {
+      suspended.add(consequent[j]);
+      if (exitsCase(consequent[j])) return;
+    }
+  }
+}
+
 // Mark only regions reached after the await completes. A conditional arm
 // cannot establish that the surrounding block suspended.
 function markContinuation(node, state) {
@@ -67,8 +99,8 @@ function markContinuation(node, state) {
         if (skipped.has(parent) || skipped.has(child)) return;
         break;
       case "SwitchCase":
-        if (child !== parent.test || parent.parent.cases.find((branch) => branch.test) !== parent)
-          return;
+        if (child !== parent.test) return markCaseContinuation(parent, child, suspended);
+        if (parent.parent.cases.find((branch) => branch.test) !== parent) return;
         break;
       case "SwitchStatement":
         for (const branch of parent.cases) suspended.add(branch);

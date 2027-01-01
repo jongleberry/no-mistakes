@@ -1,4 +1,35 @@
 {
+  "case-unbraced": [
+    {
+      "column": 9,
+      "endColumn": 24,
+      "endLine": 8,
+      "file": "grid.js",
+      "line": 8,
+      "message": "Another row may have opened during the await. Use a state updater that clears only the saved row.",
+      "messageId": "stale",
+      "ruleId": "no-mistakes/react-no-stale-row-close",
+      "severity": 2
+    }
+  ],
+  "case-fallthrough": [
+    {
+      "column": 9,
+      "endColumn": 24,
+      "endLine": 10,
+      "file": "grid.js",
+      "line": 10,
+      "message": "Another row may have opened during the await. Use a state updater that clears only the saved row.",
+      "messageId": "stale",
+      "ruleId": "no-mistakes/react-no-stale-row-close",
+      "severity": 2
+    }
+  ],
+  "case-break": [],
+  "case-block": [],
+  "case-return": [],
+  "case-throw": [],
+  "case-after": [],
   "do-continue-test": [
     {
       "column": 5,

@@ -46,7 +46,8 @@ pub(super) fn read(
     let mut out = ResolveOut::default();
     let mut seen = BTreeSet::new();
     read_resolve(resolve, ctx, sources, &mut seen, &mut out);
-    (VitestAliases::from_read(out.readable, out.unread), out.site)
+    let site = out.site.or(Some((ctx.path.to_path_buf(), line)));
+    (VitestAliases::from_read(out.readable, out.unread), site)
 }
 
 fn read_resolve<'a>(

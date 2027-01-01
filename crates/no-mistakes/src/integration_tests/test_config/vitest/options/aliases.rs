@@ -63,6 +63,10 @@ impl VitestAliases {
             && self.unread.is_empty()
     }
 
+    pub(in crate::integration_tests::test_config) fn obscure(&mut self) {
+        self.runtime = RuntimeAliases::Unknown;
+    }
+
     pub(in crate::integration_tests::test_config) fn mark_unread(
         &mut self,
         site: Option<&(PathBuf, u32)>,

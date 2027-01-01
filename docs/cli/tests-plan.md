@@ -81,15 +81,18 @@ explicitly listed package configs.
 
 Vitest `resolve.alias` and `test.alias` accept plain objects, arrays of
 `{ find, replacement }` entries with fixed string keys, same-file `const`
-array or object spreads, and static string, `path.resolve`, or
-`fileURLToPath(new URL(...))` replacements (including trailing-slash prefixes).
-Regular expression `find` patterns, `customResolver` entries, function calls,
-`.map(...)`, imported values, and mutated spreads cannot be read statically:
-the plan emits a `test-config-fallback` warning with the config file, line, and
-rewrite guidance. For changed modules that are not already reached normally, the
-planner falls back to the owning project's tests while keeping narrow plans for
-normally-reached files and leaving other projects unchanged. Strict mode
-(`--unresolved-config error`) fails on these warnings.
+array or object spreads, and static string, `path.resolve` (with a
+config-relative base path), or `fileURLToPath(new URL(...))` replacements (where
+percent-encoded URL targets may still be rejected), including trailing-slash
+prefixes. Regular expression `find` patterns, `customResolver` entries, function
+calls, `.map(...)`, imported values, and mutated spreads cannot be read
+statically: the plan emits a `test-config-fallback` warning with the config
+file, line, and rewrite guidance. For changed non-test modules that are not
+already reached normally, the planner falls back to the owning project's tests
+when the owner is known (or all discovered Vitest tests when the owner is
+unknown), bounded by any remaining global limit, while keeping narrow plans for
+normally-reached files and leaving unrelated known-owner projects unchanged.
+Strict mode (`--unresolved-config error`) fails on these warnings.
 
 A Vitest project that calls Storybook’s `storybookTest` plugin runs the
 stories listed by its Storybook main file within the configured `test.dir`.

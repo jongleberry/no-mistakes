@@ -61,7 +61,11 @@ pub(crate) fn selection<'a>(
     for test in selected_tests {
         reached_normally.insert(test.test_file.clone());
         for reason in &test.reasons {
-            reached_normally.insert(reason.changed_file.clone());
+            let file = reason
+                .changed_file
+                .split_once('#')
+                .map_or(reason.changed_file.as_str(), |(file, _)| file);
+            reached_normally.insert(file.to_string());
         }
     }
     let unreached: Vec<String> = changed_files

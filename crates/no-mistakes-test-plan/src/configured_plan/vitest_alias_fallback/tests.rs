@@ -164,3 +164,36 @@ fn test_filter_skips_test_files_from_unreached_candidates() {
     );
     assert!(fallback.is_none());
 }
+
+#[test]
+fn symbol_qualified_reason_counts_as_reached_normally() {
+    let root = Path::new("/repo");
+    let a = root.join("a.test.ts");
+    let mut discovered = DiscoveredTests::default();
+    discovered.tests = vec![a.clone()];
+    discovered.targets_by_path = BTreeMap::from([(a, vec![target(None, None)])]);
+    let proj = base_project(None, None);
+    let selected = SelectedTest {
+        kind: None,
+        native_scope: Default::default(),
+        test_file: "a.test.ts".to_string(),
+        confidence: Confidence::High,
+        reasons: vec![ImpactReason::new(
+            "src/helper.ts#myHelper".to_string(),
+            vec!["src/helper.ts".to_string(), "a.test.ts".to_string()],
+            vec!["dependency".to_string()],
+            vec![None],
+        )],
+        targets: Vec::new(),
+    };
+    let fallback = selection(
+        root,
+        &[root.join("src/helper.ts")],
+        &[],
+        Some(&[proj]),
+        &discovered,
+        None,
+        std::iter::once(&selected),
+    );
+    assert!(fallback.is_none());
+}

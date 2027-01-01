@@ -1,0 +1,9 @@
+projects:
+  service:
+    type: server
+    root: api
+    routes: ['**']
+tests:
+  playwright:
+    httpClientHelpers:
+      - { module: '@/barrel', export: client, method: get }

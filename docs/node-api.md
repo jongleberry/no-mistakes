@@ -418,7 +418,10 @@ The asynchronous `serverRouteList()`, `serverRouteEdges()` and
 the list returns `ServerRouteListReport` and the two graph queries return
 `ServerRouteEdgesReport`. Each pairs the selected rows with the same warnings
 the CLI prints, so callers can distinguish an empty result from missing
-routes caused by an unresolved mount.
+routes caused by an unresolved mount or an unreadable HTTP helper URL.
+Configured client edges expose optional `calls` entries of type
+`ServerHttpCallSite` with `line`, `method` and `path`. The same information
+is available in `serverRoutes()` and batched `analyzeProject()` reports.
 
 `serverRoutes()`, `serverRouteList()` and `serverRouteEdges()` follow mounted
 Hono constructor chains. `serverContracts()` includes query keys read by named

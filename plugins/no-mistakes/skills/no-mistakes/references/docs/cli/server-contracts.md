@@ -18,7 +18,9 @@ Inspect `diagnostics` in JSON or YAML for route warnings before concluding
 a handler is missing. All CLI formats also send each warning once
 to stderr. Warnings do not change the exit status.
 
-This check is intentionally conservative. It only reports statically visible
+This check is intentionally conservative. It compares native `fetch()` calls
+only, not configured HTTP client helpers (`tests.playwright.httpClientHelpers`),
+and does not emit configured-helper URL warnings. It only reports statically visible
 route refs and statically visible query param reads such as `req.query.foo`,
 destructuring from `req.query`, Hono `c.req.query("foo")`, and direct
 `URLSearchParams(...).get("foo")` reads. A statically known HTTP method matches an exact-method route first, then a

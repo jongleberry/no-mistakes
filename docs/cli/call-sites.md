@@ -21,8 +21,10 @@ matching call identifies its location and, where known, the enclosing caller,
 argument count, spreads and coarse argument shapes.
 
 TypeScript and JavaScript constructor calls such as `new Paint("blue")`
-show the arguments passed to the exported class. A local parameter named
-`Paint` shadows the import, so constructing that parameter does not count.
+show the arguments passed to the exported class or factory-created binding
+(such as `export const Paint = makeClass()`). A local class or parameter named
+`Paint` shadows the import, so constructing it does not count. `super(...)`,
+`Reflect.construct`, and `new (await import(...)).Name()` are not listed.
 
 A TypeScript caller can reach an exported function through a nested project's
 `paths` mapping even when the caller has no `baseUrl` or the target lies

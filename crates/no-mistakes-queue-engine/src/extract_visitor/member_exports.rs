@@ -59,7 +59,11 @@ impl<'a> QueueVisitor<'a> {
         }
         let classes = &mut self.facts.class_fields.members.classes;
         if let Some(id) = &class.id {
-            if self.fields.owners.writes.contains(id.name.as_str()) {
+            if self
+                .fields
+                .owners
+                .written(id.name.as_str(), id.symbol_id.get(), self.scoping)
+            {
                 return;
             }
             classes.insert(id.name.to_string(), index);
@@ -115,7 +119,11 @@ impl<'a> QueueVisitor<'a> {
                 {
                     continue;
                 }
-                if self.fields.owners.writes.contains(id.name.as_str()) {
+                if self
+                    .fields
+                    .owners
+                    .written(id.name.as_str(), id.symbol_id.get(), self.scoping)
+                {
                     continue;
                 }
                 if let Some(owner) = decl.init.as_ref().and_then(|expr| self.instance(expr)) {

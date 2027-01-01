@@ -73,7 +73,7 @@ fn declaration(file: &FileFacts, id: u32) -> Option<Field> {
         name,
         library,
         flow,
-        broadcast: file.broadcast_declarations.contains(id),
+        broadcast: file.broadcast_declarations.contains(id) || file.broadcast_types.contains(id),
     })
 }
 
@@ -136,6 +136,7 @@ pub(crate) fn resolve<R: ImportResolverFacade>(
         }
         if field.broadcast {
             file.broadcast_declarations.insert(id);
+            file.broadcast_types.insert(id);
         }
         if let Some(library) = field.library {
             file.queue_declaration_libraries.insert(id, library);

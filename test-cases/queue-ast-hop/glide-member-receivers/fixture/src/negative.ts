@@ -20,3 +20,6 @@ cache.bus.publish();
 const queues = { mail: new Queue("mail", {}) };
 queues.mail = new Queue("replacement", {});
 queues.mail.add("ignore", {});
+import * as ns from "./index";
+ns.service.q = new Queue("changed", {});
+ns.service.q.add("ignore", {});

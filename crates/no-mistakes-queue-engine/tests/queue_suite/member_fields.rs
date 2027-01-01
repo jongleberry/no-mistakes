@@ -36,6 +36,22 @@ fn member_fields_follow_owners_and_barrels() {
             ("static-send", Some("static")),
         ]
     );
+    let mut unknown = report
+        .diagnostics
+        .iter()
+        .filter(|d| d.message == "dynamic or unresolved queue producer")
+        .map(|d| (d.file.as_str(), d.line))
+        .collect::<Vec<_>>();
+    unknown.sort();
+    assert_eq!(unknown, [("src/other.ts", 10), ("src/use.ts", 8)]);
+    assert!(
+        !report
+            .diagnostics
+            .iter()
+            .any(|d| d.message.contains("multiple definition files")),
+        "{:?}",
+        report.diagnostics
+    );
     assert_eq!(report.workers.len(), 6);
     assert!(
         report
@@ -44,5 +60,18 @@ fn member_fields_follow_owners_and_barrels() {
             .all(|worker| worker.queue_name.is_some()),
         "{:?}",
         report.workers
+    );
+}
+
+#[test]
+fn member_fields_report_missing_worker() {
+    let report = analyze_project(&fixture("glide-member-unmatched"), None, &[]).unwrap();
+    assert!(
+        report
+            .check
+            .iter()
+            .any(|row| row.kind == "unmatched-producer" && row.job.as_deref() == Some("send")),
+        "{:?}",
+        report.check
     );
 }

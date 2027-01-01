@@ -1,13 +1,57 @@
 //! Keep the identity of a class or object separate from its property names.
 use super::{key_name, ClassFields, Field, Fields, Source};
-use no_mistakes_ts_facts::fx::{FxHashMap, FxHashSet};
+use no_mistakes_ts_facts::fx::FxHashMap;
 use oxc_ast::ast::{Class, Expression, ObjectPropertyKind, VariableDeclarator};
 use oxc_span::GetSpan;
+use oxc_syntax::reference::ReferenceId;
+use oxc_syntax::symbol::SymbolId;
 
 #[derive(Default)]
 pub(crate) struct Owners {
     pub indices: FxHashMap<u32, usize>,
-    pub writes: FxHashSet<String>,
+    writes: FxHashMap<String, Vec<Option<ReferenceId>>>,
+}
+
+impl Owners {
+    pub(super) fn write(&mut self, object: &Expression<'_>) {
+        use no_mistakes_ts_facts::ast::namespace_path::receiver;
+        match object.get_inner_expression() {
+            Expression::Identifier(id) => self.record(id),
+            value => {
+                if let Some((name, _, members)) = receiver(value) {
+                    self.writes
+                        .entry(format!("{name}.{members}"))
+                        .or_default()
+                        .push(None);
+                }
+            }
+        }
+    }
+
+    pub(super) fn record(&mut self, id: &oxc_ast::ast::IdentifierReference<'_>) {
+        self.writes
+            .entry(id.name.to_string())
+            .or_default()
+            .push(id.reference_id.get());
+    }
+
+    pub fn written(
+        &self,
+        name: &str,
+        symbol: Option<SymbolId>,
+        scope: Option<&oxc_semantic::Scoping>,
+    ) -> bool {
+        self.writes.get(name).is_some_and(|writes| {
+            writes
+                .iter()
+                .any(|reference| match (scope, reference, symbol) {
+                    (Some(scope), Some(reference), Some(symbol)) => {
+                        scope.get_reference(*reference).symbol_id() == Some(symbol)
+                    }
+                    _ => true,
+                })
+        })
+    }
 }
 
 impl<'a> ClassFields<'a> {

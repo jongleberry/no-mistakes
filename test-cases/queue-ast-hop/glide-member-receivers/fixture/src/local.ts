@@ -23,3 +23,6 @@ replaced.q.add("ignore", {});
 const changed = new Jobs();
 changed.q = new Queue("replacement", {});
 changed.q.add("ignore", {});
+function updateOther(jobs: Other) {
+  jobs.q = new Set();
+}

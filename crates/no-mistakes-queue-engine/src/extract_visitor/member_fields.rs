@@ -21,11 +21,12 @@ impl<'a> QueueVisitor<'a> {
         let expr = expr.get_inner_expression();
         if let Expression::Identifier(id) = expr {
             let name = id.name.as_str();
-            if self.fields.owners.writes.contains(name) {
+            let symbol = crate::extract_job_id::referenced_symbol(self, id);
+            if self.fields.owners.written(name, symbol, self.scoping) {
                 return None;
             }
             if let Some(scope) = self.scoping {
-                let symbol = crate::extract_job_id::referenced_symbol(self, id)?;
+                let symbol = symbol?;
                 if let Some(&index) = self
                     .fields
                     .owners
@@ -61,6 +62,9 @@ impl<'a> QueueVisitor<'a> {
             return self.instance(expr);
         }
         let (key, source, export) = self.namespace_member(expr)?;
+        if self.fields.owners.written(&key, None, self.scoping) {
+            return None;
+        }
         self.facts
             .string_imports
             .insert(key.clone(), (source, export));

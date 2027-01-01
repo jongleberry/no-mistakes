@@ -27,6 +27,12 @@ With all three imports designated as reads, this reports one run. Inserting
 `await authorize(id)` before loading the rows leaves two shorter runs below
 the default threshold.
 
+An awaited read also counts when the declaration extracts rows, as in
+`const { rows: items } = await entries(id)`. Object and array patterns can
+nest, rename bindings and collect rest elements. Defaults, computed keys and
+destructuring a value without awaiting it end the run. Passing an extracted
+binding to a later read makes that read dependent.
+
 ## Disallowed
 
 ```js

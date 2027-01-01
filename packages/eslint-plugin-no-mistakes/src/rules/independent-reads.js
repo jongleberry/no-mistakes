@@ -61,6 +61,26 @@ function plainProperty(prop) {
   return prop.type === "Property" && !prop.computed && prop.kind === "init";
 }
 
+// Defaults and computed keys can run code between the awaited calls.
+function plainPattern(node) {
+  switch (node.type) {
+    case "Identifier":
+      return true;
+    case "RestElement":
+      return plainPattern(node.argument);
+    case "ArrayPattern":
+      return node.elements.every((item) => !item || plainPattern(item));
+    case "ObjectPattern":
+      return node.properties.every((prop) =>
+        prop.type === "RestElement"
+          ? plainPattern(prop)
+          : plainProperty(prop) && plainPattern(prop.value),
+      );
+    default:
+      return false;
+  }
+}
+
 function plainValue(node, context) {
   if (node?.type === "Literal") return true;
   if (node?.type === "ArrayExpression") {
@@ -126,8 +146,11 @@ function checkReads(statements, context, ignored, report) {
     ) {
       for (const decl of statement.declarations) {
         const value = unwrapExpression(decl.init);
-        if (decl.id.type !== "Identifier") finish();
-        else if (value && !plainValue(value, context)) read(value, statement);
+        if (value?.type === "AwaitExpression" && plainPattern(decl.id)) {
+          read(value, statement);
+        } else if (decl.id.type !== "Identifier" || (value && !plainValue(value, context))) {
+          finish();
+        }
       }
     } else finish();
   }

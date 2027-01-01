@@ -17,3 +17,15 @@ it("counts configured imports across plain declarations and inside returns", asy
 it("leaves ordered, dependent and unknown operations alone", () => {
   expect(pluginFindings(fixture(`${rule}/ordered.mjs`), rule, options)).toEqual([]);
 });
+
+it("counts independent destructuring reads with object and array patterns", async () => {
+  const findings = pluginFindings(fixture(`${rule}/patterns.mjs`), rule, options);
+  expect(findings.map(({ line }) => line)).toEqual([4, 11]);
+  await expect(snapshotDocument(findings)).toMatchFileSnapshot(
+    "snapshots/independent-patterns.snap",
+  );
+});
+
+it("stops at destructuring dependencies, defaults, computed keys and non-awaits", () => {
+  expect(pluginFindings(fixture(`${rule}/pattern-boundaries.mjs`), rule, options)).toEqual([]);
+});

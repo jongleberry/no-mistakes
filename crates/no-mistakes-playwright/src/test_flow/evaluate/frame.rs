@@ -74,6 +74,7 @@ impl<'a> Frame<'a> {
             Value::ConsoleLog(method, args) => {
                 self.console_log(method, args, line, modules, effects)?
             }
+            Value::Navigation(call) => self.navigation(call, line, modules, effects)?,
             Value::Call(callee, args, awaited) => {
                 self.call(callee, args, *awaited, line, modules, effects)?
             }

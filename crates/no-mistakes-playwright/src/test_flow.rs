@@ -163,6 +163,7 @@ pub struct CallbackParamUse {
 }
 
 pub enum Value {
+    Navigation(Box<NavigationCall>),
     RestItem(SymbolId, usize),
     Binding(SymbolId),
     Import(ImportRef),
@@ -182,4 +183,13 @@ pub enum Value {
     Container(Box<containers::ContainerFacts>),
     OpaqueFixture,
     Other,
+}
+
+pub struct NavigationCall {
+    name: Arc<str>,
+    pub receiver: Value,
+    page_receiver: bool,
+    pub args: Vec<Value>,
+    destination: Option<usize>,
+    awaited: bool,
 }

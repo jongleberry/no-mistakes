@@ -1,0 +1,10 @@
+tests:
+  playwright:
+    configs: playwright.config.ts
+    navigationHelpers: [visit, 'desk.visit[2]', sail]
+rules:
+  - rule: playwright-test-flow
+    tests: { playwright: [atlas] }
+    options:
+      maxNavigationsPerTest: 1
+      disallowedNavigationTargetPatterns: ['private']

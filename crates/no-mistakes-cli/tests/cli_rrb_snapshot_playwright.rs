@@ -11,6 +11,18 @@ fn c(label: &'static str, dir: &str, config: &str) -> Case {
 }
 
 #[test]
+fn declared_navigation_helpers() {
+    let dir = "playwright-test-flow/declared";
+    assert_saved_fixture(
+        "playwright_test_flow_declared",
+        &[
+            c("configured", dir, ".no-mistakes.yml"),
+            c("unconfigured", dir, "plain.yml"),
+        ],
+    );
+}
+
+#[test]
 fn forwarded_rest_page_assertions() {
     assert_saved_fixture(
         "playwright_test_flow_rest_index",

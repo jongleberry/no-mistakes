@@ -15,6 +15,10 @@ pub(super) fn value(v: &Value, emit: &mut Emit<'_>, callees: &mut Vec<SymbolId>)
                 value(item, emit, callees);
             }
         }
+        Value::Navigation(call) => {
+            value(&call.receiver, emit, callees);
+            call.args.iter().for_each(|arg| value(arg, emit, callees));
+        }
         Value::Call(callee, args, _) => {
             if let Value::Binding(symbol) = callee.as_ref() {
                 callees.push(*symbol);

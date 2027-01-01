@@ -90,6 +90,9 @@ pub(super) fn scope_tests(
     plan: &mut no_mistakes_core::codebase::check_facts::PlaywrightFactPlan,
 ) {
     if let Some(filters) = scopes.get(&settings.project) {
+        // All projects use the same tests.playwright declaration, including imported modules.
+        plan.flow_navigation_helpers
+            .clone_from(&settings.navigation_helpers);
         for scope in filters {
             for file in files
                 .iter()

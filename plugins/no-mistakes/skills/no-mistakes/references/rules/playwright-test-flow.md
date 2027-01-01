@@ -9,6 +9,27 @@ needs an awaited user action, such as a click, a fill or a hover. Mark navigatio
 tests with the `@smoke` tag on the test or an enclosing Playwright describe
 suite.
 
+## Declared navigation helpers
+
+`tests.playwright.navigationHelpers` also applies to this rule. A declaration
+makes an awaited call one programmatic navigation, including any internal
+retries. The rule checks the caller as if it called `page.goto(target)`.
+It gives no credit for assertions or interactions inside the helper.
+Both navigation limits and disallowed target patterns apply.
+
+For example, with `navigationHelpers: ['visit[1]']`, calling
+`await visit(page, "/lake")` twice without an intervening destination
+assertion leaves the first navigation unchecked. Following each call with
+`await expect(page).toHaveURL("/lake")` confirms both. The test still needs
+a user action or a smoke tag.
+
+A local function or parameter shadowing an imported name keeps its ordinary
+meaning. The receiver or exactly one argument must identify the page.
+An ambiguous page, a page captured in options or callbacks, or a helper
+call without an await leaves analysis incomplete. An unreadable target stays incomplete when
+target patterns need it. Without a declaration, the rule follows helper
+implementations as before.
+
 ## Configuration options and defaults
 
 Write `projects` as an inline array of objects in the Playwright config.

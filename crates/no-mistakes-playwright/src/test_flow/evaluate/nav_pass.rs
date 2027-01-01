@@ -14,6 +14,7 @@ mod counts;
 mod eval;
 mod expr;
 mod follow;
+mod navigation;
 mod object;
 mod return_value;
 mod template;

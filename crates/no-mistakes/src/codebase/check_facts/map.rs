@@ -7,6 +7,7 @@ use crate::codebase::playwright_facts::{
     integration::RouteOccurrence, selectors::AppSelector, text::AppTextTarget, DiscoveredTestFile,
     StaticExportValues,
 };
+use crate::codebase::postgres_analysis as pg;
 use crate::codebase::testing_analysis::{
     dynamic_imports::TestFacts,
     integration::{FileAnalysis as IntegrationFileAnalysis, RunnerConfigFileFacts},
@@ -47,23 +48,19 @@ pub type PreparedPlaywrightTests = (Arc<Vec<DiscoveredTestFile>>, Arc<Vec<String
 
 #[derive(Default)]
 pub struct CheckFactMap {
-    pub postgres_executor_warning_scans:
-        Arc<Vec<crate::codebase::postgres_analysis::executor_warning_scan::ExecutorWarningScan>>,
-    pub sql_application: Option<crate::codebase::postgres_analysis::verdict::SqlRuleApplication>,
-    pub sql_verdicts:
-        Option<Arc<Mutex<Vec<crate::codebase::postgres_analysis::verdict::SqlObligationVerdict>>>>,
+    pub postgres_executor_warning_scans: Arc<Vec<pg::executor_warning_scan::ExecutorWarningScan>>,
+    pub sql_application: Option<pg::verdict::SqlRuleApplication>,
+    pub sql_verdicts: Option<Arc<Mutex<Vec<pg::verdict::SqlObligationVerdict>>>>,
     #[doc(hidden)]
-    pub baseline_sql_gaps: Option<crate::codebase::postgres_analysis::SqlGapSink>,
+    pub baseline_sql_gaps: Option<pg::SqlGapSink>,
     pub test_body_selection:
         Option<Arc<crate::codebase::rules::test_no_duplicate_bodies::TestBodySelection>>,
     pub duplicate_body_identities:
         Option<Arc<crate::codebase::rules::test_no_duplicate_bodies::baseline::Identities>>,
-    pub sql_advisories: Arc<
-        OnceLock<Mutex<Vec<crate::codebase::postgres_analysis::verdict::SqlObligationVerdict>>>,
-    >,
+    pub sql_advisories: Arc<OnceLock<Mutex<Vec<pg::verdict::SqlObligationVerdict>>>>,
     pub accepted_statement_bounds: Arc<Mutex<Vec<super::accepted_bounds::AcceptedStatementBound>>>,
     pub companion_import_plans: Arc<Vec<Arc<super::PreparedCompanionImportPlan>>>,
-    pub postgres_payload: crate::codebase::postgres_analysis::MapPayload,
+    pub postgres_payload: pg::MapPayload,
     pub integration_route_links: crate::codebase::playwright_facts::integration::PreparedLinks,
     pub(crate) playwright_resolution: Option<Arc<super::PlaywrightModuleResolution>>,
     pub files: Vec<PathBuf>,
@@ -149,10 +146,13 @@ impl CheckFactMap {
     }
 }
 
+type ErasedFact = Option<Box<dyn Any + Send + Sync>>;
+
 #[derive(Default)]
 pub struct CheckFileFacts {
     pub fact_extraction_panicked: bool,
-    pub nested_controls: Option<Box<dyn Any + Send + Sync>>,
+    pub nested_controls: ErasedFact,
+    pub shared_pending_id: ErasedFact,
     #[doc(hidden)]
     pub test_reliability: Vec<crate::codebase::testing_analysis::reliability::Location>,
     pub(crate) duplicate_body_directives: Option<Arc<[crate::codebase::ts_source::HostDirective]>>,
@@ -162,14 +162,14 @@ pub struct CheckFileFacts {
     pub exported_project_lists: Option<ExportedProjectLists>,
     pub(crate) vitest_default_excludes: CollectedExcludes,
     #[doc(hidden)]
-    pub csp_allowed_origins: Option<Box<dyn Any + Send + Sync>>,
+    pub csp_allowed_origins: ErasedFact,
     #[doc(hidden)]
-    pub dynamodb_access_safety: Option<Box<dyn Any + Send + Sync>>,
+    pub dynamodb_access_safety: ErasedFact,
     #[doc(hidden)]
     pub complexity: crate::codebase::rules::complexity::CollectedComplexity,
     pub(crate) sql_source_prerequisites: super::SqlSourcePrerequisites,
     pub ts: Arc<TsFileFacts>,
-    pub lint_suppressions: Option<Box<dyn Any + Send + Sync>>,
+    pub lint_suppressions: ErasedFact,
     pub production_imports: Option<Arc<Vec<ExtractedImport>>>,
     pub source: Option<Arc<str>>,
     pub symbols: Option<Arc<FileSymbols>>,

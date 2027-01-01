@@ -41,6 +41,7 @@ pub mod rust_no_inline_allows;
 pub mod rust_no_inline_tests;
 pub mod rust_rules_combined;
 pub mod server_route_client_boundary;
+pub mod shared_pending_id;
 pub mod shell_compatibility;
 pub mod shellcheck_runner;
 pub mod swift_max_lines_per_file;

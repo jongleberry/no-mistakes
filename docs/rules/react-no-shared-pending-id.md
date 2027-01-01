@@ -1,0 +1,127 @@
+# `react-no-shared-pending-id`
+
+Reports React lists that guard concurrent row actions with a single shared
+`useState` value compared against each row's ID while an awaited write
+overwrites and unconditionally clears that shared state.
+
+## Why and when
+
+Enable this check in React source that renders lists or tables with per-row
+async mutations. When row A and row B share one scalar pending ID and each row
+only disables itself when `pendingId === row.id`:
+
+1. Clicking row A sets `pendingId` to `A`.
+2. Row B stays enabled, so clicking row B overwrites `pendingId` to `B` and
+   unlocks row A while A's write is still in flight.
+3. When row A finishes, its unconditional cleanup clears `pendingId` to `null`
+   and unlocks row B while B's write is still in flight.
+4. Both rows can now send duplicate writes.
+
+The rule resolves bindings, local custom hooks, and parent-to-child props
+through semantic scope and the shared import graph. It never matches by
+identifier name.
+
+## What it catches
+
+A definite finding requires all of these resolved through bindings:
+
+- A row-specific guard (`disabled` or `aria-disabled`) comparing one scalar
+  `useState` value against the row's own ID inside a list iteration (or across
+  two or more distinct row IDs), with no global lock on the control or handler.
+- A handler bound to that row that sets the same state to the row's ID before
+  an awaited write (not a latest-only read such as `AbortController` or a
+  GET/HEAD/OPTIONS `fetch`).
+- An unconditional clear (`null`, `undefined`, `""`, or `() => null`) of that
+  state that runs afterwards (for example in `finally`).
+
+Safe patterns stay quiet:
+
+- Per-key pending collections (`Set`, `ReadonlySet`, `Map`, `Record`, or array
+  state, or state queried via `.has`, `.get`, `.includes`, or `[key]`).
+- Lists that lock every row while anything is pending (`pendingId !== null`,
+  `Boolean(pendingId)`, `!!pendingId`, a local alias holding one of those, a
+  handler early return, or `useTransition`'s `isPending`).
+- State that lives inside each mounted row component.
+- Latest-only reads such as search requests using `AbortController`, `.aborted`
+  guards, GET/HEAD/OPTIONS `fetch`, or helpers proven to perform only reads.
+- Conditional clears that check the state still holds the row's own ID (such as
+  `prev => (prev === id ? null : prev)` or `if (ref.current === id) set(null)`).
+
+Unresolved wiring — such as a row guard driven by a hook from an external
+package or a state setter passed to an unresolved callee in a list component —
+is routed through `unanalyzable` (`advise` by default, or `report` / `ignore`)
+rather than reported as an ordinary finding.
+
+## Valid example
+
+```tsx
+export function RowList({ rows }: { rows: { id: string; label: string }[] }) {
+  const [pendingIds, setPendingIds] = useState<ReadonlySet<string>>(() => new Set());
+
+  async function handleSave(id: string) {
+    setPendingIds((prev) => new Set(prev).add(id));
+    try {
+      await saveRow(id);
+    } finally {
+      setPendingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+    }
+  }
+
+  return (
+    <ul>
+      {rows.map((row) => (
+        <li key={row.id}>
+          <button disabled={pendingIds.has(row.id)} onClick={() => handleSave(row.id)}>
+            {row.label}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+```
+
+## Counterexample
+
+```tsx
+export function RowList({ rows }: { rows: { id: string; label: string }[] }) {
+  const [pendingId, setPendingId] = useState<string | null>(null);
+
+  async function handleSave(id: string) {
+    setPendingId(id);
+    try {
+      await saveRow(id);
+    } finally {
+      setPendingId(null);
+    }
+  }
+
+  return (
+    <ul>
+      {rows.map((row) => (
+        <li key={row.id}>
+          <button disabled={pendingId === row.id} onClick={() => handleSave(row.id)}>
+            {row.label}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+```
+
+## Limits
+
+This check tracks scalar `useState` values declared locally, returned by
+in-repo custom hooks, or passed as props into child list/row components. It does
+not trace external state stores (such as Redux or Zustand), `useReducer`, or
+imperative DOM locking. Hooks imported from external packages and setters
+passed to unresolved callees are surfaced through `unanalyzable` instead of
+passed silently or flagged as definite defects.
+
+Configuration, options, fix steps, suppression syntax, and effort behavior live
+in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/react-no-shared-pending-id.md).

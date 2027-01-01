@@ -49,6 +49,20 @@ fn core_fallback_web_hooks_are_safe_without_registered_facade() {
     .unwrap()
     .findings
     .is_empty());
+    let shared_opaque = (web.shared_pending_id_collect_program)("", &parsed.program, None);
+    assert!(shared_opaque.downcast_ref::<()>().is_some());
+    assert!((web.shared_pending_id_diagnostics_with_graph)(
+        root,
+        &config,
+        &[],
+        (Some(&facts), Some(&graph)),
+        &sources,
+        Some(&session),
+        false,
+    )
+    .unwrap()
+    .findings
+    .is_empty());
 
     assert!(
         (web.storybook_configured_story_files)(root, &[], &config, &sources)

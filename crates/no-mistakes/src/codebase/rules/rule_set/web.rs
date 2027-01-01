@@ -95,6 +95,8 @@ pub type NextjsRedirectDiagnosticsPrepared = fn(
 pub struct WebRules {
     pub nested_controls_collect_program: NestedControlsCollectProgram,
     pub nested_controls_diagnostics_with_graph: NestedControlsDiagnosticsWithGraph,
+    pub shared_pending_id_collect_program: NestedControlsCollectProgram,
+    pub shared_pending_id_diagnostics_with_graph: NestedControlsDiagnosticsWithGraph,
     pub storybook_validate_options: StorybookValidateOptions,
     pub storybook_configured_story_files: StorybookConfiguredStoryFiles,
     pub storybook_authorize_configured_sources: StorybookAuthorizeSources,

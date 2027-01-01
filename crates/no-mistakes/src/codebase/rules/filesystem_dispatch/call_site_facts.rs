@@ -1,6 +1,7 @@
 use super::production_dependency_declarations::required_import_fact_files;
 use super::{finite_set_consistency, forbidden_lint_suppressions};
 use crate::codebase::check_facts::{CheckFactMap, CheckFactPlan};
+use crate::codebase::postgres;
 use crate::codebase::ts_source::SourceStore;
 use crate::codebase::{analysis_session::AnalysisSession, rules::test_no_duplicate_bodies};
 use crate::config::v2::NoMistakesConfig;
@@ -14,7 +15,7 @@ pub(super) fn requires_shared_facts(config: &NoMistakesConfig) -> bool {
         rule_enabled, test_reliability, COMPLEXITY, CRAP, CSP_ALLOWED_ORIGINS, DUPLICATION,
         DYNAMODB_ACCESS_SAFETY, FORBIDDEN_LINT_SUPPRESSIONS, LINT_RULE_ENFORCEMENT,
         PRODUCTION_DEPENDENCY_DECLARATIONS, REACT_NO_NESTED_BUTTONS_AND_LINKS,
-        REQUIRED_COMPANION_IMPORTS, VITEST_DEFAULT_EXCLUDES,
+        REACT_NO_SHARED_PENDING_ID, REQUIRED_COMPANION_IMPORTS, VITEST_DEFAULT_EXCLUDES,
     };
     [
         FORBIDDEN_LINT_SUPPRESSIONS,
@@ -22,6 +23,7 @@ pub(super) fn requires_shared_facts(config: &NoMistakesConfig) -> bool {
         super::VITEST_PROJECT_MAPPING,
         LINT_RULE_ENFORCEMENT,
         REACT_NO_NESTED_BUTTONS_AND_LINKS,
+        REACT_NO_SHARED_PENDING_ID,
         VITEST_DEFAULT_EXCLUDES,
         CSP_ALLOWED_ORIGINS,
         DYNAMODB_ACCESS_SAFETY,
@@ -33,15 +35,15 @@ pub(super) fn requires_shared_facts(config: &NoMistakesConfig) -> bool {
         REQUIRED_COMPANION_IMPORTS,
     ]
     .iter()
-    .chain(crate::codebase::postgres::PREPARED_EMBEDDED_SQL_RULE_IDS)
+    .chain(postgres::PREPARED_EMBEDDED_SQL_RULE_IDS)
     .any(|rule_id| rule_enabled(config, rule_id))
         || test_reliability::configured(config)
         || migration_catalog_requested(config)
 }
 
 pub(super) fn migration_catalog_requested(config: &NoMistakesConfig) -> bool {
-    use crate::codebase::postgres::{has_migration_scope, is_shape_rule};
     use crate::codebase::rules::catalog_rule::requests_replay;
+    use postgres::{has_migration_scope, is_shape_rule};
     config.rules.iter().any(|rule| {
         rule.enabled
             && config.rule_has_effective_target(rule)
@@ -57,7 +59,7 @@ pub(super) fn prepare_call_site_facts(
     sources: &Arc<SourceStore>,
     session: Option<&AnalysisSession>,
 ) -> Result<Option<CheckFactMap>> {
-    use crate::codebase::postgres::{configured_schema_catalog_paths, SCHEMA_CATALOG_RULE_IDS};
+    use postgres::{configured_schema_catalog_paths, SCHEMA_CATALOG_RULE_IDS};
     let catalog_paths = configured_schema_catalog_paths(config, SCHEMA_CATALOG_RULE_IDS)?;
     let targets = sources.inventory().target_file_paths();
     let mut plan = CheckFactPlan {
@@ -85,13 +87,13 @@ pub(super) fn prepare_call_site_facts(
     test_no_duplicate_bodies::TestBodySelection::prepare(root, config, files, sources)?
         .configure_plan(&mut plan);
     plan.nested_control_paths = super::nested_controls::required_files(config, files)?;
+    plan.shared_pending_id_paths = super::shared_pending_id::required_files(config, files)?;
     plan.test_reliability_paths =
         super::test_reliability::required_files(root, config, files, sources)?;
     let reliability = plan.test_reliability_paths.values();
     plan.playwright_fixture_support = reliability.clone().any(|d| d.includes_playwright_tests());
     plan.test_reliability_project_lists = reliability.clone().any(|d| d.retry_config);
-    let lock_inventory_helpers =
-        crate::codebase::postgres::helper_call_site_files(root, config, &targets)?;
+    let lock_inventory_helpers = postgres::helper_call_site_files(root, config, &targets)?;
     plan.require_call_site_paths(&lock_inventory_helpers);
     super::required_companion_imports::configure_fact_plan(
         root, config, files, sources, &mut plan,
@@ -99,11 +101,11 @@ pub(super) fn prepare_call_site_facts(
     if !plan.production_import_paths.is_empty() {
         plan.graph.imports = true;
     }
-    crate::codebase::postgres::configure_prepared_postgres_plan(root, config, &mut plan)?;
+    postgres::configure_prepared_postgres_plan(root, config, &mut plan)?;
     if migration_catalog_requested(config) {
-        crate::codebase::postgres::configure_catalog_supplement_plan(config, &mut plan, false)?;
+        postgres::configure_catalog_supplement_plan(config, &mut plan, false)?;
     }
-    crate::codebase::postgres::assign_prepared_embedded_sql_options(config, &mut plan)?;
+    postgres::assign_prepared_embedded_sql_options(config, &mut plan)?;
     plan.embedded_sql = !plan.embedded_sql_options.is_empty();
     if !has_fact_demand(&plan) {
         return Ok(None);
@@ -130,6 +132,7 @@ fn has_fact_demand(plan: &CheckFactPlan) -> bool {
         || !plan.complexity_paths.is_empty()
         || plan.test_body_selection.is_some()
         || !plan.nested_control_paths.is_empty()
+        || !plan.shared_pending_id_paths.is_empty()
         || !plan.test_reliability_paths.is_empty()
         || !plan.companion_import_plans.is_empty()
         || !plan.production_import_paths.is_empty()
@@ -156,41 +159,26 @@ fn collect_fact_files(
     files.extend(plan.complexity_paths.keys().cloned());
     files.extend(plan.test_body_paths.iter().cloned());
     files.extend(plan.nested_control_paths.iter().cloned());
+    files.extend(plan.shared_pending_id_paths.iter().cloned());
     files.extend(plan.test_reliability_paths.keys().cloned());
     files.extend(plan.production_import_paths.iter().cloned());
     files.extend(plan.postgres_explain_write_rollback_paths.iter().cloned());
+    let targets = || sources.inventory().target_file_paths();
     if plan.postgres_schema || plan.postgres_dml {
-        files.extend(crate::codebase::postgres::postgres_sql_paths(
-            root,
-            &sources.inventory().target_file_paths(),
-            &crate::codebase::postgres::PostgresSchemaOptions {
-                sql_include: plan.postgres_sql_include.clone(),
-            },
-        )?);
+        let sql_include = plan.postgres_sql_include.clone();
+        let opts = postgres::PostgresSchemaOptions { sql_include };
+        files.extend(postgres::postgres_sql_paths(root, &targets(), &opts)?);
     }
-    files.extend(crate::codebase::postgres::prepared::write_sql_paths(
-        root,
-        &sources.inventory().target_file_paths(),
-        plan,
-    ));
+    files.extend(postgres::prepared::write_sql_paths(root, &targets(), plan));
     if plan.embedded_sql {
-        files.extend(
-            sources
-                .inventory()
-                .target_file_paths()
-                .into_iter()
-                .filter(|path| crate::codebase::dependencies::extract::is_indexable(path)),
-        );
-        files.extend(
-            selected_files
+        let is_idx = |p: &PathBuf| crate::codebase::dependencies::extract::is_indexable(p);
+        files.extend(targets().into_iter().filter(is_idx));
+        let non_ts = |path: &&PathBuf| {
+            plan.embedded_sql_options
                 .iter()
-                .filter(|path| {
-                    plan.embedded_sql_options.iter().any(|profile| {
-                        crate::codebase::postgres::supports_non_ts_sql(path, profile)
-                    })
-                })
-                .cloned(),
-        );
+                .any(|p| postgres::supports_non_ts_sql(path, p))
+        };
+        files.extend(selected_files.iter().filter(non_ts).cloned());
     }
     files.sort();
     files.dedup();

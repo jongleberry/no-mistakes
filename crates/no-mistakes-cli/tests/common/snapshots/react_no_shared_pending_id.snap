@@ -1,0 +1,221 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "configured": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "unanalyzable-package-hook.tsx",
+          "line": 17,
+          "message": "Row action guard depends on `useRowPending` whose state, write, and cleanup wiring cannot be resolved. Inline or export the hook locally, or suppress with a reason.",
+          "rule": "react-no-shared-pending-id",
+          "sourceLine": "disabled={pendingId === row.id}",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "child-table.tsx",
+          "line": 21,
+          "message": "Row action is guarded by a single shared state compared to this row's ID, while the awaited write unconditionally clears it at parent-list.tsx:19. Clicking another row overwrites the ID and unlocks the first row, and the first write finishing clears the second row's lock, allowing duplicate writes. Track pending IDs in a Set/Record, disable every row while any write is pending, move the state into each mounted row, or clear conditionally with `prev => (prev === id ? null : prev)`.",
+          "rule": "react-no-shared-pending-id",
+          "sourceLine": "disabled={active === entry.id}"
+        },
+        {
+          "file": "custom-hook-list.tsx",
+          "line": 17,
+          "message": "Row action is guarded by a single shared state compared to this row's ID, while the awaited write unconditionally clears it at use-row-mutation.ts:13. Clicking another row overwrites the ID and unlocks the first row, and the first write finishing clears the second row's lock, allowing duplicate writes. Track pending IDs in a Set/Record, disable every row while any write is pending, move the state into each mounted row, or clear conditionally with `prev => (prev === id ? null : prev)`.",
+          "rule": "react-no-shared-pending-id",
+          "sourceLine": "disabled={activeId === item.id}"
+        },
+        {
+          "file": "forwarded-hook-actions.tsx",
+          "line": 22,
+          "message": "Row action is guarded by a single shared state compared to this row's ID, while the awaited write unconditionally clears it at use-row-mutation.ts:13. Clicking another row overwrites the ID and unlocks the first row, and the first write finishing clears the second row's lock, allowing duplicate writes. Track pending IDs in a Set/Record, disable every row while any write is pending, move the state into each mounted row, or clear conditionally with `prev => (prev === id ? null : prev)`.",
+          "rule": "react-no-shared-pending-id",
+          "sourceLine": "disabled={activeId === item.id}"
+        },
+        {
+          "file": "renamed-bindings.tsx",
+          "line": 28,
+          "message": "Row action is guarded by a single shared state compared to this row's ID, while the awaited write unconditionally clears it at line 18. Clicking another row overwrites the ID and unlocks the first row, and the first write finishing clears the second row's lock, allowing duplicate writes. Track pending IDs in a Set/Record, disable every row while any write is pending, move the state into each mounted row, or clear conditionally with `prev => (prev === id ? null : prev)`.",
+          "rule": "react-no-shared-pending-id",
+          "sourceLine": "disabled={token === entry.code}"
+        },
+        {
+          "file": "two-row-list.tsx",
+          "line": 28,
+          "message": "Row action is guarded by a single shared state compared to this row's ID, while the awaited write unconditionally clears it at line 18. Clicking another row overwrites the ID and unlocks the first row, and the first write finishing clears the second row's lock, allowing duplicate writes. Track pending IDs in a Set/Record, disable every row while any write is pending, move the state into each mounted row, or clear conditionally with `prev => (prev === id ? null : prev)`.",
+          "rule": "react-no-shared-pending-id",
+          "sourceLine": "disabled={pendingId === row.id}"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-shared-pending-id"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "default_off": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "parse_error": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "react-no-shared-pending-id",
+          "file": "broken.tsx",
+          "message": "2:28: syntax error: Unexpected token. Repair the file so react-no-shared-pending-id can verify pending row state."
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unanalyzable_ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "child-table.tsx",
+          "line": 21,
+          "message": "Row action is guarded by a single shared state compared to this row's ID, while the awaited write unconditionally clears it at parent-list.tsx:19. Clicking another row overwrites the ID and unlocks the first row, and the first write finishing clears the second row's lock, allowing duplicate writes. Track pending IDs in a Set/Record, disable every row while any write is pending, move the state into each mounted row, or clear conditionally with `prev => (prev === id ? null : prev)`.",
+          "rule": "react-no-shared-pending-id",
+          "sourceLine": "disabled={active === entry.id}"
+        },
+        {
+          "file": "custom-hook-list.tsx",
+          "line": 17,
+          "message": "Row action is guarded by a single shared state compared to this row's ID, while the awaited write unconditionally clears it at use-row-mutation.ts:13. Clicking another row overwrites the ID and unlocks the first row, and the first write finishing clears the second row's lock, allowing duplicate writes. Track pending IDs in a Set/Record, disable every row while any write is pending, move the state into each mounted row, or clear conditionally with `prev => (prev === id ? null : prev)`.",
+          "rule": "react-no-shared-pending-id",
+          "sourceLine": "disabled={activeId === item.id}"
+        },
+        {
+          "file": "forwarded-hook-actions.tsx",
+          "line": 22,
+          "message": "Row action is guarded by a single shared state compared to this row's ID, while the awaited write unconditionally clears it at use-row-mutation.ts:13. Clicking another row overwrites the ID and unlocks the first row, and the first write finishing clears the second row's lock, allowing duplicate writes. Track pending IDs in a Set/Record, disable every row while any write is pending, move the state into each mounted row, or clear conditionally with `prev => (prev === id ? null : prev)`.",
+          "rule": "react-no-shared-pending-id",
+          "sourceLine": "disabled={activeId === item.id}"
+        },
+        {
+          "file": "renamed-bindings.tsx",
+          "line": 28,
+          "message": "Row action is guarded by a single shared state compared to this row's ID, while the awaited write unconditionally clears it at line 18. Clicking another row overwrites the ID and unlocks the first row, and the first write finishing clears the second row's lock, allowing duplicate writes. Track pending IDs in a Set/Record, disable every row while any write is pending, move the state into each mounted row, or clear conditionally with `prev => (prev === id ? null : prev)`.",
+          "rule": "react-no-shared-pending-id",
+          "sourceLine": "disabled={token === entry.code}"
+        },
+        {
+          "file": "two-row-list.tsx",
+          "line": 28,
+          "message": "Row action is guarded by a single shared state compared to this row's ID, while the awaited write unconditionally clears it at line 18. Clicking another row overwrites the ID and unlocks the first row, and the first write finishing clears the second row's lock, allowing duplicate writes. Track pending IDs in a Set/Record, disable every row while any write is pending, move the state into each mounted row, or clear conditionally with `prev => (prev === id ? null : prev)`.",
+          "rule": "react-no-shared-pending-id",
+          "sourceLine": "disabled={pendingId === row.id}"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-shared-pending-id"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unanalyzable_report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "child-table.tsx",
+          "line": 21,
+          "message": "Row action is guarded by a single shared state compared to this row's ID, while the awaited write unconditionally clears it at parent-list.tsx:19. Clicking another row overwrites the ID and unlocks the first row, and the first write finishing clears the second row's lock, allowing duplicate writes. Track pending IDs in a Set/Record, disable every row while any write is pending, move the state into each mounted row, or clear conditionally with `prev => (prev === id ? null : prev)`.",
+          "rule": "react-no-shared-pending-id",
+          "sourceLine": "disabled={active === entry.id}"
+        },
+        {
+          "file": "custom-hook-list.tsx",
+          "line": 17,
+          "message": "Row action is guarded by a single shared state compared to this row's ID, while the awaited write unconditionally clears it at use-row-mutation.ts:13. Clicking another row overwrites the ID and unlocks the first row, and the first write finishing clears the second row's lock, allowing duplicate writes. Track pending IDs in a Set/Record, disable every row while any write is pending, move the state into each mounted row, or clear conditionally with `prev => (prev === id ? null : prev)`.",
+          "rule": "react-no-shared-pending-id",
+          "sourceLine": "disabled={activeId === item.id}"
+        },
+        {
+          "file": "forwarded-hook-actions.tsx",
+          "line": 22,
+          "message": "Row action is guarded by a single shared state compared to this row's ID, while the awaited write unconditionally clears it at use-row-mutation.ts:13. Clicking another row overwrites the ID and unlocks the first row, and the first write finishing clears the second row's lock, allowing duplicate writes. Track pending IDs in a Set/Record, disable every row while any write is pending, move the state into each mounted row, or clear conditionally with `prev => (prev === id ? null : prev)`.",
+          "rule": "react-no-shared-pending-id",
+          "sourceLine": "disabled={activeId === item.id}"
+        },
+        {
+          "file": "renamed-bindings.tsx",
+          "line": 28,
+          "message": "Row action is guarded by a single shared state compared to this row's ID, while the awaited write unconditionally clears it at line 18. Clicking another row overwrites the ID and unlocks the first row, and the first write finishing clears the second row's lock, allowing duplicate writes. Track pending IDs in a Set/Record, disable every row while any write is pending, move the state into each mounted row, or clear conditionally with `prev => (prev === id ? null : prev)`.",
+          "rule": "react-no-shared-pending-id",
+          "sourceLine": "disabled={token === entry.code}"
+        },
+        {
+          "file": "two-row-list.tsx",
+          "line": 28,
+          "message": "Row action is guarded by a single shared state compared to this row's ID, while the awaited write unconditionally clears it at line 18. Clicking another row overwrites the ID and unlocks the first row, and the first write finishing clears the second row's lock, allowing duplicate writes. Track pending IDs in a Set/Record, disable every row while any write is pending, move the state into each mounted row, or clear conditionally with `prev => (prev === id ? null : prev)`.",
+          "rule": "react-no-shared-pending-id",
+          "sourceLine": "disabled={pendingId === row.id}"
+        },
+        {
+          "file": "unanalyzable-package-hook.tsx",
+          "line": 17,
+          "message": "Row action guard depends on `useRowPending` whose state, write, and cleanup wiring cannot be resolved. Inline or export the hook locally, or suppress with a reason.",
+          "rule": "react-no-shared-pending-id",
+          "sourceLine": "disabled={pendingId === row.id}",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-shared-pending-id"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

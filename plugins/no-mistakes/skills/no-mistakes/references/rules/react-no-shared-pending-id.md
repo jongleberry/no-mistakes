@@ -1,0 +1,159 @@
+# `react-no-shared-pending-id`
+
+Reports React lists that guard concurrent row actions with a single shared
+`useState` value compared against each row's ID while an awaited write
+overwrites and unconditionally clears that shared state.
+
+```yaml
+version: 2
+projects:
+  web:
+    root: web
+rules:
+  - rule: react-no-shared-pending-id
+    projects: [web]
+```
+
+## Why and when
+
+Enable this check in React source that renders lists or tables with per-row
+async mutations. When row A and row B share one scalar pending ID and each row
+only disables itself when `pendingId === row.id`, clicking row B overwrites
+row A's ID (unlocking row A), and row A finishing unconditionally clears row
+B's lock, allowing duplicate writes on both rows.
+
+## What it catches
+
+A definite finding requires all of these resolved through bindings (never by
+identifier name):
+
+- A row-specific guard (`disabled` or `aria-disabled`) comparing one scalar
+  `useState` value against the row's own ID inside a list iteration (or across
+  two or more distinct row IDs), with no global lock on the control or handler.
+- A handler bound to that row that sets the same state to the row's ID before
+  an awaited write (excluding latest-only reads).
+- An unconditional clear (`null`, `undefined`, `""`, or `() => null`) of that
+  state that runs afterwards (for example in `finally`).
+
+Unresolved wiring (such as a hook from an external package or a setter escaping
+to an unresolved callee in a list component) routes through `options.unanalyzable`
+instead of producing an ordinary finding.
+
+## Options and defaults
+
+This rule is off by default. Use the common `projects` or `scope` and
+`include` / `exclude` filters, plus `options.unanalyzable` (`advise` | `report`
+| `ignore`).
+
+`options.unanalyzable` inherits top-level `unanalyzable` when configured and
+otherwise defaults to `advise`.
+
+The check runs at `max` effort. Selected parse failures report an incomplete
+check with the file and parse error; a file with `no-mistakes-disable-file` is
+skipped.
+
+The async `check()` Node API and `analyzeProject()` check mode share the same
+prepared fact pass and report as the CLI.
+
+## Valid example
+
+```tsx
+export function RowList({ rows }: { rows: { id: string; label: string }[] }) {
+  const [pendingIds, setPendingIds] = useState<ReadonlySet<string>>(() => new Set());
+
+  async function handleSave(id: string) {
+    setPendingIds((prev) => new Set(prev).add(id));
+    try {
+      await saveRow(id);
+    } finally {
+      setPendingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+    }
+  }
+
+  return (
+    <ul>
+      {rows.map((row) => (
+        <li key={row.id}>
+          <button disabled={pendingIds.has(row.id)} onClick={() => handleSave(row.id)}>
+            {row.label}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+```
+
+## Counterexample
+
+```tsx
+export function RowList({ rows }: { rows: { id: string; label: string }[] }) {
+  const [pendingId, setPendingId] = useState<string | null>(null);
+
+  async function handleSave(id: string) {
+    setPendingId(id);
+    try {
+      await saveRow(id);
+    } finally {
+      setPendingId(null);
+    }
+  }
+
+  return (
+    <ul>
+      {rows.map((row) => (
+        <li key={row.id}>
+          <button disabled={pendingId === row.id} onClick={() => handleSave(row.id)}>
+            {row.label}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+```
+
+## Fix
+
+Choose one of:
+
+- Track in-flight IDs in a per-key `Set` or `Record` (`pendingIds.has(row.id)`).
+- Lock every row while any write is pending (`disabled={pendingId !== null}`,
+  a handler early return `if (pendingId !== null) return`, or `useTransition`'s
+  `isPending`).
+- Move the `useState` into each mounted row component so rows do not share it.
+- Clear conditionally only when the state still holds the row's own ID:
+  `setPendingId((prev) => (prev === id ? null : prev))`.
+
+## Suppression
+
+Use `no-mistakes-disable-next-line` or `no-mistakes-disable-line` on the
+reported guard line, or `no-mistakes-disable-file` for the whole file:
+
+```tsx
+<button
+  // no-mistakes-disable-next-line react-no-shared-pending-id -- backend serializes requests
+  disabled={pendingId === row.id}
+  onClick={() => handleSave(row.id)}
+>
+  {row.label}
+</button>
+```
+
+## Limits
+
+Follows local `useState`, in-repo custom hooks, and parent-to-child prop wiring
+in JS/TS/JSX/TSX files. Does not model external state stores, `useReducer`, or
+imperative DOM locks. Unresolved hooks and escaping setters go through
+`options.unanalyzable`.
+
+## Analysis
+
+### Effort
+
+Runs at `max` only. Configuring `effort: low` is accepted and emits an analysis
+warning stating the effective effort is `max`.

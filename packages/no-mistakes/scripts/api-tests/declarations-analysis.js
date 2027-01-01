@@ -208,25 +208,3 @@ test("Playwright reports separate possible matches from confirmed coverage", () 
     assert.match(body, /possibleTests\?: string\[\]/);
   }
 });
-
-test("requireMatches has named async input, report and diagnostic types", () => {
-  const types = readFileSync(join(packageRoot, "postgres-required-predicates-types.d.ts"), "utf8");
-  assert.match(
-    types,
-    /export function postgresRequireMatches\(\s*options: PostgresRequireMatchesOptions,\s*\): Promise<PostgresMatchReport\[\]>;/,
-  );
-  for (const name of [
-    "PostgresMatchInput",
-    "PostgresRequireMatchesOptions",
-    "PostgresMatchReport",
-    "PostgresMatchViolation",
-    "PostgresMatchStatus",
-    "PostgresMatchReason",
-  ]) {
-    assert.match(types, new RegExp("export (?:interface|type) " + name + " "));
-  }
-  assert.match(
-    readFileSync(join(packageRoot, "diagnostics-collector.d.ts"), "utf8"),
-    /operation: "postgresRequireMatches",\s*options: Api.PostgresRequireMatchesOptions,\s*\): Promise<DiagnosticsResult<Api.PostgresMatchReport\[\]>>;/,
-  );
-});

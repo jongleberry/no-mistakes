@@ -204,8 +204,11 @@ routes and route modules exporting multiple methods match each declared verb.
 Unknown methods on either side keep the link. Fixed prefixes and suffixes
 around dynamic path segments (such as `:name.md` or `v-:name.md`) must agree,
 while unknown template interpolations keep every possible match regardless of
-registration order. Test plans keep recall-safe route matching so no test is
-dropped because of method or affix narrowing.
+registration order. Test plans keep method alternatives but require compatible fixed
+prefixes and suffixes. For `/posts/:id.md`, a request for `/posts/a.json`
+or `/posts/a` cannot reach the handler. A computed tail can still end in
+`.md`, and `/posts/a%2Emd` may match after URL decoding. A catch-all route
+continues to cover paths with other extensions.
 Fixture verification follows namespace calls such as `fixtures.test(...)` and
 re-exports until it finds the binding or exhausts the graph. An unreadable
 fixture import warns at the request. A URL built from an explicit context

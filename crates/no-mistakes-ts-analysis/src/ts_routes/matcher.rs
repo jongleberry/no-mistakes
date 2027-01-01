@@ -28,13 +28,13 @@ pub fn matches(reference: &str, defined_pattern: &str) -> bool {
     matches_with_mode(reference, defined_pattern, false)
 }
 
-/// Recall-safe variant for test plans: preserves legacy loose `:`-prefix matching
-/// alongside strict affix matching so a test plan never drops a previously selected test.
+/// A router may decode a request segment before matching it. Plans keep
+/// both spellings and reject a path only if neither spelling can match.
 pub fn matches_for_test_plan(reference: &str, defined_pattern: &str) -> bool {
     matches_with_mode(reference, defined_pattern, true)
 }
 
-fn matches_with_mode(reference: &str, defined_pattern: &str, loose_colon_prefix: bool) -> bool {
+fn matches_with_mode(reference: &str, defined_pattern: &str, test_plan: bool) -> bool {
     // Strip query and fragment from reference
     let ref_path = reference
         .split('?')
@@ -59,7 +59,7 @@ fn matches_with_mode(reference: &str, defined_pattern: &str, loose_colon_prefix:
         return true;
     }
     SegmentMatcher {
-        loose_colon_prefix,
+        test_plan,
         ..SegmentMatcher::default()
     }
     .matches(&ref_segs, &def_segs)
@@ -73,7 +73,7 @@ pub fn matches_any(reference: &str, defined_patterns: &[String]) -> bool {
 #[derive(Default)]
 struct SegmentMatcher {
     failed_states: FxHashSet<(usize, usize)>,
-    loose_colon_prefix: bool,
+    test_plan: bool,
 }
 
 impl SegmentMatcher {
@@ -137,14 +137,21 @@ impl SegmentMatcher {
         if reference == defined {
             return true;
         }
-        if self.loose_colon_prefix && defined.starts_with(':') && !reference.is_empty() {
-            return true;
-        }
         if defined.contains('<') && defined.contains('>') {
             return false;
         }
-        segment::parse_defined_segment(defined)
-            .is_some_and(|parts| segment::matches_dynamic_segment(reference, &parts))
+        let Some(parts) = segment::parse_defined_segment(defined) else {
+            return false;
+        };
+        if segment::matches_dynamic_segment(reference, &parts) {
+            return true;
+        }
+        self.test_plan
+            && reference.contains('%')
+            && segment::matches_dynamic_segment(
+                &percent_encoding::percent_decode_str(reference).decode_utf8_lossy(),
+                &parts,
+            )
     }
 }
 

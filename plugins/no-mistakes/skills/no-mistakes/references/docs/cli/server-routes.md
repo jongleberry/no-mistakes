@@ -158,6 +158,11 @@ and `server contracts`, client matching uses the complete route pattern for
 optional and repeating parameters (`:name?`, `:name*`, `:name+`), while the
 reported `route` stays normalized.
 
+When tracing a test plan, compare the request against the fixed parts of
+`rawPath`. For `/posts/:id.md`, a bare identifier or a known `.json` suffix
+cannot match. Check for a computed tail, an encoded dot or a separate
+catch-all registration if a test is still selected.
+
 For Fastify, follow the `@fastify/autoload` registration to check a plugin's
 public path. With `dir: path.join(import.meta.dirname, 'routes')`, a GET on
 `/boats` in `routes/harbor/index.ts` appears as `/harbor/boats`. The filename

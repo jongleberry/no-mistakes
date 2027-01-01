@@ -57,7 +57,7 @@ pub(super) fn parse_reference_segment(reference: &str) -> Option<Vec<SegmentPiec
     let mut i = 0;
     let mut has_dynamic = false;
     while i < bytes.len() {
-        let token_len = if reference[i..].starts_with(":param")
+        let token_len = if bytes[i..].starts_with(b":param")
             && bytes
                 .get(i + 6)
                 .is_none_or(|b| !b.is_ascii_alphanumeric() && *b != b'_')

@@ -248,12 +248,11 @@ fn affixed_dynamic_segments_require_matching_prefixes_and_suffixes() {
     assert!(!matches("/items/v-a:param", "/items/v-<int:id>"));
     assert!(!matches("/items/w-:param", "/items/v-<int:id>"));
 
-    // Recall-safe mode preserves legacy loose `:`-prefix matching
-    assert!(matches_for_test_plan(
+    assert!(!matches_for_test_plan(
         "/api/docs/ann.txt",
         "/api/docs/:name.md"
     ));
-    assert!(matches_for_test_plan(
+    assert!(!matches_for_test_plan(
         "/api/docs/:param.txt",
         "/api/docs/:name.md"
     ));
@@ -266,4 +265,33 @@ fn affixed_dynamic_segments_require_matching_prefixes_and_suffixes() {
         "/api/prefixed/v-:name.md"
     ));
     assert!(!matches("/api/docs/ann.txt", "/api/docs/:name.md"));
+}
+
+#[test]
+fn route_plan_fixed_affixes_preserve_possible_matches() {
+    for path in [
+        "/posts/x.md",
+        "/posts/café.md",
+        "/posts/x%2emd",
+        "/posts/x%2Emd?y",
+        "/posts/:param",
+        "/posts/:param.md",
+        "/posts/x.:param",
+        "/posts/*",
+    ] {
+        assert!(matches_for_test_plan(path, "/posts/:id.md"), "{path}");
+    }
+    for path in [
+        "/posts/x.json",
+        "/posts/x",
+        "/posts/x%2Ejson",
+        "/posts/:param.json",
+        "/posts/x.md.json",
+    ] {
+        assert!(!matches_for_test_plan(path, "/posts/:id.md"), "{path}");
+        assert!(matches_for_test_plan(path, "/posts/:rest*"), "{path}");
+    }
+    assert!(matches_for_test_plan("/posts/x/y.json", "/posts/:rest*"));
+    assert!(matches_for_test_plan("/posts/v-:param", "/posts/v-:id.md"));
+    assert!(!matches_for_test_plan("/posts/a-:param", "/posts/v-:id.md"));
 }

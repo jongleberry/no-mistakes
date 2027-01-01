@@ -59,7 +59,7 @@ pub struct GraphBuildPlan {
     pub ci: bool,
     /// Build canonical GitHub Actions workflow topology edges.
     pub workflow_topology: bool,
-    /// Keep legacy recall-safe route matching for test plans so no test is dropped.
+    /// Allow alternative methods and decoded request segments for test plans.
     pub recall_route_matching: bool,
     pub routes: bool,
     pub queues: bool,

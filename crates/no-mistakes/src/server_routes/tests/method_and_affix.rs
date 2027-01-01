@@ -220,7 +220,7 @@ fn dependents_filter_impossible_links_while_test_impact_keeps_recall() {
             "{name}: {next_multi:?}"
         );
 
-        // Test plans keep legacy recall-safe matching so no test is dropped.
+        // Plans retain method alternatives and reject disjoint path suffixes.
         let recall =
             DepGraph::build_with_plan(&root, &tsconfig, GraphBuildPlan::test_impact()).unwrap();
         let recall_items = dependents_of(&recall, &root, "backend/api/items-post.ts");
@@ -235,7 +235,7 @@ fn dependents_filter_impossible_links_while_test_impact_keeps_recall() {
 
         let recall_docs = dependents_of(&recall, &root, "backend/api/docs-md.ts");
         assert!(
-            recall_docs.contains(&"e2e/docs-txt.spec.ts".to_string()),
+            !recall_docs.contains(&"e2e/docs-txt.spec.ts".to_string()),
             "{name}: {recall_docs:?}"
         );
         assert!(

@@ -68,7 +68,7 @@ fn all_configs_warning(
         return None;
     }
     let mut names: Vec<&str> = configs.iter().map(|entry| entry.config.as_str()).collect();
-    names.sort();
+    names.sort_unstable();
     names.dedup();
     if let [only] = names.as_slice() {
         return Some(single_warning(only, project));

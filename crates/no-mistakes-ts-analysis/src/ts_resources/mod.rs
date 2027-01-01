@@ -179,6 +179,8 @@ pub fn extract_with_mock_candidate(program: &Program<'_>, source: &str) -> (Reso
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod aliases_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod basic_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod proto_tests;
@@ -188,5 +190,3 @@ mod review_tests;
 mod semantics_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod visitor_aliases_tests;

@@ -207,6 +207,12 @@ the component). These asset edges let a template edit or a stylesheet build
 failure select the component's tests. Matching keys in an ordinary object
 supply no edges.
 
+A TypeScript config has an `asset` edge to each visible project config in
+its `extends` list. A depth-one query shows direct inheritance. Deeper queries
+follow the chain without connecting a config to every source in its program.
+Installed presets under `node_modules` stay outside the project graph. A missing
+base produces an `invalid-extends` diagnostic on the extending config.
+
 A reachable SCSS or indented Sass stylesheet has an `asset` edge to each
 local file it loads through a literal `@use`, `@forward` or `@import`.
 For example, editing `base/_media-queries.scss` selects a component test

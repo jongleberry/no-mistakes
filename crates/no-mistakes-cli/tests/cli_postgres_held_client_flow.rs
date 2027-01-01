@@ -399,3 +399,17 @@ fn postgres_held_client_forwarded_pool_json_matches_snapshot() {
     assert_eq!(report["rules"].as_array().unwrap().len(), 6);
     assert_eq!(report["advisories"].as_array().unwrap().len(), 12);
 }
+
+#[test]
+fn postgres_held_client_unnamed_default_json_matches_snapshot() {
+    let root = rules_path(RULE, "fixture", "unnamed-default");
+    assert_saved_fixture_report(
+        "postgres_held_client_unnamed_default",
+        &[
+            ("unnamed", root.clone(), root.join(".no-mistakes.yml")),
+            ("named", root.clone(), root.join("named.yml")),
+        ],
+        &[],
+        &[],
+    );
+}

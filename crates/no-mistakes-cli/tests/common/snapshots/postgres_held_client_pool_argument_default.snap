@@ -15,7 +15,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/cases.mts",
           "import": "bounded",
           "line": 10,
-          "message": "The explicit pool may be the configured default. Pass the same pool explicitly to both factories or finish the first transaction before this call.",
+          "message": "The explicit pool may be the default. Pass the same pool explicitly in both calls or finish the first transaction before this call.",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await bounded(5, other)",
           "target": "unanalyzable"
@@ -105,7 +105,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/cases.mts",
           "import": "different",
           "line": 11,
-          "message": "The explicit pool may be the configured default. Pass the same pool explicitly to both factories or finish the first transaction before this call.",
+          "message": "The explicit pool may be the default. Pass the same pool explicitly in both calls or finish the first transaction before this call.",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await different()",
           "target": "unanalyzable"

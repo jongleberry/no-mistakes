@@ -135,6 +135,43 @@ pub(super) fn warn_unaccounted_environment(
     Ok(())
 }
 
+pub(super) fn warn_unconfigured_swift_tests(
+    args: &no_mistakes_core::tests::PlanArgs,
+    prepared: &PreparedTestPlanRequest,
+    plan: &mut TestPlan,
+) -> anyhow::Result<()> {
+    if args.framework != Some(TestFramework::Swift) {
+        return Ok(());
+    }
+    let discovered = crate::configured_plan::discover_framework_tests_from_prepared(
+        args,
+        TestFramework::Swift,
+        prepared,
+    )?;
+    if discovered.unconfigured_swift_tests.is_empty() {
+        return Ok(());
+    }
+    let extra = discovered.unconfigured_swift_tests.iter().filter_map(|path| {
+        let rel = no_mistakes_core::tests::plan::relative_path(&prepared.root, path);
+        let changed = plan.changed_files.contains(&rel);
+        if !plan.fallback_triggered && !changed {
+            return None;
+        }
+        let prefix = if plan.fallback_triggered && !changed {
+            "Fallback skipped"
+        } else {
+            "Skipped"
+        };
+        Some(warn(
+            "unconfigured-swift-test",
+            &rel,
+            format!("{prefix} `{rel}` because it belongs to no configured Swift package or project. Add its package, Xcode container, or test glob to `tests.swift.packages`, `tests.swift.xcode`, or `tests.swift.projects`."),
+        ))
+    });
+    no_mistakes_core::tests::push_unique_warnings(&mut plan.warnings, extra);
+    Ok(())
+}
+
 // One matched distribution cannot account for the rest of a grouped upgrade.
 pub(super) fn account_lockfile_gaps(plan: &TestPlan, accounted: &mut HashSet<&String>) {
     for warning in plan.warnings.iter().filter(|w| lockfile_gap(w)) {

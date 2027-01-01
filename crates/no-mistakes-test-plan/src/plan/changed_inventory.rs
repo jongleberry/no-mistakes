@@ -103,6 +103,7 @@ pub fn generate_plan_with_prepared(
         super::unconfigured_runner::apply(args, prepared, &mut plan);
         resolve_kotlin_tasks(prepared, &mut plan);
         super::threshold::compact(&prepared.output, &mut plan, total);
+        super::warnings::warn_unconfigured_swift_tests(args, prepared, &mut plan)?;
         apply_directory_plan(prepared, &mut plan);
         super::size_comment::finish_prepared(&prepared.output, prepared, &mut plan, args)?;
         Ok(())

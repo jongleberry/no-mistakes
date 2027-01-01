@@ -1,4 +1,5 @@
 pub mod pbxproj;
+mod pbxproj_deps;
 mod pbxproj_groups;
 mod pbxproj_resources;
 mod pbxproj_sync;
@@ -152,6 +153,7 @@ pub fn collect_xcode_packages(
             xcode: Some(SwiftXcodeOrigin {
                 project_path: parsed.project_path,
                 bindings: vec![binding],
+                has_unresolved_members: parsed.has_unresolved_members,
             }),
             ..Default::default()
         });

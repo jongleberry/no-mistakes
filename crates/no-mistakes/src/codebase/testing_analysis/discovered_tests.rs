@@ -45,6 +45,8 @@ pub struct DiscoveredTests {
     #[doc(hidden)]
     pub support: BTreeSet<PathBuf>,
     #[doc(hidden)]
+    pub unconfigured_swift_tests: Vec<PathBuf>,
+    #[doc(hidden)]
     pub warnings: Vec<DiscoveryProjectWarning>,
     #[doc(hidden)]
     pub failed_projects: Vec<(String, String)>,

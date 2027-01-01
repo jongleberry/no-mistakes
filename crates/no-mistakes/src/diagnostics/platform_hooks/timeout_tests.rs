@@ -68,5 +68,10 @@ fn watchdog_exits_when_timing_or_progress_snapshot_lock_is_held() {
         assert_eq!(status.code(), Some(124), "{mode}");
         let stderr = String::from_utf8(output.stderr).unwrap();
         assert!(stderr.contains("command timed out"), "{mode}: {stderr}");
+        // Written together with the line above, so it does not depend on timing.
+        assert!(
+            stderr.contains("[PARTIAL] timeout snapshot pending"),
+            "{mode}: {stderr}"
+        );
     }
 }

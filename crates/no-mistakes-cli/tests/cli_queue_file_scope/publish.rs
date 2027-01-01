@@ -136,3 +136,87 @@ fn missing_subscriber_is_an_unmatched_producer() {
     assert_eq!(report["findings"][0]["kind"], "unmatched-producer");
     assert_eq!(report["findings"][0]["job"], "created");
 }
+
+fn assert_publish_warnings(case: &str, lines: &[u64], message: &str) {
+    let (edges, report) = reports(case);
+    assert!(edges.is_empty(), "{edges:?}");
+    assert_eq!(report["findings"], json!([]), "{report}");
+    let notes = report["diagnostics"].as_array().unwrap();
+    let publisher = notes
+        .iter()
+        .filter(|note| note["file"] == "src/publisher.ts")
+        .map(|note| {
+            assert!(
+                note["message"].as_str().unwrap().contains(message),
+                "{report}"
+            );
+            note["line"].as_u64().unwrap()
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(publisher, lines, "{report}");
+    let check = run(&saved(&format!("glide-publish-{case}")), &["check"]);
+    assert_eq!(check["queues"], json!([]), "{check}");
+    for line in lines {
+        let location = format!("queues-check: src/publisher.ts:{line} ");
+        assert!(
+            check["warnings"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|note| note.as_str().unwrap().starts_with(&location)),
+            "{check}"
+        );
+    }
+}
+
+#[test]
+fn broadcast_review_uncertain_named_handler_abstains() {
+    assert_publish_warnings("uncertain", &[3], "unmatched-producer");
+}
+
+#[test]
+fn broadcast_review_excluded_wildcard_warns_at_publish() {
+    assert_publish_warnings("excluded", &[3], "unmatched-producer");
+}
+
+#[test]
+fn broadcast_review_namespace_fields_link_named_handlers() {
+    let (edges, report) = reports("fields");
+    assert_eq!(report["findings"], json!([]), "{report}");
+    assert_eq!(report["diagnostics"], json!([]), "{report}");
+    for job in ["instance", "typed", "static"] {
+        assert!(
+            edges.contains(&format!("src/publisher.ts#{job} -> src/subscriber.ts")),
+            "{edges:?}"
+        );
+    }
+}
+
+#[test]
+fn broadcast_review_missing_relative_factory_results_warn() {
+    assert_publish_warnings("results-missing", &[5, 7, 8], "unresolved queue producer");
+}
+
+#[test]
+fn broadcast_review_local_wrapper_results_warn() {
+    assert_publish_warnings("local", &[7, 9, 14], "unresolved queue producer");
+}
+
+#[test]
+fn broadcast_review_aggregate_preserves_unresolved_publish_and_subscription_warnings() {
+    let report = run(&saved("glide-publish-warnings"), &["check"]);
+    assert_eq!(report["queues"], json!([]), "{report}");
+    assert_eq!(
+        report["warnings"],
+        json!([
+            "queues-check: src/publisher.ts:6 dynamic or unresolved queue producer",
+            "queues-check: src/subscriber.ts:3 dynamic or unresolved queue worker"
+        ]),
+        "{report}"
+    );
+}
+
+#[test]
+fn broadcast_review_commonjs_wrapper_results_warn() {
+    assert_publish_warnings("required", &[6, 8], "unresolved queue producer");
+}

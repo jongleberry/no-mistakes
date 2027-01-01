@@ -1,4 +1,20 @@
 use crate::extract_model::WorkerSite;
+use crate::types::DiagnosticKind;
+
+/// Both check commands must surface uncertainty about publish delivery.
+pub(crate) fn diagnostic_kind(affects_publish: bool) -> DiagnosticKind {
+    if affects_publish {
+        DiagnosticKind::CheckAbstention
+    } else {
+        DiagnosticKind::AnalysisNote
+    }
+}
+
+/// A configured factory may conceal a BroadcastWorker even when its
+/// constructor could not be identified.
+pub(crate) fn unreadable_subscription(site: &WorkerSite) -> bool {
+    (site.broadcast || site.broadcast_uncertain) && site.subjects_unreadable
+}
 
 pub(crate) fn accepts_subject(site: &WorkerSite, subject: &str) -> bool {
     if !site.broadcast {
@@ -15,7 +31,7 @@ pub(crate) fn accepts_subject(site: &WorkerSite, subject: &str) -> bool {
 }
 
 pub(crate) fn possibly_accepts_subject(site: &WorkerSite, subject: &str) -> bool {
-    if site.broadcast && site.subjects_unreadable {
+    if unreadable_subscription(site) {
         return true;
     }
     accepts_subject(site, subject)

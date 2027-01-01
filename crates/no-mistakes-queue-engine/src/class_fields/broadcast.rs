@@ -1,7 +1,7 @@
 //! A declared Broadcast type establishes a possible publisher, never its stream.
 use crate::extract_helpers::export_name;
 use no_mistakes_ts_facts::fx::FxHashMap;
-use oxc_ast::ast::{ImportDeclarationSpecifier, TSType, TSTypeName};
+use oxc_ast::ast::{Expression, ImportDeclarationSpecifier, TSType, TSTypeName};
 use oxc_semantic::Scoping;
 use oxc_syntax::symbol::SymbolId;
 
@@ -26,6 +26,19 @@ impl BroadcastTypes {
         names.insert(local.name.to_string(), local.symbol_id.get());
     }
 
+    pub(super) fn namespace_constructor(
+        &self,
+        callee: &Expression<'_>,
+        scope: Option<&Scoping>,
+    ) -> bool {
+        let Expression::StaticMemberExpression(member) = callee.get_inner_expression() else {
+            return false;
+        };
+        member.property.name == "Broadcast"
+            && matches!(member.object.get_inner_expression(), Expression::Identifier(id)
+                if Self::matches_name(&self.namespaces, id, scope))
+    }
+
     pub(super) fn matches(&self, ty: &TSType<'_>, scope: Option<&Scoping>) -> bool {
         let TSType::TSTypeReference(reference) = ty else {
             return false;
@@ -40,6 +53,14 @@ impl BroadcastTypes {
             }
             _ => return false,
         };
+        Self::matches_name(names, id, scope)
+    }
+
+    fn matches_name(
+        names: &FxHashMap<String, Option<SymbolId>>,
+        id: &oxc_ast::ast::IdentifierReference<'_>,
+        scope: Option<&Scoping>,
+    ) -> bool {
         let Some(symbol) = names.get(id.name.as_str()) else {
             return false;
         };

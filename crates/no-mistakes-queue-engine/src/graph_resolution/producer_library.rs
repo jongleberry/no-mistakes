@@ -77,11 +77,15 @@ fn plausible<R: ImportResolverFacade>(
         ProducerBinding::Local(at) if file.broadcast_types.contains(at) => return true,
         ProducerBinding::Local(at) if file.publish_results.contains_key(at) => {
             let (source, export) = &file.publish_results[at];
+            let Some(source) = source else {
+                return file.broadcast_factories.contains(export);
+            };
+            let relative = source.starts_with("./") || source.starts_with("../");
             let Some(target) = resolver
                 .resolve(source, path)
                 .and_then(|file| remapper.remap(&file))
             else {
-                return false;
+                return relative;
             };
             let result = follow_export_candidates(
                 facts,
@@ -91,11 +95,12 @@ fn plausible<R: ImportResolverFacade>(
                 export,
                 FollowKind::Value,
             );
-            return result.candidates.iter().any(|origin| {
-                facts[&origin.file]
-                    .broadcast_factories
-                    .contains(&origin.binding)
-            });
+            return (relative && result.unresolved)
+                || result.candidates.iter().any(|origin| {
+                    facts[&origin.file]
+                        .broadcast_factories
+                        .contains(&origin.binding)
+                });
         }
         ProducerBinding::Local(at) => match file.queue_declarations.get(at) {
             Some(LocalQueue::ImportedQueue(name)) => name,

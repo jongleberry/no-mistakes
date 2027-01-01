@@ -36,8 +36,7 @@ impl UnreadableWorkers {
             // Named handlers with an unreadable filter are absent from the
             // certain edge index. Keep this evidence private even outside scope.
             uncertain_filter: workers.iter().any(|worker| {
-                worker.site.broadcast
-                    && worker.site.subjects_unreadable
+                crate::broadcast::unreadable_subscription(&worker.site)
                     && worker.queue.as_ref() == Some(&queue)
                     && handles(worker, job)
             }),

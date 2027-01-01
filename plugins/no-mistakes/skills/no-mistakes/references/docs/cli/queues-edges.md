@@ -15,8 +15,11 @@ queue unproven.
 
 A glide-mq `Broadcast.publish` uses its subject as the job identity.
 An inline constructor identifies the same stream as a stored instance.
-An imported function that returns a Broadcast can identify a possible
-publisher without establishing a certain stream. When
+A namespace constructor identifies the stream in an instance or static field,
+including a field with a declared type. A local or imported function returning
+a Broadcast identifies a possible publisher. A missing relative module or
+unresolved re-export can hide such a return, so the publisher remains
+unresolved. An unknown package client alone provides no such evidence. When
 only a parameter, variable or field type identifies a glide-mq `Broadcast`,
 the publisher is unresolved because the type does not identify the stream.
 A `BroadcastWorker` on the same stream is linked when it has no `subjects`

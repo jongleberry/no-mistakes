@@ -32,6 +32,8 @@ pub(crate) struct FieldQueues<'a> {
     this_classes: FxHashMap<u32, (usize, bool)>,
     ids: Vec<FxHashMap<String, u32>>,
     pub broadcast_types: FxHashSet<u32>,
+    /// Call initializers are candidates only for publish, never ordinary enqueue.
+    pub publish_calls: FxHashMap<u32, &'a Expression<'a>>,
     pub known: Vec<KnownField<'a>>,
     pub unresolved: Vec<u32>,
     pub flows: Vec<u32>,
@@ -58,6 +60,7 @@ impl<'a> FieldQueues<'a> {
             return planned;
         }
         let mut names = Names {
+            scope,
             requires: no_mistakes_ts_facts::commonjs::Requires::new(scope),
             ..Default::default()
         };
@@ -108,6 +111,10 @@ impl<'a> FieldQueues<'a> {
             if let (true, Some(value)) = (source.direct, source.value) {
                 let value = value.get_inner_expression();
                 let kind = names.kind(value, bindings, 0);
+                if kind == Kind::Other && !typed && matches!(value, Expression::CallExpression(_)) {
+                    self.publish_calls.insert(id, value);
+                    return true;
+                }
                 if kind != Kind::Other {
                     if matches!(value, Expression::NewExpression(_)) {
                         self.claimed.insert(value.span().start);
@@ -141,6 +148,11 @@ impl<'a> FieldQueues<'a> {
 
     /// The field id behind `this.<field>`, when that field is a queue.
     pub fn receiver(&self, expr: &Expression<'_>) -> Option<u32> {
+        self.field_id(expr)
+            .filter(|id| !self.publish_calls.contains_key(id))
+    }
+
+    pub fn field_id(&self, expr: &Expression<'_>) -> Option<u32> {
         let (object, name) = match unwrap_ts_wrappers(expr) {
             Expression::StaticMemberExpression(member) => (
                 &member.object,

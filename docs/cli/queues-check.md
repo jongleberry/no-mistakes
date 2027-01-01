@@ -11,7 +11,11 @@ A glide-mq publish without a matching subscriber on the same stream in
 the analyzed files produces an `unmatched-producer` finding. This can fail
 the check when subscribers live in another repository. If a named handler
 could accept the subject but its subscription filter is unreadable, the
-publisher gets a warning instead. Other job names still need a handler.
+publisher gets a warning instead. This includes configured worker factories
+whose implementations cannot be read. If a wildcard subscriber is outside the
+worker globs, the warning appears at the publisher. Both queue checks and
+configured `check` surface unresolved publishes and uncertain subscriptions.
+Other job names still need a handler.
 
 Kafka brokers write `__consumer_offsets` and `__transaction_state`. Consumers
 of those two topics need no application producer. They keep their queue and

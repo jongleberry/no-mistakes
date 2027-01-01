@@ -6,7 +6,11 @@ For a glide-mq `unmatched-producer`, check that the analyzed files include a
 subscriber on the same stream whose filter and processor accept the subject.
 Subscribers in a different repository are invisible. When the processor names
 the job but the filter is unreadable, inspect the warning at the publish site
-and make the subscription subjects static.
+and make the subscription subjects static. Check that the worker factory
+implementation resolves, even when worker globs exclude its caller. For a
+dynamic producer warning, check the relative factory import and its re-exports.
+Use a direct constructor to make the stream visible. Configured `check` also
+includes these warnings.
 
 For job options, a static path such as `all.jobs.mail.add("send", {})`
 resolves through namespace imports and exports. Replace a dynamic key with

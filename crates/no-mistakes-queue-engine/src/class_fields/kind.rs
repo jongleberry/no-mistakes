@@ -19,6 +19,7 @@ pub(super) enum Kind {
 /// Local names of the imports that matter.
 #[derive(Default)]
 pub(super) struct Names<'a> {
+    pub scope: Option<&'a oxc_semantic::Scoping>,
     pub requires: no_mistakes_ts_facts::commonjs::Requires<'a>,
     pub(super) broadcast: super::broadcast::BroadcastTypes,
     pub queues: FxHashSet<String>,
@@ -42,6 +43,7 @@ impl Names<'_> {
                 {
                     Kind::Queue
                 }
+                callee if self.broadcast.namespace_constructor(callee, self.scope) => Kind::Queue,
                 Expression::Identifier(id) if self.queues.contains(id.name.as_str()) => Kind::Queue,
                 Expression::Identifier(id) if self.flows.contains(id.name.as_str()) => Kind::Flow,
                 _ => Kind::Other,

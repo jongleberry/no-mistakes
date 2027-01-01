@@ -104,7 +104,7 @@ pub fn diagnostics<S: crate::TestScopeMatcher>(
             && (worker.queue.is_none() || uncertain_subscription)
         {
             warn(
-                DiagnosticKind::AnalysisNote,
+                crate::broadcast::diagnostic_kind(uncertain_subscription),
                 "dynamic or unresolved queue worker",
             );
         }
@@ -117,7 +117,7 @@ pub fn diagnostics<S: crate::TestScopeMatcher>(
 
 fn unresolved_producer(root: &Path, producer: &InternalProducer) -> Option<Diagnostic> {
     (producer.queue.is_none() || producer.site.job.is_none()).then(|| Diagnostic {
-        kind: DiagnosticKind::AnalysisNote,
+        kind: crate::broadcast::diagnostic_kind(producer.site.broadcast_publish),
         severity: Severity::Warning,
         file: relative_string(root, &producer.site.file),
         line: producer.site.line,
@@ -184,7 +184,7 @@ pub(crate) fn abstentions(
         });
         let included = crate::file_scope::worker_in_scope(root, worker, scope)
             && !scope.is_match(root, &worker.site.file);
-        let unknown_filter = !included && worker.site.broadcast && worker.site.subjects_unreadable;
+        let unknown_filter = !included && crate::broadcast::unreadable_subscription(&worker.site);
         if !unknown_filter && !unresolved && processor_warning(worker, facts).is_none() {
             continue;
         }

@@ -1,7 +1,7 @@
 "use strict";
 
 const { ruleSuppression } = require("../rule-suppression");
-const { unwrapExpression } = require("./async-ast");
+const { unwrapExpression, isTransparentExpression } = require("./async-ast");
 const { resolveRuntimeVariable, isReassigned } = require("./async-target-bindings");
 const { directImport } = require("./direct-import");
 
@@ -21,6 +21,36 @@ function stateSetter(id, context) {
   );
 }
 
+// Optional chains can skip even non-optional suffixes like obj?.fn(arg).
+function shortCircuits(node) {
+  for (let part = node; part;) {
+    if (part.optional) return true;
+    if (part.type === "MemberExpression") part = part.object;
+    else if (part.type === "CallExpression") part = part.callee;
+    else if (part.type === "TSNonNullExpression") part = part.expression;
+    else return false;
+  }
+  return false;
+}
+
+// Only a truthy && result or a falsy || result requires the right operand.
+function markRequiredArm(expression, suspended) {
+  const operator = expression.operator;
+  if (operator === "??") return;
+  let child = expression;
+  let parent = child.parent;
+  while (
+    isTransparentExpression(parent) ||
+    (parent.type === "LogicalExpression" && parent.operator === operator)
+  ) {
+    child = parent;
+    parent = parent.parent;
+  }
+  if (parent.test !== child) return;
+  const arm = operator === "&&" ? parent.consequent : parent.alternate;
+  if (arm) suspended.add(arm);
+}
+
 // Mark only regions reached after the await completes. A conditional arm
 // cannot establish that the surrounding block suspended.
 function markContinuation(node, suspended) {
@@ -30,30 +60,51 @@ function markContinuation(node, suspended) {
       case "BlockStatement":
         suspended.add(parent);
         break;
+      case "TryStatement":
+        // Wait until the handler has been visited before marking the outer block.
+        if (child === parent.block && parent.finalizer) suspended.add(parent.finalizer);
+        return;
+      case "SwitchStatement":
+        if (child !== parent.discriminant) return;
+        for (const branch of parent.cases) suspended.add(branch);
+        break;
+      case "ConditionalExpression":
       case "IfStatement":
         if (parent.test !== child) return;
         suspended.add(parent.consequent);
         if (parent.alternate) suspended.add(parent.alternate);
         break;
       case "CallExpression":
-        if (parent.optional || parent.callee.type === "ChainExpression") return;
+        if (child !== parent.callee && shortCircuits(parent)) return;
+        break;
+      case "MemberExpression":
+        if (child !== parent.object && shortCircuits(parent)) return;
         break;
       case "AssignmentExpression":
-        if (parent.operator !== "=") return;
+        if (child !== parent.left && ["&&=", "||=", "??="].includes(parent.operator)) return;
         break;
       case "LogicalExpression":
-        if (parent.left !== child) return;
+        if (parent.left !== child) return markRequiredArm(parent, suspended);
         break;
       case "UnaryExpression":
       case "BinaryExpression":
       case "VariableDeclarator":
       case "VariableDeclaration":
       case "ExpressionStatement":
-      case "TSAsExpression":
-      case "TSNonNullExpression":
+      case "AwaitExpression":
+      case "ObjectExpression":
+      case "Property":
+      case "ArrayExpression":
+      case "TemplateLiteral":
+      case "TaggedTemplateExpression":
+      case "NewExpression":
+      case "SpreadElement":
+      case "SequenceExpression":
+      case "ImportExpression":
+      case "UpdateExpression":
         break;
       default:
-        return;
+        if (!isTransparentExpression(parent)) return;
     }
   }
 }
@@ -98,6 +149,10 @@ module.exports = {
     return {
       "AwaitExpression:exit"(node) {
         markContinuation(node, suspended);
+      },
+      "TryStatement:exit"(node) {
+        if (suspended.has(node.block) || suspended.has(node.finalizer))
+          markContinuation(node, suspended);
       },
       CallExpression(node) {
         const id = unwrapExpression(node.callee);

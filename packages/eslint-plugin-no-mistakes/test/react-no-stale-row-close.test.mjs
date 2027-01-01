@@ -6,6 +6,29 @@ import { pluginFindings } from "./diagnostic-snapshot.mjs";
 const id = "react-no-stale-row-close";
 
 const cases = [
+  ["try-after", 1],
+  ["finally", 1],
+  ["finalizer-await", 1],
+  ["member", 1],
+  ["object", 1],
+  ["array", 1],
+  ["template", 1],
+  ["construct", 1],
+  ["ternary", 1],
+  ["switch", 2],
+  ["and-test", 1],
+  ["or-test", 1],
+  ["optional-base", 1],
+  ["spread", 1],
+  ["sequence", 1],
+  ["conditional-try", 0],
+  ["catch-only", 0],
+  ["conditional-values", 0],
+  ["conditional-key", 0],
+  ["conditional-argument", 0],
+  ["conditional-switch", 0],
+  ["mixed-test", 0],
+  ["nullish-test", 0],
   ["optional", 0],
   ["after-test", 1],
   ["plain-block", 1],
@@ -58,7 +81,7 @@ it("checks saved examples", async () => {
       "utf8",
     );
     const findings = pluginFindings(code, id, settings, "grid.js");
-    expect(findings, name).toHaveLength(count);
+    expect.soft(findings, name).toHaveLength(count);
     results[name] = findings;
   }
   await expect(JSON.stringify(results, null, 2) + "\n").toMatchFileSnapshot(

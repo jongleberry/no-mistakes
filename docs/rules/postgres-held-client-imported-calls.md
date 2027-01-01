@@ -35,6 +35,19 @@ call can be direct or inside a local or imported helper that calls the
 factory itself. An alias resolves to the same declaration. A different
 function with the same name does not.
 
+Two different factories can also draw from one pool. If the project names
+`primary` as the default pool for both `beginTransaction` and
+`beginBoundedTransaction`, this second checkout can exhaust the pool:
+
+```ts
+await using tx = await beginTransaction()
+await using second = await beginBoundedTransaction()
+```
+
+If the second factory uses a separate pool named `replica`, the same calls
+stay quiet. Without a shared name, two different declarations alone give
+no evidence that their hidden pools are the same.
+
 When the pool is hidden, the check stops at that first helper. A deeper
 call could be a fallback that a forwarded handle bypasses. The check also
 assumes a helper receiving the handle directly or as an object field can

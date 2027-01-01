@@ -348,3 +348,26 @@ fn postgres_held_client_package_backed_json_matches_snapshot() {
     assert_eq!(advised["rules"].as_array().unwrap().len(), 3);
     assert_eq!(advised["advisories"].as_array().unwrap().len(), 2);
 }
+
+#[test]
+fn postgres_held_client_shared_pool_json_matches_snapshot() {
+    let root = rules_path(RULE, "fixture", "shared-pool");
+    let reports = assert_saved_fixture_report(
+        "postgres_held_client_shared_pool",
+        &[
+            ("shared", root.clone(), root.join(".no-mistakes.yml")),
+            ("different", root.clone(), root.join("different.yml")),
+            ("unnamed", root.clone(), root.join("unnamed.yml")),
+        ],
+        &[],
+        &[],
+    );
+    let rules = &reports["shared"]["report"]["rules"];
+    assert_eq!(rules.as_array().unwrap().len(), 5);
+    for case in ["different", "unnamed"] {
+        assert!(reports[case]["report"]["rules"]
+            .as_array()
+            .unwrap()
+            .is_empty());
+    }
+}

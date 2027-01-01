@@ -35,7 +35,9 @@ pub(super) fn resolve_factory_checkout(
         hidden_scopes: checkout.hidden_scopes.clone(),
         hold_start: checkout.hold_start,
         hold_end: checkout.hold_end,
-        opaque_factory: if held_pools.is_empty() && factory.pool_argument.is_none() {
+        opaque_factory: if (held_pools.is_empty() || factory.pool.is_some())
+            && factory.pool_argument.is_none()
+        {
             FactoryCall::from_site(site)
         } else {
             None

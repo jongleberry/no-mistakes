@@ -113,6 +113,7 @@ fn factory_holds_resolve_pools_and_identify_client_calls() {
     let f = |m: &str, e: &str, pool_argument, ends: Option<&[&str]>| TransactionFactoryOption {
         module: m.to_owned(),
         export: e.to_owned(),
+        pool: None,
         pool_argument,
         end_methods: ends.map(|v| v.iter().map(|s| (*s).to_owned()).collect()),
         rollback_on_dispose: false,

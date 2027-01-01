@@ -43,7 +43,7 @@ impl<'a> Visit<'a> for Sites<'a> {
 
 struct Callsites<'a> {
     import_table: &'a ImportTable,
-    loaders: &'a Loaders,
+    loaders: &'a Loaders<'a>,
     local_components: &'a HashMap<String, String>,
     file_path: &'a PathBuf,
     source: &'a str,
@@ -160,7 +160,7 @@ fn properties(name: &JSXElementName<'_>) -> Vec<String> {
 pub(crate) fn collect_jsx_callsites(
     program: &Program<'_>,
     import_table: &ImportTable,
-    loaders: &Loaders,
+    loaders: &Loaders<'_>,
     local_components: &HashMap<String, String>,
     file_path: &PathBuf,
     source: &str,
@@ -170,6 +170,7 @@ pub(crate) fn collect_jsx_callsites(
     sites.visit_program(program);
     let needs_scope = !sites.elements.is_empty() && sites.has_candidate;
     let built = (semantic.is_none() && needs_scope).then(|| {
+        no_mistakes_ts_facts::hooks::record_work("react_usages.semantic_builds", 1);
         oxc_semantic::SemanticBuilder::new()
             .with_build_nodes(sites.has_candidate)
             .build(program)

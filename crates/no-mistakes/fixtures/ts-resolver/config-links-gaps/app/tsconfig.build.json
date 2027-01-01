@@ -1,0 +1,1 @@
+{"extends":["@repo/exports-pkg","@repo/exports-pkg/strict","@repo/tsconfig-field"]}

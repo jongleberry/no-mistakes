@@ -29,3 +29,9 @@ it("counts independent destructuring reads with object and array patterns", asyn
 it("stops at destructuring dependencies, defaults, computed keys and non-awaits", () => {
   expect(pluginFindings(fixture(`${rule}/pattern-boundaries.mjs`), rule, options)).toEqual([]);
 });
+
+it("skips loops, callbacks and uncertain dependencies only in read mode", () => {
+  const input = fixture(`${rule}/control-flow.mjs`);
+  expect(pluginFindings(input, rule, options)).toEqual([]);
+  expect(pluginFindings(input, rule, {}).map(({ line }) => line)).toEqual([5, 13, 39]);
+});

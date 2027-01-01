@@ -11,6 +11,9 @@ plain declaration between reads need not delay the next request, and returning
 an object with an awaited field still serializes that request. A write, lock,
 authorization call or unknown operation separates runs. Reads sharing a
 transaction connection must stay in order.
+The read-only mode also skips runs inside loops and inline callbacks passed
+to calls or constructors. Even reads with no arguments can depend on the
+current iteration or callback context.
 
 ```js
 import { folders, entries, total } from "./catalog";

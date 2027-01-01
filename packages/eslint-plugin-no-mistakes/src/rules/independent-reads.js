@@ -97,7 +97,22 @@ function plainValue(node, context) {
   return def && (def.type !== "Variable" || def.node.range[1] < node.range[0]);
 }
 
+// A loop or callback can impose ordering even when all arguments are
+// literals or captured bindings. Check enclosing blocks, including cases.
+const orderedContexts = new Set([
+  "ForStatement",
+  "ForInStatement",
+  "ForOfStatement",
+  "WhileStatement",
+  "DoWhileStatement",
+  "CallExpression",
+  "NewExpression",
+]);
+
 function checkReads(statements, context, ignored, report) {
+  for (let node = statements[0]?.parent; node; node = node.parent) {
+    if (orderedContexts.has(node.type)) return;
+  }
   const handles = new Set(context.options[0].handleNames);
   let first;
   let count = 0;

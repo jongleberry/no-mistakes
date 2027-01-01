@@ -8,6 +8,10 @@ use crate::codebase::ts_source::{facts::TsFileFacts, SourceStore};
 use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
 use std::path::Path;
 
+#[path = "ambient.rs"]
+mod ambient;
+pub(super) use ambient::AmbientModulesCache;
+
 include!("importer.rs");
 
 /// Both standalone and prepared reports resolve the same collected facts.
@@ -87,9 +91,19 @@ pub(super) fn classify(
         } else {
             Status::Unresolved
         }
-    } else if resolver.rejects_installed_subpath(specifier, erased, importer.file, importer.sources)
-        || (resolver.matches_alias(specifier)
-            && !is_provided_without_alias(specifier, importer.file, workspace, importer.sources))
+    } else if (resolver.rejects_installed_subpath(
+        specifier,
+        erased,
+        importer.file,
+        importer.sources,
+    ) && !importer.ambient.declares(
+        specifier,
+        importer.root,
+        importer.tsconfig_path,
+        importer.sources,
+        workspace,
+    )) || (resolver.matches_alias(specifier)
+        && !is_provided_without_alias(specifier, importer.file, workspace, importer.sources))
     {
         Status::Unresolved
     } else {

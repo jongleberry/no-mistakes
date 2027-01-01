@@ -53,11 +53,17 @@ An import of `widget/internal` fails when the nearest installed package hides
 that subpath with `exports`, maps it to missing target files (including wildcard
 entries), or lacks both `exports` and matching files on disk in `bundler`,
 `node16` or `nodenext` mode. Erased and type-only imports also check matching
-`@types` packages before failing. A file on disk cannot override a package's
-`exports` boundary. Node and Bun builtins stay `external`, and packages with
-`typesVersions` (without `exports`) or unreadable manifests stay `external`.
-Legacy `node` mode keeps treating the bare import as external when no alias
-matches.
+`@types` packages before failing. Before reporting a subpath missing, the check
+looks for an ambient `declare module` declaration matching the exact name or a
+single-`*` pattern (such as `declare module 'next/root-params'` or
+`declare module '*.gql'`) in script declaration files included by the importing
+file's `tsconfig.json`, including generated files such as `.next/types`.
+Matching imports—and imports whose tsconfig or included declaration files
+cannot all be read—stay `external`. Ordinary runs do not read those declaration
+files. A file on disk cannot override a package's `exports` boundary. Node and
+Bun builtins stay `external`, and packages with `typesVersions` (without
+`exports`) or unreadable manifests stay `external`. Legacy `node` mode keeps
+treating the bare import as external when no alias matches.
 
 When a missing TypeScript base config could decide the resolution mode, the
 check leaves the mode unknown. For example, it cannot assume that an import

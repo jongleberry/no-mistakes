@@ -125,3 +125,60 @@ fn compact_plan_documents_restore_messages_for_node_renderers() {
         assert!(graph["nodes"].is_array());
     }
 }
+
+#[test]
+fn resolve_check_napi_matches_ambient_module_declarations() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/resolve-check-ambient-subpaths/fixture")
+        .display()
+        .to_string();
+    let expected = json!([
+        "canvas-kit/missing",
+        "canvas-kit/augmented",
+        "canvas-kit/aXbYc",
+        "ledger-sdk/missing",
+    ]);
+    let single = call_compact_query(
+        resolve_check_json_impl,
+        json!({ "root": root, "file": "app/index.ts" }),
+    );
+    assert_eq!(single["allResolve"], false);
+    assert_eq!(single["unresolved"], expected);
+
+    let batch = call_compact_query(
+        resolve_check_json_impl,
+        json!({ "root": root, "files": ["app/index.ts"] }),
+    );
+    assert_eq!(batch["results"], json!([single]));
+
+    let aggregate = call_compact_query(
+        crate::analyze_project::analyze_project_json_impl,
+        json!({
+            "root": root,
+            "reports": [
+                {
+                    "type": "dependencies",
+                    "id": "closure",
+                    "files": ["app/index.ts"],
+                    "relationships": ["import-static"],
+                    "projection": "paths"
+                },
+                { "type": "resolveCheckDependencies", "dependencyReportIds": ["closure"] }
+            ]
+        }),
+    );
+    assert_eq!(
+        aggregate["reports"][1]["result"]["results"][0], single,
+        "{aggregate}"
+    );
+
+    let unreadable = call_compact_query(
+        resolve_check_json_impl,
+        json!({
+            "root": root,
+            "file": "app/index.ts",
+            "tsconfig": "tsconfig.unreadable.json"
+        }),
+    );
+    assert_eq!(unreadable["allResolve"], true);
+}

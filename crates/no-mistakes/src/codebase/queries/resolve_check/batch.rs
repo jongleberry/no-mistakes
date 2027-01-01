@@ -30,15 +30,18 @@ fn compute_target(
     resolution_visible: &dyn crate::codebase::ts_resolver::VisiblePathLookup,
     resolver: &ImportResolver<'_>,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+    ambient: &super::classification::AmbientModulesCache,
 ) -> Result<(String, Vec<ImportRow>)> {
     let importer = Importer {
         file: &target.abs_file,
+        tsconfig_path: config.tsconfig_path.as_deref(),
         root: &target.root,
         facts,
         emit: &config.resolution.1,
         role_emit: &config.roles,
         root_dirs: &config.resolution.3,
         sources: &target.sources,
+        ambient,
     };
     let mut rows = import_rows(importer, resolver, workspace, resolution_visible);
     rows.extend(unresolved_glob_alias_rows(
@@ -144,6 +147,7 @@ pub(super) fn compute_many(args: &ResolveCheckArgs) -> Result<Vec<ResolveCheckRe
             });
         assignments.push((index, selected));
     }
+    let ambient = super::classification::AmbientModulesCache::default();
     let rows = targets
         .par_iter()
         .zip(assignments)
@@ -155,6 +159,7 @@ pub(super) fn compute_many(args: &ResolveCheckArgs) -> Result<Vec<ResolveCheckRe
                 visible.as_ref(),
                 &resolvers[index],
                 &workspace,
+                &ambient,
             )
         })
         .collect::<Result<Vec<_>>>()?;

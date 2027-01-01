@@ -178,6 +178,7 @@ fn workspace_target_outside_prepared_visibility_is_unresolved() {
         .enumerate()
         .find(|(_, imp)| imp.specifier == "@fx/lib/target")
         .unwrap();
+    let ambient = super::classification::AmbientModulesCache::default();
     let row = classify(
         import,
         index,
@@ -187,9 +188,11 @@ fn workspace_target_outside_prepared_visibility_is_unresolved() {
             role_emit: &Default::default(),
             root_dirs: &[],
             file: &target.abs_file,
+            tsconfig_path: None,
             root: &root,
             facts: file_facts,
             sources: &target.sources,
+            ambient: &ambient,
         },
         &resolver,
         &target.session.workspace(&root),

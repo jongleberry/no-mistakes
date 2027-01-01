@@ -272,3 +272,44 @@ fn installed_package_subpaths_cover_erased_wildcards_and_missing_exports() {
     assert_eq!(code, Some(0), "{legacy}");
     assert_eq!(legacy["allResolve"], true, "{legacy}");
 }
+
+#[test]
+fn ambient_declarations_keep_declared_subpaths_external() {
+    let root = fixture("resolve-check-ambient-subpaths");
+    let run_check = |file: &str, tsconfig: Option<&str>| {
+        let mut args = vec![
+            "resolve-check",
+            file,
+            "--root",
+            root.to_str().expect("utf8 root"),
+            "--format",
+            "json",
+        ];
+        if let Some(cfg) = tsconfig {
+            args.extend(["--tsconfig", cfg]);
+        }
+        let output = run(&args);
+        let report: Value = serde_json::from_slice(&output.stdout).expect("resolve-check JSON");
+        (output.status.code(), report)
+    };
+
+    let (code, valid) = run_check("app/valid.ts", None);
+    assert_eq!(code, Some(0), "{valid}");
+    assert_eq!(valid["allResolve"], true, "{valid}");
+
+    let (code, report) = run_check("app/index.ts", None);
+    assert_eq!(code, Some(1), "{report}");
+    assert_eq!(
+        report["unresolved"],
+        json!([
+            "canvas-kit/missing",
+            "canvas-kit/augmented",
+            "canvas-kit/aXbYc",
+            "ledger-sdk/missing",
+        ])
+    );
+
+    let (code, unreadable) = run_check("app/index.ts", Some("tsconfig.unreadable.json"));
+    assert_eq!(code, Some(0), "{unreadable}");
+    assert_eq!(unreadable["allResolve"], true, "{unreadable}");
+}

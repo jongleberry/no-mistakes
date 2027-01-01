@@ -148,17 +148,24 @@ installed package’s `exports`, mapped to missing files (including wildcard
 entries), or absent on disk in an installed package without `exports` is
 `unresolved`, even if an unexported file exists on disk. For erased and
 type-only imports, matching `@types` packages are checked before reporting
-the subpath `unresolved`. For a mapped subpath the check looks for the target
-named by `exports`. Without an export map the file at the path itself can
-satisfy the check, walking outer `node_modules` copies if the nearer one lacks
-it. A wildcard key such as `"./*": "./src/*.ts"` is filled in first. An
-`exports` target that cannot be read, such as an array, is not judged, and
-neither is a package with `typesVersions` (without `exports`) or with a
-`package.json` that cannot be read: these paths are `external`. Node and Bun
-builtins stay `external` even when a package of the same name is installed.
-The default `--root` is the current folder, so a `package.json` above it is not
-read. A deleted `src/events.ts` behind `"*": ["./src/*"]` is not reported,
-because the import loads the builtin `events`.
+the subpath `unresolved`. Before reporting a subpath `unresolved`, the check
+scans script declaration files included by the importing file’s `tsconfig.json`
+(including generated files such as `.next/types`) for a matching exact or
+single-`*` ambient `declare module` declaration (module augmentations with
+top-level `import`/`export` do not qualify). If a declaration matches, or if the
+tsconfig or included declaration files cannot all be read, the import stays
+`external`. Ordinary runs do not read those declaration files. For a mapped
+subpath the check looks for the target named by `exports`. Without an export
+map the file at the path itself can satisfy the check, walking outer
+`node_modules` copies if the nearer one lacks it. A wildcard key such as
+`"./*": "./src/*.ts"` is filled in first. An `exports` target that cannot be
+read, such as an array, is not judged, and neither is a package with
+`typesVersions` (without `exports`) or with a `package.json` that cannot be
+read: these paths are `external`. Node and Bun builtins stay `external` even
+when a package of the same name is installed. The default `--root` is the
+current folder, so a `package.json` above it is not read. A deleted
+`src/events.ts` behind `"*": ["./src/*"]` is not reported, because the import
+loads the builtin `events`.
 
 A module that only `declare module` or a bundler plugin provides is still `unresolved`
 under a catch-all mapping. Without a matching alias, the modern modes still check

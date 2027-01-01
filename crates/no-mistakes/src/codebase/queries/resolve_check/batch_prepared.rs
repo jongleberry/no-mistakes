@@ -56,6 +56,7 @@ pub fn batch_report_from_prepared_facts(
         files.iter().map(|file| file.as_path()),
         &normalized_visible,
     )?;
+    let ambient = super::super::classification::AmbientModulesCache::default();
     let rows = files
         .par_iter()
         .zip(configs)
@@ -93,12 +94,14 @@ pub fn batch_report_from_prepared_facts(
             .with_module_suffix_list(suffixes);
             let importer = Importer {
                 file,
+                tsconfig_path: selected.tsconfig_path.as_deref(),
                 root,
                 emit: &emit,
                 role_emit: &selected.roles,
                 root_dirs: &root_dirs,
                 facts: file_facts,
                 sources: source_store,
+                ambient: &ambient,
             };
             let mut rows = import_rows(importer, &resolver, workspace, resolution_visible);
             rows.extend(unresolved_glob_alias_rows(

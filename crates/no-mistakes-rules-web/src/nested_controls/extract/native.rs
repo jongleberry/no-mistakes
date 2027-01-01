@@ -43,7 +43,15 @@ impl super::Collector<'_, '_, '_> {
 }
 
 pub(super) fn svg(tag: Option<&str>) -> bool {
-    "svg path g circle rect line ellipse polygon polyline defs clipPath desc"
-        .split_ascii_whitespace()
-        .any(|t| Some(t) == tag)
+    const TAGS: &str = concat!(
+        "svg path g circle rect line ellipse polygon polyline defs clipPath desc ",
+        "use symbol image text tspan textPath linearGradient radialGradient stop mask ",
+        "pattern marker metadata view switch foreignObject animate animateMotion ",
+        "animateTransform mpath set filter feBlend feColorMatrix feComponentTransfer ",
+        "feComposite feConvolveMatrix feDiffuseLighting feDisplacementMap feDistantLight ",
+        "feDropShadow feFlood feFuncA feFuncB feFuncG feFuncR feGaussianBlur feImage ",
+        "feMerge feMergeNode feMorphology feOffset fePointLight feSpecularLighting ",
+        "feSpotLight feTile feTurbulence",
+    );
+    TAGS.split_ascii_whitespace().any(|t| Some(t) == tag)
 }

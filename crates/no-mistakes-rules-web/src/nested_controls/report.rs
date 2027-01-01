@@ -1,6 +1,6 @@
 //! The findings of one selected file.
 
-use super::extract::{Ancestor, FileControls, Kind, Location, UnanalyzableReason};
+use super::extract::{Ancestor, FileControls, Item, Kind, Location, UnanalyzableReason};
 use super::link::{EscapeCause, Link, Slot};
 use super::RULE_ID;
 use anyhow::{Context, Result};
@@ -20,6 +20,9 @@ fn used(link: &Link<'_>, path: &Path, file: &FileControls) -> Vec<Location> {
         for item in link.expand(path, item, false) {
             let kind = match outer {
                 Ancestor::Definite(tag) => item.inside(tag),
+                Ancestor::UncertainLink if matches!(item, Item::Control(_)) => {
+                    Kind::Unanalyzable(UnanalyzableReason::UncertainHref)
+                }
                 _ => item.possible(),
             };
             locations.push(Location { line: *line, kind });

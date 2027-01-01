@@ -28,9 +28,9 @@ so `<button><label><a href="/">Home</a></label></button>` reports the link.
 
 The check follows simple function components through stable bindings,
 imports and explicit re-exports. It looks at the returned markup, including
-branches and forwarded children. A component that returns only SVG shapes can
-pass. A component that returns a button or linked anchor produces a finding
-at the use inside the outer control.
+braced early returns, both sides of an `if`/`else` and forwarded children.
+A hook call before a return does not hide that return. A component that returns
+a button or linked anchor produces a finding at the use inside the outer control.
 
 ```tsx
 const Frame = ({ children }) => <time>{children}</time>;
@@ -54,6 +54,9 @@ when the check cannot establish what renders. This includes the following cases.
 
 - An anchor with a dynamic or spread-overwritten `href` inside a control or
   around a possible control.
+- HTML supplied by `dangerouslySetInnerHTML` on a native element, whether
+  written directly or returned by a component. The check cannot tell which
+  controls the injected markup contains.
 - Spreads that can supply children, unresolved
   components, recursive calls, and children such as `{format(value)}` or
   `{items?.map(render)}` whose result is unknown.
@@ -158,8 +161,9 @@ possibly inside a component that renders its children there. Class components,
 arbitrary props and opaque factories cannot prove a safe return. A type
 assertion alone cannot establish what a child renders.
 
-The check recognizes common SVG shapes. Unsupported namespaces and dynamic
-render paths inside controls remain unproven.
+Static SVG icons can use sprites (`<use>`), text, gradients and masks.
+The check still inspects their JSX children for controls. Unsupported
+namespaces and dynamic render paths inside controls remain unproven.
 
 ## Related rules
 

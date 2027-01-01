@@ -1736,6 +1736,104 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "markup": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "components.tsx",
+          "line": 26,
+          "message": "<Html> inside a button or link cannot be proven free of nested buttons or links. Use a supported native wrapper, move controls to siblings, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<button><Html /></button>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "components.tsx",
+          "line": 29,
+          "message": "<Choice> inside a button or link cannot be proven free of nested buttons or links. Use a supported native wrapper, move controls to siblings, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<button><Choice /></button>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "components.tsx",
+          "line": 30,
+          "message": "<Partial> inside a button or link cannot be proven free of nested buttons or links. Use a supported native wrapper, move controls to siblings, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<button><Partial /></button>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "components.tsx",
+          "line": 31,
+          "message": "<a> has a non-literal or spread-overwritten href, so control nesting cannot be proven. Use a literal href string, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a href={url}><More /></a>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "direct.tsx",
+          "line": 1,
+          "message": "HTML supplied by dangerouslySetInnerHTML inside a button or link cannot be proven free of nested controls. Render static JSX or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "export const excerptLink = <a href=\"/post\"><p dangerouslySetInnerHTML={{ __html: excerpt }} /></a>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "direct.tsx",
+          "line": 2,
+          "message": "HTML supplied by dangerouslySetInnerHTML inside a button or link cannot be proven free of nested controls. Render static JSX or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "export const action = <button {...attrs} dangerouslySetInnerHTML={{ __html: label }} />;",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "components.tsx",
+          "line": 28,
+          "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<button><More /></button>"
+        },
+        {
+          "file": "components.tsx",
+          "line": 29,
+          "message": "<button> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<button><Choice /></button>"
+        },
+        {
+          "file": "components.tsx",
+          "line": 30,
+          "message": "<button> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<button><Partial /></button>"
+        },
+        {
+          "file": "direct.tsx",
+          "line": 4,
+          "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "export const linked = <button><svg><text><a href=\"/more\">More</a></text></svg></button>;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-nested-buttons-and-links"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "other_renders": {
     "exitCode": 1,
     "report": {

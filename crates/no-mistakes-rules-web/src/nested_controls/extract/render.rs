@@ -1,13 +1,14 @@
 //! Retain only what can render. Other expressions in the function (callbacks,
 //! attribute values, unused JSX) are still visited by the ordinary file walk.
 
-use super::bindings::{module_symbol, Body};
+mod returns;
+
+use super::bindings::module_symbol;
 use super::native;
 use super::props::{self, Ancestor, ChildrenProp};
 use super::Collector;
 use oxc_ast::ast::{
-    Expression, FunctionBody, JSXAttributeValue, JSXChild, JSXElement, JSXElementName,
-    LogicalOperator, Statement,
+    Expression, JSXAttributeValue, JSXChild, JSXElement, JSXElementName, LogicalOperator,
 };
 use oxc_semantic::SymbolId;
 
@@ -54,42 +55,6 @@ fn supply(el: &JSXElement<'_>) -> Supply {
 use Render::{Absent, Call, Children, Control, Many, Text, Unknown};
 
 impl Collector<'_, '_, '_> {
-    pub(super) fn output(&self, body: Body<'_, '_>) -> Render {
-        match body {
-            Body::Expression(expr) => self.render(expr, None),
-            Body::Block(block) => self.returns(block, None),
-            Body::Missing => Unknown,
-        }
-    }
-
-    pub(super) fn returns(&self, block: &FunctionBody<'_>, item: Option<SymbolId>) -> Render {
-        let mut values = Vec::new();
-        for stmt in &block.statements {
-            let ret = match stmt {
-                Statement::VariableDeclaration(_) => continue,
-                Statement::ReturnStatement(ret) => ret,
-                Statement::IfStatement(branch) if branch.alternate.is_none() => {
-                    let Statement::ReturnStatement(ret) = &branch.consequent else {
-                        return Unknown;
-                    };
-                    ret
-                }
-                _ => return Unknown,
-            };
-            if let Some(value) = &ret.argument {
-                values.push(self.render(value, item));
-            }
-            if matches!(stmt, Statement::ReturnStatement(_)) {
-                break;
-            }
-        }
-        if values.len() == 1 {
-            values.remove(0)
-        } else {
-            Many(values)
-        }
-    }
-
     pub(super) fn render(&self, expr: &Expression<'_>, item: Option<SymbolId>) -> Render {
         let inner = expr.get_inner_expression();
         if self.primitive(inner, item) {
@@ -178,6 +143,7 @@ impl Collector<'_, '_, '_> {
         match props::classify_control(tag, opening) {
             Some(Ancestor::Definite(name)) => Control(name, Box::new(self.content(el, item))),
             Some(_) => Many(vec![Unknown, self.content(el, item)]),
+            None if props::has_inner_html(opening) => Unknown,
             None if native::html(tag) || native::svg(tag) => self.content(el, item),
             None => Unknown,
         }

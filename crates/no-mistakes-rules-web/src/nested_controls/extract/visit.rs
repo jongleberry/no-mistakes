@@ -2,7 +2,7 @@
 
 use super::bindings::symbol;
 use super::props::{self, Ancestor, ChildrenProp};
-use super::Collector;
+use super::{Collector, Item, UnanalyzableReason};
 use oxc_ast::ast::{
     CallExpression, ConditionalExpression, ExportNamedDeclaration, Expression, IdentifierReference,
     IfStatement, ImportExpression, JSXAttributeItem, JSXElement, JSXFragment, LogicalExpression,
@@ -17,19 +17,24 @@ impl<'a> Visit<'a> for Collector<'_, '_, 'a> {
         let prev_wrapped = self.wrapped_in_control;
         let tag = props::tag_name(opening);
         let control = props::classify_control(tag, opening);
-        let reported_opening =
+        let mut reported_opening =
             ancestor.is_some_and(|outer| self.check_inner(element, outer, control));
         if matches!(tag, Some("svg" | "math")) {
             self.ancestor = ancestor;
             return;
         }
-        let used = self.component_use(opening, ancestor);
-        let through = props::is_allowed_wrapper(tag)
+        let wrapper = props::is_allowed_wrapper(tag);
+        let native = wrapper
             .then(|| props::next_ancestor(control, ancestor))
-            .flatten()
-            .or(used);
+            .flatten();
+        if let Some(outer) = native.filter(|_| props::has_inner_html(opening)) {
+            let item = Item::Unanalyzable(UnanalyzableReason::InnerHtml);
+            self.record(opening.span.start, item, outer);
+            reported_opening = true;
+        }
+        let through = native.or(self.component_use(opening, ancestor));
         let child_wrapped = prev_wrapped
-            || (!props::is_allowed_wrapper(tag)
+            || (!wrapper
                 && matches!(
                     ancestor,
                     Some(Ancestor::Definite(_) | Ancestor::UncertainLink)

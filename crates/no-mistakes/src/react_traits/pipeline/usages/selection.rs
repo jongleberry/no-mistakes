@@ -44,7 +44,7 @@ pub(super) fn resolve(
             match runtime_export_origin(&facts, export) {
                 Some(ExportOrigin::Named { source, imported }) => {
                     selected.missing = true;
-                    if let Some(next) = lookup.module(source, &path) {
+                    if let Some(next) = declaration_path(lookup, source, &path) {
                         pending.push((next, imported.to_owned()));
                     }
                 }
@@ -58,10 +58,13 @@ pub(super) fn resolve(
                 }
                 _ => {}
             }
-        } else if export_name != "default" {
+        } else {
+            selected.missing = true;
+            if export_name == "default" {
+                continue;
+            }
             for source in runtime_star_sources(&facts) {
-                selected.missing = true;
-                if let Some(next) = lookup.module(source, &path) {
+                if let Some(next) = declaration_path(lookup, source, &path) {
                     pending.push((next, export_name.clone()));
                 }
             }
@@ -73,4 +76,18 @@ pub(super) fn resolve(
         selected.missing = false;
     }
     selected
+}
+
+/// An explicitly selected barrel can point outside the caller inventory.
+/// Follow only relative source paths there, without widening the JSX scan.
+fn declaration_path(lookup: &ImportLookup<'_>, source: &str, from: &Path) -> Option<PathBuf> {
+    lookup.module(source, from).or_else(|| {
+        crate::codebase::ts_resolver::relative_target_from_inventory(from, source, Path::is_file)
+            .filter(|path| {
+                matches!(
+                    path.extension().and_then(|ext| ext.to_str()),
+                    Some("ts" | "tsx" | "js" | "jsx" | "mts" | "cts" | "mjs" | "cjs")
+                )
+            })
+    })
 }

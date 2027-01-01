@@ -102,42 +102,34 @@ pub fn run_usages_with_loaded_config_and_facts(
     } else {
         helpers::target_file(&candidate, &target_abs)
     };
-    let components = if !include.prop_types {
-        Arc::default()
-    } else if let Some(facts) = shared.ts.get(&target) {
-        if facts.parse_error.is_some() {
-            reads
-                .entry(target.clone())
-                .or_insert_with(|| read::failed(facts));
+    // Outside the inventory, obtain both projections from one session read,
+    // whether this is the explicit target or a hop through a public barrel.
+    let sources = resolution.session.existing_sources_for(&root);
+    let details = |path: &Path| {
+        if shared.ts.contains_key(path) {
+            return symbols(path);
         }
-        Arc::clone(&facts.ts.react_components)
-    } else {
-        // An explicit target outside the inventory supplies both facts in one read.
-        let sources = resolution.session.existing_sources_for(&root);
-        let read = reads.entry(target.clone()).or_insert_with(|| {
-            read::read_with_target(&target, sources.as_deref(), resolution.session, Some(&root))
+        let read = reads.entry(path.to_owned()).or_insert_with(|| {
+            read::read_with_target(path, sources.as_deref(), resolution.session, Some(&root))
         });
-        read.as_ref()
-            .ok()
-            .map(|v| Arc::clone(&v.2))
-            .unwrap_or_default()
+        read::symbols(&read)
     };
     let selection = include.prop_types.then(|| {
-        super::selection::resolve(&target, symbol.as_deref(), &linker.lookup, &|path| {
-            reads
-                .get(path)
-                .map(|r| read::symbols(&r))
-                .unwrap_or_else(|| symbols(path))
-        })
+        if symbol.is_none() {
+            details(&target);
+        }
+        super::selection::resolve(&target, symbol.as_deref(), &linker.lookup, &details)
     });
-    let components = match &selection {
-        Some(selected) if selected.file != target => shared
-            .ts
-            .get(&selected.file)
-            .map(|facts| Arc::clone(&facts.ts.react_components))
-            .unwrap_or_default(),
-        _ => components,
-    };
+    let components = selection
+        .as_ref()
+        .and_then(|selected| {
+            if let Some(facts) = shared.ts.get(&selected.file) {
+                return Some(Arc::clone(&facts.ts.react_components));
+            }
+            let read = reads.get(&selected.file)?;
+            Some(Arc::clone(&read.as_ref().ok()?.2))
+        })
+        .unwrap_or_default();
     let prop_types = include.prop_types.then(|| {
         recovered_prop_types(shared, resolution.session, &target).unwrap_or_else(|| {
             let names = reads

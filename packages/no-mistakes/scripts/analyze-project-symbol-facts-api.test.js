@@ -488,6 +488,8 @@ test("React selected render fetches", { skip: !compiled }, async () => {
     ["index.ts#Action", ["GET /button"]],
     ["index.ts#Panel", ["GET /panel"]],
     ["barrel.ts#Missing", undefined],
+    ["barrel.ts#Typo", undefined],
+    ["external.ts#Public", ["GET /remote"]],
     ["conflict.ts#Button", undefined],
     ["conflict.ts#Cycle", undefined],
   ];

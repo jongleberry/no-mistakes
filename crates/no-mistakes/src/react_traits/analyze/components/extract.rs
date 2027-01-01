@@ -58,6 +58,12 @@ fn extract_default_call_export(
     local_vars: &HashMap<&str, Span>,
     span: Span,
 ) -> Option<ComponentDef> {
+    if let Some(span) = super::helpers::wrapped_class(call) {
+        return Some(ComponentDef {
+            name: "default".to_string(),
+            span,
+        });
+    }
     let callee_name = match &call.callee {
         Expression::Identifier(id) => id.name.as_ref(),
         Expression::StaticMemberExpression(m) if matches!(&m.object, Expression::Identifier(obj) if obj.name == "React") => {

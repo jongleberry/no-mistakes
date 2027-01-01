@@ -421,6 +421,8 @@ fn selected_render_fetches() {
         ("index.ts#Action", Some("GET /button")),
         ("index.ts#Panel", Some("GET /panel")),
         ("barrel.ts#Missing", None),
+        ("barrel.ts#Typo", None),
+        ("external.ts#Public", Some("GET /remote")),
         ("conflict.ts#Button", None),
         ("conflict.ts#Cycle", None),
     ] {
@@ -454,5 +456,44 @@ fn selected_render_fetches() {
             .map(|request| request["shape"].as_str().unwrap())
             .collect();
         assert_eq!(shapes, expected.into_iter().collect::<Vec<_>>(), "{target}");
+    }
+}
+
+#[test]
+fn wrapped_class_render_roots() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/react-traits-usages/selected-fetch/fixture");
+    for file in ["Constructor.tsx", "Mount.tsx"] {
+        let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(["react", "analyze", file, "--json", "--root"])
+            .arg(&root)
+            .output()
+            .unwrap();
+        let rows: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(rows.len(), 5, "{file}: {rows:?}");
+        for row in rows {
+            let expected = match row["name"].as_str().unwrap() {
+                "default" => Some("GET /default"),
+                "Named" => Some("GET /named"),
+                "Nested" => Some("GET /nested"),
+                "Parent" => {
+                    assert_eq!(row["inheritedFromChildren"]["hasFetch"], true, "{row}");
+                    None
+                }
+                "Factory" => None,
+                _ => panic!("unexpected component {row}"),
+            };
+            let fetches = row["fetches"].as_array().unwrap();
+            assert_eq!(fetches.len(), usize::from(expected.is_some()), "{row}");
+            assert_eq!(
+                fetches.first().map(|f| f["shape"].as_str().unwrap()),
+                expected,
+                "{row}"
+            );
+            assert!(
+                row["inheritedFromChildren"]["incompleteFiles"].is_null(),
+                "{row}"
+            );
+        }
     }
 }

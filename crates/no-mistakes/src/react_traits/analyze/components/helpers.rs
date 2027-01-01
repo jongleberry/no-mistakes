@@ -41,3 +41,27 @@ pub(crate) fn is_component_expr(expr: &Expression<'_>) -> bool {
         _ => false,
     }
 }
+
+/// Normalize only direct wrapper arguments. Crossing a function boundary
+/// would turn a class returned by a factory into the factory's render root.
+pub(super) fn wrapped_class(call: &oxc_ast::ast::CallExpression<'_>) -> Option<oxc_span::Span> {
+    let mut wrapper = call;
+    while matches!(
+        react_callee_name(&wrapper.callee),
+        Some("memo" | "observer")
+    ) {
+        match wrapper
+            .arguments
+            .first()?
+            .as_expression()?
+            .get_inner_expression()
+        {
+            Expression::ClassExpression(class) if is_class_component(class) => {
+                return Some(class.span)
+            }
+            Expression::CallExpression(inner) => wrapper = inner,
+            _ => break,
+        }
+    }
+    None
+}

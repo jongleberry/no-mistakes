@@ -36,9 +36,6 @@ impl Collector<'_, '_> {
         if call.optional
             || scopes.symbol_is_mutated(symbol)
             || !scopes.symbol_redeclarations(symbol).is_empty()
-            || scopes
-                .scope_parent_id(scopes.symbol_scope_id(symbol))
-                .is_some_and(|parent| scopes.find_binding(parent, id.name).is_some())
         {
             return None;
         }

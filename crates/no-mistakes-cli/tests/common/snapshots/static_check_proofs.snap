@@ -146,14 +146,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "panel.tsx",
-          "line": 48,
-          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
-          "rule": "playwright-consistent-component-attribute",
-          "sourceLine": "return <Panel {...named()} />;",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "panel.tsx",
           "line": 53,
           "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
           "rule": "playwright-consistent-component-attribute",

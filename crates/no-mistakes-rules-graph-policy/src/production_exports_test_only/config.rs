@@ -17,6 +17,7 @@ pub(crate) struct Options {
     test_helper_roots: Vec<String>,
     ignore_exports_used_in_file: bool,
     platform_consumed_exports: Vec<PlatformConsumedExports>,
+    generated_modules: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -31,6 +32,7 @@ pub(crate) struct Selection {
     root: PathBuf,
     production_roots: Vec<PathBuf>,
     tests: GlobMatcher,
+    generated_modules: FxHashSet<String>,
     helpers: Vec<PathBuf>,
     platform_exports: std::collections::BTreeMap<PathBuf, std::collections::BTreeSet<String>>,
 }
@@ -63,6 +65,13 @@ impl Selection {
                 bail!("{RULE_ID}: configured roots must not be empty strings");
             }
         }
+        if options
+            .generated_modules
+            .iter()
+            .any(|name| name.trim().is_empty())
+        {
+            bail!("{RULE_ID}: options.generatedModules must contain nonempty module specifiers");
+        }
         let mut platform_exports =
             std::collections::BTreeMap::<_, std::collections::BTreeSet<_>>::new();
         for entry in options.platform_consumed_exports {
@@ -86,6 +95,7 @@ impl Selection {
         }
         Ok(Self {
             platform_exports,
+            generated_modules: options.generated_modules.into_iter().collect(),
             ignore_exports_used_in_file: options.ignore_exports_used_in_file,
             root: root.to_path_buf(),
             production_roots: roots(root, options.production_roots),
@@ -123,6 +133,17 @@ impl Selection {
         &self,
     ) -> &std::collections::BTreeMap<PathBuf, std::collections::BTreeSet<String>> {
         &self.platform_exports
+    }
+
+    pub(super) fn gap_reason<'a>(
+        &self,
+        module: Option<&String>,
+        reason: &'a str,
+    ) -> std::borrow::Cow<'a, str> {
+        if let Some(name) = module.filter(|name| self.generated_modules.contains(*name)) {
+            return format!("declared generated module `{name}` did not resolve. Generate it before running check so its exports can be analyzed").into();
+        }
+        reason.into()
     }
 
     pub(super) fn production(&self, file: &Path) -> bool {

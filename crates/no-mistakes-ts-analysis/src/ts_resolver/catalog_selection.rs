@@ -154,6 +154,17 @@ impl ConfigMatcher {
             .unwrap_or(true)
             && !self.excludes.iter().any(|rule| rule.matches(file))
     }
+
+    fn excludes_subtree(&self, dir: &Path) -> bool {
+        let probe = dir.join("__nm_probe__").join("__nm_probe__.d.ts");
+        let excluded_by_out_dir = self.out_dir.as_ref().is_some_and(|out| {
+            os_path_starts_with(&probe, out)
+                && !self.root_dir.as_ref().is_some_and(|root| {
+                    os_path_starts_with(root, out) && os_path_starts_with(&probe, root)
+                })
+        });
+        excluded_by_out_dir || self.excludes.iter().any(|rule| rule.matches(&probe))
+    }
 }
 
 fn is_ts_only_source(file: &Path) -> bool {

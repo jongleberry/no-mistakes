@@ -18,6 +18,11 @@ name is part of the file name: `./Button.client` is `Button.client.tsx`, never
 `Button.tsx`. An npm package, an alias with no target and `import type` are not
 followed.
 
+A call to `render()` on a constructed instance counts even when the instance
+passes through a local binding or helper. Check `inheritedFromChildren.incompleteFiles`
+for unresolved calls. Constructing an instance alone runs its initializers and
+constructor.
+
 Without a target, all `.tsx`, `.ts`, `.jsx`, `.js`, `.mjs` and `.cjs` files are
 read. JSX is allowed in the last three too. A file that cannot be read or
 parsed does not end the command, and the exit code stays 0. It is named on

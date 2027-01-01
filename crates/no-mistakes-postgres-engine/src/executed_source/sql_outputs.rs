@@ -8,6 +8,7 @@ pub enum SqlOutputKind {
     Returned,
     Exported,
     Pushed,
+    Appended,
     Executed,
 }
 

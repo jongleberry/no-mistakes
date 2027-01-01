@@ -99,3 +99,8 @@ clients call a route. A shared root lets server edges connect client calls
 in one repository to routes in another.
 
 See the [sibling repository setup](../../plugins/no-mistakes/skills/no-mistakes/references/monorepo-resolution.md).
+
+Configured HTTP helpers contribute `client-call` edges. Their `calls`
+array preserves each request's line, method and resolved path even when
+multiple requests share one normalized route. An unresolved helper URL
+leaves a diagnostic instead of a guessed route.

@@ -132,7 +132,6 @@ fn evaluate(input: Input, pairs: &[RequiredMatch]) -> MatchReport {
         incomplete_reasons,
     }
 }
-
 #[cfg(test)]
 #[path = "batch_tests.rs"]
 mod batch_tests;

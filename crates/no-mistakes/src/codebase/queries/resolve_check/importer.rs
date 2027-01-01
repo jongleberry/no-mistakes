@@ -9,12 +9,14 @@ pub(super) fn is_declaration_file(path: &Path) -> bool {
 #[derive(Clone, Copy)]
 pub(super) struct Importer<'a> {
     pub(super) file: &'a Path,
+    pub(super) tsconfig_path: Option<&'a Path>,
     pub(super) root_dirs: &'a [std::path::PathBuf],
     pub(super) root: &'a Path,
     pub(super) emit: &'a crate::codebase::ts_resolver::EmitOptions,
     pub(super) role_emit: &'a crate::codebase::ts_resolver::EmitOptions,
     pub(super) facts: &'a TsFileFacts,
     pub(super) sources: &'a SourceStore,
+    pub(super) ambient: &'a AmbientModulesCache,
 }
 
 impl Importer<'_> {
@@ -105,6 +107,29 @@ pub(super) fn computed(specifier: &str, kind: ImportKind) -> ImportRow {
         computed: true,
         ignored_by: None,
         candidates: Vec::new(),
+    }
+}
+
+fn classify_missing_subpath(
+    specifier: &str,
+    importer: Importer<'_>,
+    workspace: &IndexedWorkspaceMap,
+    warnings: &mut Vec<ResolveCheckWarning>,
+) -> Status {
+    match importer.ambient.check(
+        specifier,
+        importer.file,
+        importer.root,
+        importer.tsconfig_path,
+        importer.sources,
+        workspace,
+    ) {
+        AmbientCheck::Declared => Status::External,
+        AmbientCheck::Incomplete(extra) => {
+            *warnings = to_report_warnings(extra, importer.root);
+            Status::External
+        }
+        AmbientCheck::NotDeclared => Status::Unresolved,
     }
 }
 

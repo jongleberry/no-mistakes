@@ -143,7 +143,7 @@ pub(crate) fn resolved_playwright_route_refs(
     facts: &dyn TsFactLookup,
     resolver: &dyn ImportResolution,
     projects: &super::projects::RequestProjects,
-) -> (Vec<String>, Vec<RequestWarning>) {
+) -> (Vec<(String, Option<String>)>, Vec<RequestWarning>) {
     let mut warnings = Vec::new();
     let base = projects.base_urls(root, path);
     let mut cache: FxHashMap<(String, String), Fixture> = FxHashMap::default();
@@ -160,7 +160,7 @@ pub(crate) fn resolved_playwright_route_refs(
                 if warn {
                     warnings.push((call.line, base.failure.clone()));
                 }
-                out.extend(patterns);
+                out.extend(patterns.into_iter().map(|pattern| (pattern, call.method.clone())));
             }
             urls::TargetResolution::Warn => warnings.push((call.line, None)),
             urls::TargetResolution::Silent => {}

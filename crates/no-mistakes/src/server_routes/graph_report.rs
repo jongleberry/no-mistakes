@@ -1,5 +1,7 @@
 #[path = "autoload.rs"]
 mod autoload;
+#[path = "iterations.rs"]
+mod iterations;
 
 fn build_report_with_session(
     prepared: &PreparedServerAnalysis,
@@ -7,6 +9,7 @@ fn build_report_with_session(
     native_calls: &HashMap<PathBuf, Vec<crate::codebase::lang_frontends::NativeHttpCallFact>>,
     client_paths: &[ClientSource],
 ) -> ProjectReport {
+    iterations::standalone(facts, prepared);
     let visible = facts.keys().cloned().collect::<crate::fx::PathSet>();
     let resolver = ImportResolver::new_in_session(&prepared.tsconfig, Some(&visible), &prepared.session);
     build_report_and_relationships(
@@ -35,6 +38,7 @@ pub(super) fn build_prepared_report(
     native_calls: &HashMap<PathBuf, Vec<crate::codebase::lang_frontends::NativeHttpCallFact>>,
     client_paths: &[ClientSource],
 ) -> PreparedProjectReport {
+    iterations::standalone(facts, prepared);
     let visible = facts.keys().cloned().collect::<crate::fx::PathSet>();
     let resolver = ImportResolver::new_in_session(&prepared.tsconfig, Some(&visible), &prepared.session);
     let (report, relationships) = build_report_and_relationships(
@@ -121,7 +125,9 @@ fn build_report_and_relationships(
     }
     routes.sort();
     routes.dedup_by(|route, retained| retained.merge_matching_paths(route));
+    let mut calls = std::collections::BTreeMap::new();
     if let Some(inputs) = client_inputs {
+        configured_clients(&inputs, &routes, &mut diagnostics, &mut relationships, &mut calls);
         relationships.extend(client_call_relationships(inputs, &routes, &mut diagnostics));
     }
     relationships.extend(stored_client_call_relationships(facts, native_calls, &routes));
@@ -132,6 +138,7 @@ fn build_report_and_relationships(
         .map(|relationship| Edge {
             from: public_node(root, &relationship.from),
             to: public_node(root, &relationship.to),
+            calls: calls.remove(relationship).unwrap_or_default(),
             kind: relationship.kind,
         })
         .collect::<Vec<_>>();
@@ -156,6 +163,7 @@ fn build_report_and_relationships(
 }
 
 include!("graph_client_calls.rs");
+include!("configured_clients.rs");
 
 fn expand_site(
     root: &Path,

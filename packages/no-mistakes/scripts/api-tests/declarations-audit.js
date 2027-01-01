@@ -109,6 +109,7 @@ test("reverse query declarations export bounded collection diagnostics", () => {
   assert.ok(callSite);
   const members = callSite[1].replace(/\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/g, "");
   assert.match(members, /^  referenceOnly\?: boolean;$/m);
+  assert.match(members, /^  possible\?: boolean;$/m);
   assert.match(declarations, /partial: boolean;/);
   assert.match(declarations, /partial\?: boolean;/);
   assert.match(declarations, /incompleteFiles: QueryIncompleteFile\[\];/);

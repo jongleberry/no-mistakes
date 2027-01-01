@@ -81,6 +81,8 @@ fn fetch_owner_names(source: &str, helpers_only: bool) -> Vec<Option<String>> {
                 module: "./client".into(),
                 export: "serverApi".into(),
                 method: "get".into(),
+                function: false,
+                method_argument: None,
                 url_argument: 0,
             }];
             visitor.configure_helpers_with_scoping(program, &helpers, built.semantic.scoping());

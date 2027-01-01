@@ -13,6 +13,7 @@ pub struct WorkspaceFallbackResolver<'a> {
     inner: &'a dyn ImportResolverFacade,
     workspace: &'a crate::workspace_resolution::IndexedWorkspaceMap,
     visible: &'a dyn VisiblePathLookup,
+    preimages: Option<&'a std::collections::HashMap<PathBuf, PathBuf>>,
 }
 
 impl<'a> WorkspaceFallbackResolver<'a> {
@@ -25,7 +26,18 @@ impl<'a> WorkspaceFallbackResolver<'a> {
             inner,
             workspace,
             visible,
+            preimages: None,
         }
+    }
+
+    /// Removed-side plans can resolve both live names and missing import
+    /// candidates to recovered source without changing the live catalog.
+    pub fn with_preimages(
+        mut self,
+        paths: &'a std::collections::HashMap<PathBuf, PathBuf>,
+    ) -> Self {
+        self.preimages = (!paths.is_empty()).then_some(paths);
+        self
     }
 }
 
@@ -62,7 +74,8 @@ impl ImportResolverFacade for WorkspaceFallbackResolver<'_> {
         importing_file: &Path,
         kind: ImportKind,
     ) -> Option<PathBuf> {
-        self.inner
+        let resolved = self
+            .inner
             .resolve_for_load(specifier, importing_file, kind)
             .or_else(|| {
                 self.inner.workspace_target(
@@ -72,7 +85,16 @@ impl ImportResolverFacade for WorkspaceFallbackResolver<'_> {
                     self.visible,
                     self.emitted_load(importing_file, kind).into(),
                 )
-            })
+            });
+        let Some(paths) = self.preimages else {
+            return resolved;
+        };
+        if let Some(path) = resolved {
+            return Some(paths.get(&path).cloned().unwrap_or(path));
+        }
+        self.resolution_candidates_for_load(specifier, importing_file, kind)
+            .into_iter()
+            .find_map(|candidate| paths.get(&candidate).cloned())
     }
 
     fn resolution_candidates(&self, specifier: &str, importing_file: &Path) -> BTreeSet<PathBuf> {

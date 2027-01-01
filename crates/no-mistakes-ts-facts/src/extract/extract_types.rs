@@ -88,7 +88,7 @@ pub struct FunctionCall {
     pub callee: String,
     /// One-based source line of the invocation.
     pub line: u32,
-    /// Zero-based source byte where the invocation starts. A constructor bridge
+    /// Zero-based source byte where the invocation or identifier read starts. A constructor bridge
     /// uses the constructor declaration offset. Other reference-only facts use zero.
     pub offset: u32,
     /// Whether this is the synthetic callback edge used to preserve anonymous

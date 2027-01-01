@@ -24,21 +24,29 @@ pub struct ServerRoute {
 
 impl ServerRoute {
     pub(crate) fn has_affixed_parameter(&self, path: &str) -> bool {
-        self.framework == Framework::TanstackStart && path.contains('<')
+        (self.framework == Framework::TanstackStart && path.contains('<'))
+            || path.split('/').any(|part| {
+                !(part.contains('<') && part.contains('>'))
+                    && crate::codebase::ts_routes::matcher::is_dynamic_definition_segment(part)
+            })
     }
 
     pub(crate) fn is_project_http_pattern(&self, path: &str) -> bool {
         self.has_affixed_parameter(path)
-            || path
-                .split('/')
-                .any(|part| part.starts_with(':') || matches!(part, "*" | "**"))
     }
 
     pub(crate) fn serves_head_for_get(&self) -> bool {
         self.implicit_head
             || matches!(
                 self.framework,
-                Framework::Express | Framework::Fastify | Framework::Hono
+                Framework::Express
+                    | Framework::Fastify
+                    | Framework::Hono
+                    | Framework::KoaRouter
+                    | Framework::Nestjs
+                    | Framework::Bun
+                    | Framework::Nextjs
+                    | Framework::TanstackStart
             )
     }
     pub(crate) fn matching_sources(&self) -> impl Iterator<Item = &str> {
@@ -90,7 +98,7 @@ impl ServerRoute {
 
 fn has_terminal_param_regex(pattern: &str) -> bool {
     pattern.rsplit('/').next().is_some_and(|segment| {
-        segment.starts_with(':') && segment.contains('{') && !segment.ends_with('?')
+        segment.starts_with(':') && segment.contains('{') && segment.ends_with('}')
     })
 }
 
@@ -121,6 +129,15 @@ pub struct Edge {
     pub from: String,
     pub to: String,
     pub kind: EdgeKind,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub calls: Vec<HttpCallSite>,
+}
+
+#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize)]
+pub struct HttpCallSite {
+    pub line: usize,
+    pub method: String,
+    pub path: String,
 }
 
 #[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd, Hash)]
@@ -156,6 +173,12 @@ pub struct Diagnostic {
 
 impl Diagnostic {
     pub(crate) const UNKNOWN_AUTOLOAD: &'static str = "Cannot resolve Fastify autoload prefix. Use a static directory and literal prefix options.";
+    pub(crate) const CONFIGURED_HELPER_PREFIX: &'static str =
+        "Configured HTTP helper URL could not be resolved (";
+
+    pub(crate) fn is_configured_helper(&self) -> bool {
+        self.message.starts_with(Self::CONFIGURED_HELPER_PREFIX)
+    }
 }
 
 #[derive(Debug, Clone, Default, Eq, PartialEq, Ord, PartialOrd, Serialize)]

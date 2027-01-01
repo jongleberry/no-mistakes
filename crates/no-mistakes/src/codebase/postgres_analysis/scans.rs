@@ -134,7 +134,7 @@ impl EmbeddedSqlRuleScan {
     }
 }
 
-pub type EmbeddedSqlRuleScans = BTreeMap<EmbeddedSqlOptions, Vec<EmbeddedSqlRuleScan>>;
+pub type EmbeddedSqlRuleScans = BTreeMap<Arc<EmbeddedSqlOptions>, Vec<EmbeddedSqlRuleScan>>;
 
 mod native;
 pub use native::NativeSqlRatchetScope;

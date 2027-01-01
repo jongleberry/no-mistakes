@@ -27,6 +27,7 @@ fn sample_report() -> ProjectReport {
         summary: Default::default(),
         routes: vec![sample_route()],
         edges: vec![Edge {
+            calls: Vec::new(),
             from: "src/users.ts".into(),
             to: "/users".into(),
             kind: EdgeKind::ServerRoute,
@@ -68,7 +69,13 @@ fn trace_server_analysis_runs_with_and_without_an_observer() {
 fn print_contracts_covers_each_format() {
     let report = ServerContractsReport {
         routes: vec![],
-        diagnostics: vec![],
+        diagnostics: vec![no_mistakes::server_routes::Diagnostic {
+            severity: no_mistakes::server_routes::Severity::Warning,
+            file: "src/routes.ts".into(),
+            line: 1,
+            message: "Cannot resolve mount prefix.".into(),
+            affected_files: Default::default(),
+        }],
         client_refs: vec![],
         mismatches: vec![],
         unjudged: vec![no_mistakes::server_routes::UnjudgedContractRef {
@@ -79,6 +86,7 @@ fn print_contracts_covers_each_format() {
             reason: "unknown-fetch-method".into(),
         }],
     };
+    report.warn_diagnostics();
     for format in [
         Format::Json,
         Format::Yml,

@@ -510,11 +510,16 @@ trustedSqlTags, sqlOutputs: { helpers } })`. Use the executor module for
 export name before local aliasing. Use `sqlOutputs: {}` for trusted templates
 without helper matching. Empty helper names and modules are invalid.
 
-Read `report.sqlOutputs` for `returned`, `exported`, `pushed` and `executed`
+Read `report.sqlOutputs` for `returned`, `exported`, `pushed`, `appended` and `executed`
 facts. Slice the UTF-8 source bytes from `start` to `end` (exclusive) for the
 value expression or executor call. Check `helpers` for contributing imports
 and `complete` before using `sqlText`. Inspect `incompleteReason` for unresolved
 composition. Keep using `report.statements` for execution alone.
+
+An `appended` span covers the argument contributed to a caller's
+`SQLStatement` parameter. Its completeness describes the argument alone.
+Reading `q.text` directly or inside a template snapshots possible helpers
+without proving completeness.
 
 Treat helpers on an unresolved fact as possible contributors. Branches join
 their alternatives, including the unchanged value when an assignment can be

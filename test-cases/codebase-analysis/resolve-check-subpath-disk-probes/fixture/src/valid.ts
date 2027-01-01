@@ -1,0 +1,14 @@
+import { p } from "suffix-pkg/Picker";
+import { d } from "suffix-pkg/dir";
+import { e } from "suffix-pkg/nested";
+import { ep } from "exp-suffix-pkg/picker";
+import { s } from "null-exports-pkg/sub";
+const j1 = require("json-pkg/data");
+const j2 = require("json-pkg/dir");
+const j3 = require("json-pkg/nested");
+const a1 = require("addon-pkg/addon");
+const a2 = require("addon-pkg/addon.node");
+const a3 = require("addon-pkg/dir");
+const a4 = require("addon-pkg/nested");
+const a5 = require.resolve("addon-pkg/addon");
+export { p, d, e, ep, s, j1, j2, j3, a1, a2, a3, a4, a5 };

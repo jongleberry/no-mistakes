@@ -77,24 +77,47 @@ fn fallback_namespace_symbols(
 }
 
 fn collect_top_level_imported_edges(
-    path: &Path,
-    caller_to_export: &HashMap<String, Vec<String>>,
-    calls: &[crate::codebase::dependencies::extract::FunctionCall],
-    imported_symbols: &HashMap<String, ImportedSymbolTarget>,
-    value_exports: &HashSet<String>,
+    input: &ExportedValueEdgeInputs<'_>,
+    reached: &FxHashSet<&str>,
     edges: &mut Vec<Edge>,
-    interner: &PathInterner,
 ) {
-    let mut exports = exported_symbol_names(caller_to_export);
-    exports.retain(|export| value_exports.contains(export));
+    use crate::codebase::dependencies::extract::CallTargetIdentity;
+    let calls = input.file_facts.function_calls();
+    let imported_calls = calls
+        .iter()
+        .filter(|call| call.target_identity == CallTargetIdentity::ModuleExport);
+    if !imported_calls.clone().any(|call| call.caller.is_none()) {
+        return;
+    }
+    let mut exports = exported_symbol_names(input.caller_to_export);
+    exports.retain(|export| input.value_exports.contains(export));
     if exports.is_empty() {
         return;
     }
-    for imported in fallback_imported_symbols(false, calls, &[], imported_symbols, interner) {
-        let (target, kind) = target_node(imported, interner);
+    // Every owner must be reached by the export walk and stay inside it.
+    let resolved = statement_reads_resolved(input);
+    let mut owned = fx_map();
+    for call in imported_calls.clone() {
+        if let Some(owner) = &call.caller {
+            let tracked = resolved && reached.contains(owner.as_str());
+            *owned.entry((call.offset, &call.callee)).or_insert(true) &= tracked;
+        }
+    }
+    let mut seen = FxHashSet::default();
+    for call in imported_calls {
+        if call.caller.is_some()
+            || owned.get(&(call.offset, &call.callee)) == Some(&true)
+            || !seen.insert(&call.callee)
+        {
+            continue;
+        }
+        let Some(imported) = input.imported_symbols.get(&call.callee) else {
+            continue;
+        };
+        let (target, kind) = target_node(imported, input.interner);
         for export in &exports {
             edges.push((
-                NodeId::symbol_in(interner, path, export.clone()),
+                NodeId::symbol_in(input.interner, input.path, export.clone()),
                 target.clone(),
                 kind,
             ));

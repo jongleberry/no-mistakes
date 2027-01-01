@@ -58,14 +58,7 @@ fn extract_default_call_export(
     local_vars: &HashMap<&str, Span>,
     span: Span,
 ) -> Option<ComponentDef> {
-    let callee_name = match &call.callee {
-        Expression::Identifier(id) => id.name.as_ref(),
-        Expression::StaticMemberExpression(m) if matches!(&m.object, Expression::Identifier(obj) if obj.name == "React") => {
-            m.property.name.as_ref()
-        }
-        _ => "",
-    };
-    if !matches!(callee_name, "memo" | "forwardRef" | "lazy" | "dynamic") {
+    if !super::is_react_wrapper_callee(&call.callee) && super::wrapped_class(call).is_none() {
         return None;
     }
 

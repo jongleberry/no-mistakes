@@ -25,7 +25,8 @@ fn unspecified_and_empty_profile_scans_keep_direct_plan_projections() {
         // Library callers without declared rule scans historically request all
         // projections; an empty explicit scan list keeps that compatibility.
         if explicit_empty {
-            plan.embedded_sql_rule_ids.insert(profile.clone(), vec![]);
+            plan.embedded_sql_rule_ids
+                .insert(profile.clone().into(), vec![]);
         }
         let sources =
             no_mistakes_core::codebase::rules::source_store_for_files(std::slice::from_ref(&path));
@@ -69,8 +70,8 @@ fn catalog_counts_complexity_projects_only_catalog_count_scans() {
         embedded_sql_options: vec![counts.clone(), other.clone()],
         postgres_embedded_query_complexity: true,
         embedded_sql_rule_ids: [
-            (counts.clone(), vec![scan("postgres-catalog-counts")]),
-            (other.clone(), vec![scan("postgres-no-offset")]),
+            (counts.clone().into(), vec![scan("postgres-catalog-counts")]),
+            (other.clone().into(), vec![scan("postgres-no-offset")]),
         ]
         .into_iter()
         .collect(),

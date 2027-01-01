@@ -143,6 +143,8 @@ fn fact_context_include_adopts_and_preserves_http_client_helpers() {
             module: module.to_string(),
             export: "serverApi".to_string(),
             method: "get".to_string(),
+            function: false,
+            method_argument: None,
             url_argument: 0,
         }])
     };

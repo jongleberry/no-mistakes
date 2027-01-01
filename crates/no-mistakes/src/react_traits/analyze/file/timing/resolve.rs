@@ -52,7 +52,15 @@ impl Timing<'_> {
         depth: usize,
     ) -> Option<Span> {
         let value = self.binding(name, site, owner, args)?;
-        self.initial(value, owner, args, depth)
+        let resolved = self.initial(value, owner, args, depth)?;
+        // A later assignment need not run. Do not dispatch on just its value.
+        if self.ambiguous.contains_key(&value)
+            && (self.instances.classes.contains_key(&resolved)
+                || self.instances.sites.contains_key(&resolved))
+        {
+            return None;
+        }
+        Some(resolved)
     }
 
     pub(super) fn binding(
@@ -62,7 +70,7 @@ impl Timing<'_> {
         owner: Span,
         args: &Arguments,
     ) -> Option<Span> {
-        let mut scope = Some(owner);
+        let mut scope = self.parents.contains_key(&owner).then_some(owner);
         if let Some((_, _, value)) = self
             .locals
             .iter()
@@ -75,8 +83,9 @@ impl Timing<'_> {
             if let Some(span) = scope {
                 if let Some(i) = self
                     .params
-                    .get(&span)?
-                    .iter()
+                    .get(&span)
+                    .into_iter()
+                    .flatten()
                     .position(|p| *p == Some(name))
                 {
                     return args
@@ -95,7 +104,7 @@ impl Timing<'_> {
         }
     }
 
-    fn value(
+    pub(super) fn value(
         &self,
         expr: &Expression<'_>,
         owner: Span,
@@ -111,17 +120,14 @@ impl Timing<'_> {
             Expression::Identifier(id) => {
                 self.lookup(id.name.as_str(), id.span, owner, args, depth)
             }
-            Expression::StaticMemberExpression(member) => {
-                let name = member.property.name.as_str();
-                if matches!(member.object, Expression::ThisExpression(_)) {
-                    return self.methods.iter().find_map(|(class, key, method)| {
-                        (class.contains_inclusive(owner) && key == name).then_some(*method)
-                    });
-                }
-                let object = self.value(&member.object, owner, args, depth + 1)?;
-                let value = self.members.get(&object)?.get(name)?;
-                self.value(value, owner, args, depth + 1)
-            }
+            Expression::NewExpression(new) => Some(new.span),
+            Expression::StaticMemberExpression(member) => self.instance_member(
+                &member.object,
+                member.property.name.as_str(),
+                owner,
+                args,
+                depth,
+            ),
             Expression::CallExpression(call) => {
                 if crate::react_traits::analyze::components::react_callee_name(&call.callee)
                     == Some("useCallback")
@@ -156,6 +162,7 @@ impl Timing<'_> {
                 self.value(value, factory, args, depth + 1)
             }
             Expression::ArrowFunctionExpression(_)
+            | Expression::ClassExpression(_)
             | Expression::FunctionExpression(_)
             | Expression::ArrayExpression(_)
             | Expression::ObjectExpression(_) => Some(expr.span()),

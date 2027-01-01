@@ -73,20 +73,22 @@ fn check_site<'a>(
         .filter(|name| **name != options.canonical_attribute)
     {
         let incoming = flow::site_input(file, site, name, modules, reporter.path);
-        if matches!(incoming, Field::Absent | Field::Replaced) {
+        if incoming == Field::Absent {
             continue;
         }
         let mut flow = Flow::new(modules, name);
         let sink = flow.target(reporter.path, &site.tag);
         match (incoming, sink) {
             (_, Sink::None) => {}
-            (Field::Present, Sink::Intrinsic(path, tag, line)) => {
+            (Field::Replaced, _) if !flow.through_component => {}
+            (Field::Present | Field::Replaced, Sink::Intrinsic(path, tag, line)) => {
                 let destination = relative_slash_path(reporter.root, path);
                 reporter.emit(output, site.line, Some(name), format!(
                     "Use '{}' instead of '{}' for test IDs. This spread forwards the attribute to <{}> at {}:{}.",
                     options.canonical_attribute, name, tag, destination, line
                 ));
             }
+            (Field::Replaced, _) => {}
             _ => uncertain = true,
         }
     }

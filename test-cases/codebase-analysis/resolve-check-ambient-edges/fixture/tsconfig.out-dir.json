@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "moduleResolution": "bundler",
+    "module": "esnext",
+    "outDir": "./out-root",
+    "rootDir": "./out-root/src",
+    "types": []
+  },
+  "include": ["out-root/**/*"]
+}

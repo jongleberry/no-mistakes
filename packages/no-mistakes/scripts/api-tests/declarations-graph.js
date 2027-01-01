@@ -1,3 +1,4 @@
+require("./declarations-swift-commands");
 require("./declarations-planning-inputs");
 const {
   assert,
@@ -100,6 +101,8 @@ test("resolveCheck declarations mirror its mutually exclusive runtime inputs", (
   );
   assert.match(declarations, /"require-resolve" \| "url";/);
   assert.match(declarations, /ignoredBy\?: ResolveCheckIgnoredBy;/);
+  assert.match(declarations, /export interface ResolveCheckWarning \{/);
+  assert.match(declarations, /warnings\?: ResolveCheckWarning\[\];/);
 });
 
 test("resource call kinds declare module URL references", () => {
@@ -145,6 +148,9 @@ test("route coverage declarations expose integration ownership and helper argume
   );
   assert.match(declarations, /urlArgument: number;/);
   assert.match(declarations, /httpClientHelpers\?: HttpClientHelper\[\];/);
+  assert.match(declarations, /function\?: boolean;.*methodArgument\?: number;/s);
+  const reports = readFileSync(join(packageRoot, "report-types.d.ts"), "utf8");
+  assert.match(reports, /calls\?: ServerHttpCallSite\[\];/);
   assert.match(declarations, /urlArgument\?: number;/);
 });
 
@@ -153,18 +159,6 @@ test("Vitest project policy declarations expose repository-relative setup files"
   assert.match(declarations, /export interface VitestProjectPolicy \{/);
   assert.match(declarations, /include\?: string\[\];/);
   assert.match(declarations, /setup_files\?: string\[\];/);
-});
-
-test("Swift package base commands and Xcode config are exported", () => {
-  const declarations = readFileSync(join(packageRoot, "swift-command-types.d.ts"), "utf8");
-  const targets = readFileSync(join(packageRoot, "test-plan-result-types.d.ts"), "utf8");
-  const barrel = readFileSync(join(packageRoot, "types.d.ts"), "utf8");
-  assert.match(declarations, /export interface SwiftPackageBaseCommands \{/);
-  assert.match(declarations, /export interface XcodeContainerConfig \{/);
-  assert.match(declarations, /export interface XcodeConfig \{/);
-  assert.match(declarations, /\[packageRoot: string\]: string\[\];/);
-  assert.match(targets, /Swift uses \{@link SwiftPackageBaseCommands\} or `\["swift", "test"\]`\./);
-  assert.match(barrel, /export \* from "\.\/swift-command-types";/);
 });
 
 test("graph declarations expose GitHub Actions workflow relationships and virtual nodes", () => {

@@ -108,6 +108,7 @@ mod graphql;
 pub(crate) use graphql::is_graphql_document;
 mod nested_assets;
 mod sass;
+mod config_inputs;
 
 fn expand_nested_assets(
     edge_inputs: &GraphEdgeBuildInputs<'_>,
@@ -117,6 +118,7 @@ fn expand_nested_assets(
     core: &mut CoreIndependentEdges,
     diagnostics: &mut GraphFactDiagnostics,
 ) {
+    config_inputs::expand(edge_inputs, resolution.sources, workspace, &mut core.assets, diagnostics);
     sass::expand(edge_inputs, resolution.sources, &mut core.assets, diagnostics);
     graphql::expand(
         edge_inputs,

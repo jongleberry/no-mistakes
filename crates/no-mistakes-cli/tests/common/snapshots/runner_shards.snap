@@ -1,0 +1,42 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "shards": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/verify.yml",
+          "line": 13,
+          "message": ".github/workflows/verify.yml:13: cannot verify runner label for job `variable` (`strategy.matrix.shard` is not a static sequence).",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ${{ matrix.shard }}",
+          "target": "variable"
+        },
+        {
+          "file": ".github/workflows/verify.yml",
+          "line": 18,
+          "message": ".github/workflows/verify.yml:18: job `pinned` has a fixed runner label, but cannot verify that any matrix row survives (`strategy.matrix.shard` is not a static sequence). Provide a static matrix to verify the expected assignment.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: fixed",
+          "target": "pinned"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-runner-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -124,6 +124,7 @@ fn collect_call_edges_for_core(
             if !prerequisites.is_empty() {
                 output.call_prerequisites.calls.insert(path.clone(), prerequisites);
             }
+            resolution.collect_recursion_values(file, &mut output.call_prerequisites);
             Some(output)
         })
         .collect::<Vec<_>>();

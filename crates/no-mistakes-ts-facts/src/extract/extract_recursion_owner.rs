@@ -20,6 +20,13 @@ impl RecursionCollector {
         let param_map = Self::param_map(params);
 
         let reassigned = collect_reassigned(params, stmts, &param_map);
+        if !generator {
+            if let Some((offset, counter)) =
+                recursion_counter(stmts, params, &param_map, &reassigned)
+            {
+                self.facts.counters.insert(offset, counter);
+            }
+        }
         detect_recursive_capped_cursor(
             stmts,
             &param_map,

@@ -79,7 +79,11 @@ macro_rules! visit_type_and_expression_methods {
             record_import_meta_glob(self, call);
             let receiver = self.scoped_handle_receiver(call);
             let previous = std::mem::replace(&mut self.value_flow.scoped_handles.receiver, receiver);
+            let previous_callee = self.recursion_callee.replace(
+                crate::syntax_helpers::unwrap_ts_wrappers(&call.callee).span(),
+            );
             self.visit_receiver_call(call);
+            self.recursion_callee = previous_callee;
             self.value_flow.scoped_handles.receiver = previous;
         }
 

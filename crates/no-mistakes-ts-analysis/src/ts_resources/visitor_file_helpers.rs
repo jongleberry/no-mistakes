@@ -16,10 +16,19 @@ pub(super) struct FileHelper {
 }
 
 impl ResourceVisitor<'_> {
+    // Only allocate helper state in files that could read through Node fs.
+    // The actual call still has to resolve to a supported, unshadowed method.
+    pub(super) fn note_file_module(&mut self, module: &str) {
+        self.has_fs_import |= matches!(
+            module,
+            "fs" | "node:fs" | "fs/promises" | "node:fs/promises"
+        );
+    }
+
     // Keep calls and reads together by lexical binding, including calls that
     // precede the function declaration. Never substitute by spelling alone.
     pub(super) fn predeclare_file_helpers(&mut self, statements: &[Statement<'_>]) {
-        if self.file_bases.is_empty() {
+        if !self.has_fs_import && self.file_bases.is_empty() {
             return;
         }
         for statement in statements {
@@ -124,8 +133,12 @@ impl ResourceVisitor<'_> {
             for read in &helper.reads {
                 for argument in &helper.arguments {
                     let mut call = read.clone();
-                    call.path.value =
-                        format!("{}/{}", read.path.value.trim_end_matches('/'), argument);
+                    if call.path.base == super::ResourcePathBase::AnalysisRoot {
+                        call.path.value.clone_from(argument);
+                    } else {
+                        call.path.value =
+                            format!("{}/{}", read.path.value.trim_end_matches('/'), argument);
+                    }
                     self.facts.calls.push(call);
                 }
                 if helper.unknown || helper.arguments.is_empty() {

@@ -47,15 +47,25 @@ impl ResourceVisitor<'_> {
         if let Some(path) = self.static_resource_path(arg) {
             return Some(FilePath::Known(path));
         }
-        if self.file_bases.is_empty()
-            || !matches!(
-                kind,
-                ResourceCallKind::ReadFile | ResourceCallKind::ReadFileSync
-            )
-        {
+        if !matches!(
+            kind,
+            ResourceCallKind::ReadFile | ResourceCallKind::ReadFileSync
+        ) {
             return None;
         }
         match arg {
+            Argument::Identifier(id) => {
+                let Binding::FileParameter(index) = self.binding(id.name.as_str())? else {
+                    return None;
+                };
+                Some(FilePath::Parameter(
+                    index,
+                    ResourcePath {
+                        value: String::new(),
+                        base: ResourcePathBase::AnalysisRoot,
+                    },
+                ))
+            }
             Argument::TemplateLiteral(template) => self.template_path(template),
             Argument::CallExpression(call)
                 if self.node_binding(&call.callee) == Some(Binding::DirectoryPath) =>

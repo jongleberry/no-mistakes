@@ -783,6 +783,12 @@ passed to a call (`register({ load: () => readFileSync("data/order.json") })`).
 A test plan lists such a changed data file under `unaccounted_changed_files`
 unless something else links it.
 
+A local reader can pass its sole parameter straight to Node’s `readFile`
+or `readFileSync`. For example, if `contents` reads its argument directly,
+`contents("assets/count.tf")` connects the calling file to the input under
+the analysis root. The same file must declare the reader and call it.
+A runtime argument keeps a dynamic path diagnostic alongside any known reads.
+
 Node file reads can also use a constant directory derived from the module URL.
 For example, given `const base = fileURLToPath(new URL("../", import.meta.url))`,
 both `readFileSync(join(base, "palette.txt"))` and

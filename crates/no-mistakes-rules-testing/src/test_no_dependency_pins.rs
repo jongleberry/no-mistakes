@@ -69,7 +69,9 @@ pub fn scan_with_sources<S: RuleSources + Sync>(
     files: &[PathBuf],
     sources: &S,
 ) -> Result<Vec<RuleFinding>> {
-    let compiled = compile_options(opts)?;
+    let Some(compiled) = compile_for_scan(root, opts, files)? else {
+        return Ok(Vec::new());
+    };
     let mut findings: Vec<RuleFinding> = files
         .par_iter()
         .flat_map(|path| check_file_with_sources(root, path, &compiled, sources))
@@ -96,7 +98,30 @@ fn compile_custom_patterns(opts: &Options) -> Result<Vec<CompiledPattern>> {
         .collect()
 }
 
+fn compile_for_scan(
+    root: &Path,
+    opts: &Options,
+    files: &[PathBuf],
+) -> Result<Option<CompiledOptions>> {
+    let default_include = default_include_regex();
+    // Partial checks often select only production files. Custom globs and patterns
+    // must still be validated even when the selection is empty.
+    if opts.include.is_empty()
+        && opts.patterns.is_empty()
+        && !files
+            .iter()
+            .any(|path| default_include.is_match(&relative_slash_path(root, path)))
+    {
+        return Ok(None);
+    }
+    compile_with_include(opts, default_include).map(Some)
+}
+
 pub fn compile_options(opts: &Options) -> Result<CompiledOptions> {
+    compile_with_include(opts, default_include_regex())
+}
+
+fn compile_with_include(opts: &Options, default_include: Regex) -> Result<CompiledOptions> {
     let include = compile_include(opts)?;
     let patterns = if opts.patterns.is_empty() {
         let dependency = DEFAULT_PATTERNS
@@ -111,7 +136,7 @@ pub fn compile_options(opts: &Options) -> Result<CompiledOptions> {
     };
     Ok(CompiledOptions {
         include,
-        default_include: default_include_regex(),
+        default_include,
         patterns,
     })
 }

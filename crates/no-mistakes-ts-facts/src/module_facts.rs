@@ -8,6 +8,7 @@ mod legacy_references;
 mod manual;
 pub use manual::{ManualForward, ManualMock, ModuleMockCall};
 mod modules;
+pub(crate) use modules::qualifier_root;
 mod node_loaders;
 mod reads;
 mod receiver_safety;

@@ -1,13 +1,27 @@
 use super::{
     render::return_expression, AstKind, Attribute, BindingPattern, Collector, Expression, Shape,
 };
-use oxc_ast::ast::{CallExpression, ObjectPropertyKind};
+use oxc_ast::ast::{
+    ArrowFunctionBody, CallExpression, FormalParameters, ObjectPropertyKind, Statement,
+};
 use oxc_ast_visit::Visit;
+use oxc_syntax::operator::LogicalOperator;
 
 impl Collector<'_, '_> {
     pub(super) fn jsx_spread(&self, expression: &Expression<'_>) -> Shape {
         match expression.get_inner_expression() {
             Expression::CallExpression(call) => self.factory(call).unwrap_or(Shape::Unknown),
+            Expression::ConditionalExpression(branch) => Shape::Alternatives(Box::new([
+                self.fixed_object(&branch.consequent),
+                self.fixed_object(&branch.alternate),
+            ])),
+            // A falsy primitive contributes no enumerable keys.
+            Expression::LogicalExpression(expr) if expr.operator == LogicalOperator::And => {
+                Shape::Alternatives(Box::new([
+                    Shape::Object(Vec::new()),
+                    self.fixed_object(&expr.right),
+                ]))
+            }
             _ => self.shape(expression),
         }
     }
@@ -19,47 +33,88 @@ impl Collector<'_, '_> {
         };
         let symbol = self.binding(id)?;
         let scopes = self.semantic.scoping();
-        let AstKind::Function(function) = self.semantic.symbol_declaration(symbol).kind() else {
-            return None;
-        };
         if call.optional
-            || !function.is_function_declaration()
-            || function.r#async
-            || function.generator
             || scopes.symbol_is_mutated(symbol)
             || !scopes.symbol_redeclarations(symbol).is_empty()
-            || function.params.rest.is_some()
         {
             return None;
         }
-        let result = return_expression(function.body.as_ref()?)?.get_inner_expression();
-        let mut keys = Vec::new();
-        match function.params.items.as_slice() {
-            [] if call.arguments.is_empty() => self.collect_keys(result, None, &mut keys)?,
-            [param] => {
-                let BindingPattern::BindingIdentifier(binding) = &param.pattern else {
+        let node = self.semantic.symbol_declaration(symbol);
+        let function = match node.kind() {
+            AstKind::Function(f) if f.is_function_declaration() && !f.r#async && !f.generator => f,
+            AstKind::VariableDeclarator(var)
+                if matches!(self.semantic.nodes().parent_kind(node.id()),
+                AstKind::VariableDeclaration(decl) if decl.kind.is_const()) =>
+            {
+                var.id.get_binding_identifier()?;
+                let Expression::ArrowFunctionExpression(arrow) =
+                    var.init.as_ref()?.get_inner_expression()
+                else {
                     return None;
                 };
-                let symbol = binding.symbol_id.get()?;
-                if scopes.get_resolved_references(symbol).count() != 1 {
+                if arrow.r#async {
                     return None;
                 }
-                // Even without a named read, arguments[0] or eval can change the object.
-                let mut indirect = IndirectAccess(false);
-                indirect.visit_expression(result);
-                if indirect.0 {
-                    return None;
-                }
-                let input = match call.arguments.as_slice() {
-                    [] => param.initializer.as_deref()?,
-                    [argument] => argument.as_expression()?,
-                    _ => return None,
+                let result = match &arrow.body {
+                    ArrowFunctionBody::FunctionBody(body) => return_expression(body)?,
+                    _ => arrow.get_expression()?,
                 };
-                self.collect_keys(input.get_inner_expression(), None, &mut keys)?;
-                self.collect_keys(result, Some(symbol), &mut keys)?;
+                return Some(self.fixed_object(result));
             }
             _ => return None,
+        };
+        let body = function.body.as_ref()?;
+        let (Statement::ReturnStatement(ret), setup) = body.statements.split_last()? else {
+            return None;
+        };
+        let result = ret.argument.as_ref()?.get_inner_expression();
+        // A fresh literal with fixed keys cannot be changed by earlier setup
+        // or by the values assigned to its properties. Never follow a stored object.
+        if setup.iter().all(
+            |stmt| matches!(stmt, Statement::VariableDeclaration(decl) if decl.kind.is_const()),
+        ) {
+            let fixed = self.fixed_object(result);
+            if !matches!(fixed, Shape::Unknown) {
+                return Some(fixed);
+            }
         }
+        if !setup.is_empty() || function.params.rest.is_some() {
+            return None;
+        }
+        self.with_overrides(call, &function.params, result)
+    }
+
+    fn with_overrides(
+        &self,
+        call: &CallExpression<'_>,
+        params: &FormalParameters<'_>,
+        result: &Expression<'_>,
+    ) -> Option<Shape> {
+        let [param] = params.items.as_slice() else {
+            return None;
+        };
+        let mut keys = Vec::new();
+        let BindingPattern::BindingIdentifier(binding) = &param.pattern else {
+            return None;
+        };
+        let symbol = binding.symbol_id.get()?;
+        let scopes = self.semantic.scoping();
+        if scopes.get_resolved_references(symbol).take(2).count() != 1 {
+            return None;
+        }
+        // Even without a named read, arguments[0] or eval can change the object.
+        let mut indirect = IndirectAccess(false);
+        indirect.visit_expression(result);
+        if indirect.0 {
+            return None;
+        }
+        let input = match call.arguments.as_slice() {
+            [] => param.initializer.as_deref()?,
+            [argument] => argument.as_expression()?,
+            _ => return None,
+        };
+        self.collect_keys(input.get_inner_expression(), None, &mut keys)?;
+        self.collect_keys(result, Some(symbol), &mut keys)?;
         Some(Shape::Object(keys))
     }
 }
@@ -73,6 +128,14 @@ impl<'a> Visit<'a> for IndirectAccess {
 }
 
 impl Collector<'_, '_> {
+    fn fixed_object(&self, expression: &Expression<'_>) -> Shape {
+        let mut keys = Vec::new();
+        match self.collect_keys(expression.get_inner_expression(), None, &mut keys) {
+            Some(()) => Shape::Object(keys),
+            None => Shape::Unknown,
+        }
+    }
+
     fn collect_keys(
         &self,
         expression: &Expression<'_>,

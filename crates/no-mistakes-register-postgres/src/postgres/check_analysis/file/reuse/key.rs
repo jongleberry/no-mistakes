@@ -121,7 +121,6 @@ pub(super) fn is_tx_inert(
 ) -> bool {
     has_no_tx
         && !signals.saw_using_decl.get()
-        && !signals.used_tx_appended_identifier.get()
         && !signals.saw_member_call_or_capture.get()
         && facts.calls.is_empty()
         && facts.pending_relative.calls.is_empty()

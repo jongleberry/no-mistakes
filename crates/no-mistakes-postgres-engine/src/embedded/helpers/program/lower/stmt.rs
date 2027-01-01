@@ -187,6 +187,7 @@ pub(super) fn contributes_sql(statement: &Stmt) -> bool {
                 || arms.iter().any(|arm| expr::contributes_sql(&arm.value))
                 || default.as_ref().is_some_and(expr::contributes_sql)
         }
+        Stmt::BoundFilter(_) => true,
         Stmt::Try(..)
         | Stmt::Destructure(..)
         | Stmt::LengthGuard(..)

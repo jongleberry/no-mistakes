@@ -29,6 +29,7 @@ impl EmbeddedSqlFileFacts {
             || !self.exported_constants.is_empty()
             || !self.exported_const_records.is_empty()
             || !self.imported_record_escapes.is_empty()
+            || !self.static_fragments.is_empty()
             || !self.pending_imported.is_empty()
             || self
                 .calls
@@ -55,6 +56,7 @@ impl EmbeddedSqlFileFacts {
         self.exported_constants = Default::default();
         self.exported_const_records = Default::default();
         self.imported_record_escapes = Vec::new();
+        self.static_fragments = Default::default();
         self.pending_imported = Vec::new();
         self.pending_relative = Default::default();
         self.pending_relative.typed.module = Arc::clone(vacant_module);

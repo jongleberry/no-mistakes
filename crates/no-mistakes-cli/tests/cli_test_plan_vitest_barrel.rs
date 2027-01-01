@@ -350,3 +350,45 @@ fn vitest_lazy_barrel_keeps_uncertain_reads_and_load_effects() {
     let missing = plan_fixture("vitest-lazy-palette", "absent.ts");
     assert_eq!(missing["warnings"][0]["type"], "unknown-changed-file");
 }
+
+#[test]
+fn lazy_barrel_mock() {
+    let plan = plan_fixture("vitest-lazy-mock", "cool.ts");
+    assert_eq!(plan["groups"][0]["selected"], json!(["shade.test.ts"]));
+}
+
+#[test]
+fn lazy_barrel_do_mock() {
+    let plan = plan_fixture("vitest-lazy-do-mock", "cool.ts");
+    assert_eq!(plan["groups"][0]["selected"], json!(["shade.test.ts"]));
+}
+
+#[test]
+fn lazy_barrel_named() {
+    let plan = plan_fixture("vitest-lazy-named", "cool.ts");
+    assert_eq!(plan["groups"][0]["selected"], json!(["shade.test.ts"]));
+}
+
+#[test]
+fn lazy_barrel_setup() {
+    let plan = plan_fixture("vitest-lazy-setup", "cool.ts");
+    assert_eq!(plan["groups"][0]["selected"], json!(["shade.test.ts"]));
+}
+
+#[test]
+fn lazy_barrel_shared() {
+    let plan = plan_fixture("vitest-lazy-shared", "cool.ts");
+    assert_eq!(plan["groups"][0]["selected"], json!(["shade.test.ts"]));
+}
+
+#[test]
+fn lazy_barrel_actual_helper() {
+    let plan = plan_fixture("vitest-lazy-actual-helper", "cool.ts");
+    assert_eq!(plan["groups"][0]["selected"], json!(["shade.test.ts"]));
+}
+
+#[test]
+fn lazy_barrel_mock_helper() {
+    let plan = plan_fixture("vitest-lazy-mock-helper", "cool.ts");
+    assert_eq!(plan["groups"][0]["selected"], json!(["shade.test.ts"]));
+}

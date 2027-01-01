@@ -1,5 +1,7 @@
 #[derive(Default)]
 struct VitestInitialization {
+    possible_loaders: Vec<NodeId>,
+    broad_readers: OnceLock<FxHashSet<NodeId>>,
     effectful_files: FxHashSet<FileNode>,
     eager_imports: FxHashSet<(FileNode, FileNode)>,
 }
@@ -14,6 +16,7 @@ fn merge_vitest_barrel_runtime(
     let Some(barrels) = &sites.pure_barrel_files else {
         return;
     };
+    sites.vitest_initialization.possible_loaders = possible_vitest_loaders(inputs, facts);
     sites.vitest_initialization.effectful_files = forward
         .values()
         .flatten()

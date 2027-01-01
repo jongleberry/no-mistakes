@@ -3,6 +3,8 @@ use crate::codebase::package_deps::{dependency_entries_from_source_store, ALL_DE
 use crate::codebase::ts_symbols::Export;
 use crate::config::v2::schema::{NoMistakesConfig, ProjectType};
 
+mod entries;
+
 /// A filename alone cannot establish that Next owns this package.
 pub(super) fn contract(
     target: &Target,
@@ -34,6 +36,11 @@ pub(super) fn contract(
         if file.parent()? != root {
             return None;
         }
+    } else if entries::project_file(stem) {
+        let dir = file.parent()?.strip_prefix(root).ok()?;
+        if !dir.as_os_str().is_empty() && dir != std::path::Path::new("src") {
+            return None;
+        }
     } else {
         let rel = file.strip_prefix(root).ok()?;
         // A top-level app directory takes precedence over src/app.
@@ -51,7 +58,11 @@ pub(super) fn contract(
             .strip_prefix("app")
             .or_else(|_| rel.strip_prefix("src/app"))
             .ok()?;
-        if matches!(stem, "global-error" | "robots" | "manifest") && app.components().count() != 1 {
+        if matches!(
+            stem,
+            "global-error" | "global-not-found" | "robots" | "manifest"
+        ) && app.components().count() != 1
+        {
             return None;
         }
         if app
@@ -63,23 +74,8 @@ pub(super) fn contract(
     }
     dependency_entries_from_source_store(&manifest, ALL_DEPENDENCY_FIELDS, &target.sources)
         .iter()
-        .any(|dep| {
-            dep.name == "next"
-                && (is_default_value(export) || supported(&export.name, &dep.specifier))
-        })
+        .any(|dep| dep.name == "next" && entries::supported(stem, export, &dep.specifier))
         .then_some(reason)
-}
-
-fn supported(name: &str, version: &str) -> bool {
-    use nodejs_semver::Range;
-    let required = match name {
-        "experimental_ppr" => "15",
-        "ensureStatic" | "instant" | "prefetch" => ">=16",
-        _ => return true,
-    };
-    Range::parse(version).map_or(true, |range| {
-        range.allows_any(&Range::parse(required).expect("valid Next.js version range"))
-    })
 }
 
 fn file_contract(stem: &str, ext: &str, export: &Export) -> Option<&'static str> {
@@ -92,6 +88,9 @@ fn file_contract(stem: &str, ext: &str, export: &Export) -> Option<&'static str>
     }
     if !matches!(ext, "js" | "jsx" | "ts" | "tsx") {
         return None;
+    }
+    if entries::project_file(stem) {
+        return entries::reason(stem, ext, export);
     }
     let name = export.name.as_str();
     let segment = matches!(
@@ -124,9 +123,8 @@ fn file_contract(stem: &str, ext: &str, export: &Export) -> Option<&'static str>
                 "next-page"
             })
         }
-        "template" | "loading" | "error" | "global-error" | "not-found" | "default" => {
-            default.then_some("next-component")
-        }
+        "template" | "loading" | "error" | "global-error" | "not-found" | "default"
+        | "forbidden" | "unauthorized" | "global-not-found" => default.then_some("next-component"),
         "route" => (is_route_method(export) || segment || name == "generateStaticParams")
             .then_some("next-route"),
         "robots" | "manifest" | "sitemap" => {

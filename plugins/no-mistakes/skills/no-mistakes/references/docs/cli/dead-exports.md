@@ -60,7 +60,9 @@ or contributes a name to paths output.
     `experimental_ppr`. Next 16 supports `ensureStatic`, `instant` and `prefetch`.
   - Templates, loading and error boundaries, root global errors, not-found
     components and parallel route defaults supply only the default export
-    (`next-component`).
+    (`next-component`). Next 15.1 adds the `forbidden` and `unauthorized`
+    defaults in any segment. Next 15.4 adds the `global-not-found` default
+    at the active app root only.
   - Route handlers (`next-route`) supply `GET`, `HEAD`, `POST`, `PUT`, `PATCH`,
     `DELETE`, `OPTIONS`, `generateStaticParams` and segment settings.
   - Metadata routes (`next-metadata`) supply a default and segment settings.
@@ -71,6 +73,18 @@ or contributes a name to paths output.
   - Shared segment settings are `dynamic`, `dynamicParams`, `revalidate`,
     `fetchCache`, `runtime`, `preferredRegion` and `maxDuration`. A setting
     can be valid only in some rendering modes.
+  - At the project root or directly in `src`, Next.js recognizes these
+    entry files. The same names inside a route or a nested utility folder
+    have no special meaning. Version checks use the declared Next.js range.
+    - `instrumentation` supplies `register` since 13.2 and `onRequestError`
+      since 15 (`next-instrumentation`). Client instrumentation in
+      `instrumentation-client` supplies `onRouterTransitionStart` since
+      15.3 (`next-instrumentation-client`).
+    - `middleware` supplies a default or named `middleware` function and
+      `config` since 12 (`next-middleware`). Next 16 adds `proxy`, with a
+      default or named `proxy` function and `config` (`next-proxy`).
+    - `mdx-components` supplies `useMDXComponents` since 13.1.2
+      (`next-mdx-components`).
 - Playwright and commitlint can consume a config default without an import
   (`playwright-config`, `commitlint-config`). An explicit Playwright test
   configuration or a package script selecting a config supplies that evidence.

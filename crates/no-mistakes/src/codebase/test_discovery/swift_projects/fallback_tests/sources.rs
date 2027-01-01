@@ -8,14 +8,19 @@ use crate::codebase::test_discovery::{DiscoveryRequest, TestRunner};
 use crate::codebase::ts_resolver::TsConfig;
 use crate::config::v2::schema::NoMistakesConfig;
 use crate::integration_tests::types::ConfigProject;
+use no_mistakes_invocation::RepoPath;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+
+fn p(base: &Path, rel: &str) -> PathBuf {
+    RepoPath::resolve_os_path(base, rel)
+}
 
 #[test]
 fn guessed_non_test_target_root_stays_quiet_without_widening_scope() {
     let root = Path::new("/repo");
-    let computed = root.join("packages/computed");
-    let nested = computed.join("Nested");
+    let computed = p(root, "packages/computed");
+    let nested = p(&computed, "Nested");
     let mut computed_pkg = SwiftPackageFacts {
         package_root: computed.clone(),
         ..Default::default()
@@ -26,7 +31,7 @@ fn guessed_non_test_target_root_stays_quiet_without_widening_scope() {
             name: "Core".into(),
             is_test: false,
             guessed_root: true,
-            roots: vec![computed.join("Sources/Core")],
+            roots: vec![p(&computed, "Sources/Core")],
             ..Default::default()
         },
     );
@@ -35,7 +40,7 @@ fn guessed_non_test_target_root_stays_quiet_without_widening_scope() {
         SwiftTargetFacts {
             name: "CoreTests".into(),
             is_test: true,
-            roots: vec![computed.join("Tests/CoreTests")],
+            roots: vec![p(&computed, "Tests/CoreTests")],
             ..Default::default()
         },
     );
@@ -48,7 +53,7 @@ fn guessed_non_test_target_root_stays_quiet_without_widening_scope() {
         SwiftTargetFacts {
             name: "NestedTests".into(),
             is_test: true,
-            roots: vec![nested.join("Tests/NestedTests")],
+            roots: vec![p(&nested, "Tests/NestedTests")],
             ..Default::default()
         },
     );
@@ -66,15 +71,15 @@ fn guessed_non_test_target_root_stays_quiet_without_widening_scope() {
     let scope = SwiftFallbackScope::for_request(&request, &[]);
 
     assert_eq!(
-        scope.classify_path(&computed.join("CustomLib/Core/Tests/Helper.swift")),
+        scope.classify_path(&p(&computed, "CustomLib/Core/Tests/Helper.swift")),
         SwiftFallbackDecision::SkipConfigured
     );
     assert_eq!(
-        scope.classify_path(&nested.join("Extra/Tests/NestedOrphan.swift")),
+        scope.classify_path(&p(&nested, "Extra/Tests/NestedOrphan.swift")),
         SwiftFallbackDecision::SkipUnconfigured(Some(nested))
     );
     assert_eq!(
-        scope.classify_path(&root.join("apps/mobile/Tests/AppTests.swift")),
+        scope.classify_path(&p(root, "apps/mobile/Tests/AppTests.swift")),
         SwiftFallbackDecision::SkipUnconfigured(None)
     );
 }
@@ -121,9 +126,11 @@ fn allow_fallback_skips_manifests_records_target_root_orphans_and_preserves_sele
         xcode_configured: PackageCoverage::default(),
     };
     let mut unconfigured = Vec::new();
+    let manifest = p(&root, "Package.swift");
+    let orphan = p(&root, "Checks/OrphanCheck.swift");
     assert!(!allow_fallback(
         Some(&scope),
-        &root.join("Package.swift"),
+        &manifest,
         "Package.swift",
         false,
         true,
@@ -133,14 +140,14 @@ fn allow_fallback_skips_manifests_records_target_root_orphans_and_preserves_sele
 
     assert!(!allow_fallback(
         Some(&scope),
-        &root.join("Checks/OrphanCheck.swift"),
+        &orphan,
         "Checks/OrphanCheck.swift",
         false,
         true,
         &mut unconfigured
     ));
     assert_eq!(unconfigured.len(), 1);
-    assert_eq!(unconfigured[0].path, root.join("Checks/OrphanCheck.swift"));
+    assert_eq!(unconfigured[0].path, orphan);
     assert_eq!(
         unconfigured[0].package_root.as_deref(),
         Some(root.as_path())
@@ -149,7 +156,7 @@ fn allow_fallback_skips_manifests_records_target_root_orphans_and_preserves_sele
     let unrestricted = SwiftFallbackScope::Unrestricted;
     assert!(!allow_fallback(
         Some(&unrestricted),
-        &root.join("Checks/OrphanCheck.swift"),
+        &orphan,
         "Checks/OrphanCheck.swift",
         false,
         true,

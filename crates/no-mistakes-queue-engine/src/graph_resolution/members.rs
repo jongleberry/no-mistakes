@@ -8,6 +8,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 struct Field {
+    origin: (PathBuf, u32),
     name: Option<String>,
     library: Option<QueueLibrary>,
     broadcast: bool,
@@ -35,7 +36,7 @@ fn lookup<R: ImportResolverFacade>(
         file = &facts[&current];
         let members = &file.class_fields.members;
         if let Some(index) = members.classes.get(&origin.binding) {
-            return field(file, *index, !construct, key);
+            return field(file, current, *index, !construct, key);
         }
         if *construct {
             return None;
@@ -45,10 +46,16 @@ fn lookup<R: ImportResolverFacade>(
     let Owner::Local(index, is_static) = owner else {
         return None;
     };
-    field(file, *index, *is_static, key)
+    field(file, current, *index, *is_static, key)
 }
 
-fn field(file: &FileFacts, index: usize, is_static: bool, key: &str) -> Option<Field> {
+fn field(
+    file: &FileFacts,
+    path: PathBuf,
+    index: usize,
+    is_static: bool,
+    key: &str,
+) -> Option<Field> {
     let members = &file.class_fields.members;
     let name = if is_static {
         format!("static {key}")
@@ -56,12 +63,6 @@ fn field(file: &FileFacts, index: usize, is_static: bool, key: &str) -> Option<F
         key.to_owned()
     };
     let id = members.fields.get(&(index, name))?;
-    declaration(file, *id)
-}
-
-fn declaration(file: &FileFacts, id: u32) -> Option<Field> {
-    let members = &file.class_fields.members;
-    let id = &id;
     let library = file.queue_declaration_libraries.get(id).copied();
     let flow = members.flows.contains(id);
     let name = match file.queue_declarations.get(id) {
@@ -70,6 +71,7 @@ fn declaration(file: &FileFacts, id: u32) -> Option<Field> {
         _ => return None,
     };
     Some(Field {
+        origin: (path, *id),
         name,
         library,
         flow,
@@ -85,20 +87,27 @@ pub(crate) fn resolve<R: ImportResolverFacade>(
     let mut updates = Vec::new();
     for (path, file) in facts.iter() {
         for (&id, (owner, key)) in &file.class_fields.members.reads {
-            let value = lookup(facts, resolver, remapper, path, owner, key).or_else(|| {
-                let reference = file.class_fields.members.namespace.get(&id)?;
-                let origin = imported_origin(facts, resolver, remapper, path, reference)?;
-                let target = facts.get(&origin.file)?;
-                declaration(
-                    target,
-                    *target.queue_binding_declarations.get(&origin.binding)?,
-                )
-            });
-            updates.push((path.clone(), id, value));
+            let value = lookup(facts, resolver, remapper, path, owner, key);
+            let namespace = file
+                .class_fields
+                .members
+                .namespace
+                .get(&id)
+                .filter(|reference| {
+                    value.is_none()
+                        && imported_origin(facts, resolver, remapper, path, reference).is_some()
+                });
+            updates.push((path.clone(), id, value, namespace.cloned()));
         }
     }
-    for (path, id, value) in updates {
+    for (path, id, value, namespace) in updates {
         let file = facts.get_mut(&path).unwrap();
+        if let Some(reference) = namespace {
+            // Keep the original namespace path, including its option defaults.
+            file.queue_declarations
+                .insert(id, LocalQueue::ImportedQueue(reference));
+            continue;
+        }
         let Some(field) = value else {
             // The same pruning as an unproven import held by `this` also
             // discards job policy and debounce notes for unrelated objects.
@@ -129,6 +138,7 @@ pub(crate) fn resolve<R: ImportResolverFacade>(
             file.class_fields.imported.insert(id);
             continue;
         }
+        file.class_fields.members.origins.insert(id, field.origin);
         if let Some(name) = field.name {
             file.queue_declarations.insert(id, LocalQueue::Known(name));
         } else {

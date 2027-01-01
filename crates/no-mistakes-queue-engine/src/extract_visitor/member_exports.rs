@@ -32,12 +32,12 @@ impl<'a> QueueVisitor<'a> {
                 Statement::ClassDeclaration(c) => self.register_class(c, false),
                 Statement::ExportDeclaration(e) => {
                     if let Declaration::ClassDeclaration(c) = &e.declaration {
-                        self.register_class(c, false)
+                        self.register_class(c, false);
                     }
                 }
                 Statement::ExportDefaultDeclaration(e) => {
                     if let ExportDefaultDeclarationKind::ClassDeclaration(c) = &e.declaration {
-                        self.register_class(c, true)
+                        self.register_class(c, true);
                     }
                 }
                 _ => {}

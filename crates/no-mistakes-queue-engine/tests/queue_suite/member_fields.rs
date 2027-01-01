@@ -75,3 +75,26 @@ fn member_fields_report_missing_worker() {
         report.check
     );
 }
+
+#[test]
+fn namespace_and_field_reads_keep_the_defining_files_defaults() {
+    let report = analyze_project(&fixture("namespace-enqueue"), None, &[]).unwrap();
+    let nested = report
+        .check
+        .iter()
+        .filter(|row| row.job.as_deref() == Some("sent-nested"))
+        .collect::<Vec<_>>();
+    assert_eq!(nested.len(), 2, "{nested:?}");
+    assert!(nested
+        .iter()
+        .all(|row| row.queue_file.as_deref() == Some("src/warehouse.ts")));
+
+    let fields = analyze_project(&fixture("member-defaults"), None, &[]).unwrap();
+    let missing = fields
+        .check
+        .iter()
+        .filter(|row| row.kind == "missing-job-option")
+        .map(|row| (row.job.as_deref(), row.queue_file.as_deref()))
+        .collect::<Vec<_>>();
+    assert_eq!(missing, [(Some("without-default"), Some("owner.ts"))]);
+}

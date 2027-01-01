@@ -36,6 +36,7 @@ pub(crate) struct Members {
     pub values: HashMap<String, Owner>,
     pub fields: HashMap<(usize, String), u32>,
     pub flows: HashSet<u32>,
+    pub origins: HashMap<u32, (std::path::PathBuf, u32)>,
     pub namespace: HashMap<u32, String>,
     pub workers: Vec<(usize, u32)>,
     pub reads: HashMap<u32, (Owner, String)>,

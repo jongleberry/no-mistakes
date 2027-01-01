@@ -35,8 +35,10 @@ export interface QueryReachedPerItemOptions {
   /** Effect sinks to check. */
   effects: string[];
   allow?: QueryReachedPerItemAllowEntry[];
-  /** Exempt proven page reads in counted cursor loops. Defaults to false. */
+  /** Exempt proven sequential page reads in counted cursor loops and, with checkRecursion, recursion. Defaults to false. */
   exemptCappedCursorPageReads?: boolean;
+  /** Report recursion that repeats a configured effect sink. Once-only retries stay quiet. Uncertain paths follow unanalyzable. Defaults to false. */
+  checkRecursion?: boolean;
   /**
    * Shipped language frontends that also project per-item call-policy facts.
    * TypeScript stays on when this is omitted. Each name needs its configured

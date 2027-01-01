@@ -105,6 +105,8 @@ pub(super) fn run_check(
             super::super::postgres_held_client::factory_end_groups(&config);
     }
     fact_plan.graph.query_chunk_proofs |= config.rule_configured(super::QUERY_REACHED_PER_ITEM);
+    fact_plan.graph.recursion_facts |=
+        super::super::query_reached_per_item::needs_recursion_facts(&config);
     fact_plan.graph.per_item_calls |=
         super::super::no_single_enqueue_in_loop::demands_analysis(&config);
     crate::codebase::rules::forbidden_calls::configure_argument_facts(

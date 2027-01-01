@@ -1,0 +1,452 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "checked": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/boundaries.mts",
+          "import": "binary",
+          "line": 23,
+          "message": "recursive call is unanalyzable: `binary` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "if (step === 0) return binary(next - 1);"
+        },
+        {
+          "file": "src/boundaries.mts",
+          "import": "callbackReturn",
+          "line": 83,
+          "message": "recursive call is unanalyzable: `callbackReturn` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "if (node.child) return callbackReturn(node.child);"
+        },
+        {
+          "file": "src/boundaries.mts",
+          "import": "crawl",
+          "line": 8,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: map callback `crawl` reaches `postgres` via crawl/<anonymous:1> → crawl → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "if (!kid.leaf) return crawl(kid);",
+          "target": "postgres: crawl/<anonymous:1> → crawl → write"
+        },
+        {
+          "file": "src/boundaries.mts",
+          "import": "elseIf",
+          "line": 36,
+          "message": "recursive call is unanalyzable: `elseIf` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "else if (node.child) await elseIf(node.child);"
+        },
+        {
+          "file": "src/boundaries.mts",
+          "import": "fn",
+          "line": 78,
+          "message": "recursive call is unanalyzable: `fn` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await fn();"
+        },
+        {
+          "file": "src/boundaries.mts",
+          "import": "invoke",
+          "line": 82,
+          "message": "recursive call is unanalyzable: `invoke` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await invoke(async () => {"
+        },
+        {
+          "file": "src/boundaries.mts",
+          "import": "member",
+          "line": 17,
+          "message": "recursive call is unanalyzable: `member` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "if (!done) return member(state.done);"
+        },
+        {
+          "file": "src/boundaries.mts",
+          "import": "nested",
+          "line": 42,
+          "message": "recursive call is unanalyzable: `nested` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "if (node.child) return nested(node.child);"
+        },
+        {
+          "file": "src/boundaries.mts",
+          "import": "overwritten",
+          "line": 74,
+          "message": "recursive call is unanalyzable: `overwritten` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return overwritten(result.next, page + 1);"
+        },
+        {
+          "file": "src/boundaries.mts",
+          "import": "partial",
+          "line": 59,
+          "message": "recursive call is unanalyzable: `partial` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return partial(true);"
+        },
+        {
+          "file": "src/boundaries.mts",
+          "import": "property",
+          "line": 30,
+          "message": "recursive call is unanalyzable: `property` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return property({ flag: false });"
+        },
+        {
+          "file": "src/boundaries.mts",
+          "import": "reassigned",
+          "line": 51,
+          "message": "recursive call is unanalyzable: `reassigned` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return reassigned(done);"
+        },
+        {
+          "file": "src/boundaries.mts",
+          "import": "sibling",
+          "line": 65,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `sibling` reaches `postgres` via sibling → sibling → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "if (n === 1) await sibling(1);",
+          "target": "postgres: sibling → sibling → read"
+        },
+        {
+          "file": "src/boundaries.mts",
+          "import": "sibling",
+          "line": 66,
+          "message": "recursive call is unanalyzable: `sibling` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "if (n === 2) await sibling(0);"
+        },
+        {
+          "file": "src/cycles.mts",
+          "import": "dispatch",
+          "line": 49,
+          "message": "recursive call is unanalyzable: `dispatch` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await dispatch();"
+        },
+        {
+          "file": "src/cycles.mts",
+          "import": "dispatch",
+          "line": 52,
+          "message": "recursive call is unanalyzable: `dispatch` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await dispatch();"
+        },
+        {
+          "file": "src/cycles.mts",
+          "import": "guardedA",
+          "line": 9,
+          "message": "recursive call is unanalyzable: `guardedA` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "if (flag) await guardedA();"
+        },
+        {
+          "file": "src/cycles.mts",
+          "import": "guardedB",
+          "line": 5,
+          "message": "recursive call is unanalyzable: `guardedB` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await guardedB(false);"
+        },
+        {
+          "file": "src/cycles.mts",
+          "import": "nestedExit",
+          "line": 45,
+          "message": "recursive call is unanalyzable: `nestedExit` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await nestedExit(true);"
+        },
+        {
+          "file": "src/cycles.mts",
+          "import": "next",
+          "line": 59,
+          "message": "recursive call is unanalyzable: `next` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await next();"
+        },
+        {
+          "file": "src/cycles.mts",
+          "import": "plainA",
+          "line": 18,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `plainA` reaches `postgres` via plainB → plainA → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await plainA();",
+          "target": "postgres: plainB → plainA → read"
+        },
+        {
+          "file": "src/cycles.mts",
+          "import": "plainB",
+          "line": 14,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `plainB` reaches `postgres` via plainA → plainB → plainA → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await plainB();",
+          "target": "postgres: plainA → plainB → plainA → read"
+        },
+        {
+          "file": "src/cycles.mts",
+          "import": "selected",
+          "line": 37,
+          "message": "recursive call is unanalyzable: `selected` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await selected();"
+        },
+        {
+          "file": "src/guards.mts",
+          "import": "allKnown",
+          "line": 73,
+          "message": "recursive call is unanalyzable: `allKnown` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return allKnown(true, true);"
+        },
+        {
+          "file": "src/guards.mts",
+          "import": "alternate",
+          "line": 5,
+          "message": "recursive call is unanalyzable: `alternate` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "if (!flag) return alternate(true);"
+        },
+        {
+          "file": "src/guards.mts",
+          "import": "alternate",
+          "line": 6,
+          "message": "recursive call is unanalyzable: `alternate` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return alternate(false);"
+        },
+        {
+          "file": "src/guards.mts",
+          "import": "callback",
+          "line": 43,
+          "message": "recursive call is unanalyzable: `callback` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "if (!value) await invoke((v) => callback(v));"
+        },
+        {
+          "file": "src/guards.mts",
+          "import": "cases",
+          "line": 28,
+          "message": "recursive call is unanalyzable: `cases` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return cases(true);"
+        },
+        {
+          "file": "src/guards.mts",
+          "import": "coerced",
+          "line": 53,
+          "message": "recursive call is unanalyzable: `coerced` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "if (value == 1) return coerced('1');"
+        },
+        {
+          "file": "src/guards.mts",
+          "import": "conditional",
+          "line": 11,
+          "message": "recursive call is unanalyzable: `conditional` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return done ? undefined : conditional(true);"
+        },
+        {
+          "file": "src/guards.mts",
+          "import": "conjunction",
+          "line": 16,
+          "message": "recursive call is unanalyzable: `conjunction` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "!done && (await conjunction(true));"
+        },
+        {
+          "file": "src/guards.mts",
+          "import": "disjunction",
+          "line": 21,
+          "message": "recursive call is unanalyzable: `disjunction` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "done || (await disjunction(true));"
+        },
+        {
+          "file": "src/guards.mts",
+          "import": "fn",
+          "line": 39,
+          "message": "recursive call is unanalyzable: `fn` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "async function invoke(fn: (v: number) => Promise<void>) { await fn(0); }"
+        },
+        {
+          "file": "src/guards.mts",
+          "import": "invoke",
+          "line": 43,
+          "message": "recursive call is unanalyzable: `invoke` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "if (!value) await invoke((v) => callback(v));"
+        },
+        {
+          "file": "src/guards.mts",
+          "import": "mixed",
+          "line": 35,
+          "message": "recursive call is unanalyzable: `mixed` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return mixed(true, Math.random() > 0.5);"
+        },
+        {
+          "file": "src/guards.mts",
+          "import": "mutated",
+          "line": 60,
+          "message": "recursive call is unanalyzable: `mutated` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "if (!opts.done) return mutated(next);"
+        },
+        {
+          "file": "src/guards.mts",
+          "import": "shared",
+          "line": 66,
+          "message": "recursive call is unanalyzable: `shared` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "if (left) return shared(true, false);"
+        },
+        {
+          "file": "src/guards.mts",
+          "import": "shared",
+          "line": 67,
+          "message": "recursive call is unanalyzable: `shared` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return shared(true, true);"
+        },
+        {
+          "file": "src/guards.mts",
+          "import": "template",
+          "line": 48,
+          "message": "recursive call is unanalyzable: `template` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "if (!value) return template(`${value}`);"
+        },
+        {
+          "file": "src/mutual-a.mts",
+          "import": "stepB",
+          "line": 7,
+          "message": "recursive call is unanalyzable: `stepB` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await stepB(ids, depth - 1);"
+        },
+        {
+          "file": "src/mutual-b.mts",
+          "import": "stepA",
+          "line": 5,
+          "message": "recursive call is unanalyzable: `stepA` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await stepA(ids, depth - 1);"
+        },
+        {
+          "file": "src/pages.mts",
+          "import": "extra",
+          "line": 12,
+          "message": "recursive call is unanalyzable: `extra` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return extra(rows.next, page + 1, limit);"
+        },
+        {
+          "file": "src/pages.mts",
+          "import": "indirect",
+          "line": 30,
+          "message": "recursive call is unanalyzable: `indirect` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return indirect(rows.next, page + 1, limit);"
+        },
+        {
+          "file": "src/pages.mts",
+          "import": "missing",
+          "line": 37,
+          "message": "recursive call is unanalyzable: `missing` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return missing(rows.next, page + 1);"
+        },
+        {
+          "file": "src/pages.mts",
+          "import": "moving",
+          "line": 19,
+          "message": "recursive call is unanalyzable: `moving` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return moving(rows.next, page + 1, limit + 1);"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "filtered": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/mutual-a.mts",
+          "import": "stepB",
+          "line": 7,
+          "message": "recursive call is unanalyzable: `stepB` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await stepB(ids, depth - 1);"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/boundaries.mts",
+          "import": "crawl",
+          "line": 8,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: map callback `crawl` reaches `postgres` via crawl/<anonymous:1> → crawl → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "if (!kid.leaf) return crawl(kid);",
+          "target": "postgres: crawl/<anonymous:1> → crawl → write"
+        },
+        {
+          "file": "src/boundaries.mts",
+          "import": "sibling",
+          "line": 65,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `sibling` reaches `postgres` via sibling → sibling → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "if (n === 1) await sibling(1);",
+          "target": "postgres: sibling → sibling → read"
+        },
+        {
+          "file": "src/cycles.mts",
+          "import": "plainA",
+          "line": 18,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `plainA` reaches `postgres` via plainB → plainA → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await plainA();",
+          "target": "postgres: plainB → plainA → read"
+        },
+        {
+          "file": "src/cycles.mts",
+          "import": "plainB",
+          "line": 14,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `plainB` reaches `postgres` via plainA → plainB → plainA → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await plainB();",
+          "target": "postgres: plainA → plainB → plainA → read"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

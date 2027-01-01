@@ -93,8 +93,15 @@ impl SwiftTestMethod {
     }
 }
 
+#[derive(Debug, Clone)]
+pub(crate) enum XCTestClass {
+    Base(String),
+    Final(String),
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct SwiftFileFacts {
+    pub(crate) xctest_class: Option<XCTestClass>,
     pub has_parse_error: bool,
     pub path: PathBuf,
     pub target: Option<String>,

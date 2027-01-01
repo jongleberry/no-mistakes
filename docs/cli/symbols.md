@@ -46,6 +46,21 @@ even when the repository root has no matching alias.
 The signature impact of a Rust item warns about code that compiles a file whose
 path cannot be read, when that file could hold another caller.
 
+## Native member references
+
+A C# call such as `clay.Stamp<int>(3)` refers to `Stamp`. A field in another
+part of the same partial type can supply the receiver type. A local initialized
+by a factory can also get its type from the factory's return declaration.
+Signature impact marks these inferred callers as possible because a local
+binding or another overload can change the result. Constructing an object
+inside a factory argument does not establish the type returned by the factory.
+
+In Swift, an extension can read a property of the extended type without
+writing `self.`. Signature impact retains these possible reads because local
+names can shadow the property. When several files declare the same Swift
+function or property name, a name match alone does not identify its owner.
+The caller stays visible with a warning about that ambiguity.
+
 ## C# extension callers
 
 C# extension methods can be called without naming their declaring class.

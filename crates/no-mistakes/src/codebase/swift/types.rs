@@ -111,6 +111,8 @@ pub struct SwiftFileFacts {
     pub declaration_lines: Vec<u32>,
     pub declaration_kinds: Vec<&'static str>,
     pub references: Vec<String>,
+    pub(crate) type_bodies: Vec<(String, std::ops::RangeInclusive<u32>)>,
+    pub(crate) extension_reads: Vec<(String, Vec<String>)>,
     pub helper_calls: Vec<String>,
     pub endpoint_paths: Vec<String>,
     #[doc(hidden)]

@@ -8,8 +8,13 @@ type Owners = BTreeMap<String, BTreeSet<usize>>;
 /// the enclosing partial types and the private names they can see.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Visibility {
+    pub(crate) static_returns: Vec<(String, String, String)>,
+    pub(crate) factory_reads: Vec<(String, String, String)>,
     // The walk visits a container before its children. Share its qualified
     // identity across all private declarations using its source offset.
+    pub(crate) fields: Vec<(usize, String, String)>,
+    pub(crate) reads: Vec<(usize, String, String)>,
+    pub(crate) inferred: BTreeSet<(String, String)>,
     pub(crate) parts: BTreeMap<usize, String>,
     pub(crate) types: Owners,
     pub(crate) members: Owners,

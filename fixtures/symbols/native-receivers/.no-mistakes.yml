@@ -1,0 +1,7 @@
+tests:
+  dotnet:
+    projects:
+      kiln:
+        project: Kiln/Kiln.csproj
+  swift:
+    packages: [Forge]

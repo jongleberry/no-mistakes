@@ -3,6 +3,7 @@ use crate::codebase::ts_source::SourceStore;
 use std::path::Path;
 
 mod aliases;
+mod extension_reads;
 mod extract;
 mod extract_ast;
 pub(super) mod http;
@@ -63,6 +64,7 @@ pub(super) fn parse_swift_file_with_sources(
         routes: Vec::new(),
         ..Default::default()
     };
+    extension_reads::collect(tree.root_node(), &source, &mut file);
     file.has_parse_error = tree.root_node().has_error();
     if http::may_have_facts(&code_mask) || http::may_have_facts(&declaration_mask) {
         http::collect(&tree, &source, &mut file);
@@ -102,16 +104,6 @@ fn swift_path_pattern(path: &str) -> String {
     swift_interpolation_regex()
         .replace_all(path, "*")
         .into_owned()
-}
-
-fn sorted_unique<I>(values: I) -> Vec<String>
-where
-    I: IntoIterator<Item = String>,
-{
-    let mut out: Vec<String> = values.into_iter().collect();
-    out.sort();
-    out.dedup();
-    out
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

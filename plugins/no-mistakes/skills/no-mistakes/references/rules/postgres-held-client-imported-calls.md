@@ -71,9 +71,16 @@ Omitting that argument or passing `undefined` uses the default, even if
 other arguments are present. For example, with the pool at index 1,
 `beginBoundedTransaction(5)` and `beginBoundedTransaction(5, undefined)`
 use the same default. Two explicit pools overlap when they resolve
-to the same object. Distinct explicit pools stay quiet. A name does not
-identify a JavaScript object, so comparing a named default with an explicit
-pool is `unanalyzable` in either order.
+to the same object. Distinct explicit pools stay quiet.
+
+The rule compares a default pool with an explicit pool only for factories
+that set `pool`. If a factory sets `poolArgument` without `pool`, the rule
+skips calls that omit the pool argument when comparing transactions.
+For example, holding `begin()` open while calling `begin(replica)` stays
+quiet, as does the reverse order. Naming the default with `pool` enables
+the comparison. The rule then reports `unanalyzable` in either order because
+`replica` could be the default pool. A name alone cannot identify the
+JavaScript object the factory uses.
 
 When a local or imported helper forwards a parameter, omission and
 `undefined` first apply the helper’s own default. For example, given

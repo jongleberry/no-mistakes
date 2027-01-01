@@ -7,7 +7,7 @@ use super::summaries::SummaryIndex;
 
 const SECOND_CHECKOUT: &str = "This call opens a second transaction through the same factory while the first is held. Pass the existing transaction handle or finish the first transaction before this call.";
 const SHARED_CHECKOUT: &str = "This call opens a second transaction on the same configured pool while the first is held. Pass the existing transaction handle or finish the first transaction before this call.";
-const DEFAULT_COMPARISON: &str = "The explicit pool may be the configured default. Pass the same pool explicitly to both factories or finish the first transaction before this call.";
+const DEFAULT_COMPARISON: &str = "The explicit pool may be the default. Pass the same pool explicitly in both calls or finish the first transaction before this call.";
 const UNKNOWN_POOL: &str = "Transaction factory arguments may select another pool. Pass the existing transaction handle or configure poolArgument for an explicit pool parameter.";
 
 impl super::mappers::Holder<'_> {

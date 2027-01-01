@@ -140,9 +140,18 @@ pub(super) fn include_source(
         if excluded.as_ref().is_some_and(|filter| filter.is_match(rel)) {
             return;
         }
-        if crate::codebase::ts_source::SourceStore::read_for_discovery(sources.as_deref(), path)
-            .is_ok_and(|s| s.contains("import.meta.vitest"))
-        {
+        let has_marker = if indexed {
+            crate::codebase::ts_source::SourceStore::read_for_discovery(sources.as_deref(), path)
+                .is_ok_and(|s| s.contains("import.meta.vitest"))
+        } else {
+            crate::codebase::ts_source::SourceStore::contains_for_discovery(
+                sources.as_deref(),
+                path,
+                b"import.meta.vitest",
+            )
+            .unwrap_or(false)
+        };
+        if has_marker {
             if !indexed {
                 record_vitest_source_gap(&list.source.module, list.line, true);
             }

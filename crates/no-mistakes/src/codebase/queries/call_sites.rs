@@ -23,11 +23,9 @@ pub struct CallSitesArgs {
     /// Project root (default: current working directory).
     #[arg(long, value_name = "PATH")]
     pub root: Option<PathBuf>,
-
     /// Path to tsconfig.json for resolving import specifiers.
     #[arg(long, value_name = "FILE")]
     pub tsconfig: Option<PathBuf>,
-
     /// Output format: json, yml, md, paths, human.
     #[arg(long, value_name = "FORMAT")]
     pub format: Option<Format>,
@@ -196,5 +194,7 @@ pub fn run_json(args: CallSitesArgs) -> Result<String> {
     to_json(&compute(&args)?)
 }
 
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod picked_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;

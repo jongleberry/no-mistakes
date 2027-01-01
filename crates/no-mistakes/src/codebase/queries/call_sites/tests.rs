@@ -3,9 +3,6 @@ use crate::cli::Format;
 use crate::codebase::queries::render::render;
 use std::path::PathBuf;
 
-#[path = "picked_tests.rs"]
-mod picked_tests;
-
 fn fixture_root(name: &str) -> PathBuf {
     crate::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -15,7 +12,7 @@ fn fixture_root(name: &str) -> PathBuf {
     )
 }
 
-fn args(root: PathBuf, file: &str, export: &str) -> CallSitesArgs {
+pub(super) fn args(root: PathBuf, file: &str, export: &str) -> CallSitesArgs {
     CallSitesArgs {
         file: PathBuf::from(file),
         export_name: export.to_string(),

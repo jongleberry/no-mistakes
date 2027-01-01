@@ -149,12 +149,7 @@ fn prepared_binding_queries_share_graph_and_one_fact_pass() {
     let source = repo_fixture(&["fixtures", "queries", "resolved-call-sites"]);
     let fixture = no_mistakes::test_support::materialize_saved_fixture(&source);
     let root = fixture.path().canonicalize().unwrap();
-    let standalone = parse_json(
-        crate::queries::call_sites_json_impl(json!({
-            "root": root, "file": "target.ts", "exportName": "used"
-        }))
-        .unwrap(),
-    );
+    let standalone = ordinary_call_sites(&root, "target.ts", "used");
     no_mistakes::ast::begin_parse_count(&root);
     let output = analyze_project_json_impl(crate::options::test_json_arg(
         json!({

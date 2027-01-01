@@ -13,7 +13,7 @@ use std::sync::Arc;
 pub(super) struct CollectedQueueDiffFacts {
     pub(super) facts: HashMap<PathBuf, FileFacts>,
     /// Planning warns for each incomplete reconstruction or parse. It widens
-    /// live dispatch only when the path has no recovered facts.
+    /// live dispatch when the path has no recovered worker registrations.
     pub(super) failures: Vec<PathBuf>,
 }
 

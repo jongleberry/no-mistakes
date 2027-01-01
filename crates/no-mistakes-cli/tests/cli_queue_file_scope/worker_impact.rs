@@ -387,6 +387,26 @@ fn removed_side_warns_for_a_parseable_fragment_and_keeps_its_dispatch() {
 }
 
 #[test]
+fn removed_side_widens_live_worker_when_fragment_has_no_registration() {
+    let report = diff_plan(&fixture(), "handler-body-worker.diff");
+    let binary = diff_plan(&fixture(), "binary-worker.diff");
+    assert_eq!(
+        removed_side_warnings(&report),
+        ["src/dispatch-worker.ts"],
+        "{report}"
+    );
+    assert_eq!(planned_tests(&report), planned_tests(&binary), "{report}");
+    assert!(
+        planned_tests(&report).contains(&"src/legacy.test.ts"),
+        "{report}"
+    );
+    assert!(
+        planned_tests(&report).contains(&"src/add.test.ts"),
+        "{report}"
+    );
+}
+
+#[test]
 fn removed_side_keeps_readable_changes_quiet_and_targeted() {
     for (diff, expected) in [
         ("dispatch-worker.diff", vec!["src/legacy.test.ts"]),

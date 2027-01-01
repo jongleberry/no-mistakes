@@ -1,0 +1,6 @@
+diff --git a/src/dispatch-worker.ts b/src/dispatch-worker.ts
+--- a/src/dispatch-worker.ts
++++ b/src/dispatch-worker.ts
+@@ -10,2 +10,2 @@
+-  if (job.name === "legacy") job.updateProgress(1);
++  if (job.name === "replacement") job.updateProgress(1);

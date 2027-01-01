@@ -41,21 +41,11 @@ fn collect_queue_edges_for_plan(
     let removed = if options.queue_diff_facts.is_empty() && options.queue_diff_failures.is_empty() {
         None
     } else {
-        let mut before = files.clone();
-        for (path, facts) in &options.queue_diff_facts {
-            before.insert(path.clone(), facts.clone());
-        }
-        // Only widen live dispatch when no preimage was recovered. A partial
-        // parse can still identify specific jobs and their producers.
-        for path in &options.queue_diff_failures {
-            if options.queue_diff_facts.contains_key(path) {
-                continue;
-            }
-            if let Some(current) = before.get_mut(path) {
-                make_dispatch_uncertain(current);
-            }
-        }
-        Some(before)
+        Some(build_removed_queue_files(
+            &files,
+            &options.queue_diff_facts,
+            &options.queue_diff_failures,
+        ))
     };
     // Insert the baseline first. Exact identity includes the queue label,
     // so a dashboard node never splits a planning job from its producers.

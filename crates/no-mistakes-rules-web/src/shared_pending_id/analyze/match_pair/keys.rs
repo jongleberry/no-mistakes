@@ -53,16 +53,13 @@ pub(in super::super) fn release_line(
     state: usize,
     transitions: &[usize],
 ) -> Option<usize> {
-    use crate::shared_pending_id::facts::ClearKind;
+    use crate::shared_pending_id::facts::Release;
     if h.global_guard_states.contains(&state) {
         return None;
     }
     let set = h.sets.iter().find(|s| s.state_id == state)?;
-    let (_, ClearKind::Unconditional { line, await_count }) =
-        h.clear_by_state.iter().find(|(id, _)| *id == state)?
-    else {
-        return None;
-    };
+    let (_, Release { line, await_count }) =
+        h.clear_by_state.iter().find(|(id, _)| *id == state)?;
     // Helper effects become known only after the import graph is available.
     for (index, (target, transition)) in h.awaited_helpers.iter().take(*await_count).enumerate() {
         if target

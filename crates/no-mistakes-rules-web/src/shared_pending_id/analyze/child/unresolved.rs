@@ -8,14 +8,20 @@ use super::{
 use crate::shared_pending_id::facts::RowKey;
 use std::path::Path;
 
-pub(super) fn passes_pending_action(ctx: &ChildCtx<'_, '_>, child: &ChildUse) -> bool {
+fn passes_pending_action(ctx: &ChildCtx<'_, '_>, child: &ChildUse) -> bool {
     let env = env::build_env(ctx.caller_path, ctx.caller_unit, ctx.caller_env, child);
     env.iter().any(|(_, value)| {
-        let ResolvedProp::Source {
+        let (ResolvedProp::Source {
             owner_file,
             owner_unit,
             source,
-        } = value
+        }
+        | ResolvedProp::EqRow {
+            owner_file,
+            owner_unit,
+            source,
+            ..
+        }) = value
         else {
             return false;
         };
@@ -68,13 +74,35 @@ pub(super) fn guard_state<'a>(
             .map(|hook_name| IssueKind::UnanalyzableHook { hook_name });
         return None;
     };
+    if super::super::match_pair::is_quiet_state(st.state) {
+        return None;
+    }
     let transitions = super::transition_locks(ctx, &st, guard)?;
     if matches!(key, RowKey::Unknown) {
         *unknown = Some(IssueKind::UnanalyzableKey);
         return None;
     }
-    *unknown = Some(IssueKind::UnanalyzableHook {
-        hook_name: "child action".into(),
-    });
+    *unknown = Some(IssueKind::UnanalyzableAction);
     Some((st, transitions))
+}
+
+pub(super) fn report_unresolved_child(
+    ctx: &super::ChildCtx<'_, '_>,
+    child: &ChildUse,
+    issues: &mut Vec<super::Issue>,
+) {
+    if (child.in_list || ctx.caller_in_list)
+        && (passes_pending_action(ctx, child)
+            || ctx.depth < super::MAX_CHILD_DEPTH
+                && child.in_list
+                && child.props.iter().any(|(_, v)| {
+                    matches!(v, crate::shared_pending_id::facts::PropVal::EqRow { .. })
+                }))
+    {
+        issues.push(super::Issue {
+            file: ctx.caller_path.to_path_buf(),
+            line: child.line,
+            kind: IssueKind::UnanalyzableChild,
+        });
+    }
 }

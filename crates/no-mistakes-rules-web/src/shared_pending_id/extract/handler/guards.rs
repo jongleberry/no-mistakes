@@ -1,6 +1,6 @@
 //! Guard classification inside handler bodies.
 
-use super::super::super::facts::{ClearKind, HandlerRowGuard, ValueSource};
+use super::super::super::facts::{HandlerRowGuard, ValueSource};
 use super::super::expr::{
     collect_bare_global_locks, eq_operands, is_clear_literal, resolve_source, symbol_of,
     unwrap_expr,
@@ -54,26 +54,12 @@ impl HandlerWalker<'_> {
         }
     }
 
-    pub(super) fn is_conditional_clear_if(
-        &mut self,
-        test: &Expression<'_>,
-        consequent: &Statement<'_>,
-    ) -> bool {
-        let Some((l, r, true)) = eq_operands(test) else {
-            return false;
-        };
-        if !is_member_current(l) && !is_member_current(r) {
-            return false;
-        }
+    pub(super) fn is_conditional_clear_if(&self, consequent: &Statement<'_>) -> bool {
         let target = match consequent {
             Statement::BlockStatement(b) if b.body.len() == 1 => &b.body[0],
             other => other,
         };
-        let Some(state_id) = self.clear_call_state_id(target) else {
-            return false;
-        };
-        self.clears.insert(state_id, ClearKind::ConditionalOnOwnId);
-        true
+        self.clear_call_state_id(target).is_some()
     }
 
     fn clear_call_state_id(&self, stmt: &Statement<'_>) -> Option<usize> {
@@ -98,8 +84,4 @@ fn stmt_returns_only(stmt: &Statement<'_>) -> bool {
         }
         _ => false,
     }
-}
-
-fn is_member_current(expr: &Expression<'_>) -> bool {
-    matches!(unwrap_expr(expr), Expression::StaticMemberExpression(m) if m.property.name == "current")
 }

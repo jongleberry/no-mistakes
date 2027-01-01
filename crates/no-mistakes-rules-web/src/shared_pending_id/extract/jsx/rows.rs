@@ -151,7 +151,8 @@ impl<'a> Visit<'a> for JsxWalker<'_> {
                 if self.named.contains(&id.symbol_id()) {
                     self.renderer(init);
                 }
-                if let Some(eq_row) = self.extract_eq_row(init) {
+                let eq_row = self.extract_eq_rows(init);
+                if !eq_row.is_empty() {
                     self.row_eq_aliases.insert(id.symbol_id(), eq_row);
                 }
             }

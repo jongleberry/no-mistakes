@@ -176,7 +176,13 @@ precede the row assignment and only a subsequent clear can release it.
 Unresolved hooks, escaping setters and opaque guarded actions go through
 `options.unanalyzable`. To make a curried or delegated action traceable,
 pass a local handler directly or use `onClick={() => save(row.id)}` with
-a locally defined handler.
+a locally defined handler. A single awaited or returned call works too.
+Pass the same row key to the child and the bound callback. The check follows
+three child components and advises on deeper pending action forwarding.
+Keep keys directly comparable in the guard, callback arguments and setter.
+Opaque conversions, calls assigned to variables and multi-statement delegation
+can produce advisories. Each comparison in a logical guard is checked, and
+conditional cleanup cannot hide a separate unconditional release.
 
 ## Analysis
 

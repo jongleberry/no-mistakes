@@ -140,17 +140,25 @@ export function RowList({ rows }: { rows: { id: string; label: string }[] }) {
 The rule follows direct statements, try/finally blocks and callbacks passed
 to a resolved React transition starter. An unrelated transition cannot lock
 the action, even if its flag reaches the button through several child props.
-The rule skips other nested callbacks, conditional cleanup and complex control
-flow. A conditional clear alone still lets B overwrite A.
+The rule skips other nested callbacks and complex control flow. Conditional
+cleanup neither proves a release nor hides a separate unconditional clear.
+A conditional clear alone still lets B overwrite A.
 
 An earlier clear does not release a later assignment. The rule checks the
-first clear after that assignment and requires a potentially mutating await
-between them. Proven reads can precede the assignment. An earlier write
+first unconditional clear after that assignment and requires a potentially
+mutating await between them. Proven reads can precede the assignment. An earlier write
 instead suggests a post-write status indicator.
 
 Row components can use block bodies or return JSX directly from an arrow.
+Each comparison in a combined guard is checked against the action. A single
+delegated call can be awaited or returned. When a parent binds the arguments,
+the rule traces the guarded prop back to the same row value through up to
+three child components. A fourth component receiving the pending state and
+action gets an advisory. Unresolved argument or setter conversions also get
+an advisory when the write and release match.
+
 A missing action needs no verdict. A guarded action whose wiring is opaque,
-such as a curried callback or an inline block that delegates the write,
+such as a curried callback or a longer block that delegates the write,
 goes through `unanalyzable`. An unresolved row receiving both the pending
 state and its matching async action also gets an advisory.
 

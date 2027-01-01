@@ -1,6 +1,7 @@
 //! State/handler resolution and global-lock predicates.
 
 pub(super) mod keys;
+use super::IssueKind;
 use crate::shared_pending_id::facts::{
     ActionCall, HandlerFact, RowGuard, RowKey, StateFact, UnitFacts, ValueSource,
 };
@@ -76,7 +77,7 @@ pub(super) fn check_action_pair(
     row_key: &RowKey,
     action: &ActionCall,
     transitions: &[usize],
-) -> Option<(PathBuf, usize)> {
+) -> Option<Result<(PathBuf, usize), IssueKind>> {
     match action {
         ActionCall::Unknown => None,
         ActionCall::Inline { handler } => {
@@ -87,12 +88,12 @@ pub(super) fn check_action_pair(
                 handler,
             };
             check_pair_with_args(link, st, &resolved, row_key, &[], transitions)
-                .map(|line| (resolved.owner_file, line))
+                .map(|result| result.map(|line| (resolved.owner_file, line)))
         }
         ActionCall::Ref { source, args } => {
             let resolved = resolve_handler_source(link, file, unit, source)?;
             check_pair_with_args(link, st, &resolved, row_key, args, transitions)
-                .map(|line| (resolved.owner_file, line))
+                .map(|result| result.map(|line| (resolved.owner_file, line)))
         }
     }
 }
@@ -158,7 +159,7 @@ pub(super) fn check_pair_with_args(
     row_key: &RowKey,
     args: &[Option<RowKey>],
     transitions: &[usize],
-) -> Option<usize> {
+) -> Option<Result<usize, IssueKind>> {
     if is_quiet_state(st.state)
         || !std::ptr::eq(handler.owner_unit, st.owner_unit)
         || handler.calls != st.calls
@@ -167,17 +168,17 @@ pub(super) fn check_pair_with_args(
     }
     let h = handler.handler;
     let release = keys::release_line(link, &handler.owner_file, h, st.state.id, transitions)?;
-    let sets_this_row = h.sets.iter().any(|s| {
-        if s.state_id != st.state.id {
-            return false;
-        }
-        if let Some((param_idx, prop_path)) = &s.param_path {
-            return args
-                .get(*param_idx)
-                .and_then(Option::as_ref)
-                .is_some_and(|arg| compose_matches(arg, prop_path, row_key));
-        }
-        s.row_key.as_ref().is_some_and(|rk| rk == row_key)
-    });
-    sets_this_row.then_some(release)
+    let set = h.sets.iter().find(|s| s.state_id == st.state.id)?;
+    let matches = if let Some((index, path)) = &set.param_path {
+        args.get(*index)
+            .and_then(Option::as_ref)
+            .map(|arg| compose_matches(arg, path, row_key))
+    } else {
+        set.row_key.as_ref().map(|key| key == row_key)
+    };
+    match matches {
+        Some(true) => Some(Ok(release)),
+        Some(false) if matches!(row_key, RowKey::Literal(_)) => None,
+        _ => Some(Err(IssueKind::UnanalyzableKey)),
+    }
 }

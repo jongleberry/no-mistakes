@@ -2,7 +2,7 @@
 
 mod handlers;
 
-pub(crate) use handlers::{ActionCall, ClearKind, HandlerFact, HandlerRowGuard, StateSet};
+pub(crate) use handlers::{ActionCall, HandlerFact, HandlerRowGuard, Release, StateSet};
 use no_mistakes_core::fx::FxHashMap;
 
 #[derive(Default)]
@@ -131,6 +131,7 @@ pub(crate) struct ChildUse {
     pub(crate) line: usize,
     pub(crate) in_list: bool,
     pub(crate) props: Vec<(String, PropVal)>,
+    pub(crate) keys: Vec<(String, RowKey)>,
 }
 
 #[derive(Clone, Debug)]

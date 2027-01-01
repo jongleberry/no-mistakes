@@ -7,7 +7,7 @@ mod visit;
 pub(super) use calls::{is_collection_usage, is_read_only_call};
 
 use super::super::facts::{
-    ClearKind, FilePendingFacts, HandlerFact, HandlerRowGuard, RowKey, SetterEscape, StateSet,
+    FilePendingFacts, HandlerFact, HandlerRowGuard, Release, RowKey, SetterEscape, StateSet,
     Target, UnitFacts,
 };
 use super::expr::{
@@ -76,7 +76,7 @@ pub(super) struct HandlerWalker<'a> {
     pub(super) expected_keys: FxHashMap<usize, Vec<(SymbolId, Vec<String>)>>,
     pub(super) current_if_line: usize,
     pub(super) sets: Vec<StateSet>,
-    pub(super) clears: FxHashMap<usize, ClearKind>,
+    pub(super) clears: FxHashMap<usize, Release>,
     pub(super) global_guard_states: Vec<usize>,
     pub(super) global_guard_transitions: Vec<usize>,
     pub(super) row_guards: Vec<HandlerRowGuard>,
@@ -116,16 +116,14 @@ impl HandlerWalker<'_> {
         if is_conditional_clear(arg, &expected, self.scoping)
             || is_block_conditional_clear(arg, &expected, self.scoping)
         {
-            self.clears.insert(state_id, ClearKind::ConditionalOnOwnId);
+            // Conditional cleanup cannot establish or supersede a release.
             return;
         }
         if is_clear || calls::is_updater_returning_clear(arg) {
-            self.clears
-                .entry(state_id)
-                .or_insert(ClearKind::Unconditional {
-                    line: call.span.start as usize,
-                    await_count: self.awaited_helpers.len(),
-                });
+            self.clears.entry(state_id).or_insert(Release {
+                line: call.span.start as usize,
+                await_count: self.awaited_helpers.len(),
+            });
             return;
         }
         // A later assignment supersedes the previous key, even when it is opaque.

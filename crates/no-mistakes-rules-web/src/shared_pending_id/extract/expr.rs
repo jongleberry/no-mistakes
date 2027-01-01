@@ -60,7 +60,7 @@ pub(super) fn extract_row_key(expr: &Expression<'_>, scoping: &Scoping) -> Optio
             n.raw.as_deref().unwrap_or("")
         ))),
         Expression::Identifier(id) => {
-            if matches!(id.name.as_str(), "undefined" | "null") {
+            if id.name == "undefined" {
                 return None;
             }
             let sym = scoping.get_reference(id.reference_id()).symbol_id()?;

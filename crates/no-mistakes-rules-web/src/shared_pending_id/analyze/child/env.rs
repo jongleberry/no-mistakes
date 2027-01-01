@@ -62,7 +62,15 @@ pub(super) fn build_env<'a>(
     let mut env = Vec::new();
     for (name, pval) in &child.props {
         let resolved = match pval {
-            PropVal::Source(ValueSource::Prop(prop)) => env_get(caller_env, prop).cloned(),
+            PropVal::Source(ValueSource::Prop(prop)) => {
+                env.extend(
+                    caller_env
+                        .iter()
+                        .filter(|(key, _)| key == prop)
+                        .map(|(_, value)| (name.clone(), value.clone())),
+                );
+                continue;
+            }
             PropVal::Source(src) => resolve_prop_source(src, caller_path, caller_unit, caller_env)
                 .map(|(f, u, s)| ResolvedProp::Source {
                     owner_file: f,
@@ -86,6 +94,14 @@ pub(super) fn build_env<'a>(
             PropVal::GlobalBusy(sources) => {
                 let locks = bind_locks(sources);
                 Some(ResolvedProp::GlobalBusy(locks))
+            }
+            PropVal::Action(ActionCall::Ref {
+                source: ValueSource::Prop(prop),
+                args,
+            }) if args.is_empty()
+                && matches!(env_get(caller_env, prop), Some(ResolvedProp::Action { .. })) =>
+            {
+                env_get(caller_env, prop).cloned()
             }
             PropVal::Action(action) => Some(ResolvedProp::Action {
                 owner_file: caller_path.to_path_buf(),
@@ -113,11 +129,6 @@ pub(super) fn resolve_prop_source<'a>(
                 owner_file,
                 owner_unit,
                 source,
-            }
-            | ResolvedProp::Action {
-                owner_file,
-                owner_unit,
-                action: ActionCall::Ref { source, .. },
             } => Some((owner_file.clone(), owner_unit, source.clone())),
             _ => None,
         },
@@ -173,26 +184,4 @@ pub(super) fn transition_locks(
         }
     }
     Some(transitions)
-}
-
-pub(super) fn report_unresolved_child(
-    ctx: &super::ChildCtx<'_, '_>,
-    child: &ChildUse,
-    issues: &mut Vec<super::Issue>,
-) {
-    if child.in_list
-        && (super::unresolved::passes_pending_action(ctx, child)
-            || child
-                .props
-                .iter()
-                .any(|(_, v)| matches!(v, PropVal::EqRow { .. })))
-    {
-        issues.push(super::Issue {
-            file: ctx.caller_path.to_path_buf(),
-            line: child.line,
-            kind: super::IssueKind::UnanalyzableHook {
-                hook_name: "child component".into(),
-            },
-        });
-    }
 }

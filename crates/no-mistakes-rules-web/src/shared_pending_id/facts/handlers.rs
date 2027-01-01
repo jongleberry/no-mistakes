@@ -12,9 +12,9 @@ pub(crate) struct StateSet {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum ClearKind {
-    Unconditional { line: usize, await_count: usize },
-    ConditionalOnOwnId,
+pub(crate) struct Release {
+    pub(crate) line: usize,
+    pub(crate) await_count: usize,
 }
 
 #[derive(Clone, Debug)]
@@ -26,7 +26,7 @@ pub(crate) struct HandlerRowGuard {
 pub(crate) struct HandlerFact {
     pub(crate) line: usize,
     pub(crate) sets: Vec<StateSet>,
-    pub(crate) clear_by_state: Vec<(usize, ClearKind)>,
+    pub(crate) clear_by_state: Vec<(usize, Release)>,
     pub(crate) global_guard_states: Vec<usize>,
     pub(crate) global_guard_transitions: Vec<usize>,
     pub(crate) row_guards: Vec<HandlerRowGuard>,

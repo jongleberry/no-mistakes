@@ -1,7 +1,7 @@
 //! Hook return slot extraction, read-only helper check, and line conversion.
 
 use super::super::facts::{
-    ActionCall, ClearKind, FilePendingFacts, ReturnSlot, SlotKey, UnitFacts, ValueSource,
+    ActionCall, FilePendingFacts, ReturnSlot, SlotKey, UnitFacts, ValueSource,
 };
 use super::expr;
 use super::state::UnitScope;
@@ -159,9 +159,7 @@ fn convert_handler_lines(h: &mut super::super::facts::HandlerFact, line: &impl F
         set.line = line(set.line);
     }
     for (_, clear) in &mut h.clear_by_state {
-        if let ClearKind::Unconditional { line: cl, .. } = clear {
-            *cl = line(*cl);
-        }
+        clear.line = line(clear.line);
     }
     for rg in &mut h.row_guards {
         rg.line = line(rg.line);

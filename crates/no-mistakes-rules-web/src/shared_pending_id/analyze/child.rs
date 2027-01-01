@@ -1,5 +1,6 @@
 //! Cross-file parent -> child component matching with bounded prop forwarding.
 
+mod bound;
 mod env;
 mod unresolved;
 
@@ -8,7 +9,7 @@ use super::match_pair::{
 };
 use super::{Issue, IssueKind};
 use crate::shared_pending_id::facts::{
-    ActionCall, ChildUse, GuardKind, RowGuard, UnitFacts, ValueSource,
+    ActionCall, ChildUse, GuardKind, RowGuard, RowKey, UnitFacts, ValueSource,
 };
 use crate::shared_pending_id::link::Link;
 use env::{build_env, env_get, resolve_prop_source, transition_locks, ResolvedProp};
@@ -23,6 +24,7 @@ struct ChildCtx<'a, 'b> {
     caller_unit: &'a UnitFacts,
     caller_env: &'b [(String, ResolvedProp<'a>)],
     caller_in_list: bool,
+    keys: Vec<(String, RowKey)>,
     depth: usize,
 }
 
@@ -39,6 +41,7 @@ pub(super) fn analyze_child_use<'a>(
         caller_unit: parent_unit,
         caller_env: &[],
         caller_in_list: false,
+        keys: Vec::new(),
         depth: 0,
     };
     analyze_child_env(&ctx, child, issues);
@@ -46,11 +49,12 @@ pub(super) fn analyze_child_use<'a>(
 
 fn analyze_child_env(ctx: &ChildCtx<'_, '_>, child: &ChildUse, issues: &mut Vec<Issue>) {
     if ctx.depth >= MAX_CHILD_DEPTH {
+        unresolved::report_unresolved_child(ctx, child, issues);
         return;
     }
     let Some(((child_path, _), child_unit)) = ctx.link.resolve_unit(ctx.caller_path, &child.target)
     else {
-        env::report_unresolved_child(ctx, child, issues);
+        unresolved::report_unresolved_child(ctx, child, issues);
         return;
     };
     let in_list = ctx.caller_in_list || child.in_list;
@@ -61,6 +65,7 @@ fn analyze_child_env(ctx: &ChildCtx<'_, '_>, child: &ChildUse, issues: &mut Vec<
         caller_unit: child_unit,
         caller_env: &env,
         caller_in_list: in_list,
+        keys: bound::project_keys(ctx, child),
         depth: ctx.depth + 1,
     };
 
@@ -99,7 +104,7 @@ fn check_child_guard(
         GuardKind::EqRow { source, row_key } => {
             check_child_eq_row(ctx, cguard, source, row_key, unknown)
         }
-        GuardKind::PropBool if ctx.caller_in_list => check_child_prop_bool(ctx, cguard, unknown),
+        GuardKind::PropBool if ctx.caller_in_list => bound::check_bool(ctx, cguard, unknown),
         _ => None,
     }
 }
@@ -108,7 +113,7 @@ fn check_child_eq_row(
     ctx: &ChildCtx<'_, '_>,
     cguard: &RowGuard,
     source: &ValueSource,
-    row_key: &crate::shared_pending_id::facts::RowKey,
+    row_key: &RowKey,
     unknown: &mut Option<IssueKind>,
 ) -> Option<(PathBuf, usize)> {
     if !matches!(source, ValueSource::Prop(_) | ValueSource::PropSlot { .. }) {
@@ -128,67 +133,27 @@ fn check_child_eq_row(
     else {
         return None;
     };
+    if let ValueSource::Prop(name) = act_src {
+        if let Some(prop @ ResolvedProp::Action { .. }) = env_get(ctx.caller_env, name) {
+            let key = bound::project(&ctx.keys, row_key).unwrap_or(RowKey::Unknown);
+            return bound::check(ctx, prop, &st, &key, &transitions, unknown);
+        }
+    }
     let (a_file, a_unit, a_src) =
         resolve_prop_source(act_src, ctx.caller_path, ctx.caller_unit, ctx.caller_env)?;
     let handler = resolve_handler_source(ctx.link, &a_file, a_unit, &a_src)?;
+    // A child can invoke the same fixed action for every item in the map.
+    let unresolved_key = !cguard.in_list
+        && matches!(row_key, RowKey::Path(root, _) if root.starts_with("prop:"))
+        && bound::project(&ctx.keys, row_key).is_none();
+    let row_key = if unresolved_key {
+        &RowKey::Unknown
+    } else {
+        row_key
+    };
     *unknown = None;
-    check_pair_with_args(ctx.link, &st, &handler, row_key, args, &transitions)
+    check_pair_with_args(ctx.link, &st, &handler, row_key, args, &transitions)?
+        .map_err(|kind| *unknown = Some(kind))
+        .ok()
         .map(|line| (handler.owner_file, line))
-}
-
-fn check_child_prop_bool(
-    ctx: &ChildCtx<'_, '_>,
-    cguard: &RowGuard,
-    unknown: &mut Option<IssueKind>,
-) -> Option<(PathBuf, usize)> {
-    let link = ctx.link;
-    let env = ctx.caller_env;
-    let row = cguard.global_locked_sources.iter().find_map(|src| {
-        let ValueSource::Prop(prop) = src else {
-            return None;
-        };
-        env_get(env, prop).filter(|value| matches!(value, ResolvedProp::EqRow { .. }))
-    })?;
-    let ResolvedProp::EqRow {
-        owner_file,
-        owner_unit,
-        source,
-        row_key,
-        ..
-    } = row.clone()
-    else {
-        return None;
-    };
-    let (st, transitions) = unresolved::guard_state(
-        ctx,
-        cguard,
-        &owner_file,
-        owner_unit,
-        &source,
-        &row_key,
-        unknown,
-    )?;
-    let Some(ActionCall::Ref {
-        source: ValueSource::Prop(act_prop),
-        ..
-    }) = &cguard.action
-    else {
-        return None;
-    };
-    let ResolvedProp::Action {
-        owner_file: a_file,
-        owner_unit: a_unit,
-        action,
-    } = env_get(env, act_prop)?
-    else {
-        return None;
-    };
-    if matches!(action, ActionCall::Unknown) {
-        return None;
-    }
-    if let ActionCall::Ref { source, .. } = action {
-        resolve_handler_source(link, a_file, a_unit, source)?;
-    }
-    *unknown = None;
-    check_action_pair(link, a_file, a_unit, &st, &row_key, action, &transitions)
 }

@@ -65,7 +65,12 @@ pub(super) fn check_file(
             IssueKind::UnanalyzableKey => (
                 true,
                 Some("unanalyzable".into()),
-                "Cannot verify how the renderer repeats this pending-state comparison. Use a direct row property or local ID in the guard and action, and check that concurrent rows have independent locks.".into(),
+                "Cannot verify that the guard and pending state use the same repeated row key. Use the same direct row property or local ID in the guard, action arguments and setter.".into(),
+            ),
+            IssueKind::UnanalyzableChild => (
+                true,
+                Some("unanalyzable".into()),
+                "Cannot follow the pending row action into this component. Use a locally resolvable component within three child levels, or verify that rows have independent locks.".into(),
             ),
             IssueKind::UnanalyzableAction => (
                 true,

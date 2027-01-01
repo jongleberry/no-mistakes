@@ -27,8 +27,10 @@ impl<'a> Visit<'a> for HandlerWalker<'_> {
             Statement::IfStatement(if_stmt) => {
                 self.current_if_line = if_stmt.span.start as usize;
                 self.check_early_return_guard(&if_stmt.test, &if_stmt.consequent);
-                self.is_conditional_clear_if(&if_stmt.test, &if_stmt.consequent);
-                self.sets.clear();
+                if if_stmt.alternate.is_some() || !self.is_conditional_clear_if(&if_stmt.consequent)
+                {
+                    self.sets.clear();
+                }
             }
             _ => self.sets.clear(),
         }

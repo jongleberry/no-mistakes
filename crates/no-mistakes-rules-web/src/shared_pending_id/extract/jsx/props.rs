@@ -27,13 +27,14 @@ impl JsxWalker<'_> {
         }
     }
 
-    pub(super) fn extract_eq_row(&self, expr: &Expression<'_>) -> Option<(ValueSource, RowKey)> {
+    pub(super) fn extract_eq_rows(&self, expr: &Expression<'_>) -> Vec<(ValueSource, RowKey)> {
         let expr = unwrap_expr(expr);
         if let Some(sym) = symbol_of(expr, self.scoping) {
             if let Some(found) = self.row_eq_aliases.get(&sym) {
-                return Some(found.clone());
+                return found.clone();
             }
         }
+        let mut rows = Vec::new();
         if let Some((l, r, true)) = eq_operands(expr) {
             for (state, key) in [(l, r), (r, l)] {
                 if super::super::expr::is_clear_literal(key) {
@@ -41,16 +42,15 @@ impl JsxWalker<'_> {
                 }
                 if let Some(src) = resolve_source(state, self.scope, self.scoping) {
                     let key = self.row_key(key).unwrap_or(RowKey::Unknown);
-                    return Some((src, key));
+                    rows.push((src, key));
                 }
             }
         }
         if let Expression::LogicalExpression(log) = expr {
-            return self
-                .extract_eq_row(&log.left)
-                .or_else(|| self.extract_eq_row(&log.right));
+            rows = self.extract_eq_rows(&log.left);
+            rows.extend(self.extract_eq_rows(&log.right));
         }
-        None
+        rows
     }
 
     pub(super) fn extract_action(&mut self, expr: &Expression<'_>) -> Option<ActionCall> {
@@ -66,6 +66,7 @@ impl JsxWalker<'_> {
                 let single_expr = match &arrow.body {
                     ArrowFunctionBody::FunctionBody(body) => match body.statements.as_slice() {
                         [Statement::ExpressionStatement(es)] => Some(&es.expression),
+                        [Statement::ReturnStatement(ret)] => ret.argument.as_ref(),
                         _ => None,
                     },
                     body => body.as_expression(),
@@ -144,6 +145,7 @@ impl JsxWalker<'_> {
 fn unwrap_call<'a>(expr: &'a Expression<'a>) -> Option<&'a CallExpression<'a>> {
     match unwrap_expr(expr) {
         Expression::CallExpression(c) => Some(c),
+        Expression::AwaitExpression(a) => unwrap_call(&a.argument),
         Expression::UnaryExpression(u) if u.operator == UnaryOperator::Void => {
             unwrap_call(&u.argument)
         }
@@ -157,17 +159,7 @@ fn inline_action(
 ) -> ActionCall {
     // Empty handlers are known no-ops. A statement delegating the action is
     // opaque unless we could trace the call or analyze the state update inline.
-    if handler.sets.is_empty()
-        && handler.clear_by_state.is_empty()
-        && stmts.iter().any(|stmt| {
-            let expr = match stmt {
-                Statement::ExpressionStatement(e) => Some(&e.expression),
-                Statement::ReturnStatement(r) => r.argument.as_ref(),
-                _ => None,
-            };
-            expr.is_some_and(|e| unwrap_call(e).is_some())
-        })
-    {
+    if handler.sets.is_empty() && !stmts.is_empty() {
         ActionCall::Unknown
     } else {
         ActionCall::Inline { handler }

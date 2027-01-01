@@ -34,7 +34,16 @@ pub(super) fn scan_jsx(
         rows: Vec::new(),
         named: rows::named_callbacks(stmts, scoping),
         cell: false,
-        key_aliases: FxHashMap::default(),
+        key_aliases: scope
+            .prop_syms
+            .iter()
+            .map(|(sym, name)| {
+                (
+                    format!("sym:{}", sym.index()),
+                    RowKey::Path(format!("prop:{name}"), Vec::new()),
+                )
+            })
+            .collect(),
         row_eq_aliases: FxHashMap::default(),
     };
     if let Some(expr) = expression {
@@ -54,12 +63,13 @@ pub(super) struct JsxWalker<'a> {
     named: no_mistakes_core::fx::FxHashSet<SymbolId>,
     cell: bool,
     key_aliases: FxHashMap<String, RowKey>,
-    row_eq_aliases: FxHashMap<SymbolId, (ValueSource, RowKey)>,
+    row_eq_aliases: FxHashMap<SymbolId, Vec<(ValueSource, RowKey)>>,
 }
 
 impl JsxWalker<'_> {
     fn inspect_opening(&mut self, opening: &JSXOpeningElement<'_>) {
-        let mut guard_eq: Option<(ValueSource, RowKey, u32)> = None;
+        let mut guards = Vec::new();
+        let mut keys = Vec::new();
         let mut guard_prop = None;
         let mut global_locks = Vec::new();
         let mut action: Option<ActionCall> = None;
@@ -88,32 +98,51 @@ impl JsxWalker<'_> {
                     });
                 }
             }
-            if pname == "aria-disabled" && guard_eq.is_none() {
-                // ARIA can express row intent, but cannot prevent activation.
-                guard_eq = self
-                    .extract_eq_row(expr)
-                    .map(|(src, key)| (src, key, a.span.start));
-            }
+            let comparisons = self.extract_eq_rows(expr);
             if pname == "disabled" {
                 collect_bare_global_locks(expr, self.scope, self.scoping, &mut global_locks);
-                if let Some((src, key)) = self.extract_eq_row(expr) {
-                    guard_eq = Some((src, key, a.span.start));
-                } else {
-                    guard_prop = Some(a.span.start);
-                }
+                guard_prop = Some(a.span.start);
+            }
+            if matches!(pname, "disabled" | "aria-disabled") {
+                guards.extend(
+                    comparisons
+                        .iter()
+                        .map(|(src, key)| (src.clone(), key.clone(), a.span.start)),
+                );
             }
             if props::is_action_prop(pname) && !self.absent_action(expr) {
                 action = Some(self.extract_action(expr).unwrap_or(ActionCall::Unknown));
             }
             if is_component {
-                child_props.push((
-                    pname.to_owned(),
-                    self.classify_child_prop(a.span.start, expr),
-                ));
+                if let Some(key) = self.row_key(expr).filter(|k| {
+                    self.repeated(k)
+                        || matches!(k,RowKey::Path(root,_) if root.starts_with("prop:"))
+                }) {
+                    keys.push((pname.to_owned(), key));
+                }
+                if comparisons.is_empty() {
+                    child_props.push((pname.to_owned(), self.classify_child_prop(expr)));
+                } else {
+                    let mut locks = Vec::new();
+                    collect_bare_global_locks(expr, self.scope, self.scoping, &mut locks);
+                    for (source, key) in comparisons {
+                        if self.repeated(&key) {
+                            child_props.push((
+                                pname.to_owned(),
+                                PropVal::EqRow {
+                                    source,
+                                    row_key: if self.cell { RowKey::Unknown } else { key },
+                                    locks: locks.clone(),
+                                    line: a.span.start as usize,
+                                },
+                            ));
+                        }
+                    }
+                }
             }
         }
 
-        if let Some((source, row_key, start)) = guard_eq {
+        for (source, row_key, start) in guards {
             self.unit.guards.push(RowGuard {
                 line: start as usize,
                 in_list: self.repeated(&row_key),
@@ -121,10 +150,11 @@ impl JsxWalker<'_> {
                     source,
                     row_key: if self.cell { RowKey::Unknown } else { row_key },
                 },
-                global_locked_sources: global_locks,
-                action,
+                global_locked_sources: global_locks.clone(),
+                action: action.clone(),
             });
-        } else if let Some(start) = guard_prop {
+        }
+        if let Some(start) = guard_prop {
             self.unit.guards.push(RowGuard {
                 line: start as usize,
                 in_list: !self.rows.is_empty(),
@@ -141,28 +171,15 @@ impl JsxWalker<'_> {
                     line: opening.span.start as usize,
                     in_list: !self.rows.is_empty(),
                     props: child_props,
+                    keys,
                 });
             }
         }
     }
 
-    fn classify_child_prop(&mut self, start: u32, expr: &Expression<'_>) -> PropVal {
+    fn classify_child_prop(&mut self, expr: &Expression<'_>) -> PropVal {
         let mut prop_locks = Vec::new();
-        if let Some((src, key)) = self.extract_eq_row(expr) {
-            collect_bare_global_locks(expr, self.scope, self.scoping, &mut prop_locks);
-            if prop_locks.contains(&src) {
-                return PropVal::GlobalBusy(prop_locks);
-            }
-            if !self.repeated(&key) {
-                return PropVal::Unknown;
-            }
-            PropVal::EqRow {
-                source: src,
-                row_key: if self.cell { RowKey::Unknown } else { key },
-                locks: prop_locks,
-                line: start as usize,
-            }
-        } else if is_global_lock_expr(expr, self.scope, self.scoping, &mut prop_locks)
+        if is_global_lock_expr(expr, self.scope, self.scoping, &mut prop_locks)
             && !prop_locks.is_empty()
         {
             PropVal::GlobalBusy(prop_locks)

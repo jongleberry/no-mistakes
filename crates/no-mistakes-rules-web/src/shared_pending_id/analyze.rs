@@ -21,6 +21,7 @@ pub(super) enum IssueKind {
         same_file: bool,
     },
     UnanalyzableAction,
+    UnanalyzableChild,
     UnanalyzableKey,
     UnanalyzableHook {
         hook_name: String,
@@ -159,18 +160,20 @@ fn check_unit_guard(
     for src in &guard.global_locked_sources {
         match_pair::collect_lock(link, path, unit, src, &st, &mut transitions);
     }
-    let Some((owner_file, release_line)) =
-        check_action_pair(link, path, unit, &st, row_key, action, &transitions)
+    let Some(result) = check_action_pair(link, path, unit, &st, row_key, action, &transitions)
     else {
         return;
     };
     issues.push(Issue {
         file: path.to_path_buf(),
         line: guard.line,
-        kind: IssueKind::SharedPendingId {
-            release_file: relative_slash_path(link.root(), &owner_file),
-            release_line,
-            same_file: owner_file == path,
+        kind: match result {
+            Err(kind) => kind,
+            Ok((owner_file, release_line)) => IssueKind::SharedPendingId {
+                release_file: relative_slash_path(link.root(), &owner_file),
+                release_line,
+                same_file: owner_file == path,
+            },
         },
     });
 }

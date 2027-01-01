@@ -81,3 +81,20 @@ fn check_json_snapshot_shared_pending_id() {
         serde_json::json!([])
     );
 }
+
+#[test]
+fn check_json_snapshot_pending_delegation() {
+    let reports = assert_saved_fixture_report(
+        "react_pending_delegation",
+        &[(
+            "delegation",
+            rules_path(RULE, "delegation", "."),
+            rules_path(RULE, "configs", "check.yml"),
+        )],
+        &[],
+        &[],
+    );
+    let report = &reports["delegation"]["report"];
+    assert_eq!(report["rules"].as_array().unwrap().len(), 18);
+    assert_eq!(report["advisories"].as_array().unwrap().len(), 12);
+}

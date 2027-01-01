@@ -72,34 +72,10 @@ pub(super) fn is_custom_hook_call(
     scoping: &Scoping,
 ) -> bool {
     match target_for_expr(callee, file_facts, scoping) {
-        Some(Target::Local(name)) => !is_js_builtin_callee(&name),
+        Some(Target::Local(_)) => true,
         Some(Target::Import(spec, _)) | Some(Target::Member(spec, _, _)) => spec != "react",
         None => false,
     }
-}
-
-fn is_js_builtin_callee(name: &str) -> bool {
-    matches!(
-        name,
-        "Boolean"
-            | "String"
-            | "Number"
-            | "Symbol"
-            | "BigInt"
-            | "Object"
-            | "Array"
-            | "JSON"
-            | "Math"
-            | "Date"
-            | "Promise"
-            | "RegExp"
-            | "Error"
-            | "parseInt"
-            | "parseFloat"
-            | "encodeURIComponent"
-            | "decodeURIComponent"
-            | "fetch"
-    )
 }
 
 pub(super) fn register_hook_call(

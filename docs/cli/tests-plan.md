@@ -668,11 +668,18 @@ limit the runner command. Swift Testing selects suites by type and top-level
 tests by function name. A parameterized test runs all its cases.
 A file with two XCTest classes selects both,
 even if neither name ends in `Tests`. A qualified extension selects its
-owner. VSTest matches class names by substring, so similar names can
-also run. When the planner cannot safely name the classes, the file keeps
-the whole target or project and the plan explains why. This includes
-aliased XCTest owners, inherited .NET tests, NUnit namespace setup and
-VSTest filters over 16 KiB. The filter budget leaves room for the rest
+owner. In SwiftPM, a final subclass with its own tests can use a class
+filter when the same test target defines its base as a direct subclass of
+`XCTestCase`. The filter includes inherited tests on that subclass. Changing
+the shared base keeps the whole target because several classes can run its tests.
+
+VSTest matches class names by substring, so similar names can also run.
+A sealed .NET class with its own test methods can use a class filter even
+when it is partial. The planner keeps the whole project when another class
+could run inherited tests, as with an unsealed partial or derived class.
+Other reasons to keep a whole target or project include aliased XCTest
+owners, NUnit namespace setup and VSTest filters over 16 KiB. The plan
+explains why it kept the wider command. The filter budget leaves room for the rest
 of the Windows command line and is independent for each linked project
 target, so one oversized project does not widen another target's filter.
 

@@ -106,23 +106,25 @@ fn parse_file_facts(
     factory_names: &[String],
     roles: &QueueFactoryRoles,
 ) -> Option<FileFacts> {
-    no_mistakes_ts_facts::ast::with_recovered_program_status_observed(
-        path,
-        Arc::<str>::from(source),
-        || {},
-        |program, source, _, _| {
-            let semantic = oxc_semantic::SemanticBuilder::new().build(program);
-            no_mistakes_core::queue::extract::extract_program_with_scoping(
-                path,
-                source,
-                program,
-                factory_names,
-                roles,
-                false,
-                Some(semantic.semantic.scoping()),
-            )
-        },
-    )
+    no_mistakes_ts_facts::ast::with_owned_request_parse_cache(|| {
+        no_mistakes_ts_facts::ast::with_recovered_program_status_observed(
+            path,
+            Arc::<str>::from(source),
+            || {},
+            |program, source, _, _| {
+                let semantic = oxc_semantic::SemanticBuilder::new().build(program);
+                no_mistakes_core::queue::extract::extract_program_with_scoping(
+                    path,
+                    source,
+                    program,
+                    factory_names,
+                    roles,
+                    false,
+                    Some(semantic.semantic.scoping()),
+                )
+            },
+        )
+    })
     .ok()
 }
 
@@ -133,7 +135,7 @@ pub(super) fn apply(
     config: &no_mistakes_core::config::v2::NoMistakesConfig,
     prepared_graph_config: &mut no_mistakes_core::codebase::dependencies::graph::PreparedGraphConfig,
 ) {
-    if collected.diff_files.is_empty() {
+    if collected.diff_files.is_empty() || !prepared_graph_config.plans_project_queues() {
         return;
     }
     let roles = config.queue_factory_roles();
@@ -146,3 +148,7 @@ pub(super) fn apply(
     );
     prepared_graph_config.set_queue_diff_facts(diff_facts.facts, diff_facts.failures);
 }
+
+#[cfg(test)]
+#[path = "queue_diff_facts/tests.rs"]
+mod tests;

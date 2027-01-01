@@ -7,13 +7,20 @@ impl PreparedGraphConfig {
     #[doc(hidden)]
     pub fn with_test_plan_queue_edges(mut self, automatic_glide_evidence: bool) -> Self {
         if let Some(options) = self.options.as_mut() {
-            options.plan_project_queues =
-                options.project_queues_configured || automatic_glide_evidence;
-            options.plan_project_queue_library = (!options.project_queues_configured)
+            let plan = options.project_queues_configured || automatic_glide_evidence;
+            options.plan_project_queues = plan;
+            options.plan_project_queue_library = (plan && !options.project_queues_configured)
                 .then_some(no_mistakes_queue_engine::extract_model::QueueLibrary::GlideMq);
             options.queue_file_scope = Default::default();
         }
         self
+    }
+
+    #[doc(hidden)]
+    pub fn plans_project_queues(&self) -> bool {
+        self.options
+            .as_ref()
+            .is_some_and(|options| options.plan_project_queues)
     }
 
     /// Removed-side queue facts reconstructed from the request's unified diffs.
@@ -36,12 +43,5 @@ impl PreparedGraphConfig {
         self.options
             .as_ref()
             .map_or(&[], |options| options.queue_diff_failures.as_slice())
-    }
-
-    #[doc(hidden)]
-    pub fn has_queue_diff_facts(&self, path: &Path) -> bool {
-        self.options
-            .as_ref()
-            .is_some_and(|options| options.queue_diff_facts.contains_key(path))
     }
 }

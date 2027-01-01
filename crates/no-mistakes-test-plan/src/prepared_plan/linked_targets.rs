@@ -83,9 +83,7 @@ impl PreparedTestPlanRequest {
             .collected
             .deleted
             .iter()
-            .filter(|path| {
-                self.prepared_graph_config().has_queue_diff_facts(path) && !changed.contains(path)
-            })
+            .filter(|path| Self::has_queue_preimage_edge(graph, path) && !changed.contains(path))
             .cloned()
             .collect::<Vec<_>>();
         if self.linked_targets.aliases.is_empty() && queue_preimage_roots.is_empty() {
@@ -98,6 +96,16 @@ impl PreparedTestPlanRequest {
             .collect();
         roots.extend(queue_preimage_roots);
         Cow::Owned(roots)
+    }
+
+    fn has_queue_preimage_edge(graph: &DepGraph, path: &Path) -> bool {
+        graph
+            .dependents_of_node(&NodeId::file(path))
+            .is_some_and(|edges| {
+                edges.iter().any(|(node, kind)| {
+                    matches!(kind, EdgeKind::QueueWorker) && matches!(node, NodeId::QueueJob { .. })
+                })
+            })
     }
 
     fn only_python_reads(&self, graph: &DepGraph, path: &Path) -> bool {

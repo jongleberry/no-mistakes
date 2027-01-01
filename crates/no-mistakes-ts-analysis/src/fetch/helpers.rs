@@ -93,18 +93,11 @@ impl FetchVisitor<'_> {
             }
         }
         if !self.helper_references.is_empty() {
-            self.index_url_constants(program, scoping);
+            let (bindings, references) =
+                crate::fetch::helper_url::collect_const_url_bindings(program, scoping);
+            self.const_url_bindings = bindings;
+            self.const_url_references = references;
         }
-    }
-
-    pub fn index_url_constants(&mut self, program: &Program<'_>, scoping: &Scoping) {
-        (self.const_url_bindings, self.const_url_references) =
-            crate::fetch::helper_url::collect_const_url_bindings(program, scoping);
-    }
-
-    pub fn static_url(&self, arguments: &[oxc_ast::ast::Argument<'_>]) -> Option<String> {
-        let url = crate::fetch::helper_url::resolve_helper_url(arguments, 0, self).ok()?;
-        (!url.is_dynamic && !url.is_unsupported).then_some(url.path)
     }
 }
 

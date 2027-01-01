@@ -28,20 +28,29 @@ bundle.
 ## What it catches/requires
 
 In an established route folder, the global `fetch` or
-`globalThis.fetch` counts when its URL is statically known to use HTTP or
-HTTPS. This includes exported server-side loaders and every request method.
-For example, both calls below cross the boundary.
+`globalThis.fetch` counts when the leading static text of its expanded URL
+starts with `http://` or `https://` (in any letter case), whatever follows.
+This includes exported server-side loaders, every request method, runtime path,
+query or host parts, constant origins and aliases, templates, and `+` string
+concatenation. For example, all calls below cross the boundary.
 
 ```ts
 const origin = 'https://example.test';
 export const load = () => fetch(`${origin}/users`);
-export const save = () => globalThis.fetch('http://example.test/users', { method: 'POST' });
+export const byId = (id: string) => fetch(`https://example.test/users/${id}`);
+export const search = (page: number) => fetch(`${origin}/users?page=${page}`);
+export const concat = (id: string) => fetch('https://example.test/users/' + id);
+export const dynamicHost = (host: string) => fetch(`https://${host}/users`);
+export const save = () => globalThis.fetch('HTTP://example.test/users', { method: 'POST' });
 ```
 
-The URL restriction applies only to the global API. Global calls such as
-`fetch('/users')`, `fetch('data:text/plain,ok')` and `fetch(url)` with an
-unknown URL stay quiet. A parameter, local function or unrelated import named
-`fetch` or `globalThis` does not establish a client.
+The URL restriction applies only to the global API. Relative URLs
+(`fetch('/users')`, ``fetch(`/users/${id}`)``, `fetch('//example.test/users')`),
+non-HTTP schemes (`fetch('data:text/plain,ok')`), and URLs whose start is not
+known (`fetch(url)`, ``fetch(`${scheme}://example.test/users`)``,
+`fetch(base + '/users')`) stay quiet. A shadowed or reassigned `fetch`,
+`globalThis`, or URL binding (such as a parameter, local function, unrelated
+import, mutable `let`, or reassigned global) does not establish a client.
 
 Known HTTP clients still count for any URL, including relative and unknown
 URLs. This includes `import { fetch } from 'undici'`, a default import or

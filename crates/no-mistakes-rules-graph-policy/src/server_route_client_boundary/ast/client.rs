@@ -1,5 +1,6 @@
 mod exports;
 mod factories;
+mod global_fetch;
 use no_mistakes_core::codebase::ts_source::facts::react_analysis::ClientKind;
 mod assignment;
 mod branches;
@@ -54,7 +55,7 @@ pub(in crate::server_route_client_boundary) fn client_call_lines_from_program(
 
 struct ClientHttpVisitor<'a> {
     source: &'a str,
-    fetch_urls: Option<Box<no_mistakes_core::fetch::visitor::FetchVisitor<'a>>>,
+    fetch_urls: Option<global_fetch::GlobalFetchUrls>,
     scopes: ClientScopes,
     boundary:
         Option<no_mistakes_core::codebase::ts_source::facts::react_analysis::BoundaryScope<'a>>,

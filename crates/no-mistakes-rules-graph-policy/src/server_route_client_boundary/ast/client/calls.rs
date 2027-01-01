@@ -94,45 +94,17 @@ impl ClientHttpVisitor<'_> {
         };
         let globals = boundary.scope.root_unresolved_references();
         if globals.contains_key("fetch") || globals.contains_key("globalThis") {
-            let mut urls = Box::new(no_mistakes_core::fetch::visitor::FetchVisitor::new(
-                self.source,
-                "",
-                false,
-                false,
+            self.fetch_urls = Some(super::global_fetch::GlobalFetchUrls::collect(
+                program,
+                boundary.scope,
             ));
-            urls.index_url_constants(program, boundary.scope);
-            self.fetch_urls = Some(urls);
         }
     }
 
     fn global_http_fetch(&self, call: &oxc_ast::ast::CallExpression<'_>) -> bool {
-        let Some(urls) = &self.fetch_urls else {
-            return false;
-        };
-        let root = match call.callee.get_inner_expression() {
-            Expression::Identifier(id) if id.name == "fetch" => id,
-            expr => {
-                let Some(member) = expr.as_member_expression() else {
-                    return false;
-                };
-                let Expression::Identifier(id) = member.object().get_inner_expression() else {
-                    return false;
-                };
-                if id.name != "globalThis"
-                    || no_mistakes_core::ast::member_property_name(member).as_deref()
-                        != Some("fetch")
-                {
-                    return false;
-                }
-                id
-            }
-        };
-        self.boundary
-            .zip(root.reference_id.get())
-            .is_some_and(|(facts, id)| facts.scope.get_reference(id).symbol_id().is_none())
-            && urls
-                .static_url(&call.arguments)
-                .and_then(|text| url::Url::parse(&text).ok())
-                .is_some_and(|url| matches!(url.scheme(), "http" | "https"))
+        self.fetch_urls
+            .as_ref()
+            .zip(self.boundary)
+            .is_some_and(|(urls, facts)| urls.is_global_http_fetch(call, facts.scope))
     }
 }

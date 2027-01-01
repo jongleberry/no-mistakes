@@ -9,7 +9,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "view.tsx",
           "line": 28,
-          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "message": "Cannot tell whether the spread contains 'data-testid'. List the props explicitly or destructure 'data-testid' out before spreading and use 'data-pw' for test IDs.",
           "rule": "playwright-consistent-component-attribute",
           "sourceLine": "<Tab {...computed(\"key\")} />",
           "target": "unanalyzable"
@@ -17,7 +17,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "view.tsx",
           "line": 29,
-          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "message": "Cannot tell whether the spread contains 'data-testid'. List the props explicitly or destructure 'data-testid' out before spreading and use 'data-pw' for test IDs.",
           "rule": "playwright-consistent-component-attribute",
           "sourceLine": "<Tab {...merged({})} />",
           "target": "unanalyzable"
@@ -25,7 +25,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "view.tsx",
           "line": 30,
-          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "message": "Cannot tell whether the spread contains 'data-testid'. List the props explicitly or destructure 'data-testid' out before spreading and use 'data-pw' for test IDs.",
           "rule": "playwright-consistent-component-attribute",
           "sourceLine": "<Tab {...changed()} />",
           "target": "unanalyzable"
@@ -33,7 +33,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "view.tsx",
           "line": 31,
-          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "message": "Cannot tell whether the spread contains 'data-testid'. List the props explicitly or destructure 'data-testid' out before spreading and use 'data-pw' for test IDs.",
           "rule": "playwright-consistent-component-attribute",
           "sourceLine": "<Tab {...missing()} />",
           "target": "unanalyzable"
@@ -41,7 +41,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "view.tsx",
           "line": 32,
-          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "message": "Cannot tell whether the spread contains 'data-testid'. List the props explicitly or destructure 'data-testid' out before spreading and use 'data-pw' for test IDs.",
           "rule": "playwright-consistent-component-attribute",
           "sourceLine": "<Tab {...both(flag)} />",
           "target": "unanalyzable"
@@ -49,7 +49,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "view.tsx",
           "line": 33,
-          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "message": "Cannot tell whether the spread contains 'data-testid'. List the props explicitly or destructure 'data-testid' out before spreading and use 'data-pw' for test IDs.",
           "rule": "playwright-consistent-component-attribute",
           "sourceLine": "<Tab {...(flag ? legacy() : {})} />",
           "target": "unanalyzable"
@@ -57,7 +57,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "view.tsx",
           "line": 38,
-          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "message": "Cannot tell whether the spread contains 'data-testid'. List the props explicitly or destructure 'data-testid' out before spreading and use 'data-pw' for test IDs.",
           "rule": "playwright-consistent-component-attribute",
           "sourceLine": "<Tab {...shadowed(legacy)} />",
           "target": "unanalyzable"

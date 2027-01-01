@@ -74,6 +74,7 @@ fn plausible<R: ImportResolverFacade>(
     let file = &facts[path];
     let name = match binding {
         ProducerBinding::Named(name) => name,
+        ProducerBinding::Local(at) if file.broadcast_types.contains(at) => return true,
         ProducerBinding::Local(at) => match file.queue_declarations.get(at) {
             Some(LocalQueue::ImportedQueue(name)) => name,
             Some(_) => return true,

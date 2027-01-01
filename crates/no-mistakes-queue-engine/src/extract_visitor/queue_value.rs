@@ -171,6 +171,7 @@ impl<'a> QueueVisitor<'a> {
     /// Binds the class fields that have one known source. Runs after the walk,
     /// so a field may use a constant declared below its class.
     pub(crate) fn bind_class_fields(&mut self) {
+        self.facts.broadcast_types = std::mem::take(&mut self.fields.broadcast_types);
         for field in std::mem::take(&mut self.fields.known) {
             self.bind_queue_value(&field.name, field.id, field.value);
             if self.flow_bindings.contains(&field.id) {

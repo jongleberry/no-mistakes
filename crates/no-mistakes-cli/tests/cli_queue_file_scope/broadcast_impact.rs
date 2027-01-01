@@ -429,3 +429,25 @@ fn only_unreadable_local_publish_remains_uncertain() {
     assert_eq!(notes[0]["line"], 8);
     assert_eq!(notes[0]["message"], "dynamic or unresolved queue producer");
 }
+
+#[test]
+fn typed_broadcast_receivers_are_unresolved_without_stream_identity() {
+    let (edges, report) = review_report("typed");
+    assert!(edges.is_empty(), "{edges:?}");
+    assert_eq!(report["findings"], serde_json::json!([]), "{report}");
+    let notes = report["diagnostics"].as_array().unwrap();
+    assert_eq!(notes.len(), 6, "{report}");
+    for (file, lines) in [
+        ("src/aliases.ts", [6, 9, 13]),
+        ("src/receivers.ts", [8, 12, 16]),
+    ] {
+        for line in lines {
+            assert!(
+                notes.iter().any(|note| note["file"] == file
+                    && note["line"] == line
+                    && note["message"] == "dynamic or unresolved queue producer"),
+                "{report}"
+            );
+        }
+    }
+}

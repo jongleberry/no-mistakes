@@ -17,10 +17,10 @@ pub fn needs_wait_scoping(
                 || source.contains("waitUntilFinished")
                 || source.contains('\\'))
 }
-
 pub use super::enqueue_wrapper::needs_scoping as needs_enqueue_scoping;
 pub fn needs_dispatch_scoping(source: &str) -> bool {
     no_mistakes_ts_facts::commonjs::may_need_scoping(source)
+        || (source.contains("Broadcast") && source.contains("publish"))
         || (source.contains("name") || source.contains('\\'))
             && (source.contains("==") || source.contains("!=") || source.contains("switch"))
 }

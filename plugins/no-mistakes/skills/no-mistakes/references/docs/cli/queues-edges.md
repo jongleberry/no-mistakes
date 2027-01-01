@@ -13,8 +13,10 @@ while the queue stays certain. Names and priorities in a local template resolve
 where the template is declared, not at the call. An unreadable template keeps the
 queue unproven.
 
-A glide-mq `Broadcast.publish` uses its subject as the job identity. A
-`BroadcastWorker` on the same stream is linked when it has no `subjects`
+A glide-mq `Broadcast.publish` uses its subject as the job identity. When
+only a parameter, variable or field type identifies a glide-mq `Broadcast`,
+the publisher is unresolved because the type does not identify the stream.
+A `BroadcastWorker` on the same stream is linked when it has no `subjects`
 filter, has an empty one, or one readable filter matches: `*` matches exactly
 one dot-separated segment, and a final `>` matches one or more trailing
 segments. Local and imported string constants resolve like job names. Direct

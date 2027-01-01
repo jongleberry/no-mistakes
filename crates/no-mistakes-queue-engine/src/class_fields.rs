@@ -43,6 +43,7 @@ struct Frame {
 
 #[derive(Default)]
 pub(crate) struct ClassFields<'a> {
+    pub annotations: Vec<(u32, &'a TSType<'a>)>,
     pub classes: Vec<Fields<'a>>,
     /// The class and staticness behind each `this`, by its offset.
     pub this_classes: FxHashMap<u32, (usize, bool)>,
@@ -59,6 +60,7 @@ pub(crate) struct ClassFields<'a> {
 
 impl<'a> ClassFields<'a> {
     pub fn enter_node(&mut self, kind: AstKind<'a>) {
+        self.note_annotation(kind);
         match kind {
             AstKind::Class(_) => {
                 self.open.push(self.classes.len());

@@ -71,4 +71,25 @@ impl<'a> ClassFields<'a> {
         field.annotation = field.annotation.or(annotation);
         field.sources.extend(source);
     }
+
+    pub(super) fn note_annotation(&mut self, kind: oxc_ast::ast_kind::AstKind<'a>) {
+        use oxc_ast::ast_kind::AstKind;
+        match kind {
+            AstKind::VariableDeclarator(decl) if decl.id.get_binding_identifier().is_some() => {
+                if let Some(ty) = &decl.type_annotation {
+                    self.annotations
+                        .push((decl.span.end.saturating_sub(1), &ty.type_annotation));
+                }
+            }
+            AstKind::FormalParameter(param) => {
+                if let (Some(id), Some(ty)) = (
+                    param.pattern.get_binding_identifier(),
+                    &param.type_annotation,
+                ) {
+                    self.annotations.push((id.span.start, &ty.type_annotation));
+                }
+            }
+            _ => {}
+        }
+    }
 }

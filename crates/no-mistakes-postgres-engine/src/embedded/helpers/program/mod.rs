@@ -100,6 +100,7 @@ pub enum Stmt {
     If(Expr, Vec<Stmt>, Vec<Stmt>),
     Return(Option<Expr>, Mark),
     LengthGuard(String, usize),
+    BoundFilter(Box<BoundFilter>),
     Throw,
     /// `for (const name of iterable) body`, unrolled over a known array.
     ForOf(String, Expr, Vec<Stmt>),
@@ -110,6 +111,16 @@ pub enum Stmt {
     /// Object destructuring; `exec` fails closed, `silent` tracks each binding.
     Destructure(Vec<(String, Expr)>),
     Opaque,
+}
+
+#[derive(Clone, PartialEq, Eq)]
+pub struct BoundFilter {
+    test: Expr,
+    values: String,
+    filters: String,
+    value: Expr,
+    pieces: Vec<RecoveredSql>,
+    length: Mark,
 }
 
 #[derive(Clone, PartialEq, Eq)]

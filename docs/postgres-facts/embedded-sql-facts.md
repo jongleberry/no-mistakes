@@ -34,6 +34,14 @@ When the parameter is unknown, the check follows both branches. In a
 takes one parameter regardless of list length. A callback that can append to
 the statement still needs a separate proof.
 
+A helper returning `{ text, values }` can pair each optional value with a
+fixed filter. For example, after one initial value, two independent guards
+that push a value and then a predicate using `values.length` give four
+statements. Either predicate alone uses `$2`. Together they use `$2` and
+`$3` in push order. The empty join contributes no predicate. This proof
+requires fresh local arrays, a literal join separator and no other writes
+or aliases. A runtime predicate stays unresolved.
+
 With only `sql.unsafe` configured, a nested template tagged by
 `sql.type(schema)` can splice SQL into the outer statement. The extractor
 follows factory calls back to the imported export, including through a rename

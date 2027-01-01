@@ -81,7 +81,7 @@ impl<'a> Reader<'a> {
             }
             // Neither appends SQL. A throw ends the run and a guard only bounds a length.
             Stmt::LengthGuard(..) | Stmt::Throw => true,
-            Stmt::Opaque => false,
+            Stmt::Opaque | Stmt::BoundFilter(_) => false,
         }
     }
 

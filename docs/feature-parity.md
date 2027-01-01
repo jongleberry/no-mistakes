@@ -860,7 +860,10 @@ lists can warn without identifying a handler. Go and Rust mount gaps reach
 TS/JS producers to virtual job nodes to workers. glide-mq `Broadcast` publishes
 link to same-stream `BroadcastWorker` subscribers through the same edge shape,
 with `subjects` filters (`*` for one segment, a final `>` for trailing segments)
-deciding certain edges. Unreadable subjects and filters stay uncertain rather
+deciding certain edges. Direct, subclassed, and configured-factory subscribers
+are followed. Because glide-mq shares one stream between `Queue` and
+`Broadcast` of the same name, `add`/`Worker` and `publish`/`BroadcastWorker`
+are not separated. Unreadable subjects and filters stay uncertain rather
 than becoming certain links; test plans keep the possible publisher/subscriber
 routes. `queues.requiredJobOptions`
 adds `missing-job-option` when a producer omits a configured key;

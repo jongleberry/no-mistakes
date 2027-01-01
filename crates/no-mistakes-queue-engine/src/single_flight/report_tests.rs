@@ -63,6 +63,8 @@ fn worker_with_sweep(root: &Path, queue: &QueueKey, job: &str, sweep: SweepCall)
             queue_name: Some(queue.queue_name.clone()),
             queue_name_import: None,
             broadcast: false,
+            worker_factory: None,
+            broadcast_options_parameter: None,
             subjects: Vec::new(),
             subject_imports: Vec::new(),
             subjects_unreadable: false,

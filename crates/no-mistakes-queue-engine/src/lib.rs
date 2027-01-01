@@ -21,6 +21,7 @@ mod extract_processor;
 mod extract_record;
 mod extract_visitor;
 mod extract_worker_rate_limit;
+mod factory_broadcast;
 mod factory_coverage;
 mod factory_resolve;
 mod namespace_lookup;

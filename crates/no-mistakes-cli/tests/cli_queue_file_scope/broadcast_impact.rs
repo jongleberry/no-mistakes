@@ -46,6 +46,9 @@ fn broadcast_edges_follow_subject_filters_and_streams() {
         "src/events-broadcast.ts#audit.created.deep -> src/unfiltered-subscriber.ts",
         "src/events-broadcast.ts#inventory.updated -> src/unfiltered-subscriber.ts",
         "src/events-broadcast.ts#orders.placed -> src/filtered-subscriber.ts",
+        "src/events-broadcast.ts#orders.placed -> src/class-subscriber.ts",
+        "src/events-broadcast.ts#orders.placed -> src/factory-filtered-subscriber.ts",
+        "src/events-broadcast.ts#orders.placed -> src/factory-fixed-subscriber.ts",
         "src/events-broadcast.ts#orders.placed -> src/unfiltered-subscriber.ts",
         "src/events-broadcast.ts#orders.placed.customer -> src/unfiltered-subscriber.ts",
         "src/inventory-publisher.ts -> src/events-broadcast.ts#inventory.updated",
@@ -66,6 +69,12 @@ fn broadcast_edges_do_not_link_unreadable_filters_as_certain() {
     let report = run(&fixture(), &["queues", "edges"]);
     let text = report.to_string();
     assert!(!text.contains("unreadable-subscriber.ts"), "{text}");
+    assert!(!text.contains("class-unreadable-subscriber.ts"), "{text}");
+    assert!(!text.contains("factory-unreadable-subscriber.ts"), "{text}");
+    assert!(
+        !text.contains("factory-internal-unreadable-subscriber.ts"),
+        "{text}"
+    );
     assert!(!text.contains("dynamic-publisher.ts"), "{text}");
 
     let related = run(&fixture(), &["queues", "related", "src/order-publisher.ts"]).to_string();
@@ -105,6 +114,19 @@ fn unreadable_broadcast_details_are_reported_as_uncertain() {
         }),
         "{report}"
     );
+    for file in [
+        "src/class-unreadable-subscriber.ts",
+        "src/factory-unreadable-subscriber.ts",
+        "src/factory-internal-unreadable-subscriber.ts",
+    ] {
+        assert!(
+            diagnostics.iter().any(|diagnostic| {
+                diagnostic["file"] == file
+                    && diagnostic["message"] == "dynamic or unresolved queue worker"
+            }),
+            "{file} {report}"
+        );
+    }
     assert!(
         !diagnostics.iter().any(|diagnostic| {
             diagnostic["file"] == "src/filtered-subscriber.ts"
@@ -133,7 +155,25 @@ fn changed_broadcast_subscribers_select_publishing_tests() {
                     "src/order.test.ts",
                 ][..],
             ),
+            (
+                "src/class-subscriber.ts",
+                &["src/dynamic.test.ts", "src/order.test.ts"][..],
+            ),
+            (
+                "src/factory-filtered-subscriber.ts",
+                &["src/dynamic.test.ts", "src/order.test.ts"][..],
+            ),
+            (
+                "src/factory-fixed-subscriber.ts",
+                &["src/dynamic.test.ts", "src/order.test.ts"][..],
+            ),
             ("src/unfiltered-subscriber.ts", &events_tests[..]),
+            ("src/class-unreadable-subscriber.ts", &events_tests[..]),
+            ("src/factory-unreadable-subscriber.ts", &events_tests[..]),
+            (
+                "src/factory-internal-unreadable-subscriber.ts",
+                &events_tests[..],
+            ),
             ("src/unreadable-subscriber.ts", &events_tests[..]),
             (
                 "src/other-stream-subscriber.ts",
@@ -145,4 +185,22 @@ fn changed_broadcast_subscribers_select_publishing_tests() {
             assert_eq!(planned_tests(&report), expected, "{runner} {changed}");
         }
     }
+}
+
+#[test]
+fn queue_and_broadcast_workers_share_the_stream() {
+    let root = saved("glide-broadcast-shared-stream");
+    let report = run(&root, &["queues", "edges"]);
+    let mut expected = [
+        "src/shared-broadcast-publisher.ts -> src/shared-streams.ts#shared.event",
+        "src/shared-queue-publisher.ts -> src/shared-streams.ts#shared.job",
+        "src/shared-streams.ts#shared.event -> src/shared-queue-worker.ts",
+        "src/shared-streams.ts#shared.job -> src/shared-broadcast-worker.ts",
+        "src/shared-streams.ts#shared.job -> src/shared-queue-worker.ts",
+    ]
+    .into_iter()
+    .map(str::to_string)
+    .collect::<Vec<_>>();
+    expected.sort();
+    assert_eq!(edge_strings(&report), expected, "{report}");
 }

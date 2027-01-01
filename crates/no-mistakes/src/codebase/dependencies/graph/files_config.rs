@@ -98,6 +98,7 @@ fn graph_config_options_from_loaded_with_test_filter(
         plan_project_queues: false,
         plan_project_queue_library: None,
         queue_project_factory_names: v2_config.queues.factories.queue_names(),
+        queue_factory_roles: v2_config.queue_factory_roles(),
         queue_diff_facts: HashMap::new(),
         queue_diff_failures: Vec::new(),
         dotnet_projects: dotnet.projects,

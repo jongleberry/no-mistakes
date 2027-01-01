@@ -15,6 +15,8 @@ fn worker(queue_name: Option<&str>) -> WorkerSite {
         queue_name: queue_name.map(str::to_string),
         queue_name_import: None,
         broadcast: false,
+        worker_factory: None,
+        broadcast_options_parameter: None,
         subjects: Vec::new(),
         subject_imports: Vec::new(),
         subjects_unreadable: false,

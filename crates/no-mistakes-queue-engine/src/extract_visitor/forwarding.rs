@@ -14,6 +14,7 @@ pub(crate) struct Forwarding {
     pub(crate) name: String,
     worker: Option<Pair>,
     enqueue: Option<Pair>,
+    params: Vec<u32>,
 }
 
 pub(crate) fn implementations(
@@ -43,6 +44,16 @@ pub(crate) fn implementations(
                     name: name.to_owned(),
                     worker,
                     enqueue,
+                    params: params
+                        .items
+                        .iter()
+                        .filter_map(|param| {
+                            param
+                                .pattern
+                                .get_binding_identifier()
+                                .map(|id| id.span.start)
+                        })
+                        .collect(),
                 },
             );
         }
@@ -131,6 +142,19 @@ impl QueueVisitor<'_> {
 
     pub(super) fn current_factory(&self) -> Option<&Forwarding> {
         self.forwarding.get(self.function_stack.last()?)
+    }
+
+    pub(super) fn forwarded_parameter_index(&self, expr: Option<&Expression<'_>>) -> Option<usize> {
+        let factory = self.current_factory()?;
+        let Expression::Identifier(id) = expr?.get_inner_expression() else {
+            return None;
+        };
+        let binding = self.lexical_binding(&id.name, id.span.start)?;
+        let index = factory
+            .params
+            .iter()
+            .position(|parameter| *parameter == binding.resolve_at)?;
+        (!self.object_bindings.is_mutated(binding.resolve_at)).then_some(index)
     }
 
     fn forwards(&self, expr: Option<&Expression<'_>>, parameter: u32) -> bool {

@@ -80,6 +80,7 @@ fn resolve<R: ImportResolverFacade>(
     resolve_factory_defaults(facts, resolver, remapper);
     crate::job_options::judge_into_facts(root, facts, test_scope);
     crate::worker_rate_limit::resolve(facts, resolver, remapper);
+    crate::factory_broadcast::resolve(facts, resolver, remapper);
     crate::rate_limit::resolve(facts, resolver, remapper);
     crate::job_state::resolve_sites(facts, &queue_defs, &definitions, resolver, remapper);
     let workers = resolve_workers(root, facts, &definitions, resolver, remapper);

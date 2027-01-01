@@ -4,7 +4,7 @@ use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
 use oxc_ast::ast::{Argument, Expression, ObjectPropertyKind};
 
 #[derive(Default)]
-pub(super) struct SubjectFilter {
+pub(crate) struct SubjectFilter {
     pub subjects: Vec<String>,
     pub imports: Vec<String>,
     pub unreadable: bool,
@@ -38,7 +38,7 @@ impl<'a> QueueVisitor<'a> {
         })
     }
 
-    pub(super) fn broadcast_subject_filter(&self, arguments: &[Argument<'a>]) -> SubjectFilter {
+    pub(crate) fn broadcast_subject_filter(&self, arguments: &[Argument<'a>]) -> SubjectFilter {
         let mut filter = SubjectFilter::default();
         let Some(options) = arguments
             .get(2)

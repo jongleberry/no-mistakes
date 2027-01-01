@@ -27,7 +27,7 @@ pub use job_options::{
     RequiredJobOptions, RetentionEvidence, RetentionValue, UnboundedRetentionPolicy,
 };
 pub use rate_limit::{RateLimitExport, RateLimitSite, RateLimitSiteKind};
-pub use worker::{ProcessorModule, SweepCall, WorkerSite};
+pub use worker::{ProcessorModule, SweepCall, WorkerFactory, WorkerSite};
 pub use worker_rate_limit::{ExportedWorkerBinding, WorkerRateLimitCall, WorkerRateLimitTarget};
 
 #[derive(Debug, Clone)]

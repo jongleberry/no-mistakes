@@ -146,6 +146,8 @@ fn language_worker(root: &Path, path: &Path, job: &str, cluster: Option<&str>) -
             queue_name: Some(cluster.unwrap_or(DEFAULT_CLUSTER).to_string()),
             queue_name_import: None,
             broadcast: false,
+            worker_factory: None,
+            broadcast_options_parameter: None,
             subjects: Vec::new(),
             subject_imports: Vec::new(),
             subjects_unreadable: false,

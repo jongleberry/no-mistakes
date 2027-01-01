@@ -17,6 +17,7 @@ struct GraphConfigOptions {
     plan_project_queues: bool,
     plan_project_queue_library: Option<no_mistakes_queue_engine::extract_model::QueueLibrary>,
     queue_project_factory_names: Vec<String>,
+    queue_factory_roles: crate::config::v2::schema::QueueFactoryRoles,
     queue_diff_facts: HashMap<PathBuf, no_mistakes_queue_engine::extract::FileFacts>,
     queue_diff_failures: Vec<PathBuf>,
     dotnet_projects: Vec<crate::codebase::dotnet::DotnetConfigProject>,

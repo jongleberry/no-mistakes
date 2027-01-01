@@ -1,9 +1,11 @@
 use super::super::identifier_arg;
 use crate::extract_helpers::literal_or_import;
-use crate::extract_model::{EnqueuePriority, ProducerBinding, ProducerSite, WorkerSite};
+use crate::extract_model::{
+    EnqueuePriority, ProducerBinding, ProducerSite, WorkerFactory, WorkerSite,
+};
 use crate::extract_visitor::QueueVisitor;
 use crate::source::line_number;
-use oxc_ast::ast::{Argument, CallExpression};
+use oxc_ast::ast::{Argument, CallExpression, Expression};
 use oxc_span::GetSpan;
 
 pub(super) fn note_enqueue<'a>(
@@ -114,6 +116,7 @@ pub(super) fn note_worker<'a>(
         .get(processor_index)
         .map(|arg| visitor.processor_module(arg, call.span.start))
         .unwrap_or((None, false));
+    let filter = visitor.broadcast_subject_filter(&call.arguments);
     visitor.facts.workers.push(WorkerSite {
         file: visitor.path.to_path_buf(),
         library: None,
@@ -121,9 +124,11 @@ pub(super) fn note_worker<'a>(
         queue_name,
         queue_name_import,
         broadcast: false,
-        subjects: Vec::new(),
-        subject_imports: Vec::new(),
-        subjects_unreadable: false,
+        worker_factory: worker_factory(call),
+        broadcast_options_parameter: None,
+        subjects: filter.subjects,
+        subject_imports: filter.imports,
+        subjects_unreadable: filter.unreadable,
         jobs: Vec::new(),
         job_imports: Vec::new(),
         dynamic_dispatch: false,
@@ -148,6 +153,25 @@ pub(super) fn note_worker<'a>(
         visitor
             .processor_spans
             .push((span.start, span.end, call.span.start));
+    }
+}
+
+fn worker_factory(call: &CallExpression<'_>) -> Option<WorkerFactory> {
+    match call.callee.get_inner_expression() {
+        Expression::Identifier(id) => Some(WorkerFactory {
+            namespace: None,
+            callee: id.name.as_str().to_string(),
+        }),
+        Expression::StaticMemberExpression(member) => {
+            let Expression::Identifier(namespace) = member.object.get_inner_expression() else {
+                return None;
+            };
+            Some(WorkerFactory {
+                namespace: Some(namespace.name.as_str().to_string()),
+                callee: member.property.name.as_str().to_string(),
+            })
+        }
+        _ => None,
     }
 }
 

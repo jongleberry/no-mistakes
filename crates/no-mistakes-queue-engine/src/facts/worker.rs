@@ -57,6 +57,14 @@ impl ProcessorModule {
 }
 
 #[derive(Debug, Clone)]
+pub struct WorkerFactory {
+    /// Imported namespace binding for `namespace.createWorker`, when used.
+    pub namespace: Option<String>,
+    /// Local factory callee, or the member name for a namespace call.
+    pub callee: String,
+}
+
+#[derive(Debug, Clone)]
 pub struct WorkerSite {
     pub file: PathBuf,
     pub library: Option<super::QueueLibrary>,
@@ -65,6 +73,10 @@ pub struct WorkerSite {
     /// Local identifier of a queue-name argument that is imported, not a literal.
     pub queue_name_import: Option<String>,
     pub broadcast: bool,
+    /// The configured worker factory that declared this site.
+    pub worker_factory: Option<WorkerFactory>,
+    /// Factory parameter forwarded as the broadcast constructor options object.
+    pub broadcast_options_parameter: Option<usize>,
     pub subjects: Vec<String>,
     pub subject_imports: Vec<String>,
     pub subjects_unreadable: bool,

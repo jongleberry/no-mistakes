@@ -17,10 +17,15 @@ A glide-mq `Broadcast.publish` uses its subject as the job identity. A
 `BroadcastWorker` on the same stream is linked when it has no `subjects`
 filter, has an empty one, or one readable filter matches: `*` matches exactly
 one dot-separated segment, and a final `>` matches one or more trailing
-segments. Local and imported string constants resolve like job names.
-Subscriptions do not become nodes; the subscriber file is the worker endpoint.
-An unreadable subject or filter is reported as unresolved and adds no certain
-edge, while test plans retain the possible route.
+segments. Local and imported string constants resolve like job names. Direct
+subscribers, subclasses of `BroadcastWorker`, and configured factories whose
+implementations construct one are followed; a fixed implementation filter or
+a forwarded call-site options object supplies the filter. Subscriptions do
+not become nodes; the subscriber file is the worker endpoint. `Queue` and
+`Broadcast` with one name share the glide-mq stream, so `add` can reach a
+`BroadcastWorker` and `publish` can reach a plain `Worker`. An unreadable
+subject or filter is reported as unresolved and adds no certain edge, while
+test plans retain the possible route.
 
 Each literal child in a
 `FlowProducer.add` tree goes to its own `queueName`, even when its parent runs

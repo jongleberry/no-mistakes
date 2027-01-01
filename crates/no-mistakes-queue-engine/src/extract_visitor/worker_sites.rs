@@ -1,13 +1,9 @@
 //! Where a file declares a worker: `new Worker`, `extends Worker`, `@Processor`.
 use super::QueueVisitor;
-use crate::class_worker::{class_worker, is_processor, ClassWorker, PROCESSOR_PACKAGE};
-use crate::extract_helpers::literal_or_import;
+use crate::class_worker::{class_worker, ClassWorker};
 use crate::extract_model::{ProcessorModule, QueueLibrary, WorkerSite};
 use crate::source::line_number;
-use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
-use oxc_ast::ast::{
-    Argument, CallExpression, Class, Expression, NewExpression, ObjectPropertyKind,
-};
+use oxc_ast::ast::{Argument, Class, Expression, NewExpression};
 use oxc_span::{GetSpan, Span};
 
 /// The queue a worker names: a readable name, or an import that holds it.
@@ -29,7 +25,13 @@ impl<'a> QueueVisitor<'a> {
                 .workers
                 .insert(line_number(self.source, start), factory);
         }
-        self.note_worker(&new_expr.callee, &new_expr.arguments, start, false);
+        let index = self.note_worker(&new_expr.callee, &new_expr.arguments, start, false);
+        if self.facts.workers[index].broadcast {
+            let options = new_expr.arguments.get(2).and_then(Argument::as_expression);
+            if let Some(parameter) = self.forwarded_parameter_index(options) {
+                self.facts.workers[index].broadcast_options_parameter = Some(parameter);
+            }
+        }
     }
 
     /// Records a class that declares a worker, before its body is walked.
@@ -43,7 +45,9 @@ impl<'a> QueueVisitor<'a> {
             Some(ClassWorker::Extends {
                 heritage,
                 super_call: Some(call),
-            }) => self.note_worker(heritage, &call.arguments, call.span.start, true),
+            }) => {
+                self.note_worker(heritage, &call.arguments, call.span.start, true);
+            }
             Some(ClassWorker::Extends { heritage, .. }) => {
                 self.note_worker(heritage, &[], class.span.start, true);
             }
@@ -79,7 +83,7 @@ impl<'a> QueueVisitor<'a> {
         arguments: &[Argument<'a>],
         start: u32,
         class: bool,
-    ) {
+    ) -> usize {
         let name = arguments
             .first()
             .map(|arg| self.resolve_queue_name_arg(arg))
@@ -104,6 +108,7 @@ impl<'a> QueueVisitor<'a> {
             let span: Span = arg.span();
             self.processor_spans.push((span.start, span.end, start));
         }
+        index
     }
 
     fn push_worker(
@@ -122,6 +127,8 @@ impl<'a> QueueVisitor<'a> {
             queue_name,
             queue_name_import,
             broadcast: false,
+            worker_factory: None,
+            broadcast_options_parameter: None,
             subjects: Vec::new(),
             subject_imports: Vec::new(),
             subjects_unreadable: false,
@@ -140,69 +147,5 @@ impl<'a> QueueVisitor<'a> {
         let index = self.facts.workers.len() - 1;
         self.worker_rate_limit.note_worker_span(start, index);
         index
-    }
-
-    fn worker_constructor_library(&self, callee: &Expression<'a>) -> Option<QueueLibrary> {
-        if let Some((source, _)) = self.requires.resolve(callee) {
-            return QueueLibrary::source(&source);
-        }
-        if let Some(source) =
-            crate::extract_worker_rate_limit::namespace_worker_constructor_source(self, callee)
-        {
-            return QueueLibrary::source(source);
-        }
-        let Expression::Identifier(id) = callee.get_inner_expression() else {
-            return None;
-        };
-        self.facts
-            .imports
-            .iter()
-            .find(|import| {
-                import.local == id.name.as_str()
-                    && crate::extract_helpers::is_worker_class(&import.source, &import.imported)
-            })
-            .and_then(|import| QueueLibrary::source(&import.source))
-    }
-
-    /// `@Processor("q")` or `@Processor({ name: "q" })`.
-    fn decorator_queue_name(&mut self, decorator: &CallExpression<'_>) -> Name {
-        let Some(first) = decorator
-            .arguments
-            .first()
-            .and_then(Argument::as_expression)
-        else {
-            return (None, None);
-        };
-        let Expression::ObjectExpression(options) = first.get_inner_expression() else {
-            return self.resolve_queue_name_expr(first);
-        };
-        let name = options.properties.iter().rev().find_map(|property| {
-            let ObjectPropertyKind::ObjectProperty(property) = property else {
-                return None;
-            };
-            (static_property_key_name(&property.key)? == "name").then_some(&property.value)
-        });
-        match name {
-            Some(value) => self.resolve_queue_name_expr(value),
-            None => literal_or_import(first, &self.const_strings, &self.facts.string_imports),
-        }
-    }
-
-    fn is_nest_processor(&self, callee: &Expression<'_>) -> bool {
-        is_processor(
-            callee,
-            |name| {
-                self.facts.imports.iter().any(|import| {
-                    import.local == name
-                        && import.imported == "Processor"
-                        && import.source == PROCESSOR_PACKAGE
-                })
-            },
-            |name| {
-                self.namespace_imports
-                    .get(name)
-                    .is_some_and(|source| source == PROCESSOR_PACKAGE)
-            },
-        )
     }
 }

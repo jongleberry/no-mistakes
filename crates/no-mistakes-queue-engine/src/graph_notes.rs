@@ -90,7 +90,9 @@ pub fn diagnostics<S: crate::TestScopeMatcher>(
             });
         };
         if (worker.queue.is_none() && crate::factory_coverage::visible_worker(facts, worker))
-            || (worker.site.broadcast && worker.site.subjects_unreadable)
+            || (worker.site.broadcast
+                && worker.site.subjects_unreadable
+                && crate::factory_coverage::visible_worker(facts, worker))
         {
             warn(
                 DiagnosticKind::AnalysisNote,

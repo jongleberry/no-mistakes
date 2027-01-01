@@ -269,6 +269,8 @@ Key flags:
   `swift-manifest-no-baseline` and `swift-resolved-no-baseline` use it for
   `Package.swift` and `Package.resolved`. Without a baseline, the planner
   still honors a matching Swift `fullSuiteTriggers` entry for a manifest.
+  A deleted manifest uses package-scoped fallback. Its tests remain selected
+  even if a trigger matches the deleted path.
   Supply `--base` for dependency analysis even if that trigger selected tests.
   `fallback_triggered: true` is not completeness. A dynamic Vitest
   `setupFiles` fallback can still select only that project's tests.

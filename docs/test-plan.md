@@ -251,6 +251,8 @@ The same explicit trigger applies when the planner lacks a revision for
 comparison. A target or resource edit could otherwise leave the test list
 empty. The missing-baseline warning remains because the planner still cannot
 classify the change.
+A deleted manifest goes through package-scoped fallback so its package tests
+remain selected even when a trigger matches the deleted path.
 
 ## Breaking Change: Implicit Git Removed
 

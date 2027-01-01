@@ -47,7 +47,9 @@ pub fn dependency_triggers(
         .then_some(&prepared.changed_files)
         .into_iter()
         .flatten()
-        .filter(|path| prepared.swift_manifest_analysis.handles(path));
+        .filter(|path| prepared.swift_manifest_analysis.handles(path))
+        // Deleted manifests already have package-scoped native fallback.
+        .filter(|path| !prepared.collected.deleted.contains(path));
     let dependency_only_changed_files: Vec<PathBuf> = changed_files
         .iter()
         .chain(swift_manifests)

@@ -17,7 +17,7 @@ Playwright project can still produce a targeted plan.
 
 A dynamic Playwright `storageState` path can hide a dependency even when
 all projects are known. Plans warn about that path but recommend the full suite
-only when a changed `.json` or extensionless file could contain saved state.
+only when a changed file ending in `.json` or with no extension could contain saved state.
 A readable JSON file qualifies if it has a top-level `cookies`, `origins` or
 `credentials` key. Arrays and schemas with only nested keys do not qualify.
 Deleted, unreadable or malformed files and diffs removing a state key keep

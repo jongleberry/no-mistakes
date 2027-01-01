@@ -17,17 +17,15 @@ pub(super) fn may_have_changed<'a>(
         || patches.iter().any(|patch| {
             candidate(&patch.path) && patch.removed_lines.iter().any(|line| removed_key(line))
         })
-        || changes.any(|path| candidate(path) && possible_state(sources, path))
+        // A read or parse failure cannot rule out state. Keep the warning
+        // and full-suite fallback for that candidate.
+        || changes.any(|path| candidate(path) && possible_state(sources, path).unwrap_or(true))
 }
 
-fn possible_state(sources: &SourceStore, path: &Path) -> bool {
-    let Ok(source) = sources.read_path(path) else {
-        return true;
-    };
-    let Ok(value) = serde_json::from_str::<serde_json::Value>(&source) else {
-        return true;
-    };
-    STATE_KEYS.iter().any(|key| value.get(*key).is_some())
+fn possible_state(sources: &SourceStore, path: &Path) -> anyhow::Result<bool> {
+    let source = sources.read_path(path)?;
+    let value = serde_json::from_str::<serde_json::Value>(&source)?;
+    Ok(STATE_KEYS.iter().any(|key| value.get(*key).is_some()))
 }
 
 // A removed line may be only a fragment of a JSON member, so it cannot

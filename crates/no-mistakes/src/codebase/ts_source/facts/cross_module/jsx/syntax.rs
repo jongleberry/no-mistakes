@@ -21,7 +21,7 @@ impl Collector<'_, '_> {
                     },
                     JSXAttributeItem::SpreadAttribute(spread) => Some(Attribute::Spread {
                         offset: spread.span.start,
-                        shape: self.shape(&spread.argument),
+                        shape: self.jsx_spread(&spread.argument),
                     }),
                 })
                 .collect(),
@@ -94,7 +94,7 @@ impl Collector<'_, '_> {
         )
     }
 
-    fn binding(&self, identifier: &IdentifierReference<'_>) -> Option<SymbolId> {
+    pub(super) fn binding(&self, identifier: &IdentifierReference<'_>) -> Option<SymbolId> {
         self.semantic
             .scoping()
             .get_reference(identifier.reference_id.get()?)

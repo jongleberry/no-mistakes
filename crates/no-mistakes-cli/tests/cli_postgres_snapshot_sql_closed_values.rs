@@ -36,6 +36,19 @@ fn postgres_sql_closed_values_check_json_snapshot() {
         &["--include-sql-verdicts"],
     );
 
+    // Interpolated table names belong to the SQL helper, even when the
+    // caller joins multiple expansions of that helper into one expression.
+    let helper_lines: Vec<_> = reports["demos"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|row| {
+            row["file"] == "issue-8594/demo.mts" && row["rule"] == "postgres-required-predicates"
+        })
+        .map(|row| row["line"].as_u64().unwrap())
+        .collect();
+    assert_eq!(helper_lines, [5, 5]);
+
     let verdicts = reports["verdicts"]["report"]["sqlVerdicts"]
         .as_array()
         .unwrap();

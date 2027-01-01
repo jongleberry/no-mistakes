@@ -18,9 +18,11 @@ pub(super) fn textual_findings(
             continue;
         }
         matched = true;
-        // Keep the SELECT token distinct from column findings on the same
-        // line, and preserve directives covering the old location.
-        let (site, line) = if select.line == relation.line
+        // The SELECT site already tracks the first relation, even when an
+        // interpolated identifier maps back to the caller. Keep its token
+        // for same-line grouping and for directives on the original line.
+        let (site, line) = if index == 0
+            || select.line == relation.line
             || disabled(SqlFactSite::Select(select_index), select.line)
         {
             (SqlFactSite::Select(select_index), select.line)

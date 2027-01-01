@@ -82,7 +82,7 @@ describe("docs coverage", () => {
       }
     }
 
-    assert.match(pluginDoc, /Only two rules expose editor suggestions\./);
+    assert.match(pluginDoc, /`no-localhost-env-fallback` offers to remove the loopback default\./);
     assert.match(pluginDoc, /`async-call-disposition` offers a\n`void` prefix/);
     assert.match(pluginDoc, /`async-try-catch-return-await`\noffers `await`/);
   });

@@ -1,14 +1,15 @@
 use super::collect::collect_aliases;
-use super::{shared, Ctx, MAX_DEPTH};
+use super::scope::Scope;
+use super::MAX_DEPTH;
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use crate::integration_tests::types::ModuleNameMapping;
-use oxc_ast::ast::{AssignmentTarget, Expression, ObjectExpression};
+use oxc_ast::ast::{Argument, AssignmentTarget, Expression, ObjectExpression};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
-pub(super) fn visit_returned_config(
-    expr: &Expression<'_>,
-    ctx: &Ctx<'_, '_>,
+pub(super) fn visit_returned_config<'a>(
+    expr: &'a Expression<'a>,
+    scope: &Scope<'a, '_, '_>,
     depth: usize,
     visited: &mut BTreeSet<(PathBuf, String)>,
     out: &mut Vec<ModuleNameMapping>,
@@ -16,12 +17,12 @@ pub(super) fn visit_returned_config(
     if depth >= MAX_DEPTH {
         return;
     }
-    match unwrap_ts_wrappers(shared::expression_value(expr, &ctx.bindings)) {
-        Expression::ObjectExpression(config) => visit_resolve_object(config, ctx, visited, out),
+    match scope.resolve_expr(expr) {
+        Expression::ObjectExpression(config) => visit_resolve_object(config, scope, visited, out),
         Expression::CallExpression(call) if is_merge_config(&call.callee) => {
             for arg in call.arguments.iter().rev() {
                 if let Some(arg_expr) = arg.as_expression() {
-                    visit_returned_config(arg_expr, ctx, depth + 1, visited, out);
+                    visit_returned_config(arg_expr, scope, depth + 1, visited, out);
                 }
             }
         }
@@ -29,39 +30,66 @@ pub(super) fn visit_returned_config(
     }
 }
 
-pub(super) fn visit_config_assignment(
-    expr: &Expression<'_>,
-    ctx: &Ctx<'_, '_>,
+pub(super) fn visit_config_statement<'a>(
+    expr: &'a Expression<'a>,
+    scope: &Scope<'a, '_, '_>,
     visited: &mut BTreeSet<(PathBuf, String)>,
     out: &mut Vec<ModuleNameMapping>,
 ) {
-    let Expression::AssignmentExpression(assign) = unwrap_ts_wrappers(expr) else {
-        return;
-    };
-    let AssignmentTarget::StaticMemberExpression(member) = &assign.left else {
-        return;
-    };
-    if member.property.name == "alias" && is_resolve_member(&member.object) {
-        collect_aliases(&assign.right, ctx, 0, &BTreeMap::new(), visited, out);
+    match unwrap_ts_wrappers(expr) {
+        Expression::AssignmentExpression(assign) => {
+            if let AssignmentTarget::StaticMemberExpression(member) = &assign.left {
+                if member.property.name == "alias" && is_resolve_member(&member.object) {
+                    collect_aliases(&assign.right, scope, 0, &BTreeMap::new(), visited, out);
+                }
+            }
+        }
+        Expression::CallExpression(call) => visit_alias_push(call, scope, visited, out),
+        _ => {}
     }
 }
 
-fn visit_resolve_object(
-    config: &ObjectExpression<'_>,
-    ctx: &Ctx<'_, '_>,
+fn visit_alias_push<'a>(
+    call: &'a oxc_ast::ast::CallExpression<'a>,
+    scope: &Scope<'a, '_, '_>,
     visited: &mut BTreeSet<(PathBuf, String)>,
     out: &mut Vec<ModuleNameMapping>,
 ) {
-    let Some(resolve) = shared::property_expression_deep(config, "resolve", &ctx.bindings) else {
+    let Expression::StaticMemberExpression(push_member) = unwrap_ts_wrappers(&call.callee) else {
         return;
     };
-    let Expression::ObjectExpression(resolve) =
-        unwrap_ts_wrappers(shared::expression_value(resolve, &ctx.bindings))
+    if push_member.property.name != "push" {
+        return;
+    }
+    let Expression::StaticMemberExpression(alias_member) = unwrap_ts_wrappers(&push_member.object)
     else {
         return;
     };
-    if let Some(alias) = shared::property_expression_deep(resolve, "alias", &ctx.bindings) {
-        collect_aliases(alias, ctx, 0, &BTreeMap::new(), visited, out);
+    if alias_member.property.name != "alias" || !is_resolve_member(&alias_member.object) {
+        return;
+    }
+    for arg in &call.arguments {
+        let expr = match arg {
+            Argument::SpreadElement(spread) => Some(&spread.argument),
+            _ => arg.as_expression(),
+        };
+        if let Some(expr) = expr {
+            collect_aliases(expr, scope, 0, &BTreeMap::new(), visited, out);
+        }
+    }
+}
+
+fn visit_resolve_object<'a>(
+    config: &'a ObjectExpression<'a>,
+    scope: &Scope<'a, '_, '_>,
+    visited: &mut BTreeSet<(PathBuf, String)>,
+    out: &mut Vec<ModuleNameMapping>,
+) {
+    let Some(Expression::ObjectExpression(resolve)) = scope.property(config, "resolve") else {
+        return;
+    };
+    if let Some(alias) = scope.property(resolve, "alias") {
+        collect_aliases(alias, scope, 0, &BTreeMap::new(), visited, out);
     }
 }
 

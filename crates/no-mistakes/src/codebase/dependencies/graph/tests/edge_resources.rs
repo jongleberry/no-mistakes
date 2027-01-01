@@ -93,6 +93,7 @@ fn resource_only_graph_keeps_jest_mapped_manual_mocks_without_imports() {
             pattern: "^@src/(.*)$".to_owned(),
             replacements: vec![expand_root_dir_in_value("<rootDir>/src/$1", &root)],
             require_from: None,
+            resource_site: None,
         },
     );
     let graph = DepGraph::build_with_plan(&root, &config, plan)
@@ -248,6 +249,7 @@ fn resource_only_graph_retains_json_manual_mock_edges_and_ts_precedence() {
             pattern: "^@catalog/(.*)$".to_owned(),
             replacements: vec![expand_root_dir_in_value("<rootDir>/mapped/$1", &root)],
             require_from: None,
+            resource_site: None,
         },
     );
     let graph = DepGraph::build_with_plan(&root, &config, plan)

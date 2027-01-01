@@ -1,17 +1,21 @@
-use super::entries::collect_object;
+use super::entries::{collect_object, collect_rollup_entry};
+use super::imports::with_imported_symbol;
 use super::maps::collect_map_call;
-use super::{read_request_source, with_program, with_program_ctx, Ctx, MAX_DEPTH};
+use super::scope::Scope;
+use super::MAX_DEPTH;
 use crate::codebase::ts_source::unwrap_ts_wrappers;
+use crate::integration_tests::test_config::shared_project_arrays::Context as Ctx;
 use crate::integration_tests::types::ModuleNameMapping;
 use oxc_ast::ast::{
-    ArrayExpression, ArrayExpressionElement, CallExpression, Expression, Statement,
+    ArrayExpression, ArrayExpressionElement, ArrowFunctionBody, CallExpression, Expression,
+    FunctionBody, Statement,
 };
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
-pub(super) fn collect_aliases(
-    expr: &Expression<'_>,
-    ctx: &Ctx<'_, '_>,
+pub(super) fn collect_aliases<'a>(
+    expr: &'a Expression<'a>,
+    scope: &Scope<'a, '_, '_>,
     depth: usize,
     env: &BTreeMap<String, String>,
     visited: &mut BTreeSet<(PathBuf, String)>,
@@ -21,21 +25,41 @@ pub(super) fn collect_aliases(
         return;
     }
     match unwrap_ts_wrappers(expr) {
-        Expression::ArrayExpression(list) => collect_array(list, ctx, depth, env, visited, out),
-        Expression::ObjectExpression(object) => collect_object(object, ctx, env, out),
+        Expression::ArrayExpression(list) => collect_array(list, scope, depth, env, visited, out),
+        Expression::ObjectExpression(object) => collect_object(object, scope, env, out),
         Expression::Identifier(id) => {
-            if let Some(value) = ctx.bindings.get(id.name.as_str()) {
-                collect_aliases(value, ctx, depth + 1, env, visited, out);
+            let name = id.name.as_str();
+            if let Some(value) = scope.resolve_ident(name) {
+                collect_aliases(value, scope, depth + 1, env, visited, out);
+                return;
             }
+            with_imported_symbol(
+                name,
+                scope.ctx,
+                depth,
+                visited,
+                |imported, local, visited| {
+                    if let Some(value) = local.bindings.get(imported) {
+                        collect_aliases(
+                            value,
+                            &Scope::top(local),
+                            depth + 1,
+                            &BTreeMap::new(),
+                            visited,
+                            out,
+                        );
+                    }
+                },
+            );
         }
-        Expression::CallExpression(call) => collect_call(call, ctx, depth, env, visited, out),
+        Expression::CallExpression(call) => collect_call(call, scope, depth, env, visited, out),
         _ => {}
     }
 }
 
-fn collect_array(
-    list: &ArrayExpression<'_>,
-    ctx: &Ctx<'_, '_>,
+fn collect_array<'a>(
+    list: &'a ArrayExpression<'a>,
+    scope: &Scope<'a, '_, '_>,
     depth: usize,
     env: &BTreeMap<String, String>,
     visited: &mut BTreeSet<(PathBuf, String)>,
@@ -47,54 +71,103 @@ fn collect_array(
             _ => element.as_expression(),
         };
         if let Some(expr) = item {
-            collect_aliases(expr, ctx, depth + 1, env, visited, out);
+            match unwrap_ts_wrappers(expr) {
+                Expression::ObjectExpression(object) => {
+                    collect_rollup_entry(object, scope, env, out);
+                }
+                other => collect_aliases(other, scope, depth + 1, env, visited, out),
+            }
         }
     }
 }
 
-fn collect_call(
-    call: &CallExpression<'_>,
-    ctx: &Ctx<'_, '_>,
+fn collect_call<'a>(
+    call: &'a CallExpression<'a>,
+    scope: &Scope<'a, '_, '_>,
     depth: usize,
     env: &BTreeMap<String, String>,
     visited: &mut BTreeSet<(PathBuf, String)>,
     out: &mut Vec<ModuleNameMapping>,
 ) {
-    if collect_map_call(call, ctx, depth, env, visited, out) {
+    if collect_map_call(call, scope, depth, env, visited, out) {
         return;
     }
     let Expression::Identifier(callee) = unwrap_ts_wrappers(&call.callee) else {
         return;
     };
-    let Some((path, imported, source)) = imported_module(callee.name.as_str(), ctx, visited) else {
+    let name = callee.name.as_str();
+    if let Some(body) = scope.ctx.functions.get(name) {
+        collect_fn_body_returns(body, scope.ctx, depth + 1, env, visited, out);
         return;
-    };
-    let _ = with_program(&path, &source, |program, source| {
-        with_program_ctx(program, source, &path, ctx.resolver, |local| {
-            let Some(body) = local.functions.get(imported.as_str()) else {
-                return Ok(());
-            };
-            for ret in body.statements.iter().filter_map(|stmt| match stmt {
-                Statement::ReturnStatement(ret) => ret.argument.as_ref(),
-                _ => None,
-            }) {
-                collect_aliases(ret, local, depth + 1, &BTreeMap::new(), visited, out);
+    }
+    if let Some(value) = scope.resolve_ident(name) {
+        collect_fn_expr_returns(value, scope, depth + 1, env, visited, out);
+        return;
+    }
+    with_imported_symbol(
+        name,
+        scope.ctx,
+        depth,
+        visited,
+        |imported, local, visited| {
+            if let Some(body) = local.functions.get(imported) {
+                collect_fn_body_returns(body, local, depth + 1, &BTreeMap::new(), visited, out);
+            } else if let Some(value) = local.bindings.get(imported) {
+                collect_fn_expr_returns(
+                    value,
+                    &Scope::top(local),
+                    depth + 1,
+                    &BTreeMap::new(),
+                    visited,
+                    out,
+                );
             }
-            Ok(())
-        })
-    });
+        },
+    );
 }
 
-fn imported_module(
-    local_name: &str,
-    ctx: &Ctx<'_, '_>,
+fn collect_fn_body_returns<'a>(
+    body: &'a FunctionBody<'a>,
+    ctx: &Ctx<'a, '_>,
+    depth: usize,
+    env: &BTreeMap<String, String>,
     visited: &mut BTreeSet<(PathBuf, String)>,
-) -> Option<(PathBuf, String, std::sync::Arc<str>)> {
-    let binding = ctx.imports.get(local_name)?;
-    let path = ctx.resolver.resolve(&binding.source, ctx.path)?;
-    visited
-        .insert((path.clone(), binding.imported.clone()))
-        .then_some(())?;
-    let source = read_request_source(&path).ok()?;
-    Some((path, binding.imported.clone(), source))
+    out: &mut Vec<ModuleNameMapping>,
+) {
+    let inner = Scope::from_body(ctx, body);
+    for stmt in &body.statements {
+        if let Statement::ReturnStatement(ret) = stmt {
+            if let Some(arg) = &ret.argument {
+                collect_aliases(arg, &inner, depth, env, visited, out);
+            }
+        }
+    }
+}
+
+fn collect_fn_expr_returns<'a>(
+    value: &'a Expression<'a>,
+    scope: &Scope<'a, '_, '_>,
+    depth: usize,
+    env: &BTreeMap<String, String>,
+    visited: &mut BTreeSet<(PathBuf, String)>,
+    out: &mut Vec<ModuleNameMapping>,
+) {
+    match unwrap_ts_wrappers(value) {
+        Expression::ArrowFunctionExpression(arrow) => match &arrow.body {
+            ArrowFunctionBody::FunctionBody(body) => {
+                collect_fn_body_returns(body, scope.ctx, depth, env, visited, out);
+            }
+            body => {
+                if let Some(expr) = body.as_expression() {
+                    collect_aliases(expr, scope, depth, env, visited, out);
+                }
+            }
+        },
+        Expression::FunctionExpression(func) => {
+            if let Some(body) = func.body.as_deref() {
+                collect_fn_body_returns(body, scope.ctx, depth, env, visited, out);
+            }
+        }
+        _ => {}
+    }
 }

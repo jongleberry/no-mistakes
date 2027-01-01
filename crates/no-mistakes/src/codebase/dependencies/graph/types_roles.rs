@@ -79,11 +79,15 @@ impl SetupTraversal {
                 merge_edge_role(&mut mapped_roles, &edge.from, &edge.to, edge.kind, ImportRoles::RUNTIME);
             }
         }
-        let overlay = crate::edge_index::SetupEdgeOverlay::from_setup_edges(
+        let mut overlay = crate::edge_index::SetupEdgeOverlay::from_setup_edges(
             &graph.edges,
             setup,
             |(node, kind)| adjacency_sort_key(node, *kind),
         );
+        let removed = graph.superseded_alias_resource_edges();
+        if !removed.is_empty() {
+            overlay.remove_base_edges(&graph.edges, removed);
+        }
         Self { overlay, mapped_roles }
     }
 }

@@ -8,6 +8,8 @@ pub(in crate::integration_tests::test_config) enum AliasFind {
 pub(in crate::integration_tests::test_config) struct AliasEntry {
     pub(in crate::integration_tests::test_config) find: AliasFind,
     pub(in crate::integration_tests::test_config) target: String,
+    pub(in crate::integration_tests::test_config) resource_site:
+        Option<crate::integration_tests::types::AliasResourceSite>,
 }
 
 #[derive(Default, Clone)]

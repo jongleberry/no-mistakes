@@ -12,7 +12,6 @@ mod utf8;
 pub use utf8::module_text_reads;
 mod visitor;
 mod visitor_aggregates;
-mod visitor_aliases;
 mod visitor_bindings;
 mod visitor_bun;
 mod visitor_calls;
@@ -178,8 +177,6 @@ pub fn extract_with_mock_candidate(program: &Program<'_>, source: &str) -> (Reso
     (visitor.facts, visitor.mock_candidate)
 }
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod aliases_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod basic_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

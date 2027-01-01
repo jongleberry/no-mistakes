@@ -1,22 +1,21 @@
-use super::super::super::mappings::entry_mapping;
+use super::super::super::mappings::{entry_mapping, module_url_site};
 use super::super::super::options::AliasFind;
-use super::{config_root, shared};
-use crate::codebase::ts_source::unwrap_ts_wrappers;
+use super::config_root;
+use super::scope::Scope;
 use crate::integration_tests::test_config::jest::mapper::slash_path;
-use crate::integration_tests::test_config::shared_project_arrays::Context as Ctx;
-use crate::integration_tests::types::ModuleNameMapping;
+use crate::integration_tests::types::{AliasResourceSite, ModuleNameMapping};
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-pub(super) fn collect_object(
-    object: &ObjectExpression<'_>,
-    ctx: &Ctx<'_, '_>,
+pub(super) fn collect_object<'a>(
+    object: &'a ObjectExpression<'a>,
+    scope: &Scope<'a, '_, '_>,
     env: &BTreeMap<String, String>,
     out: &mut Vec<ModuleNameMapping>,
 ) {
-    if let Some((find, replacement)) = rollup_entry(object, ctx, env) {
-        push_unique(out, entry_mapping(&find, Some(slash_path(&replacement))));
+    if is_rollup_object(object) {
+        collect_rollup_entry(object, scope, env, out);
         return;
     }
     for prop in &object.properties {
@@ -26,11 +25,35 @@ pub(super) fn collect_object(
         let Some(key) = no_mistakes_ts_facts::ast::property_key_name(&prop.key) else {
             continue;
         };
-        if let Some(target) = resolve_target(&prop.value, ctx) {
+        if let Some((target, site)) = resolve_target(&prop.value, scope) {
             let find = AliasFind::Prefix(key.into_owned());
-            push_unique(out, entry_mapping(&find, Some(slash_path(&target))));
+            push_unique(out, entry_mapping(&find, Some(slash_path(&target)), site));
         }
     }
+}
+
+pub(super) fn collect_rollup_entry<'a>(
+    object: &'a ObjectExpression<'a>,
+    scope: &Scope<'a, '_, '_>,
+    env: &BTreeMap<String, String>,
+    out: &mut Vec<ModuleNameMapping>,
+) {
+    if let Some((find, target, site)) = rollup_entry(object, scope, env) {
+        push_unique(out, entry_mapping(&find, Some(slash_path(&target)), site));
+    }
+}
+
+fn is_rollup_object(object: &ObjectExpression<'_>) -> bool {
+    object.properties.iter().any(|prop| {
+        matches!(
+            prop,
+            ObjectPropertyKind::ObjectProperty(prop)
+                if matches!(
+                    no_mistakes_ts_facts::ast::property_key_name(&prop.key).as_deref(),
+                    Some("find" | "replacement")
+                )
+        )
+    })
 }
 
 fn push_unique(out: &mut Vec<ModuleNameMapping>, entry: ModuleNameMapping) {
@@ -39,16 +62,21 @@ fn push_unique(out: &mut Vec<ModuleNameMapping>, entry: ModuleNameMapping) {
     }
 }
 
-fn resolve_target(expr: &Expression<'_>, ctx: &Ctx<'_, '_>) -> Option<PathBuf> {
-    let value = unwrap_ts_wrappers(shared::expression_value(expr, &ctx.bindings));
-    config_root(value, ctx).ok().flatten()
+fn resolve_target<'a>(
+    expr: &'a Expression<'a>,
+    scope: &Scope<'a, '_, '_>,
+) -> Option<(PathBuf, Option<AliasResourceSite>)> {
+    let value = scope.resolve_expr(expr);
+    let target = config_root(value, scope.ctx).ok().flatten()?;
+    let site = module_url_site(value, &target, scope.ctx);
+    Some((target, site))
 }
 
-fn rollup_entry(
-    object: &ObjectExpression<'_>,
-    ctx: &Ctx<'_, '_>,
+fn rollup_entry<'a>(
+    object: &'a ObjectExpression<'a>,
+    scope: &Scope<'a, '_, '_>,
     env: &BTreeMap<String, String>,
-) -> Option<(AliasFind, PathBuf)> {
+) -> Option<(AliasFind, PathBuf, Option<AliasResourceSite>)> {
     let mut find = None;
     let mut replacement = None;
     for prop in &object.properties {
@@ -56,20 +84,21 @@ fn rollup_entry(
             return None;
         };
         match no_mistakes_ts_facts::ast::property_key_name(&prop.key)?.as_ref() {
-            "find" => find = parse_find(&prop.value, ctx, env),
-            "replacement" => replacement = resolve_target(&prop.value, ctx),
+            "find" => find = parse_find(&prop.value, scope, env),
+            "replacement" => replacement = resolve_target(&prop.value, scope),
             _ => return None,
         }
     }
-    Some((find?, replacement?))
+    let (target, site) = replacement?;
+    Some((find?, target, site))
 }
 
-fn parse_find(
-    expr: &Expression<'_>,
-    ctx: &Ctx<'_, '_>,
+fn parse_find<'a>(
+    expr: &'a Expression<'a>,
+    scope: &Scope<'a, '_, '_>,
     env: &BTreeMap<String, String>,
 ) -> Option<AliasFind> {
-    match unwrap_ts_wrappers(shared::expression_value(expr, &ctx.bindings)) {
+    match scope.resolve_expr(expr) {
         Expression::Identifier(id) => env.get(id.name.as_str()).cloned().map(AliasFind::Prefix),
         Expression::StringLiteral(s) => {
             Some(AliasFind::Prefix(crate::ast::js_literal(s).into_owned()))

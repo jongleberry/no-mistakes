@@ -123,7 +123,7 @@ impl ResourceVisitor<'_> {
         }
     }
 
-    pub(super) fn static_file_url_call(&self, call: &CallExpression<'_>) -> Option<ResourcePath> {
+    fn static_file_url_call(&self, call: &CallExpression<'_>) -> Option<ResourcePath> {
         let file_url_to_path = match &call.callee {
             Expression::Identifier(callee) => {
                 matches!(

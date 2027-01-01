@@ -1,3 +1,4 @@
+use super::assignment_targets::assignment_target_names;
 use super::ResourceVisitor;
 use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentExpression, BlockStatement, CatchClause, Class,
@@ -49,12 +50,10 @@ impl<'a> Visit<'a> for ResourceVisitor<'a> {
         self.visit_method_definition_impl(method);
     }
 
-    fn visit_object_expression(&mut self, object: &oxc_ast::ast::ObjectExpression<'a>) {
-        self.visit_object_expression_impl(object);
-    }
     fn visit_object_property(&mut self, property: &ObjectProperty<'a>) {
         self.visit_object_property_impl(property);
     }
+
     fn visit_object_method_property(&mut self, property: &ObjectMethodProperty<'a>) {
         self.visit_object_method_property_impl(property);
     }
@@ -190,6 +189,10 @@ impl<'a> Visit<'a> for ResourceVisitor<'a> {
     }
 
     fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {
-        self.visit_assignment_expression_impl(assignment);
+        for name in assignment_target_names(&assignment.left) {
+            self.record_reader_reference(&name, assignment.span.start);
+            self.invalidate_binding(&name);
+        }
+        walk::walk_assignment_expression(self, assignment);
     }
 }

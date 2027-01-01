@@ -15,10 +15,8 @@ pub struct VitestSetupProject {
     pub scope: Option<String>,
     #[doc(hidden)]
     pub filter: crate::codebase::testing_analysis::project_filter::ProjectTestFilter,
-    /// Visible glob matches, linked tests matched by their written paths,
-    /// and `any_folder_tests`.
-    /// These may be non-TS/JS tests, so they do not necessarily have a base graph
-    /// node before lazy setup edges are materialized.
+    /// Visible glob matches, linked tests matched by written path, and `any_folder_tests`.
+    /// May be non-TS/JS tests without a base graph node before lazy setup edges materialize.
     pub tests: Vec<PathBuf>,
     /// Tests this project could own because its `root` or `testDir` was unreadable.
     /// For Playwright, other projects can also match these tests.
@@ -30,6 +28,7 @@ pub struct VitestSetupProject {
     #[doc(hidden)]
     pub needs_confirmation: bool,
     pub(crate) module_name_mapper: Vec<crate::integration_tests::test_config::jest::mapper::BoundMapper>,
+    pub(crate) alias_resource_sites: Vec<crate::integration_tests::types::AliasResourceSite>,
     pub(crate) linked_tests: BTreeMap<PathBuf, (String, Vec<PathBuf>)>,
 }
 impl VitestSetupProject {
@@ -198,3 +197,4 @@ impl DepGraph {
 }
 
 include!("vitest_setup_linked.rs");
+include!("alias_resource_edges.rs");

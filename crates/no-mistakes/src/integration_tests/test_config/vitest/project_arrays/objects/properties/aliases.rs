@@ -1,6 +1,7 @@
 use super::super::pattern_arrays::sources::of_include;
 use super::{shared, Ctx, Expression, ObjectPropertyKind};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
+use crate::integration_tests::test_config::vitest::mappings::module_url_site;
 use crate::integration_tests::test_config::vitest::options::{
     AliasEntry, AliasFind, VitestAliases,
 };
@@ -52,7 +53,7 @@ fn read_object(
     ctx: &Ctx<'_, '_>,
     sources: &mut Vec<ListSource>,
 ) -> Result<VitestAliases, ()> {
-    let mut pairs: Vec<(String, String)> = Vec::new();
+    let mut entries: Vec<AliasEntry> = Vec::new();
     for property in &map.properties {
         let ObjectPropertyKind::ObjectProperty(property) = property else {
             return Err(());
@@ -60,22 +61,30 @@ fn read_object(
         let key = property.key.static_name().ok_or(())?;
         let key = key.as_str().ok_or(())?;
         let value = tracked(&property.value, ctx, sources);
-        let target = no_mistakes_invocation::RepoPath::slash_os_display(
-            &super::super::config_root::config_root(value, ctx)?.ok_or(())?,
-        );
+        let raw_target = super::super::config_root::config_root(value, ctx)?.ok_or(())?;
+        let target = no_mistakes_invocation::RepoPath::slash_os_display(&raw_target);
+        let resource_site = module_url_site(value, &raw_target, ctx);
         // Object assignment replaces the value without moving the key past
         // overlapping prefixes. Separate alias maps still use runner precedence.
-        if let Some((_, previous)) = pairs.iter_mut().find(|(name, _)| name == key) {
-            *previous = target;
+        if let Some(previous) = entries
+            .iter_mut()
+            .find(|entry| matches!(&entry.find, AliasFind::Prefix(name) if name == key))
+        {
+            previous.target = target;
+            previous.resource_site = resource_site;
         } else {
-            pairs.push((key.to_owned(), target));
+            entries.push(AliasEntry {
+                find: AliasFind::Prefix(key.to_owned()),
+                target,
+                resource_site,
+            });
         }
     }
-    let entries = pairs
+    let pairs = entries
         .iter()
-        .map(|(key, target)| AliasEntry {
-            find: AliasFind::Prefix(key.clone()),
-            target: target.clone(),
+        .filter_map(|entry| match &entry.find {
+            AliasFind::Prefix(key) => Some((key.clone(), entry.target.clone())),
+            AliasFind::Regex(_) => None,
         })
         .collect();
     Ok(VitestAliases {
@@ -127,15 +136,19 @@ fn read_array_entry(
             "find" => find = Some(read_find(&property.value, ctx, sources)?),
             "replacement" => {
                 let value = tracked(&property.value, ctx, sources);
-                let target = super::super::config_root::config_root(value, ctx)?.ok_or(())?;
-                replacement = Some(no_mistakes_invocation::RepoPath::slash_os_display(&target));
+                let raw_target = super::super::config_root::config_root(value, ctx)?.ok_or(())?;
+                let target = no_mistakes_invocation::RepoPath::slash_os_display(&raw_target);
+                let resource_site = module_url_site(value, &raw_target, ctx);
+                replacement = Some((target, resource_site));
             }
             _ => return Err(()),
         }
     }
+    let (target, resource_site) = replacement.ok_or(())?;
     Ok(AliasEntry {
         find: find.ok_or(())?,
-        target: replacement.ok_or(())?,
+        target,
+        resource_site,
     })
 }
 

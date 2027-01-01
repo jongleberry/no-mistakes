@@ -124,6 +124,7 @@ pub(super) fn materialize_project(
                     .map(|r| expand_root_dir_in_value(&r, &effective_root_dir))
                     .collect(),
                 require_from,
+                resource_site: None,
             }
         })
         .collect::<Vec<_>>();

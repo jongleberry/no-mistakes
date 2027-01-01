@@ -707,11 +707,13 @@ file and to the TypeScript source that emits it, or to the one of them that exis
 A build can leave `resize.worker.js` beside `resize.worker.ts`, and a change to the
 source still has to select the tests. A directory, another URL scheme, a root path, a
 computed path, and a base other than a direct `import.meta.url` give no edge.
-`fileURLToPath(new URL("./stub.tsx", import.meta.url))` used as a Vite or Rollup
-alias replacement (inside `{ find, replacement }` or a `resolve.alias` /
-`test.alias` map) also adds no `resource` edge from the config module to the
-replacement file, so changing one stub or its dependencies does not connect
-through the config to unrelated tests.
+`fileURLToPath(new URL("./stub.tsx", import.meta.url))` and
+`new URL("./stub.tsx", import.meta.url).pathname` keep their base `resource`
+edge from the config module by default. When a Vitest or Storybook alias is
+statically read and bound into a project's mapper, setup traversal withdraws
+that base `resource` edge only when every call site on the edge is a
+`module-url` matched by a read alias mapping, so unread alias forms and real
+file reads still reach all stories for that config.
 
 ```ts
 const worker = new Worker(new URL("./resize.worker.ts", import.meta.url));

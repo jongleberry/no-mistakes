@@ -125,6 +125,11 @@ impl PreparedTestProjects {
                         runner_project: project.runner_project_arg.clone(),
                         needs_confirmation: runner == TestRunner::Playwright && (!project.matcher_warnings.is_empty() || !project.unproven_include.is_empty()),
                         module_name_mapper: self.bound_mappers.get(&(runner, index)).into_iter().flatten().cloned().chain(projection).collect(),
+                        alias_resource_sites: if self.bound_mappers.get(&(runner, index)).is_some_and(|m| !m.is_empty()) {
+                            project.module_name_mapper.iter().filter_map(|m| m.resource_site.clone()).collect()
+                        } else {
+                            Vec::new()
+                        },
                         linked_tests,
                     })
                 }).flatten()

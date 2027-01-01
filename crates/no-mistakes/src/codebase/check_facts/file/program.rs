@@ -115,6 +115,7 @@ pub fn collect_with_postgres(
             (source_facts, test_facts)
         })
         .unwrap_or_default();
+    let flow = variant.playwright;
     let playwright_test_flow = prepared
         .semantic
         .as_ref()
@@ -126,9 +127,8 @@ pub fn collect_with_postgres(
                 &semantic.semantic,
                 &ts.imported_bindings,
                 flow_test,
-                variant
-                    .playwright
-                    .and_then(|plan| plan.flow_packages.get(path)),
+                flow.map_or(&[], |plan| plan.flow_navigation_helpers.as_slice()),
+                flow.and_then(|plan| plan.flow_packages.get(path)),
             )
         })
         .filter(|facts| !facts.is_empty());

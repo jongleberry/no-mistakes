@@ -746,6 +746,11 @@ analysis while other specs still receive their own budgets. The limit alone
 adds no reason linking the spec to a changed file. An otherwise unaccounted
 change can still trigger full-suite fallback.
 
+`playwright-test-flow` also reads `tests.playwright.navigationHelpers`.
+It follows readable implementations first. Otherwise a declared call counts
+as one navigation on its single tracked page. Missing evidence of confirmation
+or interaction leaves the flow incomplete.
+
 For helpers listed in `tests.playwright.navigationHelpers`, the plan reads
 the URL at the call site even if the helper delegates to an npm package.
 For example, `navigateTo(page, path)` selects the spec when `path` is a

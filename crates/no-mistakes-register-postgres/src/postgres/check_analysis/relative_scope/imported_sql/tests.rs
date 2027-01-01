@@ -156,3 +156,5 @@ fn failed_reexport_source_survives_cached_lookup_and_completion() {
 include!("tests_part1.rs");
 
 include!("tests_part2.rs");
+
+include!("tests_part3.rs");

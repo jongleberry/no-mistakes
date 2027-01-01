@@ -1,5 +1,6 @@
 mod bindings;
 mod identities;
+mod iteration;
 mod projection;
 
 use super::super::{resolve::functions::reassigned::for_each_assigned_name, ScopeVisitor};

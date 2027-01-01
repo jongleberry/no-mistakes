@@ -14,7 +14,7 @@ impl Machine<'_> {
             return self.test(test, path);
         };
         let scalar = matches!(args.as_slice(), [Expr::Ident(arg)]
-            if matches!(path.lookup(arg), Some(Val::Scalar | Val::Str(_))));
+            if matches!(path.lookup(arg), Some(Val::Scalar | Val::Typed(_) | Val::Str(_))));
         if !scalar || path.lookup(name).is_some() || !tagged(yes) || !tagged(no) {
             return self.test(test, path);
         }

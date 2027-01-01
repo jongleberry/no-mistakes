@@ -155,6 +155,33 @@ fn ternary_text_and_aliases() {
 }
 
 #[test]
+fn typeof_tests_use_type_annotations_and_narrowing() {
+    let p = load("exec.ts");
+    assert_eq!(
+        one(&p, "typeofUnion", &[SiteArg::Scalar]),
+        "sql:SELECT 1 WHERE id = $1"
+    );
+    assert_eq!(
+        one(&p, "typeofUnion", &[lit("x")]),
+        "sql:SELECT 1 WHERE id = $1"
+    );
+    fails(&p, "typeofUnion", &[SiteArg::Builder]);
+    assert_eq!(
+        exec(&p, "typeofNarrowsBranch", &[SiteArg::Scalar]).unwrap(),
+        ["sql:SELECT 1 WHERE x = $1", "sql:SELECT 1 WHERE x = 0"]
+    );
+    // `string | null` is scalar, but the scalar input is not therefore a string.
+    assert_eq!(
+        exec(&p, "nullableStringTypeof", &[SiteArg::Scalar]).unwrap(),
+        ["sql:SELECT 1 WHERE x = $1", "sql:SELECT 1 WHERE x IS NULL"]
+    );
+    assert_eq!(
+        exec(&p, "unresolvedPredicateChoice", &[SiteArg::Scalar]).unwrap(),
+        ["sql:SELECT 1 WHERE x = $1", "sql:SELECT 1 WHERE x IS NULL"]
+    );
+}
+
+#[test]
 fn throwing_ends_a_path() {
     let p = load("exec.ts");
     assert_eq!(one(&p, "throwsOnUnsafe", &[lit("ok")]), "sql:SELECT 1");

@@ -1,4 +1,5 @@
 import { sql } from "@example/db"; /* Configured tags splice fragments; sql-template-strings binds them. */
+import templateSql from "sql-template-strings";
 import type { SQLStatement } from "sql-template-strings";
 
 // Fresh builders and strings.
@@ -124,6 +125,53 @@ export function withDefault(alias: string, strict = true, label = alias + "!") {
   if (strict) q.append(sql` WHERE strict = 1`);
   q.append(` /* ${label} */`);
   return q;
+}
+
+// `typeof` tests and narrowing.
+export function typeofUnion(id: string | SQLStatement) {
+  return sql`SELECT 1 WHERE id = `.append(typeof id === "string" ? sql`${id}` : id);
+}
+export function typeofNarrowsBranch(id) {
+  const q = sql`SELECT 1`;
+  if (typeof id === "string") {
+    q.append(sql` WHERE x = `).append(typeof id === "string" ? sql`${id}` : id);
+  } else {
+    q.append(sql` WHERE x = 0`);
+  }
+  return q;
+}
+export function nullableStringTypeof(id: string | null) {
+  return sql`SELECT 1 WHERE `.append(typeof id === "string" ? sql`x = ${id}` : sql`x IS NULL`);
+}
+// `typeof` tests on values that can still be undefined or null at runtime.
+export function optionalTypeofParam(q: SQLStatement, name?: string) {
+  if (typeof name === "string") q.append(sql` WHERE id = ${name}`);
+}
+export function undefinedUnionTypeofParam(q: SQLStatement, name: string | undefined) {
+  if (typeof name === "string") q.append(sql` WHERE id = ${name}`);
+}
+export function optionalTypeofEarlyReturn(q: SQLStatement, name?: string) {
+  if (typeof name !== "string") return;
+  q.append(sql` WHERE id = ${name}`);
+}
+export function defaultedTypeofParam(q: SQLStatement, name: string = "x") {
+  if (typeof name === "string") q.append(sql` WHERE id = ${name}`);
+}
+export function optionalTypeofDestructured(q: SQLStatement, { name }: { name?: string }) {
+  if (typeof name === "string") q.append(sql` WHERE id = ${name}`);
+}
+export function defaultedTypeofDestructured(q: SQLStatement, { name = "x" }: { name?: string }) {
+  if (typeof name === "string") q.append(sql` WHERE id = ${name}`);
+}
+export function optionalTypeofSpread(q: SQLStatement, opts: { name?: string }) {
+  const copy = { ...opts };
+  if (typeof copy.name === "string") q.append(sql` WHERE id = ${copy.name}`);
+}
+function hasAuditMarker(id: string) {
+  return /^audit-/.test(id);
+}
+export function unresolvedPredicateChoice(id: string) {
+  return sql`SELECT 1 WHERE `.append(hasAuditMarker(id) ? sql`x = ${id}` : sql`x IS NULL`);
 }
 
 // Objects, arrays and members.
@@ -610,6 +658,17 @@ export function nullishLocal(after) {
   const start = "0";
   const afterId = after ?? start;
   return sql`SELECT id FROM orders WHERE id > ${afterId}`;
+}
+export function nullishTemplateChoice(
+  ownerId: string,
+  options: { first?: string; second?: string; third?: string; fourth?: string; fifth?: string },
+  mode: "unreviewed" | "latest",
+) {
+  const first = options.first ?? null;
+  const second = options.second ?? null;
+  const third = options.third ?? null;
+  const fourth = options.fourth ?? null;
+  return templateSql`SELECT ${first}, ${second}, ${third}, ${fourth}, ${options.fifth ?? null}, ${options.fifth ?? null}`;
 }
 // The fallback is a name of another module, so it may be a fragment.
 export function nullishUnknownName(after) {

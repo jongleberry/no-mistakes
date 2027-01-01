@@ -696,9 +696,14 @@ Static SQL returned by imported helpers (relative, `tsconfig` `paths` and barrel
 imports, with string-literal arguments spliced into literal-identifier
 templates) is recovered for every embedded-SQL rule and mapped to the helper's
 original file and line, including assigned results and appended fragments.
-An ordinary SQL template can also insert finite literal table names from a
-same-file helper whose imported default throw is proven by prepared module
-facts; tagged template substitutions remain binds.
+Same-file void helpers may append to a builder in place. Each control-flow
+path remains a separate alternative, while reassigned or stored helpers and
+effects whose loop or callback ordering cannot be proven stay unresolved.
+A helper parameter typed as a scalar/`SQLStatement` union follows `typeof`
+narrowing: the proven scalar arm is a bind and the unproven builder arm does
+not become text. An ordinary SQL template can also insert finite literal table
+names from a same-file helper whose imported default throw is proven by
+prepared module facts; tagged template substitutions remain binds.
 Static runtime namespace reads such as `names.TABLE` and `names.default` also
 recover exported string constants through prepared imports and re-exports;
 computed, optional, method, type-only, and non-const reads remain unknown.

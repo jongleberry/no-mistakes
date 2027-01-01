@@ -4,19 +4,17 @@ use super::QueueVisitor;
 use no_mistakes_rule_kernel::config::queues::QueueFactoryRoles;
 use no_mistakes_ts_facts::fx::FxHashMap;
 use oxc_ast::ast::{
-    Argument, Declaration, Expression, FormalParameters, Program, Statement,
-    VariableDeclarationKind,
+    Argument, Declaration, ExportDefaultDeclarationKind, Expression, FormalParameters, Program,
+    Statement, VariableDeclarationKind,
 };
-
 type Pair = (u32, u32);
-
 pub(crate) struct Forwarding {
     pub(crate) name: String,
     worker: Option<Pair>,
     enqueue: Option<Pair>,
     params: Vec<Option<u32>>,
+    pub(super) options_default: bool,
 }
-
 pub(crate) fn implementations(
     program: &Program<'_>,
     roles: &QueueFactoryRoles,
@@ -44,6 +42,7 @@ pub(crate) fn implementations(
                     name: name.to_owned(),
                     worker,
                     enqueue,
+                    options_default: params.items.get(2).is_some_and(|p| p.initializer.is_some()),
                     params: params
                         .items
                         .iter()
@@ -58,13 +57,43 @@ pub(crate) fn implementations(
             );
         }
     };
+    let mut listed = std::collections::HashSet::new();
     for statement in &program.body {
-        let Statement::ExportDeclaration(export) = statement else {
-            continue;
+        if let Statement::ExportNamedDeclaration(export) = statement {
+            listed.extend(
+                export
+                    .specifiers
+                    .iter()
+                    .map(|s| crate::extract_helpers::export_name(&s.local)),
+            );
+        }
+    }
+    for statement in &program.body {
+        let direct = matches!(statement, Statement::ExportDeclaration(_));
+        let declaration = match statement {
+            Statement::ExportDeclaration(export) => &export.declaration,
+            Statement::ExportDefaultDeclaration(export) => {
+                if let ExportDefaultDeclarationKind::FunctionDeclaration(func) = &export.declaration
+                {
+                    let name = func.id.as_ref().map_or("default", |id| id.name.as_str());
+                    record(name, func.span.start, &func.params);
+                }
+                continue;
+            }
+            _ => {
+                let Some(decl) = statement.as_declaration() else {
+                    continue;
+                };
+                decl
+            }
         };
-        match &export.declaration {
+        match declaration {
             Declaration::FunctionDeclaration(func) => {
-                if let Some(id) = &func.id {
+                if let Some(id) = func
+                    .id
+                    .as_ref()
+                    .filter(|id| direct || listed.contains(id.name.as_str()))
+                {
                     record(&id.name, func.span.start, &func.params);
                 }
             }
@@ -74,6 +103,9 @@ pub(crate) fn implementations(
                     else {
                         continue;
                     };
+                    if !direct && !listed.contains(id.name.as_str()) {
+                        continue;
+                    }
                     match init.get_inner_expression() {
                         Expression::ArrowFunctionExpression(f) => {
                             record(&id.name, f.span.start, &f.params);
@@ -90,7 +122,6 @@ pub(crate) fn implementations(
     }
     factories
 }
-
 fn pair(params: &FormalParameters<'_>, first: usize, second: usize) -> Option<Pair> {
     let at = |index: usize| {
         Some(

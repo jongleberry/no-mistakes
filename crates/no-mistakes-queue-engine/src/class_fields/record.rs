@@ -81,6 +81,12 @@ impl<'a> ClassFields<'a> {
                         .push((decl.span.end.saturating_sub(1), &ty.type_annotation));
                 }
             }
+            AstKind::TSAsExpression(cast) => {
+                self.annotations.push((
+                    cast.expression.get_inner_expression().span().start,
+                    &cast.type_annotation,
+                ));
+            }
             AstKind::FormalParameter(param) => {
                 if let (Some(id), Some(ty)) = (
                     param.pattern.get_binding_identifier(),

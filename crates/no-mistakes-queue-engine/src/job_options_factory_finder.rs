@@ -24,7 +24,7 @@ pub(super) fn inspect_body<'a>(
         visitor,
         params: &params,
         count: 0,
-        broadcast: false,
+        broadcast: Vec::new(),
         effects: Effects::default(),
         result: None,
     };
@@ -36,8 +36,12 @@ pub(super) fn inspect_body<'a>(
         effects,
         ..
     } = finder;
-    if broadcast {
-        visitor.facts.broadcast_factories.insert(name.to_owned());
+    if !broadcast.is_empty() {
+        visitor
+            .facts
+            .publishers
+            .returns
+            .insert(name.to_owned(), broadcast);
     }
     let result = result.filter(|_| count == 1)?;
     Some(if effects.reach_options() {
@@ -87,7 +91,7 @@ pub(super) struct QueueNewFinder<'a, 'b> {
     visitor: &'b QueueVisitor<'a>,
     params: &'b Params,
     count: usize,
-    broadcast: bool,
+    broadcast: Vec<crate::publishers::Source>,
     effects: Effects,
     result: Option<FactoryBodyDefaults>,
 }
@@ -95,34 +99,7 @@ pub(super) struct QueueNewFinder<'a, 'b> {
 impl QueueNewFinder<'_, '_> {
     // Construction elsewhere in the function does not type its return value.
     pub(super) fn note_return(&mut self, expr: &Expression<'_>) {
-        match expr.get_inner_expression() {
-            Expression::NewExpression(new) => {
-                self.broadcast |= self
-                    .visitor
-                    .is_broadcast_constructor(&new.callee, "Broadcast");
-            }
-            Expression::Identifier(id) => {
-                if let Some(binding) = self.visitor.lexical_binding(&id.name, id.span.start) {
-                    self.broadcast |= self
-                        .visitor
-                        .fields
-                        .broadcast_types
-                        .contains(&binding.resolve_at)
-                        || self
-                            .visitor
-                            .facts
-                            .broadcast_declarations
-                            .contains(&binding.resolve_at)
-                        || matches!(binding.init.map(Expression::get_inner_expression),
-                            Some(Expression::NewExpression(new)) if self.visitor.is_broadcast_constructor(&new.callee, "Broadcast"));
-                }
-            }
-            Expression::ConditionalExpression(branch) => {
-                self.note_return(&branch.consequent);
-                self.note_return(&branch.alternate);
-            }
-            _ => {}
-        }
+        self.visitor.publisher_sources(expr, &mut self.broadcast);
     }
 }
 

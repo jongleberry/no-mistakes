@@ -71,6 +71,7 @@ fn resolve<R: ImportResolverFacade>(
     remapper: &dyn PathRemapper,
     test_scope: &dyn TestScopeMatcher,
 ) -> (Vec<InternalProducer>, Vec<InternalWorker>) {
+    crate::publishers::resolve(facts, resolver, remapper);
     resolve_imported_queue_names(facts, resolver, remapper);
     let queue_defs = queue_definitions(facts);
     let definitions = definition_files(facts, root, test_scope);

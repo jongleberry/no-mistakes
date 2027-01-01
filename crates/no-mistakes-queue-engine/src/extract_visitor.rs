@@ -19,6 +19,7 @@ mod import_reference;
 mod owners;
 mod processor;
 mod publish;
+mod publisher_value;
 pub(crate) use processor::{arms, ProcessorBindings};
 mod queue_bindings;
 mod rate_limit;
@@ -61,6 +62,7 @@ impl<'a> Visit<'a> for QueueVisitor<'a> {
         walk::walk_new_expression(self, new_expr);
     }
     fn visit_assignment_expression(&mut self, expr: &AssignmentExpression<'a>) {
+        self.publisher_assignment(expr);
         self.note_callable_default(expr);
         super::extract_worker_rate_limit::note_assignment(self, expr);
         walk::walk_assignment_expression(self, expr);

@@ -11,6 +11,7 @@ mod owner;
 #[derive(Clone, PartialEq, Eq)]
 pub(super) enum Shape {
     Forwarded(usize),
+    Defaulted,
     Fixed(Vec<String>),
     Unreadable,
     Uncertain,
@@ -30,6 +31,15 @@ pub(crate) fn resolve<R: ImportResolverFacade>(
             if let Some(shape) =
                 owner::factory_shape(facts, file, path, factory, resolver, remapper)
             {
+                let shape = if shape == Shape::Defaulted {
+                    if file.publishers.omitted_options.contains(&index) {
+                        Shape::Unreadable
+                    } else {
+                        Shape::Forwarded(2)
+                    }
+                } else {
+                    shape
+                };
                 updates.push((path.clone(), index, shape));
             }
         }
@@ -61,7 +71,7 @@ fn apply_shape(worker: &mut crate::extract_model::WorkerSite, shape: Shape) {
             worker.subject_imports.clear();
             worker.subjects_unreadable = false;
         }
-        Shape::Unreadable => {
+        Shape::Defaulted | Shape::Unreadable => {
             worker.broadcast = true;
             unreadable(worker);
         }
@@ -100,6 +110,14 @@ fn implementation_shape(
     }
     if sites.iter().any(|worker| !worker.broadcast) {
         return Some(Shape::Uncertain);
+    }
+    if file.publishers.default_options.iter().any(|index| {
+        file.forwarding
+            .constructors
+            .get(index)
+            .is_some_and(|name| name == exported)
+    }) {
+        return Some(Shape::Defaulted);
     }
     if sites.len() == 1 {
         if let Some(parameter) = first.broadcast_options_parameter {

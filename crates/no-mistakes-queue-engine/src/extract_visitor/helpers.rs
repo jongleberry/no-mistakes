@@ -74,6 +74,11 @@ impl<'a> QueueVisitor<'a> {
                     });
                 }
                 ImportDeclarationSpecifier::ImportDefaultSpecifier(spec) => {
+                    let local = spec.local.name.as_str();
+                    if let Some(role) = self.roles.worker.iter().find(|r| r.callee == local) {
+                        self.worker_factories
+                            .insert(local.to_owned(), (role.name, role.processor));
+                    }
                     self.facts.imports.push(ImportBinding {
                         local: spec.local.name.as_str().to_string(),
                         imported: "default".to_string(),

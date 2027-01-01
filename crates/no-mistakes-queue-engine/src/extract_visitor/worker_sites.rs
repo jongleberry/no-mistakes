@@ -12,6 +12,7 @@ type Name = (Option<String>, Option<String>);
 impl<'a> QueueVisitor<'a> {
     pub(super) fn note_constructed_worker(&mut self, new_expr: &NewExpression<'a>) {
         if !self.is_worker_constructor(&new_expr.callee) {
+            self.pending_subscriber(new_expr);
             return;
         }
         let start = new_expr.span.start;
@@ -34,6 +35,9 @@ impl<'a> QueueVisitor<'a> {
         {
             let options = new_expr.arguments.get(2).and_then(Argument::as_expression);
             if let Some(parameter) = self.forwarded_parameter_index(options) {
+                if parameter == 2 && self.current_factory().is_some_and(|f| f.options_default) {
+                    self.facts.publishers.default_options.push(index);
+                }
                 self.facts.workers[index].broadcast_options_parameter = Some(parameter);
             }
         }
@@ -125,7 +129,30 @@ impl<'a> QueueVisitor<'a> {
         class_worker: bool,
         library: Option<QueueLibrary>,
     ) -> usize {
-        self.facts.workers.push(WorkerSite {
+        let worker = self.worker_site(
+            start,
+            (queue_name, queue_name_import),
+            processor_specifier,
+            local_processor,
+            class_worker,
+            library,
+        );
+        self.facts.workers.push(worker);
+        let index = self.facts.workers.len() - 1;
+        self.worker_rate_limit.note_worker_span(start, index);
+        index
+    }
+
+    pub(super) fn worker_site(
+        &self,
+        start: u32,
+        (queue_name, queue_name_import): Name,
+        processor_specifier: Option<ProcessorModule>,
+        local_processor: bool,
+        class_worker: bool,
+        library: Option<QueueLibrary>,
+    ) -> WorkerSite {
+        WorkerSite {
             file: self.path.to_path_buf(),
             library,
             line: line_number(self.source, start),
@@ -149,9 +176,6 @@ impl<'a> QueueVisitor<'a> {
             processor_specifier,
             processor_file: None,
             class_worker,
-        });
-        let index = self.facts.workers.len() - 1;
-        self.worker_rate_limit.note_worker_span(start, index);
-        index
+        }
     }
 }

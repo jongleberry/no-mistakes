@@ -117,6 +117,9 @@ pub(super) fn note_worker<'a>(
         .map(|arg| visitor.processor_module(arg, call.span.start))
         .unwrap_or((None, false));
     let filter = visitor.broadcast_subject_filter(&call.arguments);
+    if call.arguments.get(2).is_none_or(|arg| matches!(arg.as_expression().map(Expression::get_inner_expression),Some(Expression::Identifier(id)) if id.name=="undefined")) {
+        visitor.facts.publishers.omitted_options.push(visitor.facts.workers.len());
+    }
     visitor.facts.workers.push(WorkerSite {
         file: visitor.path.to_path_buf(),
         library: None,

@@ -132,21 +132,14 @@ impl WorkerOwners {
                 facts.workers[index].sweep_calls.push(call);
             }
         }
+        for (start, _, worker) in &mut facts.publishers.workers {
+            self.settle_dispatch(start, worker);
+        }
         for (start, &index) in recorded {
             let worker = &mut facts.workers[index];
-            // A wrapper proven to discard its callback leaves the worker a
-            // wildcard with no jobs. What it registers instead is unknown.
-            if self.discarded_callbacks.contains(start) {
+            if !self.settle_dispatch(start, worker) {
                 continue;
             }
-            worker.jobs = self.jobs.remove(start).unwrap_or_default();
-            worker.jobs.sort();
-            worker.jobs.dedup();
-            worker.job_imports = self.job_imports.remove(start).unwrap_or_default();
-            worker.job_imports.sort();
-            worker.job_imports.dedup();
-            worker.dispatch_read = worker.local_processor && self.read.contains(start);
-            worker.dispatch_uncertain = self.dynamic.contains(start) || self.unread.contains(start);
             // The union of literal matches is exhaustive only when each
             // possible local body contributed its own filter.
             let mut open = self.fallback.contains(start);
@@ -167,5 +160,29 @@ impl WorkerOwners {
                 facts.processor_alternatives.insert(index, modules);
             }
         }
+    }
+
+    fn settle_dispatch(
+        &mut self,
+        start: &u32,
+        worker: &mut crate::extract_model::WorkerSite,
+    ) -> bool {
+        // A wrapper proven to discard its callback leaves the worker a
+        // wildcard with no jobs. What it registers instead is unknown.
+        if self.discarded_callbacks.contains(start) {
+            return false;
+        }
+        worker.jobs = self.jobs.remove(start).unwrap_or_default();
+        worker.jobs.sort();
+        worker.jobs.dedup();
+        worker.job_imports = self.job_imports.remove(start).unwrap_or_default();
+        worker.job_imports.sort();
+        worker.job_imports.dedup();
+        worker.dispatch_read = worker.local_processor && self.read.contains(start);
+        worker.dispatch_uncertain = self.dynamic.contains(start) || self.unread.contains(start);
+
+        worker.dynamic_dispatch = worker.dispatch_uncertain || self.fallback.contains(start);
+        worker.wildcard = worker.dynamic_dispatch || worker.jobs.is_empty();
+        true
     }
 }

@@ -40,6 +40,12 @@ impl BroadcastTypes {
     }
 
     pub(super) fn matches(&self, ty: &TSType<'_>, scope: Option<&Scoping>) -> bool {
+        if let TSType::TSParenthesizedType(inner) = ty {
+            return self.matches(&inner.type_annotation, scope);
+        }
+        if let TSType::TSUnionType(union) = ty {
+            return union.types.iter().any(|member| self.matches(member, scope));
+        }
         let TSType::TSTypeReference(reference) = ty else {
             return false;
         };

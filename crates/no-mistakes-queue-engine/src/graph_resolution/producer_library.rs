@@ -105,8 +105,13 @@ fn plausible<R: ImportResolverFacade>(
     match followed.followed.end {
         Some(ExportEnd::Origin(origin)) => {
             let file = &facts[&origin.file];
-            file.queue_binding_declarations
-                .contains_key(&origin.binding)
+            file.publishers
+                .exports
+                .get(&origin.binding)
+                .is_some_and(|id| file.broadcast_types.contains(id))
+                || file
+                    .queue_binding_declarations
+                    .contains_key(&origin.binding)
                 || file
                     .exported_publish_results
                     .get(&origin.binding)

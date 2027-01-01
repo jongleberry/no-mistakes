@@ -88,6 +88,11 @@ pub(crate) fn note_factory_variable<'a>(
 
 fn can_construct_queue(visitor: &QueueVisitor<'_>) -> bool {
     visitor.facts.has_queue_package_import
+        || visitor
+            .facts
+            .imports
+            .iter()
+            .any(|i| i.source.starts_with('.'))
         || visitor.queue_require
         || !visitor.queue_classes.is_empty()
         || !visitor.namespace_imports.is_empty()

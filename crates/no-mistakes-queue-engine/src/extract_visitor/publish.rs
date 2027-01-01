@@ -23,6 +23,11 @@ impl<'a> QueueVisitor<'a> {
                 self.bind_queue_value("", at, value);
                 Some(ProducerBinding::Local(at))
             }
+            Expression::NewExpression(new) => {
+                self.pending_stream("", new.span.start, new);
+                self.publisher_value(new.span.start, value);
+                Some(ProducerBinding::Local(new.span.start))
+            }
             Expression::CallExpression(call) => {
                 let at = call.span.start;
                 self.note_publish_result(at, value);
@@ -52,15 +57,21 @@ impl<'a> QueueVisitor<'a> {
                 _ => continue,
             };
             for decl in &vars.declarations {
-                let Some(init) = decl.init.as_ref() else {
-                    continue;
-                };
                 for id in decl.id.get_binding_identifiers() {
                     let name = id.name.as_str();
                     if self.facts.exported_values.contains(name)
                         || self.facts.default_export_alias.as_deref() == Some(name)
                         || self.facts.reexports.iter().any(|(_, local)| local == name)
                     {
+                        let at = decl.span.end.saturating_sub(1);
+                        if self.fields.broadcast_types.contains(&at)
+                            || self.facts.publishers.values.contains_key(&at)
+                        {
+                            self.facts.publishers.exports.insert(name.to_owned(), at);
+                        }
+                        let Some(init) = decl.init.as_ref() else {
+                            continue;
+                        };
                         self.export_publish_result(
                             name,
                             init,

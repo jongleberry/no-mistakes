@@ -139,6 +139,11 @@ fn postgres_no_duplicate_keyed_lookups_check_json_snapshot() {
             "views-without-evidence.yml",
         ),
         ("sql_suppressions", "suppression", "enabled-sql.yml"),
+        (
+            "numeric_clauses",
+            "numeric-clauses",
+            "unanalyzable-advise.yml",
+        ),
         ("embedded_report", "embedded", "enabled-ts.yml"),
         ("embedded_advise", "embedded", "unanalyzable-advise.yml"),
         ("embedded_ignore", "embedded", "unanalyzable-ignore.yml"),

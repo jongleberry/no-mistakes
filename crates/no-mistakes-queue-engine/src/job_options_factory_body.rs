@@ -22,7 +22,7 @@ pub(crate) fn note_factory_function<'a>(visitor: &mut QueueVisitor<'a>, func: &F
         return;
     };
     if let Some(defaults) = inspect_body(visitor, &id.name, &func.params, |f| {
-        f.visit_function_body(body)
+        f.visit_function_body(body);
     }) {
         visitor
             .facts
@@ -43,7 +43,7 @@ pub(crate) fn note_factory_default_function<'a>(
         return;
     };
     if let Some(defaults) = inspect_body(visitor, "default", &func.params, |f| {
-        f.visit_function_body(body)
+        f.visit_function_body(body);
     }) {
         if let Some(id) = &func.id {
             visitor

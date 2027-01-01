@@ -606,6 +606,8 @@ jobs:
           path: consumers/funraiseme/funraise.me
           persist-credentials: false
       - name: Compare test plans with the latest release
+        env:
+          PLAN_RELEASE_TOKEN: ${{ github.token }}
         timeout-minutes: 15
         run: |
           chmod +x "$RUNNER_TEMP/cli/no-mistakes"

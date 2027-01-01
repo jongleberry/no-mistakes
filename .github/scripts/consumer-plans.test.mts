@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import childProcess from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -114,6 +115,11 @@ test("the blocking job checks out both case repositories and uses the built CLI 
   assert.match(jobs.summary.steps[0].run, /PLANS_RESULT" != success/);
   const steps = jobs.plans.steps;
   assert.ok(steps.some((step) => step.with?.name === "consumer-check-cli"));
+  assert.deepEqual(steps.at(-1).env, { PLAN_RELEASE_TOKEN: "${{ github.token }}" });
+  assert.equal(
+    jobs.outside.steps.some((step) => step.env?.PLAN_RELEASE_TOKEN),
+    false,
+  );
   assert.match(steps.at(-1).run, /consumer-plans\.mts/);
   for (const repo of ["vouchington/vouchington", "funraiseme/funraise.me"]) {
     assert.ok(
@@ -124,4 +130,46 @@ test("the blocking job checks out both case repositories and uses the built CLI 
     const files = new Set(cases.filter((c) => c.repo === repo).map((c) => c.file));
     assert.ok(files.size >= 4 && files.size <= 6);
   }
+});
+
+test("only release metadata receives the token and both downloads retry", (t) => {
+  const old = process.env.PLAN_RELEASE_TOKEN;
+  process.env.PLAN_RELEASE_TOKEN = "test-token";
+  t.after(() => {
+    if (old === undefined) delete process.env.PLAN_RELEASE_TOKEN;
+    else process.env.PLAN_RELEASE_TOKEN = old;
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  });
+  const bytes = readFileSync(join(import.meta.dirname, "fixtures/outside-check/cli.sh"));
+  const asset = {
+    name: "no-mistakes-v1-x86_64-unknown-linux-gnu",
+    browser_download_url: "https://github.com/example/download",
+    digest: "sha256:" + createHash("sha256").update(bytes).digest("hex"),
+  };
+  const spawn = t.mock.method(childProcess, "spawnSync", (command, args, options) => {
+    assert.equal(process.env.PLAN_RELEASE_TOKEN, undefined);
+    if (command !== "curl") return report([]);
+    assert.ok(!args.join(" ").includes("test-token"));
+    assert.equal(args[args.indexOf("--retry") + 1], "2");
+    assert.ok(args.includes("--retry-all-errors"));
+    const output = args[args.indexOf("-o") + 1];
+    if (args.at(-1) === asset.browser_download_url) {
+      assert.equal(options.input, undefined);
+      assert.ok(!args.includes("--header"));
+      assert.ok(!args.includes("--max-redirs"));
+      writeFileSync(output, bytes);
+    } else {
+      assert.equal(new URL(args.at(-1)).origin, "https://api.github.com");
+      assert.equal(args[args.indexOf("--max-redirs") + 1], "0");
+      assert.equal(args[args.indexOf("--header") + 1], "@-");
+      assert.equal(options.input, "Authorization: Bearer test-token\n");
+      writeFileSync(output, JSON.stringify({ tag_name: "v1", assets: [asset] }));
+    }
+    return { status: 0 };
+  });
+  syncBuiltinESMExports();
+  t.mock.method(console, "log", () => {});
+  assert.equal(main(["candidate", import.meta.dirname], [row]), 0);
+  assert.equal(spawn.mock.callCount(), 4);
 });

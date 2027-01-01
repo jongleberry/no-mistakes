@@ -95,9 +95,20 @@ function check(root: string, candidate: string, baseline: string, rows = cases) 
 }
 
 export function main([candidate, root, baseline]: string[], rows = cases) {
+  // Neither curl for the redirected asset nor either CLI should inherit the token.
+  const token = process.env.PLAN_RELEASE_TOKEN;
+  delete process.env.PLAN_RELEASE_TOKEN;
   const dir = mkdtempSync(join(tmpdir(), "consumer-plans-"));
   try {
-    const { failed, lines } = check(root, candidate, baseline ?? release(dir, download, dir), rows);
+    const published =
+      baseline ??
+      release(
+        dir,
+        (url, path) => download(url, path, 40000, { retry: true }),
+        dir,
+        (url, path) => download(url, path, 40000, { retry: true, token }),
+      );
+    const { failed, lines } = check(root, candidate, published, rows);
     const report = lines.map((line) => "    " + line.replaceAll(/[\r\n]/g, " ")).join("\n");
     console.log(report);
     if (process.env.GITHUB_STEP_SUMMARY) {

@@ -29,6 +29,20 @@
   },
   {
     "repo": "vouchington/vouchington",
+    "runner": "vitest",
+    "file": "backend/md/markdown-link.mts",
+    "fullSuite": false,
+    "acceptedLosses": {}
+  },
+  {
+    "repo": "vouchington/vouchington",
+    "runner": "vitest",
+    "file": "backend/md/markdown-link.test.mts",
+    "fullSuite": false,
+    "acceptedLosses": {}
+  },
+  {
+    "repo": "vouchington/vouchington",
     "runner": "playwright",
     "file": "web/types/appeals.test.ts",
     "fullSuite": false,

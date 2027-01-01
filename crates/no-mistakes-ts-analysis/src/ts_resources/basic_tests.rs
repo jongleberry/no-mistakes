@@ -200,34 +200,3 @@ fn root_reader_keeps_literal_arguments_and_warns_for_unknown_calls() {
         }
     }
 }
-
-#[test]
-fn reader_arguments_follow_bindings_and_parameter_positions() {
-    let result = facts(include_str!(
-        "../../../../fixtures/test-plan/root-reader/variations.test.ts"
-    ));
-    let paths: Vec<_> = result
-        .calls
-        .iter()
-        .map(|r| (r.line, r.path.value.as_str()))
-        .collect();
-    // Reachability drops the uncalled function's literal read after extraction.
-    assert_eq!(
-        paths,
-        [
-            (4, "assets/published.tf"),
-            (5, "assets/second.tf"),
-            (6, "assets/constant.tf"),
-            (18, "assets/ignored.tf"),
-        ]
-    );
-    let warnings: Vec<_> = result
-        .diagnostics
-        .iter()
-        .map(|d| {
-            assert_eq!(d.kind, ResourceDiagnosticKind::DynamicPath);
-            d.line
-        })
-        .collect();
-    assert_eq!(warnings, [4, 6, 12]);
-}

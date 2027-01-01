@@ -2,7 +2,7 @@
 use crate::class_fields::ClassFields;
 use crate::class_worker::ClassImports;
 use crate::extract_helpers::{export_name, is_queue_package};
-use no_mistakes_ts_analysis::ts_queues::object_bindings::{self, ObjectBindings};
+use no_mistakes_ts_analysis::ts_queues::object_bindings;
 use no_mistakes_ts_facts::fx::FxHashMap;
 #[cfg(any(test, feature = "test-instrumentation"))]
 #[doc(hidden)]
@@ -19,16 +19,11 @@ use oxc_syntax::scope::{ScopeFlags, ScopeId};
 use std::cell::Cell;
 #[path = "extract_factory_index_model.rs"]
 mod model;
+#[path = "extract_factory_index_output.rs"]
+mod output;
 use crate::extract_visitor::ProcessorBindings;
 use model::{Binding, Index};
-
-pub(crate) struct QueueIndex<'a> {
-    pub queue_require: bool,
-    pub processor_consts: ProcessorBindings<'a>,
-    pub processor_spans: Vec<(u32, u32, u32)>,
-    pub object_bindings: ObjectBindings<'a>,
-    pub class_fields: ClassFields<'a>,
-}
+pub(crate) use output::QueueIndex;
 
 pub(crate) fn queue_index<'a>(
     program: &'a Program<'a>,

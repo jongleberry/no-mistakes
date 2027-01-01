@@ -1,13 +1,14 @@
-use crate::class_fields::FIELD_ID;
-use crate::extract_model::ProducerBinding;
 use crate::graph_model::{CheckFinding, InternalProducer, InternalWorker};
 use crate::source::relative_string;
 use crate::types::{Diagnostic, DiagnosticKind, JobKey, QueueKey, Severity};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::path::Path;
 
+#[path = "graph_checks_unreadable.rs"]
+mod unreadable;
 #[path = "graph_checks_workers.rs"]
 mod workers;
+pub(super) use unreadable::UnreadableWorkers;
 pub(super) use workers::unmatched_workers;
 
 pub(super) fn index_producers(
@@ -134,71 +135,4 @@ pub(super) fn record_unmatched_producers(
             });
         }
     }
-}
-
-/// Workers without a readable queue name that could handle one job.
-pub(super) struct UnreadableWorkers {
-    /// Reach the queue's file, or name the queue by an import.
-    reaching: Vec<String>,
-    /// Class workers. NestJS services and classes hold their queues in fields,
-    /// so such a worker could handle the job of any field-held queue.
-    classes: Vec<String>,
-    held_in_fields: bool,
-}
-
-impl UnreadableWorkers {
-    pub fn new(
-        root: &Path,
-        job: &JobKey,
-        workers: &[InternalWorker],
-        field_only: &HashSet<&str>,
-    ) -> Self {
-        let locations = |wanted: &dyn Fn(&InternalWorker) -> bool| {
-            workers
-                .iter()
-                .filter(|worker| unnamed(worker) && handles(worker, job) && wanted(worker))
-                .map(|worker| location(root, worker))
-                .collect()
-        };
-        Self {
-            reaching: locations(&|worker| {
-                worker.site.queue_name_import.is_some()
-                    || worker.reachable_files.contains(&job.queue_file)
-            }),
-            classes: locations(&|worker| worker.site.class_worker),
-            held_in_fields: field_only.contains(job.queue_name.as_str()),
-        }
-    }
-
-    fn that_may_handle(&self, producer: &InternalProducer) -> Vec<&str> {
-        let in_field = self.held_in_fields
-            || matches!(producer.site.binding, ProducerBinding::Local(FIELD_ID..));
-        let classes = self.classes.iter().filter(|_| in_field);
-        let mut lines = self
-            .reaching
-            .iter()
-            .chain(classes)
-            .map(String::as_str)
-            .collect::<Vec<_>>();
-        lines.sort_unstable();
-        lines.dedup();
-        lines
-    }
-}
-
-fn unnamed(worker: &InternalWorker) -> bool {
-    worker.queue.is_none() && worker.site.queue_name.is_none()
-}
-
-fn handles(worker: &InternalWorker, job: &JobKey) -> bool {
-    (worker.site.wildcard || worker.site.jobs.iter().any(|handled| handled == &job.job))
-        && crate::broadcast::possibly_accepts_subject(&worker.site, &job.job)
-}
-
-fn location(root: &Path, worker: &InternalWorker) -> String {
-    format!(
-        "{}:{}",
-        relative_string(root, &worker.site.file),
-        worker.site.line
-    )
 }

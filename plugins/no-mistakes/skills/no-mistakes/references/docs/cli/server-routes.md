@@ -159,7 +159,7 @@ optional and repeating parameters (`:name?`, `:name*`, `:name+`), while the
 reported `route` stays normalized.
 
 When tracing a test plan, compare the request against the fixed parts of
-`rawPath`. For `/posts/:id.md`, a bare identifier or a known `.json` suffix
+`rawPath`. For `/posts/:id.csv`, a bare identifier or a known `.json` suffix
 cannot match. Check for a computed tail, an encoded dot or a separate
 catch-all registration if a test is still selected.
 

@@ -27,7 +27,7 @@ bundle.
 
 ## What it catches/requires
 
-In an established route folder, an unshadowed global `fetch` or
+In an established route folder, the global `fetch` or
 `globalThis.fetch` counts when its URL is statically known to use HTTP or
 HTTPS. This includes exported server-side loaders and every request method.
 For example, both calls below cross the boundary.

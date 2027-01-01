@@ -1,0 +1,8 @@
+---
+source: crates/no-mistakes-cli/tests/cli_postgres_site_identity.rs
+expression: human
+---
+blocking findings (1):
+query.ts:4 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-no-offset, postgres-no-transformed-uuid-predicates, postgres-require-query-annotation
+Rules skill for these findings: postgresql-rules — load it if you have it; otherwise run: no-mistakes skill postgresql-rules
+check failed: 1 blocking finding, 0 advisories

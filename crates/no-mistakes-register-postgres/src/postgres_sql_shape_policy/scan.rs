@@ -1,5 +1,4 @@
-use super::EvaluatePolicy;
-use super::{catalog_predicates::Checks, statement_shapes, CompiledOptions, RULE_ID};
+use super::{statement_shapes, CompiledOptions, EvaluatePolicy, RULE_ID};
 use crate::postgres::{postgres_sql_paths, statements::SqlFactSite};
 use crate::CheckFactMapPostgresExt as _;
 use anyhow::Context;
@@ -9,9 +8,8 @@ use no_mistakes_rule_kernel::source_access::read_language_source;
 use std::path::{Path, PathBuf};
 mod call_fallback;
 mod fragments;
-use no_mistakes_postgres_rules::sql_shape_policy::unknown;
 mod verdicts;
-pub(super) use no_mistakes_postgres_rules::sql_shape_policy::finding;
+pub(super) use no_mistakes_postgres_rules::sql_shape_policy::{finding, unknown};
 pub(super) fn scan(
     root: &Path,
     opts: &CompiledOptions,
@@ -19,8 +17,8 @@ pub(super) fn scan(
     sources: &no_mistakes_core::codebase::ts_source::SourceStore,
     facts: &dyn SqlFactContext,
 ) -> anyhow::Result<no_mistakes_core::codebase::rules::PostgresFindings> {
-    let catalog_checks = Checks::new(opts, facts, root, sources)?;
-    let schema = catalog_checks.as_ref().map(Checks::catalog);
+    let catalog_checks = super::catalog_predicates::Checks::new(opts, facts, root, sources)?;
+    let schema = catalog_checks.as_ref().map(|checks| checks.catalog());
     let prepared = facts.prepared();
     let mut findings = no_mistakes_core::codebase::rules::PostgresFindings::default();
     let mut dedup = no_mistakes_core::codebase::rules::VariantFindingDedup::for_root(root, sources);
@@ -40,7 +38,13 @@ pub(super) fn scan(
             verdicts::record(root, opts, file, facts, schema)?;
         }
         let rel = relative_slash_path(root, &file.path);
-        unknown::record(&rel, |finding| findings.push(finding), file, opts);
+        let emit = |index, finding| {
+            findings.push(match index {
+                Some(index) => crate::query_gap::unread(facts, file, index, finding),
+                None => finding,
+            })
+        };
+        unknown::record(&rel, emit, file, opts);
         let text = read_language_source(sources, path);
         let source = text.as_deref();
         super::lookup::record(opts, prepared, file, &rel, &mut findings)?;

@@ -5,10 +5,22 @@ use no_mistakes_postgres_sql::SqlOffsetFact;
 /// Keep variants in the order used by the prepared statement projection.
 pub fn calls(
     file: Option<&crate::EmbeddedSqlFileFacts>,
-) -> impl Iterator<Item = std::borrow::Cow<'_, crate::EmbeddedSqlCall>> + Clone {
-    file.into_iter()
-        .flat_map(|file| &file.calls)
-        .flat_map(crate::EmbeddedSqlCall::statement_calls)
+) -> impl Iterator<
+    Item = (
+        &crate::EmbeddedSqlFileFacts,
+        usize,
+        std::borrow::Cow<'_, crate::EmbeddedSqlCall>,
+    ),
+> + Clone {
+    file.into_iter().flat_map(|file| {
+        file.calls
+            .iter()
+            .enumerate()
+            .flat_map(move |(index, call)| {
+                call.statement_calls()
+                    .map(move |branch| (file, index, branch))
+            })
+    })
 }
 
 pub fn sites(

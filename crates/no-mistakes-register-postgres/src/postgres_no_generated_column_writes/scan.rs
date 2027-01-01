@@ -116,7 +116,9 @@ pub(super) fn scan(
                 .and_then(|profile| prepared.embedded_sql(path, profile).ok())
             {
                 extend_unanalyzable(
-                    &mut |finding| findings.push(finding),
+                    &mut |index, finding| {
+                        findings.push(crate::query_gap::unread(facts, embedded, index, finding))
+                    },
                     &rel,
                     embedded,
                     statements,

@@ -68,7 +68,9 @@ pub(super) fn scan(
     }
     for file in embedded.iter().filter(|file| queries.contains(&file.path)) {
         let rel = relative_slash_path(root, &file.path);
-        evaluation.check_calls(&rel, file, |finding| findings.push(finding));
+        evaluation.check_calls(&rel, file, |index, finding| {
+            findings.push(crate::query_gap::unread(context, file, index, finding))
+        });
     }
     let mut dedup = no_mistakes_core::codebase::rules::VariantFindingDedup::for_root(root, sources);
     for file in statements

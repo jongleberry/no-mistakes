@@ -3,7 +3,7 @@ use super::{import, Emit, Role, SymbolId, Value};
 pub(super) fn value(v: &Value, emit: &mut Emit<'_>, callees: &mut Vec<SymbolId>) {
     match v {
         Value::Import(reference) | Value::Dynamic(Some(reference)) => {
-            import(reference, Role::Assertion, emit)
+            import(reference, Role::Assertion, emit);
         }
         Value::Fallback(_, owner)
         | Value::Member(owner, _)

@@ -83,6 +83,16 @@ fn returning_projection_keeps_locks_and_only_the_opaque_gap() {
             .collect::<Vec<_>>(),
         [(37, "executor SQL could not be resolved")]
     );
-    assert_eq!(report.sites.len(), 1);
-    assert_eq!(report.sites[0].line, 23);
+    assert_eq!(
+        lines(
+            report
+                .sites
+                .iter()
+                .map(|site| (site.file.clone(), site.line))
+        ),
+        [
+            ("src/app.ts".to_string(), 23),
+            ("src/imported.ts".to_string(), 16)
+        ]
+    );
 }

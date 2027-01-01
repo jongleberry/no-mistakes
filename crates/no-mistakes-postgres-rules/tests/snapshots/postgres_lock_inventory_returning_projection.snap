@@ -26,6 +26,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-inventory",
           "sourceLine": "await read(statement.text, statement.values);",
           "target": "unanalyzable"
+        },
+        {
+          "file": "src/imported.ts",
+          "line": 16,
+          "message": "new PostgreSQL lock site (for-update, 23b873669097265a325a66a1b8e511d2#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const statement = titles(prefix).append(sql` FOR UPDATE`);",
+          "target": "for-update"
         }
       ],
       "skills": [

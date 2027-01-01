@@ -14,6 +14,15 @@ pub(super) fn recover(
     let Expression::Identifier(name) = unwrap_ts_wrappers(&call.callee) else {
         return None;
     };
+    if let Some((receiver, hole)) = super::super::imported::builder_statement(visitor, call) {
+        // Let the prepared projection verify the callee returns this builder.
+        // The hole follows each prefix and precedes any fluent suffix.
+        return Some(
+            visitor
+                .appended_hole_variants(&receiver, &hole, call.span.start)
+                .map(|values| super::state::on_path(values, constraints)),
+        );
+    }
     let builder = visitor.functions.parameter_builder(name.name.as_str())?;
     Some((|| {
         if visitor.shadowed_locally(name.name.as_str()) {

@@ -183,3 +183,16 @@ impl ScopeVisitor<'_> {
         self.mark_append(suffix, call.span.start);
     }
 }
+
+/// Reading a binding directly or through a returning helper must select
+/// the same arms on the current control-flow path.
+pub(super) fn on_path(mut values: Vec<Recovered>, constraints: &[(u64, u32)]) -> Vec<Recovered> {
+    values.retain(|value| {
+        !value.choices.iter().any(|(id, arm)| {
+            constraints
+                .iter()
+                .any(|(other, choice)| id == other && arm != choice)
+        })
+    });
+    values
+}

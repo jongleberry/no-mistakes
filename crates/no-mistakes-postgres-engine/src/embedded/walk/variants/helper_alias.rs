@@ -41,8 +41,18 @@ pub(super) fn tracked_result<'a>(visitor: &ScopeVisitor<'_>, mut expr: &'a Expre
             expr = base;
             continue;
         }
-        return matches!(unwrap_ts_wrappers(&call.callee), Expression::Identifier(id)
-            if !visitor.shadowed_locally(id.name.as_str()) && visitor.functions.parameter_builder(id.name.as_str()).is_some_and(|builder| builder.has_guards()));
+        let Expression::Identifier(id) = unwrap_ts_wrappers(&call.callee) else {
+            return false;
+        };
+        let name = id.name.as_str();
+        if visitor.shadowed_locally(name) {
+            return false;
+        }
+        if let Some(builder) = visitor.functions.parameter_builder(name) {
+            return builder.has_guards();
+        }
+        return visitor.is_hole_helper(name)
+            && super::super::imported::passes_builder(visitor, call);
     }
     false
 }

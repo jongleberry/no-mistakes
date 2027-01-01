@@ -305,3 +305,30 @@ fn versioned_only_package_selects_matching_manifest_and_rejects_mismatch() {
         manifest
     );
 }
+
+#[test]
+fn swift_plan_keeps_graph_and_route_facts_without_export_analysis() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/swift-graph-gaps/fixture");
+    let app = root.join("Sources/App/App.swift");
+    let files = [root.join("Package.swift"), app.clone()];
+    let packages = [".".to_string()];
+    let full = collect_swift_facts_with_toolchain(&root, &files, &packages, None, None);
+    let plan = collect_projected_swift_facts_with_config(
+        &root,
+        &files,
+        &packages,
+        None,
+        &XcodeConfig::default(),
+        None,
+        |_, _, _| {},
+    );
+    let full = &full.files[&app];
+    let plan = &plan.files[&app];
+    assert!(full.exports.decls.iter().any(|decl| decl.name == "runApp"));
+    assert!(plan.exports.decls.is_empty());
+    assert_eq!(plan.declarations, full.declarations);
+    assert_eq!(plan.references, full.references);
+    assert_eq!(plan.imports, full.imports);
+    assert_eq!(plan.endpoint_paths, ["/api/v1/live"]);
+}

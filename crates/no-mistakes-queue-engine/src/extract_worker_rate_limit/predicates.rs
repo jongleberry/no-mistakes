@@ -13,18 +13,26 @@ pub(crate) fn is_worker_constructor_callee(
 ) -> bool {
     match callee.get_inner_expression() {
         Expression::Identifier(id) => visitor.worker_classes.contains(id.name.as_str()),
-        Expression::StaticMemberExpression(member) => {
-            let Expression::Identifier(ns) = member.object.get_inner_expression() else {
-                return false;
-            };
-            matches!(member.property.name.as_str(), "Worker" | "TestWorker")
-                && visitor
-                    .namespace_imports
-                    .get(ns.name.as_str())
-                    .is_some_and(|source| is_queue_package(source))
+        Expression::StaticMemberExpression(_) => {
+            namespace_worker_constructor_source(visitor, callee).is_some()
         }
         _ => false,
     }
+}
+
+pub(crate) fn namespace_worker_constructor_source<'v>(
+    visitor: &'v QueueVisitor<'_>,
+    callee: &Expression<'_>,
+) -> Option<&'v str> {
+    let Expression::StaticMemberExpression(member) = callee.get_inner_expression() else {
+        return None;
+    };
+    let Expression::Identifier(ns) = member.object.get_inner_expression() else {
+        return None;
+    };
+    let source = visitor.namespace_imports.get(ns.name.as_str())?;
+    (matches!(member.property.name.as_str(), "Worker" | "TestWorker") && is_queue_package(source))
+        .then_some(source.as_str())
 }
 
 pub(super) fn is_worker_ctor_expr(visitor: &QueueVisitor<'_>, callee: &Expression<'_>) -> bool {

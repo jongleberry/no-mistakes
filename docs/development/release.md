@@ -188,7 +188,10 @@ fix `main` and confirm a green run before dispatching `Release`. The run must be
 the new tip's run. A `resume_version` dispatch publishes an older tag, so
 confirm a green run for that tag first: dispatch `Consumer check` from `main`
 with `source_ref` set to the tag. It builds and checks that source with the
-current workflow, so it works for tags that predate the workflow. Reproduce a failure with the consumer SHA printed in the leg's log.
+current workflow. The plans job cannot check tags before `v0.120.0`, including
+`v0.119.1`, because their CLI lacks `--full-suite-threshold off`. `v0.121.0` runs
+but fails it, because it predates the fixes some cases cover. Reproduce a
+failure with the consumer SHA printed in the leg's log.
 
 ### Outside project diagnostics
 

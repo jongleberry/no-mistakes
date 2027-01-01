@@ -9,6 +9,13 @@ pub mod navigation;
 #[cfg(test)]
 #[path = "tests/navigation_tests.rs"]
 mod navigation_tests;
+pub mod next_metadata;
+mod next_metadata_classification;
+pub mod next_metadata_exports;
+#[cfg(test)]
+mod next_metadata_exports_tests;
+#[cfg(test)]
+mod next_metadata_tests;
 pub mod nextjs_no_api_routes;
 pub mod nextjs_no_caching;
 pub mod nextjs_redirect_destinations;

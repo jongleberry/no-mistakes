@@ -17,7 +17,6 @@ pub use test_calls as playwright_tests;
 pub mod playwright_urls;
 pub mod prepared_facts;
 mod routes;
-mod rule_findings;
 pub mod rules;
 pub mod selectors;
 pub(crate) mod test_flow;

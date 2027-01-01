@@ -20,12 +20,28 @@ pub fn apply_vitest_project_warnings<'a, 'g>(
     let mut discovery_gap = !entries.is_empty();
     // An unknown glob can hide another test of a changed module. It cannot
     // add coverage to a test already run by this config with no importers.
+    let graph = std::cell::LazyCell::new(graph);
+    let changes = changes.collect::<Vec<_>>();
+    let story_hidden = std::cell::LazyCell::new(|| {
+        changes.iter().any(|file| {
+            let name = no_mistakes_core::tests::plan::relative_path(root, file);
+            !plan
+                .selected_tests
+                .iter()
+                .any(|test| test.test_file == name)
+                || graph.is_none_or(|graph| {
+                    graph
+                        .dependents_of_node(&NodeId::file(file))
+                        .is_some_and(|edges| !edges.is_empty())
+                })
+        })
+    });
     let covered = std::cell::LazyCell::new(|| {
-        let graph = graph()?;
+        let graph = (*graph)?;
         if graph.parse_errors().next().is_some() || gaps.unindexed_source {
             return None;
         }
-        let mut changes = changes.peekable();
+        let mut changes = changes.iter().peekable();
         changes.peek()?;
         changes
             .map(|file| {
@@ -67,7 +83,12 @@ pub fn apply_vitest_project_warnings<'a, 'g>(
         let kind = if matches!(*key, "setupFiles" | "globalSetup") {
             "entries"
         } else {
-            discovery_gap |= *key != "exclude" || hidden(path);
+            discovery_gap |= match *key {
+                "exclude" => hidden(path),
+                "Storybook stories" => *story_hidden,
+                "Storybook test tags" => false,
+                _ => true,
+            };
             "patterns"
         };
         detail.push_str(&format!("Cannot resolve all Vitest `{key}` {kind}."));

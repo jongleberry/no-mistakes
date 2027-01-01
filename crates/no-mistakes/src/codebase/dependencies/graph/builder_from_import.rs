@@ -53,6 +53,7 @@ impl DepGraph {
             csharp_files: Default::default(),
             native_syntax_gaps: fx_map(),
             supplemental_references: fx_set(),
+            test_plan_queue_edges: fx_set(),
             parse_errors: HashMap::new(),
             component_scripts: HashMap::new(),
             component_resource_gaps: HashMap::new(),

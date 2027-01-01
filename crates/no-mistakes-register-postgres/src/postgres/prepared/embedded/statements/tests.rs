@@ -197,7 +197,7 @@ fn only_locally_indistinguishable_executor_types_share_a_walk() {
                 .snapshot()
                 .work
                 .get("postgres.embedded.function_summaries"),
-            Some(&5)
+            Some(&2)
         );
     }
     for (options, facts) in together {

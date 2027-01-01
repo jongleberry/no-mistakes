@@ -13,11 +13,12 @@ use super::{
     csharp_namespaces, DotnetFileFacts,
 };
 
-pub(crate) fn parse_csharp_file_with_sources<'a>(
+pub(crate) fn parse_csharp_file_with_sources(
     path: &Path,
     project: Option<PathBuf>,
     sources: Option<&crate::codebase::ts_source::SourceStore>,
-    include_invocations: impl Into<super::InvocationDemand<'a>>,
+    include_invocations: super::InvocationDemand<'_>,
+    include_exports: bool,
 ) -> Option<DotnetFileFacts> {
     use crate::codebase::lang_frontends::source_text::{read_or_record, SourceLanguage};
     let source = match sources {
@@ -38,10 +39,7 @@ pub(crate) fn parse_csharp_file_with_sources<'a>(
     let refs_source = mask_ranges_in_source(code_mask, &csharp_decls.mask_ranges);
     let references = extract_references(&refs_source);
     let member_refs = extract_csharp_member_refs(&tree, &source);
-    let invocations = if include_invocations
-        .into()
-        .required(csharp_decls.has_extension)
-    {
+    let invocations = if include_invocations.required(csharp_decls.has_extension) {
         super::csharp_invocations::extract_csharp_invocations(&tree, &source)
     } else {
         Default::default()
@@ -79,7 +77,11 @@ pub(crate) fn parse_csharp_file_with_sources<'a>(
         http_call_facts,
         has_extension: csharp_decls.has_extension,
         invocations,
-        exports: extract_export_facts(&tree, &source),
+        exports: if include_exports {
+            extract_export_facts(&tree, &source)
+        } else {
+            Default::default()
+        },
         has_parse_error: tree.root_node().has_error(),
     };
     if file.project.is_none() {

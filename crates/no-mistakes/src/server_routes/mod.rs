@@ -5,6 +5,7 @@ mod hono_imports;
 mod lang;
 pub mod model;
 mod mounts;
+pub(crate) mod next_metadata;
 pub use no_mistakes_ts_analysis::server_routes_extract::normalize;
 mod related;
 mod remix;

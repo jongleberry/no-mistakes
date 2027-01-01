@@ -5,3 +5,9 @@ projects:
     routes: [routes/**]
 queues:
   requiredJobOptions: [attempts]
+checks:
+  commands:
+    - name: send-mail
+      entrypoints: ["src/send.ts"]
+      command: ["echo", "send"]
+      fileArgs: none

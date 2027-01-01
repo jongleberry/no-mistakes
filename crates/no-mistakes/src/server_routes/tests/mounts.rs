@@ -13,7 +13,7 @@ fn mount_resolver_ignores_unresolvable_and_non_relative_imports() {
         source: "pkg".to_string(),
     });
 
-    let facts = HashMap::from([(parent, parent_facts)]);
+    let facts = FileFactsMap::from_iter([(parent, parent_facts)]);
     assert!(super::mounts::test_support::resolve_mounts(&facts).is_empty());
 }
 
@@ -101,7 +101,7 @@ fn mount_resolver_covers_import_binding_fallbacks_and_cycles() {
         .exports
         .insert("two".to_string(), "two".to_string());
 
-    let facts = HashMap::from([
+    let facts = FileFactsMap::from_iter([
         (parent, parent_facts),
         (local.clone(), local_facts),
         (ambiguous, ambiguous_facts),
@@ -176,7 +176,7 @@ fn report_builder_includes_diagnostics_and_dynamic_summary() {
     };
     let resolver = crate::codebase::ts_resolver::ImportResolver::new(&tsconfig);
     let report =
-        graph::build_report_with_resolver(&root, &mut HashMap::from([(file, facts)]), None, &resolver);
+        graph::build_report_with_resolver(&root, &mut FileFactsMap::from_iter([(file, facts)]), None, &resolver);
     assert_eq!(report.diagnostics[0].file, "api.ts");
     assert_eq!(report.diagnostics[0].line, 3);
     assert_eq!(report.summary.dynamic_routes, 1);
@@ -220,7 +220,7 @@ fn mount_resolver_covers_single_export_none_and_cycle_guards() {
         .exports
         .insert("only".to_string(), "actual".to_string());
 
-    let facts = HashMap::from([(parent.clone(), parent_facts), (child.clone(), child_facts)]);
+    let facts = FileFactsMap::from_iter([(parent.clone(), parent_facts), (child.clone(), child_facts)]);
     let mounts = super::mounts::test_support::resolve_mounts(&facts);
     assert!(mounts.iter().any(|mount| mount.child == "actual"));
 
@@ -304,7 +304,7 @@ fn mount_resolver_covers_local_imported_fallback_and_recursive_prefixes() {
         implicit_head: false,
     });
 
-    let facts = HashMap::from([
+    let facts = FileFactsMap::from_iter([
         (parent, parent_facts),
         (child.clone(), child_facts),
         (grand.clone(), grand_facts),
@@ -338,7 +338,7 @@ fn mount_resolver_stops_optional_prefix_cycles_and_keeps_shared_ancestors() {
             prefixes: vec!["/root".to_string()],
         },
     );
-    let facts = HashMap::from([
+    let facts = FileFactsMap::from_iter([
         (parent.clone(), parent_facts),
         (child.clone(), FileFacts::default()),
     ]);
@@ -367,7 +367,7 @@ fn mount_resolver_stops_optional_prefix_cycles_and_keeps_shared_ancestors() {
         resolved_mount(&branch_a, "router", &child, "actual", "/items"),
         resolved_mount(&branch_b, "router", &child, "actual", "/records"),
     ];
-    let shared_prefixes = super::mounts::prefixes_for(&site, &HashMap::new(), &shared_mounts);
+    let shared_prefixes = super::mounts::prefixes_for(&site, &FileFactsMap::default(), &shared_mounts);
     assert!(shared_prefixes.iter().any(|p| p.reported == "/api/a/items"));
     assert!(shared_prefixes
         .iter()
@@ -402,7 +402,7 @@ fn mount_resolver_memoizes_deep_diamond_acyclic_mounts() {
         }
     }
     let prefixes =
-        super::mounts::prefixes_for(&leaf_site(leaf.clone(), "leaf"), &HashMap::new(), &mounts);
+        super::mounts::prefixes_for(&leaf_site(leaf.clone(), "leaf"), &FileFactsMap::default(), &mounts);
     assert_eq!(prefixes.len(), 1);
     assert_eq!(prefixes[0].reported, "/");
 
@@ -418,13 +418,13 @@ fn mount_resolver_memoizes_deep_diamond_acyclic_mounts() {
     }
     mounts.push(resolved_mount(&cycle_b, "c2", &cycle_a, "c1", "/"));
     mounts.push(resolved_mount(&cycle_a, "c1", &cycle_b, "c2", "/"));
-    let raw = super::mounts::mount_prefixes(&leaf, "leaf", &HashMap::new(), &mounts);
+    let raw = super::mounts::mount_prefixes(&leaf, "leaf", &FileFactsMap::default(), &mounts);
     assert!(
         raw.len() < 200,
         "diamond above cycle must stay linear: {}",
         raw.len()
     );
-    let cyclic = super::mounts::prefixes_for(&leaf_site(leaf, "leaf"), &HashMap::new(), &mounts);
+    let cyclic = super::mounts::prefixes_for(&leaf_site(leaf, "leaf"), &FileFactsMap::default(), &mounts);
     assert_eq!(cyclic.len(), 1);
     assert_eq!(cyclic[0].reported, "/");
 }
@@ -446,7 +446,7 @@ fn mount_resolver_preserves_acyclic_paths_through_shared_cyclic_nodes() {
     })
     .collect();
     let prefixes =
-        super::mounts::prefixes_for(&leaf_site(file("s"), "s"), &HashMap::new(), &mounts);
+        super::mounts::prefixes_for(&leaf_site(file("s"), "s"), &FileFactsMap::default(), &mounts);
     assert!(
         prefixes.iter().any(|prefix| prefix.reported == "/z/y/x/a"),
         "expected /z/y/x/a from S -> B -> C -> A -> E: {prefixes:#?}"

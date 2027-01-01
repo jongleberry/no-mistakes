@@ -5,7 +5,9 @@ use crate::codebase::ts_resolver::{
 };
 use crate::config::v2::ConfigView;
 use crate::edge_index::{CanonicalEdge, PreparedRelationshipIndex};
-use crate::server_routes::model::{FileFacts, PreparedProjectReport, ProjectReport, RouteSite};
+use crate::server_routes::model::{
+    FileFacts, FileFactsMap, PreparedProjectReport, ProjectReport, RouteSite,
+};
 use crate::server_routes::mounts::{prefixes_for, resolve_mounts_with_resolver};
 use crate::server_routes::normalize::normalize_route;
 use crate::server_routes::source::{discover_source_files_from_visible, relative_string};
@@ -79,7 +81,7 @@ fn analyze_project_with_prepared_inner<T>(
     filters: &[String],
     builder: impl FnOnce(
         &PreparedServerAnalysis,
-        &mut HashMap<PathBuf, FileFacts>,
+        &mut FileFactsMap,
         &HashMap<PathBuf, Vec<crate::codebase::lang_frontends::NativeHttpCallFact>>,
         &[ClientSource],
     ) -> T,
@@ -96,7 +98,7 @@ fn analyze_project_with_prepared_inner<T>(
         .map(|config| prepared.session.test_file_filter(root, config));
     let filter = build_filter(filters)?;
     let client_paths = client_source_paths(prepared, filter.as_ref(), test_filter.as_deref());
-    let mut facts = HashMap::new();
+    let mut facts: FileFactsMap = crate::fx::fx_map();
     for path in prepared.source_files.iter() {
         let rel = path.strip_prefix(root).unwrap_or(path);
         let matches_config = config_route_filter
@@ -135,6 +137,11 @@ fn analyze_project_with_prepared_inner<T>(
         filter.as_ref(),
     );
     crate::server_routes::remix::merge_remix_route_facts(prepared, &mut facts, filter.as_ref());
+    crate::server_routes::next_metadata::merge_prepared_next_metadata_facts(
+        prepared,
+        &mut facts,
+        filter.as_ref(),
+    );
     Ok(builder(prepared, &mut facts, &native_calls, &client_paths))
 }
 

@@ -70,6 +70,13 @@
     "acceptedLosses": {}
   },
   {
+    "repo": "vouchington/vouchington",
+    "runner": "playwright",
+    "file": "dev/status",
+    "fullSuite": false,
+    "acceptedLosses": {}
+  },
+  {
     "repo": "funraiseme/funraise.me",
     "runner": "playwright",
     "file": "cloudflare-worker/edge.test.ts",

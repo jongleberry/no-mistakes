@@ -3,6 +3,11 @@ use crate::codebase::ts_source::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression, LogicalOperator, ObjectPropertyKind};
 use oxc_span::GetSpan;
 
+pub(super) struct WrittenCalls<'a> {
+    pub(super) calls: Vec<&'a CallExpression<'a>>,
+    pub(super) unconditional: Option<&'a CallExpression<'a>>,
+}
+
 /// An opaque spread may leave the last written storageState intact.
 /// Only visit the named setting and objects spread into the same use.
 pub(super) fn retain_written<'a>(
@@ -10,8 +15,10 @@ pub(super) fn retain_written<'a>(
     value: &'a Expression<'a>,
     ctx: &Ctx<'_, '_>,
     bindings: &ExprMap<'a>,
-) -> Vec<&'a CallExpression<'a>> {
+    written: &std::collections::BTreeSet<String>,
+) -> WrittenCalls<'a> {
     let mut calls = Vec::new();
+    let unconditional = unconditional_call(value, ctx, bindings, written);
     let mut pending = vec![value];
     let mut seen = std::collections::BTreeSet::new();
     while let Some(value) = pending.pop() {
@@ -37,7 +44,7 @@ pub(super) fn retain_written<'a>(
                     value,
                     "storageState",
                     bindings,
-                    &ctx.reassigned,
+                    written,
                     &super::device_names(ctx),
                     true,
                     &mut Default::default(),
@@ -87,7 +94,64 @@ pub(super) fn retain_written<'a>(
             }
         }
     }
-    calls
+    WrittenCalls {
+        calls,
+        unconditional,
+    }
+}
+
+fn unconditional_call<'a>(
+    mut value: &'a Expression<'a>,
+    ctx: &Ctx<'_, '_>,
+    bindings: &ExprMap<'a>,
+    written: &std::collections::BTreeSet<String>,
+) -> Option<&'a CallExpression<'a>> {
+    let devices = super::device_names(ctx);
+    let mut seen = std::collections::BTreeSet::new();
+    loop {
+        value = unwrap_ts_wrappers(shared::expression_value(value, bindings));
+        if !seen.insert(value.span().start) {
+            return None;
+        }
+        match value {
+            Expression::CallExpression(call) => return Some(call.as_ref()),
+            Expression::ObjectExpression(object) => {
+                let mut next = None;
+                for property in object.properties.iter().rev() {
+                    match property {
+                        ObjectPropertyKind::ObjectProperty(p) => {
+                            let name = crate::ast::property_key_name(&p.key)?;
+                            if name == "storageState" {
+                                return None;
+                            }
+                        }
+                        ObjectPropertyKind::MethodProperty(p) => {
+                            let name = crate::ast::property_key_name(&p.key)?;
+                            if name == "storageState" {
+                                return None;
+                            }
+                        }
+                        ObjectPropertyKind::SpreadProperty(spread) => {
+                            if !super::spread_omits_key(
+                                &spread.argument,
+                                "storageState",
+                                bindings,
+                                written,
+                                &devices,
+                                true,
+                                &mut Default::default(),
+                            ) {
+                                next = Some(&spread.argument);
+                                break;
+                            }
+                        }
+                    }
+                }
+                value = next?;
+            }
+            _ => return None,
+        }
+    }
 }
 
 /// Unlike a literal storageState, a join on __dirname is config-relative.

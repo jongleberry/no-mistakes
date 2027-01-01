@@ -16,7 +16,10 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 mod fallback;
+mod playwright;
+mod playwright_fallback;
 pub(super) use fallback::CORE_FALLBACK;
+pub use playwright::PlaywrightRules;
 
 #[cfg(test)]
 mod tests;
@@ -114,4 +117,5 @@ pub struct WebRules {
     pub nextjs_redirect_advisories_prepared: NextjsRedirectAdvisoriesPrepared,
     pub nextjs_redirect_diagnostics_prepared: NextjsRedirectDiagnosticsPrepared,
     pub nextjs_redirect_finish_findings: fn(AnalysisDiagnostics) -> Vec<RuleFinding>,
+    pub playwright: PlaywrightRules,
 }

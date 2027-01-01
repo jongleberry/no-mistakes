@@ -1,0 +1,7 @@
+tests:
+  playwright:
+    frontendRoot: web/src/app
+    projects:
+      chromium:
+        include: ['e2e/**/*.spec.ts']
+    coverage: { routes: true }

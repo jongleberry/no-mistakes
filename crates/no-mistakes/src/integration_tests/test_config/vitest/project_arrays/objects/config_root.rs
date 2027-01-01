@@ -35,6 +35,9 @@ fn is_global(name: &str, ctx: &Ctx<'_, '_>) -> bool {
         && !ctx.reassigned.contains(name)
 }
 
+mod cwd;
+pub(super) use cwd::cwd_path;
+
 /// An absolute path that Node's `path` and `url` functions build from this file.
 fn static_path(value: &Expression<'_>, ctx: &Ctx<'_, '_>, names_left: usize) -> Option<PathBuf> {
     let folder = || ctx.path.parent().map(PathBuf::from);

@@ -32,6 +32,11 @@ impl InventoryHelper {
 }
 
 impl InventoryHelpers {
+    #[doc(hidden)]
+    pub fn has_guard_candidates(&self) -> bool {
+        !self.guard_candidates.is_empty()
+    }
+
     pub fn guard_candidate(&self, span: (u32, u32)) -> Option<&HelperCallee> {
         self.guard_candidates.get(&span)
     }

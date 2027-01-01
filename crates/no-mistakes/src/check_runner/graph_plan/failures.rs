@@ -3,7 +3,8 @@ use no_mistakes::codebase::analysis_session::AnalysisSession;
 use no_mistakes::codebase::check_outcome::{check_application_key, CheckFailure, Prerequisite};
 use no_mistakes::config::v2::NoMistakesConfig;
 
-pub(crate) fn record(
+#[doc(hidden)]
+pub fn record(
     session: &AnalysisSession,
     config: &NoMistakesConfig,
     error: &anyhow::Error,
@@ -78,7 +79,8 @@ fn applications(
         .collect()
 }
 
-pub(crate) fn initialize(session: &AnalysisSession, config: &NoMistakesConfig) {
+#[doc(hidden)]
+pub fn initialize(session: &AnalysisSession, config: &NoMistakesConfig) {
     if !session.partial_checks_enabled() {
         return;
     }

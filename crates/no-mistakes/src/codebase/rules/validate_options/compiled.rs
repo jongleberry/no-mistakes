@@ -4,9 +4,7 @@ use crate::playwright::rules as playwright;
 
 pub(super) const VALIDATORS: &[RuleValidator] = &[
     (playwright::PLAYWRIGHT_TEST_FLOW, |rule, _| {
-        rule.strict_rule_options::<playwright::test_flow::Options>()?
-            .compile_policy()
-            .map(drop)
+        playwright::test_flow::validate_options(rule)
     }),
     (
         rules::github_actions_docker_host_ports::RULE_ID,

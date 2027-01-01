@@ -25,10 +25,9 @@ pub(super) fn merge_property(
     match name.as_deref() {
         Some("plugins") if !ctx.test_scope.is_nested() => {
             options.plugins_declared = true;
-            options.storybook = super::plugin::read(resolved, ctx);
-            options.unread_storybook = (options.storybook.is_none()
-                && super::plugin::references_addon(resolved, ctx))
-            .then(|| ctx.path.to_owned());
+            let (plugins, unread) = super::plugin::read(resolved, ctx);
+            options.storybook = plugins;
+            options.unread_storybook = unread.then(|| ctx.path.to_owned());
             options.workers_plugin_inputs = Some(super::workers_inputs::from_plugins(value, ctx));
         }
         Some("alias") if ctx.test_scope.is_nested() => {

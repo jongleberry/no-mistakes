@@ -79,15 +79,33 @@ impl PreparedTestPlanRequest {
         graph: &DepGraph,
         changed: &'a [PathBuf],
     ) -> Cow<'a, [PathBuf]> {
-        if self.linked_targets.aliases.is_empty() {
+        let queue_preimage_roots = self
+            .collected
+            .deleted
+            .iter()
+            .filter(|path| Self::has_queue_preimage_edge(graph, path) && !changed.contains(path))
+            .cloned()
+            .collect::<Vec<_>>();
+        if self.linked_targets.aliases.is_empty() && queue_preimage_roots.is_empty() {
             return Cow::Borrowed(changed);
         }
-        let roots = changed
+        let mut roots: Vec<_> = changed
             .iter()
             .filter(|path| !self.only_python_reads(graph, path))
             .cloned()
             .collect();
+        roots.extend(queue_preimage_roots);
         Cow::Owned(roots)
+    }
+
+    fn has_queue_preimage_edge(graph: &DepGraph, path: &Path) -> bool {
+        graph
+            .dependents_of_node(&NodeId::file(path))
+            .is_some_and(|edges| {
+                edges.iter().any(|(node, kind)| {
+                    matches!(kind, EdgeKind::QueueWorker) && matches!(node, NodeId::QueueJob { .. })
+                })
+            })
     }
 
     fn only_python_reads(&self, graph: &DepGraph, path: &Path) -> bool {

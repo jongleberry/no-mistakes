@@ -24,6 +24,9 @@ impl<'a> QueueVisitor<'a> {
             return;
         };
         let declaration = decl.span.end.saturating_sub(1);
+        if let Some(init) = &decl.init {
+            self.publisher_value(declaration, init);
+        }
         // Keep receiver identity for traversal. A reassigned string is not a constant.
         let stable = self.binding_is_const || !self.object_bindings.is_mutated(declaration);
         if let Some(init) = decl.init.as_ref().filter(|_| stable) {

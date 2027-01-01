@@ -34,7 +34,6 @@ pub fn needs_rate_limit_scoping(source: &str) -> bool {
             || super::extract_prefilter::contains_bytes(bytes, b"throw")
             || bytes.contains(&b'\\'))
 }
-
 pub fn needs_scheduler_scoping(
     source: &str,
     roles: &no_mistakes_rule_kernel::config::queues::QueueFactoryRoles,
@@ -112,6 +111,7 @@ fn extract_queue_facts<'a>(
         job_id_flows: Default::default(),
         job_id_queues: Default::default(),
         job_id_pending: Vec::new(),
+        track_publishers: source.contains("publish") || source.contains("export"),
         binding_is_const: false,
         queue_classes: HashSet::new(),
         worker_classes: HashSet::new(),

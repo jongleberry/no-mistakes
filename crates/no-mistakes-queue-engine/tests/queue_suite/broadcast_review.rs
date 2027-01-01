@@ -209,3 +209,65 @@ fn unread_factory_is_a_possible_publisher() {
             && d.line == 11
             && d.message == "dynamic or unresolved queue producer"));
 }
+
+#[test]
+fn publisher_matrix() {
+    let report = analyze_project(&fixture("glide-publisher-matrix"), None, &[]).unwrap();
+
+    let warnings = report
+        .diagnostics
+        .iter()
+        .filter(|d| d.file == "src/send.ts" && d.message == "dynamic or unresolved queue producer")
+        .map(|d| d.line)
+        .collect::<Vec<_>>();
+    let sites = report
+        .producers
+        .iter()
+        .filter(|s| s.file == "src/send.ts")
+        .map(|s| (s.line, s.queue_name.as_deref()))
+        .collect::<Vec<_>>();
+    let unknown = [
+        15, 16, 17, 19, 20, 21, 26, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 52, 54, 58, 60,
+        63, 66, 69,
+    ];
+    assert_eq!(warnings, unknown, "{sites:?} {:?}", report.edges);
+    for line in unknown {
+        assert!(sites.contains(&(line, None)));
+    }
+    for (line, name) in [
+        (43, "events"),
+        (45, "wrapped"),
+        (50, "events"),
+        (51, "events"),
+        (59, "events"),
+        (68, "owned"),
+    ] {
+        assert!(sites.contains(&(line, Some(name))), "{line} {sites:?}");
+    }
+    assert_eq!(sites.len(), unknown.len() + 6);
+    assert!(
+        !report.check.iter().any(|f| f.kind == "unmatched-worker"),
+        "{:?}",
+        report.check
+    );
+    for (stream, linked) in [
+        ("orders.first", true),
+        ("orders.second", true),
+        ("audit.third", false),
+        ("audit.fourth", false),
+        ("audit.fifth", true),
+        ("wrapped", true),
+        ("created", true),
+        ("owned", true),
+    ] {
+        assert_eq!(
+            report
+                .edges
+                .iter()
+                .any(|e| e.from.contains(stream) && e.to.ends_with(".ts")),
+            linked,
+            "{stream} {:?}",
+            report.edges
+        );
+    }
+}

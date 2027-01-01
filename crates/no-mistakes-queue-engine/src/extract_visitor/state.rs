@@ -21,6 +21,7 @@ pub(crate) struct QueueVisitor<'a> {
     pub job_id_flows: FxHashSet<SymbolId>,
     pub job_id_queues: FxHashSet<SymbolId>,
     pub job_id_pending: Vec<crate::extract_job_id::PendingCheck>,
+    pub track_publishers: bool,
     pub binding_is_const: bool,
     pub queue_classes: HashSet<String>,
     pub worker_classes: HashSet<String>,

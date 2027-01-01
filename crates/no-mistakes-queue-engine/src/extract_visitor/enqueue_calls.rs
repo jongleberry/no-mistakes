@@ -4,6 +4,7 @@ use crate::extract_factory::note_self_dedup;
 use crate::extract_model::ProducerBinding;
 use crate::extract_record::{record_enqueue, record_flow};
 use oxc_ast::ast::{CallExpression, Expression};
+use oxc_span::GetSpan;
 
 impl<'a> QueueVisitor<'a> {
     pub(crate) fn receiver_replaced(&self, binding: &ProducerBinding) -> bool {
@@ -101,6 +102,16 @@ impl<'a> QueueVisitor<'a> {
         value: &Expression<'a>,
         at: u32,
     ) -> Option<ProducerBinding> {
+        let asserted = method == "publish"
+            && self
+                .fields
+                .broadcast_types
+                .contains(&value.get_inner_expression().span().start);
+        let value = if method == "publish" {
+            value.get_inner_expression()
+        } else {
+            value
+        };
         if let Some(load) = self.requires.resolve(value) {
             return self.required_receiver(value, load, None);
         }
@@ -109,7 +120,13 @@ impl<'a> QueueVisitor<'a> {
             if method == "publish" {
                 if let Some(local) = self.lexical_binding(&id.name, id.span.start) {
                     let declaration = local.resolve_at;
-                    if let Some(init) = local.init {
+                    if asserted
+                        || local.destructuring.is_some_and(|(_, init)| {
+                            matches!(init.get_inner_expression(), Expression::CallExpression(_))
+                        })
+                    {
+                        self.fields.broadcast_types.insert(declaration);
+                    } else if let Some(init) = local.init {
                         self.note_publish_result(declaration, init);
                     }
                 }

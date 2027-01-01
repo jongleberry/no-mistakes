@@ -91,8 +91,8 @@ impl<'a> ObjectBindings<'a> {
             .unwrap_or_default()
     }
 
-    // Non-const declarations never supply a definite value. Preserve only
-    // candidates for object traversal and string lookup, separate from ObjectBinding::init.
+    // Non-const declarations never set ObjectBinding::init. String lookup
+    // can use a separately stored initializer while the binding stays unchanged.
     pub(super) fn object_initializer(
         &mut self,
         kind: VariableDeclarationKind,

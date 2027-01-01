@@ -39,6 +39,7 @@ pub mod job_options;
 mod job_state;
 mod number_scope;
 mod priority_mix;
+mod publishers;
 mod rate_limit;
 pub mod resolve;
 mod single_flight;

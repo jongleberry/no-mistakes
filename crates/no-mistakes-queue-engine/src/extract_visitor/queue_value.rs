@@ -84,6 +84,7 @@ impl<'a> QueueVisitor<'a> {
             return Bound::None;
         }
         if !self.is_queue_constructor(&new_expr.callee) {
+            self.pending_stream(name, declaration, new_expr);
             return Bound::None;
         }
         if self.is_broadcast_constructor(&new_expr.callee, "Broadcast") {

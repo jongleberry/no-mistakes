@@ -33,7 +33,15 @@ pub(super) fn factory_shape<R: ImportResolverFacade>(
         .as_ref()
         .filter(|_| !followed.unresolved)
     {
-        return implementation_shape(facts, &origin.file, &origin.binding);
+        let binding = if origin.binding == "default" {
+            facts[&origin.file]
+                .default_function_name
+                .as_deref()
+                .unwrap_or("default")
+        } else {
+            &origin.binding
+        };
+        return implementation_shape(facts, &origin.file, binding);
     }
     let mut unreadable = followed.unresolved
         || followed.candidates.is_empty()

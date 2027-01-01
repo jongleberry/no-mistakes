@@ -1,8 +1,9 @@
 //! Which class fields hold a queue, decided before the main walk.
 //!
 //! A field with exactly one source of its value, a known queue, is bound like a
-//! variable. A field that is a queue but has no known source is unresolved. Any
-//! other field is left alone.
+//! variable. A field that is a queue but has no known source is unresolved. An
+//! untyped field set from one other call is kept for `publish` only. Any other
+//! field is left alone.
 use super::{ClassFields, Field, Source};
 use no_mistakes_rule_kernel::config::queues::QueueFactoryRoles;
 use no_mistakes_ts_analysis::ts_queues::object_bindings::ObjectBindings;

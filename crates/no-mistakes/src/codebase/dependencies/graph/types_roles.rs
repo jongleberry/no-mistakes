@@ -68,11 +68,11 @@ struct SetupTraversal {
 
 impl SetupTraversal {
     fn new(graph: &DepGraph) -> Self {
-        let setup = graph.materialize_vitest_setup_edges(None);
+        let materialized = graph.materialize_vitest_setup_with_provenance(None);
         // Record runner aliases before deduplication so an existing compiler
         // edge to the same file also gains its runtime role.
         let mut mapped_roles = fx_map();
-        for edge in &setup {
+        for edge in &materialized.edges {
             if edge.kind == EdgeKind::Import
                 && edge.to.as_file().is_some_and(|p| is_indexable(p) && !is_declaration_path(p))
             {
@@ -81,10 +81,13 @@ impl SetupTraversal {
         }
         let mut overlay = crate::edge_index::SetupEdgeOverlay::from_setup_edges(
             &graph.edges,
-            setup,
+            materialized.edges,
             |(node, kind)| adjacency_sort_key(node, *kind),
         );
-        let removed = graph.superseded_alias_resource_edges();
+        let removed = graph.superseded_alias_resource_edges(
+            &materialized.setup_targets,
+            &materialized.emitted_mapped_targets,
+        );
         if !removed.is_empty() {
             overlay.remove_base_edges(&graph.edges, removed);
         }

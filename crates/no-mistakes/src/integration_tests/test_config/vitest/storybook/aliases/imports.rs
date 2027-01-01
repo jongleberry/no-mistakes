@@ -1,6 +1,6 @@
 use super::{read_request_source, with_program, with_program_ctx, Ctx, MAX_DEPTH};
 use crate::codebase::ts_resolver::ImportResolution;
-use oxc_ast::ast::{Program, Statement};
+use crate::integration_tests::test_config::shared_project_arrays::sourced_reexport;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
@@ -47,10 +47,10 @@ fn follow_export(
         };
         let mut next = None;
         let _ = with_program(&path, &source, |program, source| {
-            if let Some((specifier, exported)) = reexported_source(program, &name) {
+            if let Some(binding) = sourced_reexport(program, &name) {
                 next = resolver
-                    .resolve(&specifier, &path)
-                    .map(|target| (target, exported));
+                    .resolve(&binding.source, &path)
+                    .map(|target| (target, binding.imported));
                 return;
             }
             let _ = with_program_ctx(program, source, &path, resolver, |local| {
@@ -76,21 +76,4 @@ fn follow_export(
             None => return,
         }
     }
-}
-
-fn reexported_source(program: &Program<'_>, name: &str) -> Option<(String, String)> {
-    for stmt in &program.body {
-        let Statement::ExportFromDeclaration(export) = stmt else {
-            continue;
-        };
-        for spec in &export.specifiers {
-            if spec.exported.name().as_str() == name {
-                return Some((
-                    crate::ast::js_literal(&export.source).into_owned(),
-                    spec.local.name().as_str().to_owned(),
-                ));
-            }
-        }
-    }
-    None
 }

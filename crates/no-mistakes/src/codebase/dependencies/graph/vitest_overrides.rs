@@ -57,7 +57,7 @@ impl DepGraph {
         parents: &FxHashMap<PathBuf, Vec<PathBuf>>,
         mut mappings: Vec<(PathBuf, PathBuf, EdgeKind)>,
         edges: &mut Vec<CanonicalEdge<NodeId, EdgeKind>>,
-    ) {
+    ) -> FxHashSet<PathBuf> {
         let mut reachable: FxHashMap<PathBuf, FxHashSet<(PathBuf, EdgeKind)>> = fx_map();
         while let Some((source, target, kind)) = mappings.pop() {
             if reachable
@@ -74,12 +74,17 @@ impl DepGraph {
                 );
             }
         }
+        let mut emitted_targets = FxHashSet::default();
         for test in tests {
             for (target, kind) in reachable.remove(test).into_iter().flatten() {
                 if self.include_mapped_imports || kind == EdgeKind::Resource {
+                    if kind == EdgeKind::Import {
+                        emitted_targets.insert(crate::codebase::ts_resolver::normalize_path(&target));
+                    }
                     edges.push(CanonicalEdge::new(NodeId::file(test), NodeId::file(target), kind));
                 }
             }
         }
+        emitted_targets
     }
 }

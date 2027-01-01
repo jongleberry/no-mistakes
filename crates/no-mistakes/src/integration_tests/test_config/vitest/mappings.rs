@@ -44,13 +44,22 @@ pub(super) fn entry_mapping(
             require_from: None,
             resource_site,
         },
-        AliasFind::Regex(pattern) if !pattern.ends_with('$') && !pattern.contains('(') => {
+        AliasFind::Regex(pattern) if !ends_with_unescaped_dollar(pattern) => {
+            let groups = count_capturing_groups(pattern);
+            let suffix = groups + 1;
+            let replacements = raw_path
+                .map(|path| {
+                    if groups == 0 {
+                        format!("{}$1", path.replace('$', "$$"))
+                    } else {
+                        format!("{path}${suffix}")
+                    }
+                })
+                .into_iter()
+                .collect();
             ModuleNameMapping {
-                pattern: format!("{pattern}(.*)$"),
-                replacements: raw_path
-                    .map(|path| format!("{}$1", path.replace('$', "$$")))
-                    .into_iter()
-                    .collect(),
+                pattern: format!("(?:{pattern})(.*)$"),
+                replacements,
                 require_from: None,
                 resource_site,
             }
@@ -62,6 +71,63 @@ pub(super) fn entry_mapping(
             resource_site,
         },
     }
+}
+
+pub(super) fn parse_find_literal(expr: &Expression<'_>) -> Option<AliasFind> {
+    match expr {
+        Expression::StringLiteral(key) => {
+            Some(AliasFind::Prefix(crate::ast::js_literal(key).into_owned()))
+        }
+        Expression::RegExpLiteral(rx) if rx.regex.flags.is_empty() => {
+            let pattern = rx.regex.pattern.text.as_str();
+            regress::Regex::new(pattern).ok()?;
+            Some(AliasFind::Regex(pattern.to_owned()))
+        }
+        _ => None,
+    }
+}
+
+fn ends_with_unescaped_dollar(pattern: &str) -> bool {
+    if !pattern.ends_with('$') {
+        return false;
+    }
+    let backslashes = pattern[..pattern.len() - 1]
+        .bytes()
+        .rev()
+        .take_while(|&b| b == b'\\')
+        .count();
+    backslashes % 2 == 0
+}
+
+fn count_capturing_groups(pattern: &str) -> usize {
+    let mut chars = pattern.chars().peekable();
+    let mut escaped = false;
+    let mut in_class = false;
+    let mut groups = 0;
+    while let Some(ch) = chars.next() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        match ch {
+            '\\' => escaped = true,
+            '[' if !in_class => in_class = true,
+            ']' if in_class => in_class = false,
+            '(' if !in_class => {
+                if chars.peek() != Some(&'?') {
+                    groups += 1;
+                } else {
+                    let mut look = chars.clone();
+                    look.next();
+                    if look.next() == Some('<') && !matches!(look.next(), Some('=' | '!')) {
+                        groups += 1;
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    groups
 }
 
 /// Record the exact `new URL(..., import.meta.url)` call site that produced a
@@ -94,3 +160,6 @@ pub(super) fn module_url_site(
         line: line_number(ctx.source, url.span().start),
     })
 }
+
+#[cfg(test)]
+mod tests;

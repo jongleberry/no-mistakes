@@ -134,7 +134,7 @@ fn collect_fn_body_returns<'a>(
     visited: &mut BTreeSet<(PathBuf, String)>,
     out: &mut Vec<ModuleNameMapping>,
 ) {
-    let inner = Scope::from_body(ctx, body);
+    let inner = Scope::from_body(ctx, body, None);
     for stmt in &body.statements {
         if let Statement::ReturnStatement(ret) = stmt {
             if let Some(arg) = &ret.argument {

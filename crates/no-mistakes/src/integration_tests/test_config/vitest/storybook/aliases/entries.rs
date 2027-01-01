@@ -1,4 +1,4 @@
-use super::super::super::mappings::{entry_mapping, module_url_site};
+use super::super::super::mappings::{entry_mapping, module_url_site, parse_find_literal};
 use super::super::super::options::AliasFind;
 use super::config_root;
 use super::scope::Scope;
@@ -68,7 +68,9 @@ fn resolve_target<'a>(
 ) -> Option<(PathBuf, Option<AliasResourceSite>)> {
     let value = scope.resolve_expr(expr);
     let target = config_root(value, scope.ctx).ok().flatten()?;
-    let site = module_url_site(value, &target, scope.ctx);
+    // Record a site only for inline `new URL(...)` replacements; a `const`
+    // binding may be shared with an unread alias or a non-alias consumer.
+    let site = module_url_site(expr, &target, scope.ctx);
     Some((target, site))
 }
 
@@ -98,16 +100,9 @@ fn parse_find<'a>(
     scope: &Scope<'a, '_, '_>,
     env: &BTreeMap<String, String>,
 ) -> Option<AliasFind> {
-    match scope.resolve_expr(expr) {
+    let resolved = scope.resolve_expr(expr);
+    match resolved {
         Expression::Identifier(id) => env.get(id.name.as_str()).cloned().map(AliasFind::Prefix),
-        Expression::StringLiteral(s) => {
-            Some(AliasFind::Prefix(crate::ast::js_literal(s).into_owned()))
-        }
-        Expression::RegExpLiteral(rx) if rx.regex.flags.is_empty() => {
-            let pattern = rx.regex.pattern.text.as_str();
-            regress::Regex::new(pattern).ok()?;
-            Some(AliasFind::Regex(pattern.to_owned()))
-        }
-        _ => None,
+        other => parse_find_literal(other),
     }
 }

@@ -8,17 +8,27 @@ use std::collections::BTreeMap;
 pub(super) struct Scope<'a, 'b, 'c> {
     pub(super) ctx: &'b Ctx<'a, 'c>,
     locals: BTreeMap<&'a str, &'a Expression<'a>>,
+    pub(super) config_param: Option<&'a str>,
 }
 
 impl<'a, 'b, 'c> Scope<'a, 'b, 'c> {
     pub(super) fn top(ctx: &'b Ctx<'a, 'c>) -> Self {
+        Self::top_with_param(ctx, None)
+    }
+
+    pub(super) fn top_with_param(ctx: &'b Ctx<'a, 'c>, config_param: Option<&'a str>) -> Self {
         Self {
             ctx,
             locals: BTreeMap::new(),
+            config_param,
         }
     }
 
-    pub(super) fn from_body(ctx: &'b Ctx<'a, 'c>, body: &'a FunctionBody<'a>) -> Self {
+    pub(super) fn from_body(
+        ctx: &'b Ctx<'a, 'c>,
+        body: &'a FunctionBody<'a>,
+        config_param: Option<&'a str>,
+    ) -> Self {
         let mut locals = BTreeMap::new();
         for stmt in &body.statements {
             let Statement::VariableDeclaration(decl) = stmt else {
@@ -35,7 +45,15 @@ impl<'a, 'b, 'c> Scope<'a, 'b, 'c> {
                 }
             }
         }
-        Self { ctx, locals }
+        Self {
+            ctx,
+            locals,
+            config_param,
+        }
+    }
+
+    pub(super) fn is_local(&self, name: &str) -> bool {
+        self.locals.contains_key(name) || self.config_param == Some(name)
     }
 
     pub(super) fn resolve_ident(&self, name: &str) -> Option<&'a Expression<'a>> {
@@ -53,11 +71,10 @@ impl<'a, 'b, 'c> Scope<'a, 'b, 'c> {
             let Expression::Identifier(id) = inner else {
                 return inner;
             };
-            if let Some(local) = self.locals.get(id.name.as_str()) {
-                expr = local;
-                continue;
-            }
-            return shared::expression_value(inner, &self.ctx.bindings);
+            let Some(next) = self.resolve_ident(id.name.as_str()) else {
+                return inner;
+            };
+            expr = next;
         }
         unwrap_ts_wrappers(expr)
     }

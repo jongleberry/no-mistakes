@@ -1,7 +1,9 @@
 use super::super::pattern_arrays::sources::of_include;
 use super::{shared, Ctx, Expression, ObjectPropertyKind};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
-use crate::integration_tests::test_config::vitest::mappings::module_url_site;
+use crate::integration_tests::test_config::vitest::mappings::{
+    module_url_site, parse_find_literal,
+};
 use crate::integration_tests::test_config::vitest::options::{
     AliasEntry, AliasFind, VitestAliases,
 };
@@ -63,7 +65,7 @@ fn read_object(
         let value = tracked(&property.value, ctx, sources);
         let raw_target = super::super::config_root::config_root(value, ctx)?.ok_or(())?;
         let target = no_mistakes_invocation::RepoPath::slash_os_display(&raw_target);
-        let resource_site = module_url_site(value, &raw_target, ctx);
+        let resource_site = module_url_site(&property.value, &raw_target, ctx);
         // Object assignment replaces the value without moving the key past
         // overlapping prefixes. Separate alias maps still use runner precedence.
         if let Some(previous) = entries
@@ -138,7 +140,7 @@ fn read_array_entry(
                 let value = tracked(&property.value, ctx, sources);
                 let raw_target = super::super::config_root::config_root(value, ctx)?.ok_or(())?;
                 let target = no_mistakes_invocation::RepoPath::slash_os_display(&raw_target);
-                let resource_site = module_url_site(value, &raw_target, ctx);
+                let resource_site = module_url_site(&property.value, &raw_target, ctx);
                 replacement = Some((target, resource_site));
             }
             _ => return Err(()),
@@ -157,17 +159,7 @@ fn read_find(
     ctx: &Ctx<'_, '_>,
     sources: &mut Vec<ListSource>,
 ) -> Result<AliasFind, ()> {
-    match unwrap_ts_wrappers(tracked(expr, ctx, sources)) {
-        Expression::StringLiteral(key) => {
-            Ok(AliasFind::Prefix(crate::ast::js_literal(key).into_owned()))
-        }
-        Expression::RegExpLiteral(rx) if rx.regex.flags.is_empty() => {
-            let pattern = rx.regex.pattern.text.as_str();
-            regress::Regex::new(pattern).map_err(|_| ())?;
-            Ok(AliasFind::Regex(pattern.to_owned()))
-        }
-        _ => Err(()),
-    }
+    parse_find_literal(unwrap_ts_wrappers(tracked(expr, ctx, sources))).ok_or(())
 }
 
 fn tracked<'a>(

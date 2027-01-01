@@ -376,6 +376,8 @@ fn storybook_plan_unreadable_keeps_explicit_candidates_and_warns() {
 
 #[path = "vitest_storybook/aliases.rs"]
 mod aliases;
+#[path = "vitest_storybook/aliases_safety.rs"]
+mod aliases_safety;
 #[path = "vitest_storybook/aliases_shapes.rs"]
 mod aliases_shapes;
 #[path = "vitest_storybook/shared.rs"]

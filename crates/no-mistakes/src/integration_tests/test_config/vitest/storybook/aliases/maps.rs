@@ -47,12 +47,12 @@ fn extract_map_call<'a>(
     let items: Vec<String> = list
         .elements
         .iter()
-        .filter_map(|el| {
+        .map(|el| {
             let Expression::StringLiteral(s) = scope.resolve_expr(el.as_expression()?) else {
                 return None;
             };
             Some(crate::ast::js_literal(s).into_owned())
         })
-        .collect();
+        .collect::<Option<_>>()?;
     (!items.is_empty()).then_some((items, param.name.as_str(), arrow.body.as_expression()?))
 }

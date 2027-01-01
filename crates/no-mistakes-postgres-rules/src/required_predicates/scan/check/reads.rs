@@ -18,9 +18,10 @@ pub(super) fn textual_findings(
             continue;
         }
         matched = true;
-        // Preserve the previous site when its directive still covers this read.
-        let (site, line) = if select.line != relation.line
-            && disabled(SqlFactSite::Select(select_index), select.line)
+        // Keep the SELECT token distinct from column findings on the same
+        // line, and preserve directives covering the old location.
+        let (site, line) = if select.line == relation.line
+            || disabled(SqlFactSite::Select(select_index), select.line)
         {
             (SqlFactSite::Select(select_index), select.line)
         } else {

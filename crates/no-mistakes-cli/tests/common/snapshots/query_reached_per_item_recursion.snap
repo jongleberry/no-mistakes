@@ -10,7 +10,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "causes": [
             {
               "callee": "computedOverwrite",
-              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "detail": "the cycle contains an uncertain guard, owner or target",
               "file": "src/proofs.mts",
               "kind": "unresolved-dispatch",
               "line": 20,
@@ -20,7 +20,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/proofs.mts",
           "import": "computedOverwrite",
           "line": 20,
-          "message": "recursive call is unanalyzable: `computedOverwrite` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `computedOverwrite` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return computedOverwrite(id, { retried: true, [key]: false });"
         },
@@ -28,7 +28,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "causes": [
             {
               "callee": "defaultRetry",
-              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "detail": "the cycle contains an uncertain guard, owner or target",
               "file": "src/proofs.mts",
               "kind": "unresolved-dispatch",
               "line": 27,
@@ -38,7 +38,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/proofs.mts",
           "import": "defaultRetry",
           "line": 27,
-          "message": "recursive call is unanalyzable: `defaultRetry` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `defaultRetry` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return defaultRetry(id, undefined);"
         },
@@ -46,7 +46,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "causes": [
             {
               "callee": "ensureOptions",
-              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "detail": "the cycle contains an uncertain guard, owner or target",
               "file": "src/once.mts",
               "kind": "unresolved-dispatch",
               "line": 43,
@@ -56,15 +56,51 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/once.mts",
           "import": "ensureOptions",
           "line": 43,
-          "message": "recursive call is unanalyzable: `ensureOptions` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `ensureOptions` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return ensureOptions(id, { client: 'c' });"
         },
         {
           "causes": [
             {
+              "callee": "guardStepA",
+              "detail": "the cycle contains an uncertain guard, owner or target",
+              "file": "src/mutual-guard-b.mts",
+              "kind": "unresolved-dispatch",
+              "line": 4,
+              "sourceLine": "return guardStepA(id);"
+            }
+          ],
+          "file": "src/mutual-guard-b.mts",
+          "import": "guardStepA",
+          "line": 4,
+          "message": "recursive call is unanalyzable: `guardStepA` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return guardStepA(id);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "guardStepB",
+              "detail": "the cycle contains an uncertain guard, owner or target",
+              "file": "src/mutual-guard-a.mts",
+              "kind": "unresolved-dispatch",
+              "line": 10,
+              "sourceLine": "return guardStepB(id, { x: 1 });"
+            }
+          ],
+          "file": "src/mutual-guard-a.mts",
+          "import": "guardStepB",
+          "line": 10,
+          "message": "recursive call is unanalyzable: `guardStepB` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return guardStepB(id, { x: 1 });"
+        },
+        {
+          "causes": [
+            {
               "callee": "guardedOpaque",
-              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "detail": "the cycle contains an uncertain guard, owner or target",
               "file": "src/unanalyzable.mts",
               "kind": "unresolved-dispatch",
               "line": 6,
@@ -74,7 +110,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/unanalyzable.mts",
           "import": "guardedOpaque",
           "line": 6,
-          "message": "recursive call is unanalyzable: `guardedOpaque` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `guardedOpaque` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return guardedOpaque(id, nextFlag, nextFlag);"
         },
@@ -82,7 +118,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "causes": [
             {
               "callee": "nonNullZero",
-              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "detail": "the cycle contains an uncertain guard, owner or target",
               "file": "src/proofs.mts",
               "kind": "unresolved-dispatch",
               "line": 34,
@@ -92,7 +128,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/proofs.mts",
           "import": "nonNullZero",
           "line": 34,
-          "message": "recursive call is unanalyzable: `nonNullZero` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `nonNullZero` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return nonNullZero(id, 0);"
         },
@@ -100,7 +136,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "causes": [
             {
               "callee": "omitRefresh",
-              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "detail": "the cycle contains an uncertain guard, owner or target",
               "file": "src/once.mts",
               "kind": "unresolved-dispatch",
               "line": 57,
@@ -110,7 +146,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/once.mts",
           "import": "omitRefresh",
           "line": 57,
-          "message": "recursive call is unanalyzable: `omitRefresh` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `omitRefresh` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return omitRefresh(id);"
         },
@@ -118,7 +154,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "causes": [
             {
               "callee": "readPages",
-              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "detail": "the cycle contains an uncertain guard, owner or target",
               "file": "src/paging.mts",
               "kind": "unresolved-dispatch",
               "line": 11,
@@ -128,7 +164,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/paging.mts",
           "import": "readPages",
           "line": 11,
-          "message": "recursive call is unanalyzable: `readPages` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `readPages` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return readPages(result.next, page + 1, maxPages);"
         },
@@ -136,7 +172,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "causes": [
             {
               "callee": "readPagesCountdown",
-              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "detail": "the cycle contains an uncertain guard, owner or target",
               "file": "src/paging.mts",
               "kind": "unresolved-dispatch",
               "line": 21,
@@ -146,7 +182,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/paging.mts",
           "import": "readPagesCountdown",
           "line": 21,
-          "message": "recursive call is unanalyzable: `readPagesCountdown` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `readPagesCountdown` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return readPagesCountdown(result.next, remaining - 1);"
         },
@@ -154,7 +190,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "causes": [
             {
               "callee": "readPagesLiteralCap",
-              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "detail": "the cycle contains an uncertain guard, owner or target",
               "file": "src/paging.mts",
               "kind": "unresolved-dispatch",
               "line": 31,
@@ -164,7 +200,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/paging.mts",
           "import": "readPagesLiteralCap",
           "line": 31,
-          "message": "recursive call is unanalyzable: `readPagesLiteralCap` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `readPagesLiteralCap` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return readPagesLiteralCap(result.next, page + 1);"
         },
@@ -172,7 +208,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "causes": [
             {
               "callee": "reassignedOptsMember",
-              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "detail": "the cycle contains an uncertain guard, owner or target",
               "file": "src/proofs.mts",
               "kind": "unresolved-dispatch",
               "line": 61,
@@ -182,7 +218,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/proofs.mts",
           "import": "reassignedOptsMember",
           "line": 61,
-          "message": "recursive call is unanalyzable: `reassignedOptsMember` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `reassignedOptsMember` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return reassignedOptsMember(id, { retried: true });"
         },
@@ -190,7 +226,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "causes": [
             {
               "callee": "reassignedRetry",
-              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "detail": "the cycle contains an uncertain guard, owner or target",
               "file": "src/proofs.mts",
               "kind": "unresolved-dispatch",
               "line": 42,
@@ -200,7 +236,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/proofs.mts",
           "import": "reassignedRetry",
           "line": 42,
-          "message": "recursive call is unanalyzable: `reassignedRetry` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `reassignedRetry` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return reassignedRetry(id, true);"
         },
@@ -208,7 +244,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "causes": [
             {
               "callee": "retryAndGuard",
-              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "detail": "the cycle contains an uncertain guard, owner or target",
               "file": "src/once.mts",
               "kind": "unresolved-dispatch",
               "line": 87,
@@ -218,7 +254,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/once.mts",
           "import": "retryAndGuard",
           "line": 87,
-          "message": "recursive call is unanalyzable: `retryAndGuard` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `retryAndGuard` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return retryAndGuard(id, ok, true);"
         },
@@ -226,7 +262,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "causes": [
             {
               "callee": "retryMemberGuards",
-              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "detail": "the cycle contains an uncertain guard, owner or target",
               "file": "src/once.mts",
               "kind": "unresolved-dispatch",
               "line": 124,
@@ -236,7 +272,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/once.mts",
           "import": "retryMemberGuards",
           "line": 124,
-          "message": "recursive call is unanalyzable: `retryMemberGuards` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `retryMemberGuards` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return retryMemberGuards(id, { stage: 'done' });"
         },
@@ -244,7 +280,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "causes": [
             {
               "callee": "retryMemberGuards",
-              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "detail": "the cycle contains an uncertain guard, owner or target",
               "file": "src/once.mts",
               "kind": "unresolved-dispatch",
               "line": 127,
@@ -254,7 +290,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/once.mts",
           "import": "retryMemberGuards",
           "line": 127,
-          "message": "recursive call is unanalyzable: `retryMemberGuards` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `retryMemberGuards` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return retryMemberGuards(id, { refresh: false });"
         },
@@ -262,7 +298,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "causes": [
             {
               "callee": "retryNegativeBound",
-              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "detail": "the cycle contains an uncertain guard, owner or target",
               "file": "src/once.mts",
               "kind": "unresolved-dispatch",
               "line": 134,
@@ -272,7 +308,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/once.mts",
           "import": "retryNegativeBound",
           "line": 134,
-          "message": "recursive call is unanalyzable: `retryNegativeBound` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `retryNegativeBound` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return retryNegativeBound(id, 0);"
         },
@@ -280,7 +316,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "causes": [
             {
               "callee": "retryNullish",
-              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "detail": "the cycle contains an uncertain guard, owner or target",
               "file": "src/once.mts",
               "kind": "unresolved-dispatch",
               "line": 114,
@@ -290,7 +326,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/once.mts",
           "import": "retryNullish",
           "line": 114,
-          "message": "recursive call is unanalyzable: `retryNullish` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `retryNullish` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return retryNullish(id, { run: async () => {} });"
         },
@@ -298,7 +334,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "causes": [
             {
               "callee": "retryOrEarlyReturn",
-              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "detail": "the cycle contains an uncertain guard, owner or target",
               "file": "src/once.mts",
               "kind": "unresolved-dispatch",
               "line": 98,
@@ -308,7 +344,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/once.mts",
           "import": "retryOrEarlyReturn",
           "line": 98,
-          "message": "recursive call is unanalyzable: `retryOrEarlyReturn` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `retryOrEarlyReturn` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return retryOrEarlyReturn(id, done, 'done');"
         },
@@ -316,7 +352,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "causes": [
             {
               "callee": "retrySpreadBefore",
-              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "detail": "the cycle contains an uncertain guard, owner or target",
               "file": "src/once.mts",
               "kind": "unresolved-dispatch",
               "line": 33,
@@ -326,7 +362,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/once.mts",
           "import": "retrySpreadBefore",
           "line": 33,
-          "message": "recursive call is unanalyzable: `retrySpreadBefore` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `retrySpreadBefore` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return retrySpreadBefore(id, { ...opts, retried: true });"
         },
@@ -334,7 +370,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "causes": [
             {
               "callee": "retrySwapped",
-              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "detail": "the cycle contains an uncertain guard, owner or target",
               "file": "src/once.mts",
               "kind": "unresolved-dispatch",
               "line": 104,
@@ -344,7 +380,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/once.mts",
           "import": "retrySwapped",
           "line": 104,
-          "message": "recursive call is unanalyzable: `retrySwapped` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `retrySwapped` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return retrySwapped(id, 'done');"
         },
@@ -352,7 +388,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "causes": [
             {
               "callee": "retryViaConst",
-              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "detail": "the cycle contains an uncertain guard, owner or target",
               "file": "src/once.mts",
               "kind": "unresolved-dispatch",
               "line": 76,
@@ -362,7 +398,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/once.mts",
           "import": "retryViaConst",
           "line": 76,
-          "message": "recursive call is unanalyzable: `retryViaConst` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `retryViaConst` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return retryViaConst(id, nextOpts);"
         },
@@ -370,7 +406,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "causes": [
             {
               "callee": "sinkInElseBranch",
-              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "detail": "the cycle contains an uncertain guard, owner or target",
               "file": "src/once.mts",
               "kind": "unresolved-dispatch",
               "line": 63,
@@ -380,7 +416,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/once.mts",
           "import": "sinkInElseBranch",
           "line": 63,
-          "message": "recursive call is unanalyzable: `sinkInElseBranch` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `sinkInElseBranch` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return sinkInElseBranch(id, next.slice(1));"
         },
@@ -388,7 +424,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "causes": [
             {
               "callee": "spreadGuard",
-              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "detail": "the cycle contains an uncertain guard, owner or target",
               "file": "src/unanalyzable.mts",
               "kind": "unresolved-dispatch",
               "line": 13,
@@ -398,7 +434,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/unanalyzable.mts",
           "import": "spreadGuard",
           "line": 13,
-          "message": "recursive call is unanalyzable: `spreadGuard` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `spreadGuard` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return spreadGuard(...args);"
         },
@@ -406,7 +442,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "causes": [
             {
               "callee": "spreadOverwrite",
-              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "detail": "the cycle contains an uncertain guard, owner or target",
               "file": "src/proofs.mts",
               "kind": "unresolved-dispatch",
               "line": 9,
@@ -416,15 +452,51 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/proofs.mts",
           "import": "spreadOverwrite",
           "line": 9,
-          "message": "recursive call is unanalyzable: `spreadOverwrite` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `spreadOverwrite` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return spreadOverwrite(id, { retried: true, ...opts });"
         },
         {
           "causes": [
             {
+              "callee": "stepA",
+              "detail": "the cycle contains an uncertain guard, owner or target",
+              "file": "src/mutual-b.mts",
+              "kind": "unresolved-dispatch",
+              "line": 5,
+              "sourceLine": "await stepA(ids, depth - 1);"
+            }
+          ],
+          "file": "src/mutual-b.mts",
+          "import": "stepA",
+          "line": 5,
+          "message": "recursive call is unanalyzable: `stepA` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await stepA(ids, depth - 1);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "stepB",
+              "detail": "the cycle contains an uncertain guard, owner or target",
+              "file": "src/mutual-a.mts",
+              "kind": "unresolved-dispatch",
+              "line": 7,
+              "sourceLine": "await stepB(ids, depth - 1);"
+            }
+          ],
+          "file": "src/mutual-a.mts",
+          "import": "stepB",
+          "line": 7,
+          "message": "recursive call is unanalyzable: `stepB` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await stepB(ids, depth - 1);"
+        },
+        {
+          "causes": [
+            {
               "callee": "updatedAttempt",
-              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "detail": "the cycle contains an uncertain guard, owner or target",
               "file": "src/proofs.mts",
               "kind": "unresolved-dispatch",
               "line": 50,
@@ -434,7 +506,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/proofs.mts",
           "import": "updatedAttempt",
           "line": 50,
-          "message": "recursive call is unanalyzable: `updatedAttempt` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `updatedAttempt` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return updatedAttempt(id, 1);"
         },
@@ -442,7 +514,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "causes": [
             {
               "callee": "viaRecursion",
-              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "detail": "the cycle contains an uncertain guard, owner or target",
               "file": "src/direct.mts",
               "kind": "unresolved-dispatch",
               "line": 10,
@@ -452,7 +524,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/direct.mts",
           "import": "viaRecursion",
           "line": 10,
-          "message": "recursive call is unanalyzable: `viaRecursion` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `viaRecursion` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return viaRecursion(result.items.map((r) => r.id), depth - 1);"
         }
@@ -470,42 +542,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "for (const id of ids) await read('SELECT 1 WHERE $1 = 1', [id]);",
           "target": "postgres: viaLoop → read"
-        },
-        {
-          "file": "src/mutual-a.mts",
-          "import": "stepB",
-          "line": 7,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `stepB` reaches `postgres` via stepA → stepB → stepA → read",
-          "rule": "query-reached-per-item",
-          "sourceLine": "await stepB(ids, depth - 1);",
-          "target": "postgres: stepA → stepB → stepA → read"
-        },
-        {
-          "file": "src/mutual-b.mts",
-          "import": "stepA",
-          "line": 5,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `stepA` reaches `postgres` via stepB → stepA → read",
-          "rule": "query-reached-per-item",
-          "sourceLine": "await stepA(ids, depth - 1);",
-          "target": "postgres: stepB → stepA → read"
-        },
-        {
-          "file": "src/mutual-guard-a.mts",
-          "import": "guardStepB",
-          "line": 10,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `guardStepB` reaches `postgres` via guardStepA → guardStepB → guardStepA → write",
-          "rule": "query-reached-per-item",
-          "sourceLine": "return guardStepB(id, { x: 1 });",
-          "target": "postgres: guardStepA → guardStepB → guardStepA → write"
-        },
-        {
-          "file": "src/mutual-guard-b.mts",
-          "import": "guardStepA",
-          "line": 4,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `guardStepA` reaches `postgres` via guardStepB → guardStepA → write",
-          "rule": "query-reached-per-item",
-          "sourceLine": "return guardStepA(id);",
-          "target": "postgres: guardStepB → guardStepA → write"
         }
       ],
       "warnings": []
@@ -533,7 +569,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/direct.mts",
           "import": "viaRecursion",
           "line": 10,
-          "message": "recursive call is unanalyzable: `viaRecursion` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `viaRecursion` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return viaRecursion(result.items.map((r) => r.id), depth - 1);"
         },
@@ -541,43 +577,39 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/mutual-a.mts",
           "import": "stepB",
           "line": 7,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `stepB` reaches `postgres` via stepA → stepB → stepA → read",
+          "message": "recursive call is unanalyzable: `stepB` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
-          "sourceLine": "await stepB(ids, depth - 1);",
-          "target": "postgres: stepA → stepB → stepA → read"
+          "sourceLine": "await stepB(ids, depth - 1);"
         },
         {
           "file": "src/mutual-b.mts",
           "import": "stepA",
           "line": 5,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `stepA` reaches `postgres` via stepB → stepA → read",
+          "message": "recursive call is unanalyzable: `stepA` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
-          "sourceLine": "await stepA(ids, depth - 1);",
-          "target": "postgres: stepB → stepA → read"
+          "sourceLine": "await stepA(ids, depth - 1);"
         },
         {
           "file": "src/mutual-guard-a.mts",
           "import": "guardStepB",
           "line": 10,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `guardStepB` reaches `postgres` via guardStepA → guardStepB → guardStepA → write",
+          "message": "recursive call is unanalyzable: `guardStepB` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
-          "sourceLine": "return guardStepB(id, { x: 1 });",
-          "target": "postgres: guardStepA → guardStepB → guardStepA → write"
+          "sourceLine": "return guardStepB(id, { x: 1 });"
         },
         {
           "file": "src/mutual-guard-b.mts",
           "import": "guardStepA",
           "line": 4,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `guardStepA` reaches `postgres` via guardStepB → guardStepA → write",
+          "message": "recursive call is unanalyzable: `guardStepA` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
-          "sourceLine": "return guardStepA(id);",
-          "target": "postgres: guardStepB → guardStepA → write"
+          "sourceLine": "return guardStepA(id);"
         },
         {
           "file": "src/once.mts",
           "import": "ensureOptions",
           "line": 43,
-          "message": "recursive call is unanalyzable: `ensureOptions` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `ensureOptions` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return ensureOptions(id, { client: 'c' });"
         },
@@ -585,7 +617,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/once.mts",
           "import": "omitRefresh",
           "line": 57,
-          "message": "recursive call is unanalyzable: `omitRefresh` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `omitRefresh` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return omitRefresh(id);"
         },
@@ -593,7 +625,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/once.mts",
           "import": "retryAndGuard",
           "line": 87,
-          "message": "recursive call is unanalyzable: `retryAndGuard` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `retryAndGuard` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return retryAndGuard(id, ok, true);"
         },
@@ -601,7 +633,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/once.mts",
           "import": "retryMemberGuards",
           "line": 124,
-          "message": "recursive call is unanalyzable: `retryMemberGuards` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `retryMemberGuards` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return retryMemberGuards(id, { stage: 'done' });"
         },
@@ -609,7 +641,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/once.mts",
           "import": "retryMemberGuards",
           "line": 127,
-          "message": "recursive call is unanalyzable: `retryMemberGuards` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `retryMemberGuards` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return retryMemberGuards(id, { refresh: false });"
         },
@@ -617,7 +649,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/once.mts",
           "import": "retryNegativeBound",
           "line": 134,
-          "message": "recursive call is unanalyzable: `retryNegativeBound` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `retryNegativeBound` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return retryNegativeBound(id, 0);"
         },
@@ -625,7 +657,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/once.mts",
           "import": "retryNullish",
           "line": 114,
-          "message": "recursive call is unanalyzable: `retryNullish` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `retryNullish` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return retryNullish(id, { run: async () => {} });"
         },
@@ -633,7 +665,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/once.mts",
           "import": "retryOrEarlyReturn",
           "line": 98,
-          "message": "recursive call is unanalyzable: `retryOrEarlyReturn` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `retryOrEarlyReturn` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return retryOrEarlyReturn(id, done, 'done');"
         },
@@ -641,7 +673,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/once.mts",
           "import": "retrySpreadBefore",
           "line": 33,
-          "message": "recursive call is unanalyzable: `retrySpreadBefore` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `retrySpreadBefore` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return retrySpreadBefore(id, { ...opts, retried: true });"
         },
@@ -649,7 +681,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/once.mts",
           "import": "retrySwapped",
           "line": 104,
-          "message": "recursive call is unanalyzable: `retrySwapped` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `retrySwapped` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return retrySwapped(id, 'done');"
         },
@@ -657,7 +689,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/once.mts",
           "import": "retryViaConst",
           "line": 76,
-          "message": "recursive call is unanalyzable: `retryViaConst` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `retryViaConst` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return retryViaConst(id, nextOpts);"
         },
@@ -665,7 +697,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/once.mts",
           "import": "sinkInElseBranch",
           "line": 63,
-          "message": "recursive call is unanalyzable: `sinkInElseBranch` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `sinkInElseBranch` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return sinkInElseBranch(id, next.slice(1));"
         },
@@ -673,7 +705,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/proofs.mts",
           "import": "computedOverwrite",
           "line": 20,
-          "message": "recursive call is unanalyzable: `computedOverwrite` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `computedOverwrite` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return computedOverwrite(id, { retried: true, [key]: false });"
         },
@@ -681,7 +713,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/proofs.mts",
           "import": "defaultRetry",
           "line": 27,
-          "message": "recursive call is unanalyzable: `defaultRetry` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `defaultRetry` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return defaultRetry(id, undefined);"
         },
@@ -689,7 +721,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/proofs.mts",
           "import": "nonNullZero",
           "line": 34,
-          "message": "recursive call is unanalyzable: `nonNullZero` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `nonNullZero` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return nonNullZero(id, 0);"
         },
@@ -697,7 +729,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/proofs.mts",
           "import": "reassignedOptsMember",
           "line": 61,
-          "message": "recursive call is unanalyzable: `reassignedOptsMember` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `reassignedOptsMember` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return reassignedOptsMember(id, { retried: true });"
         },
@@ -705,7 +737,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/proofs.mts",
           "import": "reassignedRetry",
           "line": 42,
-          "message": "recursive call is unanalyzable: `reassignedRetry` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `reassignedRetry` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return reassignedRetry(id, true);"
         },
@@ -713,7 +745,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/proofs.mts",
           "import": "spreadOverwrite",
           "line": 9,
-          "message": "recursive call is unanalyzable: `spreadOverwrite` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `spreadOverwrite` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return spreadOverwrite(id, { retried: true, ...opts });"
         },
@@ -721,7 +753,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/proofs.mts",
           "import": "updatedAttempt",
           "line": 50,
-          "message": "recursive call is unanalyzable: `updatedAttempt` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `updatedAttempt` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return updatedAttempt(id, 1);"
         },
@@ -729,7 +761,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/unanalyzable.mts",
           "import": "guardedOpaque",
           "line": 6,
-          "message": "recursive call is unanalyzable: `guardedOpaque` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `guardedOpaque` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return guardedOpaque(id, nextFlag, nextFlag);"
         },
@@ -737,7 +769,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/unanalyzable.mts",
           "import": "spreadGuard",
           "line": 13,
-          "message": "recursive call is unanalyzable: `spreadGuard` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `spreadGuard` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return spreadGuard(...args);"
         }
@@ -762,42 +794,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "for (const id of ids) await read('SELECT 1 WHERE $1 = 1', [id]);",
           "target": "postgres: viaLoop → read"
-        },
-        {
-          "file": "src/mutual-a.mts",
-          "import": "stepB",
-          "line": 7,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `stepB` reaches `postgres` via stepA → stepB → stepA → read",
-          "rule": "query-reached-per-item",
-          "sourceLine": "await stepB(ids, depth - 1);",
-          "target": "postgres: stepA → stepB → stepA → read"
-        },
-        {
-          "file": "src/mutual-b.mts",
-          "import": "stepA",
-          "line": 5,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `stepA` reaches `postgres` via stepB → stepA → read",
-          "rule": "query-reached-per-item",
-          "sourceLine": "await stepA(ids, depth - 1);",
-          "target": "postgres: stepB → stepA → read"
-        },
-        {
-          "file": "src/mutual-guard-a.mts",
-          "import": "guardStepB",
-          "line": 10,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `guardStepB` reaches `postgres` via guardStepA → guardStepB → guardStepA → write",
-          "rule": "query-reached-per-item",
-          "sourceLine": "return guardStepB(id, { x: 1 });",
-          "target": "postgres: guardStepA → guardStepB → guardStepA → write"
-        },
-        {
-          "file": "src/mutual-guard-b.mts",
-          "import": "guardStepA",
-          "line": 4,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `guardStepA` reaches `postgres` via guardStepB → guardStepA → write",
-          "rule": "query-reached-per-item",
-          "sourceLine": "return guardStepA(id);",
-          "target": "postgres: guardStepB → guardStepA → write"
         }
       ],
       "warnings": []
@@ -847,7 +843,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/direct.mts",
           "import": "viaRecursion",
           "line": 10,
-          "message": "recursive call is unanalyzable: `viaRecursion` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `viaRecursion` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return viaRecursion(result.items.map((r) => r.id), depth - 1);"
         },
@@ -855,43 +851,39 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/mutual-a.mts",
           "import": "stepB",
           "line": 7,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `stepB` reaches `postgres` via stepA → stepB → stepA → read",
+          "message": "recursive call is unanalyzable: `stepB` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
-          "sourceLine": "await stepB(ids, depth - 1);",
-          "target": "postgres: stepA → stepB → stepA → read"
+          "sourceLine": "await stepB(ids, depth - 1);"
         },
         {
           "file": "src/mutual-b.mts",
           "import": "stepA",
           "line": 5,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `stepA` reaches `postgres` via stepB → stepA → read",
+          "message": "recursive call is unanalyzable: `stepA` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
-          "sourceLine": "await stepA(ids, depth - 1);",
-          "target": "postgres: stepB → stepA → read"
+          "sourceLine": "await stepA(ids, depth - 1);"
         },
         {
           "file": "src/mutual-guard-a.mts",
           "import": "guardStepB",
           "line": 10,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `guardStepB` reaches `postgres` via guardStepA → guardStepB → guardStepA → write",
+          "message": "recursive call is unanalyzable: `guardStepB` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
-          "sourceLine": "return guardStepB(id, { x: 1 });",
-          "target": "postgres: guardStepA → guardStepB → guardStepA → write"
+          "sourceLine": "return guardStepB(id, { x: 1 });"
         },
         {
           "file": "src/mutual-guard-b.mts",
           "import": "guardStepA",
           "line": 4,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `guardStepA` reaches `postgres` via guardStepB → guardStepA → write",
+          "message": "recursive call is unanalyzable: `guardStepA` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
-          "sourceLine": "return guardStepA(id);",
-          "target": "postgres: guardStepB → guardStepA → write"
+          "sourceLine": "return guardStepA(id);"
         },
         {
           "file": "src/once.mts",
           "import": "ensureOptions",
           "line": 43,
-          "message": "recursive call is unanalyzable: `ensureOptions` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `ensureOptions` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return ensureOptions(id, { client: 'c' });"
         },
@@ -899,7 +891,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/once.mts",
           "import": "omitRefresh",
           "line": 57,
-          "message": "recursive call is unanalyzable: `omitRefresh` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `omitRefresh` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return omitRefresh(id);"
         },
@@ -907,7 +899,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/once.mts",
           "import": "retryAndGuard",
           "line": 87,
-          "message": "recursive call is unanalyzable: `retryAndGuard` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `retryAndGuard` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return retryAndGuard(id, ok, true);"
         },
@@ -915,7 +907,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/once.mts",
           "import": "retryMemberGuards",
           "line": 124,
-          "message": "recursive call is unanalyzable: `retryMemberGuards` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `retryMemberGuards` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return retryMemberGuards(id, { stage: 'done' });"
         },
@@ -923,7 +915,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/once.mts",
           "import": "retryMemberGuards",
           "line": 127,
-          "message": "recursive call is unanalyzable: `retryMemberGuards` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `retryMemberGuards` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return retryMemberGuards(id, { refresh: false });"
         },
@@ -931,7 +923,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/once.mts",
           "import": "retryNegativeBound",
           "line": 134,
-          "message": "recursive call is unanalyzable: `retryNegativeBound` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `retryNegativeBound` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return retryNegativeBound(id, 0);"
         },
@@ -939,7 +931,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/once.mts",
           "import": "retryNullish",
           "line": 114,
-          "message": "recursive call is unanalyzable: `retryNullish` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `retryNullish` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return retryNullish(id, { run: async () => {} });"
         },
@@ -947,7 +939,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/once.mts",
           "import": "retryOrEarlyReturn",
           "line": 98,
-          "message": "recursive call is unanalyzable: `retryOrEarlyReturn` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `retryOrEarlyReturn` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return retryOrEarlyReturn(id, done, 'done');"
         },
@@ -955,7 +947,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/once.mts",
           "import": "retrySpreadBefore",
           "line": 33,
-          "message": "recursive call is unanalyzable: `retrySpreadBefore` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `retrySpreadBefore` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return retrySpreadBefore(id, { ...opts, retried: true });"
         },
@@ -963,7 +955,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/once.mts",
           "import": "retrySwapped",
           "line": 104,
-          "message": "recursive call is unanalyzable: `retrySwapped` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `retrySwapped` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return retrySwapped(id, 'done');"
         },
@@ -971,7 +963,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/once.mts",
           "import": "retryViaConst",
           "line": 76,
-          "message": "recursive call is unanalyzable: `retryViaConst` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `retryViaConst` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return retryViaConst(id, nextOpts);"
         },
@@ -979,7 +971,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/once.mts",
           "import": "sinkInElseBranch",
           "line": 63,
-          "message": "recursive call is unanalyzable: `sinkInElseBranch` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `sinkInElseBranch` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return sinkInElseBranch(id, next.slice(1));"
         },
@@ -987,7 +979,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/paging.mts",
           "import": "readPages",
           "line": 11,
-          "message": "recursive call is unanalyzable: `readPages` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `readPages` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return readPages(result.next, page + 1, maxPages);"
         },
@@ -995,7 +987,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/paging.mts",
           "import": "readPagesCountdown",
           "line": 21,
-          "message": "recursive call is unanalyzable: `readPagesCountdown` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `readPagesCountdown` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return readPagesCountdown(result.next, remaining - 1);"
         },
@@ -1003,7 +995,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/paging.mts",
           "import": "readPagesLiteralCap",
           "line": 31,
-          "message": "recursive call is unanalyzable: `readPagesLiteralCap` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `readPagesLiteralCap` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return readPagesLiteralCap(result.next, page + 1);"
         },
@@ -1011,7 +1003,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/proofs.mts",
           "import": "computedOverwrite",
           "line": 20,
-          "message": "recursive call is unanalyzable: `computedOverwrite` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `computedOverwrite` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return computedOverwrite(id, { retried: true, [key]: false });"
         },
@@ -1019,7 +1011,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/proofs.mts",
           "import": "defaultRetry",
           "line": 27,
-          "message": "recursive call is unanalyzable: `defaultRetry` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `defaultRetry` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return defaultRetry(id, undefined);"
         },
@@ -1027,7 +1019,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/proofs.mts",
           "import": "nonNullZero",
           "line": 34,
-          "message": "recursive call is unanalyzable: `nonNullZero` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `nonNullZero` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return nonNullZero(id, 0);"
         },
@@ -1035,7 +1027,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/proofs.mts",
           "import": "reassignedOptsMember",
           "line": 61,
-          "message": "recursive call is unanalyzable: `reassignedOptsMember` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `reassignedOptsMember` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return reassignedOptsMember(id, { retried: true });"
         },
@@ -1043,7 +1035,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/proofs.mts",
           "import": "reassignedRetry",
           "line": 42,
-          "message": "recursive call is unanalyzable: `reassignedRetry` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `reassignedRetry` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return reassignedRetry(id, true);"
         },
@@ -1051,7 +1043,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/proofs.mts",
           "import": "spreadOverwrite",
           "line": 9,
-          "message": "recursive call is unanalyzable: `spreadOverwrite` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `spreadOverwrite` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return spreadOverwrite(id, { retried: true, ...opts });"
         },
@@ -1059,7 +1051,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/proofs.mts",
           "import": "updatedAttempt",
           "line": 50,
-          "message": "recursive call is unanalyzable: `updatedAttempt` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `updatedAttempt` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return updatedAttempt(id, 1);"
         },
@@ -1067,7 +1059,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/unanalyzable.mts",
           "import": "guardedOpaque",
           "line": 6,
-          "message": "recursive call is unanalyzable: `guardedOpaque` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `guardedOpaque` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return guardedOpaque(id, nextFlag, nextFlag);"
         },
@@ -1075,7 +1067,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/unanalyzable.mts",
           "import": "spreadGuard",
           "line": 13,
-          "message": "recursive call is unanalyzable: `spreadGuard` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `spreadGuard` reaches a configured effect sink, and the cycle contains an uncertain guard, owner or target; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return spreadGuard(...args);"
         }

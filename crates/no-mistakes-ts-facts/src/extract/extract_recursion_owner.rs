@@ -44,7 +44,9 @@ impl RecursionCollector {
                 }
             }
         }
+        let exits = self.exits;
         self.visit_statements_with_guards(stmts);
+        self.exits = exits;
         self.owner = saved_owner;
         self.guards = saved_guards;
     }
@@ -52,11 +54,12 @@ impl RecursionCollector {
     fn visit_statements_with_guards(&mut self, stmts: &[Statement<'_>]) {
         let saved = self.guards.len();
         for stmt in stmts {
+            let exits = self.exits;
             self.visit_statement(stmt);
-            if let Statement::IfStatement(test) = stmt {
-                if test.alternate.is_none() && stmt_always_exits(&test.consequent) {
-                    self.guards.push(None);
-                }
+            // Even a nested exit can prevent the next call. Only the direct
+            // returning arms recorded above qualify for a quiet pass.
+            if self.exits != exits {
+                self.guards.push(None);
             }
         }
         self.guards.truncate(saved);

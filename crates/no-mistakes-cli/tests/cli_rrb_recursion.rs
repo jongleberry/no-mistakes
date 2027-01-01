@@ -51,10 +51,10 @@ fn recursion_proofs_cover_every_site_and_sink() {
             .map(|r| r["import"].as_str().unwrap())
             .collect::<Vec<_>>()
     };
-    assert_eq!(names("filtered", false), ["stepB"]);
+    assert_eq!(names("filtered", true), ["stepB"]);
     assert_eq!(
         names("checked", false),
-        ["crawl", "sibling", "stepB", "stepA"]
+        ["crawl", "sibling", "plainA", "plainB"]
     );
     assert_eq!(
         names("checked", true),
@@ -62,6 +62,8 @@ fn recursion_proofs_cover_every_site_and_sink() {
             "binary",
             "callbackReturn",
             "elseIf",
+            "fn",
+            "invoke",
             "member",
             "nested",
             "overwritten",
@@ -69,6 +71,13 @@ fn recursion_proofs_cover_every_site_and_sink() {
             "property",
             "reassigned",
             "sibling",
+            "dispatch",
+            "dispatch",
+            "guardedA",
+            "guardedB",
+            "nestedExit",
+            "next",
+            "selected",
             "allKnown",
             "alternate",
             "alternate",
@@ -78,11 +87,15 @@ fn recursion_proofs_cover_every_site_and_sink() {
             "conditional",
             "conjunction",
             "disjunction",
+            "fn",
+            "invoke",
             "mixed",
             "mutated",
             "shared",
             "shared",
             "template",
+            "stepB",
+            "stepA",
             "extra",
             "indirect",
             "missing",

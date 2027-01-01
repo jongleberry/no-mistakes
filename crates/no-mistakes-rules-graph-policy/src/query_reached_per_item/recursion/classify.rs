@@ -1,5 +1,4 @@
 use super::super::{traces::Reach, traces::SinkMap, EffectCheck, NodeId, ResolvedCallSite, Sinks};
-use super::RecursionVerdict;
 use no_mistakes_core::codebase::dependencies::extract::{
     RecursionFacts, RecursiveCallFacts, Retry,
 };
@@ -14,23 +13,46 @@ pub(super) struct PassCheck<'a> {
     pub reachable: &'a BTreeMap<NodeId, Option<Reach>>,
 }
 
-pub(super) fn self_target<'a>(
-    pass: &PassCheck<'_>,
-    site: &'a ResolvedCallSite,
-    caller_scc: usize,
-    cf: &RecursiveCallFacts,
-) -> Option<&'a NodeId> {
-    let owner_id = cf.enclosing_owner?;
-    let mut targets = site.target_nodes().filter(|t| {
-        pass.excluded.binary_search(t).is_err() && pass.sccs.get(*t) == Some(&caller_scc)
-    });
-    let target = targets.next()?;
-    if targets.next().is_some() {
+// A single graph node can still have an unresolved alternative.
+pub(super) fn known_target(site: &ResolvedCallSite) -> Option<&NodeId> {
+    if site.line == 0 || site.has_unknown_target() || site.target_nodes().len() != 1 {
         return None;
     }
-    matches!(target, NodeId::Symbol {file, callable_id: Some(id), ..}
-        if file.as_ref() == site.file.as_ref() && *id == owner_id)
-    .then_some(target)
+    if site.targets().any(|candidate| candidate.node.is_none()) {
+        return None;
+    }
+    site.target_nodes().next().filter(|node| {
+        matches!(
+            node,
+            NodeId::Symbol {
+                callable_id: Some(_),
+                ..
+            }
+        )
+    })
+}
+
+pub(super) fn owns(site: &ResolvedCallSite, cf: &RecursiveCallFacts, node: &NodeId) -> bool {
+    matches!(node, NodeId::Symbol {file, callable_id: Some(id), ..}
+        if file.as_ref() == site.file.as_ref() && Some(*id) == cf.enclosing_owner)
+}
+
+pub(super) fn proven_edge<'a>(
+    site: &ResolvedCallSite,
+    target: Option<&'a NodeId>,
+    caller: &NodeId,
+    facts: Option<&RecursiveCallFacts>,
+) -> Option<&'a NodeId> {
+    let cf = facts?;
+    let target = target?;
+    if !owns(site, cf, caller) {
+        return None;
+    }
+    match cf.retry {
+        Retry::Unguarded => Some(target),
+        Retry::Enabled if target == caller => Some(target),
+        _ => None,
+    }
 }
 
 pub(super) fn sink_runs_on_pass(
@@ -130,14 +152,4 @@ pub(super) fn only_page_read(
                             .target_nodes()
                             .any(|t| pass.reachable.get(t).is_some_and(Option::is_some)))
             })
-}
-
-pub(super) fn classify(cf: &RecursiveCallFacts, single: bool) -> RecursionVerdict {
-    match cf.retry {
-        Retry::Unguarded | Retry::Enabled => RecursionVerdict::Repeating,
-        Retry::Disabled if single => RecursionVerdict::OnceOnly,
-        Retry::Disabled | Retry::Unknown => RecursionVerdict::Unanalyzable(
-            "the guard or other recursive calls leave repetition uncertain".to_owned(),
-        ),
-    }
 }

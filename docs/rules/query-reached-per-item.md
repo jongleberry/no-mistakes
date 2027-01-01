@@ -130,7 +130,14 @@ For a single self-call it also recognizes these cases.
   tail call forwards that same member. The counter moves toward a numeric
   literal or an unchanged limit parameter by a positive literal step.
 
-Unguarded cycles and calls that re-enable their own plain test are reported.
+An ordinary finding requires a complete cycle of calls with known owners and
+one resolved target each. Every edge must be unguarded with no preceding
+early exit, except that a direct self-call can re-enable its own plain test.
+For example, if `a()` reads and calls `b(false)`, and `b(flag)` calls `a()`
+only when `flag` is true, both calls are uncertain. Removing the guard makes
+both calls reportable. A call with two possible cycle targets stays uncertain.
+A nested arrow or function expression bound to a variable has its own retry
+parameters. An inline callback keeps the enclosing owner.
 Uncertain cases follow `options.unanalyzable`. These include opposite branches,
 nested guards, compound conditions, property tests, reassigned parameters,
 const references, omitted retry arguments and retries that might enable a

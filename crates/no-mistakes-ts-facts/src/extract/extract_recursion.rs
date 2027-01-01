@@ -22,10 +22,38 @@ struct RecursionCollector {
     facts: RecursionFacts,
     owner: Option<OwnerFrame>,
     guards: Vec<Option<ParamGuard>>,
+    exits: usize,
 }
 
 impl<'a> Visit<'a> for RecursionCollector {
-    fn visit_function(&mut self, func: &Function<'a>, _: oxc_syntax::scope::ScopeFlags) {
+    fn visit_variable_declarator(&mut self, decl: &VariableDeclarator<'a>) {
+        // Use the same initializer and span as callable binding registration.
+        let bound = binding_identifier_name(&decl.id).is_some()
+            && matches!(
+                decl.init.as_ref().map(callable_initializer),
+                Some(Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_))
+            );
+        if bound {
+            let owner = self.owner.take();
+            walk::walk_variable_declarator(self, decl);
+            self.owner = owner;
+        } else {
+            walk::walk_variable_declarator(self, decl);
+        }
+    }
+
+    fn visit_function(&mut self, func: &Function<'a>, flags: oxc_syntax::scope::ScopeFlags) {
+        if self.owner.is_some()
+            && func.r#type == oxc_ast::ast::FunctionType::FunctionExpression
+            && func.id.is_none()
+        {
+            let exits = self.exits;
+            self.guards.push(None);
+            walk::walk_function(self, func, flags);
+            self.guards.pop();
+            self.exits = exits;
+            return;
+        }
         if let Some(body) = &func.body {
             self.enter_owner(
                 CallableId(func.span.start),
@@ -63,7 +91,9 @@ impl<'a> Visit<'a> for RecursionCollector {
             return;
         }
         self.guards.push(None);
+        let exits = self.exits;
         walk::walk_arrow_function_expression(self, arrow);
+        self.exits = exits;
         self.guards.pop();
     }
 
@@ -79,10 +109,36 @@ impl<'a> Visit<'a> for RecursionCollector {
         self.guards.pop();
     }
 
-    fn visit_switch_statement(&mut self, stmt: &oxc_ast::ast::SwitchStatement<'a>) {
-        // Case fallthrough makes the controlling predicate ambiguous.
+    fn visit_statement(&mut self, stmt: &Statement<'a>) {
+        // Loops, switch and exception paths have no plain guard proof.
+        let conditional = matches!(
+            stmt,
+            Statement::ForStatement(_)
+                | Statement::ForOfStatement(_)
+                | Statement::ForInStatement(_)
+                | Statement::WhileStatement(_)
+                | Statement::DoWhileStatement(_)
+                | Statement::SwitchStatement(_)
+                | Statement::TryStatement(_)
+        );
+        if conditional {
+            self.guards.push(None);
+        }
+        walk::walk_statement(self, stmt);
+        if conditional {
+            self.guards.pop();
+        }
+        if matches!(
+            stmt,
+            Statement::ReturnStatement(_) | Statement::ThrowStatement(_)
+        ) {
+            self.exits += 1;
+        }
+    }
+
+    fn visit_chain_expression(&mut self, expr: &oxc_ast::ast::ChainExpression<'a>) {
         self.guards.push(None);
-        walk::walk_switch_statement(self, stmt);
+        walk::walk_chain_expression(self, expr);
         self.guards.pop();
     }
 

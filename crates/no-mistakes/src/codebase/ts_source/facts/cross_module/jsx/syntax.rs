@@ -87,7 +87,7 @@ impl Collector<'_, '_> {
                     }
                     ObjectPropertyKind::SpreadProperty(spread) => Attribute::Spread {
                         offset: spread.span.start,
-                        shape: self.shape(&spread.argument),
+                        shape: self.jsx_spread(&spread.argument),
                     },
                 })
                 .collect(),
@@ -102,6 +102,22 @@ impl Collector<'_, '_> {
     }
 
     pub(super) fn spread_only_binding(&self, binding: SymbolId, require_render_site: bool) -> bool {
+        self.references_safe(binding, require_render_site, false)
+    }
+
+    pub(super) fn stable_object(&self, binding: SymbolId) -> bool {
+        let scopes = self.semantic.scoping();
+        !scopes.root_scope_flags().contains_direct_eval()
+            && scopes.symbol_redeclarations(binding).is_empty()
+            && self.references_safe(binding, false, true)
+    }
+
+    fn references_safe(
+        &self,
+        binding: SymbolId,
+        require_render_site: bool,
+        allow_reads: bool,
+    ) -> bool {
         let nodes = self.semantic.nodes();
         self.semantic
             .scoping()
@@ -111,6 +127,22 @@ impl Collector<'_, '_> {
                 loop {
                     let parent = nodes.parent_id(node);
                     match nodes.kind(parent) {
+                        AstKind::StaticMemberExpression(_) if allow_reads => {
+                            if let AstKind::CallExpression(call) = nodes.parent_kind(parent) {
+                                return call.callee.span() != nodes.kind(parent).span();
+                            }
+                            return matches!(
+                                nodes.parent_kind(parent),
+                                AstKind::VariableDeclarator(_)
+                                    | AstKind::SpreadElement(_)
+                                    | AstKind::ObjectProperty(_)
+                                    | AstKind::JSXExpressionContainer(_)
+                                    | AstKind::ConditionalExpression(_)
+                                    | AstKind::ArrayExpression(_)
+                                    | AstKind::StaticMemberExpression(_)
+                                    | AstKind::ComputedMemberExpression(_)
+                            );
+                        }
                         AstKind::JSXSpreadAttribute(spread) => {
                             return !require_render_site
                                 || self.facts.forwarding_spreads.get(&spread.span.start)

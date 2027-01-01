@@ -152,6 +152,7 @@ fn sites_for_file(
             has_spread: raw.has_spread,
             args: raw.args.clone(),
             reference_only: false,
+            possible: false,
         })
         .collect()
 }

@@ -27,7 +27,10 @@ pub fn prepare_analysis_with_config(
     let sources = snapshot.source_store_for(&root);
     let tsconfig = resolve_tsconfig(&root, tsconfig_path, &visible_paths, &sources)?;
     let config = Some(crate::config::v2::load_v2_config_from_source_store(
-        &root, config_path, &visible_paths, &sources,
+        &root,
+        config_path,
+        &visible_paths,
+        &sources,
     )?);
     let extra_skip = config
         .as_ref()
@@ -47,6 +50,8 @@ pub fn prepare_analysis_with_config(
             &source_files,
             crate::codebase::ts_source::facts::TsFactPlan {
                 route_refs: true,
+                project_http_calls: !fact_context.http_client_helpers.is_empty(),
+                module_bindings: !fact_context.http_client_helpers.is_empty(),
                 server_routes: true,
                 next_mappings: true,
                 imports: needs_sibling_imports(&source_files, &sources),
@@ -57,10 +62,11 @@ pub fn prepare_analysis_with_config(
         );
     crate::invocation::check_timeout()?;
     for warning in sources.automatic_skip_warnings(&root) {
-        crate::diagnostics::print_stderr(format_args!("warning: routes may be incomplete: {warning}"));
+        crate::diagnostics::print_stderr(format_args!(
+            "warning: routes may be incomplete: {warning}"
+        ));
     }
-    let client_relationships =
-        PreparedClientRelationships::new(&source_files, &tsconfig, &session);
+    let client_relationships = PreparedClientRelationships::new(&source_files, &tsconfig, &session);
     Ok(PreparedServerAnalysis {
         root,
         source_files: std::sync::Arc::new(source_files),
@@ -101,11 +107,8 @@ pub fn prepare_analysis_with_shared_facts_and_session(
 ) -> PreparedServerAnalysis {
     // Shared facts cover the whole graph; `filesystem.skipDirectories` narrows
     // only the server files, as in `prepare_analysis`.
-    let source_files = discover_source_files_from_visible(
-        root,
-        &config.filesystem.skip_directories,
-        source_files,
-    );
+    let source_files =
+        discover_source_files_from_visible(root, &config.filesystem.skip_directories, source_files);
     let facts = crate::codebase::ts_source::facts::TsFactMap::from_shared_iter_with_plan(
         source_files.iter().filter_map(|path| {
             shared

@@ -168,6 +168,7 @@ queue edges are file -> virtual job -> processor/worker relationships, while
 server edges are route-file -> normalized-route relationships plus static
 client-call -> normalized-route relationships. Server-route nodes are
 intentionally not added to unfiltered `dependencies --relationship all` output.
+Configured HTTP helpers preserve call sites on the client edge, including the method, path and source line.
 
 When a configured queue producer resolves a standalone queue name without a
 queue declaration, its `queueFile` is the virtual anchor `queue:<name>`. A job

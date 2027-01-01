@@ -1,0 +1,11 @@
+diff --git a/src/old-dual.ts b/src/dual-worker.ts
+similarity index 80%
+rename from src/old-dual.ts
+rename to src/dual-worker.ts
+--- a/src/old-dual.ts
++++ b/src/dual-worker.ts
+@@ -20,3 +20,3 @@
+ export async function runShared(job) {
+-  if (job.name === "dual-shared-legacy") return job.data;
++  if (job.name === "dual-shared-live") return job.data;
+ }

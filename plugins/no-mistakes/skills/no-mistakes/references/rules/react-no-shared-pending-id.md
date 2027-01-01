@@ -58,6 +58,11 @@ prepared fact pass and report as the CLI.
 ## Valid example
 
 ```tsx
+// web/RowList.tsx
+import { useState } from "react";
+
+declare function saveRow(id: string): Promise<void>;
+
 export function RowList({ rows }: { rows: { id: string; label: string }[] }) {
   const [pendingIds, setPendingIds] = useState<ReadonlySet<string>>(() => new Set());
 
@@ -91,6 +96,11 @@ export function RowList({ rows }: { rows: { id: string; label: string }[] }) {
 ## Counterexample
 
 ```tsx
+// web/RowList.tsx
+import { useState } from "react";
+
+declare function saveRow(id: string): Promise<void>;
+
 export function RowList({ rows }: { rows: { id: string; label: string }[] }) {
   const [pendingId, setPendingId] = useState<string | null>(null);
 

@@ -12,7 +12,7 @@ mod uncertainty;
 mod visit;
 
 use modules::{is_client_factory_member, is_client_http_module};
-use oxc_ast::ast::{BindingPattern, Expression, Program};
+use oxc_ast::ast::{Expression, Program};
 use oxc_ast_visit::Visit;
 use patterns::binding_names;
 use scopes::ClientScopes;
@@ -34,6 +34,7 @@ pub(in crate::server_route_client_boundary) fn client_call_lines_from_program(
     visitor.boundary = scope;
     let scope = scope.map(|s| s.scope);
     visitor.requires = no_mistakes_ts_facts::commonjs::Requires::new(scope);
+    visitor.index_fetch_urls(program);
     visitor.index_exports(program);
     visitor.visit_program(program);
     visitor.finish_exports();
@@ -53,6 +54,7 @@ pub(in crate::server_route_client_boundary) fn client_call_lines_from_program(
 
 struct ClientHttpVisitor<'a> {
     source: &'a str,
+    fetch_urls: Option<Box<no_mistakes_core::fetch::visitor::FetchVisitor<'a>>>,
     scopes: ClientScopes,
     boundary:
         Option<no_mistakes_core::codebase::ts_source::facts::react_analysis::BoundaryScope<'a>>,
@@ -74,6 +76,7 @@ impl<'a> ClientHttpVisitor<'a> {
     fn new(source: &'a str) -> Self {
         Self {
             source,
+            fetch_urls: None,
             scopes: ClientScopes::new(),
             boundary: None,
             unresolved: Vec::new(),
@@ -177,24 +180,6 @@ impl<'a> ClientHttpVisitor<'a> {
                     }
             }
             _ => false,
-        }
-    }
-
-    fn mark_binding_pattern_shadowed(&mut self, pattern: &BindingPattern<'_>) {
-        for name in binding_names(pattern) {
-            self.shadow_name(name);
-        }
-    }
-
-    fn mark_parameters_shadowed(&mut self, params: &oxc_ast::ast::FormalParameters<'_>) {
-        for param in &params.items {
-            if binding_names(&param.pattern).iter().any(|n| n == "require") {
-                self.scopes.require_parameter();
-            }
-            self.mark_binding_pattern_shadowed(&param.pattern);
-        }
-        if let Some(rest) = &params.rest {
-            self.mark_binding_pattern_shadowed(&rest.rest.argument);
         }
     }
 }

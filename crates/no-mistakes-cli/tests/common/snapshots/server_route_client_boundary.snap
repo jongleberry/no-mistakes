@@ -163,6 +163,55 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "global_fetch": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "api/users/client.ts",
+          "line": 5,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "export const load = () => fetch(alias);"
+        },
+        {
+          "file": "api/users/client.ts",
+          "line": 6,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "export const save = () => fetch('https://example.test/users', { method: 'POST' });"
+        },
+        {
+          "file": "api/users/client.ts",
+          "line": 7,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "export const remove = () => globalThis.fetch(endpoint, { method: 'DELETE' });"
+        },
+        {
+          "file": "api/users/route.ts",
+          "line": 5,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "fetch('http://example.test/users');"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "input_advise": {
     "exitCode": 1,
     "report": {

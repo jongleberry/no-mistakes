@@ -16,7 +16,8 @@ rules:
 Counterexample: `backend/api/users/client.ts` beside route definitions.
 
 Fix: move clients to an allowed client/service directory and keep route folders
-focused on route definitions.
+focused on route definitions. For an exported loader, move the request
+into a service outside the route folder and call that service from the loader.
 
 ## Why and when
 
@@ -25,6 +26,21 @@ boundaries and client code would blur ownership or accidentally enter a server
 bundle.
 
 ## What it catches/requires
+
+In an established route folder, an unshadowed global `fetch` or
+`globalThis.fetch` counts when its URL is statically known to use HTTP or
+HTTPS. This includes exported server-side loaders and every request method.
+For example, both calls below cross the boundary.
+
+```ts
+const origin = 'https://example.test';
+export const load = () => fetch(`${origin}/users`);
+export const save = () => globalThis.fetch('http://example.test/users', { method: 'POST' });
+```
+
+A parameter or import named `fetch` and a local `globalThis` do not count.
+Neither do `fetch('/users')`, `fetch('data:text/plain,ok')` or `fetch(url)`
+when the URL is unknown.
 
 A route that imports `export const api = axios.create()` and calls
 `api.get("/orders")` crosses the same boundary as an inline client. The check
@@ -239,7 +255,7 @@ one of those names is not seen.
 
 ```ts
 // backend/api/users/build/client.ts
-fetch("/users");
+fetch("https://example.test/users");
 ```
 
 ## Related rules

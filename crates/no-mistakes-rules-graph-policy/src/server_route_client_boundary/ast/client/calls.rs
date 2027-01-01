@@ -29,7 +29,11 @@ impl ClientHttpVisitor<'_> {
                 if self.is_client_factory_callee_name(&id.name));
         let line =
             || no_mistakes_core::codebase::ts_source::line_number(self.source, call.span.start);
-        if self.client_call_expr(&call.callee) {
+        if let Some(http) = self.fetch_call(call) {
+            if http {
+                self.lines.push(line());
+            }
+        } else if self.client_call_expr(&call.callee) {
             if self.uncertain_expr(&call.callee) {
                 self.unresolved
                     .push((line(), "receiver may be an HTTP client".into()));
@@ -82,5 +86,58 @@ impl ClientHttpVisitor<'_> {
                 super::ClientKind::Uncertain
             },
         ))
+    }
+}
+
+impl ClientHttpVisitor<'_> {
+    pub(super) fn index_fetch_urls(&mut self, program: &oxc_ast::ast::Program<'_>) {
+        let Some(boundary) = self.boundary else {
+            return;
+        };
+        let globals = boundary.scope.root_unresolved_references();
+        if globals.contains_key("fetch") || globals.contains_key("globalThis") {
+            let mut urls = Box::new(no_mistakes_core::fetch::visitor::FetchVisitor::new(
+                self.source,
+                "",
+                false,
+                false,
+            ));
+            urls.index_url_constants(program, boundary.scope);
+            self.fetch_urls = Some(urls);
+        }
+    }
+
+    // A local fetch can itself be a known client import. Decide these two
+    // call forms before consulting the broader client import evidence.
+    fn fetch_call(&self, call: &oxc_ast::ast::CallExpression<'_>) -> Option<bool> {
+        let root = match call.callee.get_inner_expression() {
+            Expression::Identifier(id) if id.name == "fetch" => id,
+            expr => {
+                let member = expr.as_member_expression()?;
+                let Expression::Identifier(id) = member.object().get_inner_expression() else {
+                    return None;
+                };
+                if id.name != "globalThis"
+                    || no_mistakes_core::ast::member_property_name(member).as_deref()
+                        != Some("fetch")
+                {
+                    return None;
+                }
+                id
+            }
+        };
+        let global = self
+            .boundary
+            .zip(root.reference_id.get())
+            .is_some_and(|(facts, id)| facts.scope.get_reference(id).symbol_id().is_none());
+        Some(
+            global
+                && self
+                    .fetch_urls
+                    .as_ref()
+                    .and_then(|urls| urls.static_url(&call.arguments))
+                    .and_then(|text| url::Url::parse(&text).ok())
+                    .is_some_and(|url| matches!(url.scheme(), "http" | "https")),
+        )
     }
 }

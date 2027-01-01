@@ -99,3 +99,71 @@ fn retry_idempotency_invalid_configs_exit_2() {
         );
     }
 }
+
+#[test]
+fn retry_idempotency_extended_fixtures_cover_all_paths() {
+    let run = |config: &str| {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(["check", "--lock-timeout", "0", "--root"])
+            .arg(rules_path(RULE, "extended", "."))
+            .arg("--config")
+            .arg(rules_path(RULE, "configs", config))
+            .args(["--format", "json"])
+            .output()
+            .unwrap();
+        assert_eq!(
+            output.status.code(),
+            Some(1),
+            "{config}: stderr={}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        serde_json::from_slice::<serde_json::Value>(&output.stdout).unwrap()
+    };
+
+    let advised = run("check.yml");
+    assert_eq!(advised["warnings"], serde_json::json!([]));
+    let findings = advised["rules"].as_array().unwrap();
+    let advisories = advised["advisories"].as_array().unwrap();
+    assert!(
+        findings.iter().all(|item| item["rule"] == RULE),
+        "{findings:?}"
+    );
+    assert!(
+        advisories
+            .iter()
+            .all(|item| item["rule"] == RULE && item["target"] == "unanalyzable"),
+        "{advisories:?}"
+    );
+    assert!(
+        findings.len() >= 10,
+        "expected >= 10 definite findings, got {}: {findings:?}",
+        findings.len()
+    );
+    assert!(
+        advisories.len() >= 5,
+        "expected >= 5 unanalyzable advisories, got {}: {advisories:?}",
+        advisories.len()
+    );
+    let advisory_msgs: Vec<&str> = advisories
+        .iter()
+        .filter_map(|item| item["message"].as_str())
+        .collect();
+    for expected in [
+        "dynamic header key",
+        "depth",
+        "passed by reference",
+        "retry",
+    ] {
+        assert!(
+            advisory_msgs.iter().any(|msg| msg.contains(expected)),
+            "missing advisory matching `{expected}` in {advisory_msgs:?}"
+        );
+    }
+
+    let reported = run("unanalyzable-report.yml");
+    assert_eq!(reported["advisories"], serde_json::json!([]));
+    assert_eq!(
+        reported["rules"].as_array().unwrap().len(),
+        findings.len() + advisories.len()
+    );
+}

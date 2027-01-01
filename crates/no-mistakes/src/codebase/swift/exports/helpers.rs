@@ -35,7 +35,10 @@ pub(super) fn decl_name(node: Node<'_>, src: &str) -> Option<(String, usize, usi
 }
 
 pub(super) fn property_name(node: Node<'_>, src: &str) -> Option<(String, usize, usize)> {
-    let pat = node.child_by_field_name("name")?;
+    pattern_name(node.child_by_field_name("name")?, src)
+}
+
+pub(super) fn pattern_name(pat: Node<'_>, src: &str) -> Option<(String, usize, usize)> {
     let mut stack = vec![pat];
     while let Some(cur) = stack.pop() {
         if cur.kind() == "simple_identifier" {

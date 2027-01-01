@@ -1,4 +1,4 @@
-use super::{helpers::property_name, scope::is_label, SwiftExportFacts};
+use super::{helpers::pattern_name, scope::is_label, SwiftExportFacts};
 use tree_sitter::Node;
 
 impl SwiftExportFacts {
@@ -7,8 +7,12 @@ impl SwiftExportFacts {
             "class_declaration" | "protocol_declaration" => self.record_part(node, source),
             "simple_identifier" | "type_identifier" if !is_label(node) => {
                 if let Some(parent) = node.parent() {
+                    // A shorthand capture reads the outer binding. An explicit
+                    // capture alias, tuple label or trailing closure label does not.
+                    let capture = parent.kind() == "capture_list_item"
+                        && parent.child_by_field_name("value").is_none();
                     if parent.kind() == "pattern"
-                        || parent.child_by_field_name("name") == Some(node)
+                        || (parent.child_by_field_name("name") == Some(node) && !capture)
                     {
                         return;
                     }
@@ -49,24 +53,22 @@ impl SwiftExportFacts {
             .named_children(&mut node.walk())
             .filter(|n| n.kind() == "inheritance_specifier")
         {
-            part.bases.push(
-                source[base.byte_range()]
-                    .trim()
-                    .trim_start_matches("Swift.")
-                    .to_owned(),
-            );
+            part.bases.push(source[base.byte_range()].trim().to_owned());
         }
         for member in body.named_children(&mut body.walk()) {
-            let decl = match member.kind() {
-                "property_declaration" | "protocol_property_declaration" => {
-                    property_name(member, source)
-                }
-                "function_declaration" | "protocol_function_declaration" => {
-                    super::helpers::decl_name(member, source)
-                }
-                _ => continue,
-            };
-            if let Some((name, _, _)) = decl {
+            let mut cursor = member.walk();
+            let names = member.children_by_field_name("name", &mut cursor);
+            for binding in names {
+                let decl = match member.kind() {
+                    "property_declaration" | "protocol_property_declaration" => {
+                        pattern_name(binding, source)
+                    }
+                    "function_declaration" | "protocol_function_declaration" => {
+                        super::helpers::decl_name(member, source)
+                    }
+                    _ => continue,
+                };
+                let Some((name, _, _)) = decl else { continue };
                 if stored(member, source) {
                     part.stored.push(name.clone());
                 }

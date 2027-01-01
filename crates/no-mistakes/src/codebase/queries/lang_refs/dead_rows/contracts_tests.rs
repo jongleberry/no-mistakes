@@ -94,3 +94,59 @@ fn sendable_and_unrelated_names_supply_no_contract_hints() {
         assert!(collect(&view).is_empty(), "{file}");
     }
 }
+
+#[test]
+fn csharp_native_reads_exclude_documentation() {
+    let rows = report("Reads.cs");
+    check(
+        &rows,
+        &[
+            "Reset",
+            "Next",
+            "Chain",
+            "Indexed",
+            "Named",
+            "Callback",
+            "Ring",
+            "Parcel",
+            "MarkAttribute",
+        ],
+        Some("same-file"),
+    );
+    check(&rows, &["Idle", "Run"], None);
+}
+
+#[test]
+fn csharp_contracts_respect_imports() {
+    check(
+        &report("External.cs"),
+        &["Required"],
+        Some("unresolved-base"),
+    );
+    let rows = report("Imported.cs");
+    check(&rows, &["Index", "Align"], Some("csharp-interface"));
+    check(&rows, &["Uncalled"], None);
+}
+
+#[test]
+fn swift_native_reads_include_key_paths_and_selectors() {
+    let rows = report("Sources/Harbor/Reads.swift");
+    check(
+        &rows,
+        &["press", "tapped", "name", "caption", "capturedValue"],
+        Some("same-file"),
+    );
+    check(&rows, &["spareKey", "aliasOnly", "labelOnly"], None);
+}
+
+#[test]
+fn swift_unowned_files_use_local_contracts() {
+    let rows = report("Loose.swift");
+    check(&rows, &["first", "second"], Some("swift-codable"));
+    check(&rows, &["needed"], Some("swift-protocol"));
+    check(&rows, &["uncertain"], Some("unresolved-base"));
+    check(&rows, &["spareLoose"], None);
+    let shadow = report("Shadow.swift");
+    check(&shadow, &["encodeLocal"], Some("swift-protocol"));
+    check(&shadow, &["ignored"], None);
+}

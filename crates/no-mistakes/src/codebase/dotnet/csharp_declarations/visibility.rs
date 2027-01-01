@@ -77,12 +77,19 @@ pub(super) fn has_modifier(node: Node<'_>, source: &str, expected: &str) -> bool
     found
 }
 
-// A member access also stores its selected identifier in the name field.
+// Selected members, qualified types and attributes also occupy a name field.
 pub(super) fn possible_use(node: Node<'_>) -> bool {
     node.kind() == "identifier"
         && node.parent().is_some_and(|parent| {
             parent.child_by_field_name("name") != Some(node)
-                || parent.kind() == "member_access_expression"
+                || matches!(
+                    parent.kind(),
+                    "member_access_expression"
+                        | "member_binding_expression"
+                        | "qualified_name"
+                        | "attribute"
+                        | "alias_qualified_name"
+                )
         })
 }
 

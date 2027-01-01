@@ -740,6 +740,17 @@ file may miss its readers. This warning is advisory even with
 `path.join(__dirname, "auth.json")` with literal segments. Run the project
 if a changed file could supply the dynamic state.
 
+A `playwright-project-missing` warning means a selected command targets an
+explicit `tests.playwright.projects.<name>` policy that is provably absent from
+every statically read Playwright runner config (including a fully read config
+with no `projects` key). The command stays unchanged. Declare the project in
+the runner config, or remove or rename the mapping. Partial or dynamic project
+lists (spreads, function calls, environment conditions, or opaque names) and
+configs that were not fully read emit no warning. The warning is advisory
+(printed on stderr for `--format commands` and `--format paths`), never
+triggers full-suite fallback, never counts as incomplete evidence, never fails
+`--unresolved-config error`, and never changes the exit code.
+
 Treat `test-config-fallback` for an unresolved Playwright project list as
 incomplete selection, even when the plan is empty. Check the reported config
 and replace opaque spreads such as `...makeProjects("desktop")` with literal

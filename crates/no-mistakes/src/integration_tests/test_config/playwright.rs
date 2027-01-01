@@ -20,6 +20,8 @@ pub(in crate::integration_tests) struct ParsedPlaywrightConfig {
         Vec<crate::integration_tests::types::VitestSetupDependency>,
     projects: Vec<PlaywrightProject>,
     names_complete: bool,
+    pub(in crate::integration_tests) declared_names_complete: bool,
+    pub(in crate::integration_tests) declared_project_names: std::collections::BTreeSet<String>,
 }
 
 use patterns::PlaywrightProject;
@@ -129,6 +131,7 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
             projects::record_unknown_directory(path, root_object, source);
         }
         parsed.projects.push(merge(None, known));
+        parsed.set_declared_names(uncertain, unresolved.is_some(), any_unknown_dir);
         return Ok(parsed);
     }
     parsed.names_complete =
@@ -152,6 +155,7 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
     if any_unknown_dir && unresolved.is_none() {
         projects::record_unknown_directory(path, root_object, source);
     }
+    parsed.set_declared_names(uncertain, unresolved.is_some(), any_unknown_dir);
     Ok(parsed)
 }
 

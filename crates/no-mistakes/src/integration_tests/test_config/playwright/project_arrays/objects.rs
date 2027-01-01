@@ -123,8 +123,13 @@ fn expression_object_options_inner(
                     if !scope_ctx.object_seen.insert(key.clone()) {
                         return Ok(None);
                     }
-                    let result = project_object_options(object, scope_ctx).map(Some);
+                    let mut result = project_object_options(object, scope_ctx).map(Some);
                     scope_ctx.object_seen.remove(&key);
+                    if scope_ctx.reassigned.contains(name) {
+                        if let Ok(Some(options)) = &mut result {
+                            options.name_unresolved = true;
+                        }
+                    }
                     result
                 });
             }

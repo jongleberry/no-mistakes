@@ -17,6 +17,19 @@ own discovery before any generic runner fallback runs.
   applied.
 - Playwright top-level config `name` is policy metadata only. It is not a
   Playwright CLI `--project` value.
+- When an explicit `tests.playwright.projects.<name>` policy emits a
+  `--project <name>` target and every loaded Playwright runner config is
+  statically read with a complete project list (including a fully read config
+  with no `projects` key or `projects: []`), a `<name>` absent from
+  `projects[].name` emits one advisory `playwright-project-missing` warning per
+  missing project and keeps the command unchanged. The warning names the
+  project, the config file(s), and the fix (declare the project in the runner
+  config, or remove or rename the mapping). Partial or dynamic project lists
+  (spreads, function calls, environment conditions, opaque names, or configs
+  that were not fully read) cannot prove absence and emit no warning. Top-level
+  config `name` does not satisfy CLI `--project <name>`. The warning does not
+  trigger full-suite fallback, does not count as incomplete evidence, and does
+  not change the exit code.
 - `TestExecutionTarget` describes executable command metadata: runner, config,
   whether a Vitest source uses `--workspace`,
   optional executable project argument, base command, and runner arguments.

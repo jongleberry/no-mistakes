@@ -9,7 +9,8 @@ Expanding the array can abort a script before it runs the intended command.
 Enable this rule for scripts that must run on those Bash versions.
 
 
-A negated `while` loop in an `if` condition can read redirected input.
+A `while` or `until` loop in an `if` or `elif` condition can read redirected
+input, including when `!` negates the loop.
 Its body can run zero times, so an append inside it cannot guarantee a
 nonempty array after the loop.
 

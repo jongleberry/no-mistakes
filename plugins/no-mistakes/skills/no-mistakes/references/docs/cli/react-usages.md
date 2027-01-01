@@ -35,6 +35,14 @@ of the same name. A barrel can also be the target. When a barrel
 exports a namespace by name (`export * as ui from`), `<ui.Button>` counts for
 `Button` and `<ui.Card>` does not.
 
+Query the wrapper export or the export it loads to see its render sites.
+The query recognizes imports of `next/dynamic` and React's `lazy`, including
+aliases and `React.lazy`. It follows direct imports, async member selections,
+`.then` selections (including destructuring and default objects) and Next.js
+`{ loader }` options with inline functions. For a reassigned wrapper or an
+uncertain loader, check `incompleteFiles` for `missing-facts` and inspect
+the declaration before relying on the list.
+
 A scanned file, or a barrel that an import reaches, can fail to be read or
 parsed. The report then lists it in `incompleteFiles` and the CLI adds a warning
 on stderr, because callsites behind that file are missing. A target that the scan

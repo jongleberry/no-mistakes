@@ -56,9 +56,12 @@ pub(super) fn failed(facts: &CheckFileFacts) -> Read {
 }
 
 fn collect(file: &Path, source: &str, program: &Program<'_>, root: Option<&Path>) -> Parsed {
+    let facts = collect_usage_file_facts(file, source, program);
+    let mut symbols = extract_symbols_from_program(program, source);
+    symbols.imports.extend_from_slice(&facts.forwards);
     (
-        Arc::new(collect_usage_file_facts(file, source, program)),
-        Arc::new(extract_symbols_from_program(program, source)),
+        Arc::new(facts),
+        Arc::new(symbols),
         root.map(|root| {
             crate::react_traits::analyze::file::analyze_program(file, root, source, program, None)
         })
@@ -74,13 +77,19 @@ pub(super) fn symbols(read: &Read) -> Option<Arc<FileSymbols>> {
 }
 
 pub(super) fn incomplete_files(root: &Path, reads: &Reads) -> Vec<IncompleteFile> {
-    let mut files: Vec<_> = reads
-        .iter()
-        .filter_map(|read| {
-            let unread = read.value().as_ref().err()?;
-            Some(unread.at(relative_string(root, read.key())))
-        })
-        .collect();
+    let mut files = Vec::new();
+    for read in reads {
+        match read.value() {
+            Err(unread) => files.push(unread.at(relative_string(root, read.key()))),
+            Ok((facts, _, _)) => {
+                files.extend(facts.loader_gaps.iter().map(|message| IncompleteFile {
+                    file: relative_string(root, read.key()),
+                    reason: "missing-facts".into(),
+                    message: message.clone(),
+                }))
+            }
+        }
+    }
     files.sort();
     files
 }

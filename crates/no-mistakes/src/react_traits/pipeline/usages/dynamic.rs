@@ -1,53 +1,135 @@
-//! Inline Next.js loaders bind a JSX name to an export just like an import.
-//! Keep the specifier unresolved so the usual linker handles aliases and barrels.
-
+//! Bind loaders to lexical symbols. Only module bindings can forward exports.
+use crate::codebase::ts_symbols::NamedImport;
 use crate::react_traits::analyze::import_table::{ImportEntry, ImportTable};
-use crate::react_traits::analyze::same_file::loaded;
-use oxc_ast::ast::{Declaration, Expression, Program, Statement, VariableDeclarationKind};
-use std::path::Path;
+use oxc_ast::{
+    ast::{CallExpression, Expression, JSXElementName, Program},
+    AstKind,
+};
+use oxc_semantic::{Scoping, SemanticBuilder, SymbolId};
+use std::{collections::HashMap, path::Path};
 
-pub(super) fn bindings(program: &Program<'_>, imports: &ImportTable) -> ImportTable {
-    let mut bindings = ImportTable::new();
-    for statement in &program.body {
-        let declaration = match statement {
-            Statement::VariableDeclaration(decl) => decl,
-            Statement::ExportDeclaration(export) => {
-                let Declaration::VariableDeclaration(decl) = &export.declaration else {
-                    continue;
-                };
-                decl
-            }
-            _ => continue,
-        };
-        if declaration.kind != VariableDeclarationKind::Const {
-            continue;
-        }
-        for decl in &declaration.declarations {
-            let (Some(id), Some(init)) = (decl.id.get_binding_identifier(), &decl.init) else {
-                continue;
-            };
-            if let Some(entry) = binding(init, imports) {
-                bindings.insert(id.name.to_string(), entry);
-            }
-        }
-    }
-    bindings
+#[derive(Default)]
+pub(crate) struct Loaders {
+    scope: Option<Scoping>,
+    pub(super) bindings: HashMap<SymbolId, ImportEntry>,
+    pub(super) forwards: Vec<NamedImport>,
+    pub(super) gaps: Vec<String>,
 }
 
-fn binding(init: &Expression<'_>, imports: &ImportTable) -> Option<ImportEntry> {
-    let Expression::CallExpression(call) = init.get_inner_expression() else {
-        return None;
+impl Loaders {
+    /// A nested wrapper can hide an import or another wrapper of the same name.
+    pub(crate) fn resolve(&self, name: &JSXElementName<'_>) -> (bool, Option<&ImportEntry>) {
+        let Some(scope) = &self.scope else {
+            return (true, None);
+        };
+        let Some(id) = name.get_identifier() else {
+            return (true, None);
+        };
+        let symbol = scope.get_reference(id.reference_id()).symbol_id();
+        let root = scope.get_root_binding(id.name) == symbol;
+        (root, symbol.and_then(|s| self.bindings.get(&s)))
+    }
+}
+
+pub(super) fn bindings(program: &Program<'_>, imports: &ImportTable, source: &str) -> Loaders {
+    let mut result = Loaders::default();
+    if !imports.values().any(|entry| {
+        is_dynamic(entry)
+            || (entry.module == Path::new("react")
+                && (entry.exported_name == "lazy"
+                    || (namespace(entry) && (source.contains("lazy") || source.contains('\\')))))
+    }) {
+        return result;
+    }
+    let semantic = SemanticBuilder::new()
+        .with_build_nodes(true)
+        .build(program)
+        .semantic;
+    let scope = semantic.scoping();
+    for node in semantic.nodes().iter() {
+        let AstKind::VariableDeclarator(decl) = node.kind() else {
+            continue;
+        };
+        let (Some(id), Some(Expression::CallExpression(call))) = (
+            decl.id.get_binding_identifier(),
+            decl.init.as_ref().map(Expression::get_inner_expression),
+        ) else {
+            continue;
+        };
+        let Some(dynamic) = factory(call, imports, scope) else {
+            continue;
+        };
+        let symbol = id.symbol_id();
+        let target = call
+            .arguments
+            .first()
+            .and_then(|arg| arg.as_expression())
+            .and_then(|loader| super::loader::target(loader, dynamic))
+            .filter(|_| !scope.symbol_is_mutated(symbol));
+        let Some((module, exported_name)) = target else {
+            result.gaps.push(format!(
+                "Cannot determine which component {} loads at line {}",
+                id.name,
+                crate::codebase::ts_source::line_number(source, id.span.start)
+            ));
+            continue;
+        };
+        if scope.get_root_binding(id.name) == Some(symbol) {
+            result.forwards.push(NamedImport {
+                source: module.clone(),
+                imported: exported_name.clone(),
+                local: id.name.to_string(),
+                line: crate::codebase::ts_source::line_number(source, id.span.start) as u32,
+                is_type_only: false,
+                is_require: false,
+            });
+        }
+        result.bindings.insert(
+            symbol,
+            ImportEntry {
+                module: module.into(),
+                exported_name,
+            },
+        );
+    }
+    if !result.bindings.is_empty() {
+        result.scope = Some(semantic.into_scoping());
+    }
+    result
+}
+
+fn is_dynamic(entry: &ImportEntry) -> bool {
+    entry.module == Path::new("next/dynamic") && entry.exported_name == "default"
+}
+
+fn namespace(entry: &ImportEntry) -> bool {
+    matches!(entry.exported_name.as_str(), "default" | "*")
+}
+
+/// True for next/dynamic, false for React.lazy.
+fn factory(call: &CallExpression<'_>, imports: &ImportTable, scope: &Scoping) -> Option<bool> {
+    let (id, member) = match call.callee.get_inner_expression() {
+        Expression::Identifier(id) => (id, false),
+        Expression::StaticMemberExpression(m) if m.property.name == "lazy" => {
+            let Expression::Identifier(id) = m.object.get_inner_expression() else {
+                return None;
+            };
+            (id, true)
+        }
+        _ => return None,
     };
-    let Expression::Identifier(factory) = &call.callee else {
-        return None;
-    };
-    let entry = imports.get(factory.name.as_str())?;
-    if entry.module != Path::new("next/dynamic") || entry.exported_name != "default" {
+    let entry = imports.get(id.name.as_str())?;
+    let symbol = scope.get_reference(id.reference_id()).symbol_id()?;
+    if scope.get_root_binding(id.name) != Some(symbol) {
         return None;
     }
-    let (module, exported_name) = loaded(call.arguments.first()?.as_expression()?)?;
-    Some(ImportEntry {
-        module: module.into(),
-        exported_name,
-    })
+    if !member && is_dynamic(entry) {
+        return Some(true);
+    }
+    let lazy = if member {
+        namespace(entry)
+    } else {
+        entry.exported_name == "lazy"
+    };
+    (entry.module == Path::new("react") && lazy).then_some(false)
 }

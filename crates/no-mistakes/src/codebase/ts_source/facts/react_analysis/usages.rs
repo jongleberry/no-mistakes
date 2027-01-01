@@ -20,5 +20,8 @@ pub struct RawCallsite {
 pub struct UsageFileFacts {
     /// `(import specifier, exported name)` for each runtime import binding.
     pub imports: Vec<(String, String)>,
+    /// Module-scoped wrappers forward exports during the usage query only.
+    pub forwards: Vec<crate::codebase::ts_symbols::NamedImport>,
+    pub loader_gaps: Vec<String>,
     pub callsites: Vec<RawCallsite>,
 }

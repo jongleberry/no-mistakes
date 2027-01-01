@@ -10,4 +10,10 @@ workspace package or a barrel file is not left out. A file that cannot be parsed
 is named in the report, so one broken file neither hides its callers nor stops the
 whole query.
 
+A lazy wrapper and the component it loads can both have callers. The report
+follows React lazy and Next.js dynamic imports through local declarations and
+barrels, keeping separate exports of the same module distinct. If a loader
+chooses between modules or its result cannot be determined, the report names
+the gap in `incompleteFiles`.
+
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/react-usages.md)

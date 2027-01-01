@@ -9,6 +9,7 @@ use crate::react_traits::analyze::import_table::ImportTable;
 use crate::react_traits::analyze::jsx_resolve::{
     attribute_name, collect_local_components, element_root_and_suffix, resolve_target,
 };
+use crate::react_traits::pipeline::usages::dynamic::Loaders;
 use oxc_ast::ast::{
     JSXAttributeItem, JSXElementName, JSXMemberExpression, JSXMemberExpressionObject,
     JSXOpeningElement, Program,
@@ -19,8 +20,7 @@ use std::path::PathBuf;
 
 struct CallsiteVisitor<'a> {
     import_table: &'a ImportTable,
-    loaders: &'a ImportTable,
-    scope: Option<oxc_semantic::Scoping>,
+    loaders: &'a Loaders,
     local_components: &'a HashMap<String, String>,
     file_path: &'a PathBuf,
     source: &'a str,
@@ -47,16 +47,8 @@ impl<'a> Visit<'a> for CallsiteVisitor<'a> {
                 self.file_path,
             );
             // Keep the local export and the loaded export as independent targets.
-            let loader = self.loaders.get(&root);
-            if loader.is_some()
-                && !self
-                    .scope
-                    .as_ref()
-                    .is_some_and(|scope| module_reference(scope, &elem.name))
-            {
-                walk::walk_jsx_opening_element(self, elem);
-                return;
-            }
+            let (root_binding, loader) = self.loaders.resolve(&elem.name);
+            let local = local.filter(|_| root_binding);
             let target_export =
                 loader.map(|entry| (entry.module.clone(), entry.exported_name.clone()));
             let member = if namespace { properties.next() } else { first };
@@ -111,7 +103,7 @@ fn properties(name: &JSXElementName<'_>) -> Vec<String> {
 pub(crate) fn collect_jsx_callsites(
     program: &Program<'_>,
     import_table: &ImportTable,
-    loaders: &ImportTable,
+    loaders: &Loaders,
     file_path: &PathBuf,
     source: &str,
 ) -> Vec<RawCallsite> {
@@ -119,12 +111,6 @@ pub(crate) fn collect_jsx_callsites(
     let mut visitor = CallsiteVisitor {
         import_table,
         loaders,
-        scope: (!loaders.is_empty()).then(|| {
-            oxc_semantic::SemanticBuilder::new()
-                .build(program)
-                .semantic
-                .into_scoping()
-        }),
         local_components: &local_components,
         file_path,
         source,
@@ -132,13 +118,4 @@ pub(crate) fn collect_jsx_callsites(
     };
     visitor.visit_program(program);
     visitor.callsites
-}
-
-fn module_reference(scope: &oxc_semantic::Scoping, name: &JSXElementName<'_>) -> bool {
-    name.get_identifier().is_some_and(|id| {
-        scope
-            .get_reference(id.reference_id())
-            .symbol_id()
-            .is_some_and(|symbol| scope.get_root_binding(id.name) == Some(symbol))
-    })
 }

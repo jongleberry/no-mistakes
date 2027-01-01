@@ -131,9 +131,8 @@ fn asset_gaps(
     let mut gaps = Vec::new();
     if configs {
         use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
-        for (file, detail) in graph.component_resource_gaps() {
-            if file.extension().is_some_and(|ext| ext == "json")
-                && expanded.iter().any(|node| node.as_file() == Some(file))
+        for node in expanded {
+            if let Some((file, detail)) = node.as_file().and_then(|path| graph.config_input_gaps.get_key_value(path))
             {
                 gaps.push(TsConfigDiagnostic::config(TsConfigDiagnosticKind::InvalidExtends, file, detail));
             }

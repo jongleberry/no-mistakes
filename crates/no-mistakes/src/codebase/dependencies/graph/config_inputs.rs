@@ -39,7 +39,7 @@ pub(super) fn expand(
     super::nested_assets::expand(
         inputs,
         assets,
-        diagnostics,
+        &mut diagnostics.config_input_gaps,
         pending,
         |path| config_inputs(inputs.tsconfig_catalog, path, sources),
         |path, (), facts| {

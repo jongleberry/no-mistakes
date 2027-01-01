@@ -142,6 +142,7 @@
             parse_errors: fact_diagnostics.parse_errors,
             component_scripts: fact_diagnostics.component_scripts,
             component_resource_gaps: fact_diagnostics.component_resource_gaps,
+            config_input_gaps: fact_diagnostics.config_input_gaps,
             skipped_http_helpers: fact_diagnostics.skipped_http_helpers,
             resource_edge_details,
             selector_import_sites,

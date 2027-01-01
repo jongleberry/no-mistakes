@@ -358,9 +358,9 @@ Keep the const assertion and omit explicit annotations and other casts that
 could widen the tuple.
 
 For `const X = { a: ['oak', 'ash'] }`, neither property extractor flattens
-the array. Both report `target: X` with `property: a` as unanalyzable. Move
-the list to `const TREES = ['oak', 'ash']` and use `ts-array-literal` with
-`target: TREES`. Use static outer keys for `ts-const-object-property`. If a
+the array. Both report `target: X` with `property: a` as unanalyzable. Use `ts-array-literal` with
+`target: X` and `property: a` (or `target: X.a`) for one literal array on a
+module-level const object. Avoid spreads, computed keys and dynamic elements. Use static outer keys for `ts-const-object-property`. If a
 key repeats, only its last entry supplies the selected property.
 
 A declaration that does not exist is an empty set, so set `minSize: 1` to fail

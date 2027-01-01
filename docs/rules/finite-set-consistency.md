@@ -104,9 +104,9 @@ both sets even when the utilities are nested. For example,
 `Extract<Channel, string>` leaves the comparison unanalyzable because
 `string` does not list its members.
 
-An array nested under a registry key, such as `{ a: ['oak', 'ash'] }`, is
-unanalyzable for both property extractors. Neither can safely treat the list
-as an absent string. A computed registry key can replace a previous entry,
+For `const X = { a: ['oak', 'ash'] } as const`, the array extractor can
+compare the list at `X.a` directly. The two record property extractors still
+expect strings and cannot flatten a nested list. A computed registry key can replace a previous entry,
 so an unknown key also prevents comparison of the entries' properties.
 
 An SQL enum is found by name, quoted or not. If multiple schema-qualified

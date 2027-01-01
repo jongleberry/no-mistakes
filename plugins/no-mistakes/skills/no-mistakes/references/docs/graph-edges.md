@@ -567,6 +567,16 @@ one of its globs matches no file, or when none matches a TypeScript or JavaScrip
 file, because losing edges to a typo would hide affected files.
 Commands that read the edges also name a glob that matches no file.
 
+When neither project queue globs nor a queue policy configures queue
+analysis, `tests plan` still follows TypeScript and JavaScript queue edges
+whose queue or worker constructor resolves to glide-mq, provided the project
+imports glide-mq or declares it in a package manifest. Projects without that
+evidence do not collect project queue facts. This projection is limited to
+`tests plan` and the test part of `impacted-checks`: dependency queries and
+checks do not gain these edges.
+BullMQ, Asynq, Kafka, and other queue projections keep their existing
+test-selection behavior.
+
 For TypeScript and JavaScript Kafka, proven non-Kafka positional `.send("...")`
 receivers (HTTP replies, sockets, local non-Kafka classes, `ClientTCP`, and
 `Transport.TCP` factories) produce no edge.
@@ -786,9 +796,12 @@ other files even when `load("palette.txt")` is the only direct call.
 
 Paths, patterns, or cwd values that remain unknown produce no edge. Test
 planning reports a source-location warning (`dynamic-resource-path`,
-`dynamic-resource-pattern`, or `dynamic-resource-cwd`) when that call is on a
-selected impact path; configured triggers remain the explicit way to widen
-dynamic cases.
+`dynamic-resource-pattern`, or `dynamic-resource-cwd`) when the change reaches
+that file and a test can reach it (grouped into one warning when more than three
+call sites of the same kind are reached); it does not warn on unrelated plans or
+trigger the full suite by itself. Use a static path or configure explicit
+trigger files (`paths` with `tests` or `targets`) under
+`testPlan.<framework>.fullSuiteTriggers`.
 
 Only the pattern that the code spells out is a glob. The folder of the calling
 module, a literal `cwd`, and the repository's own path are names, so a module in

@@ -116,6 +116,7 @@ pub(super) fn note_worker<'a>(
         .unwrap_or((None, false));
     visitor.facts.workers.push(WorkerSite {
         file: visitor.path.to_path_buf(),
+        library: None,
         line: line_number(visitor.source, call.span.start),
         queue_name,
         queue_name_import,

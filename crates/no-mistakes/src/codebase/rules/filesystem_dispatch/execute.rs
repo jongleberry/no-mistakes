@@ -12,12 +12,14 @@ mod allow_scope;
 mod finalize;
 mod handled;
 mod next_config;
-mod outcomes;
+#[doc(hidden)]
+pub mod outcomes;
 mod parallel;
 mod projection;
 mod source_demand;
 mod special;
-mod sql_demand;
+#[doc(hidden)]
+pub mod sql_demand;
 mod timing;
 pub use outcomes::{
     run_filesystem_rules_with_config_snapshot_catalog_sources_facts_and_suppression,
@@ -173,7 +175,7 @@ fn run_prepared_filesystem_rules(
             root,
             config,
             files,
-            &facts.postgres().embedded_parse_failures,
+            (crate::codebase::postgres_analysis::hooks().embedded_parse_failures)(facts),
             session,
         )?;
         findings.extend(

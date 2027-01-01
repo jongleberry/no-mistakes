@@ -354,3 +354,72 @@ fn jest_closure_keeps_unbuilt_outputs_visible_but_indexes_only_the_source() {
     assert!(!prepared.graph_files.indexable().contains(&output));
     assert!(prepared.graph_files.indexable().contains(&input));
 }
+
+fn queue_projection_plan(root: &Path, changed: &str) -> (no_mistakes_core::tests::TestPlan, u64) {
+    let observer = no_mistakes_core::diagnostics::InvocationObserver::new(true);
+    let _guard = no_mistakes_core::diagnostics::InvocationGuard::install(observer.clone());
+    let mut args = framework_args(root, TestFramework::Vitest);
+    args.changed_file = vec![root.join(changed)];
+    let plan = crate::plan::detailed_plan(&args).unwrap();
+    let count = observer
+        .snapshot()
+        .work
+        .get("ts_facts.queue_project_files")
+        .copied()
+        .unwrap_or_default();
+    (plan, count)
+}
+
+fn queue_fixture(name: &str) -> PathBuf {
+    no_mistakes_core::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/queue-ast-hop")
+            .join(name)
+            .join("fixture"),
+    )
+}
+
+#[test]
+fn automatic_queue_projection_is_skipped_without_glide_evidence() {
+    let root = queue_fixture("no-glide-worker-impact");
+    let (plan, queue_files) = queue_projection_plan(&root, "src/plain.ts");
+
+    assert_eq!(
+        plan.selected_tests
+            .iter()
+            .map(|test| test.test_file.as_str())
+            .collect::<Vec<_>>(),
+        ["src/plain.test.ts"],
+        "{plan:#?}"
+    );
+    assert_eq!(queue_files, 0);
+}
+
+#[test]
+fn automatic_queue_projection_remains_for_imported_or_declared_glide_mq() {
+    for (fixture, changed, expected_test) in [
+        (
+            "glide-worker-impact",
+            "src/own-worker.ts",
+            "src/add.test.ts",
+        ),
+        (
+            "glide-declared-no-import",
+            "src/plain.ts",
+            "src/plain.test.ts",
+        ),
+    ] {
+        let root = queue_fixture(fixture);
+        let (plan, queue_files) = queue_projection_plan(&root, changed);
+        assert!(
+            plan.selected_tests
+                .iter()
+                .any(|test| test.test_file == expected_test),
+            "{fixture} {plan:#?}"
+        );
+        assert!(
+            queue_files > 0,
+            "{fixture} collected no project queue facts"
+        );
+    }
+}

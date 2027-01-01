@@ -1,0 +1,7 @@
+diff --git a/launch b/launch
+--- a/launch
++++ b/launch
+@@ -1 +1,2 @@
+-{"cookies":[]}
++#!/bin/sh
++echo ready

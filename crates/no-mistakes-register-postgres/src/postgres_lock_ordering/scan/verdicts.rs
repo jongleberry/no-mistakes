@@ -1,8 +1,8 @@
-use no_mistakes_core::codebase::check_facts::SqlFactContext;
-use no_mistakes_core::codebase::postgres::{
+use crate::postgres::{
     combine_sql_verdicts, sql_evidence_for_call, EmbeddedSqlFileFacts, SchemaCatalog,
     SqlStatementFileFacts,
 };
+use no_mistakes_core::codebase::check_facts::SqlFactContext;
 use no_mistakes_postgres_rules::lock_ordering::CompiledOptions;
 use no_mistakes_postgres_rules::lock_reason::SourceWaiver;
 

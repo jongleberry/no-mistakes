@@ -27,6 +27,12 @@ pub(super) fn apply_named_triggers<'a>(
         } else {
             compile_ordered_patterns(&trigger.paths)?
         };
+        let compiled_tests = if trigger.tests.is_empty() {
+            Vec::new()
+        } else {
+            compile_ordered_patterns(&trigger.tests)?
+        };
+        let mut matched_tests: Option<Vec<PathBuf>> = None;
         let compiled_task_inputs = (!trigger.task_inputs.is_empty() && !changed_files.is_empty())
             .then(|| {
                 let compiled = cache.compile(&trigger.task_inputs);
@@ -40,6 +46,7 @@ pub(super) fn apply_named_triggers<'a>(
             &trigger.name,
             &mut result.warnings,
         );
+        let structured = !trigger.targets.is_empty() || !trigger.tests.is_empty();
         for changed in changed_files {
             let rel = relative_path(root, changed);
             let matched = super::matches_change(&aliases, changed, &rel, |rel| {
@@ -51,7 +58,7 @@ pub(super) fn apply_named_triggers<'a>(
             if !matched {
                 continue;
             }
-            if trigger.targets.is_empty() {
+            if !structured {
                 if ignored_changed_test(changed, ignored_sets) {
                     continue;
                 }
@@ -70,11 +77,31 @@ pub(super) fn apply_named_triggers<'a>(
                 ) {
                     continue;
                 }
-                result
-                    .targeted
-                    .entry(changed.clone())
-                    .or_default()
-                    .extend(trigger.targets.iter().cloned());
+                if !trigger.targets.is_empty() {
+                    result
+                        .targeted
+                        .entry(changed.clone())
+                        .or_default()
+                        .extend(trigger.targets.iter().cloned());
+                }
+                if !compiled_tests.is_empty() {
+                    let tests = matched_tests.get_or_insert_with(|| {
+                        discovered_test_files
+                            .iter()
+                            .filter(|test_path| {
+                                matches_ordered(&compiled_tests, &relative_path(root, test_path))
+                            })
+                            .cloned()
+                            .collect()
+                    });
+                    if !tests.is_empty() {
+                        result
+                            .targeted_tests
+                            .entry(changed.clone())
+                            .or_default()
+                            .extend(tests.iter().cloned());
+                    }
+                }
             }
         }
     }

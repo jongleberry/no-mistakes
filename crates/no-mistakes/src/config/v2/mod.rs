@@ -19,7 +19,8 @@ pub(crate) use no_mistakes_config::v2::{
 mod postgres_project_scope;
 #[doc(hidden)]
 pub use postgres_project_scope::postgres_project_pattern;
-pub(crate) use postgres_project_scope::postgres_root_prefix;
+#[doc(hidden)]
+pub use postgres_project_scope::postgres_root_prefix;
 
 pub mod discover {
     pub use super::super::core_loaders::{

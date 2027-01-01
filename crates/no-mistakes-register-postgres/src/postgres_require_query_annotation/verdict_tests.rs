@@ -1,6 +1,6 @@
 // Output cases moved to cli_postgres_snapshot_require_query_annotation.
 use super::*;
-use no_mistakes_core::codebase::postgres::SqlVerdictStatus;
+use crate::postgres::SqlVerdictStatus;
 
 #[test]
 fn advise_records_only_proven_executor_candidates() {

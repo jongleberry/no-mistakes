@@ -13,6 +13,7 @@ use std::path::{Path, PathBuf};
 
 pub mod attributes;
 mod fallback;
+mod fallback_targets;
 mod input;
 pub use input::ChangesInput;
 mod matching;

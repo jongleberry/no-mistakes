@@ -9,8 +9,10 @@ mod diagnostic_kind;
 mod diagnostic_kind_tests;
 pub mod jest;
 pub(super) mod runner_warnings;
+mod storage_state;
 pub use diagnostic_kind::warning_type;
-pub use runner_warnings::{apply_project_warnings, apply_vitest_project_warnings};
+pub(crate) use runner_warnings::apply_project_warnings;
+pub use runner_warnings::apply_vitest_project_warnings;
 const WARNING_TYPE: &str = "test-config-fallback";
 #[doc(hidden)]
 pub fn warning(file: String, line: u32, message: String) -> Warning {
@@ -62,7 +64,7 @@ pub fn apply(
     plan.warnings.extend(package_warnings(
         &prepared.root,
         &prepared.config,
-        &prepared.visible_paths.source_store_for(&prepared.root),
+        prepared.source_store(),
         Some(prepared),
         args.framework == Some(TestFramework::Cargo),
         &plan.changed_files,
@@ -84,8 +86,10 @@ pub fn apply(
                 .collected
                 .inventory_files
                 .iter()
-                .chain(&prepared.collected.deleted)
                 .chain(&entry_files),
+            &prepared.collected.deleted,
+            &prepared.collected.diff_files,
+            prepared.source_store(),
             plan,
         );
         let warnings = prepared.playwright_matcher_fallbacks(plan)?;

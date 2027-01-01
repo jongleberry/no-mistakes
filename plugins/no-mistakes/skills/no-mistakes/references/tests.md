@@ -182,6 +182,25 @@ competing stars with an explicit named export. If a wrapper such as
 `identity(vi)` hides the runner,
 export the imported value directly to make its identity clear.
 
+Computed filesystem reads (`dynamic-resource-path`, `dynamic-resource-pattern`,
+`dynamic-resource-cwd`) warn only when the change reaches that test or helper,
+never on unrelated plans, and never trigger the full suite by themselves. When a
+plan reaches more than three call sites of the same kind, they are grouped into
+one warning naming the first three `file:line` locations (pass `--format explain`
+or `--full-warning-files` to list all of them). To resolve a warning, switch to
+a static path or declare explicit trigger files under
+`testPlan.<framework>.fullSuiteTriggers` using `paths` with `tests` (for
+specific test files/globs) or `targets` (for runner projects):
+
+```yaml
+testPlan:
+  vitest:
+    fullSuiteTriggers:
+      - name: palette-readers
+        paths: [palette.txt]
+        tests: [qa/color.test.mts, qa/helper.test.mts]
+```
+
 For Vitest 4 and 5, `test.typecheck.enabled: true` adds the project's
 `typecheck.include` matches to ordinary targets after `typecheck.exclude`.
 The defaults match `**/*.{test,spec}-d.?(c|m)[jt]s?(x)` and exclude

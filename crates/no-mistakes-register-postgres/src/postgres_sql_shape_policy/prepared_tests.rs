@@ -1,8 +1,8 @@
 use super::*;
+use crate::postgres::EmbeddedSqlOptions;
 use no_mistakes_core::codebase::check_facts::{
     collect_check_facts_with_graph_files_playwright_and_sources, CheckFactMap, CheckFactPlan,
 };
-use no_mistakes_core::codebase::postgres::EmbeddedSqlOptions;
 use std::sync::Arc;
 
 // Output cases moved to cli_postgres_snapshot_sql_shape_policy.

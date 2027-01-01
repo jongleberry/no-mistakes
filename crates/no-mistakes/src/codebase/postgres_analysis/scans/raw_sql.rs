@@ -27,7 +27,8 @@ pub struct RawSqlLiteralScan {
 }
 
 impl RawSqlLiteralScan {
-    pub(crate) fn for_rule(
+    #[doc(hidden)]
+    pub fn for_rule(
         root: &Path,
         config: &NoMistakesConfig,
         rule: &RuleDef,
@@ -46,7 +47,8 @@ impl RawSqlLiteralScan {
         }))
     }
 
-    pub(crate) fn includes(&self, root: &Path, path: &Path) -> bool {
+    #[doc(hidden)]
+    pub fn includes(&self, root: &Path, path: &Path) -> bool {
         if !crate::codebase::dependencies::extract::is_indexable(path) {
             return false;
         }
@@ -56,7 +58,8 @@ impl RawSqlLiteralScan {
             && self.option_paths.includes(&rel)
     }
 
-    pub(crate) fn exempt_calls(&self) -> &[RawSqlExemptCall] {
+    #[doc(hidden)]
+    pub fn exempt_calls(&self) -> &[RawSqlExemptCall] {
         &self.exempt_calls
     }
 }

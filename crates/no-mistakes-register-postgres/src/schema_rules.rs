@@ -79,8 +79,7 @@ pub(crate) fn run_filesystem(
     Some(result.and_then(|mut findings| {
         // This advisory judges literal JSON writes only; opaque SQL is explicitly out of scope.
         if rule_id != postgres_json_relation_ids::RULE_ID
-            && no_mistakes_core::codebase::postgres::PREPARED_EMBEDDED_SQL_RULE_IDS
-                .contains(&rule_id)
+            && crate::postgres::PREPARED_EMBEDDED_SQL_RULE_IDS.contains(&rule_id)
         {
             if let Some(facts) = facts {
                 findings.extend(postgres_undeclared_executors::check(

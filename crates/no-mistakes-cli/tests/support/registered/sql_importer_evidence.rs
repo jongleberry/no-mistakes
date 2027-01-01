@@ -37,6 +37,9 @@ fn sql_importer_evidence_shares_graph_and_supplemental_programs() {
     let facts = &maps[0].ts;
     assert!(!facts[&graph].ts.imports.is_empty());
     for path in [graph, supplemental] {
-        assert_eq!(facts[&path].importer_evidence_summary(), (true, true));
+        assert_eq!(
+            no_mistakes_register_postgres::postgres::check_analysis::file::test_support::importer_evidence_summary(&facts[&path]),
+            (true, true)
+        );
     }
 }

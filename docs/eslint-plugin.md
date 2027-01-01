@@ -532,6 +532,13 @@ class member. Both ECMAScript imports and literal CommonJS `require` calls are
 supported. See [the rule reference](eslint-rules/postgres-pool-requires-error-listener.md)
 for supported patterns and fixes.
 
+### `react-form-locks-fields-while-saving`
+
+This opt-in rule adds `fieldComponents` and `buttonComponents` to native
+controls. Both default to empty arrays. `busyWords` replaces the default
+request words (busy, saving, pending, submitting and loading). All three
+options are arrays of strings.
+
 ### `react-no-nullish-react-node`
 
 `unanalyzable?: "finding" | "ignore"` defaults to `"finding"`. A ReactNode
@@ -543,6 +550,12 @@ import that cannot be resolved reports instead of passing silently.
 `use(Promise.resolve(...))` call whose import cannot be resolved reports
 instead of passing silently. `require("react")` and
 `import React = require("react")` are runtime `use` bindings.
+
+### `react-result-message-needs-live-region`
+
+This opt-in rule needs `resultClasses` to identify result text.
+`alertComponents` names components that announce their children.
+Both options take arrays of strings. Neither has built-in names.
 
 ### `server-require-nullable-fetch-wrapper`
 
@@ -942,7 +955,7 @@ set it to `false` to report those too. `message` customizes the diagnostic. See 
 ### Error fields, adjacent awaits, and pagination
 
 - `no-object-assign-error` accepts `constructors` to add names beyond the default `*Error` convention.
-- `no-sequential-independent-awaits` accepts `minRun` to set the minimum number of consecutive awaits to report. The `ignoreCallees` option keeps authorization gates separate from protected reads.
+- `no-sequential-independent-awaits` accepts `minRun` to set the minimum number of consecutive awaits to report. The `ignoreCallees` option keeps authorization gates separate from protected reads. Set `readCallees` to count only reads from selected imports and `handleNames` to exclude client and transaction arguments.
 - `pagination-no-exact-limit-has-next` accepts `names` to replace the default pagination flag names. `bounds` replaces the default bound (`["limit"]`) with exact identifiers or static paths such as `pageSize` or `options.limit`. `rowProperties` names the result property that holds the fetched rows, so `page.rows.length` matches. `literalFetchSizes` also matches a positive integer when the fetch asks for exactly that many rows. Fetching one extra row and comparing with `>` stays allowed. `checkUnverifiedLengths` also checks named bounds in helpers without visible fetch evidence and defaults to false; an array of flag names limits it to those names. The `checkUnverifiedBindings` option can check a variable declaration or direct assignment even when the fetch is elsewhere. This adds no checks on object properties or member assignments, so a batch result can still request an empty final read. The two options are additive and both lists use names from `names`. With either option, enable `literalFetchSizes` for positive integer comparisons such as `rows.length === 100`. Include `"getEffectiveLimit()"` in `bounds` to match direct calls such as `getEffectiveLimit(options) == rows.length` when the fetch is external. Arguments can vary. Keep batch readers that intentionally allow an empty read outside this override.
 
 ### `restricted-member-reads`
@@ -960,3 +973,14 @@ Opt-in, single-file JSX element and component prop policy; scope files with norm
 ### `no-eager-promise-fanout`
 
 Select declarations, variable-bound functions and methods by name in `functions`. Use lint overrides to select files. Global Promise `combinators` default to all, allSettled, any and race. Eager `methods` default to map, flatMap and forEach. Both lists replace their defaults. Immediate argument evaluation includes spreads and inline invocations. Anonymous callbacks can start their own aggregate within a serial function. Set `message` to customize the diagnostic. See [examples](eslint-rules/no-eager-promise-fanout.md).
+
+### `nextjs-no-static-title-on-not-found-page`
+
+Opt in on gated App Router pages with ESLint `files` globs. Public missing-item pages can otherwise match too.
+`helpers` lists local import names that take a metadata object first (default empty).
+`publicTitle` exempts the exact public 404 text when supplied.
+
+### `react-no-stale-row-close`
+
+Opt in with `setters`, an array of regular expressions matching local setter names.
+Use anchors for exact names. The default empty list checks nothing.

@@ -567,6 +567,52 @@ jobs:
         shell: bash
         run: node "$CHECK_SCRIPT" compare "$RUNNER_TEMP/baseline.json" "$RUNNER_TEMP/candidate.json"
 
+  plans:
+    name: Consumer test plans
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out plan comparison scripts
+        timeout-minutes: 3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - name: Install Node.js
+        timeout-minutes: 2
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Download candidate CLI
+        timeout-minutes: 2
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: consumer-check-cli
+          path: ${{ runner.temp }}/cli
+      - name: Check out vouchington/vouchington
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: vouchington/vouchington
+          path: consumers/vouchington/vouchington
+          persist-credentials: false
+      - name: Check out funraiseme/funraise.me
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: funraiseme/funraise.me
+          path: consumers/funraiseme/funraise.me
+          persist-credentials: false
+      - name: Compare test plans with the latest release
+        env:
+          PLAN_RELEASE_TOKEN: ${{ github.token }}
+        timeout-minutes: 15
+        run: |
+          chmod +x "$RUNNER_TEMP/cli/no-mistakes"
+          node .github/scripts/consumer-plans.mts "$RUNNER_TEMP/cli/no-mistakes" consumers
+
   outside:
     name: Outside project diagnostics
     needs: build
@@ -615,7 +661,7 @@ jobs:
   summary:
     name: Consumer check summary
     if: ${{ always() }}
-    needs: [setup, build, check, plugin]
+    needs: [setup, build, check, plugin, plans]
     runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
@@ -626,11 +672,12 @@ jobs:
           SETUP_RESULT: ${{ needs.setup.result }}
           BUILD_RESULT: ${{ needs.build.result }}
           CHECK_RESULT: ${{ needs.check.result }}
+          PLANS_RESULT: ${{ needs.plans.result }}
           PLUGIN_RESULT: ${{ needs.plugin.result }}
         run: |
           set -euo pipefail
-          echo "setup=$SETUP_RESULT build=$BUILD_RESULT check=$CHECK_RESULT plugin=$PLUGIN_RESULT"
-          if [[ "$SETUP_RESULT" != success || "$BUILD_RESULT" != success || "$CHECK_RESULT" != success || "$PLUGIN_RESULT" != success ]]; then
-            echo "::error::A consumer repository failed no-mistakes check or the ESLint plugin check with this commit, or setup or the build failed. This is a release blocker; see the failed job above."
+          echo "setup=$SETUP_RESULT build=$BUILD_RESULT check=$CHECK_RESULT plugin=$PLUGIN_RESULT plans=$PLANS_RESULT"
+          if [[ "$SETUP_RESULT" != success || "$BUILD_RESULT" != success || "$CHECK_RESULT" != success || "$PLUGIN_RESULT" != success || "$PLANS_RESULT" != success ]]; then
+            echo "::error::A consumer repository failed no-mistakes check, test plans or the ESLint plugin check with this commit, or setup or the build failed. This is a release blocker; see the failed job above."
             exit 1
           fi

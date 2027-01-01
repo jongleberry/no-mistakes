@@ -68,7 +68,8 @@ impl SqlFingerprints {
     }
 }
 
-pub(in crate::check_ratchet) fn index(finding: &RuleFinding) -> Option<usize> {
+#[doc(hidden)]
+pub fn index(finding: &RuleFinding) -> Option<usize> {
     if finding.rule != "postgres-no-offset" {
         return None;
     }

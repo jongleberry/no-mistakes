@@ -11,11 +11,8 @@ pub(crate) fn replay_probe(application: &Application<'_>, index: usize) -> anyho
         .into_iter()
         .filter(|path| compiled.includes(&relative_slash_path(application.root, path)))
         .collect();
-    let sql_paths = no_mistakes_core::codebase::postgres::postgres_sql_paths(
-        application.root,
-        &files,
-        &compiled.schema,
-    )?;
+    let sql_paths =
+        crate::postgres::postgres_sql_paths(application.root, &files, &compiled.schema)?;
     let view = application.view(index)?;
     let read = no_mistakes_core::codebase::rules::ts_and_rust_sql_files(
         files,

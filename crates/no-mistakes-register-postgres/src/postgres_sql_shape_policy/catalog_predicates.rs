@@ -1,9 +1,10 @@
 use super::{scan::finding, CompiledOptions, DISJOINT_TARGET_OR, RULE_ID, VACUOUS_NOT_NULL_OR};
-use no_mistakes_core::codebase::check_facts::SqlFactContext;
-use no_mistakes_core::codebase::postgres::prepared::PreparedSqlFragment;
-use no_mistakes_core::codebase::postgres::{
+use crate::postgres::prepared::PreparedSqlFragment;
+use crate::postgres::{
     statements::SqlFactSite, CatalogTable, SchemaCatalog, SqlStatementFileFacts, SqlVerdictStatus,
 };
+use crate::CheckFactMapPostgresExt as _;
+use no_mistakes_core::codebase::check_facts::SqlFactContext;
 use no_mistakes_core::codebase::ts_source::SourceStore;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::Path;

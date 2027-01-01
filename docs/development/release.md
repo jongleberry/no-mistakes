@@ -1,4 +1,4 @@
-<!-- cspell:ignore Sigstore TLOG packument unpromoted ECONNRESET ECONNREFUSED ETIMEDOUT vouchington Zpublish codegen cdylib rlib LINKEDIT monomorphizations granit cssparser -->
+<!-- cspell:ignore Sigstore TLOG packument unpromoted ECONNRESET ECONNREFUSED ETIMEDOUT vouchington funraise Zpublish codegen cdylib rlib LINKEDIT monomorphizations granit cssparser -->
 
 # Release stages
 
@@ -64,11 +64,12 @@ before releasing the next batch.
 
 A missing index entry counts as a new name. Five new names can go out at
 once across batches, then one more every ten minutes. Existing names can
-ship as soon as their dependencies are ready. A release with only existing
-names keeps its usual batches and error handling.
+ship as soon as their dependencies are ready.
 
-When a release includes new names and Cargo reports HTTP 429, the helper
-waits until the registry's retry time, or ten minutes without a usable hint.
+crates.io also limits updates to existing crates. A release of every workspace
+crate can reach that limit before its last batch. When Cargo reports HTTP 429,
+the helper waits until the registry's retry time. Without a usable hint it
+waits ten minutes if the release includes new names, and one minute otherwise.
 After a rate limit or Cargo index timeout it checks confirmed uploads and
 refreshes pending versions before retrying. Each indexing wait allows five
 minutes. Five consecutive failed attempts stop the release. A successful
@@ -90,12 +91,10 @@ partial publication, resume the same tagged version.
 Pushes to `main` trigger the `Consumer check` workflow
 (`.github/workflows/consumer-check.yml`), which checks the newest `main` tip
 of each merge burst so regressions do not break the repositories that depend
-on `no-mistakes`, replacing local pre-release validation. The blocking consumer
+on `no-mistakes`, replacing local pre-release validation. The check and plugin
 repositories are listed in the
 `CONSUMER_REPOS` repository variable, a JSON array of public `owner/repo`
-strings, so the matrix list lives outside the workflow source; only
-repository-specific preparation (currently `vouchington/vouchington`) names a
-consumer in the workflow. An empty or malformed
+strings. An empty or malformed
 variable, or a repository that is not public, fails the workflow instead of
 passing with fewer consumers.
 
@@ -169,6 +168,17 @@ Yarn 2 consumer is skipped because its package swap cannot disable builds. A
 `source_ref` that predates that script also skips the plugin check, so a green
 run for an older tag does not cover plugin diagnostics.
 
+A CLI release also requires a green `Consumer test plans` job. A clean
+`check` can miss a planner regression that runs every test on an ordinary
+change or drops a test the release selected. The job compares the candidate
+and latest published CLI on the same Vouchington and funraise.me checkouts.
+It disables the selection size threshold so large targeted plans stay distinct
+from fallbacks. The reviewed cases in `.github/scripts/consumer-plans.json`
+set the full-suite expectation independently of the release, which may itself
+have regressed. Even when the release falls back, its named tests remain the
+baseline. Each accepted loss needs a reason. Missing inputs and CLI failures
+block release because they leave the comparison incomplete.
+
 The consumers require `no-mistakes check` to pass before merging, so a red leg
 means `main` has a regression a consumer would hit. The workflow is advisory:
 it is not a required check and does not run on pull requests. A red run blocks
@@ -182,7 +192,7 @@ current workflow, so it works for tags that predate the workflow. Reproduce a fa
 
 ### Outside project diagnostics
 
-Only setup, the CLI build, and the configured consumer and plugin checks
+Only setup, the CLI build, and the consumer, plugin and test plan checks
 decide the release gate. On pushes to `main`, a separate job compares the
 same optimized CLI with the latest published Linux release on public source
 archives. It runs alongside the blocking consumers. No outside result or

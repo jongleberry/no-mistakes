@@ -46,6 +46,8 @@ export interface AwaitCalleeImport {
 
 export interface NoSequentialIndependentAwaitsOptions {
   minRun?: number;
+  readCallees?: AwaitCalleeImport[];
+  handleNames?: string[];
   ignoreCallees?: (string | AwaitCalleeImport)[];
 }
 

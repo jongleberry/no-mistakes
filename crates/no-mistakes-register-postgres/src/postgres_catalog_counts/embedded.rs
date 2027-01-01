@@ -1,8 +1,6 @@
+use crate::postgres::{EmbeddedSqlOptions, SqlObligationVerdict, SqlVerdictStatus};
 use anyhow::Result;
 use no_mistakes_core::codebase::check_facts::SqlFactContext;
-use no_mistakes_core::codebase::postgres::{
-    EmbeddedSqlOptions, SqlObligationVerdict, SqlVerdictStatus,
-};
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use no_mistakes_postgres_engine::SqlStatementFileFacts;
 use no_mistakes_rule_kernel::finding::RuleFinding;

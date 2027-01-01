@@ -16,7 +16,7 @@ fn missing_sql_text_or_value_facts_never_create_identifier_findings() {
         Default::default(),
     );
     let opts = compile(RULE_ID, &Options::default()).unwrap();
-    let embedded = no_mistakes_core::codebase::postgres::EmbeddedSqlCall::default();
+    let embedded = crate::postgres::EmbeddedSqlCall::default();
     let mut call = SqlCall {
         file: file.clone(),
         span: (0, 0),

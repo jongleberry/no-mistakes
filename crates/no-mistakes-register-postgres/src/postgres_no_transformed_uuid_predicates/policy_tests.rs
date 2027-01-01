@@ -1,7 +1,7 @@
 use super::tests::{config, fixture};
 use super::*;
+use crate::postgres::SqlVerdictStatus;
 use no_mistakes_core::codebase::check_facts::CheckFactMap;
-use no_mistakes_core::codebase::postgres::SqlVerdictStatus;
 
 // Output cases moved to cli_postgres_snapshot_transformed_uuid_predicates.
 // Finding counts are snapshotted; verdict status, spans, and residual reasons stay here.
@@ -20,15 +20,15 @@ fn run(
     )
     .unwrap();
     let mut plan = no_mistakes_core::codebase::check_facts::CheckFactPlan {
-        postgres_schema_catalog_paths:
-            no_mistakes_core::codebase::postgres::configured_schema_catalog_paths(&cfg, &[RULE_ID])
-                .unwrap(),
+        postgres_schema_catalog_paths: crate::postgres::configured_schema_catalog_paths(
+            &cfg,
+            &[RULE_ID],
+        )
+        .unwrap(),
         ..Default::default()
     };
-    no_mistakes_core::codebase::postgres::configure_prepared_postgres_plan(&root, &cfg, &mut plan)
-        .unwrap();
-    no_mistakes_core::codebase::postgres::assign_prepared_embedded_sql_options(&cfg, &mut plan)
-        .unwrap();
+    crate::postgres::configure_prepared_postgres_plan(&root, &cfg, &mut plan).unwrap();
+    crate::postgres::assign_prepared_embedded_sql_options(&cfg, &mut plan).unwrap();
     let mut facts =
         no_mistakes_core::codebase::check_facts::collect_check_facts_with_graph_files_playwright_and_sources(
             &root,

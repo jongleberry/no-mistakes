@@ -1,6 +1,7 @@
 use super::{BTreeMap, BTreeSet, BatchCheckFactRequest, CheckFactPlan, FactDemand, PathBuf};
 
-pub(super) fn select(
+#[doc(hidden)]
+pub fn select(
     request: &BatchCheckFactRequest,
     id: usize,
     demands: &BTreeMap<PathBuf, Vec<FactDemand>>,
@@ -39,7 +40,8 @@ fn selected(root: &std::path::Path, plan: &CheckFactPlan, path: &std::path::Path
         .any(|scan| scan.paths.includes(&relative))
 }
 
-pub(in crate::codebase::check_facts) fn single(
+#[doc(hidden)]
+pub fn single(
     root: &std::path::Path,
     files: &[PathBuf],
     plan: &CheckFactPlan,

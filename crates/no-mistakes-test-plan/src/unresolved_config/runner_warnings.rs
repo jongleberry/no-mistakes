@@ -1,10 +1,13 @@
 use super::{mark_fallback, TestPlan, Warning};
 use std::collections::BTreeSet;
 use std::path::Path;
-pub fn apply_project_warnings<'a>(
+pub(crate) fn apply_project_warnings<'a>(
     root: &std::path::Path,
     configs: &[no_mistakes_core::codebase::playwright_hooks::UnresolvedPlaywrightProject],
-    mut changes: impl Iterator<Item = &'a std::path::PathBuf>,
+    changes: impl Iterator<Item = &'a std::path::PathBuf>,
+    deleted: &[std::path::PathBuf],
+    patches: &[crate::diff_parser::DiffFile],
+    sources: &no_mistakes_core::codebase::ts_source::SourceStore,
     plan: &mut TestPlan,
 ) {
     use no_mistakes_core::codebase::playwright_hooks::UnresolvedPlaywrightCause::StorageState;
@@ -25,7 +28,7 @@ pub fn apply_project_warnings<'a>(
         .filter(|issue| issue.cause == StorageState)
         .peekable();
     if paths.peek().is_some() {
-        if changes.any(|path| could_hold_storage_state(path)) {
+        if super::storage_state::may_have_changed(changes, deleted, patches, sources) {
             mark_fallback(
                 plan,
                 "Playwright storageState paths could not be resolved statically",
@@ -38,21 +41,6 @@ pub fn apply_project_warnings<'a>(
             message: issue.plan_message(),
         }));
     }
-}
-
-// Use only the name so deleted paths and diff inputs get the same decision.
-fn could_hold_storage_state(path: &std::path::Path) -> bool {
-    let Some(extension) = path.extension() else {
-        return true;
-    };
-    // Use only the name so deleted paths and diff inputs get the same decision.
-    let name = path.file_name().and_then(|n| n.to_str());
-    extension.eq_ignore_ascii_case("json")
-        && !crate::prepared_plan::is_compiler_config_name(path)
-        && !name.is_some_and(|n| {
-            n == "package.json"
-                || no_mistakes_core::codebase::lockfile::LOCKFILE_BASENAMES.contains(&n)
-        })
 }
 
 mod vitest;

@@ -4,7 +4,8 @@ use anyhow::Result;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use std::path::{Path, PathBuf};
 
-pub(crate) use no_mistakes_rule_kernel::postgres_unanalyzable_schema::uses_ddl_projection;
+#[doc(hidden)]
+pub use no_mistakes_rule_kernel::postgres_unanalyzable_schema::uses_ddl_projection;
 pub use no_mistakes_rule_kernel::postgres_unanalyzable_schema::{
     parse_gap, PARSE_DIRECTIVE, RULE_IDS,
 };

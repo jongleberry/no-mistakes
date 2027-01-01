@@ -1,6 +1,8 @@
 use super::{checks, FileFacts, HashMap, InternalWorker, JobKey, Path, PathBuf};
+use crate::extract_model::QueueLibrary;
 use crate::types::QueueKey;
 use no_mistakes_ts_analysis::ts_resolver::ImportResolverFacade;
+use std::collections::HashSet;
 
 /// Keep uncertain matches in the planning projection. Checks need evidence
 /// that a job is handled, whereas a test needs only a possible route.
@@ -8,13 +10,17 @@ pub fn visit_jobs(
     root: &Path,
     mut facts: HashMap<PathBuf, FileFacts>,
     resolver: &impl ImportResolverFacade,
-    mut visit: impl FnMut(&JobKey, &[&Path], &[&Path]),
+    mut visit: impl FnMut(&JobKey, &[&Path], &[&Path], bool),
 ) {
     let (producers, mut workers) =
         crate::resolve::resolve_project(root, &mut facts, resolver, &crate::EmptyTestScope);
     let mut dynamic = HashMap::<_, Vec<_>>::new();
+    let mut dynamic_glide = HashSet::new();
     for producer in &producers {
         if let (Some(queue), None) = (&producer.queue, &producer.site.job) {
+            if producer.library == Some(QueueLibrary::GlideMq) {
+                dynamic_glide.insert(queue.clone());
+            }
             dynamic
                 .entry(queue)
                 .or_default()
@@ -24,6 +30,11 @@ pub fn visit_jobs(
     let named = checks::index_producers(&producers);
     let mut destinations = HashMap::<_, Vec<_>>::new();
     for worker in &mut workers {
+        if worker.site.library == Some(QueueLibrary::GlideMq) {
+            if let Some(queue) = &worker.queue {
+                dynamic_glide.insert(queue.clone());
+            }
+        }
         include_unreadable_dispatch(worker);
         let Some(queue) = &worker.queue else { continue };
         if dynamic.contains_key(queue) {
@@ -45,7 +56,12 @@ pub fn visit_jobs(
         let job = dynamic_job(queue, &named);
         targets.sort_unstable();
         targets.dedup();
-        visit(&job, &dynamic[queue], &targets);
+        visit(
+            &job,
+            &dynamic[queue],
+            &targets,
+            dynamic_glide.contains(queue),
+        );
     }
 
     let workers = checks::index_workers(&workers, named.keys(), &facts);
@@ -61,7 +77,13 @@ pub fn visit_jobs(
         }
         targets.sort_unstable();
         targets.dedup();
-        visit(&job, &sources, &targets);
+        let glide_backed = sites
+            .iter()
+            .any(|producer| producer.library == Some(QueueLibrary::GlideMq))
+            || matches
+                .iter()
+                .any(|worker| worker.site.library == Some(QueueLibrary::GlideMq));
+        visit(&job, &sources, &targets, glide_backed);
     }
 }
 

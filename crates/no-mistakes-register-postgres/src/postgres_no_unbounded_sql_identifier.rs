@@ -4,6 +4,7 @@ use super::postgres_sql_cross_file::{
     sql_calls, unique_export, unique_namespace_member, walk_expression, Bindings, Provenance,
     RegistryRoutes, SqlCall,
 };
+use no_mistakes_core::codebase::check_facts::SqlFactContext as _;
 use no_mistakes_core::codebase::{
     check_facts::CheckFactMap,
     dependencies::{

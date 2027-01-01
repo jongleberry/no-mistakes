@@ -1,3 +1,4 @@
+use crate::CheckFactMapPostgresExt as _;
 use anyhow::Result;
 use no_mistakes_core::config::v2::NoMistakesConfig;
 use no_mistakes_postgres_rules::object_naming::{compile, evaluate, Compiled, Options};

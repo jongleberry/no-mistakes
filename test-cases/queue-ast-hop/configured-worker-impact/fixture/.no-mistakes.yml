@@ -1,0 +1,23 @@
+version: 2
+queues:
+  factories: [createQueue]
+tests:
+  vitest:
+    projects:
+      unit:
+        include: ["src/**/*.test.ts"]
+rules:
+  - rule: queue-dashboard-reachability
+    scope: repository
+    options:
+      queuePattern: src/queues.ts
+      factorySpecifier: "@queues/factory"
+      factoryFunction: createQueue
+projects:
+  api:
+    type: server
+    root: .
+    routes: ["routes/**"]
+    queues:
+      enqueues: ["src/**"]
+      workers: ["src/**"]

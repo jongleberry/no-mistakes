@@ -292,18 +292,6 @@ fn observed_catalog_preserves_postgres_ordering_state() {
         false
     );
 
-    let mut facts = crate::codebase::check_facts::CheckFactMap::default();
-    assert!(facts.postgres_ordering_catalog("../catalog.json").is_err());
-    facts
-        .postgres_catalogs_mut()
-        .insert("catalog.json".into(), Ok(Arc::new(loaded.clone())));
-    assert!(facts.postgres_ordering_catalog("catalog.json").is_ok());
-    assert!(facts
-        .postgres_schema_catalog("catalog.json")
-        .unwrap_err()
-        .to_string()
-        .contains("requires a complete schema catalog"));
-
     assert!(matches!(
         loaded.resolve_constraint("\"Catalog.Test\".\"Items\"", "\"Email.Unique\""),
         ResolvedArbiter::Exact(_)

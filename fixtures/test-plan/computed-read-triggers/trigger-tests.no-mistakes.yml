@@ -1,0 +1,9 @@
+testPlan:
+  vitest:
+    fullSuiteTriggers:
+      - name: palette-readers
+        paths: [palette.txt]
+        tests:
+          - qa/diamond.test.mts
+          - qa/direct-reader.test.mts
+          - qa/parallel.test.mts

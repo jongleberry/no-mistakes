@@ -1,0 +1,9 @@
+diff --git a/src/commonjs-deleted-worker.js b/src/commonjs-deleted-worker.js
+deleted file mode 100644
+--- a/src/commonjs-deleted-worker.js
++++ /dev/null
+@@ -1,4 +0,0 @@
+-const { Worker } = require("glide-mq");
+-new Worker("alpha", async (job) => {
+-  if (job.name === "commonjs-deleted") return job.data;
+-});

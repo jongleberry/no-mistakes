@@ -84,14 +84,14 @@ pub(super) fn run_check(
         .transpose()?;
 
     let mut fact_plan = standalone_fact_plan(&config)?;
-    crate::codebase::postgres::configure_prepared_postgres_plan(root, &config, &mut fact_plan)?;
-    crate::codebase::postgres::assign_prepared_embedded_sql_options(&config, &mut fact_plan)?;
+    let pg = crate::codebase::postgres_analysis::hooks();
+    (pg.configure_plan)(root, &config, &mut fact_plan)?;
+    (pg.assign_embedded_sql_options)(&config, &mut fact_plan)?;
     fact_plan.embedded_sql = !fact_plan.embedded_sql_options.is_empty();
-    fact_plan.postgres_schema_catalog_paths =
-        crate::codebase::postgres::configured_schema_catalog_paths(
-            &config,
-            crate::codebase::postgres::SCHEMA_CATALOG_RULE_IDS,
-        )?;
+    fact_plan.postgres_schema_catalog_paths = (pg.configured_schema_catalog_paths)(
+        &config,
+        crate::codebase::postgres::SCHEMA_CATALOG_RULE_IDS,
+    )?;
     if let (Some(plan), Some(prepared)) = (graph_plan, prepared_graph.as_ref()) {
         let (graph_facts, graph_context) =
             crate::codebase::dependencies::graph::ts_fact_plan_and_context_for_plan_with_prepared(

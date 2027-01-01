@@ -13,7 +13,7 @@ mod wrapped_suppression;
 
 use super::check_with_files;
 use super::RULE_ID;
-use no_mistakes_core::codebase::postgres::{SchemaCatalog, SqlBoundFact};
+use crate::postgres::{SchemaCatalog, SqlBoundFact};
 use no_mistakes_core::config::v2::{
     schema::{RuleDef, RuleScope},
     NoMistakesConfig,

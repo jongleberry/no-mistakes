@@ -1,14 +1,14 @@
 use super::CompiledOptions;
 mod recovered;
-use crate::postgres_no_transformed_uuid_predicates::evaluate::{
-    Columns, UNOBSERVED_EXPRESSION_INDEX,
-};
-use no_mistakes_core::codebase::postgres::{
+use crate::postgres::{
     sql_identifier_syntax::{
         helper_recovery::ApplicationKey, literal_projection::ProjectedLiteral, Input, SqlCall,
         TransformedLiteral,
     },
     SqlVerdictStatus,
+};
+use crate::postgres_no_transformed_uuid_predicates::evaluate::{
+    Columns, UNOBSERVED_EXPRESSION_INDEX,
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::{collections::BTreeMap, path::Path};

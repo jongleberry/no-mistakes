@@ -111,15 +111,6 @@ fn collect_symbol_edges_for_file(
     exported_values.sort();
     exported_values.dedup();
     let value_exports = value_export_symbol_names(symbols);
-    collect_top_level_imported_edges(
-        path,
-        &caller_to_export,
-        file_facts.function_calls(),
-        &imported_symbols,
-        &value_exports,
-        &mut edges,
-        interner,
-    );
     collect_exported_value_edges(
         ExportedValueEdgeInputs {
             path,

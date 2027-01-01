@@ -76,47 +76,74 @@ fn fallback_namespace_symbols(
     nodes
 }
 
-fn collect_top_level_imported_edges(
-    path: &Path,
-    caller_to_export: &HashMap<String, Vec<String>>,
-    calls: &[crate::codebase::dependencies::extract::FunctionCall],
-    imported_symbols: &HashMap<String, ImportedSymbolTarget>,
-    value_exports: &HashSet<String>,
-    edges: &mut Vec<Edge>,
-    interner: &PathInterner,
-) {
-    let mut exports = exported_symbol_names(caller_to_export);
-    exports.retain(|export| value_exports.contains(export));
-    if exports.is_empty() {
-        return;
+// A runtime read with no matching binding visit is outside the symbol
+// walk. Follow private aliases backwards so their initializers also escape.
+fn statement_reads<'a>(input: &ExportedValueEdgeInputs<'a>) -> FxHashSet<&'a str> {
+    let refs = input.file_facts.symbol_references();
+    let scoped: FxHashSet<_> = refs
+        .iter()
+        .filter(|r| r.caller.is_some())
+        .map(|r| (r.offset, &r.callee))
+        .collect();
+    let mut pending: Vec<_> = refs
+        .iter()
+        .filter(|r| r.caller.is_none() && !scoped.contains(&(r.offset, &r.callee)))
+        .map(|r| r.callee.as_str())
+        .collect();
+    let mut reads = FxHashSet::default();
+    while let Some(name) = pending.pop() {
+        if !reads.insert(name) {
+            continue;
+        }
+        if let Some(deps) = input.refs_by_caller.get(name) {
+            pending.extend(deps.iter().map(String::as_str));
+        }
     }
-    // Initializers are visited both under their binding (for symbol references)
-    // and at file scope (for runtime calls). The binding walk already follows
-    // private values and aliases. Only genuinely unowned calls need fan-out.
+    reads
+}
+
+fn collect_top_level_imported_edges(input: &ExportedValueEdgeInputs<'_>, edges: &mut Vec<Edge>) {
     use crate::codebase::dependencies::extract::CallTargetIdentity;
+    let calls = input.file_facts.function_calls();
     let imported_calls = calls
         .iter()
         .filter(|call| call.target_identity == CallTargetIdentity::ModuleExport);
-    let owned: FxHashSet<_> = imported_calls
-        .clone()
-        .filter(|call| call.caller.is_some())
-        .map(|call| (call.offset, &call.callee))
-        .collect();
+    if !imported_calls.clone().any(|call| call.caller.is_none()) {
+        return;
+    }
+    let mut exports = exported_symbol_names(input.caller_to_export);
+    exports.retain(|export| input.value_exports.contains(export));
+    if exports.is_empty() {
+        return;
+    }
+    // A destructured call can have several owners. Any private binding
+    // that escapes to a statement needs the conservative file fallback.
+    let reads = std::cell::OnceCell::new();
+    let mut owned = HashMap::new();
+    for call in imported_calls.clone() {
+        if let Some(owner) = &call.caller {
+            let tracked = input.caller_to_export.contains_key(owner)
+                || !reads
+                    .get_or_init(|| statement_reads(input))
+                    .contains(owner.as_str());
+            *owned.entry((call.offset, &call.callee)).or_insert(true) &= tracked;
+        }
+    }
     let mut seen = FxHashSet::default();
     for call in imported_calls {
         if call.caller.is_some()
-            || owned.contains(&(call.offset, &call.callee))
+            || owned.get(&(call.offset, &call.callee)) == Some(&true)
             || !seen.insert(&call.callee)
         {
             continue;
         }
-        let Some(imported) = imported_symbols.get(&call.callee) else {
+        let Some(imported) = input.imported_symbols.get(&call.callee) else {
             continue;
         };
-        let (target, kind) = target_node(imported, interner);
+        let (target, kind) = target_node(imported, input.interner);
         for export in &exports {
             edges.push((
-                NodeId::symbol_in(interner, path, export.clone()),
+                NodeId::symbol_in(input.interner, input.path, export.clone()),
                 target.clone(),
                 kind,
             ));

@@ -29,6 +29,7 @@ fn collect_exported_value_edges(
     members: &mut NamespaceMembers,
     bare: &mut Vec<Edge>,
 ) {
+    collect_top_level_imported_edges(&input, edges);
     let ExportedValueEdgeInputs {
         path,
         file_facts,

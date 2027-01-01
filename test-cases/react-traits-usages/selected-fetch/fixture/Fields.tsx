@@ -46,3 +46,19 @@ export const Panel = observer(class extends Component {
   componentDidMount() { fetch("/later"); }
   render = () => fetch("/render");
 });
+
+export class Callbacks extends Component {
+  api = { load: () => fetch("/unused-callback"), now: fetch("/now") };
+  render() { return null; }
+}
+
+export function Constructed() {
+  new (class { data = fetch("/inline"); })();
+  class K {
+    data = fetch("/local");
+    constructor() { fetch("/constructor"); }
+    render() { return fetch("/not-rendered"); }
+  }
+  new K();
+  return null;
+}

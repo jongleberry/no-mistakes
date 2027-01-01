@@ -27,6 +27,8 @@ pub(super) struct Timing<'a> {
     bindings: HashMap<(Option<Span>, &'a str), Span>,
     params: HashMap<Span, Vec<Option<&'a str>>>,
     calls: HashMap<Span, Vec<&'a CallExpression<'a>>>,
+    constructions: HashMap<Span, Vec<&'a Expression<'a>>>,
+    constructors: HashMap<Span, Vec<Span>>,
     fields: HashMap<Span, Span>,
     renders: HashMap<Span, Vec<Span>>,
     tags: HashMap<Span, Vec<&'a JSXOpeningElement<'a>>>,
@@ -171,6 +173,13 @@ impl<'a> Visit<'a> for Timing<'a> {
                 self.handled(executor);
                 self.executors.entry(owner).or_default().push(executor);
             }
+        }
+        if let Some(owner) = self.owner {
+            self.handled(&expr.callee);
+            self.constructions
+                .entry(owner)
+                .or_default()
+                .push(&expr.callee);
         }
         walk::walk_new_expression(self, expr);
     }

@@ -8,6 +8,28 @@ use oxc_span::Span;
 type Pending = Vec<(Span, Arguments, When)>;
 
 impl Timing<'_> {
+    // A new expression constructs an instance without invoking its render method.
+    pub(super) fn construct(
+        &self,
+        owner: Span,
+        args: &Arguments,
+        when: When,
+        pending: &mut Pending,
+    ) {
+        for callee in self.constructions.get(&owner).into_iter().flatten() {
+            let mut captured = args.clone();
+            if let Some(class) = self.resolve(callee, owner, &mut captured) {
+                if self.renders.contains_key(&class) {
+                    for &entry in self.constructors.get(&class).into_iter().flatten() {
+                        pending.push((entry, captured.clone(), when));
+                    }
+                } else {
+                    pending.push((class, captured, when.min(When::Unknown)));
+                }
+            }
+        }
+    }
+
     pub(super) fn enqueue(
         &self,
         expr: &Expression<'_>,

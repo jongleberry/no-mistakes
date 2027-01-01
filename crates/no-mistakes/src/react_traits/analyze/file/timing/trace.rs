@@ -55,6 +55,7 @@ impl Timing<'_> {
             .rev()
             .copied()
             .find(|f| f.contains_inclusive(span))
+            .map(|body| self.fields.get(&body).copied().unwrap_or(body))
     }
 
     /// Track the actual callback arguments separately for each helper invocation.
@@ -107,6 +108,7 @@ impl Timing<'_> {
                 }
                 continue;
             }
+            self.construct(owner, &args, when, &mut pending);
             for tag in self.tags.get(&owner).into_iter().flatten() {
                 self.jsx(tag, owner, &args, when, &mut pending);
             }

@@ -29,19 +29,27 @@ impl Timing<'_> {
                     }
                 }
                 _ => {
-                    self.fields.insert(value.span(), class.span);
+                    // The initializer produces a value. Constructing it does not
+                    // consume the callbacks stored inside that value.
+                    self.handled(value);
+                    self.fields.insert(value.span(), element.span());
+                    self.constructor_entry(class.span, element.span());
                 }
             }
         }
     }
 
+    pub(super) fn constructor_entry(&mut self, class: Span, entry: Span) {
+        self.renders.entry(class).or_default().push(entry);
+        self.constructors.entry(class).or_default().push(entry);
+    }
+
     pub(super) fn enter_field(&mut self, span: Span) {
-        if let Some(class) = self.fields.remove(&span) {
-            self.renders.entry(class).or_default().push(span);
+        if let Some(&field) = self.fields.get(&span) {
             self.functions.push(span);
-            self.parents.insert(span, self.owner);
-            self.params.insert(span, Vec::new());
-            self.owner = Some(span);
+            self.parents.insert(field, self.owner);
+            self.params.insert(field, Vec::new());
+            self.owner = Some(field);
         }
     }
 }

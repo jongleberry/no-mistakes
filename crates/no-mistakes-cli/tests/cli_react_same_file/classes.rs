@@ -101,7 +101,7 @@ fn wrapped_class_render_roots() {
 fn class_field_timing() {
     let rows = report(&["analyze", "Fields.tsx", "--json"]);
     let rows = rows.as_array().unwrap();
-    assert_eq!(rows.len(), 6);
+    assert_eq!(rows.len(), 8);
     for row in rows {
         let mut shapes: Vec<_> = row["fetches"]
             .as_array()
@@ -112,6 +112,8 @@ fn class_field_timing() {
         shapes.sort_unstable();
         let expected = match row["name"].as_str().unwrap() {
             "Declared" | "Factory" | "Accessor" => vec![],
+            "Callbacks" => vec!["GET /now"],
+            "Constructed" => vec!["GET /constructor", "GET /inline", "GET /local"],
             "Rendered" => vec!["GET /accessor", "GET /field"],
             "Static" => vec!["GET /block", "GET /static"],
             "Panel" => vec!["GET /render"],

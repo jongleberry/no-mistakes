@@ -121,11 +121,10 @@ impl<'a> Timing<'a> {
                     .push((class, name.to_owned(), method.value.span));
             }
         }
-        if let Some(class) = self.class {
-            if !method.r#static
-                && (method.key.is_specific_static_name("render")
-                    || method.key.is_specific_static_name("constructor"))
-            {
+        if let Some(class) = self.class.filter(|_| !method.r#static) {
+            if method.key.is_specific_static_name("constructor") {
+                self.constructor_entry(class, method.value.span);
+            } else if method.key.is_specific_static_name("render") {
                 self.renders
                     .entry(class)
                     .or_default()

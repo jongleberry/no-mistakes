@@ -53,11 +53,9 @@ impl Timing<'_> {
     ) -> Option<Span> {
         let value = self.binding(name, site, owner, args)?;
         let resolved = self.initial(value, owner, args, depth)?;
-        // A later assignment need not run. Do not dispatch on just its value.
-        if self.ambiguous.contains_key(&value)
-            && (self.instances.classes.contains_key(&resolved)
-                || self.instances.sites.contains_key(&resolved))
-        {
+        // A non-instance replacement can still hide an earlier instance.
+        // Direct functions have their own alternative traversal in trace.
+        if self.ambiguous.contains_key(&value) && !self.params.contains_key(&resolved) {
             return None;
         }
         Some(resolved)

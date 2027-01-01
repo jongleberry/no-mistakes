@@ -169,7 +169,13 @@ impl Timing<'_> {
                 .renders
                 .values()
                 .any(|methods| methods.contains(&target));
-            if !component.contains_inclusive(target) || self.inactive(target) || nested {
+            if !component.contains_inclusive(target)
+                || self.inactive(target)
+                || nested
+                || self
+                    .enclosing_class(target)
+                    .is_some_and(|class| self.inactive(class))
+            {
                 Deferred
             } else {
                 Unknown

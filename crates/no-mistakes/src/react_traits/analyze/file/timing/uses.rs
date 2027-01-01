@@ -186,13 +186,4 @@ impl<'a> Timing<'a> {
             self.bind(name, value);
         }
     }
-
-    pub(super) fn bind(&mut self, name: &'a str, value: &'a Expression<'a>) {
-        let value = value.get_inner_expression();
-        self.handled(value);
-        self.initializers.insert(value.span(), value);
-        if let Some(old) = self.bindings.insert((self.owner, name), value.span()) {
-            self.ambiguous.entry(value.span()).or_default().push(old);
-        }
-    }
 }

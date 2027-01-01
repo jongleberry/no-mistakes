@@ -26,7 +26,7 @@ impl<'a> Timing<'a> {
         }
     }
 
-    fn enclosing_class(&self, owner: Span) -> Option<Span> {
+    pub(super) fn enclosing_class(&self, owner: Span) -> Option<Span> {
         self.instances
             .classes
             .keys()
@@ -111,6 +111,31 @@ impl<'a> Timing<'a> {
         None
     }
 
+    // An unknown key can select any instance method or field, including
+    // inherited members, but cannot invoke a constructor as an ordinary method.
+    fn selectable(&self, mut class: Span, name: Option<&str>, args: &mut Arguments) -> bool {
+        for level in 1..32 {
+            let matches = |key: &str| key != "constructor" && name.is_none_or(|n| n == key);
+            if self
+                .methods
+                .iter()
+                .any(|(scope, key, _)| *scope == class && matches(key))
+                || self
+                    .instances
+                    .fields
+                    .get(&class)
+                    .is_some_and(|fields| fields.keys().any(|key| matches(key)))
+            {
+                return true;
+            }
+            let Some(base) = self.base(class, args, level) else {
+                break;
+            };
+            class = base;
+        }
+        false
+    }
+
     // Called only for an unresolved invocation in a reachable body. Opaque
     // library instances such as Date are relevant only for possible render calls.
     pub(super) fn missing_dispatch(
@@ -131,7 +156,8 @@ impl<'a> Timing<'a> {
             .as_member_expression()
             .is_some_and(|m| m.static_property_name().is_some_and(|key| key == "render"))
         {
-            return self.resolve(receiver, owner, args).is_some();
+            return self.resolve(receiver, owner, &mut args.clone()).is_some()
+                || self.missing_dispatch(receiver, owner, args);
         }
         if name.is_some_and(|key| key != "render") {
             return false;
@@ -145,8 +171,11 @@ impl<'a> Timing<'a> {
         let Some(site) = self.resolve(receiver, owner, args) else {
             // Callback parameters and joins can hide the construction site.
             return self.instances.sites.values().any(|(scope, callee)| {
-                self.resolve(callee, *scope, &mut args.clone())
-                    .is_some_and(|class| self.instances.classes.contains_key(&class))
+                let mut captured = args.clone();
+                self.resolve(callee, *scope, &mut captured)
+                    .is_some_and(|class| {
+                        self.selectable(class, name.and_then(|key| key.as_str()), &mut captured)
+                    })
             });
         };
         self.instances.sites.contains_key(&site)

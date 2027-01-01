@@ -220,3 +220,38 @@ fn class_paths_preserve_uncertainty() {
         "{rows}"
     );
 }
+
+#[test]
+fn local_dispatch_reports_uncertain_receivers() {
+    let rows = report(&["analyze", "Dispatch.tsx", "--json"]);
+    assert_eq!(rows.as_array().unwrap().len(), 5, "{rows}");
+    for row in rows.as_array().unwrap() {
+        assert_eq!(
+            row["inheritedFromChildren"]["incompleteFiles"][0]["reason"], "missing-facts",
+            "{row}"
+        );
+        assert_eq!(row["fetches"], serde_json::json!([]), "{row}");
+    }
+}
+
+#[test]
+fn local_dispatch_ignores_unrelated_and_unused_classes() {
+    let rows = report(&["analyze", "Unrelated.tsx", "--json"]);
+    assert_eq!(rows.as_array().unwrap().len(), 4, "{rows}");
+    for row in rows.as_array().unwrap() {
+        assert!(
+            row["inheritedFromChildren"]["incompleteFiles"].is_null(),
+            "{row}"
+        );
+        assert_eq!(row["fetches"], serde_json::json!([]), "{row}");
+    }
+}
+
+#[test]
+fn local_dispatch_missing_namespace_target() {
+    let result = report(&["usages", "namespace.ts#Panel", "--format", "json"]);
+    assert_eq!(
+        result["incompleteFiles"][0]["reason"], "missing-facts",
+        "{result}"
+    );
+}

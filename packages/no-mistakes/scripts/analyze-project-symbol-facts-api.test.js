@@ -427,3 +427,31 @@ test("prepared symbols preserve the supported entry next to Vue", { skip: !compi
     error.message.includes(`src/Card.vue: ${reason}`),
   );
 });
+
+test(
+  "React render fetches agree across standalone and batched reports",
+  { skip: !compiled },
+  async () => {
+    const api = require("../index.js");
+    const root = join(
+      __dirname,
+      "../../../test-cases/react-traits-components/render-fetch/fixture",
+    );
+    const targets = ["Timing.tsx"];
+    const target = "Timing.tsx#Eager";
+    const analysis = await api.reactAnalyze({ root, targets });
+    const usages = await api.reactUsages({ root, target });
+    assert.deepEqual(analysis.find((row) => row.name === "Deferred").fetches, []);
+    assert.equal(usages.target.fetches.length, 6);
+    assert.deepEqual(usages.target.fetches, analysis.find((row) => row.name === "Eager").fetches);
+    const batch = await api.analyzeProject({
+      root,
+      reports: [
+        { type: "reactAnalyze", targets },
+        { type: "reactUsages", target },
+      ],
+    });
+    assert.deepEqual(batch.reports[0].result, analysis);
+    assert.deepEqual(batch.reports[1].result, usages);
+  },
+);

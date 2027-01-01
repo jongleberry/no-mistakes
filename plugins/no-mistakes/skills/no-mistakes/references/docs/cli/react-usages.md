@@ -92,8 +92,11 @@ a missing or invalid file rejects the call. The CLI has no flag for it.
   may be incomplete.
 - `stories` / `tests` list files that import the target, classified by filename
   (`*.stories.*`, `*.test.*` / `*.spec.*`).
-- `incompleteFiles` is present only when a file could not be read or parsed. Each
-  entry has `file`, `reason` (`parse-error` or `operational-error`) and `message`.
+- `target.fetches` lists direct render requests when the target identifies one
+  component. Use `path#Symbol` to select one export from several.
+- `incompleteFiles` names unread files and callbacks whose timing is unknown.
+  Each entry has `file`, `reason` (`parse-error`, `operational-error` or
+  `missing-facts`) and `message`.
 - Each section is omitted when not requested via `--include`.
 
 Node API: `reactUsages({ target, ... })`.

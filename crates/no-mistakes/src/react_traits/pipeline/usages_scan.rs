@@ -1,4 +1,7 @@
-#[expect(clippy::too_many_arguments, reason = "the request's inputs, passed once")]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the request's inputs, passed once"
+)]
 fn run_usages_from_visible(
     root: &Path,
     target: &str,
@@ -25,7 +28,12 @@ fn run_usages_from_visible(
         .par_iter()
         .filter_map(|file| {
             crate::diagnostics::with_observer(observer.clone(), || {
-                let read = read::read_file(file, sources, session);
+                let read = read::read_with_target(
+                    file,
+                    sources,
+                    session,
+                    (file == &target_abs).then_some(root.as_path()),
+                );
                 reads.insert(file.clone(), read.clone());
                 Some((file, read.ok()?.0))
             })
@@ -49,7 +57,10 @@ fn run_usages_from_visible(
         symbol: symbol.as_deref(),
         answers: Default::default(),
     };
-    let facts: Vec<_> = facts.iter().map(|(file, facts)| (*file, &**facts)).collect();
+    let facts: Vec<_> = facts
+        .iter()
+        .map(|(file, facts)| (*file, &**facts))
+        .collect();
     let (callsites, importer_files) = report::matches(&root, &facts, &linker);
 
     let stories = include
@@ -64,15 +75,25 @@ fn run_usages_from_visible(
             .unwrap_or_else(|| helpers::prop_type_names_or_unread(symbols(&target)))
     });
 
+    reads
+        .entry(target_abs.clone())
+        .or_insert_with(|| read::read_with_target(&target_abs, sources, session, Some(&root)));
+    let components = reads
+        .get(&target_abs)
+        .and_then(|r| r.value().as_ref().ok().map(|v| Arc::clone(&v.2)))
+        .unwrap_or_default();
+    let mut incomplete_files = read::incomplete_files(&root, &reads);
     Ok(UsagesReport {
-        target: UsagesTarget {
-            file: relative_string(&root, &candidate),
+        target: read::target(
+            relative_string(&root, &candidate),
             symbol,
-        },
+            &components,
+            &mut incomplete_files,
+        ),
         callsites,
         stories,
         tests,
         prop_types,
-        incomplete_files: read::incomplete_files(&root, &reads),
+        incomplete_files,
     })
 }

@@ -36,6 +36,10 @@ rules a `check` report in the batch enables. An ignored file that another report
 names does not change queue and server reports; a React report can still list it
 as a child or dependency.
 
+For a single component, `reactUsages().target.fetches` reports the same
+direct render requests as `reactAnalyze()`. Unknown callback timing appears
+in `incompleteFiles` with reason `missing-facts`.
+
 When a file does not parse, queue and server reports skip it, alone and in a
 batch. `queues` names it in `diagnostics`; `queueCheck` writes a warning to
 stderr and resolves with the findings it can prove. `reactAnalyze` also skips it

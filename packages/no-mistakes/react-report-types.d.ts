@@ -71,7 +71,7 @@ export interface ReactCallsite {
 }
 
 export interface ReactUsagesReport {
-  target: { file: string; symbol?: string };
+  target: { file: string; symbol?: string; fetches?: ReactFetchCall[] };
   callsites: ReactCallsite[];
   /** Story files importing the target. Omitted when `props`/`tests`-only `include`. */
   stories?: string[];

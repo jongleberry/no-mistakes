@@ -8,10 +8,11 @@ use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::import_lookup::ImportInputs;
 use crate::imports::relative_string;
 use crate::react_traits::pipeline::run::discover_react_files_from_visible;
-use crate::react_traits::report::types::{UsagesReport, UsagesTarget};
+use crate::react_traits::report::types::UsagesReport;
 use anyhow::Result;
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 /// Recover declarations when the prepared facts lack the target's export names.
 fn recovered_prop_types(
@@ -114,17 +115,25 @@ pub fn run_usages_with_loaded_config_and_facts(
             helpers::prop_type_names_or_unread(symbols(&target))
         })
     });
+    let components = shared
+        .ts
+        .get(&target_abs)
+        .map(|f| Arc::clone(&f.ts.react_components))
+        .unwrap_or_default();
+    let mut incomplete_files = read::incomplete_files(&root, &reads);
     Ok(UsagesReport {
-        target: UsagesTarget {
-            file: relative_string(&root, &candidate),
+        target: read::target(
+            relative_string(&root, &candidate),
             symbol,
-        },
+            &components,
+            &mut incomplete_files,
+        ),
         callsites,
         stories: include
             .stories
             .then(|| filter_importers(&importers, is_story)),
         tests: include.tests.then(|| filter_importers(&importers, is_test)),
         prop_types,
-        incomplete_files: read::incomplete_files(&root, &reads),
+        incomplete_files,
     })
 }

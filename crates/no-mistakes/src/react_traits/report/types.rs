@@ -30,6 +30,9 @@ impl<T> Reported<T> {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UsagesTarget {
+    /// Direct render fetches for a resolved component target.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fetches: Option<Vec<FetchCall>>,
     pub file: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub symbol: Option<String>,

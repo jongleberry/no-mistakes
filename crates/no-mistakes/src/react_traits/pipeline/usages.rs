@@ -15,7 +15,7 @@ use crate::imports::relative_string;
 use crate::react_traits::analyze::import_table::build_import_table;
 use crate::react_traits::analyze::jsx_callsites::collect_jsx_callsites;
 use crate::react_traits::pipeline::run::discover_react_files_from_visible;
-use crate::react_traits::report::types::{UsagesReport, UsagesTarget};
+use crate::react_traits::report::types::UsagesReport;
 use anyhow::Result;
 use helpers::{filter_importers, is_story, is_test, prop_type_names_with_sources, split_target};
 use rayon::prelude::*;

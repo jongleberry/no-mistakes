@@ -147,3 +147,52 @@ fn usages_outside_root_reports_exported_prop_types() {
     );
     assert!(report.get("incompleteFiles").is_none());
 }
+
+#[test]
+fn render_fetch_timing() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/react-traits-components/render-fetch/fixture");
+    let run = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .arg("react")
+            .args(args)
+            .arg("--root")
+            .arg(&root)
+            .args(["--format", "json"])
+            .output()
+            .unwrap()
+    };
+    let output = run(&["analyze", "Timing.tsx"]);
+    assert!(output.status.success());
+    let rows: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout).unwrap();
+    let shapes: Vec<_> = rows
+        .iter()
+        .flat_map(|row| row["fetches"].as_array().unwrap())
+        .map(|f| f["shape"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        shapes,
+        [
+            "GET /map",
+            "GET /memo",
+            "GET /state",
+            "GET /run",
+            "GET /body",
+            "GET /local",
+            "GET /called",
+            "GET /iife",
+            "GET /filter",
+            "GET /each"
+        ]
+    );
+    let usages = run(&["usages", "Timing.tsx#Eager"]);
+    let report: serde_json::Value = serde_json::from_slice(&usages.stdout).unwrap();
+    assert_eq!(report["target"]["fetches"], rows.last().unwrap()["fetches"]);
+    let uncertain = run(&["usages", "Unknown.tsx#Unknown"]);
+    let report: serde_json::Value = serde_json::from_slice(&uncertain.stdout).unwrap();
+    assert_eq!(report["incompleteFiles"][0]["reason"], "missing-facts");
+    assert_eq!(report["target"]["fetches"], serde_json::json!([]));
+    let unknown = run(&["check", "--assert-no-fetch", "Unknown.tsx"]);
+    assert_eq!(unknown.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&unknown.stderr).contains("Unknown"));
+}

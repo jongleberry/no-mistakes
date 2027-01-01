@@ -156,7 +156,7 @@ fn lateral<'a>(
             match (raw, expr) {
                 (false, Expr::IsNull(column)) => proofs.push((inner, column)),
                 (true, Expr::Identifier(_) | Expr::CompoundIdentifier(_)) => {
-                    proofs.push((inner, expr))
+                    proofs.push((inner, expr));
                 }
                 _ => {}
             }

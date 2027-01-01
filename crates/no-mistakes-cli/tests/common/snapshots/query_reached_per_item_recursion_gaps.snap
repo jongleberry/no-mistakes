@@ -1,0 +1,154 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "advice": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "resume",
+              "detail": "a reachable source failed to parse and may hide a recursive call",
+              "file": "src/entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 6,
+              "sourceLine": "await resume();"
+            }
+          ],
+          "file": "src/entry.mts",
+          "import": "resume",
+          "line": 6,
+          "message": "recursion is unanalyzable: the caller reaches a configured effect sink, and a reachable source failed to parse and may hide a recursive call through `resume`. Fix the parse error to check for repeated queries",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await resume();"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "counters": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/counters.mts",
+          "import": "repeat",
+          "line": 17,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `repeat` reaches `postgres` via repeat → repeat → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return repeat(depth - 1);",
+          "target": "postgres: repeat → repeat → read"
+        },
+        {
+          "file": "src/counters.mts",
+          "import": "unknown",
+          "line": 23,
+          "message": "recursive call is unanalyzable: `unknown` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return unknown(depth - 1);"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "guards": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/guards.mts",
+          "import": "away",
+          "line": 19,
+          "message": "recursive call is unanalyzable: `away` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return away(n + 1);"
+        },
+        {
+          "file": "src/guards.mts",
+          "import": "climb",
+          "line": 6,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `climb` reaches `postgres` via climb → climb → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return climb(n + 2);",
+          "target": "postgres: climb → climb → read"
+        },
+        {
+          "file": "src/guards.mts",
+          "import": "conditional",
+          "line": 25,
+          "message": "recursive call is unanalyzable: `conditional` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return conditional(n - 1);"
+        },
+        {
+          "file": "src/guards.mts",
+          "import": "descend",
+          "line": 12,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `descend` reaches `postgres` via descend → descend → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await descend(n - 1);",
+          "target": "postgres: descend → descend → read"
+        },
+        {
+          "file": "src/guards.mts",
+          "import": "mixed",
+          "line": 31,
+          "message": "recursive call is unanalyzable: `mixed` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return mixed(n - 1);"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ignore": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "missing": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/entry.mts",
+          "import": "resume",
+          "line": 6,
+          "message": "recursion is unanalyzable: the caller reaches a configured effect sink, and a reachable source failed to parse and may hide a recursive call through `resume`. Fix the parse error to check for repeated queries",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await resume();"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

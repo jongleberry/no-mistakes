@@ -211,3 +211,46 @@ fn recursion_searches_unconditional_routes_before_selecting_a_trace() {
         );
     }
 }
+
+#[test]
+fn recursion_missing_edges_and_numeric_entries() {
+    let dir = "query-reached-per-item/recursion-gaps";
+    let result = assert_saved_fixture_report(
+        "query_reached_per_item_recursion_gaps",
+        &[
+            rule("missing", dir, ".no-mistakes.yml"),
+            rule("advice", dir, "advise.yml"),
+            rule("guards", dir, "guards.yml"),
+            rule("ignore", dir, "ignore.yml"),
+            rule("counters", dir, "counters.yml"),
+        ],
+        &[],
+        &[],
+    );
+    let findings = |key: &str| result[key]["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings("missing").len(), 1);
+    assert_eq!(findings("missing")[0]["import"], "resume");
+    assert!(findings("ignore").is_empty());
+    assert_eq!(
+        result["advice"]["report"]["advisories"][0]["import"],
+        "resume"
+    );
+    let guards = findings("guards");
+    assert_eq!(guards.len(), 5);
+    for finding in guards {
+        let proven = matches!(finding["import"].as_str(), Some("climb" | "descend"));
+        assert_eq!(finding["target"].is_string(), proven, "{finding}");
+    }
+    let counters = findings("counters");
+    assert_eq!(counters.len(), 2);
+    assert_eq!(counters[0]["import"], "repeat");
+    assert!(!counters[0]["message"]
+        .as_str()
+        .unwrap()
+        .contains("unanalyzable"));
+    assert_eq!(counters[1]["import"], "unknown");
+    assert!(counters[1]["message"]
+        .as_str()
+        .unwrap()
+        .contains("unanalyzable"));
+}

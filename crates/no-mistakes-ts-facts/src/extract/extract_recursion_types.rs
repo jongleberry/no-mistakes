@@ -1,5 +1,8 @@
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct RecursionFacts {
+    pub counters: FxHashMap<u32, RecursionCounter>,
+    pub numbers: FxHashMap<(u32, usize), i64>,
+    pub arities: FxHashMap<u32, usize>,
     pub call_facts: FxHashMap<u32, RecursiveCallFacts>,
     /// Maps candidate call offsets to potential awaited page reads.
     pub recursive_capped_cursor_calls: FxHashMap<u32, u32>,

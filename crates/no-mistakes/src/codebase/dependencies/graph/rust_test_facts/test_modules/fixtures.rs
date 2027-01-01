@@ -120,7 +120,7 @@ pub(super) fn emit_special_rust_edges(
                 Some(prefix) => (prefix, &mut computed),
                 None => (spec.as_str(), &mut confirmed),
             };
-            for target in resolve_fixture_spec(file, owner, spec, &index, &all_file_set) {
+            for target in resolve_fixture_spec(file, owner, spec, index, all_file_set) {
                 targets.insert(target);
             }
         }
@@ -140,7 +140,7 @@ pub(super) fn emit_special_rust_edges(
         }
     }
     facts.compiled.record_build_resources(|file, owner, spec| {
-        resolve_fixture_spec(file, owner, spec, &index, &all_file_set)
+        resolve_fixture_spec(file, owner, spec, index, all_file_set)
     });
     possible
 }

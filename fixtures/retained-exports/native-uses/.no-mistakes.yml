@@ -1,0 +1,7 @@
+tests:
+  dotnet:
+    projects:
+      harbor:
+        project: Harbor.csproj
+  swift:
+    packages: ["."]

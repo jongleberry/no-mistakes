@@ -166,6 +166,18 @@ or contributes a name to paths output.
   keeps methods whose names appear in that file's lexical facts uncertain
   (`uncertain: true`, `reason: "go-interface"`). A method named `Less` alone
   is insufficient.
+- When `uncertain` is true with zero importers, inspect the declaring file
+  for C# or Swift reads (`same-file`), the virtual dispatch contract
+  (`csharp-override`, `swift-override`), or Swift encoding and decoding
+  (`swift-codable`). Look for conformances in other files of the same target.
+  For `swift-protocol` and `csharp-interface`, check inherited requirements,
+  conformances added by Swift extensions and C# partial declarations.
+  Only Swift protocol declarations supply requirements. A helper added
+  solely by a protocol extension does not require a matching member.
+  For `same-file`, check Swift type alias targets and their generic arguments.
+  For `unresolved-base`, inspect the
+  missing base declaration or framework contract before deleting a member.
+  Check custom coding keys and implementations before removing a field.
 - A bound C# extension call counts its file (`importerCount`) once for the
   method and the declaring static class (`csharp-extension`) only for
   primitive receiver and argument types (`string`, `int`, `bool`, or `char`),

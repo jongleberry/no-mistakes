@@ -163,6 +163,22 @@ or contributes a name to paths output.
   keeps methods whose names appear in that file's lexical facts uncertain
   (`uncertain: true`, `reason: "go-interface"`). A method named `Less` alone
   is insufficient.
+- C# and Swift declarations can have zero importers and still be unsafe to
+  delete. A possible use in the declaring file (`same-file`) or an override
+  (`csharp-override`, `swift-override`) makes an otherwise dead row uncertain.
+  A Swift type alias uses its target and any generic arguments. Removing
+  either type can break the alias even when no other file imports it.
+- A member that matches a requirement by name can be called through a C#
+  interface (`csharp-interface`) or Swift protocol (`swift-protocol`). This
+  includes inherited requirements, Swift conformance added by extensions
+  and C# partial types. A helper declared only in a protocol extension
+  creates no requirement for a conforming type. When a base
+  cannot be resolved, eligible members remain uncertain (`unresolved-base`).
+  Swift’s `Sendable` marker has no member requirements.
+- A Swift stored instance property may participate in `Codable`, `Encodable`
+  or `Decodable` synthesis (`swift-codable`), including conformance added in
+  an extension in the same target. Static and computed properties do not
+  qualify. Custom coding logic can omit fields, so this is a possible use.
 - A bound C# extension call counts its file (`importerCount`) once for the
   method and the declaring static class (`csharp-extension`) only for
   primitive receiver and argument types (`string`, `int`, `bool`, or `char`),

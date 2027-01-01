@@ -32,6 +32,7 @@ pub mod query_reached_per_item;
 mod call_graph_host;
 pub mod queue_no_enqueue_in_transaction;
 pub mod queue_rate_limit_error_delay;
+mod react_rule_facade;
 pub mod require_storybook_stories;
 pub mod required_companion_imports;
 pub mod required_entrypoint_reachability;

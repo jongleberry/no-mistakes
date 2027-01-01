@@ -5,6 +5,7 @@ pub mod nextjs_no_api_routes;
 pub mod nextjs_no_caching;
 pub mod nextjs_no_interrupt_below_loading;
 pub mod nextjs_redirect_destinations;
+mod react_rule_driver;
 pub mod require_storybook_stories;
 pub mod shared_pending_id;
 pub mod vite_optimize_deps_nested_imports;

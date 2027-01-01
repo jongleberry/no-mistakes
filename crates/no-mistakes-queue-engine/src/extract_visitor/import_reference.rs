@@ -65,6 +65,20 @@ impl QueueVisitor<'_> {
     /// What `<object>.add(...)` enqueues to when `object` is more than a name:
     /// `this.queue`, or a member of an import. A local variable that hides the
     /// import is not one.
+    // Computed namespace reads have their own job-options diagnostic, gated
+    // on whether the namespace actually exports any queues.
+    pub(crate) fn policy_receiver(
+        &mut self,
+        object: &Expression<'_>,
+        at: u32,
+    ) -> Option<ProducerBinding> {
+        use no_mistakes_ts_facts::ast::namespace_path::{receiver, COMPUTED};
+        if receiver(object).is_some_and(|(_, _, path)| path == COMPUTED) {
+            return None;
+        }
+        self.member_receiver(object, at)
+    }
+
     pub(crate) fn member_receiver(
         &mut self,
         object: &Expression<'_>,

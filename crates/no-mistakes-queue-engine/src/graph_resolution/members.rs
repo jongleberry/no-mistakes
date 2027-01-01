@@ -41,6 +41,18 @@ fn lookup<R: ImportResolverFacade>(
         let Some(origin) = imported_origin(facts, resolver, remapper, &current, local) else {
             // An unread project module or broken barrel is not evidence of
             // an unrelated receiver. Do not infer queues in external packages.
+            if key.is_none() {
+                if let Some((source, name)) = crate::export_origin::imported_binding(file, local) {
+                    if resolver
+                        .resolve(source, &current)
+                        .and_then(|p| remapper.remap(&p))
+                        .and_then(|p| facts.get(&p))
+                        .is_some_and(|f| f.forwarding.namespace_exports.contains_key(name))
+                    {
+                        return Read::Other;
+                    }
+                }
+            }
             let project =
                 crate::export_origin::imported_binding(file, local).is_some_and(|(source, _)| {
                     source.starts_with("./")

@@ -29,7 +29,7 @@ pub(crate) fn note_call<'a>(visitor: &mut QueueVisitor<'a>, call: &CallExpressio
         (_, other) if method == "upsertJobScheduler" && visitor.imported_factory_result(other) => {
             ProducerBinding::Unknown
         }
-        (_, other) => match visitor.member_receiver(other, at) {
+        (_, other) => match visitor.policy_receiver(other, at) {
             Some(binding) => binding,
             None => {
                 let path = no_mistakes_ts_facts::ast::namespace_path::receiver(other);

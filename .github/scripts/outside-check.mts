@@ -22,13 +22,13 @@ const remaining = (deadline) => Math.floor(deadline - performance.now());
 export function download(url, path, timeout = 40000, { retry = false, token = undefined } = {}) {
   // Pass the API header over stdin and reject redirects on authenticated requests.
   const auth = token ? ["--header", "@-", "--max-redirs", "0"] : [];
-  const retries = retry ? ["--retry", "2", "--retry-all-errors"] : [];
+  const retries = retry ? ["--retry", "1"] : [];
   const result = spawnSync(
     "curl",
     ["-fsSL", ...auth, ...retries, "--max-time", String(timeout / 1000), "-o", path, url],
     {
       input: token ? `Authorization: Bearer ${token}\n` : undefined,
-      timeout: retry ? timeout * 3 + 5000 : timeout,
+      timeout: retry ? timeout * 2 + 5000 : timeout,
       killSignal: "SIGKILL",
     },
   );

@@ -138,6 +138,17 @@ fn recursion_requires_unconditional_calls_and_queries() {
             "forOf",
             "initializer",
             "parameter",
+            "accessorField",
+            "asyncGenerator",
+            "earlyReturn",
+            "fallthrough",
+            "field",
+            "finallyExit",
+            "generator",
+            "labelledBreak",
+            "labelledContinue",
+            "staticBlock",
+            "unusedExpression",
             "conditionalHelper",
             "insideHelper",
             "mutualA",
@@ -161,9 +172,12 @@ fn recursion_requires_unconditional_calls_and_queries() {
             "visit"
         ]
     );
-    // The loop's own per-item query is independent of the recursion option.
+    // Both loops have per-item queries independent of the recursion option.
     for label in ["checked", "ignore"] {
-        assert_eq!(calls(label, false), ["mixed", "plainHelper", "read"]);
+        assert_eq!(
+            calls(label, false),
+            ["read", "staticRead", "mixed", "plainHelper", "read"]
+        );
     }
     assert!(calls("ignore", true).is_empty());
 }

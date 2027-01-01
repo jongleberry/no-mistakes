@@ -14,6 +14,7 @@ impl RecursionCollector {
         id: CallableId,
         span: oxc_span::Span,
         params: &FormalParameters<'a>,
+        generator: bool,
         stmts: &[Statement<'a>],
     ) {
         let param_map = Self::param_map(params);
@@ -46,6 +47,10 @@ impl RecursionCollector {
         }
         let exits = self.exits;
         self.visit_formal_parameters(params);
+        // Calling a generator creates an iterator. Only iteration enters its body.
+        if generator {
+            self.guards.push(None);
+        }
         self.visit_statements_with_guards(stmts);
         self.exits = exits;
         self.owner = saved_owner;

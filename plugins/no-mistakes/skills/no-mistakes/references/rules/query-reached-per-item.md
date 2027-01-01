@@ -273,8 +273,8 @@ rules:
 | --- | --- | --- |
 | `effects` | Empty | Required non-empty list of configured effect family names. |
 | `allow` | Empty | Existing callsites to exempt by repository-relative `file`, optional `function`, optional `callee`, and optional one-based `line`. All supplied selectors must match. |
-| `exemptCappedCursorPageReads` | `false` | Exempt only proven sequential page reads in counted cursor loops. |
-| `checkRecursion` | `false` | Report functions that reach a configured effect sink and also reach themselves directly or through other functions when the sink runs on each pass. |
+| `exemptCappedCursorPageReads` | `false` | Exempt proven sequential page reads in counted cursor loops and, with `checkRecursion`, recursion. |
+| `checkRecursion` | `false` | Report recursion that repeats a configured effect sink. Once-only retries stay quiet. Uncertain paths follow `unanalyzable`. |
 | `languages` | Empty | Shipped frontends that also project per-item call-policy facts. TypeScript stays on when this is omitted. Each name needs its configured `tests` root. |
 
 ### Recursive queries (`options.checkRecursion`)
@@ -314,7 +314,10 @@ For example, `if (first) await read(); await visit(false)` is uncertain. The
 call to `visit` repeats, but the query is guarded. A conditional expression,
 short-circuit operator, optional call, loop, switch, try/catch, logical
 assignment or default in a parameter or destructuring pattern also prevents
-proof. A loop can still produce a separate per-item finding. Writes in
+proof. A labelled break can skip later calls in its block. Calling a generator
+creates an iterator without running the body, and defining a class does
+not run instance field initializers. These uncertain paths follow
+`options.unanalyzable`. A loop can still produce a separate per-item finding. Writes in
 parameter initializers and loop targets invalidate the literal retry proof.
 
 For example, if `a()` reads and calls `b(false)`, and `b(flag)` calls `a()`

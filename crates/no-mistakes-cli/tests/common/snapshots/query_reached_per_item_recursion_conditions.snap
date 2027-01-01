@@ -76,6 +76,112 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "sourceLine": "export function parameter(value: number = parameter(1)): number {"
         },
         {
+          "file": "src/control.mts",
+          "import": "accessorField",
+          "line": 80,
+          "message": "recursive call is unanalyzable: `accessorField` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await accessorField();"
+        },
+        {
+          "file": "src/control.mts",
+          "import": "asyncGenerator",
+          "line": 27,
+          "message": "recursive call is unanalyzable: `asyncGenerator` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "asyncGenerator();"
+        },
+        {
+          "file": "src/control.mts",
+          "import": "earlyReturn",
+          "line": 40,
+          "message": "recursive call is unanalyzable: `earlyReturn` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await earlyReturn(true);"
+        },
+        {
+          "file": "src/control.mts",
+          "import": "fallthrough",
+          "line": 50,
+          "message": "recursive call is unanalyzable: `fallthrough` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await fallthrough(0);"
+        },
+        {
+          "file": "src/control.mts",
+          "import": "field",
+          "line": 64,
+          "message": "recursive call is unanalyzable: `field` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await field();"
+        },
+        {
+          "file": "src/control.mts",
+          "import": "finallyExit",
+          "line": 97,
+          "message": "recursive call is unanalyzable: `finallyExit` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await finallyExit(true);"
+        },
+        {
+          "file": "src/control.mts",
+          "import": "generator",
+          "line": 21,
+          "message": "recursive call is unanalyzable: `generator` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "generator();"
+        },
+        {
+          "file": "src/control.mts",
+          "import": "labelledBreak",
+          "line": 7,
+          "message": "recursive call is unanalyzable: `labelledBreak` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await labelledBreak(false);"
+        },
+        {
+          "file": "src/control.mts",
+          "import": "labelledContinue",
+          "line": 16,
+          "message": "recursive call is unanalyzable: `labelledContinue` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await labelledContinue(true);"
+        },
+        {
+          "file": "src/control.mts",
+          "import": "read",
+          "line": 14,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `read` reaches `postgres` via labelledContinue → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read();",
+          "target": "postgres: labelledContinue → read"
+        },
+        {
+          "file": "src/control.mts",
+          "import": "staticBlock",
+          "line": 73,
+          "message": "recursive call is unanalyzable: `staticBlock` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await staticBlock(true);"
+        },
+        {
+          "file": "src/control.mts",
+          "import": "staticRead",
+          "line": 87,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `staticRead` reaches `postgres` via staticRead → staticRead → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await staticRead();",
+          "target": "postgres: staticRead → staticRead → read"
+        },
+        {
+          "file": "src/control.mts",
+          "import": "unusedExpression",
+          "line": 104,
+          "message": "recursive call is unanalyzable: `unusedExpression` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await unusedExpression();"
+        },
+        {
           "file": "src/paths.mts",
           "import": "conditionalHelper",
           "line": 13,
@@ -283,6 +389,24 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "src/control.mts",
+          "import": "read",
+          "line": 14,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `read` reaches `postgres` via labelledContinue → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await read();",
+          "target": "postgres: labelledContinue → read"
+        },
+        {
+          "file": "src/control.mts",
+          "import": "staticRead",
+          "line": 87,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `staticRead` reaches `postgres` via staticRead → staticRead → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await staticRead();",
+          "target": "postgres: staticRead → staticRead → read"
+        },
         {
           "file": "src/paths.mts",
           "import": "mixed",

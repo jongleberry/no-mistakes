@@ -108,7 +108,7 @@ therefore expose an existing round trip even when the loop itself is unchanged.
 
 A capped cursor loop can require the previous page’s continuation value
 before reading the next page. The optional exemption covers proven sequential
-page reads. Queries made for individual rows on each page still count.
+page reads in counted loops and, with `checkRecursion`, recursive calls. Queries made for individual rows on each page still count.
 
 With `options.checkRecursion` enabled (off by default), the rule follows resolved calls across files.
 Exclusions can break a cycle. A path filter limits where findings appear.
@@ -145,7 +145,10 @@ For example, `if (first) await read(); await visit(false)` is uncertain. The
 call to `visit` repeats, but the query is guarded. A conditional expression,
 short-circuit operator, optional call, loop, switch, try/catch, logical
 assignment or default in a parameter or destructuring pattern also prevents
-proof. A loop can still produce a separate per-item finding. Writes in
+proof. A labelled break can skip later calls in its block. Calling a generator
+creates an iterator without running the body, and defining a class does
+not run instance field initializers. These uncertain paths follow
+`options.unanalyzable`. A loop can still produce a separate per-item finding. Writes in
 parameter initializers and loop targets invalidate the literal retry proof.
 
 For example, if `a()` reads and calls `b(false)`, and `b(flag)` calls `a()`

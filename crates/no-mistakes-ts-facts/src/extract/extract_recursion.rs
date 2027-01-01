@@ -59,6 +59,7 @@ impl<'a> Visit<'a> for RecursionCollector {
                 CallableId(func.span.start),
                 body.span,
                 &func.params,
+                func.generator,
                 &body.statements,
             );
         }
@@ -71,6 +72,7 @@ impl<'a> Visit<'a> for RecursionCollector {
                     CallableId(arrow.span.start),
                     body.span,
                     &arrow.params,
+                    false,
                     &body.statements,
                 );
                 return;
@@ -158,9 +160,13 @@ fn conditional_context(kind: oxc_ast::AstKind<'_>) -> bool {
     use oxc_ast::AstKind;
     match kind {
         AstKind::AssignmentExpression(assign) => assign.operator.is_logical(),
+        // Instance initializers wait for construction. Static fields run at definition.
+        AstKind::PropertyDefinition(field) => !field.r#static,
+        AstKind::AccessorProperty(field) => !field.r#static,
         AstKind::ConditionalExpression(_)
         | AstKind::LogicalExpression(_)
         | AstKind::ChainExpression(_)
+        | AstKind::LabeledStatement(_)
         | AstKind::ForStatement(_)
         | AstKind::ForOfStatement(_)
         | AstKind::ForInStatement(_)

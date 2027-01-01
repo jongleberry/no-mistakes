@@ -132,7 +132,7 @@ fn edges_legacy_indexes_and_view_paths_keep_expected_findings() {
     assert_eq!(run_case("empty-index-data", "advisory").len(), 4);
 
     let view_paths = run_case("view-read-path", "advisory");
-    assert_eq!(view_paths.len(), 5);
+    assert_eq!(view_paths.len(), 4);
     assert!(view_paths.iter().any(|finding| finding
         .message
         .contains("records via view wrapper_view -> view some_view;")));
@@ -148,6 +148,27 @@ fn edges_legacy_indexes_and_view_paths_keep_expected_findings() {
     let lookup_windows = targets(&run_case("lookup-windows", "advisory"));
     assert!(lookup_windows.contains("materialized-view:bad_aggregate_driver"));
     assert!(lookup_windows.contains("materialized-view:bad_alias_shadow"));
+    assert!(lookup_windows.contains("materialized-view:bad_multiple_values"));
+    assert!(!lookup_windows.contains("materialized-view:good_multiple_values"));
+    assert!(!lookup_windows.contains("materialized-view:good_select_from_values"));
+    assert!(lookup_windows.contains("materialized-view:bad_left_join_multiple_values"));
+    assert!(!lookup_windows.contains("materialized-view:good_partial_range_matched"));
+    assert!(lookup_windows.contains("materialized-view:bad_partial_range_or"));
+    assert!(!lookup_windows.contains("materialized-view:good_correlated_exists_pk"));
+    assert!(!lookup_windows.contains("materialized-view:good_correlated_not_exists_pk"));
+    assert!(!lookup_windows.contains("materialized-view:good_correlated_scalar_pk"));
+    assert!(!lookup_windows.contains("materialized-view:good_correlated_exists_mat_cte"));
+    assert!(!lookup_windows.contains("materialized-view:good_in_subquery_pk"));
+    assert!(lookup_windows.contains("materialized-view:bad_not_in_subquery_pk"));
+    assert!(lookup_windows.contains("materialized-view:bad_correlated_exists_shadowed"));
+    assert!(lookup_windows.contains("materialized-view:bad_correlated_exists_nonunique"));
+    assert!(lookup_windows.contains("materialized-view:bad_correlated_exists_unbounded_outer"));
+    assert!(!lookup_windows.contains("materialized-view:good_grouped_cte_driver"));
+    assert!(lookup_windows.contains("materialized-view:bad_grouped_cte_unbounded"));
+    assert!(!lookup_windows.contains("materialized-view:good_union_cte_exists_pk"));
+    assert!(!lookup_windows.contains("materialized-view:good_view_pushdown_pk"));
+    assert!(lookup_windows.contains("materialized-view:bad_view_pushdown_distinct"));
+    assert!(lookup_windows.contains("materialized-view:bad_view_pushdown_mixed"));
 }
 
 #[test]

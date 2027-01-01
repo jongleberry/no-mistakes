@@ -1108,7 +1108,7 @@
     },
     "bad_multiple_values": {
       "materialized": true,
-      "definition": "WITH w AS (VALUES (100), (200)) SELECT p.id FROM posts p JOIN w ON p.id >= w.column1",
+      "definition": "WITH w AS (VALUES (100), (random())) SELECT p.id FROM posts p JOIN w ON p.id >= w.column1",
       "indexes": {
         "refresh": {
           "unique": true,
@@ -2357,6 +2357,654 @@
     "bad_unfolded_lookup": {
       "materialized": true,
       "definition": "SELECT p.id FROM posts p JOIN raw_names n ON lower(n.name) = p.payload WHERE p.id >= 100",
+      "indexes": {
+        "refresh": {
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id"
+            }
+          ]
+        },
+        "ranking": {
+          "unique": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "created_at",
+              "expression": "created_at"
+            }
+          ]
+        }
+      }
+    },
+    "good_multiple_values": {
+      "materialized": true,
+      "definition": "WITH w AS (VALUES (100), (200)) SELECT p.id FROM posts p JOIN w ON p.id >= w.column1",
+      "indexes": {
+        "refresh": {
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id"
+            }
+          ]
+        },
+        "ranking": {
+          "unique": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "created_at",
+              "expression": "created_at"
+            }
+          ]
+        }
+      }
+    },
+    "good_select_from_values": {
+      "materialized": true,
+      "definition": "WITH w AS (SELECT v.cutoff FROM (VALUES (100), (200)) v(cutoff)) SELECT p.id FROM posts p JOIN w ON p.id >= w.cutoff",
+      "indexes": {
+        "refresh": {
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id"
+            }
+          ]
+        },
+        "ranking": {
+          "unique": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "created_at",
+              "expression": "created_at"
+            }
+          ]
+        }
+      }
+    },
+    "bad_left_join_multiple_values": {
+      "materialized": true,
+      "definition": "WITH w AS (VALUES (100), (200)) SELECT p.id FROM posts p LEFT JOIN w ON p.id >= w.column1",
+      "indexes": {
+        "refresh": {
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id"
+            }
+          ]
+        },
+        "ranking": {
+          "unique": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "created_at",
+              "expression": "created_at"
+            }
+          ]
+        }
+      }
+    },
+    "good_partial_range_matched": {
+      "materialized": true,
+      "definition": "SELECT p.id FROM partial_users p WHERE p.id > 0 AND p.id >= 100",
+      "indexes": {
+        "refresh": {
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id"
+            }
+          ]
+        },
+        "ranking": {
+          "unique": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "created_at",
+              "expression": "created_at"
+            }
+          ]
+        }
+      }
+    },
+    "bad_partial_range_or": {
+      "materialized": true,
+      "definition": "SELECT p.id FROM partial_users p WHERE p.id >= 100 AND (p.id > 0 OR p.created_at IS NOT NULL)",
+      "indexes": {
+        "refresh": {
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id"
+            }
+          ]
+        },
+        "ranking": {
+          "unique": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "created_at",
+              "expression": "created_at"
+            }
+          ]
+        }
+      }
+    },
+    "good_correlated_exists_pk": {
+      "materialized": true,
+      "definition": "SELECT p.id FROM posts p WHERE p.id >= 100 AND EXISTS (SELECT 1 FROM users u WHERE u.id = p.author_id)",
+      "indexes": {
+        "refresh": {
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id"
+            }
+          ]
+        },
+        "ranking": {
+          "unique": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "created_at",
+              "expression": "created_at"
+            }
+          ]
+        }
+      }
+    },
+    "good_correlated_not_exists_pk": {
+      "materialized": true,
+      "definition": "SELECT p.id FROM posts p WHERE p.id >= 100 AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id = p.author_id)",
+      "indexes": {
+        "refresh": {
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id"
+            }
+          ]
+        },
+        "ranking": {
+          "unique": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "created_at",
+              "expression": "created_at"
+            }
+          ]
+        }
+      }
+    },
+    "good_correlated_scalar_pk": {
+      "materialized": true,
+      "definition": "SELECT p.id FROM posts p WHERE p.id >= 100 AND COALESCE((SELECT u.id IS NOT NULL FROM users u WHERE u.id = p.author_id), true)",
+      "indexes": {
+        "refresh": {
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id"
+            }
+          ]
+        },
+        "ranking": {
+          "unique": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "created_at",
+              "expression": "created_at"
+            }
+          ]
+        }
+      }
+    },
+    "good_correlated_exists_mat_cte": {
+      "materialized": true,
+      "definition": "SELECT p.id FROM posts p WHERE p.id >= 100 AND EXISTS (WITH m AS MATERIALIZED (SELECT 1 FROM users u WHERE u.id = p.author_id) SELECT 1 FROM m)",
+      "indexes": {
+        "refresh": {
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id"
+            }
+          ]
+        },
+        "ranking": {
+          "unique": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "created_at",
+              "expression": "created_at"
+            }
+          ]
+        }
+      }
+    },
+    "good_in_subquery_pk": {
+      "materialized": true,
+      "definition": "SELECT p.id FROM posts p WHERE p.id >= 100 AND p.author_id IN (SELECT u.id FROM users u)",
+      "indexes": {
+        "refresh": {
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id"
+            }
+          ]
+        },
+        "ranking": {
+          "unique": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "created_at",
+              "expression": "created_at"
+            }
+          ]
+        }
+      }
+    },
+    "bad_not_in_subquery_pk": {
+      "materialized": true,
+      "definition": "SELECT p.id FROM posts p WHERE p.id >= 100 AND p.author_id NOT IN (SELECT u.id FROM users u)",
+      "indexes": {
+        "refresh": {
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id"
+            }
+          ]
+        },
+        "ranking": {
+          "unique": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "created_at",
+              "expression": "created_at"
+            }
+          ]
+        }
+      }
+    },
+    "bad_correlated_exists_shadowed": {
+      "materialized": true,
+      "definition": "SELECT p.id FROM posts p WHERE p.id >= 100 AND EXISTS (SELECT 1 FROM users p JOIN handles h ON h.id = p.id)",
+      "indexes": {
+        "refresh": {
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id"
+            }
+          ]
+        },
+        "ranking": {
+          "unique": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "created_at",
+              "expression": "created_at"
+            }
+          ]
+        }
+      }
+    },
+    "bad_correlated_exists_nonunique": {
+      "materialized": true,
+      "definition": "SELECT p.id FROM posts p WHERE p.id >= 100 AND EXISTS (SELECT 1 FROM users u WHERE u.author_id = p.author_id)",
+      "indexes": {
+        "refresh": {
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id"
+            }
+          ]
+        },
+        "ranking": {
+          "unique": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "created_at",
+              "expression": "created_at"
+            }
+          ]
+        }
+      }
+    },
+    "bad_correlated_exists_unbounded_outer": {
+      "materialized": true,
+      "definition": "SELECT p.id FROM posts p WHERE EXISTS (SELECT 1 FROM users u WHERE u.id = p.author_id)",
+      "indexes": {
+        "refresh": {
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id"
+            }
+          ]
+        },
+        "ranking": {
+          "unique": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "created_at",
+              "expression": "created_at"
+            }
+          ]
+        }
+      }
+    },
+    "good_grouped_cte_driver": {
+      "materialized": true,
+      "definition": "WITH recent AS (SELECT p.id, p.author_id FROM posts p WHERE p.id >= 100 GROUP BY p.id, p.author_id) SELECT r.id FROM recent r JOIN users u ON u.id = r.author_id",
+      "indexes": {
+        "refresh": {
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id"
+            }
+          ]
+        },
+        "ranking": {
+          "unique": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "created_at",
+              "expression": "created_at"
+            }
+          ]
+        }
+      }
+    },
+    "bad_grouped_cte_unbounded": {
+      "materialized": true,
+      "definition": "WITH all_posts AS (SELECT p.id, p.author_id FROM posts p GROUP BY p.id, p.author_id) SELECT a.id FROM all_posts a JOIN users u ON u.id = a.author_id",
+      "indexes": {
+        "refresh": {
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id"
+            }
+          ]
+        },
+        "ranking": {
+          "unique": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "created_at",
+              "expression": "created_at"
+            }
+          ]
+        }
+      }
+    },
+    "good_union_cte_exists_pk": {
+      "materialized": true,
+      "definition": "WITH a AS (SELECT p.id, p.author_id FROM posts p WHERE p.id >= 100 AND EXISTS (SELECT 1 FROM users u WHERE u.id = p.author_id)), b AS (SELECT h.id, h.author_id FROM handles h WHERE h.id >= 100) SELECT id FROM a UNION ALL SELECT id FROM b",
+      "indexes": {
+        "refresh": {
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id"
+            }
+          ]
+        },
+        "ranking": {
+          "unique": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "created_at",
+              "expression": "created_at"
+            }
+          ]
+        }
+      }
+    },
+    "post_lookup_view": {
+      "materialized": false,
+      "definition": "SELECT p.id, p.author_id FROM posts p JOIN users u ON u.id = p.author_id"
+    },
+    "post_lookup_distinct_view": {
+      "materialized": false,
+      "definition": "SELECT DISTINCT p.id, p.author_id FROM posts p"
+    },
+    "good_view_pushdown_pk": {
+      "materialized": true,
+      "definition": "SELECT pv.id FROM handles h JOIN post_lookup_view pv ON pv.id = h.author_id WHERE h.id >= 100",
+      "indexes": {
+        "refresh": {
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id"
+            }
+          ]
+        },
+        "ranking": {
+          "unique": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "created_at",
+              "expression": "created_at"
+            }
+          ]
+        }
+      }
+    },
+    "bad_view_pushdown_distinct": {
+      "materialized": true,
+      "definition": "SELECT pv.id FROM handles h JOIN post_lookup_distinct_view pv ON pv.id = h.author_id WHERE h.id >= 100",
+      "indexes": {
+        "refresh": {
+          "unique": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id"
+            }
+          ]
+        },
+        "ranking": {
+          "unique": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "column": "created_at",
+              "expression": "created_at"
+            }
+          ]
+        }
+      }
+    },
+    "bad_view_pushdown_mixed": {
+      "materialized": true,
+      "definition": "SELECT pv1.id FROM handles h JOIN post_lookup_view pv1 ON pv1.id = h.author_id JOIN post_lookup_view pv2 ON true WHERE h.id >= 100",
       "indexes": {
         "refresh": {
           "unique": true,

@@ -1,9 +1,10 @@
-use super::scalar;
 use no_mistakes_postgres_sql::erased_visit_mut::VisitMutErased;
 use no_mistakes_postgres_sql::idents::ident_key;
-use sqlparser::ast::{Expr, ObjectNamePart, Query, SelectItem, SetExpr, TableFactor, VisitorMut};
+use sqlparser::ast::{Expr, ObjectNamePart, Query, SetExpr, TableFactor, VisitorMut};
 use std::collections::BTreeMap;
 use std::ops::ControlFlow;
+
+mod values;
 
 type Columns = BTreeMap<String, Expr>;
 type Ctes = BTreeMap<String, Columns>;
@@ -116,37 +117,13 @@ fn columns(
     functions: &[String],
     aliases: &[sqlparser::ast::TableAliasColumnDef],
 ) -> Option<Columns> {
-    if query.with.is_some() {
-        return None;
-    }
-    let values: Vec<_> = match &*query.body {
-        SetExpr::Values(values) if values.rows.len() == 1 => values.rows[0]
-            .iter()
-            .enumerate()
-            .map(|(index, expr)| (format!("column{}", index + 1), expr.clone()))
-            .collect(),
-        SetExpr::Select(select) if select.from.is_empty() => select
-            .projection
-            .iter()
-            .map(|item| match item {
-                SelectItem::ExprWithAlias { expr, alias } => Some((ident_key(alias), expr.clone())),
-                SelectItem::UnnamedExpr(expr) => Some((String::new(), expr.clone())),
-                _ => None,
-            })
-            .collect::<Option<_>>()?,
-        _ => return None,
-    };
-    if values
-        .iter()
-        .any(|(_, expr)| !scalar::scalar(expr, functions))
-    {
-        return None;
-    }
+    let values = values::query_columns(query, functions)?;
     let mut columns = Columns::new();
-    for (index, (name, expr)) in values.into_iter().enumerate() {
+    for (index, (name, exprs)) in values.into_iter().enumerate() {
         let name = aliases
             .get(index)
             .map_or(name, |alias| ident_key(&alias.name));
+        let expr = values::representative(&exprs, functions);
         if name.is_empty() || columns.insert(name, expr).is_some() {
             return None;
         }

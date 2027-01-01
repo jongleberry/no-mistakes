@@ -1,18 +1,24 @@
-use crate::statements::{PredicateProjection as Projection, SqlSelectFact};
+use crate::statements::{PredicateProjection as Projection, SqlBoundItem, SqlSelectFact};
 use crate::{CatalogView, PostgresParseError, SchemaCatalog};
 use sqlparser::ast::{BinaryOperator, Expr, Query, TableFactor};
 use std::cell::{Cell, RefCell};
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 
 mod constants;
 mod joins;
 mod keys;
 mod queries;
 mod scalar;
+mod view_pushdown;
 
-type LookupProof = fn(&mut [crate::statements::SqlBoundItem], &mut [bool], &SchemaCatalog);
+type LookupProof = fn(&mut Vec<SqlBoundItem>, &mut Vec<bool>, &BTreeSet<String>, &SchemaCatalog);
 
 pub const BOUNDED_VIEW_MARKER: &str = "__no_mistakes_bounded_view__";
+
+pub struct BoundedViewAnalysis {
+    pub selects: Vec<SqlSelectFact>,
+    pub pushed_views: Vec<(String, BTreeSet<String>)>,
+}
 
 pub fn bounded_view_selects(
     view: &CatalogView,
@@ -20,9 +26,17 @@ pub fn bounded_view_selects(
     catalog: &SchemaCatalog,
     lookup: LookupProof,
 ) -> Result<Vec<SqlSelectFact>, PostgresParseError> {
-    let query = catalog.try_view_query(&view.name)?;
-    let query = constants::inline(&query, functions);
-    let definition = &view.definition;
+    bounded_view_analysis(view, functions, catalog, &BTreeSet::new(), lookup).map(|a| a.selects)
+}
+
+pub fn bounded_view_analysis(
+    view: &CatalogView,
+    functions: &[String],
+    catalog: &SchemaCatalog,
+    pushed_columns: &BTreeSet<String>,
+    lookup: LookupProof,
+) -> Result<BoundedViewAnalysis, PostgresParseError> {
+    let query = constants::inline(&*catalog.try_view_query(&view.name)?, functions);
     let projection = Bounds {
         functions,
         catalog,
@@ -31,7 +45,7 @@ pub fn bounded_view_selects(
     };
     let mut selects = Vec::new();
     crate::statements::collect_select_query_projected(
-        definition,
+        &view.definition,
         &query,
         &[],
         false,
@@ -42,13 +56,19 @@ pub fn bounded_view_selects(
     if projection.unsupported.get() || !queries::complete(&query, &projection.queries.borrow()) {
         return Err(unsupported());
     }
-    joins::project(
+    view_pushdown::apply_pushed_keys(view, &query, pushed_columns, &mut selects, catalog);
+    let pushed = joins::project(
+        &query,
         &crate::statements::lookup_bound_query(&query),
         &mut selects,
         catalog,
+        functions,
         lookup,
     );
-    Ok(selects)
+    Ok(BoundedViewAnalysis {
+        selects,
+        pushed_views: pushed.0,
+    })
 }
 
 fn unsupported() -> PostgresParseError {
@@ -154,7 +174,7 @@ impl Projection for Bounds<'_> {
                 other.is_some_and(|value| {
                     scalar::scalar(value, self.functions)
                         && (!scalar::uses_configured_function(value, self.functions)
-                            || keys::key_column(self.catalog, table, &column))
+                            || !self.catalog.has_inheritance_descendants(&table.name))
                 }) && keys::indexed_column(self.catalog, table, &column)
             }
             Expr::Between {
@@ -167,7 +187,7 @@ impl Projection for Bounds<'_> {
                     && scalar::scalar(high, self.functions)
                     && (!(scalar::uses_configured_function(low, self.functions)
                         || scalar::uses_configured_function(high, self.functions))
-                        || keys::key_column(self.catalog, table, &column))
+                        || !self.catalog.has_inheritance_descendants(&table.name))
                     && keys::indexed_column(self.catalog, table, &column)
             }
             _ => false,

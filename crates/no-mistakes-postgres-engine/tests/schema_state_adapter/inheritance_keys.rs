@@ -51,7 +51,7 @@ fn view_bounds_rejects_inheritance_parent_key_predicates_while_keeping_partition
             view,
             &functions,
             &catalog,
-            |_, _, _| {},
+            |_, _, _, _| {},
         )
         .unwrap();
         selects.iter().all(|select| {

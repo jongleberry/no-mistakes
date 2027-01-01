@@ -530,6 +530,13 @@ class member. Both ECMAScript imports and literal CommonJS `require` calls are
 supported. See [the rule reference](eslint-rules/postgres-pool-requires-error-listener.md)
 for supported patterns and fixes.
 
+### `react-form-locks-fields-while-saving`
+
+This opt-in rule adds `fieldComponents` and `buttonComponents` to native
+controls. Both default to empty arrays. `busyWords` replaces the default
+request words (busy, saving, pending, submitting and loading). All three
+options are arrays of strings.
+
 ### `react-no-nullish-react-node`
 
 `unanalyzable?: "finding" | "ignore"` defaults to `"finding"`. A ReactNode
@@ -541,6 +548,12 @@ import that cannot be resolved reports instead of passing silently.
 `use(Promise.resolve(...))` call whose import cannot be resolved reports
 instead of passing silently. `require("react")` and
 `import React = require("react")` are runtime `use` bindings.
+
+### `react-result-message-needs-live-region`
+
+This opt-in rule needs `resultClasses` to identify result text.
+`alertComponents` names components that announce their children.
+Both options take arrays of strings. Neither has built-in names.
 
 ### `server-require-nullable-fetch-wrapper`
 

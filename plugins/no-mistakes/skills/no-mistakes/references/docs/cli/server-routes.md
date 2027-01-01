@@ -15,9 +15,9 @@ Check stderr for unresolved iterations at the registration line.
 Configure the Next.js project root to include explicit HTTP exports in
 App Router `route.{js,jsx,ts,tsx}` modules. GET and HEAD appear separately
 when both are exported. A backend route glob does not select Next.js files.
-For a warning about `export *`, name the handlers explicitly, for example
-`export { GET, POST } from "./handlers"`. The inventory lists named methods
-even when the module also has a runtime star export.
+To clear the warning, replace the runtime `export *` with named exports such
+as `export { GET, POST } from "./handlers"`. Adding names alongside the star
+lists those handlers but leaves the warning in place.
 
 Next.js App Router metadata files found by the existing app discovery
 contribute GET routes under framework `nextjs`. Generated `robots`,

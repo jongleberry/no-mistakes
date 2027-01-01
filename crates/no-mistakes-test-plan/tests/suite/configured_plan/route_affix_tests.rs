@@ -137,6 +137,10 @@ fn route_sibling_methods_only_reachable_handlers_can_displace_a_target() {
     assert!(linked("src/literal.ts", "api/head.ts"));
     assert!(!linked("src/literal.ts", "api/plain.ts"));
 
+    assert!(linked("src/catch.ts", "api/catch.ts"));
+    assert!(linked("src/catch.ts", "api/head.ts"));
+    assert!(!linked("src/catch.ts", "api/plain.ts"));
+
     let get = "web/app/(reads)/check/[id]/route.ts";
     let head = "web/app/(api)/check/[slug]/route.ts";
     assert!(linked(head, get));

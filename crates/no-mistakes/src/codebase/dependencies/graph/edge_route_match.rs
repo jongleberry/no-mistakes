@@ -163,10 +163,13 @@ fn select_route_targets<'a>(
         .collect();
 
     // Plans keep method alternatives, but only a proven match can hide a sibling.
-    if method.is_some_and(|verb| !is_wildcard_http_method(verb)) {
+    let Some(method) = method.filter(|verb| !is_wildcard_http_method(verb)) else {
+        return matches;
+    };
+    let prefer_plain = |targets: &mut Vec<&RouteDef>| {
         matcher::prefer_plain_siblings(
             path,
-            &mut matches,
+            targets,
             |def| &def.pattern,
             |def| {
                 let verb = def.method.trim();
@@ -176,15 +179,21 @@ fn select_route_targets<'a>(
                     && serves(def)
             },
         );
-    }
-    // A discarded HEAD cannot override implicit HEAD on a surviving GET.
-    if !recall
-        && method.is_some_and(|verb| verb.trim().eq_ignore_ascii_case("HEAD"))
-        && matches
+    };
+    // A plain GET can hide a suffixed HEAD only while it serves implicit HEAD.
+    // If another HEAD survives (e.g. a catch-all), compare the siblings again
+    // without GET so it cannot displace either explicit handler.
+    if !recall && method.trim().eq_ignore_ascii_case("HEAD") && matches.len() > 1 {
+        let mut provisional = matches.clone();
+        prefer_plain(&mut provisional);
+        if !provisional
             .iter()
             .any(|def| def.method.eq_ignore_ascii_case("HEAD"))
-    {
+        {
+            return provisional;
+        }
         matches.retain(|def| !def.method.eq_ignore_ascii_case("GET"));
     }
+    prefer_plain(&mut matches);
     matches
 }

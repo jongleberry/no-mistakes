@@ -35,6 +35,22 @@ impl ScopeVisitor<'_> {
                 }
             });
         }
+        if let Some(outputs) = &mut self.outputs {
+            for param in &params.items {
+                let oxc_ast::ast::BindingPattern::BindingIdentifier(id) = &param.pattern else {
+                    continue;
+                };
+                let start = id.span.start;
+                if self.stable_tests.contains(&start) {
+                    outputs.note_boolean_parameter(
+                        param,
+                        id,
+                        DECLARATION | u64::from(start),
+                        self.member_query_proof.scope_ids.last().copied(),
+                    );
+                }
+            }
+        }
     }
 
     /// The declaration behind `name` when it is a `const` or a stable parameter.
@@ -46,7 +62,7 @@ impl ScopeVisitor<'_> {
     }
 
     /// The truth key of a parameter; `const` bindings carry their own.
-    pub(super) fn parameter_test_key(&self, name: &str) -> Option<u64> {
+    pub(in crate::embedded::walk) fn parameter_test_key(&self, name: &str) -> Option<u64> {
         let (declaration, parameter) = self.stable_declaration(name)?;
         parameter.then_some(DECLARATION | u64::from(declaration))
     }

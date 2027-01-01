@@ -9,7 +9,7 @@ mod elixir;
 mod facts;
 mod go;
 #[doc(hidden)]
-pub use go::folder_import_path as go_folder_import_path;
+pub use go::{folder_import_path as go_folder_import_path, GoModuleBoundaries};
 pub(crate) mod go_interfaces;
 pub(crate) mod go_packages;
 mod go_testing;

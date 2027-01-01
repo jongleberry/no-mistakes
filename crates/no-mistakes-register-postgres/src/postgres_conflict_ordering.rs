@@ -1,10 +1,10 @@
 use super::path_filter::GlobMatcher;
+use crate::postgres::{
+    fail_unanalyzable_sql, postgres_sql_paths, EmbeddedSqlOptions, PostgresSchemaOptions,
+};
 use crate::postgres_lock_ordering::directive::DEFAULT_SAFE_DIRECTIVE;
 use anyhow::Result;
 use no_mistakes_core::codebase::check_facts::SqlFactContext;
-use no_mistakes_core::codebase::postgres::{
-    fail_unanalyzable_sql, postgres_sql_paths, EmbeddedSqlOptions, PostgresSchemaOptions,
-};
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use no_mistakes_core::config::v2::NoMistakesConfig;
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -27,7 +27,7 @@ pub(crate) struct Options {
     pub(crate) exclude_executor_names: Vec<String>,
     pub(crate) executor_factory_names: Vec<String>,
     pub(crate) executor_type_names: Vec<String>,
-    pub(crate) trusted_sql_tags: Vec<no_mistakes_core::codebase::postgres::TrustedSqlTag>,
+    pub(crate) trusted_sql_tags: Vec<crate::postgres::TrustedSqlTag>,
     pub(crate) schema_catalog_path: String,
     pub(crate) sql_include: Vec<String>,
     pub(crate) unanalyzable_sql: String,

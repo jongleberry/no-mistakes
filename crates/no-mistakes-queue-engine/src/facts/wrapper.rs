@@ -9,7 +9,7 @@ pub struct WrapperSite {
     pub raw_job: String,
     pub priority: EnqueuePriority,
     pub dedup: bool,
-    pub current_case: Option<String>,
+    pub current_case: Option<crate::dedup_case::DedupCase>,
 }
 
 #[derive(Debug, Clone)]

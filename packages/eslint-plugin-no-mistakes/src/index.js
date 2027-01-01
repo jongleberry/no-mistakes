@@ -1,6 +1,7 @@
 "use strict";
 
 const rules = {
+  "no-localhost-env-fallback": require("./rules/no-localhost-env-fallback"),
   "restricted-member-reads": require("./rules/restricted-member-reads"),
   "restricted-factory-usage": require("./rules/restricted-factory-usage"),
   "restricted-jsx": require("./rules/restricted-jsx"),
@@ -57,6 +58,7 @@ const rules = {
   "playwright-require-interactive-test-id": require("./rules/playwright-require-interactive-test-id"),
   "playwright-require-interaction": require("./rules/playwright-require-interaction"),
   "playwright-selector-priority": require("./rules/playwright-selector-priority"),
+  "react-form-locks-fields-while-saving": require("./rules/react-form-locks-fields-while-saving"),
   "react-no-iife-in-jsx": require("./rules/react-no-iife-in-jsx"),
   "playwright-unique": require("./rules/playwright-unique"),
   "postgres-cursor-call-contract": require("./rules/postgres-cursor-call-contract"),
@@ -73,6 +75,7 @@ const rules = {
   "react-no-nullish-react-node": require("./rules/react-no-nullish-react-node"),
   "react-no-use-promise-resolve": require("./rules/react-no-use-promise-resolve"),
   "react-no-stale-row-close": require("./rules/react-no-stale-row-close"),
+  "react-result-message-needs-live-region": require("./rules/react-result-message-needs-live-region"),
   "require-options-on-imported-call": require("./rules/require-options-on-imported-call"),
   "server-require-nullable-fetch-wrapper": require("./rules/server-require-nullable-fetch-wrapper"),
   "test-no-config-mirror-assertion": require("./rules/test-no-config-mirror-assertion"),

@@ -1,6 +1,6 @@
 use super::path_filter::GlobMatcher;
+use crate::postgres::PostgresSchemaOptions;
 use anyhow::{Context, Result};
-use no_mistakes_core::codebase::postgres::PostgresSchemaOptions;
 use no_mistakes_core::config::v2::NoMistakesConfig;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
@@ -56,7 +56,7 @@ pub(crate) fn check_with_files_sources_and_facts(
 }
 
 pub(crate) fn compile_options(opts: &Options) -> Result<CompiledOptions> {
-    no_mistakes_core::codebase::postgres::compile_sql_include(&opts.sql_include)
+    crate::postgres::compile_sql_include(&opts.sql_include)
         .with_context(|| format!("{RULE_ID}: options.sqlInclude"))?;
     let ((include, exclude), policy) = compile_with_scope(opts, || {
         let include = GlobMatcher::new(&opts.include, &format!("{RULE_ID} include"))?;
@@ -68,7 +68,7 @@ pub(crate) fn compile_options(opts: &Options) -> Result<CompiledOptions> {
         exclude,
         policy,
         schema: PostgresSchemaOptions {
-            sql_include: no_mistakes_core::codebase::postgres::effective_sql_include(
+            sql_include: crate::postgres::effective_sql_include(
                 &opts.sql_include,
                 opts.sql_include_locked,
             ),

@@ -59,6 +59,9 @@ for options and examples.
 `gh-api-argument-safety` is an opt-in rule for structured endpoint fields and explicit API methods.
 See [options and examples](../../docs/eslint-rules/gh-api-argument-safety.md).
 
+`no-localhost-env-fallback` checks configured public origins for loopback defaults.
+See [examples](../../docs/eslint-rules/no-localhost-env-fallback.md).
+
 `no-argv-main-guard` is an opt-in rule for symlink-sensitive entrypoint comparisons.
 See [options and examples](../../docs/eslint-rules/no-argv-main-guard.md).
 
@@ -132,3 +135,9 @@ See [options and examples](../../docs/eslint-rules/test-no-nullish-tolerant-asse
 [`restricted-jsx`](../../docs/eslint-rules/restricted-jsx.md) is opt-in. Forbid configured JSX elements or literal attribute values and require props on imported components.
 
 [`no-eager-promise-fanout`](../../docs/eslint-rules/no-eager-promise-fanout.md) is opt-in. An eager iterator starts work before the aggregate waits.
+
+Two opt-in React rules cover form feedback.
+[`react-form-locks-fields-while-saving`](../../docs/eslint-rules/react-form-locks-fields-while-saving.md)
+flags editable fields during a save.
+[`react-result-message-needs-live-region`](../../docs/eslint-rules/react-result-message-needs-live-region.md)
+flags conditional results that screen readers may miss.

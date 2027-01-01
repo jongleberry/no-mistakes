@@ -85,10 +85,12 @@ cross-rule option reference is in [`eslint-plugin`](../eslint-plugin.md#rule-opt
 | --------------------------------------------------------------------- | --------------------------------------------------------------- |
 | [`no-import-only-test-files`](no-import-only-test-files.md)           | Reject aggregate test files that only import other tests.       |
 | [`no-vitest-sequential`](no-vitest-sequential.md)                     | Reject Vitest sequential modifiers.                             |
+| [`react-form-locks-fields-while-saving`](react-form-locks-fields-while-saving.md) | Flag fields left editable during a save. |
 | [`react-no-iife-in-jsx`](react-no-iife-in-jsx.md)                     | Reject IIFEs in JSX.                                            |
 | [`react-no-nullish-react-node`](react-no-nullish-react-node.md)       | Preserve nullish ReactNode semantics.                           |
 | [`react-no-use-promise-resolve`](react-no-use-promise-resolve.md)     | Reject `React.use(Promise.resolve(...))`.                       |
 | [`react-no-stale-row-close`](react-no-stale-row-close.md) | Keep a late save from closing a different row. |
+| [`react-result-message-needs-live-region`](react-result-message-needs-live-region.md) | Flag result messages that screen readers may miss. |
 | [`test-no-config-mirror-assertion`](test-no-config-mirror-assertion.md) | Flag tests that read a tracked non-fixture file only to assert literals. |
 | [`test-no-error-message-matching`](test-no-error-message-matching.md) | Prefer stable error contracts over message text.                |
 | [`test-no-fixed-temp-paths`](test-no-fixed-temp-paths.md)             | Require unique temporary paths in test files.                   |

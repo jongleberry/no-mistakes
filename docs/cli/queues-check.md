@@ -46,6 +46,12 @@ the job leaves the outer matches intact and the remaining jobs uncertain.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/queues-check.md)
 
+## Active job IDs
+
+| Rule | Outcome |
+| --- | --- |
+| `self-dedup-enqueue` | Reusing the active job ID for the same job and queue drops the enqueue. The check follows job-name comparisons in callbacks and excludes names that always exit before the enqueue in the same block. Imported enum members do not resolve. Imported object members resolve only for stable properties collected by configured enqueue factory selectors. If the result depends on an unresolved label, the check warns “self-dedup enqueue was not judged because the job name switch label did not resolve” without failing the run. |
+
 ## Processor dispatch
 
 A chain of job-name comparisons leaves other producers unmatched unless

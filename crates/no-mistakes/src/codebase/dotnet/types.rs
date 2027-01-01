@@ -100,6 +100,7 @@ pub struct DotnetFileFacts {
     pub declarations: Vec<String>,
     pub declaration_lines: Vec<u32>,
     pub declaration_kinds: Vec<&'static str>,
+    pub(crate) visibility: super::csharp_declarations::Visibility,
     pub member_owners: BTreeMap<String, BTreeSet<String>>,
     pub member_refs: BTreeSet<(String, String)>,
     pub references: Vec<String>,
@@ -118,8 +119,7 @@ pub struct DotnetFileFacts {
     pub(crate) has_extension: bool,
     pub(crate) invocations: super::csharp_invocations::CSharpFileInvocations,
     pub exports: super::csharp_exports::CSharpExportFacts,
-    /// Tree-sitter error-recovered over syntax it could not parse, so facts
-    /// may be incomplete: a file serving routes can look like it serves none.
+    /// Syntax recovery can hide facts such as routes.
     pub has_parse_error: bool,
 }
 

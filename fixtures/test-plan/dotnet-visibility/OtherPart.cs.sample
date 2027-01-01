@@ -1,0 +1,7 @@
+using Example;
+namespace Elsewhere;
+public partial class Container {
+    [Xunit.Fact] public void UsesDifferentHelper() {
+        _ = Helper.Calculate() + Helper.Current + Helper.Limit;
+    }
+}

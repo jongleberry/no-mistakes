@@ -7,18 +7,16 @@ use std::path::Path;
 /// producer records exact file gaps, a failure without a file or one naming a
 /// configuration property cannot be narrowed to the file in the diagnostic.
 #[derive(Default)]
-pub(super) struct AnalysisGaps {
+#[doc(hidden)]
+pub struct AnalysisGaps {
     files: BTreeSet<String>,
     rules: BTreeSet<String>,
     rule_files: BTreeMap<String, BTreeSet<String>>,
 }
 
 impl AnalysisGaps {
-    pub(super) fn new(
-        root: &Path,
-        session: &AnalysisSession,
-        unparsed_files: BTreeSet<String>,
-    ) -> Self {
+    #[doc(hidden)]
+    pub fn new(root: &Path, session: &AnalysisSession, unparsed_files: BTreeSet<String>) -> Self {
         let mut gaps = Self {
             files: unparsed_files,
             ..Default::default()

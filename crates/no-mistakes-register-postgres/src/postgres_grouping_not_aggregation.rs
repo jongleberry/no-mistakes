@@ -1,6 +1,8 @@
+use crate::postgres::SchemaCatalog;
+use crate::CheckFactMapPostgresExt as _;
 use anyhow::Result;
 use no_mistakes_core::codebase::check_facts::CheckFactMap;
-use no_mistakes_core::codebase::postgres::SchemaCatalog;
+use no_mistakes_core::codebase::check_facts::SqlFactContext as _;
 use no_mistakes_core::codebase::rules::{PostgresFindings, VariantFindingDedup};
 use no_mistakes_core::codebase::ts_source::{relative_slash_path, SourceStore};
 use no_mistakes_core::config::v2::NoMistakesConfig;
@@ -33,11 +35,10 @@ pub(crate) fn check_with_files_sources_and_facts(
             if opts.schema_catalog_path.trim().is_empty() {
                 return Ok(PostgresFindings::default());
             }
-            let allow_rust =
-                config.effective_rule_analysis(rule)?.effort != no_mistakes_core::config::v2::Effort::Low;
+            let allow_rust = config.effective_rule_analysis(rule)?.effort
+                != no_mistakes_core::config::v2::Effort::Low;
             let files = super::selected_rule_files(root, config, rule, all_files)?;
-            let sql_paths =
-                no_mistakes_core::codebase::postgres::postgres_sql_paths(root, &files, &opts.schema)?;
+            let sql_paths = crate::postgres::postgres_sql_paths(root, &files, &opts.schema)?;
             let sql = no_mistakes_core::codebase::check_facts::PathMembership::new(&sql_paths);
             let files = files
                 .into_iter()
@@ -48,7 +49,7 @@ pub(crate) fn check_with_files_sources_and_facts(
                         sql.contains(path),
                         no_mistakes_core::codebase::dependencies::extract::is_indexable(path)
                             || (allow_rust
-                                && no_mistakes_core::codebase::postgres::prepared::rust_sql::supports(
+                                && crate::postgres::prepared::rust_sql::supports(
                                     path,
                                     &opts.embedded,
                                 )),

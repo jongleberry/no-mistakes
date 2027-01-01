@@ -45,6 +45,7 @@ fn resolved_triggers_for(
 }
 
 fn named_trigger(trigger: &NamedFullSuiteTrigger) -> ResolvedTrigger {
+    let structured = !trigger.targets.is_empty() || !trigger.tests.is_empty();
     ResolvedTrigger {
         name: trigger.name.clone(),
         paths: trigger
@@ -53,8 +54,12 @@ fn named_trigger(trigger: &NamedFullSuiteTrigger) -> ResolvedTrigger {
             .map(|pattern| project_relative_pattern(".", pattern))
             .collect(),
         targets: trigger.targets.clone(),
-        include_changed_tests: (!trigger.targets.is_empty())
-            .then_some(trigger.include_changed_tests.unwrap_or(false)),
+        tests: trigger
+            .tests
+            .iter()
+            .map(|pattern| project_relative_pattern(".", pattern))
+            .collect(),
+        include_changed_tests: structured.then_some(trigger.include_changed_tests.unwrap_or(false)),
         superseded_by_changes: trigger.superseded_by_changes,
         source: "triggers",
     }
@@ -72,6 +77,7 @@ fn project_trigger(
             name: name.to_string(),
             paths: expanded_all_project_paths(name, project),
             targets: Vec::new(),
+            tests: Vec::new(),
             include_changed_tests: None,
             superseded_by_changes: false,
             source: "projects",
@@ -80,6 +86,7 @@ fn project_trigger(
             name: name.to_string(),
             paths: expand_project_paths(config, name, paths),
             targets: Vec::new(),
+            tests: Vec::new(),
             include_changed_tests: None,
             superseded_by_changes: false,
             source: "projects",
@@ -88,6 +95,7 @@ fn project_trigger(
             name: name.to_string(),
             paths: expand_project_paths(config, name, &targeted.paths),
             targets: targeted.targets.clone(),
+            tests: Vec::new(),
             include_changed_tests: Some(targeted.include_changed_tests.unwrap_or(false)),
             superseded_by_changes: false,
             source: "projects",

@@ -1,8 +1,7 @@
+use crate::postgres::{collect_prepared_schema_facts, compile_sql_include, PostgresSchemaOptions};
+use crate::CheckFactMapPostgresExt as _;
 use anyhow::{Context, Result};
 use no_mistakes_core::codebase::check_facts::CheckFactMap;
-use no_mistakes_core::codebase::postgres::{
-    collect_prepared_schema_facts, compile_sql_include, PostgresSchemaOptions,
-};
 use no_mistakes_core::codebase::ts_source::SourceStore;
 use no_mistakes_core::config::v2::NoMistakesConfig;
 use no_mistakes_postgres_rules::table_shape::{

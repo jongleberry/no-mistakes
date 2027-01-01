@@ -1,4 +1,5 @@
 use super::*;
+use no_mistakes_core::codebase::check_facts::SqlFactContext as _;
 #[test]
 fn imported_helper_projection_reuses_prepared_call_export_and_source_facts() {
     let saved = no_mistakes_core::test_support::materialize_saved_fixture(&fixture(
@@ -15,16 +16,14 @@ fn imported_helper_projection_reuses_prepared_call_export_and_source_facts() {
     let options: Options = config().rules[0].try_rule_options().unwrap();
     let profile = compile(&options).unwrap().embedded;
     let source = std::fs::read_to_string(&helper).unwrap();
-    let unprojected = no_mistakes_core::codebase::postgres::extract_embedded_sql_from_source(
-        &helper, &source, &profile,
-    );
+    let unprojected = crate::postgres::extract_embedded_sql_from_source(&helper, &source, &profile);
     assert!(unprojected
         .calls
         .iter()
         .any(|call| call.line == 3 && !call.helper_definition));
     let sources = no_mistakes_core::codebase::rules::source_store_for_files(&files);
     no_mistakes_core::ast::begin_parse_count(&root);
-    let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+    let facts = crate::postgres::prepare_rule_sql_facts(
         &root,
         &files,
         std::sync::Arc::clone(&sources),
@@ -80,14 +79,9 @@ fn imported_helper_ending_transaction_forgets_later_calls_transaction_identity()
     let options: Options = config().rules[0].try_rule_options().unwrap();
     let profile = compile(&options).unwrap().embedded;
     let sources = no_mistakes_core::codebase::rules::source_store_for_files(&files);
-    let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
-        &root,
-        &files,
-        sources,
-        &config(),
-        &[RULE_ID],
-    )
-    .unwrap();
+    let facts =
+        crate::postgres::prepare_rule_sql_facts(&root, &files, sources, &config(), &[RULE_ID])
+            .unwrap();
     let caller_calls = &facts.embedded_sql(&caller, &profile).unwrap().calls;
     let select = caller_calls.iter().find(|call| call.line == 5).unwrap();
     assert!(

@@ -37,21 +37,11 @@ pub(super) fn note_dedup_argument<'a>(
             visitor,
             expr,
             line_number(visitor.source, call.span.start),
-            job.clone(),
+            job,
         );
     }
     // Shared dispatch does not identify the source queue for a self-enqueue.
     if visitor.job_frames.is_empty() || visitor.workers.shared_processor() {
-        return;
-    }
-    let Some(job) = job else {
-        return;
-    };
-    if visitor
-        .current_case
-        .as_ref()
-        .is_some_and(|case| case != &job)
-    {
         return;
     }
     if !dedup_uses_active_job(visitor, expr) {
@@ -59,6 +49,7 @@ pub(super) fn note_dedup_argument<'a>(
     }
     for producer in &mut visitor.facts.producers[recorded..] {
         producer.self_dedup = true;
+        producer.dedup_case.clone_from(&visitor.current_case);
     }
 }
 

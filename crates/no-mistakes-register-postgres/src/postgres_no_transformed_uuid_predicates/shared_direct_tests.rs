@@ -1,8 +1,9 @@
 use super::check_with_files_sources_and_facts;
+use crate::postgres::SqlObligationVerdict;
+use crate::CheckFactMapPostgresExt as _;
 use no_mistakes_core::codebase::check_facts::{
     collect_check_facts_with_graph_files_playwright_and_sources, CheckFactPlan,
 };
-use no_mistakes_core::codebase::postgres::SqlObligationVerdict;
 use no_mistakes_core::codebase::rules::RuleFinding;
 use std::sync::Arc;
 
@@ -70,20 +71,15 @@ fn run(shared: bool) -> Outcome {
     )
     .unwrap();
     let mut plan = CheckFactPlan {
-        postgres_schema_catalog_paths:
-            no_mistakes_core::codebase::postgres::configured_schema_catalog_paths(
-                &config,
-                &[LEGACY],
-            )
-            .unwrap(),
+        postgres_schema_catalog_paths: crate::postgres::configured_schema_catalog_paths(
+            &config,
+            &[LEGACY],
+        )
+        .unwrap(),
         ..Default::default()
     };
-    no_mistakes_core::codebase::postgres::configure_prepared_postgres_plan(
-        &root, &config, &mut plan,
-    )
-    .unwrap();
-    no_mistakes_core::codebase::postgres::assign_prepared_embedded_sql_options(&config, &mut plan)
-        .unwrap();
+    crate::postgres::configure_prepared_postgres_plan(&root, &config, &mut plan).unwrap();
+    crate::postgres::assign_prepared_embedded_sql_options(&config, &mut plan).unwrap();
     assert!(
         plan.embedded_sql_options.is_empty(),
         "a max projection must not hide the shared low fallback"

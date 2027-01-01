@@ -2,8 +2,8 @@ pub(super) use super::evaluate::{finding, unknown, unknown_for_reason, unparsed}
 use super::evaluate::{raw_advice, sites};
 use super::evaluate::{Columns, UNOBSERVED_EXPRESSION_INDEX};
 use super::{CompiledOptions, RULE_ID};
+use crate::postgres::statements::SqlFactSite;
 use no_mistakes_core::codebase::check_facts::SqlFactContext;
-use no_mistakes_core::codebase::postgres::statements::SqlFactSite;
 use no_mistakes_core::codebase::ts_source::{relative_slash_path, SourceStore};
 use std::path::{Path, PathBuf};
 
@@ -31,8 +31,8 @@ pub(super) fn scan(
     for file in inputs.embedded {
         let rel = relative_slash_path(root, &file.path);
         if context.wants_sql_verdicts() || opts.advise_unanalyzable {
-            no_mistakes_core::codebase::postgres::record_sql_policy_verdicts(
-                no_mistakes_core::codebase::postgres::SqlPolicyVerdictContext {
+            crate::postgres::record_sql_policy_verdicts(
+                crate::postgres::SqlPolicyVerdictContext {
                     facts: context,
                     embedded: file,
                     statements: context

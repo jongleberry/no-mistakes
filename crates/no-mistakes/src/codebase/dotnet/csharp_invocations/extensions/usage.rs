@@ -2,8 +2,8 @@
 //! remain possible, even when the caller omits the static class.
 use super::super::types::ArgumentValue;
 use super::{
-    accessible_from, dotnet_file_scope, BTreeSet, Bindings, CSharpCallKind, CSharpCallableDecl,
-    CSharpInvocation, DotnetFactMap, Index, Path, PathBuf,
+    accessible_from, BTreeSet, Bindings, CSharpCallKind, CSharpCallableDecl, CSharpInvocation,
+    DotnetFactMap, Index, Path, PathBuf,
 };
 
 #[derive(Default)]
@@ -44,7 +44,13 @@ pub(crate) fn extension_usage(
             }
         }
     }
-    for file in facts.files.values().filter(|f| f.path != target) {
+    for source in facts
+        .files
+        .values()
+        .filter(|f| f.path != target)
+        .flat_map(|file| file.contexts(facts))
+    {
+        let file = source.file;
         let bindings = Bindings::new(&file.invocations);
         let scope = std::cell::OnceCell::new();
         for call in &file.invocations.invocations {
@@ -54,15 +60,15 @@ pub(crate) fn extension_usage(
             let Some(candidates) = by_name.get(member) else {
                 continue;
             };
-            let allowed = scope.get_or_init(|| dotnet_file_scope(facts, file));
+            let allowed = scope.get_or_init(|| source.scope(facts));
             let receiver = bindings.known_receiver(call);
-            if index.instance_wins(facts, file, call, &bindings, allowed) {
+            if index.instance_wins(facts, source, call, &bindings, allowed) {
                 continue;
             }
             let mut count = 0;
             let mut matches = Vec::new();
             for &(owner, d) in candidates {
-                let Some(unconditional_import) = index.visible(facts, file, d, call) else {
+                let Some(unconditional_import) = index.visible(facts, source, d, call) else {
                     continue;
                 };
                 if !d.shape.fits(call.arguments.len())
@@ -76,7 +82,7 @@ pub(crate) fn extension_usage(
                 {
                     continue;
                 }
-                let access = accessible_from(owner.project == file.project, d, call);
+                let access = accessible_from(source.owns(facts, owner), d, call);
                 if access == Some(false) {
                     continue;
                 }

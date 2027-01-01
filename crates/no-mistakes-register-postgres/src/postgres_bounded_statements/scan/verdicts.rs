@@ -1,9 +1,9 @@
 use super::super::view_bounds::ViewBounds;
 use super::{CompiledOptions, RULE_ID};
-use no_mistakes_core::codebase::check_facts::SqlFactContext;
-use no_mistakes_core::codebase::postgres::{
+use crate::postgres::{
     record_sql_policy_verdicts, EmbeddedSqlFileFacts, SchemaCatalog, SqlPolicyVerdictContext,
 };
+use no_mistakes_core::codebase::check_facts::SqlFactContext;
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use no_mistakes_postgres_rules::bounded_statements::verdict::{judge_statement, verdict_checks};
 use std::path::Path;

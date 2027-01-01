@@ -1,4 +1,5 @@
 use super::*;
+use crate::CheckFileFactsPostgresExt as _;
 #[test]
 fn low_literals_are_parsed_once_across_rule_applications() {
     let root = super::tests::fixture();
@@ -18,20 +19,15 @@ fn low_literals_are_parsed_once_across_rule_applications() {
     )
     .unwrap();
     let mut plan = no_mistakes_core::codebase::check_facts::CheckFactPlan {
-        postgres_schema_catalog_paths:
-            no_mistakes_core::codebase::postgres::configured_schema_catalog_paths(
-                &config,
-                &[RULE_ID],
-            )
-            .unwrap(),
+        postgres_schema_catalog_paths: crate::postgres::configured_schema_catalog_paths(
+            &config,
+            &[RULE_ID],
+        )
+        .unwrap(),
         ..Default::default()
     };
-    no_mistakes_core::codebase::postgres::configure_prepared_postgres_plan(
-        &root, &config, &mut plan,
-    )
-    .unwrap();
-    no_mistakes_core::codebase::postgres::assign_prepared_embedded_sql_options(&config, &mut plan)
-        .unwrap();
+    crate::postgres::configure_prepared_postgres_plan(&root, &config, &mut plan).unwrap();
+    crate::postgres::assign_prepared_embedded_sql_options(&config, &mut plan).unwrap();
     let facts =
         no_mistakes_core::codebase::check_facts::collect_check_facts_with_graph_files_playwright_and_sources(
             &root,

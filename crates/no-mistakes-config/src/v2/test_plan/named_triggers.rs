@@ -8,9 +8,9 @@ use std::collections::BTreeMap;
 
 /// A full-suite trigger that is not keyed by a dummy top-level project.
 ///
-/// Empty `targets` is a framework-wide fallback for the listed paths (the
-/// legacy path-list form). Non-empty `targets` selects only those runner
-/// projects.
+/// With both `targets` and `tests` empty, a trigger is a framework-wide
+/// fallback for the listed paths (the legacy path-list form). Otherwise it
+/// selects only those runner projects and test files.
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct NamedFullSuiteTrigger {
@@ -21,7 +21,10 @@ pub struct NamedFullSuiteTrigger {
     pub task_inputs: Vec<TaskInputRef>,
     #[serde(default)]
     pub targets: Vec<String>,
-    /// Applies only when `targets` makes this a structured trigger.
+    /// Repository-relative test files or globs selected by this trigger.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tests: Vec<String>,
+    /// Applies only when `targets` or `tests` makes this a structured trigger.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub include_changed_tests: Option<bool>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -84,9 +87,10 @@ fn validate_named(triggers: &[NamedFullSuiteTrigger]) -> Result<(), String> {
                 "fullSuiteTriggers[{index}] `{name}` paths must not be empty unless taskInputs is configured"
             ));
         }
-        if trigger.targets.is_empty() && trigger.include_changed_tests.is_some() {
+        let structured = !trigger.targets.is_empty() || !trigger.tests.is_empty();
+        if !structured && trigger.include_changed_tests.is_some() {
             return Err(format!(
-                "fullSuiteTriggers[{index}] `{name}` includeChangedTests requires non-empty targets"
+                "fullSuiteTriggers[{index}] `{name}` includeChangedTests requires non-empty targets or tests"
             ));
         }
         if let Some(previous) = names.insert(name.to_string(), index) {

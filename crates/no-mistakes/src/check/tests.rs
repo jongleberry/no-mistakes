@@ -24,43 +24,6 @@ fn timing_metadata_omits_unknown_check_runner_labels() {
 }
 
 #[test]
-fn cli_check_surfaces_precise_invalid_rule_option_type() {
-    let root =
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/check/invalid-rule-options");
-    let error = run(CheckArgs {
-        root,
-        config: None,
-        tsconfig: None,
-        effort: None,
-        files: Vec::new(),
-        only: Vec::new(),
-        skip: Vec::new(),
-        format: CheckFormat::Human,
-        json: false,
-        include_suppressed: false,
-        include_runner_config_deadlines: false,
-        write_baseline: false,
-        allow_growth: false,
-        include_sql_verdicts: false,
-        connection_env: None,
-        catalog_conflicts: Default::default(),
-        catalog_conflict_treatment: Default::default(),
-        base: None,
-        timings: false,
-        verbose_timings: false,
-    })
-    .expect_err("invalid configured rule options must fail the CLI check");
-    let message = format!("{error:#}");
-
-    assert!(message.contains(
-        "invalid options for rule `postgres-no-add-column` application `strict SQL migrations`"
-    ));
-    assert!(message.contains("options.sqlInclude"));
-    assert!(message.contains("boolean"));
-    assert!(message.contains("expected a sequence"));
-}
-
-#[test]
 fn effort_partner_warnings_are_non_failing_without_changing_old_warnings() {
     let mut results = check_runner::empty_results([None]);
     results

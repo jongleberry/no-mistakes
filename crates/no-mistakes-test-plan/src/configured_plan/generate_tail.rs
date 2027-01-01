@@ -22,6 +22,7 @@ struct FinalizeInputs<'a> {
 }
 
 fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
+    use crate::plan::warnings::resource_warnings::finish_configured;
     let FinalizeInputs {
         owners, warning_files, framework, root, config, changed_files, deleted_files, discovered_tests,
         graph, prepared, cargo_view, native_dependency_candidates, native_semantic_seeds,
@@ -97,7 +98,8 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
             if let Some(mut fallback) = fallback {
                 warnings.extend(vitest_setup_fallback.into_lockfile_diagnostics(&used));
                 fallback.warnings.extend(warnings);
-                fallback.warnings = sorted_warnings(fallback.warnings);
+                let ctx = (root, graph, changed_files, &all_tests[..]);
+                finish_configured(framework, warning_files, ctx, &selected_map, &mut fallback.warnings);
                 return Ok(Ok(fallback));
             }
         }
@@ -142,7 +144,8 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
                     unknown_users: (framework == TestFramework::Python)
                         .then_some(UnknownUsers { graph, sources: prepared.source_store() }),
                     graph: Some(graph),
-                    sources: prepared.source_store(), revisions: Some(&prepared.revisions), diff_files: &prepared.collected.diff_files,
+                    sources: prepared.source_store(), go_module_boundaries: prepared.go_module_boundaries(),
+                    revisions: Some(&prepared.revisions), diff_files: &prepared.collected.diff_files,
                     links: prepared.source_store().plan_links.get().map(std::sync::Arc::as_ref),
                 },
                 changed_files, deleted_files, selected_map: &selected_map,
@@ -177,19 +180,17 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
             vitest_setup_fallback.diagnostics,
         )))
     })?;
-    let (selected_map, group_results, mut warnings, fallback_reasons, extra_diagnostics) =
-        match fallback_plan_early {
-            Ok(plan) => return Ok(plan),
-            Err(state) => state,
-        };
-
+    let (selected_map, group_results, mut warnings, fallback_reasons, extra_diagnostics) = match fallback_plan_early {
+        Ok(plan) => return Ok(plan),
+        Err(state) => state,
+    };
     Ok(no_mistakes_core::perf_trace::trace("tests_plan.assemble", || {
         warnings.extend(extra_diagnostics);
+        finish_configured(framework, warning_files, (root, graph, changed_files, all_tests), &selected_map, &mut warnings);
         let mut plan = TestPlan {
-            changed_files: Vec::new(),
-            selected_tests: sorted_selected_tests(selected_map),
+            changed_files: Vec::new(), selected_tests: sorted_selected_tests(selected_map),
             groups: group_results,
-            warnings: sorted_warnings(warnings),
+            warnings,
             fallback_triggered: !fallback_reasons.is_empty(),
             fallback_reason: (!fallback_reasons.is_empty()).then(|| fallback_reasons.join("; ")),
             ..Default::default()

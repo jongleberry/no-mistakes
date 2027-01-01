@@ -1,7 +1,9 @@
 mod access;
+mod compilations;
 mod conditional;
 mod construct;
 mod extensions;
+mod imports;
 mod overload;
 mod parse;
 mod parse_arguments;
@@ -10,6 +12,8 @@ mod parse_helpers;
 mod parse_items;
 mod parse_patterns;
 mod parse_receiver;
+mod predefined;
+mod repo_target;
 mod resolve;
 mod resolve_ctx;
 mod resolve_helpers;

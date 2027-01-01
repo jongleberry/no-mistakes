@@ -1,5 +1,6 @@
 //! Aggregate-only suppression hygiene. Findings are appended after filtering.
-mod analysis_gaps;
+#[doc(hidden)]
+pub mod analysis_gaps;
 mod baseline;
 use super::suppression::SuppressionDirective;
 use super::{RuleFinding, SuppressedFinding};
@@ -9,7 +10,8 @@ mod eslint_plugin_rules;
 mod known_rules;
 #[doc(hidden)]
 pub use known_rules::known_rule;
-mod postgres;
+#[doc(hidden)]
+pub mod postgres;
 mod prepare;
 mod scan;
 mod scopes;
@@ -78,7 +80,8 @@ impl PreparedDisableDirectives {
             .findings
     }
 
-    fn audit_locations<'a>(
+    #[doc(hidden)]
+    pub fn audit_locations<'a>(
         &self,
         consumed: impl Iterator<Item = (&'a str, &'a str, &'a SuppressionDirective)>,
         gaps: &AnalysisGaps,

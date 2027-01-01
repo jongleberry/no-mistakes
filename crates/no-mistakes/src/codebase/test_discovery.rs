@@ -115,9 +115,9 @@ struct DiscoveryRequest<'a> {
     sources: Option<&'a crate::codebase::ts_source::SourceStore>,
     linked_tests: Option<&'a linked_discovery::LinkedTestMap>,
     retain_lang_facts: bool,
+    go_module_boundaries: Option<&'a crate::codebase::lang_frontends::GoModuleBoundaries>,
 }
 include!("test_discovery/dart_suites.rs");
-
 // A second config can enable type checking independently of the inferred
 // default. A single dynamic config already has a project fallback warning.
 fn secondary_config_dirs(request: DiscoveryRequest<'_>) -> BTreeSet<&Path> {

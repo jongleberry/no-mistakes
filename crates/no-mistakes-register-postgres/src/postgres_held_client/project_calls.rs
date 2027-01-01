@@ -112,12 +112,16 @@ pub(super) fn project_arg_expr(expr: &ValueExpression) -> ArgExpr {
         },
         ValueExpression::Callable(id) => ArgExpr::Callable(id.0),
         ValueExpression::Array(_) => ArgExpr::Array,
-        ValueExpression::Object(fields, _) => ArgExpr::Object(
-            fields
-                .iter()
-                .map(|(key, value)| (key.clone(), project_arg_expr(value)))
-                .collect(),
-        ),
+        // Explicit fields after a spread still identify a passed handle.
+        // Fields that a later spread can overwrite project as unknown.
+        ValueExpression::Object(fields, _) | ValueExpression::OpenObject(fields, ..) => {
+            ArgExpr::Object(
+                fields
+                    .iter()
+                    .map(|(key, value)| (key.clone(), project_arg_expr(value)))
+                    .collect(),
+            )
+        }
         ValueExpression::Call(start, _) => ArgExpr::Call(*start),
         ValueExpression::Awaited(inner) => project_arg_expr(inner),
         ValueExpression::Member(inner, prop) => {

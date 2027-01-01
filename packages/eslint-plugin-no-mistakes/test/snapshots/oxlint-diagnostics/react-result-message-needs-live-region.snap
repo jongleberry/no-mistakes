@@ -1,0 +1,51 @@
+[
+  {
+    "code": "no-mistakes(react-result-message-needs-live-region)",
+    "column": 13,
+    "file": "eslint-snippets/fixture/react-feedback/results.tsx",
+    "line": 2,
+    "message": "Screen readers may miss this result. Use role=\"alert\" for errors or a persistent <output> or role=\"status\" for success."
+  },
+  {
+    "code": "no-mistakes(react-result-message-needs-live-region)",
+    "column": 17,
+    "file": "eslint-snippets/fixture/react-feedback/results.tsx",
+    "line": 3,
+    "message": "Screen readers may miss this result. Use role=\"alert\" for errors or a persistent <output> or role=\"status\" for success."
+  },
+  {
+    "code": "no-mistakes(react-result-message-needs-live-region)",
+    "column": 13,
+    "file": "eslint-snippets/fixture/react-feedback/results.tsx",
+    "line": 4,
+    "message": "Screen readers may miss this result. Use role=\"alert\" for errors or a persistent <output> or role=\"status\" for success."
+  },
+  {
+    "code": "no-mistakes(react-result-message-needs-live-region)",
+    "column": 15,
+    "file": "eslint-snippets/fixture/react-feedback/results.tsx",
+    "line": 18,
+    "message": "Screen readers may miss this result. Use role=\"alert\" for errors or a persistent <output> or role=\"status\" for success."
+  },
+  {
+    "code": "no-mistakes(react-result-message-needs-live-region)",
+    "column": 25,
+    "file": "eslint-snippets/fixture/react-feedback/results.tsx",
+    "line": 19,
+    "message": "Screen readers may miss this result. Use role=\"alert\" for errors or a persistent <output> or role=\"status\" for success."
+  },
+  {
+    "code": "no-mistakes(react-result-message-needs-live-region)",
+    "column": 27,
+    "file": "eslint-snippets/fixture/react-feedback/results.tsx",
+    "line": 22,
+    "message": "Screen readers may miss this result. Use role=\"alert\" for errors or a persistent <output> or role=\"status\" for success."
+  },
+  {
+    "code": "no-mistakes(react-result-message-needs-live-region)",
+    "column": 23,
+    "file": "eslint-snippets/fixture/react-feedback/results.tsx",
+    "line": 26,
+    "message": "Screen readers may miss this result. Use role=\"alert\" for errors or a persistent <output> or role=\"status\" for success."
+  }
+]

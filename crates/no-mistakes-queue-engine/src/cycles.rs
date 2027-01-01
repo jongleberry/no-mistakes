@@ -77,14 +77,39 @@ pub(super) fn self_dedup_findings(
     root: &Path,
     producers: &[InternalProducer],
     workers: &[InternalWorker],
+    facts: &HashMap<std::path::PathBuf, crate::facts::FileFacts>,
     test_scope: &dyn crate::TestScopeMatcher,
 ) -> (Vec<CheckFinding>, Vec<Diagnostic>) {
     let workers_by_index = workers_by_file_index(workers);
     let mut checks = Vec::new();
     let mut diagnostics = Vec::new();
     for producer in producers {
-        if !producer.site.self_dedup || test_scope.is_match(root, &producer.site.file) {
+        let site = &producer.site;
+        if !site.self_dedup || test_scope.is_match(root, &site.file) {
             continue;
+        }
+        // Reassigned receivers lose their job and queue together in take_possible.
+        // They still need the unresolved-queue note below.
+        if !site.possible {
+            let Some(job) = &site.job else {
+                continue;
+            };
+            if let Some(case) = &site.dedup_case {
+                match case.matches(job, facts.get(&site.file)) {
+                    Some(true) => {}
+                    Some(false) => continue,
+                    None => {
+                        diagnostics.push(Diagnostic {
+                            kind: DiagnosticKind::CheckAbstention,
+                            severity: Severity::Warning,
+                            file: relative_string(root, &site.file),
+                            line: site.line,
+                            message: "self-dedup enqueue was not judged because the job name switch label did not resolve".to_string(),
+                        });
+                        continue;
+                    }
+                }
+            }
         }
         let worker = producer.site.worker_index.and_then(|index| {
             workers_by_index
@@ -111,7 +136,7 @@ pub(super) fn self_dedup_findings(
             continue;
         }
         diagnostics.push(Diagnostic {
-            kind: DiagnosticKind::AnalysisNote,
+            kind: DiagnosticKind::CheckAbstention,
             severity: Severity::Warning,
             file: relative_string(root, &producer.site.file),
             line: producer.site.line,

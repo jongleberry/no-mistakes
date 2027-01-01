@@ -1,5 +1,6 @@
 //! Process-wide invocation locking, deadlines, watchdogs, and child process-tree control.
 
+pub mod go_path;
 pub mod hooks;
 mod invocation;
 pub mod keyed_diff;

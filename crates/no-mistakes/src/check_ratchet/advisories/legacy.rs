@@ -1,11 +1,8 @@
 use super::fingerprint;
 use std::borrow::Cow;
 
-pub(in crate::check_ratchet) fn detail<'a>(
-    file: &str,
-    line: Option<usize>,
-    message: &'a str,
-) -> &'a str {
+#[doc(hidden)]
+pub fn detail<'a>(file: &str, line: Option<usize>, message: &'a str) -> &'a str {
     let location = match line {
         Some(line) => format!("{file}:{line}: "),
         None => format!("{file}: "),
@@ -13,7 +10,8 @@ pub(in crate::check_ratchet) fn detail<'a>(
     message.strip_prefix(&location).unwrap_or(message)
 }
 
-pub(in crate::check_ratchet) fn without_helper_lines(detail: &str) -> Cow<'_, str> {
+#[doc(hidden)]
+pub fn without_helper_lines(detail: &str) -> Cow<'_, str> {
     const PREFIX: &str = "; helper lines [";
     let Some(start) = detail.find(PREFIX) else {
         return Cow::Borrowed(detail);

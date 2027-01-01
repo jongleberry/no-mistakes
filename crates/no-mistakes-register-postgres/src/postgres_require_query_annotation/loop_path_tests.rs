@@ -1,3 +1,4 @@
+use crate::CheckFileFactsPostgresExt as _;
 // Output cases moved to cli_postgres_snapshot_require_query_annotation.
 use super::*;
 

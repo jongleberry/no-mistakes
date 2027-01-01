@@ -1,7 +1,7 @@
 use super::path_filter::GlobMatcher;
+use crate::postgres::{EmbeddedSqlOptions, PostgresSchemaOptions};
 use anyhow::Result;
 use no_mistakes_core::codebase::check_facts::SqlFactContext;
-use no_mistakes_core::codebase::postgres::{EmbeddedSqlOptions, PostgresSchemaOptions};
 use no_mistakes_core::codebase::ts_source::{discover_files, relative_slash_path};
 use no_mistakes_core::config::v2::NoMistakesConfig;
 use no_mistakes_postgres_rules::no_generated_column_writes as evaluator;
@@ -33,10 +33,7 @@ impl CompiledOptions {
         if self.include.is_empty() {
             is_default_dml_path(path)
                 || (self.allow_rust
-                    && no_mistakes_core::codebase::postgres::prepared::rust_sql::supports(
-                        path,
-                        &self.embedded,
-                    ))
+                    && crate::postgres::prepared::rust_sql::supports(path, &self.embedded))
         } else {
             self.include.is_match(&rel)
         }

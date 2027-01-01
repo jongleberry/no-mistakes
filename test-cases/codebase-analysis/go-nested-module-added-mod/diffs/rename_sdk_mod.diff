@@ -1,0 +1,4 @@
+diff --git a/old/go.mod b/sdk/go.mod
+similarity index 100%
+rename from old/go.mod
+rename to sdk/go.mod

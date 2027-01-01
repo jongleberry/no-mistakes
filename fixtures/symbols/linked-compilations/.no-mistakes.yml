@@ -1,0 +1,7 @@
+tests:
+  dotnet:
+    projects:
+      a:
+        project: A/A.csproj
+      b:
+        project: B/B.csproj

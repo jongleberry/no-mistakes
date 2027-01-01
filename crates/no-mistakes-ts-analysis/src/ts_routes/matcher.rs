@@ -70,11 +70,6 @@ pub fn matches_any(reference: &str, defined_patterns: &[String]) -> bool {
     defined_patterns.iter().any(|p| matches(reference, p))
 }
 
-#[cfg(test)]
-fn matches_segments(reference: &[&str], defined: &[&str]) -> bool {
-    SegmentMatcher::default().matches(reference, defined)
-}
-
 #[derive(Default)]
 struct SegmentMatcher {
     failed_states: FxHashSet<(usize, usize)>,

@@ -56,24 +56,29 @@ fn expand_rewrites_typed(
     out
 }
 
+struct RouteMatchTarget<'a> {
+    pattern_defs: &'a HashMap<String, Vec<&'a RouteDef>>,
+    all_patterns: &'a [String],
+    frontend_root: Option<&'a Path>,
+    recall_route_matching: bool,
+    interner: &'a PathInterner,
+}
+
 fn push_matching_typed_route_edges(
     edges: &mut Vec<Edge>,
     source: &Path,
     route_pattern: &str,
     call_method: Option<&str>,
-    pattern_defs: &HashMap<String, Vec<&RouteDef>>,
-    all_patterns: &[String],
-    frontend_root: Option<&Path>,
-    recall_route_matching: bool,
-    interner: &PathInterner,
+    target: &RouteMatchTarget<'_>,
 ) {
     use crate::codebase::lang_frontends::call_method_matches_route;
     use crate::codebase::ts_routes::matcher;
 
-    let matching_patterns: Vec<&str> = all_patterns
+    let matching_patterns: Vec<&str> = target
+        .all_patterns
         .iter()
         .filter(|pattern| {
-            if recall_route_matching {
+            if target.recall_route_matching {
                 matcher::matches_for_test_plan(route_pattern, pattern)
             } else {
                 matcher::matches(route_pattern, pattern)
@@ -84,25 +89,25 @@ fn push_matching_typed_route_edges(
     if matching_patterns.is_empty() {
         return;
     }
-    let explicit_head = !recall_route_matching
+    let explicit_head = !target.recall_route_matching
         && call_method.is_some_and(|m| m.eq_ignore_ascii_case("HEAD"))
         && matching_patterns.iter().any(|pattern| {
-            pattern_defs.get(*pattern).is_some_and(|defs| {
+            target.pattern_defs.get(*pattern).is_some_and(|defs| {
                 defs.iter()
                     .any(|def| def.method.eq_ignore_ascii_case("HEAD"))
             })
         });
     for pattern in matching_patterns {
-        let Some(defs) = pattern_defs.get(pattern) else {
+        let Some(defs) = target.pattern_defs.get(pattern) else {
             continue;
         };
         for def in defs {
             if def.file == source
-                || !route_ref_can_reach_target(source, &def.file, frontend_root)
+                || !route_ref_can_reach_target(source, &def.file, target.frontend_root)
             {
                 continue;
             }
-            if recall_route_matching
+            if target.recall_route_matching
                 || call_method_matches_route(
                     call_method,
                     &def.method,
@@ -110,7 +115,7 @@ fn push_matching_typed_route_edges(
                     explicit_head,
                 )
             {
-                push_route_ref_edge(edges, source, &def.file, interner);
+                push_route_ref_edge(edges, source, &def.file, target.interner);
             }
         }
     }
@@ -135,20 +140,6 @@ fn project_server_typed_route_defs(
                 })
                 .collect::<Vec<_>>()
         })
-        .collect();
-    defs.sort();
-    defs.dedup();
-    defs
-}
-
-#[cfg(test)]
-fn project_server_route_defs(
-    root: &Path,
-    routes: &[crate::server_routes::ServerRoute],
-) -> Vec<(PathBuf, String)> {
-    let mut defs: Vec<_> = project_server_typed_route_defs(root, routes)
-        .into_iter()
-        .map(|def| (def.file, def.pattern))
         .collect();
     defs.sort();
     defs.dedup();

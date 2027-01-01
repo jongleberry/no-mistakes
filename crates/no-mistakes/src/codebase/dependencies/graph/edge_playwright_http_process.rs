@@ -86,31 +86,6 @@ fn collect_http_call_edges_with_recall(
     edges
 }
 
-#[cfg(test)]
-#[expect(clippy::too_many_arguments, reason = "Borrowed graph pass inputs")]
-fn collect_http_call_edges(
-    root: &Path,
-    facts: Option<&dyn TsFactLookup>,
-    files: &[(PathBuf, String)],
-    graph_files: &[PathBuf],
-    all_files: &[PathBuf],
-    config_options: Option<&GraphConfigOptions>,
-    sources: &SourceStore,
-    interner: &PathInterner,
-) -> Vec<Edge> {
-    collect_http_call_edges_with_recall(
-        root,
-        facts,
-        files,
-        graph_files,
-        all_files,
-        config_options,
-        sources,
-        interner,
-        false,
-    )
-}
-
 include!("edge_dart_http.rs");
 include!("edge_http_route_match.rs");
 

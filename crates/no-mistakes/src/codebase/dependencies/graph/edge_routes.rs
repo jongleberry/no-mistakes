@@ -133,6 +133,13 @@ fn collect_route_edges_with_graph_files(
     let has_backend_filter = !backend_prefixes.is_empty() || !backend_exact.is_empty();
 
     let scan_files = route_scan_files(root, opts, graph_files);
+    let match_target = RouteMatchTarget {
+        pattern_defs: &pattern_defs,
+        all_patterns: &all_patterns,
+        frontend_root: frontend_abs.as_deref(),
+        recall_route_matching: resolution.plan.recall_route_matching,
+        interner,
+    };
 
     edges.par_extend(scan_files.into_par_iter().flat_map_iter(|path| {
         let mut edges = Vec::new();
@@ -153,11 +160,7 @@ fn collect_route_edges_with_graph_files(
                     &path,
                     route_pattern,
                     call_method,
-                    &pattern_defs,
-                    &all_patterns,
-                    frontend_abs.as_deref(),
-                    resolution.plan.recall_route_matching,
-                    interner,
+                    &match_target,
                 );
             }
         };

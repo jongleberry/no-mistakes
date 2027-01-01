@@ -128,6 +128,10 @@ fn trailing_reference_wildcard_matches_one_definition_segment() {
     assert!(!matches("/crawler/*", "/crawler/:id/edit"));
 }
 
+fn matches_segments(reference: &[&str], defined: &[&str]) -> bool {
+    SegmentMatcher::default().matches(reference, defined)
+}
+
 #[test]
 fn trailing_reference_wildcard_branch_covers_dynamic_definition_shapes() {
     assert!(matches_segments(&["*"], &[":id"]));

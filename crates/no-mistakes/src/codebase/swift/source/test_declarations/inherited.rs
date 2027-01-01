@@ -7,7 +7,7 @@ pub(super) const INHERITED: &str = "Class may inherit XCTest cases";
 /// Keep a local XCTest base distinct from a final class awaiting target resolution.
 /// A second top-level declaration can supply shared behavior or another runner.
 pub(super) fn record(root: Node<'_>, source: &str, file: &mut SwiftFileFacts) {
-    if file.has_parse_error || !file.imports.iter().any(|name| name == "XCTest") {
+    if file.has_parse_error {
         return;
     }
     let mut class = None;
@@ -57,7 +57,11 @@ fn classify(
         }
     }
     let base = parent?;
-    if !is_final && matches!(base, "XCTestCase" | "XCTest.XCTestCase") {
+    // Only the base names XCTest, so a subclass file compiles without the import.
+    if !is_final
+        && matches!(base, "XCTestCase" | "XCTest.XCTestCase")
+        && file.imports.iter().any(|name| name == "XCTest")
+    {
         return Some(XCTestClass::Base(name.to_owned()));
     }
     if isolated

@@ -67,6 +67,7 @@ fn final_xctest_subclasses_use_the_local_base() {
     for (name, expected) in [
         ("Pen", r"^OrbitChecks\.(PenChecks)/"),
         ("Brush", r"^OrbitChecks\.(BrushChecks)/"),
+        ("Nib", r"^OrbitChecks\.(NibChecks)/"),
         ("Open", "OrbitChecks"),
         ("Uncertain", "OrbitChecks"),
         ("Other", "OrbitChecks"),

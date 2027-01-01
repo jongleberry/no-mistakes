@@ -29,6 +29,11 @@ jobs:
       - name: Test comparison logic
         timeout-minutes: 1
         run: python3 .github/scripts/test_release_comparison.py
+      - name: Require an immutable candidate
+        timeout-minutes: 1
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: '[[ "$COMMIT" =~ ^[0-9a-fA-F]{40}$ ]]'
       - name: Check out candidate
         id: candidate
         timeout-minutes: 5

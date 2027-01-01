@@ -1,0 +1,6 @@
+version: 2
+rules:
+  - rule: react-no-shared-pending-id
+    scope: repository
+    include:
+      - "*.tsx"

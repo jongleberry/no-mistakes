@@ -6,10 +6,12 @@ use apple_plist::Dictionary;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+#[derive(Default)]
 pub(super) struct SyncCollection {
     pub roots: Vec<PathBuf>,
     pub root_excludes: BTreeMap<PathBuf, Vec<PathBuf>>,
     pub added_members: Vec<PathBuf>,
+    pub has_unresolved_sync: bool,
 }
 
 struct TargetSyncInfo<'a> {
@@ -34,19 +36,17 @@ pub(super) fn collect_sync_memberships(
         source_phase_ids,
         other_phase_ids,
     };
-    let mut out = SyncCollection {
-        roots: Vec::new(),
-        root_excludes: BTreeMap::new(),
-        added_members: Vec::new(),
-    };
+    let mut out = SyncCollection::default();
     let owned: BTreeSet<&str> = str_array_field(target_obj, "fileSystemSynchronizedGroups")
         .into_iter()
         .collect();
+    out.has_unresolved_sync = owned.iter().any(|id| !ctx.sync_roots.contains_key(*id));
     for (sync_id, root_dir) in ctx.sync_roots {
         let Some(sync_obj) = dict_entry(ctx.objects, sync_id) else {
             continue;
         };
         if owned.contains(sync_id.as_str()) {
+            out.has_unresolved_sync |= !ctx.visible_set.iter().any(|p| p.starts_with(root_dir));
             out.roots.push(root_dir.clone());
             collect_owned_exceptions(
                 ctx,

@@ -97,8 +97,9 @@ list contributes stories from every branch. If a branch can omit the addon,
 the plan also keeps tests matching the project's `include` or Vitest's default
 patterns when no include is set. Other plugin calls such as `react()` can sit
 beside the addon or replace it on a branch without causing a warning. The
-planner warns about an untraceable imported plugin list in a branch or spread
-only when it appears beside a visible `storybookTest()` call.
+planner warns about an unreadable imported plugin list in a branch or spread
+when the import traces to the Storybook addon or the list appears beside a
+visible `storybookTest()` call.
 A plugin's `process.cwd()` refers to the planned command's working directory.
 When Vite combines plugin arrays, a guaranteed addon in either array keeps
 Storybook active. Storybook ignores MDX documentation. An ordinary Vitest
@@ -198,8 +199,9 @@ that import Vitest or call a global test API, respecting exclusions. A readable
 list keeps its exact scope.
 
 An unreadable Vitest `exclude` or `includeSource` pattern still produces a
-warning. If the same config already runs every changed test and the graph
-shows no importers, those tests cover the change. A shared helper can also
+warning. A test selected only under a named project still warrants a full
+run. A targeted run suffices when the same config runs every changed test
+without a project filter and the graph rules out importers. A shared helper can also
 affect an undiscovered test, so the plan keeps the full-suite recommendation
 when a helper changes or the graph lacks evidence.
 
@@ -646,6 +648,25 @@ tests like targets written out. Code that only a Swift run can answer, such as a
 loop or a name from an environment value, gives a warning with its line instead.
 Without the warning, a plan that misses a test target looks the same as a
 complete one.
+
+When Swift packages, Xcode containers, or Swift projects are configured, that
+configured ownership is authoritative: unconfigured `.swift` files outside those
+roots (such as unconfigured XcodeGen app tests) are skipped by filename fallback
+rather than emitting a root `swift test --filter ...` command. Each such file
+that changed directly (also kept in `unaccounted_changed_files`) or was omitted
+during a fallback emits an `unconfigured-swift-test` warning naming
+`tests.swift.packages`, `tests.swift.xcode`, and `tests.swift.projects`. A
+candidate test file inside a complete SwiftPM package folder that belongs to no
+target and is not excluded by that manifest (for example an unconfigured app
+beneath a root package) is also skipped and emits `unconfigured-swift-test`
+stating it belongs to no test target; non-test target sources and manifest
+exclusions emit no warning, and nested packages are judged by the innermost
+package folder. Incomplete configured roots retain filename fallback only inside
+their own folder: SwiftPM packages with missing or unparseable manifests,
+unresolved test target roots, or manifest gaps (excluding complete nested
+SwiftPM packages), and Xcode projects or workspaces with missing or malformed
+manifests or unreadable test-target members or groups. When Swift facts are
+unavailable, filename fallback remains active.
 
 Swift and .NET plans use the classes declared in each selected file to
 limit the runner command. Swift Testing selects suites by type and top-level

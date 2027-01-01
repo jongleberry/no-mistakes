@@ -1,0 +1,1 @@
+tests: {vitest: {configs: [partial.config.ts]}}

@@ -8,12 +8,14 @@ type FailedExportSources = FxHashMap<
 struct CallPrerequisites {
     calls: FxHashMap<std::path::PathBuf, FailedCallSources>,
     exports: FailedExportSources,
+    escaped_callables: FxHashSet<NodeId>,
 }
 
 impl CallPrerequisites {
     fn extend(&mut self, other: Self) {
         self.calls.extend(other.calls);
         self.exports.extend(other.exports);
+        self.escaped_callables.extend(other.escaped_callables);
     }
 }
 type OpaqueExternalMembers = FxHashMap<u32, FxHashSet<String>>;

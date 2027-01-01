@@ -100,6 +100,8 @@ fn build_check_graph_if_needed(
     // These consumers run before the domain checks could build their own.
     let follows_imports = context.prepared.config.rule_configured(
         no_mistakes::codebase::rules::REACT_NO_NESTED_BUTTONS_AND_LINKS,
+    ) || context.prepared.config.rule_configured(
+        no_mistakes::codebase::rules::REACT_NO_SHARED_PENDING_ID,
     );
     if context.plan.legacy_ownerless_helper_paths.is_empty() && !follows_imports {
         return None;

@@ -1,3 +1,4 @@
+include!("extract_recursion_counter.rs");
 include!("extract_recursion_types.rs");
 include!("extract_recursion_guards.rs");
 include!("extract_recursion_args.rs");
@@ -140,6 +141,7 @@ impl<'a> Visit<'a> for RecursionCollector {
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        self.facts.record_arguments(call);
         if let Some(owner) = &self.owner {
             self.facts.call_facts.insert(
                 call.span.start,

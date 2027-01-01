@@ -1,6 +1,6 @@
 //! Parameter lists: plain names, and one level of object destructuring.
 
-use super::super::{Expr, Field, Param};
+use super::super::{scalar_type, Expr, Field, Param};
 use super::compound::static_key;
 use super::{expr, Scope};
 use oxc_ast::ast::{
@@ -61,10 +61,16 @@ fn param(scope: &mut Scope<'_, '_>, param: &FormalParameter<'_>) -> Option<Param
         }
         pattern => (pattern.get_identifier_name()?.to_string(), None),
     };
+    // An optional parameter without a default can still be `undefined`, so
+    // its annotation does not prove one exact type a `typeof` test can settle.
+    let exact_type = !(param.optional && default.is_none());
     Some(Param {
         name,
         builder: fields.is_none() && annotation.is_some_and(|ty| is_builder(ty, types)),
         scalar: annotation.is_some_and(is_scalar),
+        scalar_type: exact_type
+            .then(|| annotation.and_then(|ty| scalar_type::scalar_type(ty, types)))
+            .flatten(),
         array: annotation.is_some_and(is_scalar_array),
         default,
         fields,
@@ -80,17 +86,26 @@ fn field(
     let (name, default) = bound(property)?;
     let default = default.map(|default| expr::lower(scope, default));
     let member = annotation.and_then(|ty| member_type(ty, &key));
-    let typed = member.is_some_and(|ty| may_be_builder(ty, scope.ctx.builder_types));
+    let typed =
+        member.is_some_and(|(ty, _)| scalar_type::may_be_builder(ty, scope.ctx.builder_types));
     let builds = matches!(
         default,
         Some(Expr::Sql(..) | Expr::RawSql(..) | Expr::Append(..) | Expr::Call(..))
     );
+    // An optional property without a destructuring default can still be
+    // `undefined`, like an optional parameter.
+    let exact_type = !member.is_some_and(|(_, optional)| optional) || default.is_some();
     Some(Field {
         key,
         name: name.to_string(),
         builder: typed || builds,
-        scalar: member.is_some_and(is_scalar),
-        array: member.is_some_and(is_scalar_array),
+        scalar: member.is_some_and(|(ty, _)| is_scalar(ty)),
+        scalar_type: exact_type
+            .then(|| {
+                member.and_then(|(ty, _)| scalar_type::scalar_type(ty, scope.ctx.builder_types))
+            })
+            .flatten(),
+        array: member.is_some_and(|(ty, _)| is_scalar_array(ty)),
         default,
     })
 }
@@ -152,16 +167,8 @@ fn is_scalar_array(ty: &TSType<'_>) -> bool {
     }
 }
 
-/// `SQLStatement`, or a union with it such as `SQLStatement | undefined`.
-fn may_be_builder(ty: &TSType<'_>, types: &HashSet<String>) -> bool {
-    match ty {
-        TSType::TSUnionType(union) => union.types.iter().any(|ty| may_be_builder(ty, types)),
-        _ => is_builder(ty, types),
-    }
-}
-
 /// The type an inline object type gives `key`.
-fn member_type<'b, 'a>(ty: &'b TSType<'a>, key: &str) -> Option<&'b TSType<'a>> {
+fn member_type<'b, 'a>(ty: &'b TSType<'a>, key: &str) -> Option<(&'b TSType<'a>, bool)> {
     let TSType::TSTypeLiteral(literal) = ty else {
         return None;
     };
@@ -169,7 +176,10 @@ fn member_type<'b, 'a>(ty: &'b TSType<'a>, key: &str) -> Option<&'b TSType<'a>> 
         TSSignature::TSPropertySignature(property)
             if static_key(&property.key).as_deref() == Some(key) =>
         {
-            Some(&property.type_annotation.as_ref()?.type_annotation)
+            Some((
+                &property.type_annotation.as_ref()?.type_annotation,
+                property.optional,
+            ))
         }
         _ => None,
     })

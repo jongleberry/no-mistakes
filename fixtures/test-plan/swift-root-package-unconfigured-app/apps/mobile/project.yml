@@ -1,0 +1,7 @@
+name: MobileApp
+targets:
+  MobileAppTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Tests

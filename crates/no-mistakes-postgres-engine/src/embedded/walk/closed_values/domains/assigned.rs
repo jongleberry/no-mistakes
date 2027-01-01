@@ -37,6 +37,10 @@ struct Scope {
     captured: FxHashSet<String>,
     /// Bindings whose object a member write targets in or under this scope.
     mutated: FxHashSet<String>,
+    /// Bindings declared here that a nested function mutates, rebinds, or
+    /// passes into a call — the references whose ordering a callback or
+    /// iteration makes unknowable.
+    capture_mutated: FxHashSet<String>,
     readers: FxHashMap<String, Option<String>>,
     escaped: FxHashMap<String, u32>,
 }
@@ -57,6 +61,8 @@ pub(in crate::embedded::walk) struct Assigned {
     pending: Vec<(usize, String)>,
     /// Member-write roots with the write's scope, resolved at the end.
     pending_mutations: Vec<(usize, String)>,
+    /// Mutation-relevant references with their scope, resolved at the end.
+    pending_capture_mutations: Vec<(usize, String)>,
     /// Sharing edges with the walk's scope, resolved at the end.
     pending_shares: Vec<(usize, String, String)>,
     /// Element sources a for-of head declaration shares, consumed by the
@@ -82,6 +88,14 @@ impl Assigned {
         for (scope, name) in std::mem::take(&mut assigned.pending_mutations) {
             let owner = assigned.owner(scope, &name);
             assigned.scopes[owner].mutated.insert(name);
+        }
+        for (scope, name) in std::mem::take(&mut assigned.pending_capture_mutations) {
+            let owner = assigned.owner(scope, &name);
+            // A reference inside the declaring function itself is ordered by
+            // the walk; only one across a function boundary is unknowable.
+            if assigned.scopes[owner].var != assigned.scopes[scope].var {
+                assigned.scopes[owner].capture_mutated.insert(name);
+            }
         }
         assigned.link_written_results();
         let mut shares = Vec::new();
@@ -154,8 +168,35 @@ impl Assigned {
         let mut roots = Vec::new();
         root_names::write_root_names(expression, &mut roots);
         for root in roots {
-            self.pending_mutations.push((self.current, root));
+            self.pending_mutations.push((self.current, root.clone()));
+            self.pending_capture_mutations.push((self.current, root));
         }
+    }
+
+    /// A reference a nested function could use to mutate the object behind a
+    /// binding or pass it somewhere the walk cannot inspect.
+    pub(super) fn note_capture_mutation_root(&mut self, expression: &oxc_ast::ast::Expression<'_>) {
+        let mut roots = Vec::new();
+        root_names::write_root_names(expression, &mut roots);
+        for root in roots {
+            self.pending_capture_mutations.push((self.current, root));
+        }
+    }
+
+    pub(super) fn note_capture_mutation_name(&mut self, name: &str) {
+        self.pending_capture_mutations
+            .push((self.current, name.to_string()));
+    }
+
+    /// Whether a function nested in the scope declaring `name` mutates,
+    /// rebinds, or passes the binding into a call. Interpolation and other
+    /// plain reads leave the object untouched, so they do not count.
+    pub(in crate::embedded::walk) fn capture_mutated(&self, name: &str, position: u32) -> bool {
+        self.sites.get(&position).is_none_or(|&scope| {
+            self.scopes[self.owner(scope, name)]
+                .capture_mutated
+                .contains(name)
+        })
     }
 
     /// Whether the object behind the binding of `name` at `position` is

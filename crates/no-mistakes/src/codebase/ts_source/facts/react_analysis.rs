@@ -80,6 +80,7 @@ pub(crate) struct Hooks {
     pub(crate) extract_server_routes: ServerRouteExtractor,
     pub(crate) project_server_routes: ServerRouteProjector,
     pub(crate) extract_nested_controls: NestedControlsExtractor,
+    pub(crate) extract_shared_pending_id: NestedControlsExtractor,
     pub(crate) extract_server_route_client_boundary: ServerRouteClientBoundaryExtractor,
 }
 

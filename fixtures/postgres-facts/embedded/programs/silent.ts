@@ -33,6 +33,9 @@ export function silentSwitch({ kind }: { kind: string }) {
 export function silentPrints({ tail }: { tail: SQLStatement }) {
   console.log("tail", tail, { text: tail.text });
 }
+export function silentUnionText({ tail }: { tail: SQLStatement | null }) {
+  if (tail) log.print(tail.text);
+}
 export function silentLogsText({ tail }: { tail: SQLStatement }) {
   log.print(tail.text, tail.values, [tail.values.length], { text: tail.text });
   log.child.print(`tail ${tail.text}` + tail);

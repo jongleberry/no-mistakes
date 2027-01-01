@@ -150,7 +150,7 @@ impl<'a> Collector<'_, '_, 'a> {
 
     fn child_reason(&self, expr: &Expression<'_>) -> UnanalyzableReason {
         use oxc_ast::ast::ChainElement;
-        use UnanalyzableReason::*;
+        use UnanalyzableReason::{ChildCall, ChildExpression, ChildField, UntracedChildren};
         match expr {
             Expression::Identifier(id)
                 if super::bindings::symbol(self.scoping, id)

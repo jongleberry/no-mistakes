@@ -3,6 +3,8 @@ pub struct RecursionFacts {
     pub call_facts: FxHashMap<u32, RecursiveCallFacts>,
     /// Maps a recursive call offset to its proven awaiting page-read call offset.
     pub recursive_capped_cursor_calls: FxHashMap<u32, u32>,
+    /// Early-returning `if (cond) { return/throw; }` body spans per enclosing callable.
+    pub early_return_spans: FxHashMap<CallableId, Vec<(u32, u32)>>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -46,6 +48,8 @@ pub struct ParamGuard {
 pub enum ParamGuardKind {
     Falsy,
     Truthy,
+    Nullish,
+    NonNullish,
     EqLiteral(LiteralVal),
     NeqLiteral(LiteralVal),
     Lt(u64),
@@ -101,12 +105,23 @@ pub enum RecursiveArgProof {
 impl ParamGuardKind {
     pub fn is_falsified_by(&self, proof: &RecursiveArgProof) -> bool {
         match (self, proof) {
-            (Self::Falsy, RecursiveArgProof::TruthyNonNullish) => true,
+            (
+                Self::Falsy | Self::Nullish,
+                RecursiveArgProof::TruthyNonNullish | RecursiveArgProof::ObjectWithProp(_),
+            ) => true,
             (Self::Falsy, RecursiveArgProof::Literal(lit)) => lit.is_truthy(),
+            (Self::Nullish, RecursiveArgProof::Literal(lit)) => {
+                !matches!(lit, LiteralVal::Null | LiteralVal::Undefined)
+            }
             (Self::Truthy, RecursiveArgProof::Literal(lit)) => !lit.is_truthy(),
+            (Self::NonNullish, RecursiveArgProof::Literal(lit)) => {
+                matches!(lit, LiteralVal::Null | LiteralVal::Undefined)
+            }
             (Self::EqLiteral(expected), RecursiveArgProof::Literal(actual)) => expected != actual,
-            (Self::EqLiteral(LiteralVal::Null | LiteralVal::Undefined), RecursiveArgProof::TruthyNonNullish) => true,
-            (Self::EqLiteral(LiteralVal::Bool(false)), RecursiveArgProof::TruthyNonNullish) => true,
+            (
+                Self::EqLiteral(LiteralVal::Null | LiteralVal::Undefined | LiteralVal::Bool(false)),
+                RecursiveArgProof::TruthyNonNullish | RecursiveArgProof::ObjectWithProp(_),
+            ) => true,
             (Self::NeqLiteral(forbidden), RecursiveArgProof::Literal(actual)) => forbidden == actual,
             (Self::Lt(bits), RecursiveArgProof::Literal(actual)) => {
                 actual.as_num().is_some_and(|n| n >= f64::from_bits(*bits))
@@ -126,12 +141,24 @@ impl ParamGuardKind {
 
     pub fn is_satisfied_by(&self, proof: &RecursiveArgProof) -> bool {
         match (self, proof) {
-            (Self::Truthy, RecursiveArgProof::TruthyNonNullish) => true,
+            (
+                Self::Truthy | Self::NonNullish,
+                RecursiveArgProof::TruthyNonNullish | RecursiveArgProof::ObjectWithProp(_),
+            ) => true,
             (Self::Truthy, RecursiveArgProof::Literal(lit)) => lit.is_truthy(),
+            (Self::NonNullish, RecursiveArgProof::Literal(lit)) => {
+                !matches!(lit, LiteralVal::Null | LiteralVal::Undefined)
+            }
             (Self::Falsy, RecursiveArgProof::Literal(lit)) => !lit.is_truthy(),
+            (Self::Nullish, RecursiveArgProof::Literal(lit)) => {
+                matches!(lit, LiteralVal::Null | LiteralVal::Undefined)
+            }
             (Self::EqLiteral(expected), RecursiveArgProof::Literal(actual)) => expected == actual,
             (Self::NeqLiteral(forbidden), RecursiveArgProof::Literal(actual)) => forbidden != actual,
-            (Self::NeqLiteral(LiteralVal::Null | LiteralVal::Undefined), RecursiveArgProof::TruthyNonNullish) => true,
+            (
+                Self::NeqLiteral(LiteralVal::Null | LiteralVal::Undefined),
+                RecursiveArgProof::TruthyNonNullish | RecursiveArgProof::ObjectWithProp(_),
+            ) => true,
             (Self::Lt(bits), RecursiveArgProof::Literal(actual)) => {
                 actual.as_num().is_some_and(|n| n < f64::from_bits(*bits))
             }
@@ -149,7 +176,10 @@ impl ParamGuardKind {
     }
 
     pub fn is_once_only_shaped(&self) -> bool {
-        matches!(self, Self::Falsy | Self::Truthy | Self::EqLiteral(_))
+        matches!(
+            self,
+            Self::Falsy | Self::Truthy | Self::Nullish | Self::NonNullish | Self::EqLiteral(_)
+        )
     }
 }
 

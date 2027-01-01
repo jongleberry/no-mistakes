@@ -15,6 +15,7 @@ struct OwnerFrame {
     id: CallableId,
     span: (u32, u32),
     params: FxHashMap<String, usize>,
+    param_defaults: Vec<Option<RecursiveArgProof>>,
     reassigned: FxHashSet<String>,
     const_proofs: FxHashMap<String, RecursiveArgProof>,
 }
@@ -48,10 +49,12 @@ impl<'a> Visit<'a> for RecursionCollector {
                 return;
             }
             let param_map = Self::param_map(&arrow.params);
+            let param_defaults = Self::param_defaults(&arrow.params);
             let saved_owner = self.owner.replace(OwnerFrame {
                 id: CallableId(arrow.span.start),
                 span: (arrow.body.span().start, arrow.body.span().end),
                 params: param_map,
+                param_defaults,
                 reassigned: fx_set(),
                 const_proofs: fx_map(),
             });
@@ -89,15 +92,29 @@ impl<'a> Visit<'a> for RecursionCollector {
             walk::walk_if_statement(self, stmt);
             return;
         };
-        let branch = stmt.alternate.as_ref().map(|alt| ExclusiveBranch::IfElse {
-            own_start: stmt.consequent.span().start,
-            own_end: stmt.consequent.span().end,
-            other_start: alt.span().start,
-            other_end: alt.span().end,
-        }).or_else(|| stmt_always_exits(&stmt.consequent).then_some(ExclusiveBranch::EarlyReturn {
-            branch_start: stmt.consequent.span().start,
-            branch_end: stmt.consequent.span().end,
-        }));
+        let branch = stmt
+            .alternate
+            .as_ref()
+            .map(|alt| ExclusiveBranch::IfElse {
+                own_start: stmt.consequent.span().start,
+                own_end: stmt.consequent.span().end,
+                other_start: alt.span().start,
+                other_end: alt.span().end,
+            })
+            .or_else(|| {
+                stmt_always_exits(&stmt.consequent).then(|| {
+                    let span = stmt.consequent.span();
+                    self.facts
+                        .early_return_spans
+                        .entry(owner.id)
+                        .or_default()
+                        .push((span.start, span.end));
+                    ExclusiveBranch::EarlyReturn {
+                        branch_start: span.start,
+                        branch_end: span.end,
+                    }
+                })
+            });
         self.visit_if_arm(&owner, &stmt.test, false, branch, &stmt.consequent);
         if let Some(alt) = &stmt.alternate {
             let alt_branch = Some(ExclusiveBranch::IfElse {
@@ -119,11 +136,27 @@ impl<'a> Visit<'a> for RecursionCollector {
             let arg_proofs = if self.guards.is_empty() {
                 Vec::new()
             } else {
-                call.arguments
-                    .iter()
-                    .map(|arg| match arg.as_expression() {
-                        Some(expr) => eval_arg_proof(expr, &self.callback_params, &owner.const_proofs),
-                        None => RecursiveArgProof::Opaque,
+                let total = owner.param_defaults.len().max(call.arguments.len());
+                (0..total)
+                    .map(|index| {
+                        let raw = if let Some(arg) = call.arguments.get(index) {
+                            match arg.as_expression() {
+                                Some(expr) => {
+                                    eval_arg_proof(expr, &self.callback_params, &owner.const_proofs)
+                                }
+                                None => RecursiveArgProof::Opaque,
+                            }
+                        } else if has_spread_arg {
+                            RecursiveArgProof::Opaque
+                        } else {
+                            RecursiveArgProof::Literal(LiteralVal::Undefined)
+                        };
+                        if matches!(raw, RecursiveArgProof::Literal(LiteralVal::Undefined)) {
+                            if let Some(Some(default_proof)) = owner.param_defaults.get(index) {
+                                return default_proof.clone();
+                            }
+                        }
+                        raw
                     })
                     .collect()
             };

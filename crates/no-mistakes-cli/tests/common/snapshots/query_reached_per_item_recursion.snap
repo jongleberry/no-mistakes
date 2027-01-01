@@ -9,6 +9,24 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "causes": [
             {
+              "callee": "computedOverwrite",
+              "detail": "guarded recursive call has an opaque argument so repetition cannot be proven",
+              "file": "src/proofs.mts",
+              "kind": "unresolved-dispatch",
+              "line": 20,
+              "sourceLine": "return computedOverwrite(id, { retried: true, [key]: false });"
+            }
+          ],
+          "file": "src/proofs.mts",
+          "import": "computedOverwrite",
+          "line": 20,
+          "message": "recursive call is unanalyzable: `computedOverwrite` reaches a configured effect sink, and guarded recursive call has an opaque argument so repetition cannot be proven; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return computedOverwrite(id, { retried: true, [key]: false });"
+        },
+        {
+          "causes": [
+            {
               "callee": "guardedOpaque",
               "detail": "guarded recursive call has an opaque argument so repetition cannot be proven",
               "file": "src/unanalyzable.mts",
@@ -41,6 +59,24 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "recursive call is unanalyzable: `spreadGuard` reaches a configured effect sink, and spread arguments prevent proving whether the guarded self-call repeats; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return spreadGuard(...args);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "spreadOverwrite",
+              "detail": "guarded recursive call has an opaque argument so repetition cannot be proven",
+              "file": "src/proofs.mts",
+              "kind": "unresolved-dispatch",
+              "line": 9,
+              "sourceLine": "return spreadOverwrite(id, { retried: true, ...opts });"
+            }
+          ],
+          "file": "src/proofs.mts",
+          "import": "spreadOverwrite",
+          "line": 9,
+          "message": "recursive call is unanalyzable: `spreadOverwrite` reaches a configured effect sink, and guarded recursive call has an opaque argument so repetition cannot be proven; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return spreadOverwrite(id, { retried: true, ...opts });"
         }
       ],
       "codebase": [],
@@ -85,6 +121,24 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "postgres: stepB → stepA → read"
         },
         {
+          "file": "src/mutual-guard-a.mts",
+          "import": "guardStepB",
+          "line": 10,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `guardStepB` reaches `postgres` via guardStepA → guardStepB → guardStepA → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return guardStepB(id, { x: 1 });",
+          "target": "postgres: guardStepA → guardStepB → guardStepA → write"
+        },
+        {
+          "file": "src/mutual-guard-b.mts",
+          "import": "guardStepA",
+          "line": 4,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `guardStepA` reaches `postgres` via guardStepB → guardStepA → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return guardStepA(id);",
+          "target": "postgres: guardStepB → guardStepA → write"
+        },
+        {
           "file": "src/paging.mts",
           "import": "readPages",
           "line": 11,
@@ -92,6 +146,24 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "return readPages(result.next, page + 1, maxPages);",
           "target": "postgres: readPages → readPages → read"
+        },
+        {
+          "file": "src/proofs.mts",
+          "import": "defaultRetry",
+          "line": 27,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `defaultRetry` reaches `postgres` via defaultRetry → defaultRetry → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return defaultRetry(id, undefined);",
+          "target": "postgres: defaultRetry → defaultRetry → write"
+        },
+        {
+          "file": "src/proofs.mts",
+          "import": "nonNullZero",
+          "line": 34,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `nonNullZero` reaches `postgres` via nonNullZero → nonNullZero → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return nonNullZero(id, 0);",
+          "target": "postgres: nonNullZero → nonNullZero → write"
         }
       ],
       "warnings": []
@@ -141,6 +213,58 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "await stepA(ids, depth - 1);",
           "target": "postgres: stepB → stepA → read"
+        },
+        {
+          "file": "src/mutual-guard-a.mts",
+          "import": "guardStepB",
+          "line": 10,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `guardStepB` reaches `postgres` via guardStepA → guardStepB → guardStepA → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return guardStepB(id, { x: 1 });",
+          "target": "postgres: guardStepA → guardStepB → guardStepA → write"
+        },
+        {
+          "file": "src/mutual-guard-b.mts",
+          "import": "guardStepA",
+          "line": 4,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `guardStepA` reaches `postgres` via guardStepB → guardStepA → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return guardStepA(id);",
+          "target": "postgres: guardStepB → guardStepA → write"
+        },
+        {
+          "file": "src/proofs.mts",
+          "import": "computedOverwrite",
+          "line": 20,
+          "message": "recursive call is unanalyzable: `computedOverwrite` reaches a configured effect sink, and guarded recursive call has an opaque argument so repetition cannot be proven; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return computedOverwrite(id, { retried: true, [key]: false });"
+        },
+        {
+          "file": "src/proofs.mts",
+          "import": "defaultRetry",
+          "line": 27,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `defaultRetry` reaches `postgres` via defaultRetry → defaultRetry → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return defaultRetry(id, undefined);",
+          "target": "postgres: defaultRetry → defaultRetry → write"
+        },
+        {
+          "file": "src/proofs.mts",
+          "import": "nonNullZero",
+          "line": 34,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `nonNullZero` reaches `postgres` via nonNullZero → nonNullZero → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return nonNullZero(id, 0);",
+          "target": "postgres: nonNullZero → nonNullZero → write"
+        },
+        {
+          "file": "src/proofs.mts",
+          "import": "spreadOverwrite",
+          "line": 9,
+          "message": "recursive call is unanalyzable: `spreadOverwrite` reaches a configured effect sink, and guarded recursive call has an opaque argument so repetition cannot be proven; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return spreadOverwrite(id, { retried: true, ...opts });"
         },
         {
           "file": "src/unanalyzable.mts",
@@ -208,6 +332,24 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "postgres: stepB → stepA → read"
         },
         {
+          "file": "src/mutual-guard-a.mts",
+          "import": "guardStepB",
+          "line": 10,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `guardStepB` reaches `postgres` via guardStepA → guardStepB → guardStepA → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return guardStepB(id, { x: 1 });",
+          "target": "postgres: guardStepA → guardStepB → guardStepA → write"
+        },
+        {
+          "file": "src/mutual-guard-b.mts",
+          "import": "guardStepA",
+          "line": 4,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `guardStepA` reaches `postgres` via guardStepB → guardStepA → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return guardStepA(id);",
+          "target": "postgres: guardStepB → guardStepA → write"
+        },
+        {
           "file": "src/paging.mts",
           "import": "readPages",
           "line": 11,
@@ -215,6 +357,24 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "return readPages(result.next, page + 1, maxPages);",
           "target": "postgres: readPages → readPages → read"
+        },
+        {
+          "file": "src/proofs.mts",
+          "import": "defaultRetry",
+          "line": 27,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `defaultRetry` reaches `postgres` via defaultRetry → defaultRetry → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return defaultRetry(id, undefined);",
+          "target": "postgres: defaultRetry → defaultRetry → write"
+        },
+        {
+          "file": "src/proofs.mts",
+          "import": "nonNullZero",
+          "line": 34,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `nonNullZero` reaches `postgres` via nonNullZero → nonNullZero → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return nonNullZero(id, 0);",
+          "target": "postgres: nonNullZero → nonNullZero → write"
         }
       ],
       "warnings": []
@@ -288,6 +448,24 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "postgres: stepB → stepA → read"
         },
         {
+          "file": "src/mutual-guard-a.mts",
+          "import": "guardStepB",
+          "line": 10,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `guardStepB` reaches `postgres` via guardStepA → guardStepB → guardStepA → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return guardStepB(id, { x: 1 });",
+          "target": "postgres: guardStepA → guardStepB → guardStepA → write"
+        },
+        {
+          "file": "src/mutual-guard-b.mts",
+          "import": "guardStepA",
+          "line": 4,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `guardStepA` reaches `postgres` via guardStepB → guardStepA → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return guardStepA(id);",
+          "target": "postgres: guardStepB → guardStepA → write"
+        },
+        {
           "file": "src/paging.mts",
           "import": "readPages",
           "line": 11,
@@ -295,6 +473,40 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "return readPages(result.next, page + 1, maxPages);",
           "target": "postgres: readPages → readPages → read"
+        },
+        {
+          "file": "src/proofs.mts",
+          "import": "computedOverwrite",
+          "line": 20,
+          "message": "recursive call is unanalyzable: `computedOverwrite` reaches a configured effect sink, and guarded recursive call has an opaque argument so repetition cannot be proven; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return computedOverwrite(id, { retried: true, [key]: false });"
+        },
+        {
+          "file": "src/proofs.mts",
+          "import": "defaultRetry",
+          "line": 27,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `defaultRetry` reaches `postgres` via defaultRetry → defaultRetry → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return defaultRetry(id, undefined);",
+          "target": "postgres: defaultRetry → defaultRetry → write"
+        },
+        {
+          "file": "src/proofs.mts",
+          "import": "nonNullZero",
+          "line": 34,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `nonNullZero` reaches `postgres` via nonNullZero → nonNullZero → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return nonNullZero(id, 0);",
+          "target": "postgres: nonNullZero → nonNullZero → write"
+        },
+        {
+          "file": "src/proofs.mts",
+          "import": "spreadOverwrite",
+          "line": 9,
+          "message": "recursive call is unanalyzable: `spreadOverwrite` reaches a configured effect sink, and guarded recursive call has an opaque argument so repetition cannot be proven; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return spreadOverwrite(id, { retried: true, ...opts });"
         },
         {
           "file": "src/unanalyzable.mts",

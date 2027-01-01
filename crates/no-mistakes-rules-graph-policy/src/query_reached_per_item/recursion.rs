@@ -1,5 +1,6 @@
 mod classify;
 mod emit;
+mod reach;
 
 use super::{
     exempt, source_node,
@@ -70,16 +71,21 @@ pub(super) fn check_recursion(
     }
     cycle_nodes.sort();
     cycle_nodes.dedup();
-    let reachable = traces::reachable(ctx.graph, &cycle_nodes, sinks, excluded);
-
+    let reach_roots = reach::collect_reach_roots(ctx, &cyclic_sites, &cycle_nodes, excluded);
+    let reachable = traces::reachable(ctx.graph, &reach_roots, sinks, excluded);
+    let pass = classify::PassCheck {
+        ctx,
+        configured_sinks,
+        sccs: &sccs,
+        excluded,
+        reachable: &reachable,
+    };
     let message = ctx.application.with_message(
         "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression"
             .to_owned(),
     );
 
     // First pass: classify each cyclic site and discard edges that are provably once-only.
-    // Removing a once-only back-edge can break a wrapper cycle (for example
-    // `fn -> withTx -> callback -> fn` where the callback call is once-only).
     let mut surviving: Vec<(&ResolvedCallSite, NodeId, usize, Reach, RecursionVerdict)> =
         Vec::new();
     let mut live_edges: BTreeMap<NodeId, Vec<NodeId>> = BTreeMap::new();
@@ -96,21 +102,14 @@ pub(super) fn check_recursion(
         let call_facts = rec_facts.and_then(|rf| rf.call_facts.get(&site.offset));
         let capped_offset =
             rec_facts.and_then(|rf| rf.recursive_capped_cursor_calls.get(&site.offset).copied());
-        let verdict = classify::classify(ctx, call_facts, capped_offset, sinks, &caller);
+        let self_call =
+            call_facts.is_some_and(|cf| classify::is_self_call(&pass, site, caller_scc, cf));
+        let verdict = classify::classify(ctx, call_facts, self_call, capped_offset, sinks, &caller);
         if matches!(verdict, RecursionVerdict::OnceOnly) {
             continue;
         }
         if let Some(cf) = call_facts {
-            if !classify::sink_runs_on_pass(
-                ctx,
-                site,
-                &caller,
-                caller_scc,
-                cf,
-                configured_sinks,
-                &sccs,
-                &reachable,
-            ) {
+            if !classify::sink_runs_on_pass(&pass, site, &caller, caller_scc, cf, rec_facts) {
                 continue;
             }
         }
@@ -129,7 +128,7 @@ pub(super) fn check_recursion(
         let still_cyclic = site.target_nodes().any(|target| {
             excluded.binary_search(target).is_err()
                 && sccs.get(target) == Some(&caller_scc)
-                && can_reach(&live_edges, target, &caller)
+                && reach::can_reach(&live_edges, target, &caller)
         });
         if !still_cyclic {
             continue;
@@ -154,29 +153,6 @@ pub(super) fn check_recursion(
     }
 }
 
-fn can_reach(edges: &BTreeMap<NodeId, Vec<NodeId>>, start: &NodeId, goal: &NodeId) -> bool {
-    if start == goal {
-        return true;
-    }
-    let mut visited: FxHashSet<&NodeId> = FxHashSet::default();
-    let mut stack = vec![start];
-    visited.insert(start);
-    while let Some(node) = stack.pop() {
-        let Some(neighbors) = edges.get(node) else {
-            continue;
-        };
-        for next in neighbors {
-            if next == goal {
-                return true;
-            }
-            if visited.insert(next) {
-                stack.push(next);
-            }
-        }
-    }
-    false
-}
-
 fn select_reach_for_site(
     site: &ResolvedCallSite,
     caller: &NodeId,
@@ -194,3 +170,6 @@ fn select_reach_for_site(
     );
     target_reach.or_else(|| reachable.get(caller).cloned().flatten())
 }
+
+#[cfg(test)]
+mod tests;

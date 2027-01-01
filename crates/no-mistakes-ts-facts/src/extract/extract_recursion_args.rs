@@ -9,12 +9,16 @@ fn eval_arg_proof(
     }
     match expr {
         Expression::ObjectExpression(obj) => {
-            let mut props = Vec::new();
+            let mut props: Vec<(String, RecursiveArgProof)> = Vec::new();
             for prop in &obj.properties {
-                if let ObjectPropertyKind::ObjectProperty(p) = prop {
-                    if !p.key.is_computed() {
-                        if let Some(key) = p.key.static_name() {
+                match prop {
+                    ObjectPropertyKind::SpreadProperty(_) => props.clear(),
+                    ObjectPropertyKind::ObjectProperty(p) => {
+                        if p.key.is_computed() {
+                            props.clear();
+                        } else if let Some(key) = p.key.static_name() {
                             if let Some(key) = key.as_str() {
+                                props.retain(|(k, _)| k != key);
                                 props.push((
                                     key.to_owned(),
                                     eval_arg_proof(&p.value, callback_params, const_proofs),
@@ -22,13 +26,19 @@ fn eval_arg_proof(
                             }
                         }
                     }
+                    ObjectPropertyKind::MethodProperty(m) => {
+                        if m.key.is_computed() {
+                            props.clear();
+                        } else if let Some(key) = m.key.static_name() {
+                            if let Some(key) = key.as_str() {
+                                props.retain(|(k, _)| k != key);
+                                props.push((key.to_owned(), RecursiveArgProof::TruthyNonNullish));
+                            }
+                        }
+                    }
                 }
             }
-            if props.is_empty() {
-                RecursiveArgProof::TruthyNonNullish
-            } else {
-                RecursiveArgProof::ObjectWithProp(props)
-            }
+            RecursiveArgProof::ObjectWithProp(props)
         }
         Expression::ArrayExpression(_)
         | Expression::NewExpression(_)

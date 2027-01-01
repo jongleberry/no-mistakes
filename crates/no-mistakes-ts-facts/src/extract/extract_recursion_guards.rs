@@ -2,6 +2,8 @@ fn negate_guard_kind(kind: ParamGuardKind) -> ParamGuardKind {
     match kind {
         ParamGuardKind::Falsy => ParamGuardKind::Truthy,
         ParamGuardKind::Truthy => ParamGuardKind::Falsy,
+        ParamGuardKind::Nullish => ParamGuardKind::NonNullish,
+        ParamGuardKind::NonNullish => ParamGuardKind::Nullish,
         ParamGuardKind::EqLiteral(lit) => ParamGuardKind::NeqLiteral(lit),
         ParamGuardKind::NeqLiteral(lit) => ParamGuardKind::EqLiteral(lit),
         ParamGuardKind::Lt(bits) => ParamGuardKind::Gte(bits),
@@ -151,11 +153,11 @@ fn extract_binary_guard(
         BinaryOperator::StrictEquality => ParamGuardKind::EqLiteral(lit),
         BinaryOperator::StrictInequality => ParamGuardKind::NeqLiteral(lit),
         BinaryOperator::Equality => match lit {
-            LiteralVal::Null | LiteralVal::Undefined => ParamGuardKind::Falsy,
+            LiteralVal::Null | LiteralVal::Undefined => ParamGuardKind::Nullish,
             other => ParamGuardKind::EqLiteral(other),
         },
         BinaryOperator::Inequality => match lit {
-            LiteralVal::Null | LiteralVal::Undefined => ParamGuardKind::Truthy,
+            LiteralVal::Null | LiteralVal::Undefined => ParamGuardKind::NonNullish,
             other => ParamGuardKind::NeqLiteral(other),
         },
         BinaryOperator::LessThan => {

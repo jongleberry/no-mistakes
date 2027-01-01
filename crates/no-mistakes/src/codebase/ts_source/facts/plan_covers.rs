@@ -37,6 +37,7 @@ impl TsFactPlan {
             && (!required.held_client_facts || self.held_client_facts)
             && (!required.per_item_calls || self.per_item_calls || self.query_chunk_proofs)
             && (!required.query_chunk_proofs || self.query_chunk_proofs)
+            && (!required.recursion_facts || self.recursion_facts)
             && (!required.call_sites || self.call_sites)
             && (!required.resources || self.resources)
     }

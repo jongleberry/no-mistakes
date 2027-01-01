@@ -115,7 +115,7 @@ fn finish_import_facts(mut collector: ImportCollector, program: &Program<'_>) ->
         })
         .collect();
     exported_functions.sort();
-    let recursion_facts = if collector.collect_per_item_calls {
+    let recursion_facts = if collector.collect_recursion_facts {
         collect_recursion_facts(program)
     } else {
         RecursionFacts::default()

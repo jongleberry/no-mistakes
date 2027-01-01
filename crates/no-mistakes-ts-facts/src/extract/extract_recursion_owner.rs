@@ -9,6 +9,22 @@ impl RecursionCollector {
         map
     }
 
+    fn param_defaults(params: &FormalParameters<'_>) -> Vec<Option<RecursiveArgProof>> {
+        let no_cb = fx_set();
+        let no_consts = fx_map();
+        params
+            .items
+            .iter()
+            .map(|param| {
+                let init = param.initializer.as_deref().or_else(|| match &param.pattern {
+                    BindingPattern::AssignmentPattern(assign) => Some(&assign.right),
+                    _ => None,
+                })?;
+                Some(eval_arg_proof(init, &no_cb, &no_consts))
+            })
+            .collect()
+    }
+
     fn enter_owner(
         &mut self,
         id: CallableId,
@@ -18,6 +34,7 @@ impl RecursionCollector {
         check_cursor: bool,
     ) {
         let param_map = Self::param_map(params);
+        let param_defaults = Self::param_defaults(params);
         let reassigned = collect_reassigned_in_stmts(stmts, &param_map);
         if check_cursor {
             detect_recursive_capped_cursor(
@@ -31,6 +48,7 @@ impl RecursionCollector {
             id,
             span: (span.start, span.end),
             params: param_map,
+            param_defaults,
             reassigned,
             const_proofs: fx_map(),
         });

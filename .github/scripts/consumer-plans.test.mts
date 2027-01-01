@@ -153,6 +153,7 @@ test("only release metadata receives the token and both downloads retry transien
     if (command !== "curl") return report([]);
     assert.ok(!args.join(" ").includes("test-token"));
     assert.equal(args[args.indexOf("--retry") + 1], "1");
+    assert.ok(args.includes("--retry-connrefused"));
     assert.ok(!args.includes("--retry-all-errors"));
     const output = args[args.indexOf("-o") + 1];
     if (args.at(-1) === asset.browser_download_url) {

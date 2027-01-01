@@ -25,9 +25,9 @@ fn collect_queue_edges_for_plan(
     let (Some(workspace), Some(visible)) = (inputs.workspace, resolver.visible_files()) else {
         return (edges, Default::default());
     };
-    let resolver =
-        crate::codebase::ts_resolver::WorkspaceFallbackResolver::new(resolver, workspace, visible);
-    let files: HashMap<PathBuf, no_mistakes_queue_engine::extract::FileFacts> = inputs
+    use crate::codebase::ts_resolver::WorkspaceFallbackResolver;
+    let live = WorkspaceFallbackResolver::new(resolver, workspace, visible);
+    let files: QueuePlanFiles = inputs
         .graph_files
         .indexable()
         .iter()
@@ -38,17 +38,13 @@ fn collect_queue_edges_for_plan(
         .collect();
     // Resolve each side as a whole. Mixing sites from different versions
     // would interpret them against the wrong imports and worker indices.
-    let preimages = build_removed_queue_projections(
-        &files,
-        &options.queue_diff_facts,
-        &options.queue_diff_failures,
-    );
+    let preimages = build_removed_queue_projections(&files, options);
     // Insert the baseline first. Exact identity includes the queue label,
     // so a dashboard node never splits a planning job from its producers.
     let mut seen: crate::fx::FxHashSet<_> = edges.iter().cloned().collect();
     let mut plan_only = crate::fx::FxHashSet::default();
     let interner = &inputs.interner;
-    let mut project = |files, only_for_tests: bool| {
+    let mut project = |files, only_for_tests: bool, resolver: &WorkspaceFallbackResolver| {
         let mut insert = |edge: Edge| {
             if seen.insert(edge.clone()) {
                 if only_for_tests {
@@ -60,7 +56,7 @@ fn collect_queue_edges_for_plan(
         no_mistakes_queue_engine::graph_build::planning::visit_jobs(
             inputs.root,
             files,
-            &resolver,
+            resolver,
             |job, producers, workers, glide_backed| {
                 if options.plan_project_queue_library
                     == Some(no_mistakes_queue_engine::extract_model::QueueLibrary::GlideMq)
@@ -87,9 +83,14 @@ fn collect_queue_edges_for_plan(
             },
         );
     };
-    project(files, !options.project_queues_configured);
-    for before in preimages {
-        project(before, true);
+    project(files, !options.project_queues_configured, &live);
+    if let Some(before) = preimages {
+        let recovered = WorkspaceFallbackResolver::new(resolver, workspace, visible)
+            .with_preimages(&before.aliases);
+        project(before.recovered, true, &recovered);
+        if let Some(widened) = before.widened {
+            project(widened, true, &live);
+        }
     }
     (edges, plan_only)
 }

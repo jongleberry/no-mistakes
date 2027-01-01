@@ -31,10 +31,12 @@ impl PreparedGraphConfig {
         &mut self,
         facts: HashMap<PathBuf, no_mistakes_queue_engine::extract::FileFacts>,
         failures: Vec<PathBuf>,
+        failed_renames: HashMap<PathBuf, PathBuf>,
     ) {
         if let Some(options) = self.options.as_mut() {
             options.queue_diff_facts = facts;
             options.queue_diff_failures = failures;
+            options.queue_failed_renames = failed_renames;
         }
     }
 

@@ -14,7 +14,14 @@ Promise executor and a method called directly by a class component's
 `render()`.
 A returned function, an event handler such as `onClick={() => fetch(url)}`,
 an effect, a timer and a promise continuation run later. Registering them
-does not count. If an unknown API receives a callback that fetches, the
+does not count. React compares hook dependencies without invoking them.
+For example, `useEffect(() => go(), [go])` does not call `go` during render.
+A call inside the array, such as `[go()]`, still runs during render.
+
+A built-in element attaches a callback `ref` after rendering. A form's
+`action` and a button's or input's `formAction` run on submit. A custom
+component can call props with those names during render, so their timing
+is unknown. If an unknown API receives a callback that fetches, the
 check reports incomplete analysis because the API might invoke it immediately.
 This includes a callback in an options object, a render prop or function
 children. An `onClick` prop registers an event handler, while a `renderItem`

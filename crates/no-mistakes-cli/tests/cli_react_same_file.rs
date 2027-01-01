@@ -275,3 +275,43 @@ fn render_fetch_helper_bindings() {
         ["GET /default", "GET /captured", "GET /outer", "GET /result"]
     );
 }
+
+#[test]
+fn render_fetch_hook_dependencies_and_dom_callbacks() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/react-traits-components/render-fetch/fixture");
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args([
+            "react",
+            "analyze",
+            "Hooks.tsx",
+            "--format",
+            "json",
+            "--root",
+        ])
+        .arg(root)
+        .output()
+        .unwrap();
+    let rows: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(rows.len(), 7);
+    for row in rows {
+        let name = row["name"].as_str().unwrap();
+        let shapes: Vec<_> = row["fetches"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|f| f["shape"].as_str().unwrap())
+            .collect();
+        if name == "AlsoCalled" {
+            assert_eq!(shapes, ["GET /called", "GET /evaluated"]);
+        } else {
+            assert!(shapes.is_empty(), "{row}");
+        }
+        let incomplete = row["inheritedFromChildren"]["incompleteFiles"].is_array();
+        assert_eq!(
+            incomplete,
+            name.starts_with("Custom") || name == "OtherArray",
+            "{row}"
+        );
+    }
+}

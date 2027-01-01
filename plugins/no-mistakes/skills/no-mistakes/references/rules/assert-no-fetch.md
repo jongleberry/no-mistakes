@@ -3,6 +3,12 @@
 Reports a React component whose render path fetches, including a fetch inherited from a rendered child.
 
 Event handlers, effects, timers and promise continuations are deferred.
+The second argument of `useEffect`, `useLayoutEffect`, `useInsertionEffect`,
+`useCallback` and `useMemo` compares dependencies. Keep the dependencies
+React requires. A callback reference in the array is safe, but a call in
+the array still runs. Built-in element refs and submit callbacks
+(`form.action`, `button.formAction`, `input.formAction`) run later.
+Custom components can invoke props with those names during render.
 Array iteration, memo calculations and lazy state initializers run during render.
 Promise executors run immediately. A render prop, function child or callback
 inside options for an unknown API can run during render. Inspect the incomplete

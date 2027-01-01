@@ -3,7 +3,8 @@
 //! reachable body can invoke the value, including JSX render props and children.
 use super::Timing;
 use oxc_ast::ast::{
-    Argument, Expression, JSXAttribute, JSXAttributeValue, ObjectExpression, ObjectPropertyKind,
+    Argument, CallExpression, Expression, JSXAttributeItem, JSXAttributeValue, JSXElementName,
+    JSXOpeningElement, ObjectExpression, ObjectPropertyKind,
 };
 use oxc_span::{GetSpan, Span};
 
@@ -12,11 +13,55 @@ impl<'a> Timing<'a> {
         self.handled.insert(value.get_inner_expression().span());
     }
 
-    pub(super) fn event(&mut self, attr: &JSXAttribute<'_>) {
-        if attr.name.get_identifier().name.starts_with("on") {
-            if let Some(JSXAttributeValue::ExpressionContainer(container)) = &attr.value {
-                if let Some(value) = container.expression.as_expression() {
-                    self.events.insert(value.get_inner_expression().span());
+    pub(super) fn deferred_props(&mut self, elem: &JSXOpeningElement<'_>) {
+        let tag = match &elem.name {
+            JSXElementName::Identifier(id) => Some(id.name.as_str()),
+            _ => None,
+        };
+        for item in &elem.attributes {
+            let JSXAttributeItem::Attribute(attr) = item else {
+                continue;
+            };
+            let Some(JSXAttributeValue::ExpressionContainer(container)) = &attr.value else {
+                continue;
+            };
+            let Some(value) = container.expression.as_expression() else {
+                continue;
+            };
+            let name = attr.name.get_identifier().name.as_str();
+            if name.starts_with("on") {
+                self.events.insert(value.get_inner_expression().span());
+                self.handled(value);
+            } else if matches!(
+                (tag, name),
+                (Some(_), "ref")
+                    | (Some("form"), "action")
+                    | (Some("button" | "input"), "formAction")
+            ) {
+                self.handled(value);
+            }
+        }
+    }
+
+    // Dependency values are compared by identity. Still walk every expression
+    // because constructing the array can itself invoke a function.
+    pub(super) fn hook_dependencies(&mut self, call: &CallExpression<'_>) {
+        let Some(Expression::ArrayExpression(deps)) = call
+            .arguments
+            .get(1)
+            .and_then(Argument::as_expression)
+            .map(Expression::get_inner_expression)
+        else {
+            return;
+        };
+        if matches!(
+            crate::react_traits::analyze::components::react_callee_name(&call.callee),
+            Some(
+                "useEffect" | "useLayoutEffect" | "useInsertionEffect" | "useCallback" | "useMemo"
+            )
+        ) {
+            for element in &deps.elements {
+                if let Some(value) = element.as_expression() {
                     self.handled(value);
                 }
             }

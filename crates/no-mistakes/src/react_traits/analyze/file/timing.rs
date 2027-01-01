@@ -2,8 +2,8 @@
 //! render effects until a reachable call invokes it.
 use oxc_ast::ast::{
     Argument, ArrowFunctionExpression, AssignmentExpression, AssignmentTarget, CallExpression,
-    Class, Expression, FormalParameters, Function, JSXAttribute, MethodDefinition, NewExpression,
-    ObjectExpression, Program, ReturnStatement, VariableDeclarator,
+    Class, Expression, FormalParameters, Function, JSXOpeningElement, MethodDefinition,
+    NewExpression, ObjectExpression, Program, ReturnStatement, VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::Span;
@@ -143,9 +143,9 @@ impl<'a> Visit<'a> for Timing<'a> {
         walk::walk_return_statement(self, stmt);
     }
 
-    fn visit_jsx_attribute(&mut self, attr: &JSXAttribute<'a>) {
-        self.event(attr);
-        walk::walk_jsx_attribute(self, attr);
+    fn visit_jsx_opening_element(&mut self, elem: &JSXOpeningElement<'a>) {
+        self.deferred_props(elem);
+        walk::walk_jsx_opening_element(self, elem);
     }
 
     fn visit_object_expression(&mut self, obj: &ObjectExpression<'a>) {
@@ -178,6 +178,7 @@ impl<'a> Visit<'a> for Timing<'a> {
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         if let Some(owner) = self.owner {
             let call = self.alloc(call);
+            self.hook_dependencies(call);
             self.handled(&call.callee);
             for arg in call.arguments.iter().filter_map(Argument::as_expression) {
                 self.handled(arg);

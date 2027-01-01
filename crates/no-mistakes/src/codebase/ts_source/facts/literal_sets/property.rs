@@ -2,11 +2,11 @@ use super::bindings::ModuleBindings;
 use super::{line_number, Collector, LiteralSet, Target};
 use no_mistakes_rule_kernel::finite_set::ImportedField;
 use no_mistakes_rule_kernel::finite_set::Variant;
-use oxc_ast::ast::{
-    TSInterfaceDeclaration, TSLiteral, TSSignature, TSType, TSTypeAliasDeclaration,
-};
+use oxc_ast::ast::{TSInterfaceDeclaration, TSSignature, TSType, TSTypeAliasDeclaration};
 
+mod literals;
 mod lookup;
+use literals::{literals, string};
 use lookup::{direct, element, field, present, resolve};
 
 type Result<T> = std::result::Result<T, &'static str>;
@@ -55,32 +55,35 @@ fn collect(collector: &mut Collector<'_, '_>, name: &str, start: u32, root: Opti
         if wanted != name {
             continue;
         }
-        let set = collector.sets.entry(target.clone()).or_insert_with(|| {
-            let line = line_number(collector.source, start);
-            LiteralSet {
-                line,
-                declaration_line: line,
+        let set = collector
+            .sets
+            .entry(target.clone())
+            .or_insert_with(|| LiteralSet {
+                line: line_number(collector.source, start),
                 ..Default::default()
-            }
-        });
+            });
         if !set.values.is_empty() || !set.unsupported.is_empty() {
-            set.values.clear();
-            set.exclusions.clear();
-            set.unsupported.insert(set.line);
+            invalidate(set);
             continue;
         }
         let result = root.ok_or(REQUIRED).and_then(|root| {
-            let mut offset = start;
+            let mut offsets = Offsets {
+                field: start,
+                exclusion: start,
+            };
             let selected = select(
                 root,
                 property,
                 variant.as_ref(),
                 *ignore_undefined,
                 &collector.bindings,
-                &mut offset,
+                &mut offsets,
                 &mut set.exclusions,
             );
-            set.line = line_number(collector.source, offset);
+            set.line = line_number(collector.source, offsets.field);
+            if !set.exclusions.is_empty() {
+                set.exclusion_line = line_number(collector.source, offsets.exclusion);
+            }
             let ty = selected?;
             literals(ty, *ignore_null, *ignore_undefined, set)?;
             if set.values.is_empty() {
@@ -89,12 +92,24 @@ fn collect(collector: &mut Collector<'_, '_>, name: &str, start: u32, root: Opti
             Ok(())
         });
         if let Err(reason) = result {
-            set.values.clear();
-            set.exclusions.clear();
-            set.unsupported.insert(set.line);
+            invalidate(set);
             set.property_error = Some(reason);
         }
     }
+}
+
+fn invalidate(set: &mut LiteralSet) {
+    set.values.clear();
+    if !set.exclusions.is_empty() {
+        set.line = set.exclusion_line;
+        set.exclusions.clear();
+    }
+    set.unsupported.insert(set.line);
+}
+
+struct Offsets {
+    field: u32,
+    exclusion: u32,
 }
 
 fn select<'a>(
@@ -103,7 +118,7 @@ fn select<'a>(
     variant: Option<&Variant>,
     ignore_undefined: bool,
     bindings: &ModuleBindings<'a>,
-    offset: &mut u32,
+    offsets: &mut Offsets,
     exclusions: &mut Vec<ImportedField>,
 ) -> Result<&'a TSType<'a>> {
     let mut steps = path.split('.');
@@ -112,7 +127,7 @@ fn select<'a>(
             fields,
             steps.next().ok_or(REQUIRED)?,
             ignore_undefined,
-            offset,
+            &mut offsets.field,
         )?,
         (Root::Object(_), Some(_)) => return Err(VARIANT),
         (Root::Alias(ty), selector) => match selector {
@@ -127,7 +142,18 @@ fn select<'a>(
         if step == "[]" {
             ty = element(ty, bindings)?;
         } else {
-            ty = field(ty, step, bindings, ignore_undefined, offset, exclusions)?;
+            // Before import proofs, lookup stopped at the first imported member.
+            if exclusions.is_empty() {
+                offsets.exclusion = offsets.field;
+            }
+            ty = field(
+                ty,
+                step,
+                bindings,
+                ignore_undefined,
+                &mut offsets.field,
+                exclusions,
+            )?;
         }
     }
     Ok(ty)
@@ -151,35 +177,4 @@ fn branch<'a>(
         }
     }
     selected.ok_or(VARIANT)
-}
-
-fn string<'a>(ty: &'a TSType<'a>) -> Option<&'a str> {
-    let TSType::TSLiteralType(literal) = ty.without_parenthesized() else {
-        return None;
-    };
-    let TSLiteral::StringLiteral(value) = &literal.literal else {
-        return None;
-    };
-    value.value.as_str()
-}
-
-fn literals(
-    ty: &TSType<'_>,
-    ignore_null: bool,
-    ignore_undefined: bool,
-    set: &mut LiteralSet,
-) -> Result<()> {
-    match ty.without_parenthesized() {
-        TSType::TSUnionType(union) => union
-            .types
-            .iter()
-            .try_for_each(|item| literals(item, ignore_null, ignore_undefined, set)),
-        TSType::TSUndefinedKeyword(_) if ignore_undefined => Ok(()),
-        TSType::TSNullKeyword(_) if ignore_null => Ok(()),
-        TSType::TSArrayType(_) => Err(ARRAY),
-        _ => {
-            set.values.insert(string(ty).ok_or(REQUIRED)?.to_owned());
-            Ok(())
-        }
-    }
 }

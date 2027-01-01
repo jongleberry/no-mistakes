@@ -189,11 +189,59 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "t.mts",
+          "line": 42,
+          "message": "`LocalError.status` is unanalyzable: missing or unsupported property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "type LocalError = Plain & {",
+          "target": "LocalError"
+        },
+        {
+          "file": "t.mts",
+          "line": 50,
+          "message": "`Nested.a.status` is unanalyzable: cannot prove the imported intersection member omits the property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "a: Child & {",
+          "target": "Nested"
+        },
+        {
+          "file": "t.mts",
+          "line": 61,
+          "message": "`ArrayItem.items.[].status` is unanalyzable: cannot prove the imported intersection member omits the property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "items: (Child & {",
+          "target": "ArrayItem"
+        },
+        {
+          "file": "t.mts",
+          "line": 72,
+          "message": "`FirstImport.a.b.status` is unanalyzable: cannot prove the imported intersection member omits the property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "a: Plain & {",
+          "target": "FirstImport"
+        },
+        {
+          "file": "t.mts",
+          "line": 87,
+          "message": "`BeforeImport.status` is unanalyzable: missing or unsupported property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "status?: 'a' | 'b'",
+          "target": "BeforeImport"
+        },
+        {
+          "file": "t.mts",
           "line": 9,
           "message": "`WithChild.status` is unanalyzable: cannot prove the imported intersection member omits the property. Provide a top-level object type or interface with a required string literal property.",
           "rule": "finite-set-consistency",
           "sourceLine": "type WithChild = { status: 'a' | 'b' } & Child",
           "target": "WithChild"
+        },
+        {
+          "file": "t.mts",
+          "line": 93,
+          "message": "`VariantImport.status` is unanalyzable: cannot prove the imported intersection member omits the property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "type VariantImport =",
+          "target": "VariantImport"
         }
       ],
       "warnings": []

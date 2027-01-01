@@ -33,6 +33,18 @@ rules:
         - {name: Unproven, file: t.mts, kind: ts-literal-union, target: Unproven, property: status, minSize: 2}
         - {name: Suppressed, file: t.mts, kind: ts-literal-union, target: Suppressed, property: status, minSize: 2}
         - {name: MissingStatus, file: t.mts, kind: ts-literal-union, target: MissingStatus, property: status, minSize: 2}
+        - {name: LocalError, file: t.mts, kind: ts-literal-union, target: LocalError, property: "status", minSize: 2}
+        - {name: SuppressedLocalError, file: t.mts, kind: ts-literal-union, target: SuppressedLocalError, property: "status", minSize: 2}
+        - {name: Nested, file: t.mts, kind: ts-literal-union, target: Nested, property: "a.status", minSize: 2}
+        - {name: SuppressedNested, file: t.mts, kind: ts-literal-union, target: SuppressedNested, property: "a.status", minSize: 2}
+        - {name: ArrayItem, file: t.mts, kind: ts-literal-union, target: ArrayItem, property: "items.[].status", minSize: 2}
+        - {name: SuppressedArrayItem, file: t.mts, kind: ts-literal-union, target: SuppressedArrayItem, property: "items.[].status", minSize: 2}
+        - {name: FirstImport, file: t.mts, kind: ts-literal-union, target: FirstImport, property: "a.b.status", minSize: 2}
+        - {name: SuppressedFirstImport, file: t.mts, kind: ts-literal-union, target: SuppressedFirstImport, property: "a.b.status", minSize: 2}
+        - {name: BeforeImport, file: t.mts, kind: ts-literal-union, target: BeforeImport, property: "status", minSize: 2}
+        - {name: SuppressedBeforeImport, file: t.mts, kind: ts-literal-union, target: SuppressedBeforeImport, property: "status", minSize: 2}
+        - {name: VariantImport, file: t.mts, kind: ts-literal-union, target: VariantImport, property: "status", variant: {property: kind, value: issue}, minSize: 2}
+        - {name: SuppressedVariantImport, file: t.mts, kind: ts-literal-union, target: SuppressedVariantImport, property: "status", variant: {property: kind, value: issue}, minSize: 2}
       comparisons:
         - {left: Three, right: list}
         - {left: Four, right: list}
@@ -62,3 +74,15 @@ rules:
         - {left: Unproven, right: list}
         - {left: Suppressed, right: list}
         - {left: MissingStatus, right: list}
+        - {left: LocalError, right: list}
+        - {left: SuppressedLocalError, right: list}
+        - {left: Nested, right: list}
+        - {left: SuppressedNested, right: list}
+        - {left: ArrayItem, right: list}
+        - {left: SuppressedArrayItem, right: list}
+        - {left: FirstImport, right: list}
+        - {left: SuppressedFirstImport, right: list}
+        - {left: BeforeImport, right: list}
+        - {left: SuppressedBeforeImport, right: list}
+        - {left: VariantImport, right: list}
+        - {left: SuppressedVariantImport, right: list}

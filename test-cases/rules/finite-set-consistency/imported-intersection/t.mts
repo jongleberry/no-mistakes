@@ -38,3 +38,62 @@ type Suppressed = Child & {
   status: 'a' | 'b'
 }
 type MissingStatus = Child & { id: string }
+type Status = 'a' | 'b'
+type LocalError = Plain & {
+  status: Status
+}
+// no-mistakes-disable-next-line finite-set-consistency
+type SuppressedLocalError = Plain & {
+  status: Status
+}
+type Nested = {
+  a: Child & {
+    status: 'a' | 'b'
+  }
+}
+type SuppressedNested = {
+  // no-mistakes-disable-next-line finite-set-consistency
+  a: Child & {
+    status: 'a' | 'b'
+  }
+}
+type ArrayItem = {
+  items: (Child & {
+    status: 'a' | 'b'
+  })[]
+}
+type SuppressedArrayItem = {
+  // no-mistakes-disable-next-line finite-set-consistency
+  items: (Child & {
+    status: 'a' | 'b'
+  })[]
+}
+type FirstImport = {
+  a: Plain & {
+    b: Child & {
+      status: 'a' | 'b'
+    }
+  }
+}
+type SuppressedFirstImport = {
+  // no-mistakes-disable-next-line finite-set-consistency
+  a: Plain & {
+    b: Child & {
+      status: 'a' | 'b'
+    }
+  }
+}
+type BeforeImport = {
+  status?: 'a' | 'b'
+} & Child
+type SuppressedBeforeImport = {
+  // no-mistakes-disable-next-line finite-set-consistency
+  status?: 'a' | 'b'
+} & Child
+type VariantImport =
+  | (Child & { kind: 'issue', status: 'a' | 'b' })
+  | { kind: 'other', status: 'a' | 'b' }
+// no-mistakes-disable-next-line finite-set-consistency
+type SuppressedVariantImport =
+  | (Child & { kind: 'issue', status: 'a' | 'b' })
+  | { kind: 'other', status: 'a' | 'b' }

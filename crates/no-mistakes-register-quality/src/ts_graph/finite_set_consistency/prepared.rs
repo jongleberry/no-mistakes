@@ -70,7 +70,7 @@ impl FiniteSetInputs for PreparedInputs<'_> {
                 if !proven {
                     return Some(LiteralFacts {
                         error: Some((
-                            set.declaration_line,
+                            set.exclusion_line,
                             "cannot prove the imported intersection member omits the property",
                         )),
                         set: None,

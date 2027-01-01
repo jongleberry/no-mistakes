@@ -96,6 +96,7 @@ pub(super) fn collect_select_subqueries<'a>(
     collector
         .queries
         .into_iter()
+        // SAFETY: every pointer was captured from `select`, which is borrowed for `'a`.
         .map(|p| unsafe { &*p })
         .collect()
 }

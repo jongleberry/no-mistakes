@@ -133,7 +133,7 @@ pub(super) fn apply_pushed_keys(
         if !keys::unique_key_columns_cover(catalog, table, &cols) {
             continue;
         }
-        for relation in relations.iter_mut() {
+        for relation in &mut relations {
             let rel_alias = relation
                 .alias
                 .as_deref()

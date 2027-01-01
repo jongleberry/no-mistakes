@@ -11,10 +11,14 @@ pub(in crate::codebase::test_discovery) struct PackageCoverage {
     pub(super) covered_roots: Vec<PathBuf>,
     pub(super) excluded_paths: Vec<PathBuf>,
     pub(super) explicit_sources: Vec<PathBuf>,
+    pub(super) has_guessed_target_root: bool,
 }
 
 impl PackageCoverage {
     pub(super) fn extend_swiftpm_package(&mut self, pkg: &SwiftPackageFacts) {
+        if pkg.targets.values().any(|target| target.guessed_root) {
+            self.has_guessed_target_root = true;
+        }
         for target in pkg.targets.values() {
             for member in &target.members {
                 self.members.insert(normalize_path(member));
@@ -72,7 +76,8 @@ impl PackageCoverage {
     }
 
     pub(super) fn covers(&self, normalized: &Path) -> bool {
-        self.members.contains(normalized)
+        self.has_guessed_target_root
+            || self.members.contains(normalized)
             || self.covered_roots.iter().any(|r| normalized.starts_with(r))
             || self
                 .excluded_paths

@@ -2,6 +2,7 @@ struct ProjectDiscoveryState<'a> {
     files: &'a [PathBuf],
     targets_by_path: BTreeMap<PathBuf, BTreeSet<TestExecutionTarget>>,
     project_scoped_paths: BTreeSet<PathBuf>,
+    swift_target_root_paths: BTreeSet<PathBuf>,
     authoritative_projects: bool,
     swift_fallback: Option<swift_projects::fallback::SwiftFallbackScope>,
 }
@@ -12,7 +13,7 @@ fn discover_with_fallback(
     prepared_reserved_projects: Option<Vec<ConfigProject>>,
 ) -> DiscoveredTests {
     let ProjectDiscoveryState {
-        files, mut targets_by_path, project_scoped_paths, authoritative_projects, swift_fallback,
+        files, mut targets_by_path, project_scoped_paths, swift_target_root_paths, authoritative_projects, swift_fallback,
     } = state;
     if authoritative_projects {
         return to_discovered(targets_by_path, false);
@@ -36,12 +37,10 @@ fn discover_with_fallback(
         }
         let rel = crate::codebase::ts_source::relative_slash_path(request.root, path);
         if exclude_dist && rel.split('/').any(|component| component == "dist") { continue; }
-        let matched = filters::fallback_runner_match(request.runner, &rel)
-            || (type_test_name(&rel) && path.ancestors().any(|dir| secondary.contains(dir)));
+        let in_swift_target_root = swift_target_root_paths.contains(path);
+        let matched = !in_swift_target_root && (filters::fallback_runner_match(request.runner, &rel) || (type_test_name(&rel) && path.ancestors().any(|dir| secondary.contains(dir))));
         if request.runner == TestRunner::Swift {
-            if !swift_projects::fallback::allow_fallback(swift_fallback.as_ref(), path, &rel, matched, &mut unconfigured_swift_tests) {
-                continue;
-            }
+            if !swift_projects::fallback::allow_fallback(swift_fallback.as_ref(), path, &rel, matched, in_swift_target_root, &mut unconfigured_swift_tests) { continue; }
         } else if !matched { continue; }
         used_fallback = true;
         targets_by_path.entry(path.clone()).or_default()
@@ -162,12 +161,16 @@ fn match_compiled_project(
     project: &ConfigProject,
     project_filters: &[ProjectTestFilter],
     rel: &str,
-) -> (bool, bool, bool) {
-    let mut scoped = false;
+) -> (bool, bool, bool, bool) {
+    let (mut scoped, mut swift_root) = (false, false);
     for filter in project_filters {
         if !filter.includes(rel) {
-            if runner == TestRunner::Swift && filters::swift_target_covers(project, filter, rel) {
-                scoped = true;
+            if runner == TestRunner::Swift {
+                match swift_projects::fallback::swift_target_covers(project, filter, rel) {
+                    Some(true) => scoped = true,
+                    Some(false) => swift_root = true,
+                    None => {}
+                }
             }
             continue;
         }
@@ -176,10 +179,10 @@ fn match_compiled_project(
             let confirmed = runner == TestRunner::Jest
                 || (project.matcher_warnings.is_empty() && project.unproven_include.is_empty())
                 || filter.matches_after_fallback(rel);
-            return (true, true, confirmed);
+            return (true, false, true, confirmed);
         }
     }
-    (scoped, false, false)
+    (scoped, swift_root, false, false)
 }
 
 fn type_test_name(rel: &str) -> bool {

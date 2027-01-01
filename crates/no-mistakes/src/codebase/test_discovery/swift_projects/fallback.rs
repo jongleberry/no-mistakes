@@ -112,14 +112,37 @@ impl SwiftFallbackScope {
     }
 }
 
+// `Some(true)` = excluded by manifest/policy; `Some(false)` = inside resolved test root only.
+pub(in crate::codebase::test_discovery) fn swift_target_covers(
+    project: &ConfigProject,
+    filter: &super::super::filters::ProjectTestFilter,
+    rel: &str,
+) -> Option<bool> {
+    project.runner_project_arg.as_ref()?;
+    if filter.excludes(rel) {
+        return Some(true);
+    }
+    project
+        .scope
+        .as_deref()
+        .is_some_and(|scope| Path::new(rel).starts_with(scope))
+        .then_some(false)
+}
+
 pub(in crate::codebase::test_discovery) fn allow_fallback(
     scope: Option<&SwiftFallbackScope>,
     path: &Path,
     rel: &str,
     matched: bool,
+    in_swift_target_root: bool,
     unconfigured: &mut Vec<UnconfiguredSwiftTest>,
 ) -> bool {
-    if !matched && !(rel.starts_with("Tests/") && rel.ends_with(".swift")) {
+    if crate::codebase::swift::is_swift_manifest_file(path) {
+        return false;
+    }
+    let candidate =
+        matched || (rel.ends_with(".swift") && (in_swift_target_root || rel.starts_with("Tests/")));
+    if !candidate {
         return false;
     }
     match scope.map_or(SwiftFallbackDecision::Include, |s| s.classify_path(path)) {

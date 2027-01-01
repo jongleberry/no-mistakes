@@ -38,15 +38,11 @@ fn discover_with_fallback(
         if exclude_dist && rel.split('/').any(|component| component == "dist") { continue; }
         let matched = filters::fallback_runner_match(request.runner, &rel)
             || (type_test_name(&rel) && path.ancestors().any(|dir| secondary.contains(dir)));
-        if !matched { continue; }
         if request.runner == TestRunner::Swift {
-            use swift_projects::fallback::SwiftFallbackDecision as D;
-            match swift_fallback.as_ref().map_or(D::Include, |s| s.classify_path(path)) {
-                D::Include => {}
-                D::SkipConfigured => continue,
-                D::SkipUnconfigured => { unconfigured_swift_tests.push(path.clone()); continue; }
+            if !swift_projects::fallback::allow_fallback(swift_fallback.as_ref(), path, &rel, matched, &mut unconfigured_swift_tests) {
+                continue;
             }
-        }
+        } else if !matched { continue; }
         used_fallback = true;
         targets_by_path.entry(path.clone()).or_default()
             .insert(targets::target_for(request.runner, None, false, None, &rel));

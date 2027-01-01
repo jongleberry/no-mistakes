@@ -151,8 +151,8 @@ pub(super) fn warn_unconfigured_swift_tests(
     if discovered.unconfigured_swift_tests.is_empty() {
         return Ok(());
     }
-    let extra = discovered.unconfigured_swift_tests.iter().filter_map(|path| {
-        let rel = no_mistakes_core::tests::plan::relative_path(&prepared.root, path);
+    let extra = discovered.unconfigured_swift_tests.iter().filter_map(|entry| {
+        let rel = no_mistakes_core::tests::plan::relative_path(&prepared.root, &entry.path);
         let changed = plan.changed_files.contains(&rel);
         if !plan.fallback_triggered && !changed {
             return None;
@@ -162,11 +162,15 @@ pub(super) fn warn_unconfigured_swift_tests(
         } else {
             "Skipped"
         };
-        Some(warn(
-            "unconfigured-swift-test",
-            &rel,
-            format!("{prefix} `{rel}` because it belongs to no configured Swift package or project. Add its package, Xcode container, or test glob to `tests.swift.packages`, `tests.swift.xcode`, or `tests.swift.projects`."),
-        ))
+        let message = match &entry.package_root {
+            Some(package_root) => {
+                let pkg = no_mistakes_core::tests::plan::relative_path(&prepared.root, package_root);
+                let pkg = if pkg.is_empty() { "." } else { pkg.as_str() };
+                format!("{prefix} `{rel}` because it sits under Swift package `{pkg}` but belongs to no test target. Add a test target to its manifest, or configure its package, Xcode container, or test glob in `tests.swift.packages`, `tests.swift.xcode`, or `tests.swift.projects`.")
+            }
+            None => format!("{prefix} `{rel}` because it belongs to no configured Swift package or project. Add its package, Xcode container, or test glob to `tests.swift.packages`, `tests.swift.xcode`, or `tests.swift.projects`."),
+        };
+        Some(warn("unconfigured-swift-test", &rel, message))
     });
     no_mistakes_core::tests::push_unique_warnings(&mut plan.warnings, extra);
     Ok(())

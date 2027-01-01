@@ -125,9 +125,9 @@ impl PreparedTestPlanRequest {
                             .classification_for(&self.root, path)
                             .is_some_and(|c| c.target_is_file())
                     });
-                    discovered.unconfigured_swift_tests.retain(|path| {
+                    discovered.unconfigured_swift_tests.retain(|entry| {
                         self.visible_paths
-                            .classification_for(&self.root, path)
+                            .classification_for(&self.root, &entry.path)
                             .is_some_and(|c| c.target_is_file())
                     });
                     if framework == TestFramework::Python {

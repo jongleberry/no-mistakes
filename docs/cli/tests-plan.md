@@ -92,9 +92,11 @@ an exported story object or the default preview object affect discovery.
 A component's `args.tags` or `argTypes.tags` does not trigger fallback.
 
 If a story list changes after declaration, the plan keeps candidates from
-its initializer and warns that later changes are unknown. If it cannot read
-any story pattern, it warns and selects no stories from that configuration.
-Other projects still contribute their tests. Glob characters in the config
+its initializer and warns that later changes are unknown. A conditional plugin
+list contributes stories from every branch. A plugin's `process.cwd()` refers
+to the planned command's working directory. If a story list is incomplete,
+the project's explicit `include` patterns supply additional candidates.
+An unrelated unit test keeps its targeted plan and the warning. Glob characters in the config
 directory name match literally. The plan warns when imported or re-exported default
 metadata, an unresolved spread or a computed key it cannot resolve could
 hide a tag filter in a story or preview. A local object exported as

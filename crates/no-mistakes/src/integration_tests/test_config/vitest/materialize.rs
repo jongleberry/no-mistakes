@@ -35,13 +35,28 @@ fn to_project(
     }
     let storybook = options.storybook.is_some();
     let mut include_base = discovery;
-    if let Some(plugin) = options.storybook.take() {
+    if let Some(plugins) = options.storybook.take() {
         // Without a narrower inventory, keep Storybook's repository-relative globs.
         let scoped = discovery_dir
             .as_deref()
             .filter(|dir| *dir != root && resolver.visible_files().is_some());
         include_base = scoped.unwrap_or(root);
-        options.include = Some(plugin.apply(&mut options, config_dir, root, scoped, resolver));
+        let mut stories = Vec::new();
+        let mut incomplete = options.unread_storybook.is_some();
+        for plugin in plugins {
+            let (patterns, gap) =
+                plugin.apply(&mut options, config_dir, cwd, root, scoped, resolver);
+            stories.extend(patterns);
+            incomplete |= gap;
+        }
+        // Explicit Vitest includes remain candidates for unread branches. They
+        // start at the project's discovery directory, unlike main's globs.
+        if incomplete {
+            if let Some(include) = &options.include {
+                stories.extend(patterns::prefix_globs(include_base, discovery, include));
+            }
+        }
+        options.include = Some(stories);
     }
     let unproven_include = options.unproven_include();
     // Patterns read from Storybook main start at include_base. The runner defaults
@@ -99,18 +114,15 @@ fn to_project(
         // The addon excludes documentation even when main lists it alongside CSF.
         exclude.push("**/*.mdx".to_owned());
     }
-    let source_matches = patterns::include_source(
-        &options.suites.in_source,
-        &exclude,
-        discovery,
-        resolver,
-    );
+    let source_matches =
+        patterns::include_source(&options.suites.in_source, &exclude, discovery, resolver);
     options.conditions.unknown |= options.hidden_fields || options.unresolved_entry;
     let runtime_aliases = options::combined_aliases(options.test_aliases, options.aliases);
     let suite_include: Vec<String> = include.iter().chain(&source_matches).cloned().collect();
-    let additional_suites = options
-        .suites
-        .patterns(root, discovery, defaults.then_some(&suite_include));
+    let additional_suites =
+        options
+            .suites
+            .patterns(root, discovery, defaults.then_some(&suite_include));
     ConfigProject {
         config: None,
         run_config: options.standalone_config_path.map(|path| {

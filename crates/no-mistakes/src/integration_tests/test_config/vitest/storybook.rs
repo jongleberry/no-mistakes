@@ -10,9 +10,15 @@ mod stories;
 mod tags;
 
 #[derive(Clone)]
+pub(super) enum Directory {
+    Config(PathBuf),
+    Cwd(PathBuf),
+}
+
+#[derive(Clone)]
 pub(super) struct Plugin {
     pub(super) config: PathBuf,
-    pub(super) directory: Option<PathBuf>,
+    pub(super) directory: Option<Directory>,
     pub(super) uncertain_tags: bool,
 }
 
@@ -21,19 +27,23 @@ impl Plugin {
         &self,
         options: &mut Options,
         base: &Path,
+        cwd: &Path,
         root: &Path,
         discovery: Option<&Path>,
         resolver: &dyn ImportResolution,
-    ) -> Vec<String> {
+    ) -> (Vec<String>, bool) {
         let gap = || record_vitest_pattern_gap(&self.config, "Storybook stories");
         let Some(directory) = &self.directory else {
             gap();
-            return vec![];
+            return (vec![], true);
         };
-        let dir = normalize_path(&base.join(directory));
+        let dir = normalize_path(&match directory {
+            Directory::Config(path) => base.join(path),
+            Directory::Cwd(path) => cwd.join(path),
+        });
         if !dir.starts_with(root) {
             gap();
-            return vec![];
+            return (vec![], true);
         }
         let entry = |stem| {
             ["ts", "tsx", "js", "jsx", "mts", "mjs", "cts", "cjs"]
@@ -48,7 +58,7 @@ impl Plugin {
         };
         let Some(main) = entry("main") else {
             gap();
-            return vec![];
+            return (vec![], true);
         };
         let preview = entry("preview");
         let (patterns, incomplete) = read_request_source(&main)
@@ -70,7 +80,7 @@ impl Plugin {
         for path in std::iter::once(main).chain(preview) {
             setups.push(self.setup(&path, base));
         }
-        patterns
+        (patterns, incomplete)
     }
 
     // Both entries are loaded by the addon before the project runs its stories.

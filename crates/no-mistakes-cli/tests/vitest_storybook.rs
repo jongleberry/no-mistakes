@@ -266,7 +266,9 @@ fn assert_component_tags(extension: &str) {
     let file = format!("card.stories.{extension}");
     let tagged = report(&format!("{name}-tags"), &file, false);
     assert!(
-        tagged["warnings"].to_string().contains("Storybook test tags"),
+        tagged["warnings"]
+            .to_string()
+            .contains("Storybook test tags"),
         "{tagged}"
     );
     assert_story_selected(&name, &file);
@@ -327,7 +329,11 @@ fn storybook_review_strict_policy_fails_for_unreadable_stories_and_tags() {
 
 fn assert_story_selected(name: &str, changed: &str) {
     let result = report(name, changed, false);
-    assert_eq!(result["warnings"], serde_json::json!([]), "{name}: {result}");
+    assert_eq!(
+        result["warnings"],
+        serde_json::json!([]),
+        "{name}: {result}"
+    );
     assert_eq!(
         result["selected_tests"][0]["test_file"], changed,
         "{name}: {result}"
@@ -336,8 +342,14 @@ fn assert_story_selected(name: &str, changed: &str) {
 
 #[test]
 fn include_source_below_a_nested_project_root_keeps_its_directory() {
-    assert_story_selected("vitest-storybook-nested-source", "packages/ui/src/widget.ts");
-    assert_story_selected("vitest-storybook-nested-source", "packages/ui/card.stories.ts");
+    assert_story_selected(
+        "vitest-storybook-nested-source",
+        "packages/ui/src/widget.ts",
+    );
+    assert_story_selected(
+        "vitest-storybook-nested-source",
+        "packages/ui/card.stories.ts",
+    );
 }
 
 #[test]
@@ -350,4 +362,132 @@ fn storybook_plugin_from_a_named_extends_config_selects_its_stories() {
 #[test]
 fn object_entry_directory_with_glob_characters_is_matched_literally() {
     assert_story_selected("vitest-storybook-object-dir", "[ui]/card.stories.ts");
+}
+
+const ROW_STORY: &str = "web/storybook/a.stories.tsx";
+const ROW_UNIT: &str = "src/u1.test.ts";
+
+fn assert_storybook_row(name: &str) {
+    for changed in [
+        ROW_UNIT,
+        ROW_STORY,
+        "web/shared.ts",
+        "web/.storybook/main.ts",
+    ] {
+        let result = report(name, changed, false);
+        assert_eq!(
+            result["warnings"],
+            serde_json::json!([]),
+            "{name}: {result}"
+        );
+        assert_eq!(result["fallback_triggered"], false, "{name}: {result}");
+        let tests = result["selected_tests"].as_array().unwrap();
+        assert_eq!(tests.len(), 1, "{name}: {result}");
+        let expected = if changed == ROW_UNIT {
+            ROW_UNIT
+        } else {
+            ROW_STORY
+        };
+        assert_eq!(tests[0]["test_file"], expected, "{name}: {result}");
+    }
+}
+
+fn assert_alternate_branch(name: &str) {
+    let root = fixture(name);
+    let output = run(&[
+        "tests",
+        "plan",
+        "vitest",
+        "--changed-file",
+        "web/shared.ts",
+        "--root",
+        root.to_str().unwrap(),
+        "--config",
+        root.join("conditional.yml").to_str().unwrap(),
+        "--format",
+        "json",
+        "--full-suite-threshold",
+        "off",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(plan["fallback_triggered"], false, "{plan}");
+    assert_eq!(plan["selected_tests"][0]["test_file"], ROW_STORY, "{plan}");
+}
+
+#[test]
+fn storybook_plan_literal() {
+    assert_storybook_row("vitest-storybook-literal");
+    assert_alternate_branch("vitest-storybook-literal");
+}
+
+#[test]
+fn storybook_plan_dirname() {
+    assert_storybook_row("vitest-storybook-dirname");
+    assert_alternate_branch("vitest-storybook-dirname");
+}
+
+#[test]
+fn storybook_plan_cwd() {
+    assert_storybook_row("vitest-storybook-cwd");
+}
+
+#[test]
+fn storybook_plan_conditional() {
+    assert_storybook_row("vitest-storybook-conditional");
+}
+
+#[test]
+fn storybook_plan_all_plugin_branches() {
+    for story in [ROW_STORY, "web/other.stories.ts", "web/third.stories.ts"] {
+        assert_story_selected("vitest-storybook-branches", story);
+    }
+}
+
+#[test]
+fn storybook_plan_unreadable_keeps_explicit_candidates_and_warns() {
+    for changed in [ROW_UNIT, ROW_STORY, "web/shared.ts"] {
+        let result = report("vitest-storybook-unread", changed, false);
+        assert!(
+            result["warnings"].to_string().contains("Storybook stories"),
+            "{result}"
+        );
+        let expected = if changed == ROW_UNIT {
+            ROW_UNIT
+        } else {
+            ROW_STORY
+        };
+        assert_eq!(
+            result["selected_tests"][0]["test_file"], expected,
+            "{result}"
+        );
+        assert_eq!(
+            result["fallback_triggered"],
+            changed == "web/shared.ts",
+            "{result}"
+        );
+    }
+}
+
+#[test]
+fn storybook_plan_command_directory_differs_from_root_and_config() {
+    assert_story_selected("vitest-storybook-command", "runner/item.stories.ts");
+}
+
+#[test]
+fn storybook_plan_strict_rejects_even_a_targeted_warning() {
+    let root = fixture("vitest-storybook-unread");
+    let output = run(&[
+        "tests",
+        "plan",
+        "vitest",
+        "--changed-file",
+        ROW_UNIT,
+        "--root",
+        root.to_str().unwrap(),
+        "--config",
+        root.join("strict.yml").to_str().unwrap(),
+    ]);
+    assert_eq!(output.status.code(), Some(2), "{output:?}");
+    assert!(String::from_utf8_lossy(&output.stderr).contains("Storybook stories"));
 }

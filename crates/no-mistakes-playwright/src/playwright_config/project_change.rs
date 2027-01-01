@@ -71,6 +71,9 @@ fn entries<'a>(program: &'a Program<'a>, covered: &BTreeSet<&str>) -> Option<Vec
     let Expression::ObjectExpression(root) = value else {
         return None;
     };
+    if !isolation::plain_root(root) {
+        return None;
+    }
     let Property::Value(projects, false) = lookup(root, &BTreeMap::new(), "projects") else {
         return None;
     };

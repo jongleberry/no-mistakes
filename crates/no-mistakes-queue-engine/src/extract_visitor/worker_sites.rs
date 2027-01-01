@@ -89,7 +89,16 @@ impl<'a> QueueVisitor<'a> {
             .map(|arg| self.processor_module(arg, start))
             .unwrap_or((None, false));
         let library = self.worker_constructor_library(callee);
+        let broadcast = self.is_broadcast_worker_constructor(callee);
         let index = self.push_worker(start, name, specifier, local_processor, class, library);
+        if broadcast {
+            let filter = self.broadcast_subject_filter(arguments);
+            let worker = &mut self.facts.workers[index];
+            worker.broadcast = true;
+            worker.subjects = filter.subjects;
+            worker.subject_imports = filter.imports;
+            worker.subjects_unreadable = filter.unreadable;
+        }
         if let Some(arg) = arguments.get(1) {
             self.note_constructor_rate_limit_processor(callee, arg, index);
             let span: Span = arg.span();
@@ -112,6 +121,10 @@ impl<'a> QueueVisitor<'a> {
             line: line_number(self.source, start),
             queue_name,
             queue_name_import,
+            broadcast: false,
+            subjects: Vec::new(),
+            subject_imports: Vec::new(),
+            subjects_unreadable: false,
             sweep_calls: Vec::new(),
             wildcard: true,
             local_processor,
@@ -146,7 +159,7 @@ impl<'a> QueueVisitor<'a> {
             .iter()
             .find(|import| {
                 import.local == id.name.as_str()
-                    && matches!(import.imported.as_str(), "Worker" | "TestWorker")
+                    && crate::extract_helpers::is_worker_class(&import.source, &import.imported)
             })
             .and_then(|import| QueueLibrary::source(&import.source))
     }

@@ -1,0 +1,16 @@
+tests:
+  vitest:
+    projects:
+      unit:
+        include:
+          - src/**/*.test.ts
+  jest:
+    projects:
+      unit:
+        include:
+          - src/**/*.test.ts
+  bun:
+    projects:
+      unit:
+        include:
+          - src/**/*.test.ts

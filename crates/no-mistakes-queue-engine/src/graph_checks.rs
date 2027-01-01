@@ -48,7 +48,8 @@ pub(super) fn index_workers<'a, 'b>(
                 processors
                     .iter()
                     .copied()
-                    .filter(|worker| !worker.site.jobs.contains(&job.job)),
+                    .filter(|worker| !worker.site.jobs.contains(&job.job))
+                    .filter(|worker| crate::broadcast::accepts_subject(&worker.site, &job.job)),
             );
         }
     }
@@ -78,14 +79,29 @@ pub(super) fn queue_key(job: &JobKey) -> QueueKey {
     }
 }
 
-pub(super) fn wildcard_queues<'a>(
+pub(super) fn wildcard_workers<'a>(
     workers: impl IntoIterator<Item = &'a InternalWorker>,
-) -> HashSet<QueueKey> {
+) -> HashMap<QueueKey, Vec<&'a InternalWorker>> {
     workers
         .into_iter()
-        .filter(|w| w.site.wildcard)
-        .filter_map(|w| w.queue.clone())
-        .collect()
+        .filter(|worker| worker.site.wildcard)
+        .filter_map(|worker| worker.queue.clone().map(|queue| (queue, worker)))
+        .fold(HashMap::new(), |mut map, (queue, worker)| {
+            map.entry(queue).or_default().push(worker);
+            map
+        })
+}
+
+pub(super) fn wildcard_covers_job(
+    workers: &HashMap<QueueKey, Vec<&InternalWorker>>,
+    queue: &QueueKey,
+    job: &str,
+) -> bool {
+    workers.get(queue).is_some_and(|workers| {
+        workers
+            .iter()
+            .any(|worker| crate::broadcast::possibly_accepts_subject(&worker.site, job))
+    })
 }
 
 pub(super) fn record_unmatched_producers(
@@ -175,7 +191,8 @@ fn unnamed(worker: &InternalWorker) -> bool {
 }
 
 fn handles(worker: &InternalWorker, job: &JobKey) -> bool {
-    worker.site.wildcard || worker.site.jobs.iter().any(|handled| handled == &job.job)
+    (worker.site.wildcard || worker.site.jobs.iter().any(|handled| handled == &job.job))
+        && crate::broadcast::possibly_accepts_subject(&worker.site, &job.job)
 }
 
 fn location(root: &Path, worker: &InternalWorker) -> String {

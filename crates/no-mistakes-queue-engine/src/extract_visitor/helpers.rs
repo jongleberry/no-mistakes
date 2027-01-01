@@ -55,7 +55,9 @@ impl<'a> QueueVisitor<'a> {
                             name if crate::extract_helpers::is_queue_class(&source, name) => {
                                 Some(&mut self.queue_classes)
                             }
-                            "Worker" | "TestWorker" => Some(&mut self.worker_classes),
+                            name if crate::extract_helpers::is_worker_class(&source, name) => {
+                                Some(&mut self.worker_classes)
+                            }
                             "FlowProducer" => Some(&mut self.flow_classes),
                             _ => None,
                         } {
@@ -110,8 +112,9 @@ impl<'a> QueueVisitor<'a> {
     }
 
     pub fn is_worker_constructor(&self, expr: &Expression<'_>) -> bool {
-        self.required_constructor(expr, "Worker")
-            || super::super::extract_worker_rate_limit::is_worker_constructor_callee(self, expr)
+        self.requires.resolve(expr).is_some_and(|(source, name)| {
+            is_queue_package(&source) && crate::extract_helpers::is_worker_class(&source, &name)
+        }) || super::super::extract_worker_rate_limit::is_worker_constructor_callee(self, expr)
     }
 
     pub fn is_flow_constructor(&self, expr: &Expression<'_>) -> bool {

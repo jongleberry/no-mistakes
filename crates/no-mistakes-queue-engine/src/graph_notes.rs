@@ -89,7 +89,9 @@ pub fn diagnostics<S: crate::TestScopeMatcher>(
                 message: message.to_string(),
             });
         };
-        if worker.queue.is_none() && crate::factory_coverage::visible_worker(facts, worker) {
+        if (worker.queue.is_none() && crate::factory_coverage::visible_worker(facts, worker))
+            || (worker.site.broadcast && worker.site.subjects_unreadable)
+        {
             warn(
                 DiagnosticKind::AnalysisNote,
                 "dynamic or unresolved queue worker",

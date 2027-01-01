@@ -53,8 +53,8 @@ pub fn build_report_and_relationships<S: TestScopeMatcher>(
         ),
         facts,
     );
-    let wildcards = checks::wildcard_queues(&workers);
-    let scoped_wildcards = checks::wildcard_queues(
+    let wildcards = checks::wildcard_workers(&workers);
+    let scoped_wildcards = checks::wildcard_workers(
         workers
             .iter()
             .filter(|worker| file_scope::worker_in_scope(root, worker, test_scope)),
@@ -68,7 +68,7 @@ pub fn build_report_and_relationships<S: TestScopeMatcher>(
     for (job, producers_for_job) in &producer_index {
         let key = checks::queue_key(job);
         let workers_for_job = worker_index.get(job).cloned().unwrap_or_default();
-        if workers_for_job.is_empty() && !wildcards.contains(&key) {
+        if workers_for_job.is_empty() && !checks::wildcard_covers_job(&wildcards, &key, &job.job) {
             checks::record_unmatched_producers(
                 root,
                 producers_for_job,
@@ -90,7 +90,7 @@ pub fn build_report_and_relationships<S: TestScopeMatcher>(
             root,
             producers_for_job,
             &workers_for_job,
-            scoped_wildcards.contains(&key),
+            checks::wildcard_covers_job(&scoped_wildcards, &key, &job.job),
             test_scope,
         );
         if let Some((producers_in, workers_in)) = scoped {

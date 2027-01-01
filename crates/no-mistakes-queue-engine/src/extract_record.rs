@@ -16,7 +16,7 @@ pub(super) fn record_enqueue(
     facts: &mut FileData,
     call: &CallExpression<'_>,
 ) {
-    if matches!(method, "add" | "addAndWait") {
+    if matches!(method, "add" | "addAndWait" | "publish") {
         let (job, job_import) = call
             .arguments
             .first()
@@ -39,7 +39,7 @@ pub(super) fn record_enqueue(
             scheduler_start: None,
             dedup_case: None,
             self_dedup: false,
-            glide_only: method == "addAndWait",
+            glide_only: matches!(method, "addAndWait" | "publish"),
             priority,
         };
         facts.producers.push(site);

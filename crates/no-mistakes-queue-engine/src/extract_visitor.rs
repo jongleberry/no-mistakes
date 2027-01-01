@@ -15,6 +15,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 mod bindings;
 mod branches;
+mod broadcast;
 mod commonjs;
 mod enqueue_calls;
 pub(super) mod forwarding;

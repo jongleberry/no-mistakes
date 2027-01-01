@@ -64,6 +64,10 @@ pub struct WorkerSite {
     pub queue_name: Option<String>,
     /// Local identifier of a queue-name argument that is imported, not a literal.
     pub queue_name_import: Option<String>,
+    pub broadcast: bool,
+    pub subjects: Vec<String>,
+    pub subject_imports: Vec<String>,
+    pub subjects_unreadable: bool,
     pub jobs: Vec<String>,
     /// Local names of imported string constants compared with `job.name`.
     pub job_imports: Vec<String>,

@@ -13,6 +13,15 @@ while the queue stays certain. Names and priorities in a local template resolve
 where the template is declared, not at the call. An unreadable template keeps the
 queue unproven.
 
+A glide-mq `Broadcast.publish` uses its subject as the job identity. A
+`BroadcastWorker` on the same stream is linked when it has no `subjects`
+filter, has an empty one, or one readable filter matches: `*` matches exactly
+one dot-separated segment, and a final `>` matches one or more trailing
+segments. Local and imported string constants resolve like job names.
+Subscriptions do not become nodes; the subscriber file is the worker endpoint.
+An unreadable subject or filter is reported as unresolved and adds no certain
+edge, while test plans retain the possible route.
+
 Each literal child in a
 `FlowProducer.add` tree goes to its own `queueName`, even when its parent runs
 on another queue. A later opaque spread or unknown computed key keeps

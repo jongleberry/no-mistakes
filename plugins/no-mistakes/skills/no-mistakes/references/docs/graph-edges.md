@@ -537,6 +537,17 @@ await emailQueue.add("sendWelcome", payload);
 new Worker("email", processor);
 ```
 
+A glide-mq `Broadcast.publish` uses its subject as the job identity. A
+`BroadcastWorker` on the same stream is the worker for that subject when it
+has no `subjects` filter, has an empty one, or one readable filter matches. In
+a filter, `*` matches exactly one dot-separated segment and a final `>` matches
+one or more trailing segments. Subscriptions are not separate graph nodes: the
+subscriber file is the worker endpoint, as for a queue processor. The same
+subject on another stream is a different job. An unreadable subject or filter
+is reported as unresolved and receives no certain edge; test plans retain those
+possible routes so a changed subscriber still selects the tests that can publish
+to it.
+
 Dynamic queue or job names are not guessed:
 
 ```ts

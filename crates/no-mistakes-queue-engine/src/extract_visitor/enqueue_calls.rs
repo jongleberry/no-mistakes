@@ -15,7 +15,7 @@ impl<'a> QueueVisitor<'a> {
             return;
         };
         let method = member.property.name.as_str();
-        if !matches!(method, "add" | "addAndWait" | "addBulk") {
+        if !matches!(method, "add" | "addAndWait" | "addBulk" | "publish") {
             return;
         }
         if let Some(factory) = self
@@ -82,7 +82,7 @@ impl<'a> QueueVisitor<'a> {
             self.hold_imported_notes(&binding, |visitor| {
                 if method == "addBulk" {
                     crate::extract_debounce::check_bulk_call(visitor, call);
-                } else {
+                } else if method != "publish" {
                     note_self_dedup(visitor, call, recorded);
                     crate::single_flight::note_ordering_key(visitor, call, 2, recorded);
                 }

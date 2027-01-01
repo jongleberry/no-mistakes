@@ -25,7 +25,12 @@ pub(super) fn is_queue_package(source: &str) -> bool {
 }
 
 pub(crate) fn is_queue_class(source: &str, name: &str) -> bool {
-    matches!(name, "Queue" | "TestQueue") || (source == "glide-mq" && name == "Producer")
+    matches!(name, "Queue" | "TestQueue")
+        || (source == "glide-mq" && matches!(name, "Producer" | "Broadcast"))
+}
+
+pub(crate) fn is_worker_class(source: &str, name: &str) -> bool {
+    matches!(name, "Worker" | "TestWorker") || (source == "glide-mq" && name == "BroadcastWorker")
 }
 
 pub(super) fn literal_or_import(

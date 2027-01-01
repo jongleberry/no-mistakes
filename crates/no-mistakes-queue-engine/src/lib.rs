@@ -1,5 +1,6 @@
 pub mod boundary;
 pub use boundary::{EmptyTestScope, PathRemapper, QueueSide, TestScopeMatcher};
+mod broadcast;
 mod class_fields;
 mod class_worker;
 use no_mistakes_ts_analysis::ts_queues::object_bindings;

@@ -36,6 +36,8 @@ pub fn source_may_have_queue_facts(
         b"add",
         b"addBulk",
         b"addAndWait",
+        b"publish",
+        b"Broadcast",
         b"waitUntilFinished",
         b"new Queue",
         b"new Worker",

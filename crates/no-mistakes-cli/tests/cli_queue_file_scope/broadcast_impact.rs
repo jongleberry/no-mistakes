@@ -1,0 +1,148 @@
+use super::{planned_tests, run, saved};
+use serde_json::Value;
+use std::path::Path;
+
+fn fixture() -> std::path::PathBuf {
+    saved("glide-broadcast-impact")
+}
+
+fn plan(root: &Path, runner: &str, changed: &str) -> Value {
+    run(
+        root,
+        &[
+            "tests",
+            "plan",
+            runner,
+            "--full-suite-threshold=off",
+            "--changed-file",
+            changed,
+        ],
+    )
+}
+
+fn edge_strings(report: &Value) -> Vec<String> {
+    let mut edges: Vec<String> = report
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|edge| {
+            format!(
+                "{} -> {}",
+                edge["from"].as_str().unwrap(),
+                edge["to"].as_str().unwrap()
+            )
+        })
+        .collect();
+    edges.sort();
+    edges
+}
+
+#[test]
+fn broadcast_edges_follow_subject_filters_and_streams() {
+    let report = run(&fixture(), &["queues", "edges"]);
+    let mut expected = [
+        "src/audit-publisher.ts -> src/events-broadcast.ts#audit.created.deep",
+        "src/events-broadcast.ts#audit.created.deep -> src/filtered-subscriber.ts",
+        "src/events-broadcast.ts#audit.created.deep -> src/unfiltered-subscriber.ts",
+        "src/events-broadcast.ts#inventory.updated -> src/unfiltered-subscriber.ts",
+        "src/events-broadcast.ts#orders.placed -> src/filtered-subscriber.ts",
+        "src/events-broadcast.ts#orders.placed -> src/unfiltered-subscriber.ts",
+        "src/events-broadcast.ts#orders.placed.customer -> src/unfiltered-subscriber.ts",
+        "src/inventory-publisher.ts -> src/events-broadcast.ts#inventory.updated",
+        "src/nested-order-publisher.ts -> src/events-broadcast.ts#orders.placed.customer",
+        "src/order-publisher.ts -> src/events-broadcast.ts#orders.placed",
+        "src/other-broadcast.ts#orders.placed -> src/other-stream-subscriber.ts",
+        "src/other-order-publisher.ts -> src/other-broadcast.ts#orders.placed",
+    ]
+    .into_iter()
+    .map(str::to_string)
+    .collect::<Vec<_>>();
+    expected.sort();
+    assert_eq!(edge_strings(&report), expected, "{report}");
+}
+
+#[test]
+fn broadcast_edges_do_not_link_unreadable_filters_as_certain() {
+    let report = run(&fixture(), &["queues", "edges"]);
+    let text = report.to_string();
+    assert!(!text.contains("unreadable-subscriber.ts"), "{text}");
+    assert!(!text.contains("dynamic-publisher.ts"), "{text}");
+
+    let related = run(&fixture(), &["queues", "related", "src/order-publisher.ts"]).to_string();
+    assert!(related.contains("filtered-subscriber.ts"), "{related}");
+    assert!(related.contains("unfiltered-subscriber.ts"), "{related}");
+    assert!(!related.contains("unreadable-subscriber.ts"), "{related}");
+    assert!(!related.contains("other-stream-subscriber.ts"), "{related}");
+}
+
+#[test]
+fn unreadable_broadcast_details_are_reported_as_uncertain() {
+    let report = run(&fixture(), &["queues", "check", "--include-diagnostics"]);
+    assert!(
+        report["findings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|finding| {
+                finding["kind"] == "unmatched-producer"
+                    && finding["file"] == "src/other-unmatched-publisher.ts"
+                    && finding["job"] == "inventory.updated"
+            }),
+        "{report}"
+    );
+    let diagnostics = report["diagnostics"].as_array().unwrap();
+    assert!(
+        diagnostics.iter().any(|diagnostic| {
+            diagnostic["file"] == "src/unreadable-subscriber.ts"
+                && diagnostic["message"] == "dynamic or unresolved queue worker"
+        }),
+        "{report}"
+    );
+    assert!(
+        diagnostics.iter().any(|diagnostic| {
+            diagnostic["file"] == "src/dynamic-publisher.ts"
+                && diagnostic["message"] == "dynamic or unresolved queue producer"
+        }),
+        "{report}"
+    );
+    assert!(
+        !diagnostics.iter().any(|diagnostic| {
+            diagnostic["file"] == "src/filtered-subscriber.ts"
+                && diagnostic["message"] == "dynamic or unresolved queue worker"
+        }),
+        "{report}"
+    );
+}
+
+#[test]
+fn changed_broadcast_subscribers_select_publishing_tests() {
+    let events_tests = [
+        "src/audit.test.ts",
+        "src/dynamic.test.ts",
+        "src/inventory.test.ts",
+        "src/nested-order.test.ts",
+        "src/order.test.ts",
+    ];
+    for runner in ["vitest", "jest", "bun"] {
+        for (changed, expected) in [
+            (
+                "src/filtered-subscriber.ts",
+                &[
+                    "src/audit.test.ts",
+                    "src/dynamic.test.ts",
+                    "src/order.test.ts",
+                ][..],
+            ),
+            ("src/unfiltered-subscriber.ts", &events_tests[..]),
+            ("src/unreadable-subscriber.ts", &events_tests[..]),
+            (
+                "src/other-stream-subscriber.ts",
+                &["src/other-order.test.ts"][..],
+            ),
+        ] {
+            let report = plan(&fixture(), runner, changed);
+            assert_eq!(report["fallback_triggered"], false, "{runner} {report}");
+            assert_eq!(planned_tests(&report), expected, "{runner} {changed}");
+        }
+    }
+}

@@ -98,7 +98,11 @@ impl<'a> Visit<'a> for Collector<'a, '_> {
         for spec in import.specifiers.iter().flatten() {
             if let ImportDeclarationSpecifier::ImportSpecifier(spec) = spec {
                 let imported = export_name(&spec.imported);
-                let binding = if package && matches!(imported.as_str(), "Worker" | "TestWorker") {
+                let binding = if package
+                    && crate::extract_helpers::is_worker_class(
+                        no_mistakes_ts_facts::ast::js_literal(&import.source).as_ref(),
+                        &imported,
+                    ) {
                     Binding::Constructor
                 } else if let Some(role) = self.roles.worker.iter().find(|r| r.callee == imported) {
                     Binding::Factory(role.processor)

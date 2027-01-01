@@ -857,7 +857,12 @@ lists can warn without identifying a handler. Go and Rust mount gaps reach
 `dependents` and affected test plans as `omitted-server-route`.
 
 **Queues.** `queues edges`, `queues related`, and `queues check` connect
-TS/JS producers to virtual job nodes to workers. `queues.requiredJobOptions`
+TS/JS producers to virtual job nodes to workers. glide-mq `Broadcast` publishes
+link to same-stream `BroadcastWorker` subscribers through the same edge shape,
+with `subjects` filters (`*` for one segment, a final `>` for trailing segments)
+deciding certain edges. Unreadable subjects and filters stay uncertain rather
+than becoming certain links; test plans keep the possible publisher/subscriber
+routes. `queues.requiredJobOptions`
 adds `missing-job-option` when a producer omits a configured key;
 `queues.unboundedJobRetention` adds `unbounded-job-retention` when completed or
 failed jobs are kept without a bound; `queues.jobStateAsRecord` adds advisory

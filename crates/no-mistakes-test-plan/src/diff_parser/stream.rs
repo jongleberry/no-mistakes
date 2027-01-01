@@ -11,7 +11,11 @@ pub(crate) struct DiffStreamParser {
 }
 
 /// Each Git block owns its paths because the caller can reuse the line buffer.
+#[derive(Default)]
 pub(super) struct PendingDiffFile {
+    pub(super) old_mode: bool,
+    pub(super) new_mode: bool,
+    pub(super) content_edit: bool,
     pub(super) old_path: Option<PathBuf>,
     pub(super) new_path: PathBuf,
     pub(super) rename_from: Option<PathBuf>,
@@ -92,23 +96,7 @@ impl PendingDiffFile {
         Self {
             old_path,
             new_path,
-            rename_from: None,
-            rename_to: None,
-            copy_from: None,
-            copy_to: None,
-            minus_path: None,
-            plus_path: None,
-            deleted_file_mode: false,
-            empty_preimage: false,
-            new_file_mode: false,
-            removed_lines: Vec::new(),
-            added_lines: Vec::new(),
-            context_lines: Vec::new(),
-            hunk_lines: Vec::new(),
-            hunks: Vec::new(),
-            current_hunk: None,
-            in_hunk: false,
-            path_error: None,
+            ..Self::default()
         }
     }
 
@@ -148,7 +136,17 @@ impl PendingDiffFile {
             }
             return;
         }
-        if let Some(rest) = line.strip_prefix("rename from ") {
+        // A binary or truncated patch can change content without a single hunk.
+        if line.starts_with("old mode ") {
+            self.old_mode = true;
+        } else if line.starts_with("new mode ") {
+            self.new_mode = true;
+        } else if line.starts_with("Binary files ")
+            || line == "GIT binary patch"
+            || (line.starts_with("similarity index ") && line != "similarity index 100%")
+        {
+            self.content_edit = true;
+        } else if let Some(rest) = line.strip_prefix("rename from ") {
             self.assign_path(rest, |pending, path| pending.rename_from = Some(path));
         } else if let Some(rest) = line.strip_prefix("rename to ") {
             self.assign_path(rest, |pending, path| pending.rename_to = Some(path));
@@ -161,6 +159,7 @@ impl PendingDiffFile {
         } else if let Some(rest) = line.strip_prefix("+++ ") {
             self.assign_path(rest, |pending, path| pending.plus_path = Some(path));
         } else if let Some(index) = line.strip_prefix("index ") {
+            self.content_edit = true;
             self.empty_preimage = index.split_once("..").is_some_and(|(old, _)| {
                 // Git may abbreviate the SHA-1 or SHA-256 object name.
                 old.len() >= 7
@@ -176,6 +175,7 @@ impl PendingDiffFile {
         } else if line.starts_with("new file mode") {
             self.new_file_mode = true;
         } else if line.starts_with("@@") {
+            self.content_edit = true;
             self.in_hunk = true;
             self.current_hunk = parse_hunk_header(line);
         }

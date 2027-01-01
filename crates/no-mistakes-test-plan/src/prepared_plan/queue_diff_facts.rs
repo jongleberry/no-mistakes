@@ -12,8 +12,8 @@ use std::sync::Arc;
 /// second repository scan: only files already present in the diff are decoded.
 pub(super) struct CollectedQueueDiffFacts {
     pub(super) facts: HashMap<PathBuf, FileFacts>,
-    /// Removed sides that could not be reconstructed or parsed. Planning keeps
-    /// their live dispatch uncertain rather than silently losing removed jobs.
+    /// Planning warns for each incomplete reconstruction or parse. It widens
+    /// live dispatch only when the path has no recovered facts.
     pub(super) failures: Vec<PathBuf>,
 }
 
@@ -36,13 +36,13 @@ pub(super) fn collect(
         if !is_indexable(&preimage_path)
             || is_declaration_path(&preimage_path)
             || diff.empty_preimage
-            || (diff.status == DiffFileStatus::Modified
-                && diff.hunks.is_empty()
-                && diff.hunk_lines.is_empty())
+            || (diff.status == DiffFileStatus::Modified && diff.content_unchanged)
         {
             continue;
         }
-        let Some(before) = removed_source(root, diff, sources) else {
+        let complete = removed_source(root, diff, sources);
+        let partial = complete.is_none();
+        let Some(before) = complete.or_else(|| reconstructed_removed_lines(diff)) else {
             collected.failures.push(preimage_path.clone());
             continue;
         };
@@ -53,7 +53,7 @@ pub(super) fn collect(
             collected.failures.push(preimage_path);
             continue;
         };
-        if parsed.syntax_error {
+        if partial || parsed.syntax_error {
             collected.failures.push(preimage_path.clone());
         }
         collected.facts.insert(preimage_path, parsed.facts);
@@ -80,6 +80,9 @@ fn removed_source(
     diff: &DiffFile,
     sources: &no_mistakes_core::codebase::ts_source::SourceStore,
 ) -> Option<String> {
+    if diff.hunks.is_empty() && !diff.content_unchanged {
+        return None;
+    }
     match diff.status {
         DiffFileStatus::Added | DiffFileStatus::Copied => None,
         DiffFileStatus::Deleted => {
@@ -97,7 +100,6 @@ fn removed_source(
             .ok()
         }
     }
-    .or_else(|| reconstructed_removed_lines(diff))
 }
 
 /// A malformed or externally generated hunk must not erase the dispatch it

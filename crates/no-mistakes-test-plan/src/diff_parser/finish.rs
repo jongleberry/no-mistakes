@@ -13,6 +13,7 @@ impl PendingDiffFile {
                 path: to,
                 status: DiffFileStatus::Renamed,
                 old_path: Some(from),
+                content_unchanged: !self.content_edit,
                 empty_preimage: self.empty_preimage,
                 removed_lines: self.removed_lines,
                 added_lines: self.added_lines,
@@ -27,6 +28,7 @@ impl PendingDiffFile {
                 path: to,
                 status: DiffFileStatus::Copied,
                 old_path: Some(from),
+                content_unchanged: !self.content_edit,
                 empty_preimage: self.empty_preimage,
                 removed_lines: self.removed_lines,
                 added_lines: self.added_lines,
@@ -75,6 +77,7 @@ impl PendingDiffFile {
             path,
             status,
             old_path: None,
+            content_unchanged: self.old_mode && self.new_mode && !self.content_edit,
             empty_preimage: self.empty_preimage,
             removed_lines: self.removed_lines,
             added_lines: self.added_lines,
@@ -91,6 +94,7 @@ pub(super) fn dedup_diff_files(files: Vec<DiffFile>) -> Vec<DiffFile> {
     for f in files {
         if let Some(&i) = index.get(&f.path) {
             out[i].empty_preimage &= f.empty_preimage;
+            out[i].content_unchanged &= f.content_unchanged;
             out[i].removed_lines.extend(f.removed_lines);
             out[i].added_lines.extend(f.added_lines);
             out[i].context_lines.extend(f.context_lines);

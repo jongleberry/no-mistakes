@@ -10,9 +10,10 @@ pub(super) struct Reads {
     mocked: FxHashSet<u32>,
 }
 
-/// The full module facts when `full` asks for them, and the module reads when
-/// the plan does. The full facts hold every binding and reference of the file,
-/// so a query that only needs the reads must not keep them.
+/// The full module facts when `full` asks for them, or when the plan records
+/// module initialization and the file has `import()` selectors, and the module
+/// reads when the plan asks. The full facts hold every binding and reference of
+/// the file, so no other query may keep them.
 pub(super) fn collect(
     program: &oxc_ast::ast::Program<'_>,
     semantic: Option<&oxc_semantic::SemanticBuilderReturn<'_>>,

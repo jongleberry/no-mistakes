@@ -110,6 +110,7 @@ pub(super) fn record_choice(
     mut choice: crate::embedded::receiver_types::Choice,
 ) {
     if call.optional
+        || visitor.choice_truthy_guarded(&call.callee)
         || unwrap_ts_wrappers(&call.callee)
             .as_member_expression()
             .is_some_and(|member| member.optional())
@@ -163,6 +164,9 @@ pub(super) fn record_choice(
         super::push_confirmed(visitor, call, name);
         return;
     };
+    if !choice.evidence {
+        return;
+    }
     if visitor.executor_options.read_namespace_executors {
         super::namespace::record_unread_call(visitor, call);
     }

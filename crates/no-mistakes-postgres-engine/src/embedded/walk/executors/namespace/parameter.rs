@@ -1,14 +1,12 @@
+mod choice_finish;
 pub(super) mod choices;
 mod path;
+mod replacement;
 
 use super::ScopeVisitor;
 use crate::embedded::UnprovenMemberQuery;
 
-pub(super) struct Replacement {
-    parent: Vec<String>,
-    key: Option<String>,
-    context: Context,
-}
+pub(super) use replacement::Replacement;
 
 pub(super) struct ParameterCall {
     start: u32,
@@ -19,44 +17,13 @@ pub(super) struct ParameterCall {
     context: Context,
 }
 
-struct Context {
-    function: Option<u32>,
-    execution_loop: Option<u32>,
-    local_loop: Option<u32>,
-    event: u32,
-    branches: Vec<(Option<u32>, u32, bool)>,
-}
-
-impl Replacement {
-    fn reaches(&self, path: &[String], read: &Context, fresh: bool) -> bool {
-        let Some(child) = path
-            .strip_prefix(self.parent.as_slice())
-            .and_then(|rest| rest.first())
-        else {
-            return false;
-        };
-        if self.key.as_ref().is_some_and(|key| key != child) {
-            return false;
-        }
-        let write = &self.context;
-        // A deferred body or another iteration may observe a later write.
-        // Only a shared loop can carry the write back to this particular call.
-        // A new argument owns its top-level properties for one invocation.
-        // Objects inside it may still be shared across invocations.
-        let (left, right) = if fresh && self.parent.is_empty() {
-            (write.local_loop, read.local_loop)
-        } else {
-            (write.execution_loop, read.execution_loop)
-        };
-        if left.is_some() && left == right {
-            return true;
-        }
-        (write.event <= read.event || write.function != read.function)
-            && !write
-                .branches
-                .iter()
-                .any(|&(owner, id, arm)| read.branches.contains(&(owner, id, !arm)))
-    }
+#[derive(Clone)]
+pub(super) struct Context {
+    pub(super) function: Option<u32>,
+    pub(super) execution_loop: Option<u32>,
+    pub(super) local_loop: Option<u32>,
+    pub(super) event: u32,
+    pub(super) branches: Vec<(Option<u32>, u32, bool)>,
 }
 
 impl ScopeVisitor<'_> {
@@ -91,6 +58,9 @@ impl ScopeVisitor<'_> {
     }
 
     pub(super) fn discard_replaced_parameters(&mut self) {
+        if self.member_query_proof.replacements.is_empty() {
+            return;
+        }
         let proof = &mut self.member_query_proof;
         let mut spans = crate::fx::FxHashSet::default();
         for call in proof.parameter_calls.drain(..) {
@@ -125,22 +95,21 @@ impl ScopeVisitor<'_> {
         &mut self,
         (start, parent): (u32, Vec<String>),
         member: &oxc_ast::ast::MemberExpression<'_>,
+        value: Option<&oxc_ast::ast::Expression<'_>>,
     ) {
         if self.scoped.parameters.contains(start) {
             let key = member
                 .static_property_name()
                 .and_then(|name| name.as_str())
                 .map(str::to_owned);
-            let context = self.parameter_context(oxc_span::GetSpan::span(member).start);
+            let offset = oxc_span::GetSpan::span(member).start;
+            let context = self.parameter_context(offset);
+            let proof = value.and_then(|value| self.replacement_proof(value));
             self.member_query_proof
                 .replacements
                 .entry(start)
                 .or_default()
-                .push(Replacement {
-                    parent,
-                    key,
-                    context,
-                });
+                .push(Replacement::new(parent, key, context, proof, offset));
         }
     }
 }

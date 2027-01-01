@@ -96,11 +96,18 @@ impl ScopeVisitor<'_> {
     ) -> Option<Choice> {
         let (start, mut path) = self.parameter_path(object)?;
         path.push(key.to_owned());
+        let configured = self.executor_options.selects_executor_name(key);
         let Some(mut request) = self.scoped.parameters.requirement(start, path) else {
-            return Some(Choice::known(Some(reason)));
+            return Some(Choice {
+                evidence: configured,
+                gap: Some(reason),
+                ..Choice::default()
+            });
         };
         request.absent_ok = absent_ok;
+        request.configured_executor_key = configured;
         let mut choice = Choice::known(None);
+        choice.evidence = configured;
         request.reason = Some(reason);
         choice.reads.insert(offset, request);
         Some(choice)
@@ -158,8 +165,10 @@ impl ScopeVisitor<'_> {
         left_absent_ok: bool,
         right_absent_ok: bool,
     ) -> Option<Choice> {
-        let a = self.callable_arm(left, left_absent_ok);
-        let b = self.callable_arm(right, right_absent_ok);
+        let left_present = self.present_choice_arm(left);
+        let right_present = self.present_choice_arm(right);
+        let a = self.callable_arm(left, left_absent_ok || right_present);
+        let b = self.callable_arm(right, right_absent_ok || left_present);
         // SQL text alone does not make a choice between two loggers an executor.
         if a.is_none() && b.is_none() {
             return None;

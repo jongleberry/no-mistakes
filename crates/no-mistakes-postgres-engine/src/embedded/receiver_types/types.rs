@@ -4,7 +4,8 @@ pub(super) use object::{class_object, merge_fields, object};
 use oxc_ast::ast::{TSType, TSTypeName};
 
 /// The members of a union that can receive a call. A nullish member means the
-/// value can be absent; only a fallback that covers absence may erase it.
+/// value can be absent; proof context decides whether a fallback, a matching
+/// truthiness guard, a direct member call, or an optional call allows it.
 fn receivers(members: &[TSType<'_>]) -> Type {
     let absent = members.iter().any(|ty| super::is_nullish(ty));
     let mut types: Vec<_> = members

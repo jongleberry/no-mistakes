@@ -193,3 +193,51 @@ export async function reassignedNestedProperty(
   const run = options.nested.borrowedQuery ?? write
   await run('SELECT id FROM reassigned_nested_property OFFSET 1')
 }
+
+export async function conditionalAbsentArm(options: QueryOptions | undefined, flag: boolean) {
+  const run = flag ? options?.query : write
+  await run('SELECT id FROM conditional_absent_arm OFFSET 1')
+}
+
+export async function assertedConditionalAbsentArm(options: QueryOptions | undefined, flag: boolean) {
+  const run = flag ? options?.query : write
+  await run!('SELECT id FROM asserted_conditional_absent_arm OFFSET 1')
+}
+
+export async function rightOperandAbsentArm(options: QueryOptions | undefined) {
+  const run = write ?? options?.query
+  await run('SELECT id FROM right_operand_absent_arm OFFSET 1')
+}
+
+export async function truthinessGuardedChosenProperty(options?: QueryOptions) {
+  const run = options?.query
+  if (run) await run('SELECT id FROM truthiness_guarded_chosen_property OFFSET 1')
+}
+
+type NullableAliasedQuery = QueryExecutor | null
+
+export async function nullableAliasedRequiredProperty(client: { query: NullableAliasedQuery }) {
+  await client.query('SELECT id FROM nullable_aliased_required_property OFFSET 1')
+}
+
+export async function nullableAliasedOptionalProperty(client: { query?: NullableAliasedQuery }) {
+  await client.query('SELECT id FROM nullable_aliased_optional_property OFFSET 1')
+}
+
+type LoggerOptions = { logger?: (text: string) => void }
+type LoggerDependencies = { logger?: (text: string) => void }
+
+export function ordinaryHelperProperties(options: LoggerOptions, deps: LoggerDependencies) {
+  const log = options.logger ?? deps.logger
+  log('SELECT id FROM ordinary_helper_properties OFFSET 1')
+}
+
+export async function unguardedChosenProperty(options?: QueryOptions) {
+  const run = options?.query
+  await run('SELECT id FROM unguarded_chosen_property OFFSET 1')
+}
+
+export function untypedHelperProperties(options, deps) {
+  const log = options.logger ?? deps.logger
+  log('SELECT id FROM untyped_helper_properties OFFSET 1')
+}

@@ -30,6 +30,10 @@ impl<'r> Env<'r> {
         }
     }
 
+    pub(super) fn absent_ok(&self) -> bool {
+        self.absent_ok
+    }
+
     pub fn spend(&self) -> Result<(), String> {
         let left = self
             .budget
@@ -41,11 +45,62 @@ impl<'r> Env<'r> {
     }
 }
 
+impl super::Requirement {
+    fn prove(
+        &self,
+        file: &Path,
+        module: &Module,
+        resolve: &impl Fn(&str, &str, &Path) -> Option<(PathBuf, bool)>,
+        lookup: &impl Fn(&Path) -> Option<Module>,
+    ) -> Result<(), String> {
+        let env = Env::new(resolve, lookup, self.absent_ok);
+        prove(&env, &self.ty, &self.path, file, module)
+            .map_err(|error| self.reason.map_or(error, String::from))
+    }
+}
+
 impl super::Request {
     pub(crate) fn allow_absent(&mut self) {
         for item in &mut self.0 {
             item.absent_ok = true;
         }
+    }
+
+    pub fn prove(
+        &self,
+        file: &Path,
+        module: &Module,
+        resolve: &impl Fn(&str, &str, &Path) -> Option<(PathBuf, bool)>,
+        lookup: &impl Fn(&Path) -> Option<Module>,
+    ) -> Result<(), String> {
+        self.0
+            .iter()
+            .try_for_each(|item| item.prove(file, module, resolve, lookup))
+    }
+
+    /// Proves arms in request order. Once a failure and executor evidence are
+    /// both present, later arms cannot change the choice outcome and are not
+    /// evaluated; the returned prefix therefore aligns with the request order.
+    pub fn prove_each(
+        &self,
+        file: &Path,
+        module: &Module,
+        resolve: &impl Fn(&str, &str, &Path) -> Option<(PathBuf, bool)>,
+        lookup: &impl Fn(&Path) -> Option<Module>,
+    ) -> Vec<Result<(), String>> {
+        let mut proofs = Vec::new();
+        let mut failed = false;
+        let mut evidence = false;
+        for item in &self.0 {
+            if failed && evidence {
+                break;
+            }
+            let proof = item.prove(file, module, resolve, lookup);
+            failed |= proof.is_err();
+            evidence |= proof.is_ok() || item.configured_executor_key;
+            proofs.push(proof);
+        }
+        proofs
     }
 }
 

@@ -74,7 +74,10 @@ fn follow(
             let (value, at, home) = project(env, inner, prior, file, module)?;
             follow(env, &value, step, &at, &home, false)
         }
-        Type::Optional(inner) if matches!(step, Step::Parameter(_)) => {
+        Type::Optional(inner)
+            if matches!(step, Step::Parameter(_))
+                || (env.absent_ok() && matches!(step, Step::Callable(_))) =>
+        {
             follow(env, inner, step, file, module, value_name)
         }
         Type::Object(_, _, _, true) if matches!(step, Step::Callable(true)) => {

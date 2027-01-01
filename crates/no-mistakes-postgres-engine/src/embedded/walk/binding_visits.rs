@@ -41,7 +41,7 @@ impl<'a> ScopeVisitor<'a> {
 
     fn walk_builder_write_member(&mut self, member: &ast::MemberExpression<'a>) {
         let path = self.walk_write_reference(member);
-        self.apply_member_write(member, path);
+        self.apply_member_write(member, path, None);
     }
 
     pub(super) fn walk_write_reference(

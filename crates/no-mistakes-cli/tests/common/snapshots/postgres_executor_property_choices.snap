@@ -1,5 +1,6 @@
 ---
 source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+assertion_line: 172
 ---
 {
   "choices": {
@@ -29,11 +30,19 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/choices.mts",
+          "line": 113,
+          "message": "src/choices.mts:113: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await run('SELECT id FROM conditional_union_property OFFSET 1')",
+          "target": "offset#11"
+        },
+        {
+          "file": "src/choices.mts",
           "line": 118,
           "message": "src/choices.mts:118: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
           "rule": "postgres-no-offset",
           "sourceLine": "await run('SELECT id FROM computed_property OFFSET 1')",
-          "target": "offset#11"
+          "target": "offset#12"
         },
         {
           "file": "src/choices.mts",
@@ -41,7 +50,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "src/choices.mts:123: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
           "rule": "postgres-no-offset",
           "sourceLine": "await query('SELECT id FROM guarded_nullable_executor OFFSET 1')",
-          "target": "offset#12"
+          "target": "offset#13"
         },
         {
           "file": "src/choices.mts",
@@ -49,7 +58,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "src/choices.mts:127: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
           "rule": "postgres-no-offset",
           "sourceLine": "await options.query?.('SELECT id FROM optional_property_call OFFSET 1')",
-          "target": "offset#13"
+          "target": "offset#14"
         },
         {
           "file": "src/choices.mts",
@@ -65,7 +74,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "src/choices.mts:131: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
           "rule": "postgres-no-offset",
           "sourceLine": "await options.query('SELECT id FROM direct_nullable_property_call OFFSET 1')",
-          "target": "offset#14"
+          "target": "offset#15"
         },
         {
           "file": "src/choices.mts",
@@ -73,7 +82,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "src/choices.mts:136: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
           "rule": "postgres-no-offset",
           "sourceLine": "await options.query('SELECT id FROM guarded_optional_property OFFSET 1')",
-          "target": "offset#15"
+          "target": "offset#16"
         },
         {
           "file": "src/choices.mts",
@@ -81,7 +90,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "src/choices.mts:142: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
           "rule": "postgres-no-offset",
           "sourceLine": "await options.query!('SELECT id FROM asserted_nullable_property OFFSET 1')",
-          "target": "offset#16"
+          "target": "offset#17"
         },
         {
           "file": "src/choices.mts",
@@ -89,7 +98,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "src/choices.mts:147: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
           "rule": "postgres-no-offset",
           "sourceLine": "await run('SELECT id FROM self_tested_conditional_property OFFSET 1')",
-          "target": "offset#17"
+          "target": "offset#18"
         },
         {
           "file": "src/choices.mts",
@@ -97,7 +106,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "src/choices.mts:151: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
           "rule": "postgres-no-offset",
           "sourceLine": "if (client) await client.query('SELECT id FROM guarded_nullable_client OFFSET 1')",
-          "target": "offset#18"
+          "target": "offset#19"
         },
         {
           "file": "src/choices.mts",
@@ -105,7 +114,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "src/choices.mts:158: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
           "rule": "postgres-no-offset",
           "sourceLine": "await run('SELECT id FROM chained_fallback_properties OFFSET 1')",
-          "target": "offset#19"
+          "target": "offset#20"
         },
         {
           "file": "src/choices.mts",
@@ -113,7 +122,15 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "src/choices.mts:168: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
           "rule": "postgres-no-offset",
           "sourceLine": "await run('SELECT id FROM negated_self_tested_conditional_property OFFSET 1')",
-          "target": "offset#20"
+          "target": "offset#21"
+        },
+        {
+          "file": "src/choices.mts",
+          "line": 178,
+          "message": "src/choices.mts:178: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await run('SELECT id FROM unguarded_optional_object_conditional_property OFFSET 1')",
+          "target": "offset#22"
         },
         {
           "file": "src/choices.mts",
@@ -129,7 +146,63 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "src/choices.mts:183: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
           "rule": "postgres-no-offset",
           "sourceLine": "await run('SELECT id FROM self_tested_optional_object_conditional_property OFFSET 1')",
-          "target": "offset#21"
+          "target": "offset#23"
+        },
+        {
+          "file": "src/choices.mts",
+          "line": 194,
+          "message": "src/choices.mts:194: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await run('SELECT id FROM reassigned_nested_property OFFSET 1')",
+          "target": "offset#24"
+        },
+        {
+          "file": "src/choices.mts",
+          "line": 199,
+          "message": "src/choices.mts:199: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await run('SELECT id FROM conditional_absent_arm OFFSET 1')",
+          "target": "offset#25"
+        },
+        {
+          "file": "src/choices.mts",
+          "line": 204,
+          "message": "src/choices.mts:204: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await run!('SELECT id FROM asserted_conditional_absent_arm OFFSET 1')",
+          "target": "offset#26"
+        },
+        {
+          "file": "src/choices.mts",
+          "line": 209,
+          "message": "src/choices.mts:209: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await run('SELECT id FROM right_operand_absent_arm OFFSET 1')",
+          "target": "offset#27"
+        },
+        {
+          "file": "src/choices.mts",
+          "line": 214,
+          "message": "src/choices.mts:214: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "if (run) await run('SELECT id FROM truthiness_guarded_chosen_property OFFSET 1')",
+          "target": "offset#28"
+        },
+        {
+          "file": "src/choices.mts",
+          "line": 220,
+          "message": "src/choices.mts:220: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await client.query('SELECT id FROM nullable_aliased_required_property OFFSET 1')",
+          "target": "offset#29"
+        },
+        {
+          "file": "src/choices.mts",
+          "line": 224,
+          "message": "src/choices.mts:224: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await client.query('SELECT id FROM nullable_aliased_optional_property OFFSET 1')",
+          "target": "offset#30"
         },
         {
           "file": "src/choices.mts",
@@ -231,13 +304,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "unprovenMemberQuerySites": [
         {
           "file": "src/choices.mts",
-          "line": 113,
-          "reason": "unproven conditional consequent",
-          "receiver": "run",
-          "sourceLine": "await run('SELECT id FROM conditional_union_property OFFSET 1')"
-        },
-        {
-          "file": "src/choices.mts",
           "line": 163,
           "reason": "unproven fallback right operand",
           "receiver": "run",
@@ -245,17 +311,10 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/choices.mts",
-          "line": 178,
-          "reason": "unproven conditional consequent",
+          "line": 237,
+          "reason": "unproven optional executor property",
           "receiver": "run",
-          "sourceLine": "await run('SELECT id FROM unguarded_optional_object_conditional_property OFFSET 1')"
-        },
-        {
-          "file": "src/choices.mts",
-          "line": 194,
-          "reason": "unproven fallback left operand",
-          "receiver": "run",
-          "sourceLine": "await run('SELECT id FROM reassigned_nested_property OFFSET 1')"
+          "sourceLine": "await run('SELECT id FROM unguarded_chosen_property OFFSET 1')"
         },
         {
           "file": "src/choices.mts",
@@ -279,7 +338,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "sourceLine": "await run('SELECT id FROM opaque_reexport OFFSET 1')"
         }
       ],
-      "unprovenMemberQuerySql": 7,
+      "unprovenMemberQuerySql": 5,
       "warnings": []
     }
   }

@@ -404,9 +404,14 @@ distinguish a discarded call from a fragment that reaches an output.
 
 The asynchronous `postgresRequireMatches` API applies
 [`requireMatches`](rules/postgres-required-predicates.md) to caller-selected SQL
-variants in input order. Each source keeps its identity. A valid read has a
-proven match, while a statement with no protected read has a separate status.
-Missing matches and incomplete proofs stay visible even in the same input.
+variants in input order. Each source keeps its identity, and each parsed
+statement is judged individually. A valid read has a proven match, while
+non-reading statements (such as `SET` and non-executing `EXPLAIN`) report no
+protected reads. `no-statement` applies only when no statement is parsed.
+Unprojected statements that can read a protected table (`COPY <table> TO`,
+`EXECUTE`, `CALL`, `DO`, or unknown `EXPLAIN` options) keep the result
+incomplete even alongside other statements. Missing matches and incomplete
+proofs stay visible even in the same input.
 
 The asynchronous `postgresIdempotentInsert` API runs `postgres-idempotent-insert`
 over ordered `{ fileName, sql }` inputs and a catalog typed as

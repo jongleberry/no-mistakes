@@ -82,7 +82,11 @@ impl View {
     }
 
     pub(super) fn reverse_adjacency(&self) -> HashMap<PathBuf, BTreeSet<PathBuf>> {
-        self.as_ref_facts().reverse_adjacency()
+        let facts = self.as_ref_facts();
+        match self.linked_sources.get() {
+            Some(links) => facts.reverse_with_references(Some(links)),
+            None => facts.reverse_adjacency(),
+        }
     }
 
     pub(super) fn as_ref_facts(&self) -> ReferenceFacts<'_> {

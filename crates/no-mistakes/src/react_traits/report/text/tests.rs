@@ -193,6 +193,7 @@ fn aggregated_facts_keeps_the_public_seven_field_literal_shape() {
 fn usages_report() -> UsagesReport {
     UsagesReport {
         target: UsagesTarget {
+            fetches: None,
             file: "app/Widget.tsx".into(),
             symbol: Some("Widget".into()),
         },
@@ -266,6 +267,7 @@ app/Widget.tsx#Widget
 
     let file_only = UsagesReport {
         target: UsagesTarget {
+            fetches: None,
             file: "app/Widget.tsx".into(),
             symbol: None,
         },

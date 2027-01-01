@@ -56,6 +56,16 @@ pub(super) fn collect_ts_closure_facts(
     mut frontier: Vec<PathBuf>,
 ) -> Box<dyn TsFactLookup> {
     let mut ts_facts = request.prepared_test_projects.graph_facts().clone();
+    let senders = &request.seed_inventory.senders;
+    let bodies = senders.missing(|p| ts_facts.contains_key(p));
+    if !bodies.is_empty() {
+        extend_ts_facts(request, &mut ts_facts, &bodies, fact_plan, fact_context);
+    }
+    senders.admit(request, files, &mut frontier, |p| {
+        ts_facts
+            .get(p)
+            .is_some_and(|f| f.defines_queue_sender_factory())
+    });
     let indexable_seeds = request
         .seed_inventory
         .seed_files

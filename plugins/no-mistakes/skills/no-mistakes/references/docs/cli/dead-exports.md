@@ -3,6 +3,13 @@
 Check whether any files still import the given exports — a fast yes/no before
 deleting code.
 
+A C# receiver inferred from a factory or alternative values and a Swift
+extension's bare property read can point to more than one declaration.
+Native call sites return one row per file. A definite reference takes
+precedence over a possible match in that file. Only a possible match on
+its own carries `possible: true`. If all uses are possible, the dead-exports
+report marks the member with `uncertain: true`.
+
 ```sh
 no-mistakes dead-exports src/utils.mts --format json
 no-mistakes dead-exports src/utils.mts oldHelper legacyFn --format json
@@ -49,9 +56,10 @@ or contributes a name to paths output.
   references. Without a WXT dependency, these paths receive no special handling.
   If the nearest manifest cannot be read, the default stays uncertain.
 - Next.js reads App Router exports without application imports. The nearest
-  package must declare Next.js. The deepest configured Next.js project in
-  that package owns the app, otherwise the package root does. A root `app`
-  shadows `src/app`. Private folders beginning with `_` are excluded.
+  package must declare Next.js. The deepest matching `nextjs` project root in
+  that package owns the app and config. The package root is the fallback.
+  A root `app` shadows `src/app`. Unused exports in the shadowed tree and
+  private folders beginning with `_` can still be reported dead.
   The Next config default at the project root has reason `next-config`.
   Type-only names and unrelated helpers stay eligible for removal.
   - Pages (`next-page`) and layouts (`next-layout`) supply the default component,
@@ -199,6 +207,18 @@ or contributes a name to paths output.
   keeps methods whose names appear in that file's lexical facts uncertain
   (`uncertain: true`, `reason: "go-interface"`). A method named `Less` alone
   is insufficient.
+- When `uncertain` is true with zero importers, inspect the declaring file
+  for C# or Swift reads (`same-file`), the virtual dispatch contract
+  (`csharp-override`, `swift-override`), or Swift encoding and decoding
+  (`swift-codable`). Look for conformances in other files of the same target.
+  For `swift-protocol` and `csharp-interface`, check inherited requirements,
+  conformances added by Swift extensions and C# partial declarations.
+  Only Swift protocol declarations supply requirements. A helper added
+  solely by a protocol extension does not require a matching member.
+  For `same-file`, check Swift type alias targets and their generic arguments.
+  For `unresolved-base`, inspect the
+  missing base declaration or framework contract before deleting a member.
+  Check custom coding keys and implementations before removing a field.
 - A bound C# extension call counts its file (`importerCount`) once for the
   method and the declaring static class (`csharp-extension`) only for
   primitive receiver and argument types (`string`, `int`, `bool`, or `char`),

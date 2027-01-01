@@ -100,3 +100,17 @@ fn join_ownership_check_json_snapshot() {
         &[],
     );
 }
+
+#[test]
+fn ranked_predicates_check_json_snapshot() {
+    let root = rules_path(RULE, "fixture", "ranked");
+    let result = assert_saved_fixture_report(
+        "postgres_required_predicates_ranked",
+        &[("sql", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let findings = result["sql"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 14);
+    assert!(findings.iter().all(|finding| finding["rule"] == RULE));
+}

@@ -115,7 +115,7 @@ test("explains musl options when Linux reports no glibc version", () => {
       }),
     {
       message:
-        "Linux native packages require glibc 2.35 or newer. Could not detect a supported glibc runtime. On Alpine and other musl systems, switch to a glibc image such as `node:24-bookworm` for both the CLI and the Node API. To build only the CLI from source, install a Rust toolchain and run `cargo install no-mistakes`.",
+        "Linux native packages require glibc 2.35 or newer. Could not detect a supported glibc runtime. On Alpine and other musl systems, switch to a glibc image such as `node:24-bookworm` for both the CLI and the Node API. To build only the CLI from source, install a Rust toolchain and run `cargo install --locked no-mistakes`.",
     },
   );
 });
@@ -161,7 +161,7 @@ test("reports missing optional packages and unsupported platforms clearly", () =
   assert.match(unsupportedPlatformMessage("win32", "arm64"), /Unsupported platform win32\/arm64/);
   assert.throws(
     () => resolveNativePackage({ platform: "darwin", arch: "x64" }),
-    /Unsupported platform darwin\/x64\. Install with `cargo install no-mistakes` instead\./,
+    /Unsupported platform darwin\/x64\. Install with `cargo install --locked no-mistakes` instead\./,
   );
   assert.throws(
     () =>

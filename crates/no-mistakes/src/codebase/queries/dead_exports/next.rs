@@ -105,6 +105,7 @@ fn file_contract(stem: &str, ext: &str, export: &Export) -> Option<&'static str>
     );
     match stem {
         "page" | "layout" => {
+            // Next reads page and layout values without an application import.
             let named = matches!(
                 name,
                 "metadata"

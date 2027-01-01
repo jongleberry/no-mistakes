@@ -1,4 +1,4 @@
-use super::super::options::{label_identity, CompiledOptions, WorkflowJob};
+use super::super::options::{label_identity, CompiledOptions, RequiredJobKey, WorkflowJob};
 use super::{finding, JobInput, Unanalyzable, WorkflowScan};
 use crate::reusable_reference::{
     canonical_local_or_repo_call_target, canonical_remote_call_target,
@@ -70,4 +70,53 @@ fn reusable_reference(value: &str) -> bool {
         && !value.chars().any(char::is_whitespace)
         && (canonical_remote_call_target(value)
             || (!value.contains('@') && canonical_local_or_repo_call_target(value)))
+}
+
+// Without an allowlist, preserve the standalone check for an unresolved matrix.
+pub(super) fn requires_membership(
+    opts: &CompiledOptions,
+    job: &WorkflowJob,
+    dynamic: bool,
+) -> bool {
+    if opts.required_jobs.is_empty()
+        && opts.exact_label_jobs.is_empty()
+        && opts.restricted_labels.is_empty()
+    {
+        return opts.allowed_labels.is_none();
+    }
+    !dynamic
+        || opts.allowed_labels.is_none()
+        || opts
+            .required_jobs
+            .contains_key(&RequiredJobKey::WorkflowJob(job.clone()))
+        || opts
+            .required_jobs
+            .contains_key(&RequiredJobKey::AnyWorkflow(job.job.clone()))
+        || opts
+            .exact_label_jobs
+            .values()
+            .any(|jobs| jobs.contains(job))
+}
+
+// Stay conservative for projection limits, malformed matrices and merge keys.
+pub(super) fn dynamic_matrix(job: &serde_yaml::Mapping) -> bool {
+    fn expression(value: &serde_yaml::Value) -> bool {
+        value
+            .as_str()
+            .is_some_and(|raw| raw.trim().starts_with("${{") && raw.trim().ends_with("}}"))
+    }
+    let Some(matrix) = job
+        .get("strategy")
+        .and_then(|strategy| strategy.get("matrix"))
+    else {
+        return false;
+    };
+    expression(matrix)
+        || matrix.as_mapping().is_some_and(|axes| {
+            !axes.contains_key("<<")
+                && axes.values().any(expression)
+                && axes
+                    .values()
+                    .all(|axis| axis.is_sequence() || expression(axis))
+        })
 }

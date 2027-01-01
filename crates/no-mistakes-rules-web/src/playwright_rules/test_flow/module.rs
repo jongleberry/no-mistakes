@@ -15,6 +15,7 @@ pub(super) struct Modules<'a> {
     graph: &'a DepGraph,
     session: &'a AnalysisSession,
     pub plan: &'a PlaywrightFactPlan,
+    dynamic: local::DynamicExports<'a>,
     registrars: registrar::RegistrarProofs<'a>,
 }
 
@@ -48,6 +49,7 @@ impl Export<'_> {
 struct ExportSearch<'a> {
     active: FxHashSet<(&'a Path, String)>,
     visits: usize,
+    wide: bool,
 }
 
 fn is_other_runner(specifier: &str) -> bool {
@@ -133,7 +135,7 @@ impl<'a> Modules<'a> {
         name: &str,
         search: &mut ExportSearch<'a>,
     ) -> Resolution<'a> {
-        if search.active.len() >= 32 || search.visits >= 128 {
+        if search.active.len() >= 32 || search.visits >= if search.wide { 1024 } else { 128 } {
             return Err("module resolution exceeded the export search limit");
         }
         let key = (file, name.to_string());

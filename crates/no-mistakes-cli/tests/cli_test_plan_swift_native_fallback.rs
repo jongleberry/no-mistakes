@@ -91,39 +91,8 @@ fn test_plan_swift_manifest_without_global_opt_in_does_not_expand_to_package_tes
     assert!(plan["selected_tests"].as_array().unwrap().is_empty());
 }
 
-#[test]
-fn test_plan_swift_deleted_package_manifest_scopes_native_fallback_to_package_tests() {
-    let root = fixture("swift-test-plan");
-    let diff_path = root.join("delete-core-package.diff");
-    let output = run(&[
-        "test",
-        "plan",
-        "swift",
-        "--root",
-        root.to_str().unwrap(),
-        "--diff",
-        diff_path.to_str().unwrap(),
-        "--json",
-    ]);
-
-    assert!(
-        output.status.success(),
-        "stderr: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
-    assert_eq!(plan["fallback_triggered"], true);
-    let selected: Vec<&str> = plan["selected_tests"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|test| test["test_file"].as_str().unwrap())
-        .collect();
-    assert_eq!(
-        selected,
-        vec!["swift-clients/core/Tests/ExampleCoreTests/APIClientTests.swift"]
-    );
-}
+#[path = "native_dependency_triggers.rs"]
+mod native_dependency_triggers;
 
 #[test]
 fn swift_inherited_alias_preserves_xctest_class_candidates() {
@@ -330,6 +299,18 @@ fn swift_configured_packages_skip_unconfigured_xcodegen_tests_in_fallback() {
         "{plan}"
     );
     assert_unconfigured_warning(&plan, "apps/mobile/Tests/MobileAppTests.swift");
+    let unlisted = plan["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|w| {
+            w["type"] == "unconfigured-swift-test"
+                && w["file"] == "packages/core/Extra/Tests/UnlistedTests/UnlistedTests.swift"
+        })
+        .unwrap_or_else(|| panic!("missing warning for unlisted package test: {plan}"));
+    let unlisted_msg = unlisted["message"].as_str().unwrap();
+    assert!(unlisted_msg.contains("Swift package `packages/core`"), "{unlisted_msg}");
+    assert!(unlisted_msg.contains("belongs to no test target"), "{unlisted_msg}");
     let targets = plan["execution_targets"].as_array().unwrap();
     assert_eq!(targets.len(), 1, "{plan}");
     assert_eq!(targets[0]["config"], "packages/core");
@@ -406,6 +387,19 @@ fn swift_incomplete_package_manifest_keeps_fallback_inside_that_package_only() {
         "{plan}"
     );
     assert_unconfigured_warning(&plan, "apps/mobile/Tests/MobileAppTests.swift");
+    let nested_unlisted = plan["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|w| {
+            w["type"] == "unconfigured-swift-test"
+                && w["file"]
+                    == "packages/dynamic/Nested/Extra/Tests/NestedUnlisted/NestedUnlistedTests.swift"
+        })
+        .unwrap_or_else(|| panic!("missing warning for nested unlisted test: {plan}"));
+    let nested_msg = nested_unlisted["message"].as_str().unwrap();
+    assert!(nested_msg.contains("Swift package `packages/dynamic/Nested`"), "{nested_msg}");
+    assert!(nested_msg.contains("belongs to no test target"), "{nested_msg}");
 }
 
 #[test]

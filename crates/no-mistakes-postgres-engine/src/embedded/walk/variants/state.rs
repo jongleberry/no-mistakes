@@ -32,11 +32,10 @@ impl ScopeVisitor<'_> {
         }
         // Stored typed-helper results alias a mutable caller builder. Its
         // current SQL cannot become a snapshot for a later execution.
-        let variants = if declaration
-            .init
-            .as_ref()
-            .is_some_and(|init| super::helper_alias::contains(self, init))
-        {
+        let variants = if declaration.init.as_ref().is_some_and(|init| {
+            super::helper_alias::contains(self, init)
+                && !(self.declaring_plain_const && super::helper_alias::tracked_result(self, init))
+        }) {
             None
         } else {
             variants
@@ -183,4 +182,17 @@ impl ScopeVisitor<'_> {
         }
         self.mark_append(suffix, call.span.start);
     }
+}
+
+/// Reading a binding directly or through a returning helper must select
+/// the same arms on the current control-flow path.
+pub(super) fn on_path(mut values: Vec<Recovered>, constraints: &[(u64, u32)]) -> Vec<Recovered> {
+    values.retain(|value| {
+        !value.choices.iter().any(|(id, arm)| {
+            constraints
+                .iter()
+                .any(|(other, choice)| id == other && arm != choice)
+        })
+    });
+    values
 }

@@ -2,7 +2,7 @@ use crate::codebase::dependencies::graph::rust_test_facts::collect;
 use crate::codebase::dependencies::graph::{EdgeKind, NodeId, PathInterner};
 use crate::codebase::ts_source::VisiblePathSnapshot;
 use crate::diagnostics::{InvocationGuard, InvocationObserver};
-use crate::fx::fx_set;
+use crate::fx::{fx_set, PathSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -313,4 +313,94 @@ fn fixture_round_shares_only_equivalent_resolutions() {
     }
     // Each round has one repository scope, two manifest scopes and two files.
     assert_eq!(calls.get(), 10);
+}
+
+#[test]
+fn product_repo_fixture_suffix_keeps_a_mounted_file_out_of_test_only() {
+    let root = fixture_root("unlisted-binary");
+    let snapshot = VisiblePathSnapshot::new(&root);
+    let files = snapshot.paths_for(&root);
+    let sources = snapshot.source_store_for(&root);
+    let (facts, _) = collect(
+        &root,
+        &files,
+        &sources,
+        &PathInterner::new(),
+        true,
+        false,
+        None,
+    );
+    let configured = PathSet::default();
+    let data = root.join("tool/fixtures/data.rs");
+    assert!(files.contains(&data));
+    assert!(!facts.compiled.product.contains(&data));
+    assert!(facts.compiled.tests.contains_key(&data));
+    assert!(facts.compiled_only_by_tests(&root.join("tool/src/testonly.rs"), &configured));
+    assert!(!facts.compiled_only_by_tests(&data, &configured));
+}
+
+#[test]
+fn deferred_product_reads_precede_classification_and_reuse_the_index() {
+    let root = fixture_root("unlisted-binary");
+    let snapshot = VisiblePathSnapshot::new(&root);
+    let files = snapshot.paths_for(&root);
+    let sources = snapshot.source_store_for(&root);
+    use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan, GraphFiles};
+    use crate::codebase::ts_resolver::TsConfig;
+    let interner = PathInterner::new();
+    let observer = InvocationObserver::new(true);
+    let _guard = InvocationGuard::install(Arc::clone(&observer));
+    let (facts, edges) = collect(&root, &files, &sources, &interner, true, true, None);
+    let configured = PathSet::default();
+    let data = root.join("tool/fixtures/data.rs");
+    assert!(files.contains(&data));
+    assert!(!facts.compiled.product.contains(&data));
+    assert!(facts.compiled.tests.contains_key(&data));
+    assert!(facts.compiled_only_by_tests(&root.join("tool/src/testonly.rs"), &configured));
+    assert!(!facts.compiled_only_by_tests(&data, &configured));
+    let mut graph = DepGraph::build_with_plan_files_config_and_facts(
+        &root,
+        &TsConfig::default(),
+        GraphBuildPlan::default(),
+        &GraphFiles::from_files(files.to_vec()),
+        None,
+        None,
+    )
+    .unwrap();
+    graph.rust_test_facts = facts;
+    graph.append_canonical_edges(edges);
+    let seeds = super::demand::RustFixtureSeeds {
+        nodes: vec![NodeId::file(&data)],
+    };
+    super::demand::materialize_rust_fixture_edges(
+        &mut graph, &root, &files, &seeds, &sources, &interner,
+    );
+    assert_eq!(observer.snapshot().work["rust.fixture_indexes"], 1);
+    assert!(!graph
+        .rust_test_facts
+        .compiled_only_by_tests(&data, &configured));
+}
+
+#[test]
+fn incomplete_build_trees_keep_test_only_files_out_of_test_only() {
+    let root = fixture_root("unlisted-incomplete-build");
+    let snapshot = VisiblePathSnapshot::new(&root);
+    let files = snapshot.paths_for(&root);
+    let sources = snapshot.source_store_for(&root);
+    let (facts, _) = collect(
+        &root,
+        &files,
+        &sources,
+        &PathInterner::new(),
+        true,
+        false,
+        None,
+    );
+    let configured = PathSet::from_iter([root.join("app")]);
+    for file in ["tool/src/testonly.rs", "other/src/testonly.rs"] {
+        assert!(
+            !facts.compiled_only_by_tests(&root.join(file), &configured),
+            "{file}"
+        );
+    }
 }

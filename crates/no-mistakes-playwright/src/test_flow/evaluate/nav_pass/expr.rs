@@ -1,5 +1,6 @@
 use super::{NavCount, NavFrame, NavPass, NavValue};
 use crate::test_flow::evaluate::calls::{is_keyboard_action, is_mouse_action};
+use crate::test_flow::evaluate::helpers::HelperValue;
 use crate::test_flow::evaluate::locator::{chain, impl_locator_value};
 use crate::test_flow::{Value, ACTIONS};
 
@@ -19,6 +20,19 @@ impl<'a> NavPass<'a, '_, '_> {
         line: u32,
     ) -> Result<(NavValue<'a>, NavCount), &'static str> {
         match value {
+            Value::Dynamic(reference) => {
+                let (file, name) = self.modules.dynamic(
+                    frame.file,
+                    reference.as_ref().ok_or(super::super::NON_LITERAL)?,
+                )?;
+                Ok((NavValue::Imported(file, name), NavCount::Exact(0)))
+            }
+            Value::Fallback(id, right) => {
+                if !matches!(frame.bindings.get(id), Some(NavValue::Absent)) {
+                    return Err(super::super::OVERRIDE);
+                }
+                self.eval_value(frame, right, line)
+            }
             Value::RestItem(id, index) => Ok((
                 super::super::helpers::rest_item(frame.bindings.get(id), *index)?,
                 NavCount::Exact(0),
@@ -33,8 +47,6 @@ impl<'a> NavPass<'a, '_, '_> {
             Value::Import(import) if self.modules.registrar(frame.file, import) == Ok(true) => {
                 Ok((NavValue::Registrar, NavCount::Exact(0)))
             }
-            Value::Text(text) => Ok((NavValue::Text(text.clone()), NavCount::Exact(0))),
-            Value::Number(number) => Ok((NavValue::Number(*number), NavCount::Exact(0))),
             Value::This => Ok((
                 frame
                     .object
@@ -42,6 +54,17 @@ impl<'a> NavPass<'a, '_, '_> {
                     .map_or(NavValue::Other, NavValue::Object),
                 NavCount::Exact(0),
             )),
+            _ => self.eval_operation(frame, value, line),
+        }
+    }
+
+    fn eval_operation(
+        &mut self,
+        frame: &NavFrame<'a>,
+        value: &Value,
+        line: u32,
+    ) -> Result<(NavValue<'a>, NavCount), &'static str> {
+        match value {
             Value::Container(container) => self.eval_container(frame, container, line),
             Value::Callback(references, param_use) => {
                 self.eval_callback(frame, references, *param_use)
@@ -78,37 +101,20 @@ impl<'a> NavPass<'a, '_, '_> {
                 }
                 Ok((NavValue::Other, nav))
             }
+            Value::Navigation(call) => self.eval_call(
+                frame,
+                &call.callee,
+                &call.args,
+                (call.awaited, Some(call)),
+                line,
+            ),
             Value::Call(callee, args, awaited) => {
-                self.eval_call(frame, callee, args, *awaited, line)
+                self.eval_call(frame, callee, args, (*awaited, None), line)
             }
             Value::Await(inner) => self.eval_await(frame, inner, line),
             Value::New(callee, args) => self.eval_new(frame, callee, args, line),
-            _ => Ok((NavValue::Other, NavCount::Exact(0))),
+            _ => Ok((NavValue::literal(value), NavCount::Exact(0))),
         }
-    }
-
-    pub(super) fn eval_args(
-        &mut self,
-        frame: &NavFrame<'a>,
-        args: &[Value],
-        line: u32,
-    ) -> Result<(Vec<NavValue<'a>>, NavCount), &'static str> {
-        let mut out = Vec::with_capacity(args.len());
-        let mut total = NavCount::Exact(0);
-        for arg in args {
-            if let Value::Callback(refs, usage) = arg {
-                let (value, _) = self.eval_callback(frame, refs, *usage).unwrap_or((
-                    NavValue::Callback(crate::test_flow::CallbackKind::ImmediateOp),
-                    NavCount::Exact(0),
-                ));
-                out.push(value);
-                continue;
-            }
-            let (val, nav) = self.eval_value(frame, arg, line)?;
-            out.push(val);
-            total = total.add(nav);
-        }
-        Ok((out, total))
     }
 }
 

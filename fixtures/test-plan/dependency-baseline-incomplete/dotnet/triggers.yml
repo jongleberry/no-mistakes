@@ -1,0 +1,13 @@
+tests:
+  dotnet: {}
+testPlan:
+  dotnet:
+    fullSuiteTriggers:
+      triggers:
+        - name: toolchain
+          paths: [App.csproj, Directory.Packages.props, packages.lock.json]
+    environments:
+      pre-push:
+        groups:
+          - type: dependencies
+        globalConfigFallback: false

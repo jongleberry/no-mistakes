@@ -46,7 +46,7 @@ fn scope_framework_tests(
         .retain(|path| scope.allows(&relative_path(&prepared.root, path)));
     discovered
         .unconfigured_swift_tests
-        .retain(|path| scope.allows(&relative_path(&prepared.root, path)));
+        .retain(|entry| scope.allows(&relative_path(&prepared.root, &entry.path)));
     discovered.scope = Some(std::sync::Arc::new(scope));
     let allowed: HashSet<PathBuf> = discovered.tests.iter().cloned().collect();
     discovered

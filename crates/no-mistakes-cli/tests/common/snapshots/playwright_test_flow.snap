@@ -2920,11 +2920,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "consumer": "playwright-test-flow",
-          "file": "e2e/nested.spec.ts",
-          "message": "test on line 8: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 9, in the call to `local`"
-        },
-        {
-          "consumer": "playwright-test-flow",
           "file": "e2e/page-objects.spec.ts",
           "message": "test on line 18: could not resolve a supported page-object method at the statement on line 19, in the call to `showOrdersAt`"
         },
@@ -4301,6 +4296,20 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "sourceLine": "await page.getByRole('link').page().goto('/a?x=1');"
         },
         {
+          "file": "e2e/nested.spec.ts",
+          "line": 8,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('helper declared in a suite', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/nested.spec.ts",
+          "line": 9,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `local`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await local(page);"
+        },
+        {
           "file": "e2e/options-object.spec.ts",
           "line": 4,
           "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `openWith`.",
@@ -4875,11 +4884,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "consumer": "playwright-test-flow",
           "file": "e2e/loops.spec.ts",
           "message": "test on line 9: could not analyze Playwright operations inside a loop header at the statement on line 10, in the call to `visitAll`"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/nested.spec.ts",
-          "message": "test on line 8: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 9, in the call to `local`"
         },
         {
           "consumer": "playwright-test-flow",
@@ -5723,6 +5727,20 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "sourceLine": "await page.getByRole('link').page().goto('/a?x=1');"
         },
         {
+          "file": "e2e/nested.spec.ts",
+          "line": 8,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('helper declared in a suite', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/nested.spec.ts",
+          "line": 9,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `local`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await local(page);"
+        },
+        {
           "file": "e2e/unresolved.spec.ts",
           "line": 101,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
@@ -6148,11 +6166,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "consumer": "playwright-test-flow",
           "file": "e2e/loops.spec.ts",
           "message": "test on line 9: could not analyze Playwright operations inside a loop header at the statement on line 10, in the call to `visitAll`"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/nested.spec.ts",
-          "message": "test on line 8: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 9, in the call to `local`"
         },
         {
           "consumer": "playwright-test-flow",
@@ -6894,6 +6907,20 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `context_newPage`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await context_newPage(page);"
+        },
+        {
+          "file": "e2e/nested.spec.ts",
+          "line": 8,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('helper declared in a suite', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/nested.spec.ts",
+          "line": 9,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `local`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await local(page);"
         },
         {
           "file": "e2e/options-object.spec.ts",

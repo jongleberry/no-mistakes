@@ -58,6 +58,16 @@ The following patterns stay outside this finding:
 - Conditional clears that check the state still holds the row's own ID (such as
   `prev => (prev === id ? null : prev)` or `if (ref.current === id) set(null)`).
 
+The check follows stable local aliases such as `const current = pendingId`,
+including chains that start from state, a prop or a hook value. Reassigning
+an alias breaks that link. Object and tuple defaults such as
+`const { pendingId = null, save } = useSave()` and
+`const [pendingId = null, save] = useSave()` preserve the hook slot.
+
+When two handwritten buttons compare distinct row IDs against the same
+unresolved hook slot, each guard gets an `unanalyzable` advisory. Separate
+calls to the same hook do not share a slot.
+
 Unresolved wiring — such as a row guard driven by a hook from an external
 package or a state setter passed to an unresolved callee in a list component —
 is routed through `unanalyzable` (`advise` by default, or `report` / `ignore`)

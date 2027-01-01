@@ -53,7 +53,7 @@ pub(super) fn require_reachable<'a>(
             gap_seeds.push(caller);
         }
     }
-    let incomplete = incomplete_callers(graph, &reachable, gap_seeds);
+    let incomplete = callers_of(graph, gap_seeds, |node| reachable.contains(node));
     for (site, args) in sites {
         let direct_failure = record_failed_call_sources(graph, site, &mut failed);
         if let Some(session) = session.filter(|_| {
@@ -103,21 +103,21 @@ fn record_failed_call_sources(
     has_failure
 }
 
-fn incomplete_callers(
+pub(super) fn callers_of(
     graph: &DepGraph,
-    reachable: &no_mistakes_core::fx::FxHashSet<NodeId>,
     mut pending: Vec<NodeId>,
+    include: impl Fn(&NodeId) -> bool,
 ) -> no_mistakes_core::fx::FxHashSet<NodeId> {
     let mut incomplete = no_mistakes_core::fx::FxHashSet::default();
     while let Some(node) = pending.pop() {
-        if !incomplete.insert(node.clone()) {
+        if !include(&node) || !incomplete.insert(node.clone()) {
             continue;
         }
         if let Some(edges) = graph.dependents_of_node(&node) {
             pending.extend(
                 edges
                     .iter()
-                    .filter(|(caller, kind)| **kind == EdgeKind::Call && reachable.contains(caller))
+                    .filter(|(_, kind)| **kind == EdgeKind::Call)
                     .map(|(caller, _)| caller.clone()),
             );
         }

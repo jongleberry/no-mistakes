@@ -4,8 +4,9 @@ mod hooks;
 mod types;
 
 use super::super::facts::{FilePendingFacts, HandlerFact, SlotKey, UnitFacts, ValueSource};
-use super::expr::{is_global_lock_expr, unwrap_expr};
+use super::expr::{is_global_lock_expr, resolve_source, unwrap_expr};
 use super::module::ReactHooks;
+pub(super) use hooks::collect_props;
 use hooks::{
     is_custom_hook_call, register_hook_call, register_use_state, register_use_transition,
     try_prop_destructure,
@@ -16,6 +17,7 @@ use oxc_semantic::{Scoping, SymbolId};
 
 #[derive(Default)]
 pub(super) struct UnitScope {
+    aliases: FxHashMap<SymbolId, ValueSource>,
     pub(super) state_syms: FxHashMap<SymbolId, usize>,
     pub(super) setter_syms: FxHashMap<SymbolId, usize>,
     pub(super) transition_pending_syms: FxHashMap<SymbolId, usize>,
@@ -30,6 +32,9 @@ pub(super) struct UnitScope {
 
 impl UnitScope {
     pub(super) fn lookup_value(&self, sym: SymbolId) -> Option<ValueSource> {
+        if let Some(source) = self.aliases.get(&sym) {
+            return Some(source.clone());
+        }
         if let Some(&id) = self.state_syms.get(&sym) {
             return Some(ValueSource::LocalState(id));
         }
@@ -59,34 +64,6 @@ impl UnitScope {
 
     pub(super) fn lookup_whole_hook(&self, sym: SymbolId) -> Option<usize> {
         self.whole_hook_syms.get(&sym).copied()
-    }
-}
-
-pub(super) fn collect_props(params: &[oxc_ast::ast::FormalParameter<'_>], scope: &mut UnitScope) {
-    let Some(first) = params.first() else {
-        return;
-    };
-    let BindingPattern::ObjectPattern(obj) = &first.pattern else {
-        return;
-    };
-    for prop in &obj.properties {
-        let Some(key_val) = prop.key.static_name() else {
-            continue;
-        };
-        let Some(key_name) = key_val.as_str() else {
-            continue;
-        };
-        let id = match &prop.value {
-            BindingPattern::BindingIdentifier(id) => Some(id),
-            BindingPattern::AssignmentPattern(a) => match &a.left {
-                BindingPattern::BindingIdentifier(id) => Some(id),
-                _ => None,
-            },
-            _ => None,
-        };
-        if let Some(id) = id {
-            scope.prop_syms.insert(id.symbol_id(), key_name.to_owned());
-        }
     }
 }
 
@@ -173,6 +150,19 @@ fn read_declarator(
         return;
     };
     if !register_handler_expr(id.symbol_id(), init, unit, scope) {
+        let sym = id.symbol_id();
+        if scoping.symbol_is_mutated(sym) || !scoping.symbol_redeclarations(sym).is_empty() {
+            return;
+        }
+        if let Some(
+            source @ (ValueSource::LocalState(_)
+            | ValueSource::HookSlot { .. }
+            | ValueSource::Prop(_)
+            | ValueSource::PropSlot { .. }),
+        ) = resolve_source(init, scope, scoping)
+        {
+            scope.aliases.insert(sym, source);
+        }
         let mut locks = Vec::new();
         if is_global_lock_expr(init, scope, scoping, &mut locks) {
             scope.global_lock_aliases.insert(id.symbol_id(), locks);

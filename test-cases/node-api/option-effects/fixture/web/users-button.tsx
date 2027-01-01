@@ -2,10 +2,11 @@
 import { OrdersButton } from "./orders-button";
 
 export function UsersButton() {
+  void fetch("/admin/users");
   return (
     <div>
       <OrdersButton />
-      <button onClick={() => fetch("/admin/users")}>Users</button>
+      <button>Users</button>
     </div>
   );
 }

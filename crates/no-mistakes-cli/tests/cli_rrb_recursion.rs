@@ -211,3 +211,86 @@ fn recursion_searches_unconditional_routes_before_selecting_a_trace() {
         );
     }
 }
+
+#[test]
+fn recursion_missing_edges_and_numeric_entries() {
+    let dir = "query-reached-per-item/recursion-gaps";
+    let result = assert_saved_fixture_report(
+        "query_reached_per_item_recursion_gaps",
+        &[
+            rule("missing", dir, ".no-mistakes.yml"),
+            rule("advice", dir, "advise.yml"),
+            rule("guards", dir, "guards.yml"),
+            rule("ignore", dir, "ignore.yml"),
+            rule("counters", dir, "counters.yml"),
+        ],
+        &[],
+        &[],
+    );
+    let findings = |key: &str| result[key]["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings("missing").len(), 1);
+    assert_eq!(findings("missing")[0]["import"], "resume");
+    assert!(findings("ignore").is_empty());
+    assert_eq!(
+        result["advice"]["report"]["advisories"][0]["import"],
+        "resume"
+    );
+    let guards = findings("guards");
+    assert_eq!(guards.len(), 5);
+    for finding in guards {
+        let proven = matches!(finding["import"].as_str(), Some("climb" | "descend"));
+        assert_eq!(finding["target"].is_string(), proven, "{finding}");
+    }
+    let counters = findings("counters");
+    assert_eq!(counters.len(), 3);
+    for (finding, (import, proven)) in
+        counters
+            .iter()
+            .zip([("defaulted", false), ("repeat", true), ("unknown", false)])
+    {
+        assert_eq!(finding["import"], import);
+        assert_eq!(
+            !finding["message"]
+                .as_str()
+                .unwrap()
+                .contains("unanalyzable"),
+            proven
+        );
+    }
+}
+
+#[test]
+fn recursion_missing_edges_and_numeric_entries_with_escaped_functions() {
+    let dir = "query-reached-per-item/recursion-gaps";
+    let result = assert_saved_fixture_report(
+        "query_reached_per_item_recursion_values",
+        &[rule("values", dir, "values.yml")],
+        &[],
+        &[],
+    );
+    let findings = result["values"]["report"]["rules"].as_array().unwrap();
+    let mut names: Vec<_> = findings
+        .iter()
+        .map(|finding| finding["import"].as_str().unwrap())
+        .collect();
+    names.sort_unstable();
+    assert_eq!(
+        names,
+        [
+            "argument",
+            "arrayValue",
+            "assigned",
+            "failedCaller",
+            "forwarded",
+            "jsxProp",
+            "lostCaller",
+            "objectValue",
+            "qualified",
+            "timer"
+        ]
+    );
+    assert!(findings.iter().all(|finding| finding["message"]
+        .as_str()
+        .unwrap()
+        .contains("unanalyzable")));
+}

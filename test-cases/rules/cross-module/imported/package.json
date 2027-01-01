@@ -1,0 +1,5 @@
+{
+  "name": "spread-examples",
+  "private": true,
+  "workspaces": ["packages/*"]
+}

@@ -24,7 +24,7 @@ impl<'a> Visit<'a> for ResourceVisitor<'a> {
                 self.bind_script_path(declarator);
                 self.bind_file_base(declarator);
                 if !self.file_bases.is_empty() {
-                    self.bind_file_helper(declarator);
+                    self.bind_file_helper(declarator, false);
                 }
             }
         }

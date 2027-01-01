@@ -2,8 +2,11 @@
 //! find every JSX callsite that renders it, the stories/tests that import it, and
 //! the prop type names it exports.
 
+pub(crate) mod dynamic;
+mod gaps;
 mod helpers;
 mod link;
+mod loader;
 mod prepared;
 mod read;
 mod report;
@@ -15,7 +18,7 @@ use crate::imports::relative_string;
 use crate::react_traits::analyze::import_table::build_import_table;
 use crate::react_traits::analyze::jsx_callsites::collect_jsx_callsites;
 use crate::react_traits::pipeline::run::discover_react_files_from_visible;
-use crate::react_traits::report::types::{UsagesReport, UsagesTarget};
+use crate::react_traits::report::types::UsagesReport;
 use anyhow::Result;
 use helpers::{filter_importers, is_story, is_test, prop_type_names_with_sources, split_target};
 use rayon::prelude::*;
@@ -29,17 +32,34 @@ pub fn collect_usage_file_facts(
     file: &Path,
     source: &str,
     program: &oxc_ast::ast::Program<'_>,
+    semantic: Option<&oxc_semantic::Semantic<'_>>,
 ) -> UsageFileFacts {
     let import_table = build_import_table(program);
+    let locals = crate::react_traits::analyze::jsx_resolve::collect_local_components(program);
+    let loaders = dynamic::bindings(program, &import_table, source, file, &locals);
     let imports = import_table
         .values()
+        .chain(loaders.bindings.values())
         .filter_map(|entry| {
             let specifier = entry.module.to_str()?;
             Some((specifier.to_string(), entry.exported_name.clone()))
         })
         .collect();
-    let callsites = collect_jsx_callsites(program, &import_table, &file.to_path_buf(), source);
-    UsageFileFacts { imports, callsites }
+    let callsites = collect_jsx_callsites(
+        program,
+        &import_table,
+        &loaders,
+        &locals,
+        &file.to_path_buf(),
+        source,
+        semantic,
+    );
+    UsageFileFacts {
+        imports,
+        callsites,
+        forwards: loaders.forwards,
+        loader_gaps: loaders.gaps,
+    }
 }
 
 pub fn run_usages(
@@ -84,3 +104,6 @@ include!("usages_scan.rs");
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod lazy_tests;

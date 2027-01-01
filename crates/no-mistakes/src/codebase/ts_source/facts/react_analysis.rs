@@ -46,7 +46,8 @@ type ComponentExtractor = fn(
     &TsFactContext,
     Option<&oxc_semantic::Scoping>,
 ) -> Arc<Vec<component::ComponentFacts>>;
-type UsageExtractor = fn(&Path, &str, &Program<'_>) -> usages::UsageFileFacts;
+type UsageExtractor =
+    fn(&Path, &str, &Program<'_>, Option<&oxc_semantic::Semantic<'_>>) -> usages::UsageFileFacts;
 type ServerRouteExtractor = fn(&Path, &str, &Program<'_>) -> server::FileFacts;
 pub(crate) struct ServerRouteProjectionFiles<'a> {
     pub(crate) route_files: &'a [PathBuf],

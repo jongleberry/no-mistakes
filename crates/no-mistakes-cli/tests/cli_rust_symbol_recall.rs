@@ -24,6 +24,7 @@ fn query_fixture(fixture: &str, args: &[&str]) -> Value {
 fn receiver_warnings_respect_package_reach_without_guessing_edges() {
     for (name, source) in [
         ("len", "client/src/lib.rs"),
+        ("approved", "client/src/lib.rs"),
         ("inspect", "ledger/src/record/audit.rs"),
         ("valid", "ledger/src/record/audit.rs"),
     ] {

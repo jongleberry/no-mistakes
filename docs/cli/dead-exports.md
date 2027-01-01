@@ -6,6 +6,13 @@ An export with no known consumers may be a removal candidate. The result
 describes references visible within the analyzed repository. External consumers
 can still exist.
 
+A C# receiver inferred from a factory or alternative values and a Swift
+extension's bare property read can point to more than one declaration.
+Native call sites return one row per file. A definite reference takes
+precedence over a possible match in that file. Only a possible match on
+its own carries `possible: true`. If all uses are possible, the dead-exports
+report marks the member with `uncertain: true`.
+
 A Svelte or Vue component can be the only consumer of an export, even when
 nothing imports the component itself. Both Svelte script blocks and Vue's
 regular and setup scripts count. A renamed import counts for its original
@@ -44,9 +51,10 @@ or contributes a name to paths output.
   references. Without a WXT dependency, these paths receive no special handling.
   If the nearest manifest cannot be read, the default stays uncertain.
 - Next.js reads App Router exports without application imports. The nearest
-  package must declare Next.js. The deepest configured Next.js project in
-  that package owns the app, otherwise the package root does. A root `app`
-  shadows `src/app`. Private folders beginning with `_` are excluded.
+  package must declare Next.js. The deepest matching `nextjs` project root in
+  that package owns the app and config. The package root is the fallback.
+  A root `app` shadows `src/app`. Unused exports in the shadowed tree and
+  private folders beginning with `_` can still be reported dead.
   The Next config default at the project root has reason `next-config`.
   Type-only names and unrelated helpers stay eligible for removal.
   - Pages (`next-page`) and layouts (`next-layout`) supply the default component,
@@ -193,6 +201,22 @@ or contributes a name to paths output.
   keeps methods whose names appear in that file's lexical facts uncertain
   (`uncertain: true`, `reason: "go-interface"`). A method named `Less` alone
   is insufficient.
+- C# and Swift declarations can have zero importers and still be unsafe to
+  delete. A possible use in the declaring file (`same-file`) or an override
+  (`csharp-override`, `swift-override`) makes an otherwise dead row uncertain.
+  A Swift type alias uses its target and any generic arguments. Removing
+  either type can break the alias even when no other file imports it.
+- A member that matches a requirement by name can be called through a C#
+  interface (`csharp-interface`) or Swift protocol (`swift-protocol`). This
+  includes inherited requirements, Swift conformance added by extensions
+  and C# partial types. A helper declared only in a protocol extension
+  creates no requirement for a conforming type. When a base
+  cannot be resolved, eligible members remain uncertain (`unresolved-base`).
+  Swift’s `Sendable` marker has no member requirements.
+- A Swift stored instance property may participate in `Codable`, `Encodable`
+  or `Decodable` synthesis (`swift-codable`), including conformance added in
+  an extension in the same target. Static and computed properties do not
+  qualify. Custom coding logic can omit fields, so this is a possible use.
 - A bound C# extension call counts its file (`importerCount`) once for the
   method and the declaring static class (`csharp-extension`) only for
   primitive receiver and argument types (`string`, `int`, `bool`, or `char`),

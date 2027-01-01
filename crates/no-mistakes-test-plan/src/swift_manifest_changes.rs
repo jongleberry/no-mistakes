@@ -50,12 +50,12 @@ pub fn analyze_swift_manifest_changes(
             let file = relative_path(root, &manifest);
             let Some(base) = revisions.base_name() else {
                 analysis.handled_files.insert(manifest);
-                warning(&mut analysis, "swift-manifest-no-baseline", format!("Could not determine old content of `{file}`. Provide `--base` to enable targeted Swift dependency analysis; full-suite selection requires global fallback opt-in."), file);
+                warning(&mut analysis, "swift-manifest-no-baseline", format!("Could not determine old content of `{file}`. Provide `--base` to enable targeted Swift dependency analysis; full-suite selection requires a matching trigger or global fallback opt-in."), file);
                 continue;
             };
             let Some(before) = revisions.read_base(&manifest) else {
                 analysis.handled_files.insert(manifest);
-                warning(&mut analysis, "swift-manifest-no-baseline", format!("Could not read `{file}` at base ref `{base}`; full-suite selection requires global fallback opt-in"), file);
+                warning(&mut analysis, "swift-manifest-no-baseline", format!("Could not read `{file}` at base ref `{base}`; full-suite selection requires a matching trigger or global fallback opt-in"), file);
                 continue;
             };
             if revisions.is_diff_only() {
@@ -64,7 +64,7 @@ pub fn analyze_swift_manifest_changes(
                     &mut analysis,
                     "swift-manifest-no-baseline",
                     format!(
-                        "Could not determine new content of `{file}` in diff-only mode. Provide `--head` to enable targeted Swift dependency analysis; full-suite selection requires global fallback opt-in."
+                        "Could not determine new content of `{file}` in diff-only mode. Provide `--head` to enable targeted Swift dependency analysis; full-suite selection requires a matching trigger or global fallback opt-in."
                     ),
                     file,
                 );

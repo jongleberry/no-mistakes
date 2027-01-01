@@ -90,9 +90,7 @@ impl Syntax<'_, '_> {
         if let Some(value) = special.or_else(|| self.promise_all(call, awaited)) {
             return value;
         }
-        let callee = Box::new(self.value(&call.callee)?);
-        self.arguments(&call.arguments)
-            .map(|args| Value::Call(callee, args, awaited))
+        self.lower_invocation(call, awaited)
     }
 
     pub(in crate::test_flow) fn is_promise_all(&self, call: &CallExpression<'_>) -> bool {

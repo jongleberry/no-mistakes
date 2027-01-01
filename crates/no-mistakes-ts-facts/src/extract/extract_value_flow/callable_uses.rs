@@ -70,6 +70,9 @@ impl ImportCollector {
     }
 
     pub(in super::super) fn record_callable_value_use(&mut self, expression: &Expression<'_>) {
+        if self.collect_recursion_facts {
+            self.record_imported_recursion_value(expression);
+        }
         if !self.collect_value_flow {
             return;
         }

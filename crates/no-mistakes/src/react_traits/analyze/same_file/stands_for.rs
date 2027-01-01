@@ -65,7 +65,10 @@ fn callee_name<'a>(call: &'a CallExpression<'_>) -> Option<&'a str> {
 
 /// The specifier and export that a loader for `lazy` or `dynamic` gives.
 pub(crate) fn loaded(loader: &Expression<'_>) -> Option<(String, String)> {
-    let body = returned(loader)?;
+    loaded_result(returned(loader)?)
+}
+
+pub(crate) fn loaded_result(body: &Expression<'_>) -> Option<(String, String)> {
     if let Some(specifier) = imported(body) {
         return Some((specifier, "default".to_string()));
     }
@@ -80,7 +83,18 @@ pub(crate) fn loaded(loader: &Expression<'_>) -> Option<(String, String)> {
         return None;
     }
     let specifier = imported(&member.object)?;
-    let picked = returned(then.arguments.first()?.as_expression()?)?;
+    let callback = then
+        .arguments
+        .first()?
+        .as_expression()?
+        .get_inner_expression();
+    let params = match callback {
+        Expression::ArrowFunctionExpression(arrow) => &arrow.params,
+        Expression::FunctionExpression(function) => &function.params,
+        _ => return None,
+    };
+    let parameter = params.items.first()?.pattern.get_binding_identifier()?;
+    let picked = returned(callback)?;
     let picked = match picked {
         Expression::ObjectExpression(object) => match object.properties.as_slice() {
             [ObjectPropertyKind::ObjectProperty(property)]
@@ -98,10 +112,14 @@ pub(crate) fn loaded(loader: &Expression<'_>) -> Option<(String, String)> {
     let Expression::StaticMemberExpression(picked) = picked else {
         return None;
     };
-    Some((specifier, picked.property.name.to_string()))
+    // A selector returning another object does not select this module's export.
+    let Expression::Identifier(receiver) = picked.object.get_inner_expression() else {
+        return None;
+    };
+    (receiver.name == parameter.name).then(|| (specifier, picked.property.name.to_string()))
 }
 
-fn imported(expression: &Expression<'_>) -> Option<String> {
+pub(crate) fn imported(expression: &Expression<'_>) -> Option<String> {
     let Expression::ImportExpression(import) = expression.get_inner_expression() else {
         return None;
     };
@@ -109,7 +127,7 @@ fn imported(expression: &Expression<'_>) -> Option<String> {
 }
 
 /// What a function with one result returns.
-fn returned<'a, 'b>(function: &'b Expression<'a>) -> Option<&'b Expression<'a>> {
+pub(crate) fn returned<'a, 'b>(function: &'b Expression<'a>) -> Option<&'b Expression<'a>> {
     let body = match function.get_inner_expression() {
         Expression::ArrowFunctionExpression(arrow) => {
             if let Some(expression) = arrow.get_expression() {

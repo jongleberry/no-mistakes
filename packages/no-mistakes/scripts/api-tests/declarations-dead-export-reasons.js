@@ -31,6 +31,13 @@ test("dead export reasons are named and optional", () => {
     "go-interface",
     "go-test",
     "csharp-extension",
+    "csharp-override",
+    "swift-codable",
+    "swift-override",
+    "swift-protocol",
+    "csharp-interface",
+    "unresolved-base",
+    "same-file",
   ]) {
     assert.match(source, new RegExp(`\\| "${reason}"`));
   }

@@ -19,16 +19,6 @@ pub struct CheckReport<'a> {
     incomplete_files: &'a [IncompleteFile],
 }
 
-fn warn_incomplete_files(files: &[IncompleteFile], consequence: &str) {
-    for file in files {
-        if file.reason == "missing-facts" {
-            crate::diagnostics::print_stderr(format_args!("warning: {}", file.line()));
-        } else {
-            crate::cli::warn_incomplete_files(std::slice::from_ref(file), consequence);
-        }
-    }
-}
-
 impl Reported<ComponentFacts> {
     pub fn report(&self) -> AnalyzeReport<'_> {
         AnalyzeReport {
@@ -40,7 +30,7 @@ impl Reported<ComponentFacts> {
     /// The components alone cannot name every unread file, so stderr does.
     pub fn components(&self) -> &[ComponentFacts] {
         let consequence = "its components, and what others inherit from them, are missing";
-        warn_incomplete_files(&self.incomplete_files, consequence);
+        crate::cli::warn_incomplete_files(&self.incomplete_files, consequence);
         &self.items
     }
 }
@@ -56,7 +46,7 @@ impl Reported<Violation> {
     /// The findings alone cannot name any unread file, so stderr does.
     pub fn findings(&self) -> &[Violation] {
         let consequence = "its components were not checked, nor what others inherit from them";
-        warn_incomplete_files(&self.incomplete_files, consequence);
+        crate::cli::warn_incomplete_files(&self.incomplete_files, consequence);
         &self.items
     }
 

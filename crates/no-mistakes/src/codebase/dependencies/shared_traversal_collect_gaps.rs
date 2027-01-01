@@ -121,11 +121,23 @@ fn asset_gaps(
         return Ok(Vec::new());
     }
     let sources = shared.dataset.sources_for(&shared.root);
-    if !sources.has_sass_loads() && !sources.has_graphql_imports() {
+    let configs = matches!(direction, Direction::Deps)
+        && expanded.iter().filter_map(|node| node.as_file())
+            .any(|file| file.extension().is_some_and(|ext| ext == "json"));
+    if !configs && !sources.has_sass_loads() && !sources.has_graphql_imports() {
         return Ok(Vec::new());
     }
     let graph = report_graph(args.include_symbols, shared, allowed)?;
     let mut gaps = Vec::new();
+    if configs {
+        use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
+        for node in expanded {
+            if let Some((file, detail)) = node.as_file().and_then(|path| graph.config_input_gaps.get_key_value(path))
+            {
+                gaps.push(TsConfigDiagnostic::config(TsConfigDiagnosticKind::InvalidExtends, file, detail));
+            }
+        }
+    }
     if sources.has_sass_loads() {
         gaps.extend(sass_gaps(graph.as_ref(), direction, expanded));
     }

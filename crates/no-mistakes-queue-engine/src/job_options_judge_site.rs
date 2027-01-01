@@ -19,6 +19,9 @@ pub(super) fn judge_site(
     covered_by_retention: &[&str],
     index: &DefaultsIndex,
 ) -> Option<Note> {
+    if site.source == crate::facts::wrapper::OptionSource::Body {
+        return None;
+    }
     let unnamed = index.unnamed_queue(site);
     if site.binding.is_some() && site.queue_name.is_none() && unnamed.is_none() {
         return None;

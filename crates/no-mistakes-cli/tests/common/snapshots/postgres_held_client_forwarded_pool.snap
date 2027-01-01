@@ -10,7 +10,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/cases.mts",
           "import": "begin",
           "line": 59,
-          "message": "The explicit pool may be the configured default. Pass the same pool explicitly to both factories or finish the first transaction before this call.",
+          "message": "The explicit pool may be the default. Pass the same pool explicitly in both calls or finish the first transaction before this call.",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await begin()",
           "target": "unanalyzable"
@@ -19,7 +19,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/cases.mts",
           "import": "bounded",
           "line": 49,
-          "message": "The explicit pool may be the configured default. Pass the same pool explicitly to both factories or finish the first transaction before this call.",
+          "message": "The explicit pool may be the default. Pass the same pool explicitly in both calls or finish the first transaction before this call.",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await bounded(5, shared)",
           "target": "unanalyzable"
@@ -46,7 +46,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/cases.mts",
           "import": "fallback",
           "line": 46,
-          "message": "The explicit pool may be the configured default. Pass the same pool explicitly to both factories or finish the first transaction before this call.",
+          "message": "The explicit pool may be the default. Pass the same pool explicitly in both calls or finish the first transaction before this call.",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await fallback()",
           "target": "unanalyzable"
@@ -55,7 +55,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/cases.mts",
           "import": "fallback",
           "line": 47,
-          "message": "The explicit pool may be the configured default. Pass the same pool explicitly to both factories or finish the first transaction before this call.",
+          "message": "The explicit pool may be the default. Pass the same pool explicitly in both calls or finish the first transaction before this call.",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await fallback(undefined)",
           "target": "unanalyzable"
@@ -64,7 +64,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/cases.mts",
           "import": "localFallback",
           "line": 44,
-          "message": "The explicit pool may be the configured default. Pass the same pool explicitly to both factories or finish the first transaction before this call.",
+          "message": "The explicit pool may be the default. Pass the same pool explicitly in both calls or finish the first transaction before this call.",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await localFallback()",
           "target": "unanalyzable"
@@ -73,7 +73,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/cases.mts",
           "import": "localFallback",
           "line": 45,
-          "message": "The explicit pool may be the configured default. Pass the same pool explicitly to both factories or finish the first transaction before this call.",
+          "message": "The explicit pool may be the default. Pass the same pool explicitly in both calls or finish the first transaction before this call.",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "await localFallback(undefined)",
           "target": "unanalyzable"

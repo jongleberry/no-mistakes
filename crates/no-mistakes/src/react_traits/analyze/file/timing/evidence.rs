@@ -1,0 +1,101 @@
+use super::Timing;
+use oxc_ast::ast::{Expression, FormalParameters};
+use oxc_span::{GetSpan, Span};
+
+impl<'a> Timing<'a> {
+    pub(super) fn enter(&mut self, span: Span, params: &'a FormalParameters<'a>) -> Option<Span> {
+        for (i, param) in params.items.iter().enumerate() {
+            if let Some(init) = param.initializer.as_deref() {
+                self.handled(init);
+                self.defaults.insert((span, i), init);
+            }
+        }
+        self.functions.push(span);
+        self.parents.insert(span, self.owner);
+        self.params.insert(
+            span,
+            params
+                .items
+                .iter()
+                .map(|p| {
+                    p.pattern
+                        .get_binding_identifier()
+                        .map(|id| id.name.as_str())
+                })
+                .collect(),
+        );
+        self.owner.replace(span)
+    }
+    pub(super) fn defer(&mut self, value: &'a Expression<'a>) {
+        self.handled(value);
+        if let Some(owner) = self.owner {
+            self.later.entry(owner).or_default().push(value);
+        }
+    }
+
+    // Declarations without a consumer are inert. Check block bindings within
+    // their lexical extent so an outer use cannot activate a shadow.
+    pub(super) fn inactive(&self, target: Span) -> bool {
+        let unused = |scope: Span, name: &str| {
+            !self
+                .references
+                .get(name)
+                .into_iter()
+                .flatten()
+                .any(|site| scope.contains_inclusive(*site))
+        };
+        self.locals
+            .iter()
+            .any(|(block, name, value)| *value == target && unused(*block, name))
+            || self.bindings.iter().any(|((scope, name), value)| {
+                *value == target && scope.is_some_and(|s| unused(s, name))
+            })
+            || self
+                .methods
+                .iter()
+                .any(|(_, key, method)| *method == target && key == "componentDidMount")
+            || self.members.values().any(|members| {
+                members.iter().any(|(name, value)| {
+                    value.get_inner_expression().span() == target
+                        && !self.references.contains_key(name.as_str())
+                })
+            })
+    }
+    // A method named then is also legal on a synchronous API. Only defer
+    // the continuation when its receiver is a known promise producer.
+    pub(super) fn promise(&self, receiver: &Expression<'_>, owner: Span) -> bool {
+        let mut expr = receiver;
+        for _ in 0..=self.bindings.len() + self.calls.len() + 32 {
+            match expr.get_inner_expression() {
+                Expression::NewExpression(new) => return new.callee.is_specific_id("Promise"),
+                Expression::CallExpression(call) => {
+                    if call.callee.is_specific_id("fetch") {
+                        return true;
+                    }
+                    let Expression::StaticMemberExpression(m) = &call.callee else {
+                        return false;
+                    };
+                    if m.object.is_specific_id("Promise") {
+                        return true;
+                    }
+                    if !matches!(m.property.name.as_str(), "then" | "catch" | "finally") {
+                        return false;
+                    }
+                    expr = &m.object;
+                }
+                Expression::Identifier(id) => {
+                    let Some(init) = self
+                        .bindings
+                        .get(&(Some(owner), id.name.as_str()))
+                        .and_then(|value| self.initializers.get(value))
+                    else {
+                        return false;
+                    };
+                    expr = init;
+                }
+                _ => return false,
+            }
+        }
+        false
+    }
+}

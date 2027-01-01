@@ -12,7 +12,6 @@ use no_mistakes_ts_analysis::fetch_method::FetchMethodEnv;
 use oxc_ast::ast::Program;
 use std::path::Path;
 use std::sync::Arc;
-
 #[path = "domain_types.rs"]
 mod domain_types;
 #[path = "domain_walk.rs"]
@@ -29,7 +28,6 @@ pub(crate) use effect_calls::collect_effect_calls;
 #[path = "project_http_calls.rs"]
 mod project_http_calls;
 pub(crate) use project_http_calls::ProjectHttpCall;
-
 #[derive(Default)]
 pub(crate) struct DomainFacts {
     pub route_refs: Vec<RouteRef>,
@@ -49,6 +47,7 @@ pub(crate) struct DomainFacts {
     pub trpc_procedures: crate::codebase::ts_trpc::router::RouterModule,
     pub trpc_calls: Vec<crate::codebase::ts_trpc::TrpcCallFact>,
     pub call_sites: Vec<CallSiteFact>,
+    pub(crate) constructors: Vec<CallSiteFact>,
     pub call_owners: Vec<CallOwnerFact>,
 }
 
@@ -154,6 +153,7 @@ pub(crate) fn collect_domain_facts(
         trpc_procedures,
         trpc_calls: fused.trpc_calls,
         call_sites: fused.call_sites,
+        constructors: fused.constructors,
         call_owners: fused.call_owners,
     }
 }

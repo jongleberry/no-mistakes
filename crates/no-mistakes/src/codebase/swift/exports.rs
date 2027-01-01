@@ -2,8 +2,8 @@
 //! the Swift frontend already parsed for each file.
 pub mod calls;
 mod helpers;
-mod retention;
 mod refs;
+mod retention;
 mod scope;
 
 use crate::codebase::dotnet::csharp_exports::first_tree_error_line;

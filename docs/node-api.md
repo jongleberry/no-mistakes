@@ -25,6 +25,8 @@ so an empty `files` list cannot rule out dependencies or dependents.
 For TypeScript and JavaScript, `symbols()` and the corresponding `analyzeProject()`
 report return usable files alongside optional `unanalyzed` entries with a
 `file` and `reason`. The request still fails when no file has an answer.
+A wildcard row carries `reExport.namesNotListed: true` because
+it identifies the source and leaves individual names unlisted.
 The ordinary import graph keeps recovered imports. Route-import traversal
 skips files with syntax errors. Look for `source-parse-error` in traversal
 diagnostics and test plan or impacted check warnings before trusting an empty result.

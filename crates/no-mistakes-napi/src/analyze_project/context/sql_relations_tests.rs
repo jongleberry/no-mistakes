@@ -153,3 +153,37 @@ fn a_report_without_a_selector_is_rejected_before_any_file_is_read() {
         "at least one of sqlTags, sqlConstants or importSpecifier is required"
     );
 }
+
+#[test]
+fn append_contract_requires_the_import_identity_and_a_relation_position() {
+    let root =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/sql-relations/identifier");
+    let tag = json!({"module":"sql-template-strings","name":"default"});
+    let options = json!({
+        "root":root, "files":["edges.mts","missing.mts"], "sqlTags":[tag],
+        "sqlIdentifierHelpers":[{"module":"./helpers.mts","name":"pick","argumentIndex":1}]
+    });
+    let report: Value = serde_json::from_str(
+        &crate::queries::sql_relations::sql_relations_json_impl(options).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        report["dynamicRelations"],
+        json!([
+            {"file":"edges.mts","line":7,"access":"read","memberPath":"config.source"},
+            {"file":"edges.mts","line":8,"access":"write","memberPath":"config.target"}
+        ])
+    );
+    assert!(report["unresolved"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|r| r["file"] == "missing.mts"));
+    let batch:Value=serde_json::from_str(&analyze_project_json_impl(crate::options::test_json_arg(json!({
+        "root":root.join("configured"), "reports":[{"type":"sqlRelations","files":["input.mts"],"sqlTags":[tag]}]
+    }).to_string())).unwrap()).unwrap();
+    assert_eq!(
+        batch["reports"][0]["result"]["dynamicRelations"][0]["memberPath"],
+        "config.source"
+    );
+}

@@ -82,16 +82,19 @@ impl PreparedSqlRelations {
             );
             constants.entry(path).or_default().insert(name.to_owned());
         }
-        Ok(Self {
+        let mut prepared = Self {
             root,
             files,
             target: TemplateRelationOptions {
+                identifier_helpers: Default::default(),
                 tags,
                 executors,
                 constants: constants.into(),
             },
             relations,
-        })
+        };
+        prepared.add_identifiers(&args.sql_identifier_helpers)?;
+        Ok(prepared)
     }
 
     /// Whether a relation as the SQL spells it was asked for.

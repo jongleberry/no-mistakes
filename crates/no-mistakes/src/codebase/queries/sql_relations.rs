@@ -13,6 +13,7 @@ use std::io::{self, Write};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
+mod identifiers;
 mod prepared;
 mod read;
 
@@ -28,6 +29,10 @@ pub struct SqlRelationsArgs {
     /// default import as MODULE#default. Repeatable.
     #[arg(long = "sql-tag", value_name = "MODULE#NAME")]
     pub sql_tags: Vec<String>,
+
+    /// Preserve the zero-based argument of this exact identifier helper import. Repeatable.
+    #[arg(long = "sql-identifier-helper", value_name = "MODULE#NAME:INDEX", value_parser=identifiers::parse)]
+    pub sql_identifier_helpers: Vec<crate::config::v2::schema::SqlIdentifierHelper>,
 
     /// Read a literal const exported by this exact input file. Repeatable.
     #[arg(long = "sql-constant", value_name = "FILE#NAME")]
@@ -147,9 +152,11 @@ impl Report for SqlRelationsReport {
 
 fn compute(args: &SqlRelationsArgs, missing_source: &str) -> Result<SqlRelationsReport> {
     let cwd = std::env::current_dir()?;
-    let prepared = PreparedSqlRelations::with_source_error(args, &cwd, missing_source)?;
+    let mut prepared = PreparedSqlRelations::with_source_error(args, &cwd, missing_source)?;
     let session = AnalysisSession::new(crate::diagnostics::current());
     session.prepare_source_config(&prepared.root, None)?;
+    let config = session.config(&prepared.root, None)?;
+    prepared.configure_identifiers(&config)?;
     prepared.report(&session, None)
 }
 

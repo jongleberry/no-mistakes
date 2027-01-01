@@ -747,6 +747,7 @@
   "SqlEvidenceKind",
   "SqlExecutorProfile",
   "SqlObligationVerdict",
+  "SqlIdentifierHelper",
   "SqlRelation",
   "SqlRelationAccess",
   "SqlRelationQualifier",

@@ -30,6 +30,7 @@ pub enum Shape {
     Object(Vec<Attribute>),
     Alternatives(Box<[Shape; 2]>),
     Binding(SymbolId),
+    ImportedCall(SymbolId),
     Unknown,
 }
 

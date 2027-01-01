@@ -103,6 +103,8 @@ mod cli_test_plan_swift_graph_scope_cases;
 mod cli_test_plan_swift_native_fallback;
 #[path = "cli_test_plan_swift_root_package_warning.rs"]
 mod cli_test_plan_swift_root_package_warning;
+#[path = "cli_test_plan_swift_sources_and_computed_path.rs"]
+mod cli_test_plan_swift_sources_and_computed_path;
 #[path = "cli_test_plan_swift_native_source.rs"]
 mod cli_test_plan_swift_native_source;
 #[path = "cli_task_input_globs.rs"]

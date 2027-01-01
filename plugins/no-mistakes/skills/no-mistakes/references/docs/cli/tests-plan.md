@@ -1154,8 +1154,14 @@ complete SwiftPM package folder that belongs to no target and is not excluded by
 that manifest (for example an unconfigured app beneath a root package) is also
 skipped and emits `unconfigured-swift-test` stating it belongs to no test
 target; non-test target sources and manifest exclusions emit no warning, and
-nested packages are judged by the innermost package folder. Incomplete
-configured roots keep filename fallback scoped inside their own folder: SwiftPM
+nested packages are judged by the innermost package folder. A `.swift` file
+under a test target's root that its explicit `sources` list leaves out also
+emits `unconfigured-swift-test`, unless the manifest or `tests.swift.projects`
+excludes it. Packages with a target whose `path` had to be guessed because it is
+computed emit no `unconfigured-swift-test` warning, while test selection stays
+unchanged and adjacent unconfigured apps or nested packages with known roots
+still warn. Incomplete configured roots keep filename fallback scoped inside
+their own folder: SwiftPM
 packages with missing or unparseable manifests, unresolved test target roots, or
 manifest gaps (excluding complete nested SwiftPM packages), and Xcode projects
 or workspaces with missing or malformed manifests or unreadable test-target

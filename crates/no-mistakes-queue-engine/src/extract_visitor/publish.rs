@@ -3,6 +3,7 @@
 use super::QueueVisitor;
 use crate::extract_model::ProducerBinding;
 use oxc_ast::ast::Expression;
+use oxc_span::GetSpan;
 
 impl<'a> QueueVisitor<'a> {
     pub(super) fn publish_result(&mut self, value: &Expression<'a>) -> Option<ProducerBinding> {
@@ -33,8 +34,50 @@ impl<'a> QueueVisitor<'a> {
         }
     }
 
+    // Export lists can precede the declaration. Consult the completed module
+    // bindings rather than a same-named local in a nested scope.
+    pub(crate) fn publish_exports(&mut self) {
+        let initializers = self
+            .facts
+            .exported_values
+            .iter()
+            .chain(self.facts.default_export_alias.iter())
+            .chain(self.facts.reexports.iter().map(|(_, local)| local))
+            .filter_map(|name| {
+                let binding = self
+                    .object_bindings
+                    .named(name)
+                    .iter()
+                    .find(|binding| binding.scope_depth == 0)?;
+                let init = binding.init?;
+                matches!(
+                    init.get_inner_expression(),
+                    Expression::CallExpression(_) | Expression::AwaitExpression(_)
+                )
+                .then_some((binding.name, init))
+            })
+            .collect::<Vec<_>>();
+        for (name, init) in initializers {
+            self.export_publish_result(name, init);
+        }
+    }
+
+    pub(crate) fn export_publish_result(&mut self, name: &str, value: &Expression<'_>) {
+        let at = value.span().start;
+        self.note_publish_result(at, value);
+        if self.facts.publish_results.contains_key(&at) {
+            self.facts
+                .exported_publish_results
+                .insert(name.to_owned(), at);
+        }
+    }
+
     pub(super) fn note_publish_result(&mut self, at: u32, value: &Expression<'_>) {
-        let Expression::CallExpression(call) = value.get_inner_expression() else {
+        let value = match value.get_inner_expression() {
+            Expression::AwaitExpression(awaited) => awaited.argument.get_inner_expression(),
+            other => other,
+        };
+        let Expression::CallExpression(call) = value else {
             return;
         };
         let callee = call.callee.get_inner_expression();

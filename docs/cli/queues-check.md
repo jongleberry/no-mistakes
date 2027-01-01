@@ -9,7 +9,11 @@ complete list; structured output keeps one entry per finding.
 
 A glide-mq publish without a matching subscriber on the same stream in
 the analyzed files produces an `unmatched-producer` finding. This can fail
-the check when subscribers live in another repository. If a named handler
+the check when subscribers live in another repository. A named `BroadcastWorker`
+handler with no publisher in the analyzed files produces an `unmatched-worker`
+finding. This can fail the check when publishers live elsewhere. A publish
+through an exported factory result warns when the stream is unknown.
+If a named handler
 could accept the subject but its subscription filter is unreadable, the
 publisher gets a warning instead. This includes configured worker factories
 whose implementations cannot be read. If a wildcard subscriber is outside the

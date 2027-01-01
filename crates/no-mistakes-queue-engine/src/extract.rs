@@ -5,7 +5,6 @@ use oxc_ast_visit::Visit;
 use oxc_semantic::Scoping;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
-
 pub fn needs_wait_scoping(
     source: &str,
     roles: &no_mistakes_rule_kernel::config::queues::QueueFactoryRoles,
@@ -156,6 +155,7 @@ fn extract_queue_facts<'a>(
     visitor.note_wrapper_replacements(program);
     visitor.visit_program(program);
     visitor.publish_commonjs(program);
+    visitor.publish_exports();
     super::extract_factory::resolve_default_function(&mut visitor.facts, program);
     visitor.workers.settle(
         &mut visitor.facts,

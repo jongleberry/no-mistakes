@@ -62,6 +62,10 @@ impl<'a> QueueVisitor<'a> {
                 }
             }
             let exported = export_name(exported);
+            self.export_publish_result(&exported, value);
+            if self.facts.exported_publish_results.contains_key(&exported) {
+                self.facts.exported_values.insert(exported.clone());
+            }
             if self.is_builtin_non_queue_init(value) {
                 self.facts.exported_values.insert(exported.clone());
                 self.facts.forwarding.ordinary_exports.insert(exported);

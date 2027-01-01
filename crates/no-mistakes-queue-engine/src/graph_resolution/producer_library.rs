@@ -76,31 +76,7 @@ fn plausible<R: ImportResolverFacade>(
         ProducerBinding::Named(name) => name,
         ProducerBinding::Local(at) if file.broadcast_types.contains(at) => return true,
         ProducerBinding::Local(at) if file.publish_results.contains_key(at) => {
-            let (source, export) = &file.publish_results[at];
-            let Some(source) = source else {
-                return file.broadcast_factories.contains(export);
-            };
-            let relative = source.starts_with("./") || source.starts_with("../");
-            let Some(target) = resolver
-                .resolve(source, path)
-                .and_then(|file| remapper.remap(&file))
-            else {
-                return relative;
-            };
-            let result = follow_export_candidates(
-                facts,
-                resolver,
-                remapper,
-                &target,
-                export,
-                FollowKind::Value,
-            );
-            return (relative && result.unresolved)
-                || result.candidates.iter().any(|origin| {
-                    facts[&origin.file]
-                        .broadcast_factories
-                        .contains(&origin.binding)
-                });
+            return possible_result(facts, resolver, remapper, path, *at);
         }
         ProducerBinding::Local(at) => match file.queue_declarations.get(at) {
             Some(LocalQueue::ImportedQueue(name)) => name,
@@ -109,7 +85,7 @@ fn plausible<R: ImportResolverFacade>(
         },
         _ => return false,
     };
-    let Some((source, imported)) = file.string_imports.get(name) else {
+    let Some((source, imported)) = crate::export_origin::imported_binding(file, name) else {
         return false;
     };
     if !source.starts_with("./") && !source.starts_with("../") {
@@ -130,9 +106,15 @@ fn plausible<R: ImportResolverFacade>(
         FollowKind::Value,
     );
     match followed.followed.end {
-        Some(ExportEnd::Origin(origin)) => facts[&origin.file]
-            .queue_binding_declarations
-            .contains_key(&origin.binding),
+        Some(ExportEnd::Origin(origin)) => {
+            let file = &facts[&origin.file];
+            file.queue_binding_declarations
+                .contains_key(&origin.binding)
+                || file
+                    .exported_publish_results
+                    .get(&origin.binding)
+                    .is_some_and(|at| possible_result(facts, resolver, remapper, &origin.file, *at))
+        }
         Some(ExportEnd::NoFacts { .. }) => true,
         None => followed.unresolved,
     }
@@ -164,4 +146,40 @@ pub(super) fn sites<'a, R: ImportResolverFacade>(
         };
         Some((site, library, binding))
     })
+}
+
+fn possible_result<R: ImportResolverFacade>(
+    facts: &HashMap<PathBuf, FileFacts>,
+    resolver: &R,
+    remapper: &dyn crate::PathRemapper,
+    path: &Path,
+    at: u32,
+) -> bool {
+    use crate::export_origin::{follow_export_candidates, FollowKind};
+    let file = &facts[path];
+    let (source, export) = &file.publish_results[&at];
+    let Some(source) = source else {
+        return file.broadcast_factories.contains(export);
+    };
+    let relative = source.starts_with("./") || source.starts_with("../");
+    let Some(target) = resolver
+        .resolve(source, path)
+        .and_then(|file| remapper.remap(&file))
+    else {
+        return relative;
+    };
+    let result = follow_export_candidates(
+        facts,
+        resolver,
+        remapper,
+        &target,
+        export,
+        FollowKind::Value,
+    );
+    (relative && result.unresolved)
+        || result.candidates.iter().any(|origin| {
+            facts[&origin.file]
+                .broadcast_factories
+                .contains(&origin.binding)
+        })
 }

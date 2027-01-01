@@ -44,7 +44,7 @@ impl QueueVisitor<'_> {
         }
     }
 
-    fn lexical_name(&self, name: &str, at: u32, depth: u8) -> QueueName {
+    pub(crate) fn lexical_name(&self, name: &str, at: u32, depth: u8) -> QueueName {
         let Some(binding) = self.lexical_binding(name, at) else {
             let imported = self.facts.string_imports.contains_key(name);
             return (None, imported.then(|| name.to_string()));

@@ -70,6 +70,8 @@ pub struct FileData {
     pub(crate) broadcast_types: no_mistakes_ts_facts::fx::FxHashSet<u32>,
     pub(crate) broadcast_factories: HashSet<String>,
     /// A missing source denotes a call to a module-local function.
+    /// Module value to the initializer whose factory must be checked at a publish site.
+    pub(crate) exported_publish_results: HashMap<String, u32>,
     pub(crate) publish_results: HashMap<u32, (Option<String>, String)>,
     pub(crate) broadcast_declarations: HashSet<u32>,
     pub queue_declaration_libraries: HashMap<u32, QueueLibrary>,

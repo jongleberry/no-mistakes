@@ -17,7 +17,9 @@ A glide-mq `Broadcast.publish` uses its subject as the job identity.
 An inline constructor identifies the same stream as a stored instance.
 A namespace constructor identifies the stream in an instance or static field,
 including a field with a declared type. A local or imported function returning
-a Broadcast identifies a possible publisher. A missing relative module or
+a Broadcast identifies a possible publisher. This also covers an exported
+factory result, including an awaited call, imported through a barrel.
+A missing relative module or
 unresolved re-export can hide such a return, so the publisher remains
 unresolved. An unknown package client alone provides no such evidence. When
 only a parameter, variable or field type identifies a glide-mq `Broadcast`,
@@ -31,7 +33,8 @@ implementations construct one are followed; a fixed implementation filter or
 a forwarded call-site options object supplies the filter. The implementation
 is followed through named, renamed, and star re-exports. A missing or
 ambiguous implementation, or a spread at or before that options argument,
-makes the filter unreadable. Subscriptions do not become nodes; the subscriber file is the worker endpoint. `Queue` and
+makes the filter unreadable. Subject identifiers use their lexical binding.
+A parameter hiding a constant makes the filter unreadable. Subscriptions do not become nodes; the subscriber file is the worker endpoint. `Queue` and
 `Broadcast` with one name share the glide-mq stream, so `add` can reach a
 `BroadcastWorker` and `publish` can reach a plain `Worker`. An unreadable
 subject or filter is reported as unresolved and adds no certain edge. When a

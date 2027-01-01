@@ -92,7 +92,7 @@ fn vitest_entrypoint_plan_warns_on_reachable_unread_backend_sources() {
         &std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/codebase-analysis/plan-unread-backend/fixture"),
     );
-    let args = no_mistakes_core::tests::PlanArgs {
+    let mut args = no_mistakes_core::tests::PlanArgs {
         framework: Some(TestFramework::Vitest),
         root,
         config: None,
@@ -106,7 +106,7 @@ fn vitest_entrypoint_plan_warns_on_reachable_unread_backend_sources() {
         diff: None,
         diff_stdin: false,
         diff_command: None,
-        entrypoints: vec!["go/money/money.go".into()],
+        entrypoints: Vec::new(),
         entrypoint_symbols: Vec::new(),
         include_symbols: false,
         diff_content: None,
@@ -122,16 +122,19 @@ fn vitest_entrypoint_plan_warns_on_reachable_unread_backend_sources() {
         include_comment: false,
         include_glob: Vec::new(),
     };
-    let plan = crate::plan::detailed_plan(&args).unwrap();
-    let mut unread: Vec<&str> = plan
-        .warnings
-        .iter()
-        .filter(|w| w.r#type == "unreadable-source")
-        .map(|w| w.file.as_str())
-        .collect();
-    unread.sort_unstable();
-    assert_eq!(
-        unread,
-        ["go/routes/latin1.go", "python/workers/latin1_worker.py"]
-    );
+    for entry in ["go/money/money.go", "go/money/money.go#Format"] {
+        args.entrypoints = vec![entry.into()];
+        let plan = crate::plan::detailed_plan(&args).unwrap();
+        let mut unread: Vec<&str> = plan
+            .warnings
+            .iter()
+            .filter(|w| w.r#type == "unreadable-source")
+            .map(|w| w.file.as_str())
+            .collect();
+        unread.sort_unstable();
+        assert_eq!(
+            unread,
+            ["go/routes/latin1.go", "python/workers/latin1_worker.py"]
+        );
+    }
 }

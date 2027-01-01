@@ -33,15 +33,34 @@ fn to_project(
             "Storybook stories",
         );
     }
-    let storybook = options.storybook.is_some();
+    let mut exclude_mdx = options.storybook.is_some();
     let mut include_base = discovery;
-    if let Some(plugin) = options.storybook.take() {
-        // Without a narrower inventory, keep Storybook's repository-relative globs.
-        let scoped = discovery_dir
+    if let Some(plugins) = options.storybook.take() {
+        // Storybook never collects MDX. When ordinary Vitest globs can also
+        // apply, filter the story matches before unioning the two lists so a
+        // project-wide exclusion cannot erase an explicit MDX test.
+        let mut scoped = discovery_dir
             .as_deref()
             .filter(|dir| *dir != root && resolver.visible_files().is_some());
+        if plugins.optional && options.include.is_some() {
+            scoped = Some(scoped.unwrap_or(root));
+            exclude_mdx = false;
+        }
         include_base = scoped.unwrap_or(root);
-        options.include = Some(plugin.apply(&mut options, config_dir, root, scoped, resolver));
+        let mut stories = Vec::new();
+        let mut incomplete = options.unread_storybook.is_some();
+        for plugin in plugins.calls {
+            let (patterns, gap) =
+                plugin.apply(&mut options, config_dir, cwd, root, scoped, resolver);
+            stories.extend(patterns);
+            incomplete |= gap;
+        }
+        // A branch without the addon uses Vitest discovery, relative to test.dir.
+        if plugins.optional || (incomplete && options.include.is_some()) {
+            let include = options.include.take().unwrap_or_else(default_include);
+            stories.extend(patterns::prefix_globs(include_base, discovery, &include));
+        }
+        options.include = Some(stories);
     }
     let unproven_include = options.unproven_include();
     // Patterns read from Storybook main start at include_base. The runner defaults
@@ -95,22 +114,19 @@ fn to_project(
     let mut exclude = options
         .exclude
         .unwrap_or_else(|| defaults::exclude(config_dir));
-    if storybook {
+    if exclude_mdx {
         // The addon excludes documentation even when main lists it alongside CSF.
         exclude.push("**/*.mdx".to_owned());
     }
-    let source_matches = patterns::include_source(
-        &options.suites.in_source,
-        &exclude,
-        discovery,
-        resolver,
-    );
+    let source_matches =
+        patterns::include_source(&options.suites.in_source, &exclude, discovery, resolver);
     options.conditions.unknown |= options.hidden_fields || options.unresolved_entry;
     let runtime_aliases = options::combined_aliases(options.test_aliases, options.aliases);
     let suite_include: Vec<String> = include.iter().chain(&source_matches).cloned().collect();
-    let additional_suites = options
-        .suites
-        .patterns(root, discovery, defaults.then_some(&suite_include));
+    let additional_suites =
+        options
+            .suites
+            .patterns(root, discovery, defaults.then_some(&suite_include));
     ConfigProject {
         config: None,
         run_config: options.standalone_config_path.map(|path| {

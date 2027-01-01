@@ -2,6 +2,7 @@
 //! find every JSX callsite that renders it, the stories/tests that import it, and
 //! the prop type names it exports.
 
+mod dynamic;
 mod helpers;
 mod link;
 mod prepared;
@@ -32,8 +33,10 @@ pub fn collect_usage_file_facts(
     semantic: Option<&oxc_semantic::Semantic<'_>>,
 ) -> UsageFileFacts {
     let import_table = build_import_table(program);
+    let loaders = dynamic::bindings(program, &import_table);
     let imports = import_table
         .values()
+        .chain(loaders.values())
         .filter_map(|entry| {
             let specifier = entry.module.to_str()?;
             Some((specifier.to_string(), entry.exported_name.clone()))
@@ -42,6 +45,7 @@ pub fn collect_usage_file_facts(
     let callsites = collect_jsx_callsites(
         program,
         &import_table,
+        &loaders,
         &file.to_path_buf(),
         source,
         semantic,

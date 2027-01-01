@@ -1,26 +1,25 @@
 //! Match a JSX parameter to direct calls of its own helper. Each argument is
 //! resolved in the caller's scope and each default in the declaration's scope.
 use super::super::components::is_component_name;
-use oxc_ast::ast::{Argument, CallExpression, Expression, FormalParameters, Program};
+use oxc_ast::ast::{Argument, CallExpression, Expression, FormalParameters, JSXElementName};
 use oxc_ast::AstKind;
-use oxc_semantic::{Scoping, Semantic, SemanticBuilder, SymbolId};
+use oxc_semantic::{Scoping, Semantic, SymbolId};
 use oxc_span::{GetSpan, Span};
 use std::collections::{BTreeSet, HashMap};
 
 pub(super) type Targets = HashMap<Span, BTreeSet<String>>;
 
-pub(super) fn collect(program: &Program<'_>, prepared: Option<&Semantic<'_>>) -> Targets {
+pub(super) fn module_reference(scope: &Scoping, name: &JSXElementName<'_>) -> bool {
+    name.get_identifier().is_some_and(|id| {
+        scope
+            .get_reference(id.reference_id())
+            .symbol_id()
+            .is_some_and(|symbol| scope.get_root_binding(id.name) == Some(symbol))
+    })
+}
+
+pub(super) fn collect(semantic: &Semantic<'_>) -> Targets {
     let mut targets = Targets::new();
-    if !program.source_type.is_jsx() {
-        return targets;
-    }
-    let owned;
-    let semantic = if let Some(semantic) = prepared {
-        semantic
-    } else {
-        owned = SemanticBuilder::new().with_build_nodes(true).build(program);
-        &owned.semantic
-    };
     for node in semantic.nodes().iter() {
         let (helper, params) = match node.kind() {
             AstKind::Function(f) if !f.is_expression() && !f.generator => {

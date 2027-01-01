@@ -432,3 +432,33 @@ fn helper_parameters_preserve_callsite_identity() {
     assert_eq!(shade.callsites[1].props, ["override"]);
     assert!(lamp.incomplete_files.is_empty());
 }
+
+#[test]
+fn dynamic_named_exports_keep_jsx_props_and_spreads() {
+    let root = fixture()
+        .join("../../dynamic/fixture")
+        .canonicalize()
+        .unwrap();
+    let report = run_usages(&root, None, "panel.tsx#Panel", &[], &UsagesInclude::all()).unwrap();
+    let sites = report.callsites;
+    assert_eq!(sites.len(), 3);
+    assert_eq!(sites[0].component, "Panel");
+    assert_eq!(sites[0].file, "screen.tsx");
+    assert_eq!(sites[0].line, 11);
+    assert_eq!(sites[0].props, ["compact"]);
+    assert!(!sites[0].has_spread);
+    assert_eq!(sites[1].line, 12);
+    assert!(sites[1].has_spread);
+    assert_eq!(sites[2].line, 39);
+    assert_eq!(sites[2].props, ["preview"]);
+
+    for target in ["screen.tsx#Second", "screen.tsx"] {
+        let wrapper = run_usages(&root, None, target, &[], &UsagesInclude::all()).unwrap();
+        assert_eq!(wrapper.callsites.len(), 2, "{target}");
+        let site = &wrapper.callsites[0];
+        assert_eq!(site.component, "Second");
+        assert_eq!(site.line, 12);
+        assert_eq!(wrapper.callsites[1].line, 39);
+        assert!(site.has_spread);
+    }
+}

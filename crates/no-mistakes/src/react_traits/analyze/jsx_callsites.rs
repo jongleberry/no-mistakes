@@ -42,6 +42,8 @@ impl<'a> Visit<'a> for Sites<'a> {
 
 struct Callsites<'a> {
     import_table: &'a ImportTable,
+    loaders: &'a ImportTable,
+    scope: Option<&'a oxc_semantic::Scoping>,
     local_components: &'a HashMap<String, String>,
     file_path: &'a PathBuf,
     source: &'a str,
@@ -69,22 +71,39 @@ impl Callsites<'_> {
                     return;
                 }
                 // Two local aliases can import the same component.
-                let targets: std::collections::BTreeSet<_> = names
-                    .iter()
-                    .filter_map(|name| {
-                        resolve_target(
-                            name,
-                            None,
-                            self.import_table,
-                            self.local_components,
-                            self.file_path,
-                        )
-                    })
-                    .collect();
+                let mut targets = std::collections::BTreeSet::new();
+                for name in names {
+                    targets.extend(resolve_target(
+                        name,
+                        None,
+                        self.import_table,
+                        self.local_components,
+                        self.file_path,
+                    ));
+                    if let Some(entry) = self.loaders.get(name) {
+                        targets.insert((entry.module.clone(), entry.exported_name.clone()));
+                    }
+                }
                 for (module, export) in targets {
                     self.push(elem, module, export, None);
                 }
-            } else if let Some((module, export)) = resolve_target(
+                return;
+            }
+            if let Some(entry) = self.loaders.get(&root) {
+                if !self
+                    .scope
+                    .is_some_and(|scope| parameters::module_reference(scope, &elem.name))
+                {
+                    return;
+                }
+                self.push(
+                    elem,
+                    entry.module.clone(),
+                    entry.exported_name.clone(),
+                    first.clone(),
+                );
+            }
+            if let Some((module, export)) = resolve_target(
                 &root,
                 first.as_deref(),
                 self.import_table,
@@ -142,24 +161,33 @@ fn properties(name: &JSXElementName<'_>) -> Vec<String> {
 pub(crate) fn collect_jsx_callsites(
     program: &Program<'_>,
     import_table: &ImportTable,
+    loaders: &ImportTable,
     file_path: &PathBuf,
     source: &str,
     semantic: Option<&oxc_semantic::Semantic<'_>>,
 ) -> Vec<RawCallsite> {
+    let mut sites = Sites::default();
+    sites.visit_program(program);
+    let needs_scope = !sites.elements.is_empty() && (sites.has_candidate || !loaders.is_empty());
+    let built = (semantic.is_none() && needs_scope).then(|| {
+        oxc_semantic::SemanticBuilder::new()
+            .with_build_nodes(sites.has_candidate)
+            .build(program)
+    });
+    let semantic = semantic.or_else(|| built.as_ref().map(|built| &built.semantic));
+    let parameters = semantic
+        .filter(|_| sites.has_candidate)
+        .map(parameters::collect)
+        .unwrap_or_default();
     let local_components = collect_local_components(program);
     let mut visitor = Callsites {
         import_table,
+        loaders,
+        scope: semantic.map(oxc_semantic::Semantic::scoping),
         local_components: &local_components,
         file_path,
         source,
         callsites: Vec::new(),
-    };
-    let mut sites = Sites::default();
-    sites.visit_program(program);
-    let parameters = if sites.has_candidate && !sites.elements.is_empty() {
-        parameters::collect(program, semantic)
-    } else {
-        parameters::Targets::new()
     };
     for elem in sites.elements {
         visitor.record(elem, &parameters);

@@ -55,3 +55,9 @@ it("resolves the same bindings and defaults in oxlint", () => {
     result.stderr,
   ).toEqual(lines);
 });
+
+it("recognizes imported process bindings and skips local shadows", () => {
+  const input = fixture(`${id}/imports.ts`);
+  const reports = lint(input, { [rule]: ["error", { names }] }, "imports.ts");
+  expect(reports.map((m) => m.line)).toEqual([6, 7, 8, 9]);
+});

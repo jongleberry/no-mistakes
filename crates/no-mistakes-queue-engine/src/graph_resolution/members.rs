@@ -1,11 +1,18 @@
 //! Project only a proven field into the file using it. Imports follow the
 //! same value exports (including barrels) as ordinary queue declarations.
-use super::queue_origin::imported_origin;
-use crate::extract_model::{FileFacts, LocalQueue, ProducerBinding, QueueLibrary};
+use super::{member_flow::activate_flow, queue_origin::imported_origin};
+use crate::extract_model::{FileFacts, LocalQueue, QueueLibrary};
 use crate::facts::class_fields::Owner;
 use no_mistakes_ts_analysis::ts_resolver::ImportResolverFacade;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+
+enum Read {
+    Field(Field),
+    Namespace(String),
+    Uncertain,
+    Other,
+}
 
 struct Field {
     origin: (PathBuf, u32),
@@ -21,17 +28,35 @@ fn lookup<R: ImportResolverFacade>(
     remapper: &dyn crate::PathRemapper,
     path: &Path,
     owner: &Owner,
-    key: &str,
-) -> Option<Field> {
+    key: Option<&str>,
+) -> Read {
     let mut file = &facts[path];
     let mut owner = owner;
     let mut current = path.to_owned();
-    // A value can be an exported instance of an imported class.
+    // An exported instance may itself construct an imported class.
     for _ in 0..2 {
         let Owner::Import(local, construct) = owner else {
             break;
         };
-        let origin = imported_origin(facts, resolver, remapper, &current, local)?;
+        let Some(origin) = imported_origin(facts, resolver, remapper, &current, local) else {
+            // An unread project module or broken barrel is not evidence of
+            // an unrelated receiver. Do not infer queues in external packages.
+            let project =
+                crate::export_origin::imported_binding(file, local).is_some_and(|(source, _)| {
+                    source.starts_with("./")
+                        || source.starts_with("../")
+                        || resolver.matches_paths_alias(source, &current)
+                        || resolver
+                            .resolve(source, &current)
+                            .and_then(|p| remapper.remap(&p))
+                            .is_some()
+                });
+            return if project {
+                Read::Uncertain
+            } else {
+                Read::Other
+            };
+        };
         current = origin.file;
         file = &facts[&current];
         let members = &file.class_fields.members;
@@ -39,12 +64,15 @@ fn lookup<R: ImportResolverFacade>(
             return field(file, current, *index, !construct, key);
         }
         if *construct {
-            return None;
+            return Read::Other;
         }
-        owner = members.values.get(&origin.binding)?;
+        let Some(next) = members.values.get(&origin.binding) else {
+            return Read::Other;
+        };
+        owner = next;
     }
     let Owner::Local(index, is_static) = owner else {
-        return None;
+        return Read::Uncertain;
     };
     field(file, current, *index, *is_static, key)
 }
@@ -54,23 +82,28 @@ fn field(
     path: PathBuf,
     index: usize,
     is_static: bool,
-    key: &str,
-) -> Option<Field> {
+    key: Option<&str>,
+) -> Read {
     let members = &file.class_fields.members;
+    let Some(key) = key else {
+        return Read::Uncertain;
+    };
     let name = if is_static {
         format!("static {key}")
     } else {
         key.to_owned()
     };
-    let id = members.fields.get(&(index, name))?;
+    let Some(id) = members.fields.get(&(index, name)) else {
+        return Read::Other;
+    };
     let library = file.queue_declaration_libraries.get(id).copied();
     let flow = members.flows.contains(id);
     let name = match file.queue_declarations.get(id) {
         Some(LocalQueue::Known(name)) => Some(name.clone()),
         _ if library.is_some() || flow || file.class_fields.unresolved.contains(id) => None,
-        _ => return None,
+        _ => return Read::Other,
     };
-    Some(Field {
+    Read::Field(Field {
         origin: (path, *id),
         name,
         library,
@@ -87,54 +120,38 @@ pub(crate) fn resolve<R: ImportResolverFacade>(
     let mut updates = Vec::new();
     for (path, file) in facts.iter() {
         for (&id, (owner, key)) in &file.class_fields.members.reads {
-            let value = lookup(facts, resolver, remapper, path, owner, key);
-            let namespace = file
-                .class_fields
-                .members
-                .namespace
-                .get(&id)
-                .filter(|reference| {
-                    value.is_none()
-                        && imported_origin(facts, resolver, remapper, path, reference).is_some()
-                });
-            updates.push((path.clone(), id, value, namespace.cloned()));
-        }
-    }
-    for (path, id, value, namespace) in updates {
-        let file = facts.get_mut(&path).unwrap();
-        if let Some(reference) = namespace {
-            // Keep the original namespace path, including its option defaults.
-            file.queue_declarations
-                .insert(id, LocalQueue::ImportedQueue(reference));
-            continue;
-        }
-        let Some(field) = value else {
-            // The same pruning as an unproven import held by `this` also
-            // discards job policy and debounce notes for unrelated objects.
-            file.class_fields.imported.insert(id);
-            continue;
-        };
-        if field.flow {
-            if let Some(mut sites) = file.class_fields.members.flow_calls.remove(&id) {
-                let worker = file
-                    .producers
-                    .iter()
-                    .find(|p| matches!(p.binding,ProducerBinding::Local(at) if at==id))
-                    .and_then(|p| p.worker_index);
-                for site in &mut sites {
-                    site.worker_index = worker;
-                    if let ProducerBinding::Flow(name) = &site.binding {
-                        if !site.possible {
-                            *file
-                                .class_fields
-                                .flow_queues
-                                .entry(name.clone())
-                                .or_default() += 1;
-                        }
+            let mut value = lookup(facts, resolver, remapper, path, owner, key.as_deref());
+            if !matches!(value, Read::Field(_)) {
+                if let Some(reference) = file.class_fields.members.namespace.get(&id) {
+                    if imported_origin(facts, resolver, remapper, path, reference).is_some() {
+                        value = Read::Namespace(reference.clone());
                     }
                 }
-                file.producers.extend(sites);
             }
+            updates.push((path.clone(), id, value));
+        }
+    }
+    for (path, id, value) in updates {
+        let file = facts.get_mut(&path).unwrap();
+        let field = match value {
+            Read::Namespace(reference) => {
+                file.queue_declarations
+                    .insert(id, LocalQueue::ImportedQueue(reference));
+                continue;
+            }
+            Read::Other => {
+                file.class_fields.imported.insert(id);
+                continue;
+            }
+            Read::Uncertain => {
+                file.class_fields.unresolved.insert(id);
+                file.broadcast_types.insert(id);
+                continue;
+            }
+            Read::Field(field) => field,
+        };
+        if field.flow {
+            activate_flow(file, id);
             file.class_fields.imported.insert(id);
             continue;
         }

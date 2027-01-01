@@ -25,7 +25,7 @@ pub(crate) fn note_call<'a>(visitor: &mut QueueVisitor<'a>, call: &CallExpressio
             };
             binding
         }
-        (_, Expression::Identifier(id)) => visitor.producer_binding(id.name.as_str(), at),
+        (_, Expression::Identifier(id)) => visitor.identifier_receiver(id, &member.object, at),
         (_, other) if method == "upsertJobScheduler" && visitor.imported_factory_result(other) => {
             ProducerBinding::Unknown
         }

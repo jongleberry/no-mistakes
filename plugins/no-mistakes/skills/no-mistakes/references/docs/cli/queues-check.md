@@ -128,18 +128,20 @@ This includes `FlowProducer.add`, `Broadcast.publish`, and workers that
 read the field's name, such as `new Worker(jobs.q.name, handler)`.
 Named, renamed, default and namespace imports can reach the owner through
 a barrel. A reassigned instance or field cannot prove an external link.
-Inherited fields, getters and destructuring remain unsupported.
+A literal key such as `queues["mail"]` and a direct binding such as
+`const { mail } = queues` work with a stable owner. A dynamic key,
+unreadable import or changed owner leaves a possible queue call unresolved.
+Inherited fields and getters remain unsupported.
 
 `no-mistakes dependents` and `tests plan` do not yet follow a queue that a class
 field holds (`this.queue.add()`), an enqueue through a namespace import
 (`queues.orders.add()`), or a worker class. `queues edges` follows all three.
 
-**Workers of a field-only queue.** A queue is field-only when a class field (or
-a flow producer held in one) declares it and no variable, or other producer the
+**Workers of a field-only queue.** A queue is field-only when a class field, object property
+or a flow producer held in one declares it and no variable, or other producer the
 checks read, names it. A worker on such a queue with a job that has no producer
 gets neither `unmatched-worker` nor `unmatched-worker-unresolved-producers`.
-It gets one `unmatched-worker was not judged because only a class field declares
-this queue` diagnostic instead, which `queues check --include-diagnostics`
+It gets a diagnostic about unresolved callers instead, which `queues check --include-diagnostics`
 prints. Do not delete such a worker on the strength of a clean check.
 
 **Worker classes.** Two class forms declare a worker, held queues or not:

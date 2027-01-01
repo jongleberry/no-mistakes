@@ -728,25 +728,25 @@ expression: report
       "severity": "warning",
       "file": "src/unread-workers.ts",
       "line": 3,
-      "message": "unmatched-worker was not judged because only a class field declares this queue, and calls through inherited fields, getters or other objects are not read"
+      "message": "unmatched-worker was not judged because this queue is declared only in a class field or object property, and some callers may be unresolved"
     },
     {
       "severity": "warning",
       "file": "src/unread-workers.ts",
       "line": 7,
-      "message": "unmatched-worker was not judged because only a class field declares this queue, and calls through inherited fields, getters or other objects are not read"
+      "message": "unmatched-worker was not judged because this queue is declared only in a class field or object property, and some callers may be unresolved"
     },
     {
       "severity": "warning",
       "file": "src/unread-workers.ts",
       "line": 11,
-      "message": "unmatched-worker was not judged because only a class field declares this queue, and calls through inherited fields, getters or other objects are not read"
+      "message": "unmatched-worker was not judged because this queue is declared only in a class field or object property, and some callers may be unresolved"
     },
     {
       "severity": "warning",
       "file": "src/unread-workers.ts",
       "line": 19,
-      "message": "unmatched-worker was not judged because only a class field declares this queue, and calls through inherited fields, getters or other objects are not read"
+      "message": "unmatched-worker was not judged because this queue is declared only in a class field or object property, and some callers may be unresolved"
     },
     {
       "severity": "warning",

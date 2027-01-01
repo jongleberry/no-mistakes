@@ -76,23 +76,6 @@ impl QueueVisitor<'_> {
         if let Some(id) = self.member_field(object) {
             return Some(ProducerBinding::Local(id));
         }
-        // A reassigned imported owner must not fall through to a namespace
-        // producer just because the spelling also fits a re-export.
-        if let Expression::StaticMemberExpression(member) = object.get_inner_expression() {
-            let written = match member.object.get_inner_expression() {
-                Expression::Identifier(id) => self.fields.owners.written(
-                    &id.name,
-                    crate::extract_job_id::referenced_symbol(self, id),
-                    self.scoping,
-                ),
-                value => self.namespace_member(value).is_some_and(|(key, _, _)| {
-                    self.fields.owners.written(&key, None, self.scoping)
-                }),
-            };
-            if written {
-                return None;
-            }
-        }
         if let Some((reference, specifier, imported)) = self.namespace_member(object) {
             // Resolution finds the queue by this name.
             self.facts

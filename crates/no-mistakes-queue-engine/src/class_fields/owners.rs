@@ -9,6 +9,7 @@ use oxc_syntax::symbol::SymbolId;
 #[derive(Default)]
 pub(crate) struct Owners {
     pub indices: FxHashMap<u32, usize>,
+    pub mutable: no_mistakes_ts_facts::fx::FxHashSet<u32>,
     writes: FxHashMap<String, Vec<Option<ReferenceId>>>,
 }
 
@@ -66,7 +67,19 @@ impl<'a> ClassFields<'a> {
         }
     }
 
-    pub(super) fn object(&mut self, decl: &'a VariableDeclarator<'a>) {
+    pub(super) fn object(
+        &mut self,
+        decl: &'a VariableDeclarator<'a>,
+        kind: oxc_ast::ast::VariableDeclarationKind,
+    ) {
+        if kind != oxc_ast::ast::VariableDeclarationKind::Const
+            && matches!(
+                decl.init.as_ref().map(Expression::get_inner_expression),
+                Some(Expression::NewExpression(_) | Expression::ObjectExpression(_))
+            )
+        {
+            self.owners.mutable.insert(decl.span.end.saturating_sub(1));
+        }
         let Some(Expression::ObjectExpression(object)) =
             decl.init.as_ref().map(Expression::get_inner_expression)
         else {

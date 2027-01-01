@@ -64,7 +64,11 @@ impl<'a> ClassFields<'a> {
     pub fn enter_node(&mut self, kind: AstKind<'a>) {
         self.note_annotation(kind);
         match kind {
-            AstKind::VariableDeclarator(decl) => self.object(decl),
+            AstKind::VariableDeclaration(vars) => {
+                for decl in &vars.declarations {
+                    self.object(decl, vars.kind);
+                }
+            }
             AstKind::Class(class) => {
                 self.class_owner(class);
                 self.open.push(self.classes.len());

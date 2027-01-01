@@ -1,6 +1,7 @@
 //! Publish only module-level identities. Local reads still check for shadowing
 //! against the lexical binding at the use site.
 use super::QueueVisitor;
+use crate::facts::class_fields::Owner;
 use oxc_ast::ast::{
     Class, Declaration, ExportDefaultDeclarationKind, Program, Statement, VariableDeclarationKind,
 };
@@ -20,9 +21,7 @@ impl<'a> QueueVisitor<'a> {
         members.flows.extend(&self.fields.flows);
         for (index, fields) in self.fields.ids.iter().enumerate() {
             for (name, &id) in fields {
-                if !self.fields.publish_calls.contains_key(&id)
-                    && !self.fields.reassigned.contains(&id)
-                {
+                if !self.fields.publish_calls.contains_key(&id) {
                     members.fields.insert((index, name.clone()), id);
                 }
             }
@@ -64,6 +63,11 @@ impl<'a> QueueVisitor<'a> {
                 .owners
                 .written(id.name.as_str(), id.symbol_id.get(), self.scoping)
             {
+                self.facts
+                    .class_fields
+                    .members
+                    .values
+                    .insert(id.name.to_string(), Owner::Uncertain);
                 return;
             }
             classes.insert(id.name.to_string(), index);
@@ -105,9 +109,6 @@ impl<'a> QueueVisitor<'a> {
                 }
                 _ => continue,
             };
-            if vars.kind != VariableDeclarationKind::Const {
-                continue;
-            }
             for decl in &vars.declarations {
                 let Some(id) = decl.id.get_binding_identifier() else {
                     continue;
@@ -119,14 +120,17 @@ impl<'a> QueueVisitor<'a> {
                 {
                     continue;
                 }
-                if self
-                    .fields
-                    .owners
-                    .written(id.name.as_str(), id.symbol_id.get(), self.scoping)
+                let owner = if vars.kind != VariableDeclarationKind::Const
+                    || self
+                        .fields
+                        .owners
+                        .written(name, id.symbol_id.get(), self.scoping)
                 {
-                    continue;
-                }
-                if let Some(owner) = decl.init.as_ref().and_then(|expr| self.instance(expr)) {
+                    Some(Owner::Uncertain)
+                } else {
+                    decl.init.as_ref().and_then(|expr| self.instance(expr))
+                };
+                if let Some(owner) = owner {
                     self.facts
                         .class_fields
                         .members

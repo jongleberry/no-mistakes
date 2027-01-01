@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet};
 /// What queues outside variable declarations add to a file's facts.
 #[derive(Debug, Default, Clone)]
 pub struct ClassFieldFacts {
-    pub(crate) members: Members,
+    pub(crate) members: MemberIndex,
     /// Constructor defaults of queues that no variable or field owns. They are
     /// judged themselves and never supply the defaults of a producer.
     pub unbound_defaults: Vec<QueueDefaultOptions>,
@@ -39,12 +39,33 @@ pub(crate) struct Members {
     pub origins: HashMap<u32, (std::path::PathBuf, u32)>,
     pub namespace: HashMap<u32, String>,
     pub workers: Vec<(usize, u32)>,
-    pub reads: HashMap<u32, (Owner, String)>,
+    pub reads: HashMap<u32, (Owner, Option<String>)>,
     pub flow_calls: HashMap<u32, Vec<super::ProducerSite>>,
 }
 
 #[derive(Debug, Clone)]
 pub(crate) enum Owner {
+    Uncertain,
     Local(usize, bool),
     Import(String, bool),
+}
+
+/// Most analyzed files have no queue members. Keep their empty maps out of
+/// the shared file payload and allocate only when recording the first fact.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct MemberIndex(Option<Box<Members>>);
+
+impl std::ops::Deref for MemberIndex {
+    type Target = Members;
+
+    fn deref(&self) -> &Members {
+        static EMPTY: std::sync::LazyLock<Members> = std::sync::LazyLock::new(Members::default);
+        self.0.as_deref().unwrap_or(&EMPTY)
+    }
+}
+
+impl std::ops::DerefMut for MemberIndex {
+    fn deref_mut(&mut self) -> &mut Members {
+        self.0.get_or_insert_default()
+    }
 }

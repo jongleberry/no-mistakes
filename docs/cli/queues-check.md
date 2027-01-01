@@ -92,7 +92,9 @@ queue A produces only `one` and queue B only `two`, the check reports
 
 A static field, an instance field or a queue constructed in an object
 literal can identify the queue behind a producer or worker. The checks
-follow these owners across re-exports. A known queue with a dynamic name
+follow these owners across re-exports, literal keys and direct destructuring
+of stable objects. A missing module, a write to the owner or a dynamic key
+leaves a possible queue call unresolved. A known queue with a dynamic name
 gives an unresolved producer warning. Unrelated objects with methods named
 `add` or `publish` stay quiet.
 
@@ -100,8 +102,8 @@ Services often keep a queue in a class field. The checks follow a field that
 gets its queue in one place, so the same code is judged the same way with or
 without the class. A field that is a queue of unknown origin, such as an
 injected one, gives a warning instead of a silent pass. Other fields stay
-quiet. A worker whose queue only a class field declares is not judged as
-unused, because such a queue can be reached in ways the checks do not read.
+quiet. When only a class field or object property declares a queue, the check
+leaves an unmatched worker undecided because some callers may be unresolved.
 Workers declared as classes count, so a job they handle is not reported.
 
 A direct default import follows `export default <name>` to the queue, including

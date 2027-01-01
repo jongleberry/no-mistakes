@@ -19,6 +19,12 @@ fn member_fields_follow_owners_and_barrels() {
         [
             ("default-instance", Some("outbox")),
             ("dynamic", None),
+            ("ignore", None),
+            ("ignore", None),
+            ("ignore", None),
+            ("ignore", None),
+            ("ignore", None),
+            ("ignore", None),
             ("instance-send", Some("instance")),
             ("letter", Some("mail")),
             ("local", Some("outbox")),
@@ -43,7 +49,19 @@ fn member_fields_follow_owners_and_barrels() {
         .map(|d| (d.file.as_str(), d.line))
         .collect::<Vec<_>>();
     unknown.sort_unstable();
-    assert_eq!(unknown, [("src/other.ts", 10), ("src/use.ts", 8)]);
+    assert_eq!(
+        unknown,
+        [
+            ("src/local.ts", 22),
+            ("src/local.ts", 25),
+            ("src/negative.ts", 9),
+            ("src/negative.ts", 11),
+            ("src/negative.ts", 22),
+            ("src/negative.ts", 25),
+            ("src/other.ts", 10),
+            ("src/use.ts", 8)
+        ]
+    );
     assert!(
         !report
             .diagnostics
@@ -97,4 +115,90 @@ fn namespace_and_field_reads_keep_the_defining_files_defaults() {
         .map(|row| (row.job.as_deref(), row.queue_file.as_deref()))
         .collect::<Vec<_>>();
     assert_eq!(missing, [(Some("without-default"), Some("owner.ts"))]);
+}
+
+#[test]
+fn uncertain_owners_warn_where_their_stable_twins_link() {
+    let uncertain = analyze_project(&fixture("member-uncertain"), None, &[]).unwrap();
+    let stable = analyze_project(&fixture("member-stable"), None, &[]).unwrap();
+    for report in [&uncertain, &stable] {
+        assert_eq!(report.producers.len(), 7, "{:?}", report.producers);
+        assert_eq!(report.workers.len(), 9);
+    }
+    assert!(
+        stable.producers.iter().all(|p| p.queue_name.is_some()),
+        "{:?}",
+        stable.producers
+    );
+    assert!(
+        stable.workers.iter().all(|w| w.queue_name.is_some()),
+        "{:?}",
+        stable.workers
+    );
+    assert!(
+        uncertain.producers.iter().all(|p| p.queue_name.is_none()),
+        "{:?}",
+        uncertain.producers
+    );
+    assert!(uncertain.edges.is_empty(), "{:?}", uncertain.edges);
+    for (message, calls, keys) in [
+        ("dynamic or unresolved queue producer", 6..=10, [4, 9]),
+        ("dynamic or unresolved queue worker", 11..=15, [5, 10]),
+    ] {
+        let mut actual = uncertain
+            .diagnostics
+            .iter()
+            .filter(|d| d.message == message)
+            .map(|d| (d.file.as_str(), d.line))
+            .collect::<Vec<_>>();
+        actual.sort_unstable();
+        let expected = calls
+            .map(|line| ("src/b.ts", line))
+            .chain(keys.map(|line| ("src/keys.ts", line)))
+            .collect::<Vec<_>>();
+        assert_eq!(actual, expected, "{:?}", uncertain.diagnostics);
+        assert!(!stable.diagnostics.iter().any(|d| d.message == message));
+    }
+    assert!(
+        uncertain.diagnostics.iter().any(
+            |d| d.file == "src/keys.ts" && d.message.contains("class field or object property")
+        ),
+        "{:?}",
+        uncertain.diagnostics
+    );
+    assert!(!uncertain
+        .check
+        .iter()
+        .any(|row| row.kind == "unmatched-worker"));
+}
+
+#[test]
+fn unread_owner_keeps_both_sides_unresolved() {
+    use crate::common::{prepare_test_project, FactsPathRemapper};
+    use no_mistakes_queue_engine::graph_build::build_report;
+    use no_mistakes_queue_engine::{resolve_queue_relationships_with_resolver, EmptyTestScope};
+    let mut project = prepare_test_project(&fixture("member-stable"), None, &[]).unwrap();
+    let remapper = FactsPathRemapper::from_facts(&project.facts);
+    assert!(project
+        .facts
+        .remove(&project.root.join("src/a.ts"))
+        .is_some());
+    let report = resolve_queue_relationships_with_resolver(
+        &project.root,
+        &project.facts,
+        &project.resolver(),
+        &remapper,
+        &EmptyTestScope,
+        |root, producers, workers, facts| {
+            build_report(root, producers, workers, facts, &EmptyTestScope)
+        },
+    );
+    let mut lines = report
+        .diagnostics
+        .iter()
+        .filter(|d| d.file == "src/b.ts" && d.message.starts_with("dynamic or unresolved queue "))
+        .map(|d| d.line)
+        .collect::<Vec<_>>();
+    lines.sort_unstable();
+    assert_eq!(lines, (6..=15).collect::<Vec<_>>());
 }

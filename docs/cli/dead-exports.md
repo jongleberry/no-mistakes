@@ -1,5 +1,10 @@
 <!-- cspell:ignore prerender -->
 
+A C# receiver inferred from a factory or alternative values and a Swift
+extension's bare property read can point to more than one declaration.
+Call sites mark these references with `possible: true`. When only possible
+uses exist, dead exports reports `uncertain: true` for that member.
+
 # `no-mistakes dead-exports`
 
 An export with no known consumers may be a removal candidate. The result

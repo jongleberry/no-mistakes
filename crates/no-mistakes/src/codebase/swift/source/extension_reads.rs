@@ -6,7 +6,7 @@ pub(super) fn collect(root: Node<'_>, source: &str, file: &mut super::SwiftFileF
     let mut reads = Vec::new();
     let mut cursor = root.walk();
     for node in root.named_children(&mut cursor) {
-        if node.kind() != "class_declaration" {
+        if !matches!(node.kind(), "class_declaration" | "protocol_declaration") {
             continue;
         }
         let (Some(name), Some(body)) = (

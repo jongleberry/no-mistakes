@@ -1,5 +1,10 @@
 # `no-mistakes call-sites`
 
+A C# receiver inferred from a factory or alternative values and a Swift
+extension's bare property read can point to more than one declaration.
+Call sites mark these references with `possible: true`. When only possible
+uses exist, dead exports reports `uncertain: true` for that member.
+
 List every call site of an exported function, with coarse argument shapes.
 
 ```sh

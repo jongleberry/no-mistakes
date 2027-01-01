@@ -1,6 +1,7 @@
 mod inferred;
 mod initializer;
 mod local;
+mod retention;
 mod static_imports;
 use super::csharp_declarations::Visibility;
 use std::collections::{BTreeSet, HashMap};
@@ -63,6 +64,9 @@ pub(super) fn extract_csharp_member_refs(
         if member.is_empty() {
             continue;
         }
+        factories
+            .constructions
+            .retain(expr, source, &member, visibility);
         factories.record(expr, source, &member, visibility);
         for owner in resolve_receiver_types(expr, source, &bindings) {
             refs.insert((owner, member.clone()));
@@ -99,6 +103,7 @@ fn record_var_decl<'a>(
             inferred::field(node, &name, ty, visibility);
             bindings.entry(name).or_default().insert(ty.clone());
         } else {
+            factories.constructions.bind(child, source, &name);
             let values = initializer::values(child, source);
             let mut candidates = values.candidates;
             candidates.extend(

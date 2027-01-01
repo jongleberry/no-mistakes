@@ -25,6 +25,7 @@ pub(super) fn field(node: Node<'_>, name: &str, ty: &str, visibility: &mut Visib
 
 #[derive(Default)]
 pub(super) struct Factories<'a> {
+    pub(super) constructions: super::retention::Constructions,
     methods: HashMap<(usize, &'a str), Vec<Node<'a>>>,
     pub(super) declared: HashMap<&'a str, Vec<(Node<'a>, Node<'a>)>>,
     pub(super) locals: HashMap<&'a str, Vec<(Node<'a>, Candidate<'a>)>>,
@@ -43,15 +44,18 @@ impl<'a> Factories<'a> {
                 .named_children(&mut node.walk())
                 .any(|child| child.kind() == "modifier" && &source[child.byte_range()] == "static")
             {
-                if let (Some(owner_name), Some(result)) = (
-                    owner.child_by_field_name("name"),
-                    value_type(ty, source, false),
-                ) {
-                    visibility.static_returns.push((
-                        clean_ident(owner_name, source),
-                        clean_ident(name, source),
-                        (!generic_return(ty, &result, source)).then_some(result),
-                    ));
+                for awaited in [false, true] {
+                    if let (Some(owner_name), Some(result)) = (
+                        owner.child_by_field_name("name"),
+                        value_type(ty, source, awaited),
+                    ) {
+                        visibility.static_returns.push((
+                            clean_ident(owner_name, source),
+                            clean_ident(name, source),
+                            awaited,
+                            (!generic_return(ty, &result, source)).then_some(result),
+                        ));
+                    }
                 }
             }
             self.methods
@@ -139,9 +143,6 @@ impl<'a> Factories<'a> {
             method
         };
         if method.kind() == "member_access_expression" {
-            if awaited {
-                return;
-            }
             if let (Some(qualifier), Some(name)) = (
                 method.child_by_field_name("expression"),
                 method.child_by_field_name("name"),
@@ -149,7 +150,8 @@ impl<'a> Factories<'a> {
                 if qualifier.kind() == "identifier" {
                     visibility.factory_reads.push((
                         clean_ident(qualifier, source),
-                        clean_ident(name, source),
+                        clean_ident(method_name(name), source),
+                        awaited,
                         member.into(),
                         arguments(call, source),
                     ));
@@ -159,7 +161,7 @@ impl<'a> Factories<'a> {
         }
         for ty in self
             .methods
-            .get(&(owner, &source[method.byte_range()]))
+            .get(&(owner, &source[method_name(method).byte_range()]))
             .into_iter()
             .flatten()
         {
@@ -175,5 +177,13 @@ impl<'a> Factories<'a> {
                 }
             }
         }
+    }
+}
+
+fn method_name(node: Node<'_>) -> Node<'_> {
+    if node.kind() == "generic_name" {
+        node.named_child(0).unwrap_or(node)
+    } else {
+        node
     }
 }

@@ -1,5 +1,10 @@
 # Node/N-API Guide
 
+A C# receiver inferred from a factory or alternative values and a Swift
+extension's bare property read can point to more than one declaration.
+Call sites mark these references with `possible: true`. When only possible
+uses exist, dead exports reports `uncertain: true` for that member.
+
 Use `await check({ root, files: ["src/a.ts"] })` for a partial check.
 The array must be nonempty. Read `partial` and `skippedRules` even on a
 clean report. Omit `files` for the full check. File selection is unavailable

@@ -10,7 +10,7 @@ use anyhow::{bail, Result};
 use std::io::Write;
 use std::path::Path;
 
-mod receivers;
+use super::receivers;
 mod suggested;
 
 pub(super) fn write_signature_impact(
@@ -97,7 +97,7 @@ fn build_report(file: &Path, symbol: &str, view: &View) -> Result<SignatureImpac
         &mut warnings,
     );
     if let super::view::Facts::Dotnet(facts) = &view.facts {
-        for path in receivers::inferred_callers(facts, &view.abs_file, symbol) {
+        for path in receivers::candidates(view, symbol) {
             if let std::collections::btree_map::Entry::Vacant(entry) = caller_depths.entry(path) {
                 possible.insert(entry.key().clone());
                 entry.insert(1);

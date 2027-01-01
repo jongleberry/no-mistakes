@@ -1,5 +1,10 @@
 # Node/N-API Guide
 
+A C# receiver inferred from a factory or alternative values and a Swift
+extension's bare property read can point to more than one declaration.
+Call sites mark these references with `possible: true`. When only possible
+uses exist, dead exports reports `uncertain: true` for that member.
+
 For Cargo, `testsPlan()` keeps one `selectedTests` entry per file. When a
 library root has both library tests and doctests, that entry carries both
 reasons and both targets. The doctest execution target is a separate

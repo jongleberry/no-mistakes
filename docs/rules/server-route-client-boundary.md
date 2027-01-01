@@ -37,9 +37,9 @@ known (`fetch(url)`, ``fetch(`${scheme}://example.test/users`)``,
 `globalThis`, or URL binding (such as a parameter, local function, unrelated
 import, mutable `let`, or reassigned global) does not establish a client.
 
-When `URL` or `Request` (or `globalThis.URL` / `globalThis.Request`) is the
-unshadowed global constructor, its first argument is read with the same scheme
-prefix check, including through constant bindings and aliases.
+When `URL` or `Request` (or `globalThis.URL` / `globalThis.Request`) refers to
+the global constructor without shadowing, its first argument is read with the
+same scheme prefix check, including through constant bindings and aliases.
 `new URL('https://example.test/users', base)` counts even when `base` is
 unknown because an absolute first argument ignores the base.
 `new URL('/users', base)` counts only when the first argument is known to be

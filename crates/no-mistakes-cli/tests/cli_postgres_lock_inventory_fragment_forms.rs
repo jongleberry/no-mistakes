@@ -96,3 +96,27 @@ fn returning_projection_keeps_locks_and_only_the_opaque_gap() {
         ]
     );
 }
+
+#[test]
+fn returning_projection_preserves_executor_reuse_and_program_arguments() {
+    let root = rules_path(
+        "postgres-lock-inventory",
+        "fixture",
+        "returning-projection-controls",
+    );
+    let report = run(&PostgresLockInventoryOptions {
+        root,
+        config: Some(".no-mistakes.yml".into()),
+        write_baseline: false,
+    })
+    .unwrap();
+    assert!(report.unanalyzed.is_empty(), "{:?}", report.unanalyzed);
+    assert_eq!(
+        report
+            .sites
+            .iter()
+            .map(|site| site.line)
+            .collect::<Vec<_>>(),
+        [10, 10, 14]
+    );
+}

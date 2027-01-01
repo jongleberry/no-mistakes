@@ -117,7 +117,9 @@ impl ScopeVisitor<'_> {
             Expression::StaticMemberExpression(member) => Some(&member.object),
             Expression::ComputedMemberExpression(member) => Some(&member.object),
             Expression::Identifier(id) if !self.shadowed_locally(id.name.as_str()) => {
-                if self.is_hole_helper(id.name.as_str()) {
+                if !self.bindings.contains(id.name.as_str())
+                    && self.is_hole_helper(id.name.as_str())
+                {
                     return super::super::imported::args::classify(self, call)?.1;
                 }
                 let helper = self.functions.parameter_builder(id.name.as_str())?;

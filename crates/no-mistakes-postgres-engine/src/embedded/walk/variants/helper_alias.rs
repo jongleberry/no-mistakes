@@ -45,7 +45,7 @@ pub(super) fn tracked_result<'a>(visitor: &ScopeVisitor<'_>, mut expr: &'a Expre
             return false;
         };
         let name = id.name.as_str();
-        if visitor.shadowed_locally(name) {
+        if visitor.shadowed_locally(name) || visitor.bindings.contains(name) {
             return false;
         }
         if let Some(builder) = visitor.functions.parameter_builder(name) {

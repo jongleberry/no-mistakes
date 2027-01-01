@@ -12,6 +12,7 @@ fn object_bindings_share_the_processor_pass_and_index_only_on_lookup() {
     for (file, visits, indexed) in [
         ("invalid-job-id/fixture/configured-enqueue.ts", 1, false),
         ("job-options-unset/fixture/nonconsumer.ts", 1, false),
+        ("glide-exported-publishers/fixture/src/index.ts", 1, false),
         ("priority-mix/fixture/queues.ts", 1, true),
         ("job-scheduler-template/fixture/plain.ts", 1, false),
         ("early-commonjs/fixture/src/plain.js", 1, false),

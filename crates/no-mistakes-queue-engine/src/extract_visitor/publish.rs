@@ -34,31 +34,38 @@ impl<'a> QueueVisitor<'a> {
         }
     }
 
-    // Export lists can precede the declaration. Consult the completed module
-    // bindings rather than a same-named local in a nested scope.
-    pub(crate) fn publish_exports(&mut self) {
-        let initializers = self
-            .facts
-            .exported_values
-            .iter()
-            .chain(self.facts.default_export_alias.iter())
-            .chain(self.facts.reexports.iter().map(|(_, local)| local))
-            .filter_map(|name| {
-                let binding = self
-                    .object_bindings
-                    .named(name)
-                    .iter()
-                    .find(|binding| binding.scope_depth == 0)?;
-                let init = binding.init?;
-                matches!(
-                    init.get_inner_expression(),
-                    Expression::CallExpression(_) | Expression::AwaitExpression(_)
-                )
-                .then_some((binding.name, init))
-            })
-            .collect::<Vec<_>>();
-        for (name, init) in initializers {
-            self.export_publish_result(name, init);
+    // Export lists may precede their declarations. Only inspect module
+    // statements, leaving the lexical index lazy for ordinary exports.
+    pub(crate) fn publish_exports(&mut self, program: &oxc_ast::ast::Program<'_>) {
+        use oxc_ast::ast::{Declaration, Statement, VariableDeclarationKind};
+        let aliases = self.facts.default_export_alias.is_some() || !self.facts.reexports.is_empty();
+        for statement in &program.body {
+            let vars = match statement {
+                Statement::ExportDeclaration(export) => {
+                    let Declaration::VariableDeclaration(vars) = &export.declaration else {
+                        continue;
+                    };
+                    vars
+                }
+                Statement::VariableDeclaration(vars) if aliases => vars,
+                _ => continue,
+            };
+            if vars.kind != VariableDeclarationKind::Const {
+                continue;
+            }
+            for decl in &vars.declarations {
+                let (Some(id), Some(init)) = (decl.id.get_binding_identifier(), decl.init.as_ref())
+                else {
+                    continue;
+                };
+                let name = id.name.as_str();
+                if self.facts.exported_values.contains(name)
+                    || self.facts.default_export_alias.as_deref() == Some(name)
+                    || self.facts.reexports.iter().any(|(_, local)| local == name)
+                {
+                    self.export_publish_result(name, init);
+                }
+            }
         }
     }
 

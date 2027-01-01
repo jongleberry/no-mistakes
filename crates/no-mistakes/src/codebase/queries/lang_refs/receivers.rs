@@ -152,19 +152,13 @@ pub(super) fn candidates(view: &View, symbol: &str) -> BTreeSet<PathBuf> {
         Facts::Swift(facts) => {
             let mut paths = BTreeSet::new();
             let target = &facts.files[&view.abs_file];
-            for (_, line, _) in super::view_meta::declarations(&view.facts, &view.abs_file)
-                .into_iter()
-                .flatten()
-                .filter(|(name, _, kind)| *name == symbol && matches!(*kind, "let" | "var"))
-            {
-                for (owner, lines) in &target.type_bodies {
-                    if lines.contains(&line) {
-                        paths.extend(view.reference_files(owner).into_iter().filter(|path| {
-                            facts.files[path].extension_reads.iter().any(|(ty, reads)| {
-                                ty == owner && reads.iter().any(|name| name == symbol)
-                            })
-                        }));
-                    }
+            for (owner, property) in &target.property_owners {
+                if property == symbol {
+                    paths.extend(view.reference_files(owner).into_iter().filter(|path| {
+                        facts.files[path].extension_reads.iter().any(|(ty, reads)| {
+                            ty == owner && reads.iter().any(|name| name == symbol)
+                        })
+                    }));
                 }
             }
             paths

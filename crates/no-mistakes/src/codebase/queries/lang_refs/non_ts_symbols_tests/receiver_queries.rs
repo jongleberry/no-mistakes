@@ -69,3 +69,57 @@ fn native_receiver_queries_distinguish_deletion_risk_from_callers() {
     let dead = super::dead_val(&root, file, &[name]);
     assert_eq!(super::dead_row(&dead, name)["uncertain"], true);
 }
+
+#[test]
+fn native_receiver_queries_completed_tasks_and_alias_scope() {
+    let root = no_mistakes_invocation::RepoPath::resolve_os_path(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/symbols/receiver-values",
+    );
+    for (file, name) in [
+        ("Shop/Glaze.cs", "Full"),
+        ("Shop/Glaze.cs", "Named"),
+        ("Shop/Cup.cs", "Scoped"),
+    ] {
+        assert_eq!(
+            caller_files(&impact_val(&root, file, name)["productionCallers"]),
+            ["Shop/Completed.cs"]
+        );
+        assert_eq!(
+            caller_files(&super::call_val(&root, file, name)["callSites"]),
+            ["Shop/Completed.cs"]
+        );
+        assert_eq!(
+            super::dead_row(&super::dead_val(&root, file, &[name]), name)["referenced"],
+            true
+        );
+    }
+    assert!(
+        caller_files(&impact_val(&root, "Shop/Bowl.cs", "Scoped")["productionCallers"]).is_empty()
+    );
+}
+
+#[test]
+fn native_receiver_queries_nested_owner_and_warnings() {
+    let root = no_mistakes_invocation::RepoPath::resolve_os_path(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/symbols/native-receivers",
+    );
+    let file = "Forge/Sources/Forge/Shell.swift";
+    assert!(caller_files(&impact_val(&root, file, "density")["productionCallers"]).is_empty());
+    assert!(caller_files(&super::call_val(&root, file, "density")["callSites"]).is_empty());
+    let dead = super::dead_val(&root, file, &["density"]);
+    assert_ne!(super::dead_row(&dead, "density")["uncertain"], true);
+    let mut args = super::symbol_args(&root, "Forge/Sources/Forge/Bellows.swift");
+    args.mode = super::SymbolsMode::SignatureImpact;
+    args.symbol = Some("pressure".into());
+    for format in [super::Format::Human, super::Format::Md] {
+        let mut output = Vec::new();
+        super::super::symbols::write_symbols(&args, format, &mut output).unwrap();
+        let text = String::from_utf8(output).unwrap();
+        assert!(
+            text.contains("implicit-self") && text.contains("ambiguous-member"),
+            "{text}"
+        );
+    }
+}

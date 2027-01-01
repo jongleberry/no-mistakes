@@ -44,4 +44,5 @@ public record Bowl
     public void Compound() { }
     public void Same() { }
     public void OtherResult() { }
+    public void Scoped() { }
 }

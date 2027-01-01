@@ -26,6 +26,7 @@ pub(super) fn field(node: Node<'_>, name: &str, ty: &str, visibility: &mut Visib
 #[derive(Default)]
 pub(super) struct Factories<'a> {
     pub(super) constructions: super::retention::Constructions,
+    pub(super) aliases: HashMap<String, Vec<(Node<'a>, String)>>,
     methods: HashMap<(usize, &'a str), Vec<Node<'a>>>,
     pub(super) declared: HashMap<&'a str, Vec<(Node<'a>, Node<'a>)>>,
     pub(super) locals: HashMap<&'a str, Vec<(Node<'a>, Candidate<'a>)>>,

@@ -13,6 +13,7 @@ pub(super) enum Candidate<'a> {
 #[derive(Default)]
 pub(super) struct Values<'a> {
     pub types: BTreeSet<String>,
+    pub parameter_alias: bool,
     pub candidates: Vec<Candidate<'a>>,
 }
 
@@ -85,6 +86,7 @@ pub(super) fn values<'a>(binding: Node<'a>, source: &str) -> Values<'a> {
             }
             "identifier" => {
                 if let Some(ty) = parameter_type(node, source, awaited) {
+                    result.parameter_alias = true;
                     result.types.insert(ty);
                 } else {
                     result.candidates.push(Candidate::Local(node, awaited));
@@ -133,8 +135,15 @@ impl<'a> Values<'a> {
                 self.types.extend(extract_type_name(ty, source));
             } else if let Some(argument) = node
                 .child_by_field_name("arguments")
-                .and_then(|a| a.named_child(0))
-                .and_then(|a| a.named_child(0))
+                .and_then(|args| {
+                    args.named_children(&mut args.walk())
+                        .find(|arg| arg.kind() == "argument")
+                })
+                .and_then(|arg| {
+                    arg.named_children(&mut arg.walk())
+                        .filter(|child| !child.is_extra())
+                        .last()
+                })
             {
                 stack.push((argument, false));
             }
@@ -166,7 +175,7 @@ fn is_completed_task(method: Node<'_>, source: &str) -> bool {
         return false;
     };
     matches!(
-        &source[owner.byte_range()],
+        source[owner.byte_range()].trim_start_matches("global::"),
         "Task" | "ValueTask" | "System.Threading.Tasks.Task" | "System.Threading.Tasks.ValueTask"
     ) && method
         .child_by_field_name("name")

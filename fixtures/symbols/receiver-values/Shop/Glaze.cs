@@ -13,4 +13,6 @@ public partial class Glaze
     public void Static() { }
     public void Delayed() { }
     public void Deferred() { }
+    public void Named() { }
+    public void Full() { }
 }

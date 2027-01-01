@@ -23,7 +23,7 @@ pub(super) fn extract_csharp_member_refs(
             "member_access_expression" => accesses.push(node),
             "method_declaration" => factories.method(node, source, visibility),
             "variable_declaration" => {
-                record_var_decl(node, source, &mut bindings, visibility, &mut factories);
+                local::record_var_decl(node, source, &mut bindings, visibility, &mut factories);
             }
             "parameter" | "property_declaration" | "declaration_pattern" => {
                 if let (Some(ty), Some(name)) = (
@@ -67,6 +67,7 @@ pub(super) fn extract_csharp_member_refs(
         factories
             .constructions
             .retain(expr, source, &member, visibility);
+        factories.alias_refs(expr, source, &member, &mut refs);
         factories.record(expr, source, &member, visibility);
         for owner in resolve_receiver_types(expr, source, &bindings) {
             refs.insert((owner, member.clone()));
@@ -74,51 +75,6 @@ pub(super) fn extract_csharp_member_refs(
     }
     static_imports::collect(tree, source, &static_usings, &mut refs);
     refs
-}
-
-fn record_var_decl<'a>(
-    node: Node<'a>,
-    source: &'a str,
-    bindings: &mut HashMap<String, BTreeSet<String>>,
-    visibility: &mut Visibility,
-    factories: &mut inferred::Factories<'a>,
-) {
-    let explicit_type = node
-        .child_by_field_name("type")
-        .and_then(|n| extract_type_name(n, source).map(|ty| (n, ty)));
-    let mut cursor = node.walk();
-    for child in node.named_children(&mut cursor) {
-        if child.kind() != "variable_declarator" {
-            continue;
-        }
-        let Some(name_node) = child.child_by_field_name("name") else {
-            continue;
-        };
-        let name = clean_ident(name_node, source);
-        if name.is_empty() {
-            continue;
-        }
-        if let Some((decl, ty)) = &explicit_type {
-            factories.declaration(child, &source[name_node.byte_range()], *decl);
-            inferred::field(node, &name, ty, visibility);
-            bindings.entry(name).or_default().insert(ty.clone());
-        } else {
-            factories.constructions.bind(child, source, &name);
-            let values = initializer::values(child, source);
-            let mut candidates = values.candidates;
-            candidates.extend(
-                values
-                    .types
-                    .iter()
-                    .cloned()
-                    .map(initializer::Candidate::Branch),
-            );
-            factories.initializer(child, &source[name_node.byte_range()], candidates);
-            if !values.types.is_empty() {
-                bindings.entry(name).or_default().extend(values.types);
-            }
-        }
-    }
 }
 
 fn record_static_using(node: Node<'_>, source: &str, static_usings: &mut BTreeSet<String>) {

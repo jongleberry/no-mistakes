@@ -16,10 +16,9 @@ pub(super) fn collect(root: Node<'_>, source: &str, file: &mut super::SwiftFileF
             continue;
         };
         let owner = source[name.byte_range()].trim_matches('`');
-        file.type_bodies.push((
-            owner.to_owned(),
-            body.start_position().row as u32 + 1..=body.end_position().row as u32 + 1,
-        ));
+        // Only direct properties belong to this owner. Nested declarations
+        // have their own qualified owner, even on the same source line.
+        collect_properties(body, owner, source, file);
         if !node
             .child_by_field_name("declaration_kind")
             .is_some_and(|kind| kind.kind() == "extension")
@@ -50,4 +49,32 @@ pub(super) fn collect(root: Node<'_>, source: &str, file: &mut super::SwiftFileF
         reads.push((owner.to_owned(), names));
     }
     file.extension_reads = reads;
+}
+
+fn collect_properties(body: Node<'_>, owner: &str, source: &str, file: &mut super::SwiftFileFacts) {
+    let mut pending = vec![(body, owner.to_string())];
+    while let Some((body, owner)) = pending.pop() {
+        for child in body.named_children(&mut body.walk()) {
+            match child.kind() {
+                "property_declaration" | "protocol_property_declaration" => {
+                    let mut items = Vec::new();
+                    super::extract_ast::visit_property(child, source, &mut items);
+                    file.property_owners
+                        .extend(items.into_iter().map(|(name, _, _)| (owner.clone(), name)));
+                }
+                "class_declaration" | "protocol_declaration" => {
+                    if let (Some(name), Some(nested)) = (
+                        child.child_by_field_name("name"),
+                        child.child_by_field_name("body"),
+                    ) {
+                        pending.push((
+                            nested,
+                            format!("{owner}.{}", source[name.byte_range()].trim_matches('`')),
+                        ));
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
 }

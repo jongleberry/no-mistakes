@@ -24,13 +24,18 @@ fn call_site_membership_uses_the_sorted_file_index() {
 #[test]
 fn callable_nodes_group_scope_ids_once_per_file() {
     let finish = include_str!("../builder_core/finish.rs");
+    let nodes = include_str!("../builder_core/callable_nodes.rs");
     assert!(
-        finish.contains("ids_by_scope.entry(scope.as_str()).or_default().push(*id)"),
+        finish.contains("builder_core_callable_nodes::file_callable_nodes(files, facts, &call_interner)"),
+        "graph finish must use the shared callable-node collector"
+    );
+    assert!(
+        nodes.contains("ids_by_scope.entry(scope.as_str()).or_default().push(*id)"),
         "callable_scope_ids must be grouped once per file"
     );
     assert!(
-        !finish.contains("candidate == scope"),
-        "finish.rs must not rescan callable_scope_ids per display scope"
+        !nodes.contains("candidate == scope"),
+        "callable-node collection must not rescan callable_scope_ids per display scope"
     );
 }
 

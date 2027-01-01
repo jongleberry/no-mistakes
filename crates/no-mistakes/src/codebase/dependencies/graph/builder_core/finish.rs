@@ -19,34 +19,7 @@
         crate::invocation::check_timeout()?;
         let call_interner = edge_inputs.interner.clone();
         let mut callable_nodes = if plan.calls {
-            files.iter()
-                .flat_map(|path| {
-                    facts
-                        .and_then(|facts| facts.get_ts_facts(path))
-                        .into_iter()
-                        .flat_map({
-                            let interner = call_interner.clone();
-                            move |file| {
-                                let interner = interner.clone();
-                                let mut ids_by_scope: FxHashMap<&str, Vec<_>> = fx_map();
-                                for (id, scope) in &file.callable_scope_ids {
-                                    ids_by_scope.entry(scope.as_str()).or_default().push(*id);
-                                }
-                                file.callable_scopes.iter().flat_map(move |scope| {
-                                    match ids_by_scope.get(scope.as_str()).map(Vec::as_slice) {
-                                        None | Some([]) => {
-                                            vec![NodeId::symbol_in(&interner, path, scope)]
-                                        }
-                                        Some(ids) => ids
-                                            .iter()
-                                            .map(|id| NodeId::callable_in(&interner, path, scope, *id))
-                                            .collect(),
-                                    }
-                                })
-                            }
-                        })
-                })
-                .collect::<Vec<_>>()
+            builder_core_callable_nodes::file_callable_nodes(files, facts, &call_interner)
         } else {
             Vec::new()
         };

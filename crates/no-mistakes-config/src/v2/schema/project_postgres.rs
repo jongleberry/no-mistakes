@@ -34,3 +34,12 @@ pub struct ProjectPostgresTrustedSqlTag {
     pub module: String,
     pub name: String,
 }
+
+/// An exact value import that preserves a runtime identifier argument.
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SqlIdentifierHelper {
+    pub module: String,
+    pub name: String,
+    pub argument_index: usize,
+}

@@ -1031,7 +1031,7 @@ TypeScript `@deprecated` annotation.
 | `postgresLockInventory` | `postgresLockInventory(options)` |
 | `generatePostgresCatalog` | `generatePostgresCatalog(options)` |
 | `parsePostgresSql` | `parsePostgresSql(sourceOrSources)` |
-| `extractExecutedPostgresSql` | `extractExecutedPostgresSql({ sources, importSpecifier })` |
+| `extractExecutedPostgresSql` | `extractExecutedPostgresSql({ sources, importSpecifier })` accepts `sqlOutputs` to include contributions appended to statement parameters and helpers retained through text projections. |
 | `analyzeTypeScriptModules` | `analyzeTypeScriptModules({ root, files, sources, sourceFacts })` |
 | `fetches` | `fetches(options)` |
 | `flow` | `flow(options)` |
@@ -1054,7 +1054,7 @@ TypeScript `@deprecated` annotation.
 | `registryExtension` | `registryExtension(options)` |
 | `related` | `related(options)`; deprecated, use `dependents(options)` |
 | `resolveCheck` | `resolveCheck(options)` |
-| `sqlRelations` | `sqlRelations(options)` returns a `SqlRelationsResult`: `SqlRelation[]` rows of `file`, `line`, `relation` and `access`, `SqlRelationQualifier[]` column qualifiers and `SqlRelationsUnresolved[]` gaps for `SqlRelationsOptions.files`, trusting `sqlTags` (`SqlRelationsTag[]`), named constants selected by `sqlConstants` (`SqlRelationsConstant[]`) and/or named executors selected by `importSpecifier` (with optional `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`), and optionally filtered by `relations`. See [sql-relations](cli/sql-relations.md). |
+| `sqlRelations` | `sqlRelations(options)` returns a `SqlRelationsResult`: `SqlRelation[]` rows of `file`, `line`, `relation` and `access`, `SqlRelationQualifier[]` column qualifiers and `SqlRelationsUnresolved[]` gaps for `SqlRelationsOptions.files`, trusting `sqlTags` (`SqlRelationsTag[]`), named constants selected by `sqlConstants` (`SqlRelationsConstant[]`) and/or named executors selected by `importSpecifier` (with optional `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`), and optionally filtered by `relations`. Set `sqlIdentifierHelpers` (`SqlIdentifierHelper[]`) to retain member paths through exact imports. See [sql-relations](cli/sql-relations.md). |
 | `stringLiterals` | `stringLiterals(options)` returns a `StringLiteralsResult`: `StringLiteral[]` rows of `file`, `line` and `value` for `StringLiteralsOptions.files`, filtered by `pattern` or `prefixes`. See [string-literals](cli/string-literals.md). |
 | `staticCallProperties` | `staticCallProperties(options)` returns a `StaticCallPropertiesResult`: one `StaticCallProperty` row per matching call and property, with its `value` or a `StaticCallPropertiesReason`. See [static-call-properties](cli/static-call-properties.md). |
 | `resolveConfig` | `resolveConfig(options)` returns a resolved report with optional `playwright.httpClientHelpers` (`HttpClientHelper[]`); `resolveConfig({ view: "declared" })` returns `DeclaredConfig` through the same async `resolveConfigJson` binding. |

@@ -755,6 +755,7 @@
   "SqlDynamicRelation",
   "SqlEvidenceKind",
   "SqlExecutorProfile",
+  "SqlIdentifierHelper",
   "SqlObligationVerdict",
   "SqlRelation",
   "SqlRelationAccess",

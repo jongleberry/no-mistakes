@@ -407,3 +407,9 @@ fn queue_required_options_resolved_receiver_check_json_snapshot() {
         ])
     );
 }
+
+#[test]
+fn queue_check_finishes_on_mutually_exported_members() {
+    let check = queues_json("export-member-cycle", "check");
+    insta::assert_snapshot!(serde_json::to_string_pretty(&check).unwrap());
+}

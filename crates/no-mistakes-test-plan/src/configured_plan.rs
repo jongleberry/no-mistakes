@@ -94,6 +94,7 @@ mod hints;
 mod hints_domains;
 mod native_semantic_fallback;
 pub mod native_semantic_seeds;
+mod project_entry;
 pub mod runner_config;
 mod storage_state;
 mod targeted_triggers;

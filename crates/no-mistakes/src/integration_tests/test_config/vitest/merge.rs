@@ -80,13 +80,10 @@ pub(super) fn merge_options(root: &Options, mut project: Options, modern: bool) 
         unread_storybook: project
             .unread_storybook
             .or_else(|| root.unread_storybook.clone().filter(|_| may_inherit)),
-        storybook: project.storybook.or_else(|| {
-            if may_inherit {
-                root.storybook.clone()
-            } else {
-                None
-            }
-        }),
+        storybook: super::storybook::join(
+            root.storybook.as_ref().filter(|_| may_inherit).cloned(),
+            project.storybook,
+        ),
         modules,
         workers_pool,
         workers_pool_inputs,

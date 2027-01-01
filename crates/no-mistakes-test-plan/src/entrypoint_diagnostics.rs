@@ -31,11 +31,28 @@ pub fn entry_files<'a>(
     inputs: &'a [String],
     symbols: &'a [Option<String>],
 ) -> impl Iterator<Item = PathBuf> + 'a {
-    inputs.iter().enumerate().filter_map(move |(index, raw)| {
-        let (path, symbol) = parse(raw, symbols.get(index).and_then(Option::as_ref));
-        symbol
-            .is_none()
-            .then(|| normalize_path(&no_mistakes_core::config::resolve(root, &path)))
+    entries(root, inputs, symbols).filter_map(|(file, symbol)| symbol.is_none().then_some(file))
+}
+
+/// Keep the file even for a symbol seed when checking what traversal may have missed.
+pub(crate) fn seed_files<'a>(
+    root: &'a Path,
+    args: &'a no_mistakes_core::tests::PlanArgs,
+) -> impl Iterator<Item = PathBuf> + 'a {
+    entries(root, &args.entrypoints, &args.entrypoint_symbols).map(|(file, _)| file)
+}
+
+fn entries<'a>(
+    root: &'a Path,
+    inputs: &'a [String],
+    symbols: &'a [Option<String>],
+) -> impl Iterator<Item = (PathBuf, Option<String>)> + 'a {
+    inputs.iter().enumerate().map(move |(index, raw)| {
+        let (file, symbol) = parse(raw, symbols.get(index).and_then(Option::as_ref));
+        (
+            normalize_path(&no_mistakes_core::config::resolve(root, &file)),
+            symbol,
+        )
     })
 }
 
@@ -48,14 +65,7 @@ pub fn warnings(
     scope: SymbolScope<'_>,
     base: Option<&str>,
 ) -> Result<Vec<Warning>> {
-    let entries = files.iter().enumerate().map(|(index, raw)| {
-        let (file, symbol) = parse(raw, symbols.get(index).and_then(Option::as_ref));
-        (
-            normalize_path(&no_mistakes_core::config::resolve(root, &file)),
-            symbol,
-        )
-    });
-    let entries: Vec<_> = entries.collect();
+    let entries = entries(root, files, symbols).collect::<Vec<_>>();
     let missing = classify_missing_paths(root, entries.iter().map(|(file, _)| file.clone()), base)?;
     let mut warnings = Vec::new();
     for (path, symbol) in entries {

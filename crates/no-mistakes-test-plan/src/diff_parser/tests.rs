@@ -459,3 +459,23 @@ fn stream_parser_ignores_lines_before_first_header() {
     assert_eq!(streamed[0].path, PathBuf::from("a.ts"));
     assert_eq!(streamed[0].removed_lines, vec!["old line".to_string()]);
 }
+
+#[test]
+fn content_unchanged_requires_metadata_without_content_edits() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/queue-ast-hop/glide-worker-impact/fixture");
+    for (name, unchanged) in [
+        ("worker-mode.diff", true),
+        ("rename-worker.diff", true),
+        ("binary-worker.diff", false),
+        ("binary-mode.diff", false),
+        ("indexed-mode.diff", false),
+        ("binary-rename.diff", false),
+        ("binary-patch.diff", false),
+        ("dispatch-worker.diff", false),
+    ] {
+        let patch = std::fs::read_to_string(root.join(name)).unwrap();
+        let files = parse_unified_diff(&patch);
+        assert_eq!(files[0].content_unchanged, unchanged, "{name}");
+    }
+}

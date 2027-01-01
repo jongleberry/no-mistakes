@@ -41,6 +41,10 @@ setup adds tests to a plan or impact report. The diagnostic identifies the
 expression and suggests a static rewrite. In generic plans, `--include-glob`
 limits this diagnostic to setup fallbacks that contribute a matching test.
 
+For a Vitest `exclude` or `includeSource` warning, check `fallback_triggered`
+before expanding the run. A test already selected by the same config with
+no importers can stay targeted. Keep the warning for strict config checks.
+
 When `jest-callback-scope` appears, compare the returned settings with
 `jest --listTests --config <config>`. A readable callback can narrow the
 default matches. Both runners fall back if a statement before the return
@@ -62,12 +66,26 @@ If one exclusion is computed, check the warning. Literal exclusions still apply.
 When the plan warns about Storybook patterns or tags, run the browser project
 without file filters. Keep patterns literal to make the list readable. A
 file with a skipped story can still contain runnable stories. Declare the
-addon call directly in the array. A namespace call, wrapper or spread can
-hide its options. Declare stories in the initial list. The plan keeps
-those candidates and warns about later mutations. If no pattern is readable,
-the project contributes no stories. Run the browser project without file
-filters even when the selection is empty. Config directory names such as
-`[ui]` match literally.
+addon call directly or in conditional arrays, logical expressions or spreads.
+If any branch can omit the addon, the planner also keeps ordinary `include`
+matches or Vitest's defaults when omitted. Other plugin calls such as `react()`
+can appear alongside the addon or in the other branch. The planner warns
+about an unreadable imported plugin list in a branch or spread only when
+it appears beside a visible `storybookTest()` call. Inline the list to expose
+the addon calls. In `configDir`, use `process.cwd()` alone,
+in a template string or with Node's `resolve` or `join` for paths relative to
+the planned command. A namespace call or wrapper can hide the options.
+Declare stories in the initial list. If a list is incomplete, the plan warns
+and keeps both readable stories and the project's explicit `include` matches.
+The hidden-story check includes both `--entrypoint file` and
+`--entrypoint file#symbol`. A selected test without dependents can keep a
+targeted plan. If a second Storybook project has an unreadable story list,
+keep the fallback for a story selected only in the first project.
+Config directory names such as `[ui]` match literally.
+
+Storybook ignores MDX globs in main. If the addon can be absent, list any
+ordinary MDX tests in the Vitest project's own `include`. A guaranteed addon
+in a merged or inherited plugin array keeps Storybook active on every branch.
 
 If `Storybook test tags` warns or fails a strict plan, check the story and
 preview default exports. Replace imported or re-exported metadata with a

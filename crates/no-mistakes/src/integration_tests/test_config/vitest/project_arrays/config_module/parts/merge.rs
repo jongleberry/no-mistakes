@@ -55,7 +55,10 @@ impl Config {
         let base = &mut self.options;
         let next = next.options;
         base.plugins_declared |= next.plugins_declared;
-        base.storybook = next.storybook.or(base.storybook.take());
+        base.storybook = crate::integration_tests::test_config::vitest::storybook::join(
+            base.storybook.take(),
+            next.storybook,
+        );
         base.unread_storybook = next.unread_storybook.or(base.unread_storybook.take());
         base.conditions = std::mem::take(&mut base.conditions).merged(next.conditions);
         base.aliases = combined_aliases(next.aliases, std::mem::take(&mut base.aliases));

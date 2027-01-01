@@ -97,7 +97,7 @@ pub(super) fn include_source(
     let mut filters = Vec::new();
     for list in lists {
         if list.incomplete {
-            record_vitest_source_gap(&list.source.module, list.line);
+            record_vitest_source_gap(&list.source.module, list.line, false);
         }
         // Globset treats untranslated extglobs as literal text.
         for pattern in expand(&list.source.patterns) {
@@ -107,7 +107,7 @@ pub(super) fn include_source(
                     continue;
                 }
             }
-            record_vitest_source_gap(&list.source.module, list.line);
+            record_vitest_source_gap(&list.source.module, list.line, false);
         }
     }
     if filters.is_empty() {
@@ -133,7 +133,7 @@ pub(super) fn include_source(
             .is_ok_and(|s| s.contains("import.meta.vitest"))
         {
             if !crate::codebase::dependencies::extract::is_indexable(path) {
-                record_vitest_source_gap(&list.source.module, list.line);
+                record_vitest_source_gap(&list.source.module, list.line, true);
             }
             matches.push(globset::escape(
                 &crate::codebase::ts_source::relative_slash_path(project, path),

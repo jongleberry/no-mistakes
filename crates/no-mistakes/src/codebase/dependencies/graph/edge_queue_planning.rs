@@ -45,7 +45,12 @@ fn collect_queue_edges_for_plan(
         for (path, facts) in &options.queue_diff_facts {
             before.insert(path.clone(), facts.clone());
         }
+        // Only widen live dispatch when no preimage was recovered. A partial
+        // parse can still identify specific jobs and their producers.
         for path in &options.queue_diff_failures {
+            if options.queue_diff_facts.contains_key(path) {
+                continue;
+            }
             if let Some(current) = before.get_mut(path) {
                 make_dispatch_uncertain(current);
             }

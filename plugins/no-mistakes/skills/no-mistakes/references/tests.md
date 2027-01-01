@@ -267,7 +267,9 @@ Key flags:
   `dotnet-dependency-no-baseline` uses that same kind for `.csproj`,
   `Directory.Packages.props`, and NuGet lockfiles.
   `swift-manifest-no-baseline` and `swift-resolved-no-baseline` use it for
-  `Package.swift` and `Package.resolved`.
+  `Package.swift` and `Package.resolved`. Without a baseline, the planner
+  still honors a matching Swift `fullSuiteTriggers` entry for a manifest.
+  Supply `--base` for dependency analysis even if that trigger selected tests.
   `fallback_triggered: true` is not completeness. A dynamic Vitest
   `setupFiles` fallback can still select only that project's tests.
   Example: only `package.json`, `tooling/package.json`, and `pnpm-lock.yaml`

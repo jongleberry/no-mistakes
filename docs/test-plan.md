@@ -247,6 +247,10 @@ An unsupported dynamic declaration in `Package.swift` still seeds the owning
 package and its downstream dependents, because a plan prefers one test too many
 to a missed one. A configured `fullSuiteTriggers` pattern that matches the
 manifest also still selects the full suite, without the global fallback.
+The same explicit trigger applies when the planner lacks a revision for
+comparison. A target or resource edit could otherwise leave the test list
+empty. The missing-baseline warning remains because the planner still cannot
+classify the change.
 
 ## Breaking Change: Implicit Git Removed
 

@@ -1,12 +1,12 @@
 use super::*;
 
-fn fixture() -> PathBuf {
+pub(super) fn fixture() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/react-traits-usages/basic/fixture")
 }
 
 /// Resolver inputs for a request that prepared no files.
-fn empty_resolution() -> crate::codebase::import_lookup::ImportInputs<'static> {
+pub(super) fn empty_resolution() -> crate::codebase::import_lookup::ImportInputs<'static> {
     static EMPTY: std::sync::LazyLock<(
         crate::codebase::ts_resolver::TsConfigCatalog,
         crate::codebase::workspace_resolution::IndexedWorkspaceMap,
@@ -434,6 +434,3 @@ fn dynamic_named_exports_keep_jsx_props_and_spreads() {
         assert!(site.has_spread);
     }
 }
-
-#[path = "loader_tests.rs"]
-mod loader_tests;

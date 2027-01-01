@@ -99,3 +99,6 @@ include!("usages_scan.rs");
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod lazy_tests;

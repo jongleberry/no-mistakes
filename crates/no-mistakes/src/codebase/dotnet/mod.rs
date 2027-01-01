@@ -39,15 +39,6 @@ pub use config::is_dotnet_lockfile;
 pub use config::MALFORMED_SLNX_PREFIX;
 #[doc(hidden)]
 pub use config::{is_solution_path, parse_solution_projects_for_path};
-#[cfg(test)]
-pub fn parse_csharp_file_with_sources(
-    path: &Path,
-    project: Option<PathBuf>,
-    sources: Option<&crate::codebase::ts_source::SourceStore>,
-    calls: bool,
-) -> Option<DotnetFileFacts> {
-    csharp::parse_csharp_file_with_sources(path, project, sources, calls.into(), true)
-}
 #[doc(hidden)]
 pub use dependency_diff::{
     dependency_only_central_packages_change, dependency_only_lockfile_change,
@@ -183,5 +174,7 @@ pub(super) fn normalize_path(path: &Path) -> PathBuf {
 pub mod inventory_counter;
 #[cfg(any(test, feature = "test-support", feature = "test-instrumentation"))]
 pub mod test_support;
+#[cfg(any(test, feature = "test-support", feature = "test-instrumentation"))]
+pub use test_support::parse_csharp_file_with_sources;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;

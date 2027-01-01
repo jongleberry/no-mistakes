@@ -10,15 +10,17 @@ use oxc_ast::ast::{
     ArrowFunctionBody, ArrowFunctionExpression, Expression, FunctionBody, ObjectExpression,
     ObjectPropertyKind, Program,
 };
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 mod collect;
+mod config;
 mod entries;
 mod maps;
 mod targets;
 
 use collect::{collect_aliases, collect_returns, with_imported_module};
+use config::visit_returned_config;
 
 const MAX_DEPTH: usize = 6;
 
@@ -93,7 +95,7 @@ fn visit_vite_final_body(
     let mut returns = Vec::new();
     collect_returns(&body.statements, &mut returns);
     for expr in returns {
-        visit_returned_config(expr, ctx, visited, out);
+        visit_returned_config(expr, ctx, 0, visited, out);
     }
 }
 
@@ -107,7 +109,7 @@ fn visit_vite_final_arrow(
         ArrowFunctionBody::FunctionBody(body) => visit_vite_final_body(body, ctx, visited, out),
         body => {
             if let Some(expr) = body.as_expression() {
-                visit_returned_config(expr, ctx, visited, out);
+                visit_returned_config(expr, ctx, 0, visited, out);
             }
         }
     }
@@ -163,29 +165,4 @@ fn visit_fn_value(
         }
         _ => {}
     }
-}
-
-fn visit_returned_config(
-    expr: &Expression<'_>,
-    ctx: &Ctx<'_, '_>,
-    visited: &mut BTreeSet<(PathBuf, String)>,
-    out: &mut Vec<ModuleNameMapping>,
-) {
-    let Expression::ObjectExpression(config) =
-        unwrap_ts_wrappers(shared::expression_value(expr, &ctx.bindings))
-    else {
-        return;
-    };
-    let Some(resolve) = shared::property_expression_deep(config, "resolve", &ctx.bindings) else {
-        return;
-    };
-    let Expression::ObjectExpression(resolve) =
-        unwrap_ts_wrappers(shared::expression_value(resolve, &ctx.bindings))
-    else {
-        return;
-    };
-    let Some(alias) = shared::property_expression_deep(resolve, "alias", &ctx.bindings) else {
-        return;
-    };
-    collect_aliases(alias, ctx, 0, &BTreeMap::new(), visited, out);
 }

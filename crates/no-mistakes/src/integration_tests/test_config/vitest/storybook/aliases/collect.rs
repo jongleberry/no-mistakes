@@ -3,7 +3,7 @@ use super::maps::collect_map_call;
 use super::{read_request_source, with_program, with_program_ctx, Ctx, MAX_DEPTH};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use crate::integration_tests::types::ModuleNameMapping;
-use oxc_ast::ast::{ArrayExpressionElement, Expression, Statement};
+use oxc_ast::ast::{ArrayExpressionElement, Expression, ObjectPropertyKind, Statement};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
@@ -36,6 +36,11 @@ pub(super) fn collect_aliases(
         }
         Expression::ObjectExpression(object) => {
             collect_object(object, ctx, env, out);
+            for prop in object.properties.iter().rev() {
+                if let ObjectPropertyKind::SpreadProperty(spread) = prop {
+                    collect_aliases(&spread.argument, ctx, depth + 1, env, visited, out);
+                }
+            }
         }
         Expression::Identifier(id) => {
             let name = id.name.as_str();

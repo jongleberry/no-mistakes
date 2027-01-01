@@ -188,3 +188,5 @@ mod review_tests;
 mod semantics_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod visitor_aliases_tests;

@@ -6,7 +6,7 @@ use crate::integration_tests::test_config::shared_project_arrays::Context as Ctx
 use crate::integration_tests::types::ModuleNameMapping;
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 pub(super) fn push_unique(out: &mut Vec<ModuleNameMapping>, entry: ModuleNameMapping) {
     if !out.contains(&entry) {
@@ -42,19 +42,30 @@ enum Find {
     Regex(String),
 }
 
-fn mapping_for(find: Find, target: &PathBuf) -> ModuleNameMapping {
-    let path = slash_path(target).replace('$', "$$");
+fn mapping_for(find: Find, target: &Path) -> ModuleNameMapping {
+    let raw_path = slash_path(target);
+    let escaped_path = raw_path.replace('$', "$$");
     match find {
         Find::Prefix(key) => ModuleNameMapping {
             pattern: format!("^{}(/.*)?$", regex::escape(&key)),
-            replacements: vec![format!("{path}$1")],
+            replacements: vec![format!("{escaped_path}$1")],
             require_from: None,
         },
-        Find::Regex(pattern) => ModuleNameMapping {
-            pattern,
-            replacements: vec![path],
-            require_from: None,
-        },
+        Find::Regex(pattern) => {
+            if !pattern.ends_with('$') && !pattern.contains('(') {
+                ModuleNameMapping {
+                    pattern: format!("{pattern}(.*)$"),
+                    replacements: vec![format!("{escaped_path}$1")],
+                    require_from: None,
+                }
+            } else {
+                ModuleNameMapping {
+                    pattern,
+                    replacements: vec![raw_path],
+                    require_from: None,
+                }
+            }
+        }
     }
 }
 

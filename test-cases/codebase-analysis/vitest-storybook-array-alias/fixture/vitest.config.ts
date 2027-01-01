@@ -13,6 +13,10 @@ export default defineConfig({
               find: '@/components/Card',
               replacement: fileURLToPath(new URL('./mocks/card-stub.tsx', import.meta.url)),
             },
+            {
+              find: /^@\/components\/Banner$/,
+              replacement: fileURLToPath(new URL('./mocks/banner-stub.tsx', import.meta.url)),
+            },
           ],
         },
         test: {

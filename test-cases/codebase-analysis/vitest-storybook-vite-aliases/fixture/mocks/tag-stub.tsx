@@ -1,3 +1,5 @@
+import { TagDetail } from '../src/components/TagDetail'
+
 export function Tag() {
-  return 'tag-stub'
+  return TagDetail()
 }

@@ -102,11 +102,15 @@ pub fn native_semantic_seed_candidates(
         .swift_manifest_analysis
         .baseline_missing_seeds
         .iter()
-        .filter(|_| matches!(framework, None | Some(TestFramework::Swift)))
+        .filter(|manifest| {
+            matches!(framework, None | Some(TestFramework::Swift))
+                && !prepared.collected.deleted.contains(manifest)
+        })
     {
-        // A missing-baseline manifest already warns and marks the plan
+        // A missing-baseline manifest edit already warns and marks the plan
         // incomplete, so seed its package closure without emitting a second
-        // untraceable warning when that package defines no tests.
+        // untraceable warning when that package defines no tests. Deleted
+        // manifests fall through to native deleted-manifest fallback.
         candidates.extend(swift_manifest_seed_candidates(
             root,
             std::slice::from_ref(manifest),

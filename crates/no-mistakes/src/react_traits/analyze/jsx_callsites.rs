@@ -4,6 +4,8 @@
 //! `react usages` query to find where a component is rendered. Unlike `jsx_children`, this is not
 //! restricted to a single component span — it scans the whole file.
 
+mod parameters;
+
 use crate::codebase::ts_source::facts::react_analysis::usages::RawCallsite;
 use crate::react_traits::analyze::import_table::ImportTable;
 use crate::react_traits::analyze::jsx_resolve::{
@@ -17,7 +19,28 @@ use oxc_ast_visit::{walk, Visit};
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-struct CallsiteVisitor<'a> {
+#[derive(Default)]
+struct Sites<'a> {
+    elements: Vec<&'a JSXOpeningElement<'a>>,
+    has_candidate: bool,
+}
+
+impl<'a> Visit<'a> for Sites<'a> {
+    fn visit_formal_parameter(&mut self, param: &oxc_ast::ast::FormalParameter<'a>) {
+        self.has_candidate |= param
+            .pattern
+            .get_binding_identifier()
+            .is_some_and(|id| super::components::is_component_name(id.name.as_str()));
+        walk::walk_formal_parameter(self, param);
+    }
+
+    fn visit_jsx_opening_element(&mut self, elem: &JSXOpeningElement<'a>) {
+        self.elements.push(self.alloc(elem));
+        walk::walk_jsx_opening_element(self, elem);
+    }
+}
+
+struct Callsites<'a> {
     import_table: &'a ImportTable,
     local_components: &'a HashMap<String, String>,
     file_path: &'a PathBuf,
@@ -25,8 +48,8 @@ struct CallsiteVisitor<'a> {
     callsites: Vec<RawCallsite>,
 }
 
-impl<'a> Visit<'a> for CallsiteVisitor<'a> {
-    fn visit_jsx_opening_element(&mut self, elem: &JSXOpeningElement<'a>) {
+impl Callsites<'_> {
+    fn record(&mut self, elem: &JSXOpeningElement<'_>, parameters: &parameters::Targets) {
         let (root_name, _) = element_root_and_suffix(&elem.name);
         if let Some(root) = root_name {
             let mut properties = properties(&elem.name).into_iter();
@@ -37,33 +60,67 @@ impl<'a> Visit<'a> for CallsiteVisitor<'a> {
                 .import_table
                 .get(&root)
                 .is_some_and(|entry| entry.exported_name == "*");
-            if let Some((resolved_path, exported_name)) = resolve_target(
+            let bound = elem
+                .name
+                .get_identifier()
+                .and_then(|id| parameters.get(&id.span));
+            if let Some(names) = bound {
+                if first.is_some() {
+                    return;
+                }
+                // Two local aliases can import the same component.
+                let targets: std::collections::BTreeSet<_> = names
+                    .iter()
+                    .filter_map(|name| {
+                        resolve_target(
+                            name,
+                            None,
+                            self.import_table,
+                            self.local_components,
+                            self.file_path,
+                        )
+                    })
+                    .collect();
+                for (module, export) in targets {
+                    self.push(elem, module, export, None);
+                }
+            } else if let Some((module, export)) = resolve_target(
                 &root,
                 first.as_deref(),
                 self.import_table,
                 self.local_components,
                 self.file_path,
             ) {
-                let line = crate::codebase::ts_source::line_number(self.source, elem.span.start);
-                let mut props = Vec::new();
-                let mut has_spread = false;
-                for attr in &elem.attributes {
-                    match attr {
-                        JSXAttributeItem::Attribute(a) => props.push(attribute_name(&a.name)),
-                        JSXAttributeItem::SpreadAttribute(_) => has_spread = true,
-                    }
-                }
-                self.callsites.push(RawCallsite {
-                    module: resolved_path,
-                    exported_name,
-                    member: if namespace { properties.next() } else { first },
-                    line,
-                    props,
-                    has_spread,
-                });
+                let member = if namespace { properties.next() } else { first };
+                self.push(elem, module, export, member);
             }
         }
-        walk::walk_jsx_opening_element(self, elem);
+    }
+
+    fn push(
+        &mut self,
+        elem: &JSXOpeningElement<'_>,
+        resolved_path: PathBuf,
+        exported_name: String,
+        member: Option<String>,
+    ) {
+        let line = crate::codebase::ts_source::line_number(self.source, elem.span.start);
+        let mut props = Vec::new();
+        let mut has_spread = false;
+        for attr in &elem.attributes {
+            match attr {
+                JSXAttributeItem::Attribute(a) => props.push(attribute_name(&a.name)),
+                JSXAttributeItem::SpreadAttribute(_) => has_spread = true,
+            }
+        }
+        self.callsites.push(RawCallsite {
+            module: resolved_path,
+            exported_name,
+            member,
+            line,
+            props,
+            has_spread,
+        });
     }
 }
 
@@ -87,15 +144,25 @@ pub(crate) fn collect_jsx_callsites(
     import_table: &ImportTable,
     file_path: &PathBuf,
     source: &str,
+    semantic: Option<&oxc_semantic::Semantic<'_>>,
 ) -> Vec<RawCallsite> {
     let local_components = collect_local_components(program);
-    let mut visitor = CallsiteVisitor {
+    let mut visitor = Callsites {
         import_table,
         local_components: &local_components,
         file_path,
         source,
         callsites: Vec::new(),
     };
-    visitor.visit_program(program);
+    let mut sites = Sites::default();
+    sites.visit_program(program);
+    let parameters = if sites.has_candidate && !sites.elements.is_empty() {
+        parameters::collect(program, semantic)
+    } else {
+        parameters::Targets::new()
+    };
+    for elem in sites.elements {
+        visitor.record(elem, &parameters);
+    }
     visitor.callsites
 }

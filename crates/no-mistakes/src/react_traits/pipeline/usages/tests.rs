@@ -316,7 +316,7 @@ fn collect_usage_file_facts_keeps_import_specifiers_unresolved() {
     let file = fixture().join("app/pages/home.tsx");
     let source = std::fs::read_to_string(&file).unwrap();
     let facts = crate::ast::with_program(&file, &source, |program, _| {
-        collect_usage_file_facts(&file, &source, program)
+        collect_usage_file_facts(&file, &source, program, None)
     })
     .unwrap();
     assert!(!facts.imports.is_empty());
@@ -406,4 +406,29 @@ fn split_workspace_react_usages_follow_main() {
     .unwrap();
     assert_eq!(report.callsites.len(), 1);
     assert_eq!(report.callsites[0].file, "app.tsx");
+}
+
+#[test]
+fn helper_parameters_preserve_callsite_identity() {
+    let root = fixture()
+        .join("../../helper/fixture")
+        .canonicalize()
+        .unwrap();
+    let query = |target| run_usages(&root, None, target, &[], &UsagesInclude::all()).unwrap();
+    let lamp = query("lamp.tsx#Lamp");
+    let shade = query("lamp.tsx#Shade");
+    let lines = |report: &UsagesReport| {
+        report
+            .callsites
+            .iter()
+            .map(|site| site.line)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(lines(&lamp), [4, 10, 17, 39, 43]);
+    assert_eq!(lines(&shade), [4, 14, 37, 43]);
+    assert_eq!(lamp.callsites[0].props, ["lit"]);
+    assert_eq!(lamp.callsites[1].props, ["dim"]);
+    assert!(lamp.callsites[2].has_spread);
+    assert_eq!(shade.callsites[1].props, ["override"]);
+    assert!(lamp.incomplete_files.is_empty());
 }

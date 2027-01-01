@@ -258,5 +258,9 @@
   {
     "file": "packages/no-mistakes/scripts/storybook-recall-api.test.js",
     "name": "compiled Storybook checks report selected malformed inputs across public APIs"
+  },
+  {
+    "file": "packages/no-mistakes/scripts/signature-selected-reads-api.test.js",
+    "name": "signature callers narrow proven reads while file impact stays conservative"
   }
 ]

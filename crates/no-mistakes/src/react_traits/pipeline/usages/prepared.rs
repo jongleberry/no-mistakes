@@ -102,7 +102,9 @@ pub fn run_usages_with_loaded_config_and_facts(
     } else {
         helpers::target_file(&candidate, &target_abs)
     };
-    let components = if let Some(facts) = shared.ts.get(&target) {
+    let components = if !include.prop_types {
+        Arc::default()
+    } else if let Some(facts) = shared.ts.get(&target) {
         if facts.parse_error.is_some() {
             reads
                 .entry(target.clone())

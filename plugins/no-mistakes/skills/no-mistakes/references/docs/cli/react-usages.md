@@ -93,7 +93,8 @@ a missing or invalid file rejects the call. The CLI has no flag for it.
 - `stories` / `tests` list files that import the target, classified by filename
   (`*.stories.*`, `*.test.*` / `*.spec.*`).
 - `target.fetches` lists direct render requests when the target identifies one
-  component. Use `path#Symbol` to select one export from several.
+  component. This field accompanies `props` and is included by default.
+  Use `path#Symbol` to select one export from several.
 - `incompleteFiles` names unread files and callbacks whose timing is unknown.
   Each entry has `file`, `reason` (`parse-error`, `operational-error` or
   `missing-facts`) and `message`.

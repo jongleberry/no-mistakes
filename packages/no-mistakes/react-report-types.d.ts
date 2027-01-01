@@ -71,6 +71,7 @@ export interface ReactCallsite {
 }
 
 export interface ReactUsagesReport {
+  /** Direct render fetches accompany props for a single resolved component. */
   target: { file: string; symbol?: string; fetches?: ReactFetchCall[] };
   callsites: ReactCallsite[];
   /** Story files importing the target. Omitted when `props`/`tests`-only `include`. */

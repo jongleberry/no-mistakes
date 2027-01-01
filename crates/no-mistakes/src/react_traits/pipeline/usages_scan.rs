@@ -32,16 +32,19 @@ fn run_usages_from_visible(
                     file,
                     sources,
                     session,
-                    (file == &target_abs).then_some(root.as_path()),
+                    (include.prop_types && file == &target_abs).then_some(root.as_path()),
                 );
                 reads.insert(file.clone(), read.clone());
                 Some((file, read.ok()?.0))
             })
         })
         .collect();
-    reads
-        .entry(target_abs.clone())
-        .or_insert_with(|| read::read_with_target(&target_abs, sources, session, Some(&root)));
+    // A stories/tests-only query needs no component details outside its scan.
+    if include.prop_types {
+        reads
+            .entry(target_abs.clone())
+            .or_insert_with(|| read::read_with_target(&target_abs, sources, session, Some(&root)));
+    }
     // A barrel outside the scanned files is read when an import reaches it.
     let symbols = |path: &Path| -> link::Symbols {
         // A hit takes a shared lock; only a miss takes the exclusive one.

@@ -188,6 +188,17 @@ fn render_fetch_timing() {
     let usages = run(&["usages", "Timing.tsx#Eager"]);
     let report: serde_json::Value = serde_json::from_slice(&usages.stdout).unwrap();
     assert_eq!(report["target"]["fetches"], rows.last().unwrap()["fetches"]);
+    let limited = run(&[
+        "usages",
+        "Unknown.tsx#Unknown",
+        "--scan",
+        "Timing.tsx",
+        "--include",
+        "tests",
+    ]);
+    let limited: serde_json::Value = serde_json::from_slice(&limited.stdout).unwrap();
+    assert!(limited["target"].get("fetches").is_none());
+    assert!(limited.get("incompleteFiles").is_none());
     let uncertain = run(&["usages", "Unknown.tsx#Unknown"]);
     let report: serde_json::Value = serde_json::from_slice(&uncertain.stdout).unwrap();
     assert_eq!(report["incompleteFiles"][0]["reason"], "missing-facts");

@@ -7,22 +7,29 @@ use no_mistakes::codebase::check_facts::{CheckFactPlan, PlaywrightFactPlan};
 use no_mistakes::codebase::dependencies::graph::{GraphBuildPlan, PreparedGraphConfig};
 use std::path::Path;
 
-pub(super) struct CheckPlan {
+#[doc(hidden)]
+pub struct CheckPlan {
     pub(super) queues_enabled: bool,
     pub(super) unique_exports_enabled: bool,
-    pub(super) filesystem_rules_enabled: bool,
+    #[doc(hidden)]
+    pub filesystem_rules_enabled: bool,
     pub(super) dynamic_import_rules: bool,
     pub(super) graph_requires_full_file_universe: bool,
-    pub(super) playwright_fact_plan: Option<PlaywrightFactPlan>,
+    #[doc(hidden)]
+    pub playwright_fact_plan: Option<PlaywrightFactPlan>,
     pub(super) integration_enabled: bool,
     pub(super) react_enabled: bool,
-    pub(super) plan: CheckFactPlan,
+    #[doc(hidden)]
+    pub plan: CheckFactPlan,
     pub(super) canonical_graph_plan: Option<GraphBuildPlan>,
-    pub(super) prepared_graph: Option<PreparedGraphConfig>,
-    pub(super) fact_demand: finite_set_plan::PreparedFactDemand,
+    #[doc(hidden)]
+    pub prepared_graph: Option<PreparedGraphConfig>,
+    #[doc(hidden)]
+    pub fact_demand: finite_set_plan::PreparedFactDemand,
 }
 
-pub(super) fn build(
+#[doc(hidden)]
+pub fn build(
     session: &no_mistakes::codebase::analysis_session::AnalysisSession,
     root: &Path,
     prepared: &PreparedCheckInputs,
@@ -181,6 +188,3 @@ pub(super) fn build(
         fact_demand,
     })
 }
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod tests;

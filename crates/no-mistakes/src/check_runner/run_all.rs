@@ -9,6 +9,10 @@ mod baseline;
 mod entry;
 mod execute;
 mod playwright;
+#[cfg(any(test, feature = "test-support"))]
+#[doc(hidden)]
+pub mod setup;
+#[cfg(not(any(test, feature = "test-support")))]
 mod setup;
 pub(crate) use entry::run_all_with_session_options;
 pub use entry::{run_all_with_evidence, run_all_with_options, run_all_with_sql_verdicts};

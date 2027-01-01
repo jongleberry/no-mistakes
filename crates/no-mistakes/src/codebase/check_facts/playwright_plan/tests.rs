@@ -1,6 +1,6 @@
 use super::{
-    BTreeMap, PlaywrightFactPlan, PlaywrightFactSelection, PlaywrightFileFactPlan,
-    PlaywrightOccurrenceKey, PlaywrightSettingsKey,
+    BTreeMap, PlaywrightFactPlan, PlaywrightFactSelection, PlaywrightOccurrenceKey,
+    PlaywrightSettingsKey,
 };
 use crate::playwright::playwright_tests::TestPolicy;
 use std::collections::{BTreeSet, HashMap};
@@ -234,21 +234,6 @@ impl PlaywrightFactPlan {
         for plan in &mut self.source_plans {
             plan.app_source_files = Arc::clone(&files);
         }
-    }
-}
-
-impl PlaywrightFileFactPlan {
-    pub(crate) fn merged_test_id_attributes(&self) -> Vec<String> {
-        self.variants
-            .keys()
-            .flat_map(|key| key.test_id_attributes.iter().cloned())
-            .collect::<BTreeSet<_>>()
-            .into_iter()
-            .collect()
-    }
-
-    pub(crate) fn selector_extraction_count(&self) -> usize {
-        self.variants.len()
     }
 }
 

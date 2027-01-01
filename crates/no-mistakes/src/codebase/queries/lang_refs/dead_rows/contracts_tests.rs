@@ -150,3 +150,35 @@ fn swift_unowned_files_use_local_contracts() {
     check(&shadow, &["encodeLocal"], Some("swift-protocol"));
     check(&shadow, &["ignored"], None);
 }
+
+#[test]
+fn csharp_short_attribute_names_keep_both_candidates() {
+    let rows = report("Attributes.cs");
+    check(
+        &rows,
+        &[
+            "AssemblyHintAttribute",
+            "ModuleHintAttribute",
+            "TypeHintAttribute",
+            "Tag",
+            "TagAttribute",
+            "InputHintAttribute",
+            "ResultHintAttribute",
+            "QualifiedHintAttribute",
+            "GenericHintAttribute",
+            "FirstHintAttribute",
+            "LastHintAttribute",
+        ],
+        Some("same-file"),
+    );
+    check(
+        &rows,
+        &[
+            "UnusedAttribute",
+            "AppAttribute",
+            "ArgumentOnlyAttribute",
+            "A1",
+        ],
+        None,
+    );
+}

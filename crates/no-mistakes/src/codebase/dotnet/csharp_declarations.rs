@@ -36,16 +36,14 @@ struct DeclSink {
 }
 
 pub(super) fn extract_csharp_declarations(tree: &Tree, source: &str) -> CSharpDeclarations {
-    let mut uses = crate::fx::FxHashSet::default();
+    let mut uses = visibility::LocalUses::default();
     let mut sink = DeclSink::default();
     let mut has_extension = false;
     let mut stack = vec![(tree.root_node(), None)];
 
     while let Some((node, mut hidden)) = stack.pop() {
         let syntax = node.kind();
-        if visibility::possible_use(node) {
-            uses.insert(source[node.byte_range()].trim_start_matches('@'));
-        }
+        uses.record(node, source);
         if !has_extension
             && matches!(
                 syntax,

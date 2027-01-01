@@ -477,7 +477,11 @@ rules:
       transactionFactories:
         - module: src/db.ts
           export: beginTransaction
+          pool: primary
           endMethods: [commit, rollback]
+        - module: src/db.ts
+          export: beginBoundedTransaction
+          pool: primary
       extraModules:
         - "@example/pg"
       externalModules:
@@ -513,14 +517,7 @@ rules:
   report `held-pool-query`. For a factory backed by an opaque package pool,
   configure the repository wrapper once. Calls without arguments use its
   default pool. Give wrappers that share a default pool the same non-empty
-  `pool` string. Surrounding whitespace is trimmed. For example:
-
-  ```yaml
-  transactionFactories:
-    - { module: './src/db.mts', export: beginTransaction, pool: primary }
-    - { module: './src/db.mts', export: beginBoundedTransaction, pool: primary }
-  ```
-
+  `pool` string. Surrounding whitespace is trimmed.
   The name applies to direct calls and calls inside one local or imported
   helper. Arguments that might redirect either checkout still go through
   `unanalyzable`. If the wrapper takes the pool directly, set `poolArgument`

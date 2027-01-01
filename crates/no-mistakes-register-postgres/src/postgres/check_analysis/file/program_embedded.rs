@@ -1,9 +1,9 @@
 use super::{CheckFactPlan, Path};
 use no_mistakes_core::codebase::{postgres_analysis::FileInput, ts_source::SourceStore};
 pub(super) mod file_queries;
+mod reuse;
 mod suppressed;
 use crate::postgres::embedded::{extract_with_scope_demand, scoped_bindings, SqlProjectionDemand};
-use crate::postgres::{EmbeddedSqlFileFacts, EmbeddedSqlOptions};
 use suppressed::Comments;
 
 pub(crate) fn prepared_embedded_sql(
@@ -53,50 +53,36 @@ pub(super) fn prepared_with_scopes(
     profiles.dedup();
     let rel = no_mistakes_core::codebase::ts_source::relative_slash_path(root, path);
     let comments = Comments::new(source, program);
-    let multiple = profiles.len() > 1;
-    let mut walks = std::collections::BTreeMap::new();
-    let mut extracted: Vec<(EmbeddedSqlOptions, EmbeddedSqlFileFacts)> =
-        Vec::with_capacity(profiles.len());
-    let names = multiple.then(|| imported_names(program));
-    for options in &profiles {
-        let head_calls_only = plan.embedded_sql_head_calls_only.contains(options);
-        if let Some(names) = &names {
-            // Within this AST only named imports and re-exports consult the
-            // type list by name. An empty list also disables typed receivers.
-            let mut key = options.clone();
-            key.executor_type_names
-                .retain(|name| names.contains(name.as_str()));
-            let key = (key, options.executor_type_names.is_empty(), head_calls_only);
-            let index = *walks.entry(key).or_insert(extracted.len());
-            if index < extracted.len() {
-                extracted.push((options.clone(), extracted[index].1.clone()));
-                continue;
+    let mut extracted = if profiles.len() > 1 {
+        reuse::collect_multiple(&profiles, file_queries, input, scopes)
+    } else {
+        let mut out = Vec::with_capacity(profiles.len());
+        for options in profiles {
+            if !scopes.contains_key(&options) {
+                let mut scope = scoped_bindings::collect(program, &options);
+                scope.share_declared_types(scopes.values());
+                scopes.insert(options.clone(), scope);
             }
+            let functions = std::cell::OnceCell::new();
+            let facts = extract_with_scope_demand(
+                path,
+                program,
+                source,
+                &options,
+                SqlProjectionDemand {
+                    functions: Some(&functions),
+                    file_queries: file_queries.map(|queries| &queries.reads),
+                    head_calls_only: plan.embedded_sql_head_calls_only.contains(&options),
+                    exact_sql_origins: plan.postgres_grouping,
+                    ratchet_member_sql: plan.baseline_ratchet,
+                    ..Default::default()
+                },
+                scopes.get_mut(&options).expect("scope was just collected"),
+            );
+            out.push((options, facts));
         }
-        if !scopes.contains_key(options) {
-            let mut scope = scoped_bindings::collect(program, options);
-            scope.share_declared_types(scopes.values());
-            scopes.insert(options.clone(), scope);
-        }
-        // Only the exported-literal retry of this walk can reuse its helpers.
-        let functions = std::cell::OnceCell::new();
-        let facts = extract_with_scope_demand(
-            path,
-            program,
-            source,
-            options,
-            SqlProjectionDemand {
-                functions: Some(&functions),
-                file_queries: file_queries.map(|queries| &queries.reads),
-                head_calls_only,
-                exact_sql_origins: plan.postgres_grouping,
-                ratchet_member_sql: plan.baseline_ratchet,
-                ..Default::default()
-            },
-            scopes.get_mut(options).expect("scope was just collected"),
-        );
-        extracted.push((options.clone(), facts));
-    }
+        out
+    };
     // Apply path filters and suppressions only after copying the raw facts.
     for (options, facts) in &mut extracted {
         let scans = plan.embedded_sql_rule_ids.get(options).map(Vec::as_slice);
@@ -106,32 +92,6 @@ pub(super) fn prepared_with_scopes(
         }
     }
     extracted
-}
-
-fn imported_names<'a>(
-    program: &'a oxc_ast::ast::Program<'_>,
-) -> std::collections::BTreeSet<std::borrow::Cow<'a, str>> {
-    use no_mistakes_core::ast::module_export_name;
-    use oxc_ast::ast::{ImportDeclarationSpecifier, Statement};
-    let mut names = std::collections::BTreeSet::new();
-    for statement in &program.body {
-        match statement {
-            Statement::ImportDeclaration(import) => {
-                for spec in import.specifiers.iter().flatten() {
-                    if let ImportDeclarationSpecifier::ImportSpecifier(named) = spec {
-                        names.insert(module_export_name(&named.imported));
-                    }
-                }
-            }
-            Statement::ExportFromDeclaration(export) => {
-                for spec in &export.specifiers {
-                    names.insert(module_export_name(&spec.local));
-                }
-            }
-            _ => {}
-        }
-    }
-    names
 }
 
 fn assign_unproven_rules(
@@ -159,3 +119,7 @@ fn assign_unproven_rules(
     comments.mark_suppressed(facts);
     crate::postgres::retain_unproven_spans(facts);
 }
+
+#[cfg(test)]
+#[path = "program_embedded_tests.rs"]
+mod tests;

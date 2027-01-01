@@ -3,7 +3,7 @@
 use super::packages::{
     bounded_ancestors, default_type_roots, resolve_package_type_files, split_package_and_subpath,
 };
-use super::{make_warning, AmbientWarning};
+use super::{make_warning, push_walk_warning, AmbientWarning};
 use crate::codebase::ts_resolver::{normalize_path, TsConfigDeclarationScope};
 use crate::codebase::ts_source::SourceAccess;
 use crate::fx::FxHashSet;
@@ -42,12 +42,7 @@ pub(super) fn parse_triple_slash_ref(content: &str) -> Option<TripleSlashRef> {
 }
 
 pub(super) fn resolve_reference_path(from_file: &Path, raw: &str) -> Option<PathBuf> {
-    let candidate = Path::new(raw);
-    let base = if candidate.is_absolute() {
-        normalize_path(candidate)
-    } else {
-        normalize_path(&from_file.parent()?.join(candidate))
-    };
+    let base = normalize_path(&from_file.parent()?.join(raw));
     if base.is_file() {
         return Some(base);
     }
@@ -112,11 +107,7 @@ pub(super) fn collect_type_package_entries(
             let entry = match entry {
                 Ok(entry) => entry,
                 Err(error) => {
-                    warnings.push(make_warning(
-                        root,
-                        &type_root,
-                        &format!("cannot walk {error}"),
-                    ));
+                    push_walk_warning(warnings, root, &type_root, error);
                     continue;
                 }
             };

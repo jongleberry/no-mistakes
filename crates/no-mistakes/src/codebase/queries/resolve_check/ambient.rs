@@ -180,6 +180,15 @@ fn make_warning(root: &Path, file: &Path, reason: &str) -> AmbientWarning {
     }
 }
 
+fn push_walk_warning(
+    warnings: &mut Vec<AmbientWarning>,
+    root: &Path,
+    dir: &Path,
+    err: ignore::Error,
+) {
+    warnings.push(make_warning(root, dir, &format!("cannot walk {err}")));
+}
+
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 #[path = "ambient_tests.rs"]
 mod ambient_tests;

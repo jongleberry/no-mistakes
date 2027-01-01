@@ -8,6 +8,10 @@ use std::sync::Arc;
 
 #[path = "ambient_tests/concurrency.rs"]
 mod concurrency;
+#[path = "ambient_tests/edges.rs"]
+mod edges;
+#[path = "ambient_tests/packages.rs"]
+mod packages;
 #[path = "ambient_tests/program.rs"]
 mod program;
 
@@ -15,6 +19,13 @@ pub(super) fn ambient_fixture() -> PathBuf {
     crate::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/codebase-analysis/resolve-check-ambient-subpaths/fixture"),
+    )
+}
+
+pub(super) fn edges_fixture() -> PathBuf {
+    crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis/resolve-check-ambient-edges/fixture"),
     )
 }
 

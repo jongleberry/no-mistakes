@@ -113,7 +113,7 @@ fn resolve_decl_candidate(path: &Path) -> Option<PathBuf> {
             return Some(candidate);
         }
     }
-    resolve_index_decl(&path)
+    None
 }
 
 fn decl_or_ts_sibling(path: &Path) -> Option<PathBuf> {
@@ -147,36 +147,26 @@ pub(super) fn default_type_roots(start_dir: &Path, root: &Path) -> Vec<PathBuf> 
 
 pub(super) fn bounded_ancestors(start_dir: &Path, root: &Path) -> Vec<PathBuf> {
     let root = normalize_path(root);
-    let mut out = Vec::new();
-    for ancestor in start_dir.ancestors() {
-        let normalized = normalize_path(ancestor);
-        let at_root = normalized == root;
-        if !normalized.starts_with(&root) {
-            break;
-        }
-        out.push(normalized);
-        if at_root {
-            break;
-        }
-    }
-    out
+    start_dir
+        .ancestors()
+        .map(normalize_path)
+        .take_while(|ancestor| ancestor.starts_with(&root))
+        .collect()
 }
 
 pub(super) fn split_package_and_subpath(raw: &str) -> (String, String, String) {
-    let (pkg, sub) = if let Some(rest) = raw.strip_prefix('@') {
-        match rest.split_once('/') {
-            Some((scope, tail)) => match tail.split_once('/') {
+    let (pkg, sub) =
+        if let Some((scope, tail)) = raw.strip_prefix('@').and_then(|r| r.split_once('/')) {
+            match tail.split_once('/') {
                 Some((name, sub)) => (format!("@{scope}/{name}"), sub.to_owned()),
                 None => (format!("@{scope}/{tail}"), String::new()),
-            },
-            None => (raw.to_owned(), String::new()),
-        }
-    } else {
-        match raw.split_once('/') {
-            Some((name, sub)) => (name.to_owned(), sub.to_owned()),
-            None => (raw.to_owned(), String::new()),
-        }
-    };
+            }
+        } else {
+            match raw.split_once('/') {
+                Some((name, sub)) => (name.to_owned(), sub.to_owned()),
+                None => (raw.to_owned(), String::new()),
+            }
+        };
     let types_name = pkg
         .strip_prefix('@')
         .and_then(|rest| rest.split_once('/'))

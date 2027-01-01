@@ -95,21 +95,7 @@ pub(super) fn classify(
         }
     } else if resolver.rejects_installed_subpath(specifier, erased, importer.file, importer.sources)
     {
-        match importer.ambient.check(
-            specifier,
-            importer.file,
-            importer.root,
-            importer.tsconfig_path,
-            importer.sources,
-            workspace,
-        ) {
-            AmbientCheck::Declared => Status::External,
-            AmbientCheck::Incomplete(extra) => {
-                warnings = to_report_warnings(extra, importer.root);
-                Status::External
-            }
-            AmbientCheck::NotDeclared => Status::Unresolved,
-        }
+        classify_missing_subpath(specifier, importer, workspace, &mut warnings)
     } else if resolver.matches_alias(specifier)
         && !is_provided_without_alias(specifier, importer.file, workspace, importer.sources)
     {

@@ -110,6 +110,29 @@ pub(super) fn computed(specifier: &str, kind: ImportKind) -> ImportRow {
     }
 }
 
+fn classify_missing_subpath(
+    specifier: &str,
+    importer: Importer<'_>,
+    workspace: &IndexedWorkspaceMap,
+    warnings: &mut Vec<ResolveCheckWarning>,
+) -> Status {
+    match importer.ambient.check(
+        specifier,
+        importer.file,
+        importer.root,
+        importer.tsconfig_path,
+        importer.sources,
+        workspace,
+    ) {
+        AmbientCheck::Declared => Status::External,
+        AmbientCheck::Incomplete(extra) => {
+            *warnings = to_report_warnings(extra, importer.root);
+            Status::External
+        }
+        AmbientCheck::NotDeclared => Status::Unresolved,
+    }
+}
+
 pub(super) fn kind_str(kind: ImportKind) -> &'static str {
     match kind {
         ImportKind::Static => "static",

@@ -2,7 +2,7 @@
 use super::refs::{
     collect_type_package_entries, resolve_reference_path, resolve_reference_types, TripleSlashRef,
 };
-use super::{make_warning, AmbientScope, AmbientWarning, SolutionRef};
+use super::{make_warning, push_walk_warning, AmbientScope, AmbientWarning, SolutionRef};
 use crate::codebase::ts_resolver::{
     is_declaration_path, load_tsconfig_declaration_scope, normalize_path, TsConfigDeclarationScope,
 };
@@ -179,11 +179,7 @@ fn collect_initial_files(
             let entry = match entry {
                 Ok(entry) => entry,
                 Err(error) => {
-                    warnings.push(make_warning(
-                        root,
-                        walk_root,
-                        &format!("cannot walk {error}"),
-                    ));
+                    push_walk_warning(warnings, root, walk_root, error);
                     continue;
                 }
             };

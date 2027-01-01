@@ -48,10 +48,7 @@ pub fn source_may_have_queue_facts(
         b"RateLimitError",
         b"export *",
     ];
-    // Both aggregate check and Playwright seed callers before following
-    // imports. A sender can take any argument, including none.
-    (contains_bytes(haystack, b"import") && haystack.contains(&b'('))
-        || commonjs_barrel_candidate(source)
+    commonjs_barrel_candidate(source)
         || STATIC_NEEDLES
             .iter()
             .any(|needle| contains_bytes(haystack, needle))
@@ -79,6 +76,18 @@ pub fn source_may_have_queue_facts(
             .enqueue_and_wait
             .iter()
             .any(|name| contains_bytes(haystack, name.as_bytes()))
+}
+
+/// The same necessary condition used when indexing factory definitions.
+pub fn may_define_sender(source: &str) -> bool {
+    crate::enqueue_wrapper::returned::demand::body(source)
+}
+
+/// Deferred until there is a possible factory. Neither the name of the
+/// imported binding nor the number or shape of arguments is constrained.
+pub fn may_call_sender(source: &str) -> bool {
+    let bytes = source.as_bytes();
+    contains_bytes(bytes, b"import") && bytes.contains(&b'(')
 }
 
 pub(crate) fn commonjs_barrel_candidate(source: &str) -> bool {

@@ -164,12 +164,14 @@ fn returned_options_check_matches_queue_check_for_variable_argument() {
     let root = saved("returned-scope");
     let single = run(&root, &["queues", "check"]);
     let all = run(&root, &["check"]);
-    assert_eq!(single.as_array().unwrap().len(), 1);
-    assert_eq!(single[0]["kind"], "unmatched-producer");
-    assert_eq!(single[0]["file"], "caller.ts");
-    assert_eq!(all["queues"].as_array().unwrap().len(), 1, "{all}");
-    for field in ["kind", "file", "line", "job", "message"] {
-        assert_eq!(single[0][field], all["queues"][0][field], "{field}");
+    assert_eq!(single.as_array().unwrap().len(), 2);
+    assert_eq!(all["queues"].as_array().unwrap().len(), 2, "{all}");
+    for (i, path) in ["caller.ts", "empty.ts"].into_iter().enumerate() {
+        assert_eq!(single[i]["kind"], "unmatched-producer");
+        assert_eq!(single[i]["file"], path);
+        for field in ["kind", "file", "line", "job", "message"] {
+            assert_eq!(single[i][field], all["queues"][i][field], "{field}");
+        }
     }
 }
 
@@ -265,7 +267,17 @@ fn returned_options_seed_playwright_imported_sender_outside_the_route_closure() 
             "routes.yml",
         ],
     );
-    // Both construct.ts and caller.ts must be explicit inputs. Neither is
-    // imported by the route, and caller.ts only calls send(data).
-    assert_eq!(plan["inventory"]["sources"]["explicit_inputs"], 2, "{plan}");
+    // The route imports none of construct.ts, caller.ts or empty.ts.
+    // The no-argument call reaches the construction through a barrel.
+    assert_eq!(plan["inventory"]["sources"]["explicit_inputs"], 3, "{plan}");
+    assert_eq!(plan["inventory"]["sources"]["imports"], 1, "{plan}");
+}
+
+#[test]
+fn returned_options_keep_unrelated_imports_outside_the_playwright_route_closure() {
+    let report = plan(&saved("returned-unrelated"), "playwright", "factory.ts");
+    assert_eq!(
+        report["inventory"]["sources"]["explicit_inputs"], 0,
+        "{report}"
+    );
 }

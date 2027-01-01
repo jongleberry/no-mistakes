@@ -6,7 +6,8 @@ use crate::facts::wrapper::{Token, WrapperSite};
 use oxc_ast::ast::{Argument, BindingPattern, CallExpression, Expression};
 
 #[derive(Clone, Debug)]
-pub(super) struct Context {
+pub(crate) struct Context {
+    pub(crate) worker_index: Option<usize>,
     case: Option<crate::dedup_case::DedupCase>,
     arguments: Vec<(bool, bool)>,
 }
@@ -26,6 +27,7 @@ impl Context {
             })
             .collect();
         Some(Box::new(Self {
+            worker_index: None,
             case: v.current_case.clone(),
             arguments,
         }))

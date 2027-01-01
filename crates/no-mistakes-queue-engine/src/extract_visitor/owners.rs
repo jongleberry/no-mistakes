@@ -139,7 +139,9 @@ impl WorkerOwners {
             facts.producers[at].worker_index = recorded.get(&worker).copied();
         }
         for (at, worker) in self.imported_senders.drain(..) {
-            facts.returned.senders.calls[at].worker_index = recorded.get(&worker).copied();
+            if let Some(context) = &mut facts.returned.senders.calls[at].context {
+                context.worker_index = recorded.get(&worker).copied();
+            }
         }
         for (at, worker) in self.senders.drain(..) {
             facts.returned.calls[at].worker_index = recorded.get(&worker).copied();

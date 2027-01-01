@@ -167,3 +167,36 @@ fn note_export_default_records_values_and_identifier_aliases_but_skips_interface
         );
     }
 }
+
+#[test]
+fn sender_import_slots_preserve_aliases_and_distinguish_default_imports() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/queue-ast-hop/returned-imports/fixture/caller.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let allocator = Allocator::default();
+    let parsed = Parser::new(&allocator, &source, SourceType::ts()).parse();
+    assert!(parsed.diagnostics.is_empty());
+    let facts = extract_program_with_scoping(
+        &path,
+        &source,
+        &parsed.program,
+        &[],
+        &Default::default(),
+        false,
+        None,
+    );
+    assert!(!facts.string_imports.contains_key("deliver"));
+    for name in ["deliver", "alias", "forward"] {
+        assert_eq!(
+            facts.named_import_or_reexport(name),
+            Some(("./source", "send")),
+            "{name}"
+        );
+    }
+    assert_eq!(
+        facts.named_import_or_reexport("named"),
+        Some(("./source", "default"))
+    );
+    assert_eq!(facts.named_import_or_reexport("primary"), None);
+    assert_eq!(facts.named_import_or_reexport("actions"), None);
+}

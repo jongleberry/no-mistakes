@@ -62,6 +62,10 @@ impl ServerRouteProjects {
         Ok(Self { projects })
     }
 
+    pub(super) fn is_empty(&self) -> bool {
+        self.projects.is_empty()
+    }
+
     pub(super) fn get(&self, name: &str) -> Option<&ServerRouteProject> {
         self.projects.iter().find(|project| project.name == name)
     }

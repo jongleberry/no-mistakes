@@ -1,4 +1,4 @@
-use super::{capture, demand, QueueVisitor};
+use super::{capture, context::Context, demand, QueueVisitor};
 use crate::extract_model::{wrapper::WrapperSite, FileFacts, LocalQueue, ProducerBinding};
 use crate::factory_resolve::follow::{lookup, Want};
 use crate::{follow_export, ExportEnd, FollowKind, PathRemapper};
@@ -12,18 +12,17 @@ use std::path::{Path, PathBuf};
 
 #[derive(Default, Clone, Debug)]
 pub(crate) struct Senders {
-    pub(crate) calls: Vec<Call>,
+    pub(crate) calls: Box<[Call]>,
 }
 
 #[derive(Clone, Debug)]
 pub(crate) struct Call {
-    local: String,
+    import: Option<usize>,
     line: usize,
-    pub(crate) worker_index: Option<usize>,
-    context: Option<Box<super::context::Context>>,
+    pub(crate) context: Option<Box<Context>>,
 }
 
-pub(crate) fn note(v: &mut QueueVisitor<'_>, call: &CallExpression<'_>) -> bool {
+pub(crate) fn note<'a>(v: &mut QueueVisitor<'a>, call: &CallExpression<'a>) -> bool {
     let Expression::Identifier(id) = call.callee.get_inner_expression() else {
         return false;
     };
@@ -31,19 +30,32 @@ pub(crate) fn note(v: &mut QueueVisitor<'_>, call: &CallExpression<'_>) -> bool 
     if !demand::imported(v, &call.callee) {
         return false;
     }
-    v.workers
-        .own_imported_sender(v.facts.returned.senders.calls.len());
-    let context = super::context::Context::read(v, call);
-    v.facts.returned.senders.calls.push(Call {
-        local: local.to_owned(),
-        line: crate::source::line_number(v.source, call.span.start),
-        worker_index: None,
-        context,
-    });
+    let context = Context::read(v, call);
+    if context.is_some() {
+        v.workers.own_imported_sender(v.sender_imports.calls.len());
+    }
+    let line = crate::source::line_number(v.source, call.span.start);
+    v.sender_imports.calls.push((local, line, context));
     true
 }
 
 pub(crate) fn finish<'a>(v: &mut QueueVisitor<'a>, program: &'a Program<'a>) {
+    // Resolve after the walk so imports following a call also have a slot.
+    // Keep a slot for every recorded worker index, including non-value imports.
+    let slots = &v.sender_imports.slots;
+    v.facts.returned.senders.calls = v
+        .sender_imports
+        .calls
+        .drain(..)
+        .map(|(local, line, context)| {
+            let import = slots.get(local).copied();
+            Call {
+                import,
+                line,
+                context,
+            }
+        })
+        .collect();
     if !v.facts.returned.enabled || !v.source.contains("export") {
         return;
     }
@@ -101,10 +113,10 @@ pub(crate) fn publish<R: ImportResolverFacade>(
     let mut pending = Vec::new();
     for (path, file) in files.iter() {
         for call in &file.returned.senders.calls {
-            let Some(import) = file
-                .imports
-                .iter()
-                .find(|i| i.local == call.local && names.contains(i.imported.as_str()))
+            let Some(import) = call
+                .import
+                .and_then(|index| file.imports.get(index))
+                .filter(|i| names.contains(i.imported.as_str()))
             else {
                 continue;
             };
@@ -133,7 +145,7 @@ pub(crate) fn publish<R: ImportResolverFacade>(
             };
             let mut wrapper = template.clone();
             wrapper.options.line = call.line;
-            wrapper.worker_index = call.worker_index;
+            wrapper.worker_index = call.context.as_ref().and_then(|c| c.worker_index);
             super::context::apply(&mut wrapper, call.context.as_deref());
             wrapper.library = wrapper.library.or_else(|| {
                 crate::graph_resolution::binding_queue_library(

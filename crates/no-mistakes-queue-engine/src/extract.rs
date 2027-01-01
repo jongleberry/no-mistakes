@@ -94,6 +94,7 @@ fn extract_queue_facts<'a>(
         queue_require: index.queue_require,
         requires: no_mistakes_ts_facts::commonjs::Requires::new(scoping),
         facts: Default::default(),
+        sender_imports: Default::default(),
         processor_consts: index.processor_consts,
         const_strings: HashMap::new(),
         dispatch_strings: Default::default(),
@@ -176,6 +177,10 @@ fn extract_queue_facts<'a>(
     super::extract_job_id::finish(&mut visitor);
     super::extract_worker_rate_limit::finish(&mut visitor, program);
     visitor.collect_rate_limit_exports(program);
+    // Retained for every module through graph resolution. Drop spare slots
+    // once all imports and sender constructions have been collected.
+    visitor.facts.compact_imports(&visitor.sender_imports.slots);
+    visitor.facts.returned.calls.shrink_to_fit();
     visitor.finish_shared_rate_limits();
     super::number_scope::finish_opaque(&mut visitor.facts);
     super::extract_processor::finish(&mut visitor);

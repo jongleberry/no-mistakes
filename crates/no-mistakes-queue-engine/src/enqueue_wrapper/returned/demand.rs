@@ -40,5 +40,5 @@ pub(super) fn imported(v: &QueueVisitor<'_>, expr: &Expression<'_>) -> bool {
     let name = id.name.as_str();
     v.facts.string_imports.contains_key(name)
         && !v.object_bindings.shadows_import(name, id.span.start)
-        && !v.facts.returned.type_only.contains(name)
+        && !v.sender_imports.type_only.contains(name)
 }

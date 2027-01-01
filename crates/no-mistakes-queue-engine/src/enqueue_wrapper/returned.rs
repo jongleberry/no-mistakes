@@ -11,6 +11,7 @@ mod body;
 mod context;
 mod coverage;
 mod field;
+pub(crate) mod imports;
 pub(crate) use coverage::{finish as settle_bodies, hold};
 pub(crate) mod senders;
 pub(crate) use body::index;
@@ -25,7 +26,6 @@ pub(crate) struct Returned {
     definitions: HashMap<u32, Factory>,
     exports: HashMap<String, u32>,
     bodies: HashMap<u32, u32>,
-    pub(crate) type_only: std::collections::HashSet<String>,
     pub(super) enabled: bool,
     pub(crate) senders: senders::Senders,
     pub(crate) calls: Vec<Invocation>,

@@ -136,7 +136,7 @@ pub struct FileData {
     pub named_job_strings: HashMap<String, String>,
     /// Exported bindings declared with `let` or `var`.
     pub mutable_exported_strings: HashSet<String>,
-    /// Named imports that may be a string constant or a queue binding.
+    /// During extraction, all named imports. Afterward, only overrides and aliases.
     pub string_imports: HashMap<String, (String, String)>,
     /// Separate re-exports from `string_imports` to preserve same-named local imports.
     pub export_from: HashMap<String, (String, String)>,

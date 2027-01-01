@@ -39,8 +39,8 @@ pub use config::is_dotnet_lockfile;
 pub use config::MALFORMED_SLNX_PREFIX;
 #[doc(hidden)]
 pub use config::{is_solution_path, parse_solution_projects_for_path};
-#[cfg(all(test, any(nm_shard_all, nm_shard_0, nm_shard_2)))]
-fn parse_csharp_file_with_sources(
+#[cfg(test)]
+pub fn parse_csharp_file_with_sources(
     path: &Path,
     project: Option<PathBuf>,
     sources: Option<&crate::codebase::ts_source::SourceStore>,

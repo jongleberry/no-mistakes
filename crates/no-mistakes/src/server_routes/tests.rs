@@ -447,5 +447,7 @@ fn indexed_server_projection_matches_compatibility_projection() {
     );
 }
 
+#[path = "configured_clients_tests.rs"]
 mod configured_clients;
+#[path = "graph_report_tests.rs"]
 mod reports;

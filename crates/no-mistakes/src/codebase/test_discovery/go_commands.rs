@@ -6,8 +6,12 @@ use std::collections::BTreeSet;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
-/// The modules that the root's `go.work` lists, or why it cannot be read.
-pub(super) type GoWork = Result<BTreeSet<RepoPath>, String>;
+#[path = "go_commands_scope.rs"]
+mod scope;
+pub(super) use scope::ProjectScope;
+
+/// The modules and local `replace` targets in the root's `go.work`, or why it cannot be read.
+pub(super) type GoWork = Result<crate::config::v2::GoWorkFile, String>;
 
 /// Go uses this file whether or not the config sets `tests.go.workspace`, and
 /// also when Git ignores it. It says nothing in a repository without a module.
@@ -24,7 +28,7 @@ pub(super) fn read_go_work(
         Err(error) if error.kind() == ErrorKind::NotFound => None,
         Err(error) => Some(Err(error.to_string())),
         Ok(text) => {
-            Some(crate::config::v2::go_work_modules(&text).map_err(|error| format!("{error:#}")))
+            Some(crate::config::v2::go_work_file(&text).map_err(|error| format!("{error:#}")))
         }
     }
 }
@@ -84,7 +88,9 @@ pub(super) fn run_from_root(
         .filter(|path| is_go_mod(path))
         .filter_map(|path| folder_of(root, path))
         .collect();
-    let listed = go_work.and_then(|go_work| go_work.as_ref().ok());
+    let listed = go_work
+        .and_then(|go_work| go_work.as_ref().ok())
+        .map(|file| &file.uses);
     for (path, targets) in &mut discovered.targets_by_path {
         let Some(package) = folder_of(root, path) else {
             continue;

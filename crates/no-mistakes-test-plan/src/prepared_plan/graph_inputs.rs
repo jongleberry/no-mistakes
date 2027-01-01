@@ -28,21 +28,11 @@ impl PreparedTestPlanInputs {
         let prelim = no_mistakes_core::perf_trace::trace(
             "tests_plan.resolver",
             || -> Result<_> {
-                let mut tsconfig_candidate_roots =
-                    Vec::with_capacity(workspace_map.packages.len() + 1);
-                tsconfig_candidate_roots.push(root.clone());
-                tsconfig_candidate_roots.extend(
-                    workspace_map
-                        .packages
-                        .iter()
-                        .map(|package| package.dir.clone()),
-                );
-                tsconfig_candidate_roots.extend(
-                    no_mistakes_core::integration_tests::configured_runner_config_dirs_from_visible(
-                        root,
-                        config,
-                        root_visible_paths,
-                    ),
+                let tsconfig_candidate_roots = super::tsconfig_candidates::candidate_roots(
+                    root,
+                    workspace_map,
+                    config,
+                    root_visible_paths,
                 );
                 let preliminary_tsconfig_roots = tsconfig_candidate_roots.clone();
                 let preliminary_tsconfig_catalog = build_tsconfig_catalog(
@@ -86,6 +76,13 @@ impl PreparedTestPlanInputs {
                 }
                 use no_mistakes_core::codebase::config::config_from_loaded_v2;
                 let codebase_config = config_from_loaded_v2(root, args.config.as_deref(), config);
+                let automatic_queue_evidence =
+                    super::queue_project_evidence::automatic_glide_mq_evidence(
+                        config,
+                        workspace_map,
+                        &discovery_files,
+                        sources,
+                    );
                 let preliminary_graph_config =
                 no_mistakes_core::codebase::dependencies::graph::prepare_graph_config_with_test_filter(
                     root,
@@ -94,7 +91,7 @@ impl PreparedTestPlanInputs {
                     config,
                     visible_paths,
                     no_mistakes_core::codebase::test_filter::TestFileFilter::fallback_only(),
-                )?.with_all_queue_edges();
+                )?.with_test_plan_queue_edges(automatic_queue_evidence);
                 let (runner_graph_plan, mut runner_graph_context) =
                 no_mistakes_core::codebase::dependencies::graph::ts_fact_plan_and_context_for_plan_with_prepared(
                     root,
@@ -133,6 +130,7 @@ impl PreparedTestPlanInputs {
                     runner_graph_plan,
                     runner_graph_context,
                     playwright_fact_plan,
+                    automatic_queue_evidence,
                 })
             },
         )?;
@@ -160,9 +158,11 @@ impl PreparedTestPlanInputs {
                     preliminary_tsconfig_catalog: prelim.preliminary_tsconfig_catalog,
                     tsconfig_candidate_roots: prelim.tsconfig_candidate_roots,
                     runner_context: prelim.runner_graph_context,
+                    collected,
                     prepared_test_projects: projects,
                     graph_plan: prelim.graph_plan,
                     codebase_config: &prelim.codebase_config,
+                    automatic_queue_evidence: prelim.automatic_queue_evidence,
                 })
             })?;
         let seed_inventory = trace("tests_plan.resolver", || {

@@ -14,7 +14,7 @@ mod finish_exports;
 mod predicates;
 mod state;
 
-pub(super) use predicates::is_worker_constructor_callee;
+pub(super) use predicates::{is_worker_constructor_callee, namespace_worker_constructor_source};
 pub(super) use state::State;
 use state::{LocalClassInit, LocalInit, ModuleClassInit, ModuleInit, PendingCall, PendingReceiver};
 

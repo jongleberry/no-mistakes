@@ -130,7 +130,10 @@ fn compute_reachable_files(
             continue;
         };
         for (target, kind) in neighbors {
-            if !is_entrypoint_reverse_edge(*kind) || !visited.insert(target.clone()) {
+            if !is_entrypoint_reverse_edge(*kind)
+                || graph.is_test_plan_queue_edge(target, &node, *kind)
+                || !visited.insert(target.clone())
+            {
                 continue;
             }
             if let NodeId::File(path) = target {

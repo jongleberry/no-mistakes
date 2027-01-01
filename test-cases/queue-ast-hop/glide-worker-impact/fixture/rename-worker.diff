@@ -1,0 +1,4 @@
+diff --git a/src/rename-worker.ts b/src/renamed-worker.ts
+similarity index 100%
+rename from src/rename-worker.ts
+rename to src/renamed-worker.ts

@@ -1,4 +1,5 @@
-use super::{planned_tests, run, saved};
+use super::{fixture, planned_tests, run, saved};
+use serde_json::json;
 
 fn assert_plan(name: &str, expected: &[&str]) {
     let root = saved("dynamic-planning");
@@ -49,5 +50,44 @@ fn alternative_processors_have_direct_planning_edges() {
             ),
             "{plan}"
         );
+    }
+}
+
+/// `backfill.test.ts` runs the changed worker's job through a producer outside
+/// `enqueues`. The graph commands leave that producer out, but no plan may lose
+/// its test.
+#[test]
+fn queue_file_scope_does_not_narrow_test_plans() {
+    let root = fixture();
+    let worker = "jobs/src/processors.mts";
+    let dependents = run(&root, &["dependents", worker]).to_string();
+    assert!(dependents.contains("api/src/send.test.ts"), "{dependents}");
+    assert!(!dependents.contains("backfill"), "{dependents}");
+
+    for args in [
+        &[
+            "tests",
+            "plan",
+            "vitest",
+            "--full-suite-threshold=off",
+            "--changed-file",
+            worker,
+        ][..],
+        &[
+            "tests",
+            "plan",
+            "--full-suite-threshold=off",
+            "--changed-file",
+            worker,
+        ],
+        &["tests", "impact", worker],
+    ] {
+        let plan = run(&root, args);
+        assert_eq!(
+            planned_tests(&plan),
+            ["api/scripts/backfill.test.ts", "api/src/send.test.ts"],
+            "{args:?}"
+        );
+        assert_eq!(plan["warnings"], json!([]), "{args:?}");
     }
 }

@@ -123,6 +123,7 @@ impl PreparedGraphConfig {
 }
 
 include!("files_config_prepared/constructors.rs");
+include!("files_config_prepared/test_plan_queues.rs");
 
 fn prepare_graph_config_inner(
     root: &Path,

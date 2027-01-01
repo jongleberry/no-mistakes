@@ -57,6 +57,7 @@ fn worker_with_sweep(root: &Path, queue: &QueueKey, job: &str, sweep: SweepCall)
     InternalWorker {
         check: Default::default(),
         site: WorkerSite {
+            library: None,
             file: root.join(format!("{job}.worker.ts")),
             line: 1,
             queue_name: Some(queue.queue_name.clone()),

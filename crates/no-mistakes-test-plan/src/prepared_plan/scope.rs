@@ -64,11 +64,17 @@ fn visible_seed_inventory(request: &SeedScopeRequest<'_>) -> Result<SeedInventor
         matches!(request.args.framework, Some(TestFramework::Playwright))
             .then(|| request.prepared_graph_config.backend_route_seed_globset())
             .flatten();
-    let explicit_inputs = collect_explicit_inputs(
+    let mut explicit_inputs = collect_explicit_inputs(
         request.root,
         request.args,
         request.config,
         request.collected,
+        &server_route_projects,
+        backend_route_seed_globset.as_ref(),
+    );
+    super::scope_queue::seed_explicit_queue_route_inputs(
+        &mut explicit_inputs,
+        request,
         &server_route_projects,
         backend_route_seed_globset.as_ref(),
     );

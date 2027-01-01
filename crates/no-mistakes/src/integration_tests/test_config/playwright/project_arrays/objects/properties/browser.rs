@@ -161,7 +161,7 @@ pub(super) fn merge_use(options: &mut Options, value: &Expression<'_>, ctx: &mut
     options.storage_state.set(state.clone());
     options.browser_use = Some((read("baseURL"), read("testIdAttribute")));
     if state.is_unknown() {
-        let calls = storage::retain_written(options, value, ctx, bindings.as_ref());
+        let calls = storage::retain_written(options, value, ctx, bindings.as_ref(), written);
         factory::collect(calls, ctx, options, in_module);
     }
 }

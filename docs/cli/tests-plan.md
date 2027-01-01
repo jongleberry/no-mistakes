@@ -642,6 +642,14 @@ loop or a name from an environment value, gives a warning with its line instead.
 Without the warning, a plan that misses a test target looks the same as a
 complete one.
 
+When Swift packages, Xcode containers, or Swift projects are configured, that
+configured ownership is authoritative: unconfigured `.swift` files outside those
+roots (such as unconfigured XcodeGen app tests) are skipped by filename fallback
+rather than emitting a root `swift test --filter ...` command. A configured
+SwiftPM package whose manifest has unresolved test target roots or manifest gaps
+retains filename fallback only inside that package root (excluding complete
+nested SwiftPM packages).
+
 Swift and .NET plans use the classes declared in each selected file to
 limit the runner command. Swift Testing selects suites by type and top-level
 tests by function name. A parameterized test runs all its cases.

@@ -3,6 +3,7 @@ struct ProjectDiscoveryState<'a> {
     targets_by_path: BTreeMap<PathBuf, BTreeSet<TestExecutionTarget>>,
     project_scoped_paths: BTreeSet<PathBuf>,
     authoritative_projects: bool,
+    swift_fallback: Option<swift_projects::fallback::SwiftFallbackScope>,
 }
 
 fn discover_with_fallback(
@@ -11,10 +12,7 @@ fn discover_with_fallback(
     prepared_reserved_projects: Option<Vec<ConfigProject>>,
 ) -> DiscoveredTests {
     let ProjectDiscoveryState {
-        files,
-        mut targets_by_path,
-        project_scoped_paths,
-        authoritative_projects,
+        files, mut targets_by_path, project_scoped_paths, authoritative_projects, swift_fallback,
     } = state;
     if authoritative_projects {
         return to_discovered(targets_by_path, false);
@@ -44,7 +42,9 @@ fn discover_with_fallback(
         if exclude_dist && rel.split('/').any(|component| component == "dist") {
             continue;
         }
-        if filters::fallback_runner_match(request.runner, &rel) || (type_test_name(&rel) && path.ancestors().any(|dir| secondary.contains(dir)))
+        let fallback_allowed = request.runner != TestRunner::Swift
+            || swift_fallback.as_ref().is_none_or(|scope| scope.allows_path(path));
+        if (fallback_allowed && filters::fallback_runner_match(request.runner, &rel)) || (type_test_name(&rel) && path.ancestors().any(|dir| secondary.contains(dir)))
         {
             used_fallback = true;
             targets_by_path

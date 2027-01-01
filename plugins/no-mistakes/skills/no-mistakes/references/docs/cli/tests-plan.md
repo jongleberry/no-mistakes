@@ -1141,7 +1141,13 @@ change cannot be traced, the plan falls back to the framework-scoped discovered
 tests and reports `fallback_triggered`/`fallback_reason`. That widening is the
 same unprovable-selection exception
 and stays inside the discovered Swift tests. It does not require
-`--global-config-fallback`.
+`--global-config-fallback`. When Swift packages, Xcode containers, or Swift
+projects are configured, configured ownership is authoritative: unconfigured
+`.swift` files outside those roots (such as unconfigured XcodeGen app tests) are
+skipped by filename fallback rather than emitting a root
+`swift test --filter ...` command. A configured SwiftPM package whose manifest
+has unresolved test target roots or manifest gaps keeps filename fallback scoped
+inside that package root (excluding complete nested SwiftPM packages).
 
 Cargo execution targets come from visible manifests, including the actual
 package name, `--manifest-path`, and `--lib`/`--bin`/`--test` selector. A filename

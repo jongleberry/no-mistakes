@@ -85,21 +85,21 @@ fn discover_from_projects_from_files(
     let files = candidates.as_ref();
     let mut targets_by_path: BTreeMap<PathBuf, BTreeSet<TestExecutionTarget>> = BTreeMap::new();
     let mut matcher_fallback_projects_by_path: BTreeMap<PathBuf, Vec<usize>> = BTreeMap::new();
-    // An inferred default cannot rule out tests run by another config or
-    // package script. Keep the same filename candidates as an unconfigured run.
+    // An inferred default cannot rule out other configs; keep filename fallback.
     let vitest = &request.config.tests.vitest;
     let inferred = request.runner == TestRunner::Vitest
         && vitest.configs.is_none()
         && !vitest.working_directories.is_empty();
+    let swift_fallback = (request.runner == TestRunner::Swift)
+        .then(|| swift_projects::fallback::SwiftFallbackScope::for_request(&request, &projects));
     let authoritative_projects = match request.runner {
         TestRunner::Vitest => !projects.is_empty() && !inferred,
         TestRunner::Playwright | TestRunner::Dotnet => !projects.is_empty(),
-        // Jest never auto-discovers `jest.config.*`. Recovered configs, an
-        // explicit empty `tests.jest.configs` list, and filename fallback
-        // must not invent a default-on suite.
-        TestRunner::Bun => true,
-        TestRunner::Node => true,
-        TestRunner::Jest => true,
+        TestRunner::Swift => swift_fallback
+            .as_ref()
+            .is_some_and(|scope| scope.is_authoritative()),
+        // Jest never auto-discovers `jest.config.*` or invents a default suite.
+        TestRunner::Bun | TestRunner::Node | TestRunner::Jest => true,
         _ => false,
     };
     let compiled = compile_discovery_projects(request.runner, &projects)?;
@@ -179,10 +179,7 @@ fn discover_from_projects_from_files(
     let mut discovered = discover_with_fallback(
         request,
         ProjectDiscoveryState {
-            files,
-            targets_by_path,
-            project_scoped_paths,
-            authoritative_projects,
+            files, targets_by_path, project_scoped_paths, authoritative_projects, swift_fallback,
         },
         prepared_reserved_projects,
     );

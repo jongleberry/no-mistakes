@@ -71,7 +71,7 @@ impl Timing<'_> {
         let mut pending: Vec<_> = self
             .renders
             .iter()
-            .filter(|(class, _)| component.contains_inclusive(*class))
+            .filter(|(class, _)| component == *class)
             .map(|(_, method)| (*method, vec![], Render))
             .collect();
         if pending.is_empty() {
@@ -184,7 +184,12 @@ impl Timing<'_> {
             }
         }
         reached.unwrap_or_else(|| {
-            if !component.contains_inclusive(target) || self.inactive(target) {
+            // A nested class has its own lifecycle, even when returned by a factory.
+            let nested = self
+                .renders
+                .iter()
+                .any(|(class, method)| *class != component && *method == target);
+            if !component.contains_inclusive(target) || self.inactive(target) || nested {
                 Deferred
             } else {
                 Unknown

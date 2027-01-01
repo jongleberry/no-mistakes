@@ -473,3 +473,40 @@ test("React render fetches respect scan and target boundaries", { skip: !compile
     assert.deepEqual(batch.reports[0].result, standalone, target);
   }
 });
+
+test("React selected render fetches", { skip: !compiled }, async () => {
+  const api = require("../index.js");
+  const root = join(__dirname, "../../../test-cases/react-traits-usages/selected-fetch/fixture");
+  const cases = [
+    ["Components.tsx#Button", ["GET /button"]],
+    ["Components.tsx#Icon", ["GET /icon"]],
+    ["Components.tsx#default", ["GET /panel"]],
+    ["Components.tsx#Factory", []],
+    ["barrel.ts#Button", ["GET /button"]],
+    ["barrel.ts#Action", ["GET /button"]],
+    ["barrel.ts#default", ["GET /panel"]],
+    ["index.ts#Action", ["GET /button"]],
+    ["index.ts#Panel", ["GET /panel"]],
+    ["barrel.ts#Missing", undefined],
+    ["conflict.ts#Button", undefined],
+    ["conflict.ts#Cycle", undefined],
+  ];
+  const reports = cases.map(([target]) => ({ type: "reactUsages", target }));
+  const batch = await api.analyzeProject({ root, reports });
+  for (const [i, [target, expected]] of cases.entries()) {
+    const report = await api.reactUsages({ root, target });
+    assert.deepEqual(batch.reports[i].result, report);
+    assert.equal(report.target.file + "#" + report.target.symbol, target);
+    assert.deepEqual(
+      report.target.fetches?.map((request) => request.shape),
+      expected,
+      target,
+    );
+    if (expected === undefined) {
+      assert.equal(report.incompleteFiles[0].file, report.target.file);
+      assert.equal(report.incompleteFiles[0].reason, "missing-facts");
+    } else {
+      assert.equal(report.incompleteFiles, undefined, target);
+    }
+  }
+});

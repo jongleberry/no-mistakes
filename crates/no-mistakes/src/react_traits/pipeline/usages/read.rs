@@ -88,16 +88,28 @@ pub(super) fn incomplete_files(root: &Path, reads: &Reads) -> Vec<IncompleteFile
 pub(super) fn target(
     file: String,
     symbol: Option<String>,
+    selection: Option<&super::selection::Selection>,
     components: &[ComponentFacts],
     incomplete: &mut Vec<IncompleteFile>,
 ) -> UsagesTarget {
-    let component = match symbol.as_deref() {
+    let component = match selection.and_then(|selected| selected.name.as_deref()) {
         Some(name) => components.iter().find(|c| c.name == name),
         None => match components {
             [only] => Some(only),
             _ => None,
         },
     };
+    if selection.is_some_and(|s| s.missing) {
+        incomplete.push(IncompleteFile {
+            file: file.clone(),
+            reason: "missing-facts".into(),
+            message: format!(
+                "Cannot resolve the declaring file for {}. Check the re-export path and name.",
+                symbol.as_deref().unwrap_or_default()
+            ),
+        });
+        incomplete.sort();
+    }
     if let Some(gaps) = component.and_then(|c| c.inherited_from_children.as_ref()) {
         incomplete.extend(gaps.incomplete_files.iter().cloned());
         incomplete.sort();

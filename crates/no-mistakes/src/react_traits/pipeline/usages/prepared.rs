@@ -122,6 +122,22 @@ pub fn run_usages_with_loaded_config_and_facts(
             .map(|v| Arc::clone(&v.2))
             .unwrap_or_default()
     };
+    let selection = include.prop_types.then(|| {
+        super::selection::resolve(&target, symbol.as_deref(), &linker.lookup, &|path| {
+            reads
+                .get(path)
+                .map(|r| read::symbols(&r))
+                .unwrap_or_else(|| symbols(path))
+        })
+    });
+    let components = match &selection {
+        Some(selected) if selected.file != target => shared
+            .ts
+            .get(&selected.file)
+            .map(|facts| Arc::clone(&facts.ts.react_components))
+            .unwrap_or_default(),
+        _ => components,
+    };
     let prop_types = include.prop_types.then(|| {
         recovered_prop_types(shared, resolution.session, &target).unwrap_or_else(|| {
             let names = reads
@@ -136,6 +152,7 @@ pub fn run_usages_with_loaded_config_and_facts(
         target: read::target(
             relative_string(&root, &candidate),
             symbol,
+            selection.as_ref(),
             &components,
             &mut incomplete_files,
         ),

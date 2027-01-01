@@ -1,0 +1,6 @@
+diff --git a/api/schema.json b/api/schema.json
+--- a/api/schema.json
++++ b/api/schema.json
+@@ -1 +1 @@
+-{"origins" : []}
++{"properties":{"cookies":{},"origins":{}}}

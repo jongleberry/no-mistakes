@@ -139,18 +139,29 @@ fn record_variable_declaration(
     if declaration.kind == oxc_ast::ast::VariableDeclarationKind::Var {
         return;
     }
-    let is_const = declaration.kind == oxc_ast::ast::VariableDeclarationKind::Const
-        || (visitor.executor_options.track_transaction_helpers
-            && matches!(
-                declaration.kind,
-                oxc_ast::ast::VariableDeclarationKind::Using
-                    | oxc_ast::ast::VariableDeclarationKind::AwaitUsing
-            ));
+    let is_const = visitor.is_const_declaration(declaration.kind);
     for declarator in &declaration.declarations {
         vars::record_declarator(declarator, is_const, false, visitor);
         visitor.bind_object_text(declarator, false);
         if is_const {
             visitor.bind_unread_chain(declarator);
         }
+    }
+}
+
+impl ScopeVisitor<'_> {
+    pub(super) fn is_const_declaration(&self, kind: oxc_ast::ast::VariableDeclarationKind) -> bool {
+        let is_using = matches!(
+            kind,
+            oxc_ast::ast::VariableDeclarationKind::Using
+                | oxc_ast::ast::VariableDeclarationKind::AwaitUsing
+        );
+        if is_using {
+            if let Some(signals) = self.reuse_signals {
+                signals.saw_using_decl.set(true);
+            }
+        }
+        kind == oxc_ast::ast::VariableDeclarationKind::Const
+            || (self.executor_options.track_transaction_helpers && is_using)
     }
 }

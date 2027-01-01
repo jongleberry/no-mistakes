@@ -1,5 +1,7 @@
 #[path = "builder_core/compact.rs"]
 mod builder_core_compact;
+#[path = "builder_core/callable_nodes.rs"]
+mod builder_core_callable_nodes;
 #[path = "builder_core/components.rs"]
 mod builder_core_components;
 pub(crate) use builder_core_components::{

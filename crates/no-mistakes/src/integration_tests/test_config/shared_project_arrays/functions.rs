@@ -13,6 +13,7 @@ pub(in crate::integration_tests::test_config) struct FnMap<'a> {
     declarations: Rc<OnceCell<BTreeMap<String, Option<Span>>>>,
     program: &'a Program<'a>,
     bodies: BTreeMap<String, &'a FunctionBody<'a>>,
+    non_sync: std::collections::BTreeSet<u32>,
 }
 
 impl<'a> std::ops::Deref for FnMap<'a> {
@@ -34,6 +35,13 @@ impl FnMap<'_> {
     pub(in crate::integration_tests::test_config) fn remove(&mut self, name: &str) {
         self.bodies.remove(name);
     }
+
+    pub(in crate::integration_tests::test_config) fn is_non_sync(
+        &self,
+        body: &FunctionBody<'_>,
+    ) -> bool {
+        self.non_sync.contains(&body.span.start)
+    }
 }
 
 pub(in crate::integration_tests::test_config) fn top_level_function_bodies<'a>(
@@ -51,6 +59,7 @@ pub(in crate::integration_tests::test_config) fn parameterless_functions<'a>(
 fn collect<'a>(program: &'a Program<'a>, require_empty: bool) -> FnMap<'a> {
     let accepts = empty_call_check(program);
     let mut bodies = BTreeMap::new();
+    let mut non_sync = std::collections::BTreeSet::new();
     for statement in &program.body {
         let function = match statement {
             Statement::FunctionDeclaration(function) => function,
@@ -68,12 +77,16 @@ fn collect<'a>(program: &'a Program<'a>, require_empty: bool) -> FnMap<'a> {
         if require_empty && !accepts(&function.params) {
             bodies.remove(id.name.as_str());
         } else {
+            if function.r#async || function.generator {
+                non_sync.insert(body.span.start);
+            }
             bodies.insert(id.name.to_string(), body.as_ref());
         }
     }
     FnMap {
         program,
         bodies,
+        non_sync,
         declarations: Rc::default(),
     }
 }

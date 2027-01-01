@@ -60,11 +60,22 @@ fn resolve_call_at(
     sql_index: usize,
 ) -> EmbeddedSqlCall {
     let argument = crate::embedded::call_argument(call, sql_index).map(|arg| {
-        if sql_index == 0 && visitor.executor_options.track_explain_write_rollback {
-            crate::embedded::member_query_text(call).unwrap_or(arg)
-        } else {
-            arg
+        let track_explain = visitor.executor_options.track_explain_write_rollback;
+        let check_signal = visitor
+            .reuse_signals
+            .is_some_and(|signals| !signals.saw_member_query_text.get());
+        if sql_index == 0 && (track_explain || check_signal) {
+            let member_text = crate::embedded::member_query_text(call);
+            if check_signal && member_text.is_some() {
+                if let Some(signals) = visitor.reuse_signals {
+                    signals.saw_member_query_text.set(true);
+                }
+            }
+            if track_explain {
+                return member_text.unwrap_or(arg);
+            }
         }
+        arg
     });
     if visitor.head_calls_only {
         return EmbeddedSqlCall {

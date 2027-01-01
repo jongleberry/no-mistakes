@@ -1,50 +1,81 @@
 use crate::codebase::analysis_session::AnalysisSession;
-use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::rules::RuleFinding;
+use crate::codebase::check_facts::{CheckFactMap, PlaywrightFactPlan};
+use crate::codebase::rules::{rule_set, RuleFinding};
+use crate::codebase::ts_resolver::{TsConfig, TsConfigCatalog};
+use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
 use crate::config::v2::NoMistakesConfig;
-use crate::playwright::config;
-use crate::playwright::playwright_tests;
+use crate::playwright::fsutil::VisiblePathSnapshot;
 use anyhow::Result;
-use filter::filter_rule_findings;
-pub use policy::configured;
-use policy::unique_policy;
-use selection::rule_selections;
 use std::path::Path;
+use std::sync::Arc;
 
-pub mod effort;
-mod empty_roots;
-mod fact_plan;
-mod filter;
-mod policy;
-mod prepared;
-mod prepared_entrypoints;
-mod selection;
-mod selection_check;
-use selection_check::check_selection_with_facts;
-mod standalone;
-pub(crate) mod test_flow;
-pub use test_flow::RULE_ID as PLAYWRIGHT_TEST_FLOW;
+mod prepared_type;
+pub use prepared_type::PreparedPlaywrightRules;
 
-pub use fact_plan::{fact_plan_for_consumers, PlaywrightFactConsumers};
-pub use prepared::PreparedPlaywrightRules;
-pub use prepared_entrypoints::{
-    fact_plan, prepare, prepare_from_snapshot, prepare_from_snapshot_with_catalog,
-    prepare_from_snapshot_with_catalog_partial,
-};
-pub use standalone::check;
+pub use no_mistakes_playwright::test_flow::evaluate::RULE_ID as PLAYWRIGHT_TEST_FLOW;
 
 pub const PLAYWRIGHT_COVERAGE: &str = "playwright-coverage";
 pub const PLAYWRIGHT_UNIQUE_TEST_IDS: &str = "playwright-unique-test-ids";
 pub const PLAYWRIGHT_UNIQUE_HTML_IDS: &str = "playwright-unique-html-ids";
 pub const PLAYWRIGHT_PREFER_TEST_ID_LOCATORS: &str = "playwright-prefer-test-id-locators";
 
+pub mod effort {}
+
+pub(crate) mod test_flow {
+    use crate::codebase::analysis_session::AnalysisSession;
+    use crate::codebase::check_facts::CheckFactMap;
+    use crate::codebase::dependencies::graph::DepGraph;
+    use crate::codebase::rules::{rule_set, RuleFinding};
+    use crate::codebase::ts_source::SourceStore;
+    use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
+    use anyhow::Result;
+    use std::path::Path;
+
+    pub(crate) fn validate_options(rule: &RuleDef) -> Result<()> {
+        (rule_set::web().playwright.test_flow_validate_options)(rule)
+    }
+
+    pub(crate) fn check_prepared(
+        root: &Path,
+        config: &NoMistakesConfig,
+        facts: &CheckFactMap,
+        prepared: Option<&super::PreparedPlaywrightRules>,
+        graph: Option<&DepGraph>,
+        session: &AnalysisSession,
+        sources: &SourceStore,
+    ) -> Result<Vec<RuleFinding>> {
+        (rule_set::web().playwright.test_flow_check_prepared)(
+            root, config, facts, prepared, graph, session, sources,
+        )
+    }
+}
+
 pub struct PlaywrightCheckOutput {
     pub findings: Vec<RuleFinding>,
     pub advisories: Vec<RuleFinding>,
 }
 
-#[cfg(test)]
-pub mod test_api;
+#[derive(Clone, Copy, Default)]
+pub struct PlaywrightFactConsumers {
+    pub graph_selectors: bool,
+    pub graph_routes: bool,
+}
+
+pub fn configured(config: &NoMistakesConfig) -> bool {
+    config.rule_configured(PLAYWRIGHT_TEST_FLOW)
+        || config.rule_configured(PLAYWRIGHT_COVERAGE)
+        || config.rule_configured(PLAYWRIGHT_UNIQUE_TEST_IDS)
+        || config.rule_configured(PLAYWRIGHT_UNIQUE_HTML_IDS)
+        || config.rule_configured(PLAYWRIGHT_PREFER_TEST_ID_LOCATORS)
+}
+
+pub fn check(
+    root: &Path,
+    config_path: Option<&Path>,
+    config: &NoMistakesConfig,
+) -> Result<Vec<RuleFinding>> {
+    (rule_set::web().playwright.check)(root, config_path, config)
+}
 
 pub fn check_with_facts_outcome(
     root: &Path,
@@ -53,98 +84,116 @@ pub fn check_with_facts_outcome(
     facts: &CheckFactMap,
     session: &AnalysisSession,
 ) -> Result<PlaywrightCheckOutput> {
-    let snapshot = crate::playwright::fsutil::VisiblePathSnapshot::new(root);
-    check_with_facts_from_snapshot(root, config_path, config, facts, (&snapshot, session))
+    (rule_set::web().playwright.check_with_facts_outcome)(root, config_path, config, facts, session)
 }
 
 pub fn check_with_prepared_facts_outcome(
     root: &Path,
-    _config_path: Option<&Path>,
-    config: &NoMistakesConfig,
-    facts: &CheckFactMap,
-    (prepared, session): (&PreparedPlaywrightRules, &AnalysisSession),
-) -> Result<PlaywrightCheckOutput> {
-    let mut output = PlaywrightCheckOutput {
-        findings: Vec::new(),
-        advisories: Vec::new(),
-    };
-    for prepared_selection in &prepared.selections {
-        let crate::codebase::check_outcome::Prerequisite::Ready(settings) =
-            &prepared_selection.settings
-        else {
-            continue;
-        };
-        let next = check_selection_with_facts(
-            root,
-            config,
-            facts,
-            (prepared.snapshot.as_ref(), session),
-            &prepared_selection.selection,
-            settings,
-        )?;
-        output.findings.extend(next.findings);
-        output.advisories.extend(next.advisories);
-    }
-    output.findings.sort();
-    output.findings.dedup();
-    output.advisories.sort();
-    output.advisories.dedup();
-    Ok(output)
-}
-
-fn check_with_facts_from_snapshot(
-    root: &Path,
     config_path: Option<&Path>,
     config: &NoMistakesConfig,
     facts: &CheckFactMap,
-    (snapshot, session): (
-        &crate::playwright::fsutil::VisiblePathSnapshot,
-        &AnalysisSession,
-    ),
+    prepared: (&PreparedPlaywrightRules, &AnalysisSession),
 ) -> Result<PlaywrightCheckOutput> {
-    let root_paths = snapshot.paths_for(root);
-    let apps = crate::config::v2::frontend_apps(root, config, &root_paths)?;
-    let selections = rule_selections(config, &apps)?;
-    if selections.is_empty() {
-        return Ok(PlaywrightCheckOutput {
-            findings: Vec::new(),
-            advisories: Vec::new(),
-        });
-    }
-
-    let mut output = PlaywrightCheckOutput {
-        findings: Vec::new(),
-        advisories: Vec::new(),
-    };
-    for selection in selections {
-        // Deliberately reloaded from `config_path` rather than derived from
-        // `config` — see the doc comment on `standalone::check`.
-        let settings = config::load_settings_from_visible(
-            root,
-            config_path,
-            &[],
-            selection.playwright_project.clone(),
-            selection.app.clone(),
-            snapshot,
-        );
-        let settings = settings?;
-        let next = check_selection_with_facts(
-            root,
-            config,
-            facts,
-            (snapshot, session),
-            &selection,
-            &settings,
-        )?;
-        output.findings.extend(next.findings);
-        output.advisories.extend(next.advisories);
-    }
-    output.findings.sort();
-    output.findings.dedup();
-    output.advisories.sort();
-    output.advisories.dedup();
-    Ok(output)
+    (rule_set::web().playwright.check_with_prepared_facts_outcome)(
+        root,
+        config_path,
+        config,
+        facts,
+        prepared,
+    )
 }
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod tests;
+#[doc(hidden)]
+pub fn fact_plan_for_consumers(
+    root: &Path,
+    config_path: Option<&Path>,
+    config: &NoMistakesConfig,
+    consumers: PlaywrightFactConsumers,
+    visible_paths: Option<&VisiblePathSnapshot>,
+) -> Result<Option<PlaywrightFactPlan>> {
+    (rule_set::web().playwright.fact_plan_for_consumers)(
+        root,
+        config_path,
+        config,
+        consumers,
+        visible_paths,
+    )
+}
+
+pub fn prepare(
+    root: &Path,
+    config_path: Option<&Path>,
+    config: &NoMistakesConfig,
+) -> Result<Option<PreparedPlaywrightRules>> {
+    (rule_set::web().playwright.prepare)(root, config_path, config)
+}
+
+#[doc(hidden)]
+pub fn prepare_from_snapshot(
+    root: &Path,
+    config_path: Option<&Path>,
+    config: &NoMistakesConfig,
+    snapshot: Arc<VisiblePathSnapshot>,
+    tsconfig: Arc<TsConfig>,
+) -> Result<Option<PreparedPlaywrightRules>> {
+    (rule_set::web().playwright.prepare_from_snapshot)(
+        root,
+        config_path,
+        config,
+        snapshot,
+        tsconfig,
+    )
+}
+
+#[doc(hidden)]
+pub fn prepare_from_snapshot_with_catalog(
+    root: &Path,
+    config_path: Option<&Path>,
+    config: &NoMistakesConfig,
+    snapshot: Arc<VisiblePathSnapshot>,
+    tsconfig: Arc<TsConfig>,
+    tsconfig_catalog: Arc<TsConfigCatalog>,
+    workspace: Arc<IndexedWorkspaceMap>,
+) -> Result<Option<PreparedPlaywrightRules>> {
+    (rule_set::web()
+        .playwright
+        .prepare_from_snapshot_with_catalog)(
+        root,
+        config_path,
+        config,
+        snapshot,
+        tsconfig,
+        tsconfig_catalog,
+        workspace,
+    )
+}
+
+pub fn prepare_from_snapshot_with_catalog_partial(
+    root: &Path,
+    config_path: Option<&Path>,
+    config: &NoMistakesConfig,
+    snapshot: Arc<VisiblePathSnapshot>,
+    tsconfig: Arc<TsConfig>,
+    tsconfig_catalog: Arc<TsConfigCatalog>,
+    workspace: Arc<IndexedWorkspaceMap>,
+) -> Result<Option<PreparedPlaywrightRules>> {
+    (rule_set::web()
+        .playwright
+        .prepare_from_snapshot_with_catalog_partial)(
+        root,
+        config_path,
+        config,
+        snapshot,
+        tsconfig,
+        tsconfig_catalog,
+        workspace,
+    )
+}
+
+pub fn fact_plan(
+    root: &Path,
+    config_path: Option<&Path>,
+    config: &NoMistakesConfig,
+) -> Result<Option<PlaywrightFactPlan>> {
+    Ok(prepare(root, config_path, config)?.map(|prepared| prepared.fact_plan()))
+}

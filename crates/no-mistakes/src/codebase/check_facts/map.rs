@@ -75,7 +75,8 @@ pub struct CheckFactMap {
     pub bun_configs: Arc<super::runner::bun::PreparedBunConfigs>,
     pub integration_runner_configs: BTreeMap<PathBuf, RunnerConfigFileFacts>,
     pub playwright_source_files: Arc<Vec<PathBuf>>,
-    pub(crate) playwright_test_files_by_project: PlaywrightTestFilesByProject,
+    #[doc(hidden)]
+    pub playwright_test_files_by_project: PlaywrightTestFilesByProject,
     pub(crate) playwright_test_files_by_settings: PlaywrightTestFilesBySettings,
     pub playwright_matcher_warnings: Arc<std::collections::BTreeMap<Option<String>, Vec<String>>>,
     pub stats: CheckFactStats,
@@ -156,7 +157,8 @@ pub struct CheckFileFacts {
     pub test_reliability: Vec<crate::codebase::testing_analysis::reliability::Location>,
     pub(crate) duplicate_body_directives: Option<Arc<[crate::codebase::ts_source::HostDirective]>>,
     pub test_bodies: Option<Vec<crate::codebase::rules::test_no_duplicate_bodies::TestBody>>,
-    pub(crate) fixture_initializers: Option<FixtureInitializers>,
+    #[doc(hidden)]
+    pub fixture_initializers: Option<FixtureInitializers>,
     #[doc(hidden)]
     pub exported_project_lists: Option<ExportedProjectLists>,
     pub(crate) vitest_default_excludes: CollectedExcludes,
@@ -187,7 +189,8 @@ pub struct CheckFileFacts {
     pub server_route_client_boundary_error: Option<String>,
     pub playwright: Option<PlaywrightTestFacts>,
     pub(crate) visits: Option<Box<super::playwright_facts::Visits>>,
-    pub(crate) playwright_test_flow: Option<crate::playwright::test_flow::FileFacts>,
+    #[doc(hidden)]
+    pub playwright_test_flow: Option<crate::playwright::test_flow::FileFacts>,
     pub(crate) playwright_fetch: Option<crate::fetch::file_facts::ParsedFileFacts>,
     pub playwright_app_selectors: HashMap<(PlaywrightSettingsKey, bool), Vec<AppSelector>>,
     pub(crate) playwright_app_text_targets: HashMap<PlaywrightSettingsKey, Vec<AppTextTarget>>,

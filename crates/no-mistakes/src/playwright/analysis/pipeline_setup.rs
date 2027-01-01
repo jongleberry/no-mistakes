@@ -18,7 +18,9 @@ pub(crate) struct AppSelectorSetup {
 }
 
 mod discovery;
-pub(crate) use discovery::{discover_graph_tests, discover_playwright_test_files};
+pub(crate) use discovery::discover_graph_tests;
+#[doc(hidden)]
+pub use discovery::discover_playwright_test_files;
 
 pub(crate) fn collect_playwright_routes(
     root: &Path,

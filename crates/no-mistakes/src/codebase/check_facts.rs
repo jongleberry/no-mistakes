@@ -138,9 +138,10 @@ pub use map::{CheckFactMap, CheckFileFacts};
 pub use plan::CheckFactPlan;
 pub(crate) use playwright_facts::PlaywrightTestFacts;
 pub use playwright_plan::PlaywrightFactPlan;
+#[doc(hidden)]
+pub use playwright_plan::PlaywrightFactSelection;
 pub(crate) use playwright_plan::{
-    PlaywrightFactSelection, PlaywrightModuleResolution, PlaywrightOccurrenceKey,
-    PlaywrightSettingsKey,
+    PlaywrightModuleResolution, PlaywrightOccurrenceKey, PlaywrightSettingsKey,
 };
 #[doc(hidden)]
 pub use runner::RunnerConfigFacts;

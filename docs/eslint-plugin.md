@@ -532,6 +532,13 @@ class member. Both ECMAScript imports and literal CommonJS `require` calls are
 supported. See [the rule reference](eslint-rules/postgres-pool-requires-error-listener.md)
 for supported patterns and fixes.
 
+### `react-form-locks-fields-while-saving`
+
+This opt-in rule adds `fieldComponents` and `buttonComponents` to native
+controls. Both default to empty arrays. `busyWords` replaces the default
+request words (busy, saving, pending, submitting and loading). All three
+options are arrays of strings.
+
 ### `react-no-nullish-react-node`
 
 `unanalyzable?: "finding" | "ignore"` defaults to `"finding"`. A ReactNode
@@ -543,6 +550,12 @@ import that cannot be resolved reports instead of passing silently.
 `use(Promise.resolve(...))` call whose import cannot be resolved reports
 instead of passing silently. `require("react")` and
 `import React = require("react")` are runtime `use` bindings.
+
+### `react-result-message-needs-live-region`
+
+This opt-in rule needs `resultClasses` to identify result text.
+`alertComponents` names components that announce their children.
+Both options take arrays of strings. Neither has built-in names.
 
 ### `server-require-nullable-fetch-wrapper`
 
@@ -960,3 +973,14 @@ Opt-in, single-file JSX element and component prop policy; scope files with norm
 ### `no-eager-promise-fanout`
 
 Select declarations, variable-bound functions and methods by name in `functions`. Use lint overrides to select files. Global Promise `combinators` default to all, allSettled, any and race. Eager `methods` default to map, flatMap and forEach. Both lists replace their defaults. Immediate argument evaluation includes spreads and inline invocations. Anonymous callbacks can start their own aggregate within a serial function. Set `message` to customize the diagnostic. See [examples](eslint-rules/no-eager-promise-fanout.md).
+
+### `nextjs-no-static-title-on-not-found-page`
+
+Opt in on gated App Router pages with ESLint `files` globs. Public missing-item pages can otherwise match too.
+`helpers` lists local import names that take a metadata object first (default empty).
+`publicTitle` exempts the exact public 404 text when supplied.
+
+### `react-no-stale-row-close`
+
+Opt in with `setters`, an array of regular expressions matching local setter names.
+Use anchors for exact names. The default empty list checks nothing.

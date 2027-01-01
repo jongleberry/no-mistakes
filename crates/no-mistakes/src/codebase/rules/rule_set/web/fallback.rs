@@ -161,4 +161,5 @@ pub(in super::super) static CORE_FALLBACK: WebRules = WebRules {
     nextjs_redirect_advisories_prepared: noop_redirect_advisories,
     nextjs_redirect_diagnostics_prepared: noop_redirect_diagnostics,
     nextjs_redirect_finish_findings: passthrough_findings,
+    playwright: super::playwright_fallback::CORE_FALLBACK,
 };

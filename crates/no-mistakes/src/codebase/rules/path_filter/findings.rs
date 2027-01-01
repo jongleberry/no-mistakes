@@ -1,7 +1,8 @@
 use super::{NoMistakesConfig, Result, RulePathFilter};
 use std::path::Path;
 
-pub(crate) fn filter_findings(
+#[doc(hidden)]
+pub fn filter_findings(
     root: &Path,
     config: &NoMistakesConfig,
     rule_id: &str,

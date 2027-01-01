@@ -4,15 +4,18 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 impl PlaywrightFactPlan {
-    pub(crate) fn include_flow_tests(&mut self, paths: impl IntoIterator<Item = PathBuf>) {
+    #[doc(hidden)]
+    pub fn include_flow_tests(&mut self, paths: impl IntoIterator<Item = PathBuf>) {
         Arc::make_mut(&mut self.flow_tests).extend(paths);
     }
 
-    pub(crate) fn flow_tests(&self) -> &crate::fx::PathSet {
+    #[doc(hidden)]
+    pub fn flow_tests(&self) -> &crate::fx::PathSet {
         &self.flow_tests
     }
 
-    pub(crate) fn add_test_selection(
+    #[doc(hidden)]
+    pub fn add_test_selection(
         &mut self,
         settings: &crate::codebase::playwright_facts::Settings,
         files: Arc<Vec<DiscoveredTestFile>>,
@@ -28,7 +31,8 @@ impl PlaywrightFactPlan {
         Arc::clone(&self.test_files_by_settings)
     }
 
-    pub(crate) fn set_test_files_by_project(
+    #[doc(hidden)]
+    pub fn set_test_files_by_project(
         &mut self,
         mut files: Vec<(Option<String>, Arc<Vec<DiscoveredTestFile>>)>,
     ) {
@@ -59,7 +63,8 @@ impl PlaywrightFactPlan {
         self.set_test_files_by_project(test_files);
     }
 
-    pub(crate) fn test_files_by_project(&self) -> super::super::PlaywrightTestFilesByProject {
+    #[doc(hidden)]
+    pub fn test_files_by_project(&self) -> super::super::PlaywrightTestFilesByProject {
         Arc::clone(&self.test_files_by_project)
     }
 }

@@ -154,6 +154,8 @@ pub enum Expr {
     Not(Box<Expr>),
     /// `left === right` (strict) or `left == right`, negated for `!==`/`!=`.
     Eq(Box<Expr>, Box<Expr>, bool, bool),
+    /// A string literal tested with `in` against a parameter.
+    HasKey(String, String),
     Add(Box<Expr>, Box<Expr>),
     Append(Box<Expr>, Box<Expr>, Mark),
     Call(String, Vec<Expr>, u32),

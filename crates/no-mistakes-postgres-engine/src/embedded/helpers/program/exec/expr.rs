@@ -8,6 +8,17 @@ impl Machine<'_> {
     /// Every value `expr` can take, each with the path that produced it.
     pub(super) fn eval(&mut self, expr: &Expr, path: Path) -> Option<Forks> {
         let forks = match expr {
+            Expr::HasKey(name, key) => {
+                let value = match path.lookup(name)? {
+                    Val::Obj(obj) if obj.props.iter().any(|(field, _)| field == key) => {
+                        Val::Bool(true)
+                    }
+                    // A missing own property says nothing about the prototype.
+                    Val::Unknown | Val::Plain => Val::Plain,
+                    _ => return None,
+                };
+                Some(vec![(path, value)])
+            }
             Expr::Join(mark, end, columns, _) => {
                 self.eval_join(*mark, *end, columns.as_deref(), path)
             }

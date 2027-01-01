@@ -24,6 +24,15 @@ Supported argument shapes:
   intrinsic, not a local import, class, parameter, or callable rebinding.
 - template literals
 - identifiers bound in scope (`const q = \`SELECT ...\`; query(q)`)
+- named imports of immutable SQL strings passed directly to the executor.
+  A local shadow, a missing export, and a shared mutable statement keep the
+  call unresolved.
+
+A helper can select a statement with a literal key test such as `'id' in row`.
+When the parameter is unknown, the check follows both branches. In a
+`sql-template-strings` bind, a projection such as `rows.map(row => row.id ?? null)`
+takes one parameter regardless of list length. A callback that can append to
+the statement still needs a separate proof.
 
 With only `sql.unsafe` configured, a nested template tagged by
 `sql.type(schema)` can splice SQL into the outer statement. The extractor

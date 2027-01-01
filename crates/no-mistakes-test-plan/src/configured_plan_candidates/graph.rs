@@ -71,7 +71,7 @@ fn graph_candidates(
         let reachable_tests = if barrels.is_empty() || php_support {
             let scope = context.dotnet
                 .filter(|_| framework == no_mistakes_core::tests::args::TestFramework::Dotnet)
-                .and_then(|(facts, _)| dotnet_links::Scope::new(facts, changed));
+                .and_then(|projects| dotnet_links::Scope::new(root, projects, changed));
             let (hits, parents) = search_from(
                 graph, std::slice::from_ref(&start_node), all_test_set, php_support, scope.as_ref(),
             );

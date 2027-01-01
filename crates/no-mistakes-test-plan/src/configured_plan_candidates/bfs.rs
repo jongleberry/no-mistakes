@@ -121,5 +121,10 @@ fn run_bfs_set(
             }
         }
     }
+    // A later resource path can make an earlier native hit unrestricted.
+    // Decide only after all revisits have completed.
+    if let Some(scope) = scope {
+        reachable.retain(|(test, _)| unrestricted.contains(test) || scope.runnable(test));
+    }
     (reachable, parents)
 }

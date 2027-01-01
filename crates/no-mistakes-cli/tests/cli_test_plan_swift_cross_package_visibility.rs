@@ -95,3 +95,21 @@ fn swift_cross_package_direct_and_transitive_targets_select_consumer_tests() {
         ]
     );
 }
+
+#[test]
+fn native_linked_input_swift_testable_and_public_controls() {
+    let root = fixture_root();
+    let local = plan_swift(&root, "packages/ui/Sources/Screens/Caption.swift");
+    assert_eq!(
+        selected_files(&local),
+        ["packages/ui/Tests/UITests/ScreenModelTests.swift"]
+    );
+    let shared = plan_swift(&root, "packages/ui/Sources/Strings/Catalog.swift");
+    assert_eq!(
+        selected_files(&shared),
+        [
+            "packages/mobile/Tests/MobileTests/HomeTests.swift",
+            "packages/ui/Tests/UITests/ScreenModelTests.swift",
+        ]
+    );
+}

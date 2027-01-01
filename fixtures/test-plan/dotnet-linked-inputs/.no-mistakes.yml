@@ -1,0 +1,27 @@
+tests:
+  dotnet:
+    projects:
+      app:
+        project: App/App.csproj
+      single:
+        project: Single/Single.csproj
+        test: true
+      sibling:
+        project: Sibling/Sibling.csproj
+        test: true
+      wildcard:
+        project: Wildcard/Wildcard.csproj
+        test: true
+      reference:
+        project: Reference/Reference.csproj
+        test: true
+      imported:
+        project: Imported/Imported.csproj
+        test: true
+testPlan:
+  dotnet:
+    environments:
+      ci:
+        groups:
+          - type: direct
+          - type: dependencies

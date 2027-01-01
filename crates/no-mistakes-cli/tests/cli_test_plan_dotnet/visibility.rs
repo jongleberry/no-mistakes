@@ -268,3 +268,86 @@ fn linked_compilation_keeps_call_site_and_global_extension_import() {
         "{report}"
     );
 }
+
+#[test]
+fn native_linked_input_uses_the_runnable_compilation() {
+    let fixture = saved_fixture::materialize("test-plan", "dotnet-linked-inputs");
+    let root = fixture.path();
+    let plan = || {
+        // Exercise the static evaluator even on machines with an SDK.
+        let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .env("PATH", root)
+            .args([
+                "tests",
+                "plan",
+                "dotnet",
+                "--root",
+                root.to_str().unwrap(),
+                "--environment",
+                "ci",
+                "--changed-file",
+                "App/Decoder.cs",
+                "--full-suite-threshold",
+                "off",
+                "--json",
+            ])
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+        assert_eq!(report["fallback_triggered"], false);
+        let files = report["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|test| test["test_file"].as_str().unwrap().to_owned())
+            .collect::<BTreeSet<_>>();
+        let incomplete = report["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|warning| {
+                warning["type"] == "dotnet-incomplete-project"
+                    && warning["file"] == "Sibling/Sibling.csproj"
+            });
+        (files, incomplete)
+    };
+    let (mut expected, incomplete) = plan();
+    assert!(!incomplete);
+    assert_eq!(
+        expected,
+        [
+            "App/Decoder.cs",
+            "Imported/Checks.cs",
+            "Reference/Checks.cs",
+            "Single/Checks.cs",
+            "Wildcard/Checks.cs"
+        ]
+        .map(String::from)
+        .into()
+    );
+    expected.insert("App/Panel.cs".into());
+    for variant in [
+        "SharedSibling",
+        "ConditionalSibling",
+        "UnknownSibling",
+        "GlobSibling",
+    ] {
+        std::fs::copy(
+            root.join(format!("{variant}.csproj.sample")),
+            root.join("Sibling/Sibling.csproj"),
+        )
+        .unwrap();
+        let (files, incomplete) = plan();
+        assert!(files.is_superset(&expected), "{variant}: {files:?}");
+        assert_eq!(
+            incomplete,
+            matches!(variant, "UnknownSibling" | "GlobSibling"),
+            "{variant}"
+        );
+    }
+}

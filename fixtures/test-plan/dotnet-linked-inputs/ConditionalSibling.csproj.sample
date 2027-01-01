@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net8.0</TargetFramework></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../App/Panel.cs" Link="Panel.cs" />
+    <Compile Remove="Local.cs" Condition="'$(Flavor)' == 'extra'" />
+    <Compile Include="../App/Dec*.cs" Condition="'$(Flavor)' == 'extra'" />
+  </ItemGroup>
+</Project>

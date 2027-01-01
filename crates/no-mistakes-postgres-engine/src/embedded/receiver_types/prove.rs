@@ -132,12 +132,7 @@ pub(super) fn prove(
         }
         Type::Function(..) | Type::Method(_) => Err("method is not an executor".into()),
         Type::Qualified(base, member) => {
-            let missing = "unresolved namespace member; import the executor type by name";
-            let source = module.defaults.get(base).ok_or(missing)?;
-            let (target, _) = (env.resolve)(source, member, file).ok_or(missing)?;
-            let home = (env.lookup)(&target).ok_or(missing)?;
-            let ty = home.default_members.get(member).ok_or(missing)?;
-            prove(env, ty, path, &target, &home)
+            super::qualified::prove_member(env, base, member, path, file, module)
         }
         Type::Name(name) if path.is_empty() && module.executors.contains(name) => Ok(()),
         Type::Name(name) => named(env, name, path, file, module),

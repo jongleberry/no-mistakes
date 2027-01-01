@@ -91,3 +91,19 @@ impl Module {
         }
     }
 }
+
+pub(super) fn prove_member(
+    env: &super::prove::Env<'_>,
+    base: &str,
+    member: &str,
+    path: &[String],
+    file: &std::path::Path,
+    module: &Module,
+) -> Result<(), String> {
+    let missing = "unresolved namespace member; import the executor type by name";
+    let source = module.defaults.get(base).ok_or(missing)?;
+    let (target, _) = (env.resolve)(source, member, file).ok_or(missing)?;
+    let home = (env.lookup)(&target).ok_or(missing)?;
+    let ty = home.default_members.get(member).ok_or(missing)?;
+    super::prove::prove(env, ty, path, &target, &home)
+}

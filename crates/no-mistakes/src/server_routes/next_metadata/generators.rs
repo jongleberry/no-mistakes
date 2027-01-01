@@ -27,15 +27,15 @@ pub(crate) fn generator_lookup<'a>(
                 continue;
             }
             let Some(module) = facts.get_ts_facts(&path) else {
-                unverified.get_or_insert_with(|| MetadataExportUnverified::UnreadableModule(path));
+                unverified.get_or_insert(MetadataExportUnverified::UnreadableModule(path));
                 continue;
             };
             if module.operational_error.is_some() {
-                unverified.get_or_insert_with(|| MetadataExportUnverified::UnreadableModule(path));
+                unverified.get_or_insert(MetadataExportUnverified::UnreadableModule(path));
                 continue;
             }
             if module.parse_error.is_some() {
-                unverified.get_or_insert_with(|| MetadataExportUnverified::UnparseableModule(path));
+                unverified.get_or_insert(MetadataExportUnverified::UnparseableModule(path));
                 continue;
             }
             let exports = &module.next_metadata_exports;

@@ -6,6 +6,8 @@ export interface SymbolExport {
     source: string;
     imported: string;
     resolved?: string;
+    /** A wildcard re-export whose individual names are not listed. */
+    namesNotListed?: true;
   };
 }
 

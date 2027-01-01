@@ -374,6 +374,9 @@ fn storybook_plan_unreadable_keeps_explicit_candidates_and_warns() {
     }
 }
 
+#[path = "vitest_storybook/shared.rs"]
+mod shared;
+
 #[test]
 fn storybook_plan_command_directory_differs_from_root_and_config() {
     assert_story_selected("vitest-storybook-command", "runner/item.stories.ts");

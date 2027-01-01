@@ -1,17 +1,17 @@
 <!-- cspell:ignore prerender -->
 
+# `no-mistakes dead-exports`
+
+An export with no known consumers may be a removal candidate. The result
+describes references visible within the analyzed repository. External consumers
+can still exist.
+
 A C# receiver inferred from a factory or alternative values and a Swift
 extension's bare property read can point to more than one declaration.
 Native call sites return one row per file. A definite reference takes
 precedence over a possible match in that file. Only a possible match on
 its own carries `possible: true`. If all uses are possible, the dead-exports
 report marks the member with `uncertain: true`.
-
-# `no-mistakes dead-exports`
-
-An export with no known consumers may be a removal candidate. The result
-describes references visible within the analyzed repository. External consumers
-can still exist.
 
 A Svelte or Vue component can be the only consumer of an export, even when
 nothing imports the component itself. Both Svelte script blocks and Vue's

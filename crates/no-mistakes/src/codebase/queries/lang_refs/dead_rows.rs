@@ -83,6 +83,7 @@ fn build_dead_rows(view: &view::View, names: &[String]) -> Result<DeadExportRows
         ),
         _ => Default::default(),
     };
+    let receivers = super::receivers::Index::build(view);
     let rows = wanted
         .into_iter()
         .map(|name| {
@@ -115,7 +116,7 @@ fn build_dead_rows(view: &view::View, names: &[String]) -> Result<DeadExportRows
                         || (reason.is_none()
                             && (more
                                 || !declared.contains(&name)
-                                || super::receivers::may_be_used(view, &name)))),
+                                || receivers.may_be_used(&name)))),
                 name,
             }
         })

@@ -1,8 +1,8 @@
 use super::{clean_ident, extract_type_name, BTreeSet, HashMap, Node, Visibility};
 
-// A constructor anywhere in a var initializer used to bind its local across
-// the file. Preserve this weaker evidence only as a veto on deletion. For
-// example, Wrap(new A()) can return B, so this cannot identify a caller of A.
+// A constructor in a var initializer is weak evidence about the local's
+// type. Use it only to veto deletion. Wrap(new A()) can return B, so the
+// argument alone cannot identify a caller of A.
 #[derive(Default)]
 pub(super) struct Constructions(HashMap<String, BTreeSet<String>>);
 

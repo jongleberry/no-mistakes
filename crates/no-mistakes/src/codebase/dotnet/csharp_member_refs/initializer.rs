@@ -97,7 +97,7 @@ pub(super) fn values<'a>(binding: Node<'a>, source: &str) -> Values<'a> {
                 result.call(node, source, awaited, &mut stack);
                 None
             }
-            "throw_expression" => None,
+            "throw_expression" | "null_literal" => None,
             _ => {
                 uncertain = true;
                 possible::constructed(node, source, &mut result.candidates);

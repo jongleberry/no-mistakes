@@ -105,11 +105,27 @@ fn native_receiver_queries_nested_owner_and_warnings() {
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
         "../../fixtures/symbols/native-receivers",
     );
-    let file = "Forge/Sources/Forge/Shell.swift";
-    assert!(caller_files(&impact_val(&root, file, "density")["productionCallers"]).is_empty());
-    assert!(caller_files(&super::call_val(&root, file, "density")["callSites"]).is_empty());
-    let dead = super::dead_val(&root, file, &["density"]);
-    assert_ne!(super::dead_row(&dead, "density")["uncertain"], true);
+    for (file, name, caller) in [
+        (
+            "Forge/Sources/Forge/Shell.swift",
+            "density",
+            "Forge/Sources/Forge/Weigh.swift",
+        ),
+        (
+            "Forge/Sources/Forge/Bellows.swift",
+            "flow",
+            "Forge/Sources/Forge/Output.swift",
+        ),
+    ] {
+        let impact = impact_val(&root, file, name);
+        let calls = super::call_val(&root, file, name);
+        for rows in [&impact["productionCallers"], &calls["callSites"]] {
+            assert_eq!(caller_files(rows), [caller], "{name}: {rows}");
+            assert_eq!(rows[0]["possible"], true);
+        }
+        let dead = super::dead_val(&root, file, &[name]);
+        assert_eq!(super::dead_row(&dead, name)["uncertain"], true);
+    }
     let mut args = super::symbol_args(&root, "Forge/Sources/Forge/Bellows.swift");
     args.mode = super::SymbolsMode::SignatureImpact;
     args.symbol = Some("pressure".into());
@@ -121,5 +137,25 @@ fn native_receiver_queries_nested_owner_and_warnings() {
             text.contains("implicit-self") && text.contains("ambiguous-member"),
             "{text}"
         );
+    }
+}
+
+#[test]
+fn native_receiver_queries_null_arms_keep_definite_references() {
+    let root = no_mistakes_invocation::RepoPath::resolve_os_path(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/symbols/receiver-values",
+    );
+    let file = "Shop/Glaze.cs";
+    let names = ["ConditionalNull", "CoalescedNull", "SwitchNull"];
+    let dead = super::dead_val(&root, file, &names);
+    for name in names {
+        let impact = impact_val(&root, file, name);
+        let calls = super::call_val(&root, file, name);
+        for rows in [&impact["productionCallers"], &calls["callSites"]] {
+            assert_eq!(caller_files(rows), ["Shop/NullArms.cs"], "{name}");
+            assert!(rows[0].get("possible").is_none(), "{name}: {rows}");
+        }
+        assert_eq!(super::dead_row(&dead, name)["referenced"], true);
     }
 }

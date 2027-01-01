@@ -15,4 +15,7 @@ public partial class Glaze
     public void Deferred() { }
     public void Named() { }
     public void Full() { }
+    public void ConditionalNull() { }
+    public void CoalescedNull() { }
+    public void SwitchNull() { }
 }

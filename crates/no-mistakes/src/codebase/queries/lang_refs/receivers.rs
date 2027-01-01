@@ -1,107 +1,64 @@
 use super::view::{Facts, View};
 use crate::codebase::symbols::ImpactWarning;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::path::PathBuf;
 
-use crate::codebase::dependencies::graph::dotnet_file_scope;
-use crate::codebase::dotnet::DotnetFactMap;
-use std::collections::{BTreeSet, HashSet};
-use std::path::{Path, PathBuf};
+mod dotnet;
 
-fn inferred_callers(
-    facts: &DotnetFactMap,
-    declaration: &Path,
-    symbol: &str,
-    retention: bool,
-) -> BTreeSet<PathBuf> {
-    let mut callers = BTreeSet::new();
-    let Some(target) = facts.files.get(declaration) else {
-        return callers;
-    };
-    let Some(owners) = target.member_owners.get(symbol) else {
-        return callers;
-    };
-    let private = target.visibility.members.get(symbol);
-    if private.is_some_and(BTreeSet::is_empty) {
-        return callers;
-    }
-    // A field can only supply a receiver in the same compilation and the
-    // same namespace, enclosing type chain and generic arity.
-    let mut generic = HashSet::new();
-    let mut returns = HashSet::new();
-    let mut fields = HashSet::new();
-    for file in facts.files.values() {
-        let Some(project) = &file.project else {
-            continue;
-        };
-        for (owner, method, awaited, ty) in &file.visibility.static_returns {
-            match ty {
-                None => {
-                    generic.insert((project, owner, method, awaited));
+#[derive(Default)]
+pub(super) struct Index {
+    callers: HashMap<String, BTreeSet<PathBuf>>,
+    retained: HashSet<String>,
+}
+
+impl Index {
+    pub(super) fn build(view: &View) -> Self {
+        let mut index = Self::default();
+        match &view.facts {
+            Facts::Dotnet(facts) => dotnet::collect(facts, &view.abs_file, &mut index),
+            Facts::Swift(facts) => {
+                let target = &facts.files[&view.abs_file];
+                let mut properties = HashMap::<&str, HashSet<&str>>::new();
+                for (owner, name) in &target.property_owners {
+                    properties.entry(owner).or_default().insert(name);
                 }
-                Some(ty) if owners.contains(ty) => {
-                    returns.insert((project, owner, method, awaited));
+                for (owner, names) in properties {
+                    // The declaration index stores simple names. Check the full
+                    // type chain after lookup, allowing the declaring module.
+                    let simple = owner.rsplit('.').next().unwrap_or(owner);
+                    for path in view.reference_files(simple) {
+                        for (ty, reads) in &facts.files[&path].extension_reads {
+                            let qualified = ty.split_once('.').is_some_and(|(module, rest)| {
+                                Some(module) == target.target.as_deref() && rest == owner
+                            });
+                            if ty == owner || qualified {
+                                for name in reads.iter().filter(|n| names.contains(n.as_str())) {
+                                    index
+                                        .callers
+                                        .entry(name.clone())
+                                        .or_default()
+                                        .insert(path.clone());
+                                }
+                            }
+                        }
+                    }
                 }
-                _ => {}
             }
+            Facts::Lang(..) => {}
         }
-        for (id, name, ty) in &file.visibility.fields {
-            if owners.contains(ty) {
-                fields.insert((project, &file.visibility.parts[id], name));
-            }
-        }
+        index
     }
-    for file in facts.files.values() {
-        if file.path == declaration
-            || private.is_some_and(|parts| {
-                file.project != target.project
-                    || !parts.iter().any(|id| {
-                        file.visibility
-                            .parts
-                            .values()
-                            .any(|part| part == &target.visibility.parts[id])
-                    })
-            })
-        {
-            continue;
-        }
-        let v = &file.visibility;
-        let factory = v
-            .inferred
-            .iter()
-            .any(|(ty, name)| name == symbol && owners.contains(ty));
-        let partial = v.reads.iter().any(|(id, receiver, name)| {
-            name == symbol
-                && file
-                    .project
-                    .as_ref()
-                    .is_some_and(|project| fields.contains(&(project, &v.parts[id], receiver)))
-        });
-        let qualified = v
-            .factory_reads
-            .iter()
-            .any(|(owner, method, awaited, name, args)| {
-                name == symbol
-                    && file.project.as_ref().is_some_and(|project| {
-                        let key = (project, owner, method, awaited);
-                        returns.contains(&key)
-                            || (generic.contains(&key)
-                                && args.iter().any(|arg| owners.contains(arg)))
-                    })
-            });
-        let retained = retention
-            && v.retained
-                .iter()
-                .any(|(ty, name)| name == symbol && owners.contains(ty));
-        if (factory || partial || qualified || retained)
-            && target
-                .project
-                .as_ref()
-                .is_some_and(|project| dotnet_file_scope(facts, file).contains(project))
-        {
-            callers.insert(file.path.clone());
-        }
+
+    pub(super) fn may_be_used(&self, name: &str) -> bool {
+        self.callers.contains_key(name) || self.retained.contains(name)
     }
-    callers
+}
+
+pub(super) fn candidates(view: &View, symbol: &str) -> BTreeSet<PathBuf> {
+    Index::build(view)
+        .callers
+        .remove(symbol)
+        .unwrap_or_default()
 }
 
 pub(super) fn swift_callers(
@@ -142,34 +99,5 @@ pub(super) fn swift_callers(
                 r#type: "ambiguous-member",
                 message: "Several Swift files declare this name. A name reference alone cannot establish which member the receiver selects.".into(),
             });
-    }
-}
-
-// Keep speculative references separate so a proven use in the same file wins.
-pub(super) fn candidates(view: &View, symbol: &str) -> BTreeSet<PathBuf> {
-    match &view.facts {
-        Facts::Dotnet(facts) => inferred_callers(facts, &view.abs_file, symbol, false),
-        Facts::Swift(facts) => {
-            let mut paths = BTreeSet::new();
-            let target = &facts.files[&view.abs_file];
-            for (owner, property) in &target.property_owners {
-                if property == symbol {
-                    paths.extend(view.reference_files(owner).into_iter().filter(|path| {
-                        facts.files[path].extension_reads.iter().any(|(ty, reads)| {
-                            ty == owner && reads.iter().any(|name| name == symbol)
-                        })
-                    }));
-                }
-            }
-            paths
-        }
-        Facts::Lang(..) => BTreeSet::new(),
-    }
-}
-
-pub(super) fn may_be_used(view: &View, symbol: &str) -> bool {
-    match &view.facts {
-        Facts::Dotnet(facts) => !inferred_callers(facts, &view.abs_file, symbol, true).is_empty(),
-        _ => !candidates(view, symbol).is_empty(),
     }
 }

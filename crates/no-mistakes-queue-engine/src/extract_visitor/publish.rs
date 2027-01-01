@@ -14,6 +14,7 @@ impl<'a> QueueVisitor<'a> {
             .unwrap_or(value)
             .get_inner_expression();
         match value {
+            Expression::AwaitExpression(awaited) => self.publish_result(&awaited.argument),
             Expression::NewExpression(new)
                 if self.is_broadcast_constructor(&new.callee, "Broadcast") =>
             {
@@ -37,7 +38,7 @@ impl<'a> QueueVisitor<'a> {
     // Export lists may precede their declarations. Only inspect module
     // statements, leaving the lexical index lazy for ordinary exports.
     pub(crate) fn publish_exports(&mut self, program: &oxc_ast::ast::Program<'_>) {
-        use oxc_ast::ast::{Declaration, Statement, VariableDeclarationKind};
+        use oxc_ast::ast::{Declaration, Statement};
         let aliases = self.facts.default_export_alias.is_some() || !self.facts.reexports.is_empty();
         for statement in &program.body {
             let vars = match statement {
@@ -50,32 +51,39 @@ impl<'a> QueueVisitor<'a> {
                 Statement::VariableDeclaration(vars) if aliases => vars,
                 _ => continue,
             };
-            if vars.kind != VariableDeclarationKind::Const {
-                continue;
-            }
             for decl in &vars.declarations {
-                let (Some(id), Some(init)) = (decl.id.get_binding_identifier(), decl.init.as_ref())
-                else {
+                let Some(init) = decl.init.as_ref() else {
                     continue;
                 };
-                let name = id.name.as_str();
-                if self.facts.exported_values.contains(name)
-                    || self.facts.default_export_alias.as_deref() == Some(name)
-                    || self.facts.reexports.iter().any(|(_, local)| local == name)
-                {
-                    self.export_publish_result(name, init);
+                for id in decl.id.get_binding_identifiers() {
+                    let name = id.name.as_str();
+                    if self.facts.exported_values.contains(name)
+                        || self.facts.default_export_alias.as_deref() == Some(name)
+                        || self.facts.reexports.iter().any(|(_, local)| local == name)
+                    {
+                        self.export_publish_result(
+                            name,
+                            init,
+                            decl.id.get_binding_identifier().is_none(),
+                        );
+                    }
                 }
             }
         }
     }
 
-    pub(crate) fn export_publish_result(&mut self, name: &str, value: &Expression<'_>) {
+    pub(crate) fn export_publish_result(
+        &mut self,
+        name: &str,
+        value: &Expression<'_>,
+        destructured: bool,
+    ) {
         let at = value.span().start;
         self.note_publish_result(at, value);
         if self.facts.publish_results.contains_key(&at) {
             self.facts
                 .exported_publish_results
-                .insert(name.to_owned(), at);
+                .insert(name.to_owned(), (at, destructured));
         }
     }
 

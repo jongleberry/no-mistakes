@@ -12,3 +12,10 @@ function makeLocal() {
 }
 const local = makeLocal();
 export { local };
+
+export let mutable = makeBroadcast();
+export var legacy = makeBroadcast();
+export const { nested } = makeStreams();
+function makeStreams() {
+  return { nested: new Broadcast("orders") };
+}

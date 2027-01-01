@@ -12,7 +12,7 @@ fn exported_factories_warn_only_for_possible_publishers() {
     lines.sort_unstable();
     assert_eq!(
         lines,
-        [5, 6, 7, 8, 9, 10, 13, 14],
+        [5, 6, 7, 8, 9, 10, 13, 14, 20, 21, 22, 23, 24, 25, 28],
         "{:?}",
         report.diagnostics
     );
@@ -133,4 +133,79 @@ fn ordinary_queue_aliases_resolve_at_their_declaration() {
         .collect::<Vec<_>>();
     jobs.sort();
     assert_eq!(jobs, [(4, Some("ready")), (8, None)]);
+}
+
+#[test]
+fn stable_variables_name_jobs_and_workers_until_written() {
+    let root = fixture("stable-variable-names");
+    let facts = crate::common::extract_file_with_factories(&root.join("jobs.ts"), &[]).unwrap();
+    assert_eq!(
+        facts.queue_defaults[0].queue_name.as_deref(),
+        Some("emails")
+    );
+    assert_eq!(facts.job_option_sites[0].job.as_deref(), Some("send"));
+    let report = analyze_project(&root, None, &[]).unwrap();
+    assert!(
+        report
+            .check
+            .iter()
+            .any(|f| f.kind == "debounce-ttl" && f.job.as_deref() == Some("send")),
+        "{:?}",
+        report.check
+    );
+    let mut jobs = report
+        .producers
+        .iter()
+        .map(|p| (p.queue_name.as_deref(), p.job.as_deref()))
+        .collect::<Vec<_>>();
+    jobs.sort();
+    assert_eq!(
+        jobs,
+        [
+            (None, None),
+            (Some("emails"), Some("batch")),
+            (Some("emails"), Some("child")),
+            (Some("emails"), Some("nightly")),
+            (Some("emails"), Some("send")),
+            (Some("ordinary"), Some("ordinary-send"))
+        ]
+    );
+    let worker = report.workers.iter().find(|w| w.file == "jobs.ts").unwrap();
+    assert_eq!(worker.queue_name.as_deref(), Some("emails"));
+    assert_eq!(worker.jobs, ["batch", "child", "nightly", "send"]);
+    assert!(report
+        .workers
+        .iter()
+        .any(|w| w.file == "changed.ts" && w.queue_name.is_none()));
+}
+
+#[test]
+fn unread_factory_is_a_possible_publisher() {
+    use crate::common::{prepare_test_project, FactsPathRemapper};
+    use no_mistakes_queue_engine::graph_build::build_report;
+    use no_mistakes_queue_engine::{resolve_queue_relationships_with_resolver, EmptyTestScope};
+    let mut project =
+        prepare_test_project(&fixture("glide-exported-publishers"), None, &[]).unwrap();
+    let remapper = FactsPathRemapper::from_facts(&project.facts);
+    // The resolver sees the factory but the source pass could not read it.
+    assert!(project
+        .facts
+        .remove(&project.root.join("src/factories.ts"))
+        .is_some());
+    let report = resolve_queue_relationships_with_resolver(
+        &project.root,
+        &project.facts,
+        &project.resolver(),
+        &remapper,
+        &EmptyTestScope,
+        |root, producers, workers, facts| {
+            build_report(root, producers, workers, facts, &EmptyTestScope)
+        },
+    );
+    assert!(report
+        .diagnostics
+        .iter()
+        .any(|d| d.file == "src/publisher.ts"
+            && d.line == 11
+            && d.message == "dynamic or unresolved queue producer"));
 }

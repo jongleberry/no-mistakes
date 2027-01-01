@@ -76,7 +76,7 @@ fn plausible<R: ImportResolverFacade>(
         ProducerBinding::Named(name) => name,
         ProducerBinding::Local(at) if file.broadcast_types.contains(at) => return true,
         ProducerBinding::Local(at) if file.publish_results.contains_key(at) => {
-            return possible_result(facts, resolver, remapper, path, *at);
+            return possible_result(facts, resolver, remapper, path, *at, false);
         }
         ProducerBinding::Local(at) => match file.queue_declarations.get(at) {
             Some(LocalQueue::ImportedQueue(name)) => name,
@@ -88,14 +88,11 @@ fn plausible<R: ImportResolverFacade>(
     let Some((source, imported)) = crate::export_origin::imported_binding(file, name) else {
         return false;
     };
-    if !source.starts_with("./") && !source.starts_with("../") {
-        return false;
-    }
     let Some(target) = resolver
         .resolve(source, path)
         .and_then(|file| remapper.remap(&file))
     else {
-        return true;
+        return source.starts_with("./") || source.starts_with("../");
     };
     let followed = follow_export_candidates(
         facts,
@@ -113,7 +110,9 @@ fn plausible<R: ImportResolverFacade>(
                 || file
                     .exported_publish_results
                     .get(&origin.binding)
-                    .is_some_and(|at| possible_result(facts, resolver, remapper, &origin.file, *at))
+                    .is_some_and(|&(at, part)| {
+                        possible_result(facts, resolver, remapper, &origin.file, at, part)
+                    })
         }
         Some(ExportEnd::NoFacts { .. }) => true,
         None => followed.unresolved,
@@ -154,12 +153,14 @@ fn possible_result<R: ImportResolverFacade>(
     remapper: &dyn crate::PathRemapper,
     path: &Path,
     at: u32,
+    destructured: bool,
 ) -> bool {
     use crate::export_origin::{follow_export_candidates, FollowKind};
     let file = &facts[path];
     let (source, export) = &file.publish_results[&at];
     let Some(source) = source else {
-        return file.broadcast_factories.contains(export);
+        // A factory returning a container need not return a Broadcast itself.
+        return destructured || file.broadcast_factories.contains(export);
     };
     let relative = source.starts_with("./") || source.starts_with("../");
     let Some(target) = resolver
@@ -176,7 +177,9 @@ fn possible_result<R: ImportResolverFacade>(
         export,
         FollowKind::Value,
     );
-    (relative && result.unresolved)
+    destructured
+        || result.unresolved
+        || !result.unread.is_empty()
         || result.candidates.iter().any(|origin| {
             facts[&origin.file]
                 .broadcast_factories

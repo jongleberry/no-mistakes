@@ -70,6 +70,10 @@ impl Names<'_, '_> {
             };
             binding
         };
-        self.resolve(binding.init?, imports, remaining.checked_sub(1)?)
+        self.resolve(
+            self.bindings.stable_initializer(binding)?,
+            imports,
+            remaining.checked_sub(1)?,
+        )
     }
 }

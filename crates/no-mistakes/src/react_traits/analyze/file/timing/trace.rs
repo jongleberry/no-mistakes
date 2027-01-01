@@ -26,6 +26,7 @@ fn callback(
             | "useLayoutEffect"
             | "useInsertionEffect"
             | "useCallback"
+            | "useRef"
             | "setTimeout"
             | "setInterval"
             | "queueMicrotask"

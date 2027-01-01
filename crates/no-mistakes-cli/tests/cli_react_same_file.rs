@@ -363,3 +363,45 @@ fn render_fetch_invocations() {
         assert!(row.get("inheritedFromChildren").is_none(), "{row}");
     }
 }
+
+#[test]
+fn render_fetch_hook_values() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/react-traits-components/render-fetch/fixture");
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args([
+            "react",
+            "analyze",
+            "HookValues.tsx",
+            "--format",
+            "json",
+            "--root",
+        ])
+        .arg(root)
+        .output()
+        .unwrap();
+    let rows: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(rows.len(), 11);
+    for row in rows {
+        let name = row["name"].as_str().unwrap();
+        let expected = match name {
+            "MemoElement" | "MemoCall" => vec!["GET /memo"],
+            "RefElement" | "RefCall" => vec!["GET /ref"],
+            "StateElement" | "StateCall" => vec!["GET /state"],
+            "MemoLater" | "RefLater" | "StateLater" | "MemoChoice" | "StateChoice" => vec![],
+            _ => panic!("unexpected component {name}"),
+        };
+        let shapes: Vec<_> = row["fetches"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|f| f["shape"].as_str().unwrap())
+            .collect();
+        assert_eq!(shapes, expected, "{row}");
+        assert_eq!(
+            row["inheritedFromChildren"]["incompleteFiles"][0]["reason"].as_str(),
+            name.ends_with("Choice").then_some("missing-facts"),
+            "{row}"
+        );
+    }
+}

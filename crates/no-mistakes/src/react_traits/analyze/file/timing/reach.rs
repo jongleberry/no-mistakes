@@ -49,7 +49,10 @@ impl Timing<'_> {
         }
         match expr {
             Expression::CallExpression(call) => {
-                if let Some(factory) = self.resolve(&call.callee, owner, &mut captured) {
+                let init = self.initializer(call);
+                if let Some(factory) =
+                    self.resolve(init.unwrap_or(&call.callee), owner, &mut captured)
+                {
                     if let Some(returns) = self.returns.get(&factory) {
                         let values = call
                             .arguments
@@ -59,7 +62,11 @@ impl Timing<'_> {
                                     .and_then(|e| self.resolve(e, owner, &mut captured))
                             })
                             .collect();
-                        let mut bound = self.arguments(factory, call, &captured, values, 0);
+                        let mut bound = if init.is_some() {
+                            captured
+                        } else {
+                            self.arguments(factory, call, &captured, values, 0)
+                        };
                         for result in returns {
                             if let Some(span) = self.resolve(result, factory, &mut bound) {
                                 pending.push((span, bound.clone(), When::Unknown));
@@ -94,6 +101,14 @@ impl Timing<'_> {
         };
         let mut captured = args.clone();
         let Some(mut span) = self.lookup(&name, tag.span, owner, &mut captured, 0) else {
+            if when != When::Deferred {
+                if let Some(init) = self
+                    .binding(&name, tag.span, owner, args)
+                    .and_then(|s| self.initializers.get(&s))
+                {
+                    self.lost(init, owner, args, pending);
+                }
+            }
             return;
         };
         // File-level components have their own report and child edges.

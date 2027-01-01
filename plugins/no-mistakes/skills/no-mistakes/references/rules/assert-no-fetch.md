@@ -32,8 +32,13 @@ Not followed, so check these by hand or rewrite them as an imported element:
 - elements rendered by a called helper function
 
 The trace follows nested JSX components, class constructors and callbacks
-captured by returned functions or object methods. A same-file helper can
-also run inside an eager callback. Array methods such as `map` and `find`
+captured by returned functions or object methods. A function returned by
+a `useMemo` calculation or lazy `useState` initializer, or stored in
+`useRef(...).current`, counts when render calls it or uses it as a JSX
+component. Using it only in an effect or built-in click handler keeps it
+deferred. Ambiguous return values leave timing incomplete.
+
+A same-file helper can also run inside an eager callback. Array methods such as `map` and `find`
 need a known array receiver. An unknown receiver or an `onRenderItem` prop
 on a custom component leaves callback timing incomplete.
 

@@ -133,10 +133,17 @@ impl Timing<'_> {
                         depth + 1,
                     );
                 }
-                let factory = self.value(&call.callee, owner, args, depth + 1)?;
+                if self.members.contains_key(&call.span) {
+                    return Some(call.span);
+                }
+                let init = self.initializer(call);
+                let factory = self.value(init.unwrap_or(&call.callee), owner, args, depth + 1)?;
                 let [value] = self.returns.get(&factory)?.as_slice() else {
                     return None;
                 };
+                if init.is_some() {
+                    return self.value(value, factory, args, depth + 1);
+                }
                 let values = call
                     .arguments
                     .iter()

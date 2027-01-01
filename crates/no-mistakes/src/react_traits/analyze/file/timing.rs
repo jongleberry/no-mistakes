@@ -11,6 +11,7 @@ use oxc_syntax::scope::ScopeFlags;
 use std::collections::{HashMap, HashSet};
 
 mod evidence;
+mod hooks;
 mod reach;
 mod resolve;
 mod trace;
@@ -29,6 +30,7 @@ pub(super) struct Timing<'a> {
     tags: HashMap<Span, Vec<&'a JSXOpeningElement<'a>>>,
     later: HashMap<Span, Vec<&'a Expression<'a>>>,
     references: HashMap<&'a str, Vec<Span>>,
+    state_values: HashSet<Span>,
     arrays: HashSet<Span>,
     blocks: Vec<Span>,
     locals: Vec<(Span, &'a str, Span)>,
@@ -114,6 +116,8 @@ impl<'a> Visit<'a> for Timing<'a> {
         let decl = self.alloc(decl);
         if let (Some(id), Some(init)) = (decl.id.get_binding_identifier(), &decl.init) {
             self.declare(id.name.as_str(), init);
+        } else {
+            self.state_binding(decl);
         }
         walk::walk_variable_declarator(self, decl);
     }
@@ -180,6 +184,7 @@ impl<'a> Visit<'a> for Timing<'a> {
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         if let Some(owner) = self.owner {
             let call = self.alloc(call);
+            self.ref_member(call);
             self.hook_dependencies(call);
             self.handled(&call.callee);
             for arg in call.arguments.iter().filter_map(Argument::as_expression) {

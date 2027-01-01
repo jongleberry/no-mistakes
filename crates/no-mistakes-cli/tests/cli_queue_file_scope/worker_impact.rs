@@ -312,3 +312,45 @@ fn deleted_worker_base_head_diff_keeps_its_enqueue_tests() {
     );
     assert_eq!(planned_tests(&report), ["src/deleted.test.ts"], "{report}");
 }
+
+fn removed_side_warnings(report: &Value) -> Vec<&str> {
+    report["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|warning| {
+            warning["type"] == "unreadable-source"
+                && warning["message"].as_str().unwrap().contains("enqueue")
+        })
+        .map(|warning| warning["file"].as_str().unwrap())
+        .collect()
+}
+
+#[test]
+fn removed_side_warns_for_irreversible_worker_deletion() {
+    for runner in [Some("vitest"), None] {
+        let report = diff_plan_runner(&fixture(), "irreversible-worker.diff", runner);
+        assert_eq!(
+            removed_side_warnings(&report),
+            ["src/old-worker.ts"],
+            "{report}"
+        );
+    }
+}
+
+#[test]
+fn removed_side_warns_for_each_broken_worker_and_keeps_recovered_jobs() {
+    let report = diff_plan(&fixture(), "broken-workers.diff");
+    assert_eq!(
+        removed_side_warnings(&report),
+        ["src/broken-worker.ts", "src/recovered-worker.js"],
+        "{report}"
+    );
+    assert_eq!(planned_tests(&report), ["src/deleted.test.ts"], "{report}");
+}
+
+#[test]
+fn removed_side_stays_quiet_for_readable_or_inapplicable_changes() {
+    let report = diff_plan(&fixture(), "ordinary-deletions.diff");
+    assert!(removed_side_warnings(&report).is_empty(), "{report}");
+}

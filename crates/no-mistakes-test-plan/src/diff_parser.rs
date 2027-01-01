@@ -42,6 +42,8 @@ pub struct DiffHunk {
 pub struct DiffFile {
     pub path: PathBuf,
     pub status: DiffFileStatus,
+    /// The index header identifies a known empty blob even if Git omitted hunks.
+    pub empty_preimage: bool,
     pub old_path: Option<PathBuf>,
     pub removed_lines: Vec<String>,
     pub added_lines: Vec<String>,

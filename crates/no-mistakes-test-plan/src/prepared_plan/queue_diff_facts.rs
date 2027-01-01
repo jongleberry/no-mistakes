@@ -1,5 +1,6 @@
 use crate::diff_parser::{DiffFile, DiffFileStatus};
 use no_mistakes_core::codebase::dependencies::extract::is_indexable;
+use no_mistakes_core::codebase::ts_resolver::is_declaration_path;
 use no_mistakes_core::config::v2::schema::QueueFactoryRoles;
 use no_mistakes_core::queue::extract::FileFacts;
 use std::collections::HashMap;
@@ -32,7 +33,13 @@ pub(super) fn collect(
             continue;
         }
         let preimage_path = absolute_diff_path(root, preimage_path(diff));
-        if !is_indexable(&preimage_path) {
+        if !is_indexable(&preimage_path)
+            || is_declaration_path(&preimage_path)
+            || diff.empty_preimage
+            || (diff.status == DiffFileStatus::Modified
+                && diff.hunks.is_empty()
+                && diff.hunk_lines.is_empty())
+        {
             continue;
         }
         let Some(before) = removed_source(root, diff, sources) else {
@@ -42,13 +49,14 @@ pub(super) fn collect(
         // A processor can contain only dispatch and exports, none of the queue
         // constructor/enqueue needles. Diff inputs are already narrow, so parse
         // each indexable removed side and let the ordinary projection decide.
-        if let Some(file_facts) =
-            parse_file_facts(&preimage_path, before.clone(), factory_names, roles)
-        {
-            collected.facts.insert(preimage_path.clone(), file_facts);
-        } else {
+        let Some(parsed) = parse_file_facts(&preimage_path, before, factory_names, roles) else {
             collected.failures.push(preimage_path);
+            continue;
+        };
+        if parsed.syntax_error {
+            collected.failures.push(preimage_path.clone());
         }
+        collected.facts.insert(preimage_path, parsed.facts);
     }
     collected.failures.sort();
     collected.failures.dedup();
@@ -100,20 +108,29 @@ fn reconstructed_removed_lines(diff: &DiffFile) -> Option<String> {
     (!source.trim().is_empty()).then_some(source)
 }
 
+struct ParsedPreimage {
+    facts: FileFacts,
+    syntax_error: bool,
+}
+
 fn parse_file_facts(
     path: &std::path::Path,
     source: String,
     factory_names: &[String],
     roles: &QueueFactoryRoles,
-) -> Option<FileFacts> {
+) -> Option<ParsedPreimage> {
     no_mistakes_ts_facts::ast::with_owned_request_parse_cache(|| {
         no_mistakes_ts_facts::ast::with_recovered_program_status_observed(
             path,
             Arc::<str>::from(source),
             || {},
-            |program, source, _, _| {
+            |program, source, syntax_error, panicked| {
+                // Oxc returns an empty program on an unrecoverable error.
+                if panicked {
+                    return None;
+                }
                 let semantic = oxc_semantic::SemanticBuilder::new().build(program);
-                no_mistakes_core::queue::extract::extract_program_with_scoping(
+                let facts = no_mistakes_core::queue::extract::extract_program_with_scoping(
                     path,
                     source,
                     program,
@@ -121,11 +138,16 @@ fn parse_file_facts(
                     roles,
                     false,
                     Some(semantic.semantic.scoping()),
-                )
+                );
+                Some(ParsedPreimage {
+                    facts,
+                    syntax_error: syntax_error.is_some(),
+                })
             },
         )
     })
     .ok()
+    .flatten()
 }
 
 pub(super) fn apply(

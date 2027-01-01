@@ -1,6 +1,6 @@
 use super::{fragments::relocate, CompiledOptions};
-use no_mistakes_core::codebase::postgres::prepared::PreparedSqlFragment;
-use no_mistakes_core::codebase::postgres::statements::SqlFactSite;
+use crate::postgres::prepared::PreparedSqlFragment;
+use crate::postgres::statements::SqlFactSite;
 use no_mistakes_core::codebase::rules::LocatedRuleFinding;
 
 pub(super) fn findings(

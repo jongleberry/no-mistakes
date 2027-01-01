@@ -2,8 +2,7 @@ pub(crate) mod session_lang;
 
 use super::*;
 use crate::codebase::ts_source::facts::react_analysis::server::{Binding, MountSite};
-use crate::server_routes::model::{FileFacts, ImportBinding, RouteSite};
-use std::collections::HashMap;
+use crate::server_routes::model::{FileFacts, FileFactsMap, ImportBinding, RouteSite};
 use std::path::{Path, PathBuf};
 
 mod extra;
@@ -454,7 +453,7 @@ fn stored_client_calls_match_braced_and_literal_server_routes() {
         implicit_head: false,
     };
     let routes = vec![route_site("/users/{id}"), route_site("/health")];
-    let mut facts = HashMap::from([
+    let mut facts = FileFactsMap::from_iter([
         (
             server,
             FileFacts {

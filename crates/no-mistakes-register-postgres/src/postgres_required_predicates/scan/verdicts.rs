@@ -1,7 +1,5 @@
+use crate::postgres::{record_sql_policy_verdicts, EmbeddedSqlFileFacts, SchemaCatalog};
 use no_mistakes_core::codebase::check_facts::SqlFactContext;
-use no_mistakes_core::codebase::postgres::{
-    record_sql_policy_verdicts, EmbeddedSqlFileFacts, SchemaCatalog,
-};
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use no_mistakes_postgres_rules::required_predicates::{CompiledOptions, Obligations};
 use std::path::Path;
@@ -16,7 +14,7 @@ pub(super) fn record(
     let checks = obligations.checks();
     for file in embedded {
         record_sql_policy_verdicts(
-            no_mistakes_core::codebase::postgres::SqlPolicyVerdictContext {
+            crate::postgres::SqlPolicyVerdictContext {
                 facts,
                 embedded: file,
                 statements: facts.postgres_statements(&file.path, Some(&opts.embedded))?,

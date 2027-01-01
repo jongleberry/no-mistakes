@@ -180,6 +180,7 @@ fn resolve_config_covers_project_trigger_shapes_and_glob_normalization() {
             paths: vec!["./db/**".to_string(), " !./db/tmp/**".to_string()],
             task_inputs: Vec::new(),
             targets: vec!["backend".to_string()],
+            tests: Vec::new(),
             superseded_by_changes: false,
             include_changed_tests: None,
         });
@@ -219,6 +220,36 @@ fn resolve_config_covers_project_trigger_shapes_and_glob_normalization() {
 }
 
 #[test]
+fn resolve_config_normalizes_trigger_tests_and_marks_structured() {
+    let mut config = NoMistakesConfig::default();
+    config
+        .test_plan
+        .vitest
+        .full_suite_triggers
+        .triggers
+        .push(NamedFullSuiteTrigger {
+            name: "readers".to_string(),
+            paths: vec!["./palette.txt".to_string()],
+            task_inputs: Vec::new(),
+            targets: Vec::new(),
+            tests: vec![
+                "./qa/*.test.mts".to_string(),
+                " !./qa/skip.test.mts".to_string(),
+            ],
+            superseded_by_changes: false,
+            include_changed_tests: None,
+        });
+    let triggers = resolved_vitest_triggers(&config);
+    assert_eq!(
+        triggers[0].tests,
+        vec!["qa/*.test.mts", "!qa/skip.test.mts"]
+    );
+    assert_eq!(triggers[0].include_changed_tests, Some(false));
+    let json = serde_json::to_value(&triggers[0]).unwrap();
+    assert!(json.get("tests").is_some());
+}
+
+#[test]
 fn resolve_config_reports_non_vitest_named_triggers() {
     let mut config = NoMistakesConfig::default();
     config
@@ -231,6 +262,7 @@ fn resolve_config_reports_non_vitest_named_triggers() {
             paths: vec!["./db/**".to_string()],
             task_inputs: Vec::new(),
             targets: Vec::new(),
+            tests: Vec::new(),
             superseded_by_changes: false,
             include_changed_tests: None,
         });
@@ -268,6 +300,7 @@ fn resolve_config_reports_kotlin_named_triggers() {
             paths: vec!["./db/**".to_string()],
             task_inputs: Vec::new(),
             targets: Vec::new(),
+            tests: Vec::new(),
             superseded_by_changes: false,
             include_changed_tests: None,
         });
@@ -296,6 +329,7 @@ fn resolve_config_reports_elixir_named_triggers() {
             paths: vec!["./db/**".to_string()],
             task_inputs: Vec::new(),
             targets: Vec::new(),
+            tests: Vec::new(),
             superseded_by_changes: false,
             include_changed_tests: None,
         });
@@ -324,6 +358,7 @@ fn resolve_config_reports_dart_named_triggers() {
             paths: vec!["./db/**".to_string()],
             task_inputs: Vec::new(),
             targets: Vec::new(),
+            tests: Vec::new(),
             superseded_by_changes: false,
             include_changed_tests: None,
         });

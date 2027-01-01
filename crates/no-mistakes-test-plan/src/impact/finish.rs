@@ -15,6 +15,7 @@ pub(super) fn finish(
         deleted_files,
         whole_files,
         uncertain_files,
+        start_nodes,
     } = inputs;
     let (unread_page_tests, unread_pages) =
         crate::unread_markdown::unread_page_tests(root, &impact_graph.unread_markdown, |page| {
@@ -91,6 +92,18 @@ pub(super) fn finish(
         }
     }
 
+    crate::plan::warnings::resource_warnings::finish_generic(
+        (
+            root,
+            &impact_graph.graph,
+            start_nodes,
+            &impact_graph.test_filter,
+        ),
+        &selected_map,
+        &mut warnings,
+        &mut warnings_seen,
+        no_mistakes_core::tests::WarningFiles::All,
+    );
     let mut selected_tests: Vec<SelectedTest> = selected_map.into_values().collect();
     for test in &mut selected_tests {
         // A package fallback adds its directory as a synthetic trigger. Keep
@@ -103,9 +116,6 @@ pub(super) fn finish(
         });
     }
     selected_tests.sort_by(|a, b| a.test_file.cmp(&b.test_file));
-    warnings.sort_by(|a, b| {
-        (&a.file, a.line, &a.r#type, &a.message).cmp(&(&b.file, b.line, &b.r#type, &b.message))
-    });
 
     let mut plan = TestPlan {
         changed_files: Vec::new(),
@@ -119,12 +129,17 @@ pub(super) fn finish(
     crate::unresolved_config::apply_project_warnings(
         root,
         impact_graph.graph.unresolved_playwright_projects(),
-        changed_files.iter().chain(deleted_files),
+        changed_files.iter(),
+        deleted_files,
+        &[],
+        &impact_graph.sources,
         &mut plan,
     );
     crate::unresolved_config::apply_vitest_project_warnings(
         root,
         &impact_graph.vitest_plan_gaps,
+        changed_files.iter().chain(deleted_files),
+        || Some(&impact_graph.graph),
         &mut plan,
     );
     crate::unresolved_config::jest::append(
@@ -142,6 +157,7 @@ pub(super) struct Inputs {
     pub(super) deleted_files: Vec<PathBuf>,
     pub(super) whole_files: Vec<PathBuf>,
     pub(super) uncertain_files: Vec<PathBuf>,
+    pub(super) start_nodes: Vec<super::NodeId>,
 }
 
 impl Inputs {

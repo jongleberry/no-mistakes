@@ -1,6 +1,6 @@
 //! Entry-point macros for registered PostgreSQL rules.
 
-pub(crate) fn check_prepared_sql_rule(
+pub fn check_prepared_sql_rule(
     root: &std::path::Path,
     config: &no_mistakes_core::config::v2::NoMistakesConfig,
     all_files: &[std::path::PathBuf],

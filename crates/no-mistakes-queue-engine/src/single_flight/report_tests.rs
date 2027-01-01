@@ -22,6 +22,8 @@ fn base_producer(library: Option<QueueLibrary>) -> InternalProducer {
             ordering_key: None,
             possible: false,
             job_possible: false,
+            scheduler_start: None,
+            dedup_case: None,
             self_dedup: false,
             glide_only: false,
             priority: EnqueuePriority::Unprioritized,
@@ -55,6 +57,7 @@ fn worker_with_sweep(root: &Path, queue: &QueueKey, job: &str, sweep: SweepCall)
     InternalWorker {
         check: Default::default(),
         site: WorkerSite {
+            library: None,
             file: root.join(format!("{job}.worker.ts")),
             line: 1,
             queue_name: Some(queue.queue_name.clone()),

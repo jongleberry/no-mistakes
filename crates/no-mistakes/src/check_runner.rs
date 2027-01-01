@@ -5,6 +5,10 @@ pub mod graph_plan;
 pub(crate) mod parse_sites;
 pub mod prepared;
 pub mod results;
+#[cfg(any(test, feature = "test-support"))]
+#[doc(hidden)]
+pub mod run_all;
+#[cfg(not(any(test, feature = "test-support")))]
 pub(crate) mod run_all;
 
 pub use no_mistakes::config::v2::schema::{CatalogConflictTreatment, CatalogConflicts};
@@ -27,13 +31,4 @@ pub fn has_failures(results: &CheckResults) -> bool {
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-#[path = "check_runner/coverage_effort/tests.rs"]
-mod coverage_effort;
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-#[path = "check_runner/unique_html_ids_effort/tests.rs"]
-mod unique_html_ids_effort;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-#[path = "check_runner/unique_test_ids_effort/tests.rs"]
-mod unique_test_ids_effort;

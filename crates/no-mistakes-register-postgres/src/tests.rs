@@ -1,3 +1,12 @@
+ctor::declarative::ctor! {
+    // SAFETY: Test binary registers immutable static hook tables once at startup.
+    #[ctor(unsafe)]
+    fn register_postgres_for_unit_tests() {
+        no_mistakes_core::codebase::postgres_analysis::register(&crate::ANALYSIS_HOOKS);
+        no_mistakes_core::codebase::rules::rule_set::install_postgres_for_test(&crate::RULES);
+    }
+}
+
 pub(crate) mod allocations {
     //! Count actual allocation requests only on the observing unit-test thread.
     use std::alloc::{GlobalAlloc, Layout, System};
@@ -74,13 +83,11 @@ use super::{
     validate::SCHEMA_VALIDATORS, validate_embedded::EMBEDDED_VALIDATORS,
     validate_graph::GRAPH_VALIDATORS, RULES,
 };
+use crate::postgres::check_analysis::map::PostgresMapFacts;
+use crate::postgres::prepared::{EmbeddedSqlParseFailure, PreparedPostgresFacts};
 use no_mistakes_core::codebase::analysis_session::AnalysisSession;
 use no_mistakes_core::codebase::check_facts::{collect_check_facts, CheckFactMap, CheckFactPlan};
 use no_mistakes_core::codebase::dependencies::graph::test_support::from_raw_maps;
-use no_mistakes_core::codebase::postgres::check_analysis::map::PostgresMapFacts;
-use no_mistakes_core::codebase::postgres::prepared::{
-    EmbeddedSqlParseFailure, PreparedPostgresFacts,
-};
 use no_mistakes_core::codebase::rules::rule_set::{
     self, PostgresFilesystemRequest, PostgresGraphRequest,
 };
@@ -285,15 +292,19 @@ fn sqlx_input_failures_are_recorded_before_the_identifier_rule_runs() {
     };
     let mut config = NoMistakesConfig::default();
     config.rules.push(rule);
-    let mut prepared = PreparedPostgresFacts::default();
-    prepared.embedded_parse_failures = vec![
-        failure(&application, &root.join("src/broken.rs")),
-        failure(&application, &root.join("src/broken.ts")),
-        failure(&application, &root.join("tests/broken.rs")),
-        failure(&wrong_rule, &root.join("src/other.rs")),
-    ];
-    let mut map_facts = PostgresMapFacts::default();
-    map_facts.prepared = prepared;
+    let prepared = PreparedPostgresFacts {
+        embedded_parse_failures: vec![
+            failure(&application, &root.join("src/broken.rs")),
+            failure(&application, &root.join("src/broken.ts")),
+            failure(&application, &root.join("tests/broken.rs")),
+            failure(&wrong_rule, &root.join("src/other.rs")),
+        ],
+        ..Default::default()
+    };
+    let map_facts = PostgresMapFacts {
+        prepared,
+        ..Default::default()
+    };
     let mut shared = CheckFactMap::default();
     shared.postgres_payload = map_facts.into_payload();
     let graph = from_raw_maps(root.to_path_buf(), HashMap::new(), HashMap::new());

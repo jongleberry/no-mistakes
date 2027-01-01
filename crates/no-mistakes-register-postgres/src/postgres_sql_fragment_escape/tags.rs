@@ -1,7 +1,7 @@
+use crate::postgres::embedded::TrustedSqlTag;
 use no_mistakes_core::codebase::dependencies::extract::{
     ImportKind, ImportedBinding, ValueBinding,
 };
-use no_mistakes_core::codebase::postgres::embedded::TrustedSqlTag;
 use no_mistakes_core::codebase::ts_source::facts::TsFileFacts;
 use no_mistakes_postgres_rules::sql_fragment_escape::tags::{self, TagFacts};
 pub(super) use tags::{exported_name, module_matches};

@@ -1,7 +1,8 @@
 use super::{
     locations::CatalogSite, non_row_type, CatalogTable, Checks, RULE_ID, VACUOUS_NOT_NULL_OR,
 };
-use no_mistakes_core::codebase::postgres::{SqlObligationVerdict, SqlVerdictStatus};
+use crate::postgres::{SqlObligationVerdict, SqlVerdictStatus};
+use crate::CheckFactMapPostgresExt as _;
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use no_mistakes_rule_kernel::source_access::read_language_source;
 
@@ -159,7 +160,7 @@ impl Checks<'_> {
                         .zip(embedded.calls.get(index))
                 })
             {
-                if let Some(digest) = no_mistakes_core::codebase::postgres::ratchet::call_digest(
+                if let Some(digest) = crate::postgres::ratchet::call_digest(
                     &owner,
                     facts,
                     span,
@@ -181,7 +182,7 @@ impl Checks<'_> {
             site.advisory_offset.map(|offset| offset as u32),
             site.fragment_sql,
         ) {
-            let base = no_mistakes_core::codebase::postgres::ratchet::sql_fingerprint(sql);
+            let base = crate::postgres::ratchet::sql_fingerprint(sql);
             let span = (offset, offset.saturating_add(1));
             facts.record_baseline_advisory_owner(
                 advisory,

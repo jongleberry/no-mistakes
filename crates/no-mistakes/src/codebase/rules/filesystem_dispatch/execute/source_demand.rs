@@ -41,7 +41,11 @@ pub(super) fn files(
             let mut paths: Vec<_> = match facts {
                 Some(facts) => candidates
                     .iter()
-                    .filter(|path| facts.postgres().explain_write_rollback.contains_key(*path))
+                    .filter(|path| {
+                        (crate::codebase::postgres_analysis::hooks().has_explain_write_rollback)(
+                            facts, path,
+                        )
+                    })
                     .cloned()
                     .collect(),
                 None => postgres_explain_write_rollback::required_files(

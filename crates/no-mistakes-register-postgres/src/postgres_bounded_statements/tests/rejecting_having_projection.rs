@@ -1,7 +1,7 @@
 #[test]
 fn rejecting_having_preserves_zero_projection_without_hiding_relation_reads() {
     let sql = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../test-cases/rules/postgres-bounded-statements/fixture/sql/rejecting-having-projection.sql"));
-    assert!(no_mistakes_core::codebase::postgres::parse_postgres_sql(sql).is_ok());
+    assert!(crate::postgres::parse_postgres_sql(sql).is_ok());
 }
 
 #[test]

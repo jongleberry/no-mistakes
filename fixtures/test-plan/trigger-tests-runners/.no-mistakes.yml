@@ -1,0 +1,12 @@
+tests:
+  vitest:
+    configs: vitest.config.mts
+  playwright:
+    configs: playwright.config.mts
+testPlan:
+  vitest:
+    fullSuiteTriggers:
+      triggers:
+        - name: missing-reader
+          paths: [palette.txt]
+          tests: [tests/does-not-exist.test.ts]

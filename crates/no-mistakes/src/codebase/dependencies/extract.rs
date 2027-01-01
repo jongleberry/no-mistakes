@@ -77,10 +77,6 @@ pub(crate) fn extract_import_facts_with_forwarders(
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-#[path = "extract/tests/no_object_mutation_literal.rs"]
-mod no_object_mutation_literal;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 #[path = "extract_value_flow/identifier_provenance_demand_tests.rs"]
 mod identifier_provenance_demand_tests;
 

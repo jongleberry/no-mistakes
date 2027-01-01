@@ -1,3 +1,4 @@
+use crate::CheckFileFactsPostgresExt as _;
 use anyhow::Result;
 use no_mistakes_core::config::v2::NoMistakesConfig;
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -47,7 +48,7 @@ pub(super) fn ordering_input(
     root: &Path,
     sources: &no_mistakes_core::codebase::ts_source::SourceStore,
     prepared: &no_mistakes_core::codebase::check_facts::CheckFactMap,
-    file: &no_mistakes_core::codebase::postgres::EmbeddedSqlFileFacts,
+    file: &crate::postgres::EmbeddedSqlFileFacts,
     rule: &str,
     directive: &str,
 ) -> Result<(std::sync::Arc<str>, Vec<SourceWaiver>), Box<RuleFinding>> {

@@ -1,16 +1,14 @@
 use crate::postgres_require_query_annotation::{compile_options, Options};
+use crate::CheckFileFactsPostgresExt as _;
 use no_mistakes_core::codebase::check_facts::{collect_check_facts, CheckFactPlan};
 
 fn low_fixture(
     mode: crate::postgres_require_query_annotation::UnanalyzableSql,
 ) -> (
     Vec<no_mistakes_rule_kernel::finding::RuleFinding>,
-    Vec<(
-        usize,
-        no_mistakes_core::codebase::postgres::SqlObligationVerdict,
-    )>,
+    Vec<(usize, crate::postgres::SqlObligationVerdict)>,
 ) {
-    use no_mistakes_core::codebase::postgres::SqlVerdictStatus;
+    use crate::postgres::SqlVerdictStatus;
     use no_mistakes_core::codebase::ts_source::byte_offset_to_line;
 
     let saved =
@@ -65,8 +63,8 @@ fn low_fixture(
 
 #[test]
 fn direct_literal_missing_heads_violate_under_every_policy_but_holes_stay_unresolved() {
+    use crate::postgres::SqlVerdictStatus;
     use crate::postgres_require_query_annotation::UnanalyzableSql;
-    use no_mistakes_core::codebase::postgres::SqlVerdictStatus;
 
     for (mode, expected_advisory) in [
         (UnanalyzableSql::Report, false),

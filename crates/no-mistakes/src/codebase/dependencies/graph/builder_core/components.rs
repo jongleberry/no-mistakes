@@ -20,6 +20,7 @@ use std::path::PathBuf;
 #[derive(Default)]
 pub(super) struct EdgeBuildState {
     pub(super) supplemental_references: FxHashSet<Edge>,
+    pub(super) test_plan_queue_edges: FxHashSet<Edge>,
     pub(super) forward: EdgeMap,
     pub(super) selector_import_sites: SelectorImportSites,
     pub(super) resource_edge_details: ResourceEdgeDetails,
@@ -39,6 +40,7 @@ impl EdgeBuildState {
     pub(super) fn as_maps(&mut self) -> EdgeMaps<'_> {
         EdgeMaps {
             supplemental_references: &mut self.supplemental_references,
+            test_plan_queue_edges: &mut self.test_plan_queue_edges,
             forward: &mut self.forward,
             resource_edge_details: &mut self.resource_edge_details,
             selector_import_sites: &mut self.selector_import_sites,

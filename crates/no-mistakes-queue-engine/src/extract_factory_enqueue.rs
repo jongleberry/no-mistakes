@@ -54,6 +54,8 @@ pub(super) fn note_enqueue<'a>(
         ordering_key: None,
         possible: false,
         job_possible: false,
+        scheduler_start: None,
+        dedup_case: None,
         self_dedup: false,
         glide_only: false,
         priority,
@@ -114,6 +116,7 @@ pub(super) fn note_worker<'a>(
         .unwrap_or((None, false));
     visitor.facts.workers.push(WorkerSite {
         file: visitor.path.to_path_buf(),
+        library: None,
         line: line_number(visitor.source, call.span.start),
         queue_name,
         queue_name_import,

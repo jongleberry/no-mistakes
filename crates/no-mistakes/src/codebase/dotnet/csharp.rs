@@ -6,18 +6,19 @@ use std::sync::OnceLock;
 
 use super::{
     csharp_attributes::collect_attribute_flags_from_tree,
-    csharp_declarations::{extract_csharp_declarations, parse_csharp_tree},
+    csharp_declarations::{extract_csharp_declarations, mask_ranges_in_source, parse_csharp_tree},
     csharp_exports::extract_export_facts,
     csharp_http,
     csharp_member_refs::extract_csharp_member_refs,
     csharp_namespaces, DotnetFileFacts,
 };
 
-pub(crate) fn parse_csharp_file_with_sources<'a>(
+pub(crate) fn parse_csharp_file_with_sources(
     path: &Path,
     project: Option<PathBuf>,
     sources: Option<&crate::codebase::ts_source::SourceStore>,
-    include_invocations: impl Into<super::InvocationDemand<'a>>,
+    include_invocations: super::InvocationDemand<'_>,
+    include_exports: bool,
 ) -> Option<DotnetFileFacts> {
     use crate::codebase::lang_frontends::source_text::{read_or_record, SourceLanguage};
     let source = match sources {
@@ -32,13 +33,13 @@ pub(crate) fn parse_csharp_file_with_sources<'a>(
     let csharp_decls = extract_csharp_declarations(&tree, &source);
     let (declarations, declaration_lines, declaration_kinds) =
         unzip_declaration_records(csharp_decls.records);
-    let refs_source = crate::codebase::rules::csharp_code_mask(&csharp_decls.masked_source);
+    // The lexical mask preserves byte positions. Consume it after extracting
+    // method names so reference matching needs no second lexical scan.
+    let methods = extract_methods(&code_mask);
+    let refs_source = mask_ranges_in_source(code_mask, &csharp_decls.mask_ranges);
     let references = extract_references(&refs_source);
     let member_refs = extract_csharp_member_refs(&tree, &source);
-    let invocations = if include_invocations
-        .into()
-        .required(csharp_decls.has_extension)
-    {
+    let invocations = if include_invocations.required(csharp_decls.has_extension) {
         super::csharp_invocations::extract_csharp_invocations(&tree, &source)
     } else {
         Default::default()
@@ -59,6 +60,7 @@ pub(crate) fn parse_csharp_file_with_sources<'a>(
         declarations,
         declaration_lines,
         declaration_kinds,
+        visibility: csharp_decls.visibility,
         member_owners: csharp_decls.member_owners,
         member_refs,
         references,
@@ -68,14 +70,18 @@ pub(crate) fn parse_csharp_file_with_sources<'a>(
         is_support: attributes.is_support,
         has_assembly_attribute: attributes.has_assembly,
         attributes: attributes.imports,
-        methods: extract_methods(&code_mask),
+        methods,
         route_handlers,
         routes,
         http_calls,
         http_call_facts,
         has_extension: csharp_decls.has_extension,
         invocations,
-        exports: extract_export_facts(&tree, &source),
+        exports: if include_exports {
+            extract_export_facts(&tree, &source)
+        } else {
+            Default::default()
+        },
         has_parse_error: tree.root_node().has_error(),
     };
     if file.project.is_none() {
@@ -88,7 +94,8 @@ pub(super) fn is_csharp_file_gutted(tree: &tree_sitter::Tree, source: &str) -> b
     let ns = csharp_namespaces::extract(tree, source);
     let decls = extract_csharp_declarations(tree, source);
     let code_mask = crate::codebase::rules::csharp_code_mask(source);
-    let refs_source = crate::codebase::rules::csharp_code_mask(&decls.masked_source);
+    let methods = extract_methods(&code_mask);
+    let refs_source = mask_ranges_in_source(code_mask, &decls.mask_ranges);
     // Evaluate every emptiness check unconditionally to match the original
     // gutted-file check and avoid untestable short-circuit branches.
     [
@@ -96,7 +103,7 @@ pub(super) fn is_csharp_file_gutted(tree: &tree_sitter::Tree, source: &str) -> b
         ns.usings.is_empty(),
         ns.global_usings.is_empty(),
         extract_references(&refs_source).is_empty(),
-        extract_methods(&code_mask).is_empty(),
+        methods.is_empty(),
         ns.namespaces.is_empty(),
     ]
     .into_iter()

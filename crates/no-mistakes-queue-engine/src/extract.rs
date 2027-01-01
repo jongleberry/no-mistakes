@@ -1,11 +1,10 @@
+pub use crate::extract_model::{FileFacts, ProducerSite, WorkerSite};
 use crate::extract_visitor::QueueVisitor;
 use oxc_ast::ast::Program;
 use oxc_ast_visit::Visit;
 use oxc_semantic::Scoping;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
-
-pub use crate::extract_model::{FileFacts, ProducerSite, WorkerSite};
 
 pub fn needs_wait_scoping(
     source: &str,
@@ -98,7 +97,8 @@ fn extract_queue_facts<'a>(
     let wrapper_mutations = super::enqueue_wrapper::Mutations::collect(
         program,
         &index.object_bindings,
-        roles.enqueue.iter().any(|role| role.positional().is_none()),
+        !index.processor_consts.enums.is_empty()
+            || roles.enqueue.iter().any(|role| role.positional().is_none()),
     );
     let mut visitor = QueueVisitor {
         path,

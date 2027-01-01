@@ -5,6 +5,7 @@ pub mod nextjs_no_api_routes;
 pub mod nextjs_no_caching;
 pub mod nextjs_no_interrupt_below_loading;
 pub mod nextjs_redirect_destinations;
+pub mod playwright_rules;
 pub mod require_storybook_stories;
 pub mod vite_optimize_deps_nested_imports;
 
@@ -32,6 +33,7 @@ pub static RULES: WebRules = WebRules {
     nextjs_redirect_advisories_prepared: nextjs_redirect_destinations::advisories_prepared,
     nextjs_redirect_diagnostics_prepared: nextjs_redirect_destinations::diagnostics_prepared,
     nextjs_redirect_finish_findings: nextjs_redirect_destinations::finish_findings,
+    playwright: playwright_rules::RULES,
 };
 
 #[cfg(test)]

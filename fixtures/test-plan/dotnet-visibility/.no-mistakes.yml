@@ -1,0 +1,18 @@
+tests:
+  dotnet:
+    projects:
+      lib:
+        project: Lib/Lib.csproj
+      specs:
+        project: Specs/Specs.csproj
+        test: true
+      other:
+        project: Other/Other.csproj
+        test: true
+testPlan:
+  dotnet:
+    environments:
+      pre-push:
+        groups:
+          - type: direct
+          - type: dependencies

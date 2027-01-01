@@ -1,0 +1,5 @@
+---
+source: crates/no-mistakes-queue-engine/tests/queue_suite/producer_sites.rs
+expression: "serde_json::to_string(&dispatch).unwrap()"
+---
+[[8,[],true],[15,[],true],[24,[],true],[34,["pack"],false],[40,["pack"],true],[46,["pack"],false],[52,["pack"],true],[58,[],true],[66,["pack"],true],[74,["pack","send"],false],[84,[],true],[93,[],true],[101,[],true],[111,["pack"],true],[120,["pack"],false],[130,["pack","send"],false]]

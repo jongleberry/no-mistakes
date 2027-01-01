@@ -22,9 +22,9 @@ unfulfilled. Remove the row when the exception disappears. This list may only sh
 - `no-mistakes-rule-kernel/src/diagnostics/progress/tests.rs` — Verify progress timing against monotonic elapsed time.
 - `no-mistakes-rule-kernel/src/diagnostics/timeout/tests.rs` — Check timeout reporting against the real execution interval.
 - `no-mistakes-cli/benches/check_timeout.rs` — Benchmark timeout enforcement independently of the measured invocation.
-- `no-mistakes/src/codebase/postgres/query_annotation/evaluate/run/reachability/tests.rs` — Measure export reachability runs outside the analysis observer.
-- `no-mistakes/src/codebase/postgres/query_annotation/progress.rs` — Pass a lazy start clock gated by detailed annotation diagnostics.
-- `no-mistakes/src/codebase/postgres/query_annotation/project/profile_lifetimes_tests.rs` — Bound the wait for a completed profile to release its module.
+- `no-mistakes-postgres-engine/src/query_annotation/evaluate/run/reachability/tests.rs` — Measure export reachability runs outside the analysis observer.
+- `no-mistakes-postgres-engine/src/query_annotation/progress.rs` — Pass a lazy start clock gated by detailed annotation diagnostics.
+- `no-mistakes-register-postgres/src/postgres/query_annotation/project/profile_lifetimes_tests.rs` — Bound the wait for a completed profile to release its module.
 - `no-mistakes/src/codebase/timing.rs` — Measure serial phases only after an observer starts the timer.
 - `no-mistakes/src/codebase/timing/tests.rs` — Verify phase timing with a real monotonic reference.
 - `no-mistakes/src/codebase/ts_source/file_inventory/tests/mod.rs` — Compare serial and parallel file inventory duration.

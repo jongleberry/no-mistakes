@@ -1,6 +1,7 @@
 use super::{lookup_inserts, CompiledOptions};
+use crate::postgres::EmbeddedSqlFileFacts;
 use no_mistakes_core::codebase::check_facts::CheckFactMap;
-use no_mistakes_core::codebase::postgres::EmbeddedSqlFileFacts;
+use no_mistakes_core::codebase::check_facts::SqlFactContext as _;
 use no_mistakes_core::codebase::rules::PostgresFindings;
 pub(super) fn record(
     opts: &CompiledOptions,

@@ -1,15 +1,17 @@
-use crate::codebase::dependencies::extract::{
-    CallableAlias, CallableId, ExportedBinding, ExtractedImport, FunctionCall, ImportedBinding,
-    InvocationKind, NamespaceFacts, PerItemCall, PerItemTableCalls, ReceiverDispatch, UnknownCall,
-    UnreachableCallRange, ValueFlowFacts,
+use crate::codebase::{
+    dependencies::extract::{
+        CallableAlias, CallableId, ExportedBinding, ExtractedImport, FunctionCall, ImportedBinding,
+        InvocationKind, NamespaceFacts, PerItemCall, PerItemTableCalls, ReceiverDispatch,
+        UnknownCall, UnreachableCallRange, ValueFlowFacts,
+    },
+    ts_http_calls::HttpCall,
+    ts_process_spawn::{LaunchGap, PendingShell, SpawnEdge},
+    ts_resources::{ResourceCall, ResourceDiagnostic},
+    ts_routes::refs::{
+        PlaywrightRouteFacts, RouteHelper, RouteHelperImport, RouteHelperRef, RouteRef,
+    },
+    ts_symbols::FileSymbols,
 };
-use crate::codebase::ts_http_calls::HttpCall;
-use crate::codebase::ts_process_spawn::{LaunchGap, PendingShell, SpawnEdge};
-use crate::codebase::ts_resources::{ResourceCall, ResourceDiagnostic};
-use crate::codebase::ts_routes::refs::{
-    PlaywrightRouteFacts, RouteHelper, RouteHelperImport, RouteHelperRef, RouteRef,
-};
-use crate::codebase::ts_symbols::FileSymbols;
 use crate::fx::{FxHashMap, FxHashSet};
 #[doc(hidden)]
 pub use no_mistakes_ts_analysis::ancestry;
@@ -51,9 +53,9 @@ pub use plan::TsFactPlan;
 #[doc(hidden)]
 pub mod react_analysis;
 pub use call_sites::CallSiteFact;
-pub(crate) use collect::{
-    collect_file_facts_from_program, collect_file_facts_from_program_with_semantic,
-};
+#[doc(hidden)]
+pub use collect::collect_file_facts_from_program;
+pub(crate) use collect::collect_file_facts_from_program_with_semantic;
 pub use collect::{
     collect_ts_facts, collect_ts_facts_with_context, collect_ts_facts_with_context_and_sources,
     collect_ts_facts_with_context_sources_and_session,
@@ -181,23 +183,13 @@ pub struct TsFileFacts {
     pub trpc_calls: Vec<crate::codebase::ts_trpc::TrpcCallFact>,
     pub playwright_navigation: Option<Arc<no_mistakes_playwright::navigation::FileNavigation>>,
     pub(crate) next_mount: no_mistakes_playwright::analysis::context::AppMount,
+    pub(crate) next_metadata_exports:
+        no_mistakes_playwright::next_metadata_exports::MetadataGeneratedExports,
     pub next_mappings:
         Option<Box<no_mistakes_playwright::nextjs_redirect_destinations::mappings::Mappings>>,
 }
 include!("facts/slots.rs");
-#[derive(Clone)]
-pub struct TsFactMap {
-    pub integration_route_links: crate::codebase::playwright_facts::integration::PreparedLinks,
-    facts: crate::codebase::ts_source::FileIdMap<TsFactSlot>,
-    plan: TsFactPlan,
-    /// Unique generations keep independently mutated clones from sharing stale cache entries.
-    playwright_scan_epoch: Arc<AtomicU64>,
-    pub(crate) playwright_scan_generation: u64,
-    pub(crate) app_selector_occurrences_cache: AppSelectorOccurrencesCache,
-    pub(crate) playwright_routes_cache: PlaywrightRoutesCache,
-    pub(crate) app_text_targets_cache: AppTextTargetsCache,
-    pub(crate) route_reachable_files_cache: RouteReachableFilesCache,
-}
+include!("facts/map_type.rs");
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod domain_visible_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

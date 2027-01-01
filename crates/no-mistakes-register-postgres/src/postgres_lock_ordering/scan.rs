@@ -1,4 +1,5 @@
 use super::{CompiledOptions, RULE_ID};
+use crate::CheckFactMapPostgresExt as _;
 use anyhow::{Context, Result};
 use no_mistakes_core::codebase::check_facts::SqlFactContext;
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
@@ -24,13 +25,10 @@ pub(super) fn scan_with_sources(
     let mut dedup = no_mistakes_core::codebase::rules::VariantFindingDedup::for_root(root, sources);
     for path in files.iter().filter(|path| {
         no_mistakes_core::codebase::dependencies::extract::is_indexable(path)
-            || no_mistakes_core::codebase::postgres::prepared::rust_sql::supports(
-                path,
-                &opts.embedded,
-            )
+            || crate::postgres::prepared::rust_sql::supports(path, &opts.embedded)
     }) {
         let rel = relative_slash_path(root, path);
-        if no_mistakes_core::codebase::postgres::prepared::rust_sql::supports(path, &opts.embedded)
+        if crate::postgres::prepared::rust_sql::supports(path, &opts.embedded)
             && rust_gap::handle(facts, sources, path, opts, &rel, &mut findings)
         {
             continue;

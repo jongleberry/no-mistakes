@@ -324,3 +324,11 @@ When paths disagree, the fact includes possible contributors and marks the
 composition unresolved. Appends through aliases and later mutations of exported
 builders count. Tagged executors include helpers from interpolation holes.
 An incomplete fact can identify contributors even when no text is recoverable.
+
+For a trusted template with a conditional append, two executed outputs can
+differ only by a filter. The optional `condition` identifies the enclosing
+function's boolean parameter by name and declaration offset, and gives its
+value for that SQL text. A filter under `if (!flag)` belongs to `false`, even
+when both paths later append the same ordering clause. Callers can check the
+polarity without relying on output order. A shared text or uncertain decision
+carries no condition. This evidence leaves incomplete fragments unresolved.

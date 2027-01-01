@@ -3,7 +3,7 @@ mod autoload;
 
 fn build_report_with_session(
     prepared: &PreparedServerAnalysis,
-    facts: &mut HashMap<PathBuf, FileFacts>,
+    facts: &mut FileFactsMap,
     native_calls: &HashMap<PathBuf, Vec<crate::codebase::lang_frontends::NativeHttpCallFact>>,
     client_paths: &[ClientSource],
 ) -> ProjectReport {
@@ -21,7 +21,7 @@ fn build_report_with_session(
 
 pub(super) fn build_report_with_resolver(
     root: &Path,
-    facts: &mut HashMap<PathBuf, FileFacts>,
+    facts: &mut FileFactsMap,
     modules: Option<autoload::Modules<'_>>,
     resolver: &dyn ImportResolution,
 ) -> ProjectReport {
@@ -31,7 +31,7 @@ pub(super) fn build_report_with_resolver(
 
 pub(super) fn build_prepared_report(
     prepared: &PreparedServerAnalysis,
-    facts: &mut HashMap<PathBuf, FileFacts>,
+    facts: &mut FileFactsMap,
     native_calls: &HashMap<PathBuf, Vec<crate::codebase::lang_frontends::NativeHttpCallFact>>,
     client_paths: &[ClientSource],
 ) -> PreparedProjectReport {
@@ -58,7 +58,7 @@ pub(super) fn build_prepared_report(
 
 fn build_report_and_relationships(
     root: &Path,
-    facts: &mut HashMap<PathBuf, FileFacts>,
+    facts: &mut FileFactsMap,
     native_calls: &HashMap<PathBuf, Vec<crate::codebase::lang_frontends::NativeHttpCallFact>>,
     modules: Option<autoload::Modules<'_>>,
     client_inputs: Option<ClientRelationshipInputs<'_>>,
@@ -160,7 +160,7 @@ include!("graph_client_calls.rs");
 fn expand_site(
     root: &Path,
     site: &RouteSite,
-    facts: &HashMap<PathBuf, FileFacts>,
+    facts: &FileFactsMap,
     mounts: &[crate::server_routes::mounts::ResolvedMount],
 ) -> Vec<ServerRoute> {
     prefixes_for(site, facts, mounts)

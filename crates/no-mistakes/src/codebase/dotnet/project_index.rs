@@ -65,11 +65,17 @@ pub(super) fn project_index(
             let rank = if project.speculative_files.contains(file) {
                 i32::from(!project.widened_compile_files.contains(file))
             } else {
-                2
+                // Prefer production for consumers needing one representative.
+                // Resolution below uses all confirmed compilations.
+                if project.is_test {
+                    2
+                } else {
+                    3
+                }
             };
             match ranked.get_mut(file) {
                 Some((existing_rank, owner)) => {
-                    if rank > *existing_rank || (rank == 2 && *existing_rank == 2) {
+                    if rank > *existing_rank || (rank >= 2 && rank == *existing_rank) {
                         *existing_rank = rank;
                         *owner = project.project_path.clone();
                     }

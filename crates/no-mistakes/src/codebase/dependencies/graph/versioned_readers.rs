@@ -86,3 +86,13 @@ impl DepGraph {
         self.append_canonical_edges(edges);
     }
 }
+
+impl DepGraph {
+    /// Test-planning-only queue projections. Impacted generic checks must not
+    /// follow them, while configured queue edges remain ordinary graph edges.
+    #[doc(hidden)]
+    pub fn is_test_plan_queue_edge(&self, from: &NodeId, to: &NodeId, kind: EdgeKind) -> bool {
+        self.test_plan_queue_edges
+            .contains(&(from.clone(), to.clone(), kind))
+    }
+}

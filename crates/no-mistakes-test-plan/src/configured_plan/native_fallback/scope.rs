@@ -45,18 +45,22 @@ pub fn scoped_tests(
     }
 }
 
-pub(super) fn is_scoped_native_change(scope: NativeFallbackScope<'_>, rel: &str) -> bool {
-    let history = lang::ChangeHistory {
+fn scope_history(scope: NativeFallbackScope<'_>) -> lang::ChangeHistory<'_> {
+    lang::ChangeHistory {
+        go_module_boundaries: scope.go_module_boundaries,
         revisions: scope.revisions,
         diff_files: scope.diff_files,
-    };
+    }
+}
+
+pub(super) fn is_scoped_native_change(scope: NativeFallbackScope<'_>, rel: &str) -> bool {
     is_native_change(
         scope.framework,
         scope.root,
         scope.config,
         rel,
         scope.sources,
-        history,
+        scope_history(scope),
     )
 }
 
@@ -123,10 +127,7 @@ pub fn untraced_native_changes(
         .collect();
     traced.extend(extra_traced_changed_files.iter().cloned());
     let supplemental_only = super::unknown_users::supplemental_only(scope);
-    let history = lang::ChangeHistory {
-        revisions: scope.revisions,
-        diff_files: scope.diff_files,
-    };
+    let history = scope_history(scope);
     let mut triggers = BTreeMap::new();
     let [modified, deleted] = changed_and_deleted;
     let modified = modified.iter().map(|p| (p, false));

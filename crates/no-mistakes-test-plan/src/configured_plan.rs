@@ -57,9 +57,9 @@ use no_mistakes_core::config::v2::schema::NoMistakesConfig;
 use no_mistakes_core::playwright::coverage_warnings as playwright_coverage_warnings;
 use no_mistakes_core::tests::plan::relative_path;
 use no_mistakes_core::tests::{
-    push_resource_diagnostics, push_unique_warnings, untraceable_package_dependency_warning,
-    warning_key, PlanArgs, SelectedTest, TestFramework, TestPlan, TestPlanGroupResult, Warning,
-    WarningKey,
+    push_resource_diagnostics_for_framework, push_unique_warnings,
+    untraceable_package_dependency_warning, warning_key, PlanArgs, SelectedTest, TestFramework,
+    TestPlan, TestPlanGroupResult, Warning, WarningKey,
 };
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -94,6 +94,7 @@ mod hints;
 mod hints_domains;
 mod native_semantic_fallback;
 pub mod native_semantic_seeds;
+mod project_entry;
 pub mod runner_config;
 mod storage_state;
 mod targeted_triggers;

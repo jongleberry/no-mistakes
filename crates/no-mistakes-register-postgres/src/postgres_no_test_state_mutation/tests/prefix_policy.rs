@@ -10,7 +10,7 @@ fn opaque_remainders_keep_definite_prefix_violations_in_every_mode() {
     for mode in ["fail", "advise", "ignore"] {
         let mut config = config(false);
         config.rules[0].options["unanalyzableSql"] = mode.into();
-        let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+        let facts = crate::postgres::prepare_rule_sql_facts(
             &root,
             &files,
             Arc::clone(&sources),

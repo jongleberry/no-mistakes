@@ -1,0 +1,4 @@
+diff --git a/src/dispatch-worker.ts b/src/dispatch-worker.ts
+old mode 100644
+new mode 100755
+index bbb1111..ccc2222

@@ -23,7 +23,7 @@ impl PreparedGraphConfig {
     pub fn has_project_routes(&self) -> bool {
         self.options
             .as_ref()
-            .is_some_and(|options| options.project_route_globset.is_some())
+            .is_some_and(|options| options.project_route_globset.is_some() || options.next_metadata_active)
     }
 
     /// True when configuration can expose TypeScript or JavaScript server
@@ -32,6 +32,7 @@ impl PreparedGraphConfig {
     pub fn has_ts_route_targets(&self) -> bool {
         self.options.as_ref().is_some_and(|options| {
             options.project_route_globset.is_some()
+                || options.next_metadata_active
                 || (resolved_backend_pattern(options).is_some()
                     && resolved_backend_register_object(options).is_some())
                 || !options.route.frontend_root.is_empty()

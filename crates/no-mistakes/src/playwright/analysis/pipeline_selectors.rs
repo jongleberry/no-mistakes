@@ -6,24 +6,23 @@ use crate::playwright::playwright_tests;
 use anyhow::Result;
 use std::path::{Path, PathBuf};
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-pub(crate) mod test_support;
+#[cfg(any(test, feature = "test-support"))]
+#[doc(hidden)]
+pub mod test_support;
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "Tests supply graph-backed selector facts.")
-)]
-pub(crate) struct SelectorFactsGraphInputs<'a> {
-    pub(crate) facts: &'a dyn crate::codebase::dependencies::graph::TsFactLookup,
-    pub(crate) route_import_candidate: Option<(
+#[doc(hidden)]
+pub struct SelectorFactsGraphInputs<'a> {
+    pub facts: &'a dyn crate::codebase::dependencies::graph::TsFactLookup,
+    pub route_import_candidate: Option<(
         &'a crate::codebase::dependencies::graph::DepGraph,
         &'a crate::codebase::ts_resolver::TsConfig,
     )>,
-    pub(crate) graph_file_universe: &'a [PathBuf],
-    pub(crate) snapshot: &'a VisiblePathSnapshot,
+    pub graph_file_universe: &'a [PathBuf],
+    pub snapshot: &'a VisiblePathSnapshot,
 }
 
-pub(crate) fn analyze_selectors_with_policy_from_snapshot(
+#[doc(hidden)]
+pub fn analyze_selectors_with_policy_from_snapshot(
     root: &Path,
     settings: &config::Settings,
     test_policy: playwright_tests::TestPolicy,
@@ -48,11 +47,8 @@ pub(crate) fn analyze_selectors_with_policy_from_snapshot(
     )
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "Tests supply graph-backed selector facts.")
-)]
-pub(crate) fn analyze_selectors_with_policy_and_graph_from_snapshot(
+#[doc(hidden)]
+pub fn analyze_selectors_with_policy_and_graph_from_snapshot(
     root: &Path,
     settings: &config::Settings,
     test_policy: playwright_tests::TestPolicy,
@@ -80,7 +76,8 @@ pub(crate) fn analyze_selectors_with_policy_and_graph_from_snapshot(
     )
 }
 
-pub(crate) fn analyze_selectors_with_policy_and_facts_from_snapshot(
+#[doc(hidden)]
+pub fn analyze_selectors_with_policy_and_facts_from_snapshot(
     root: &Path,
     settings: &config::Settings,
     test_policy: playwright_tests::TestPolicy,
@@ -107,11 +104,8 @@ pub(crate) fn analyze_selectors_with_policy_and_facts_from_snapshot(
     )
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "Tests supply graph-backed selector facts.")
-)]
-pub(crate) fn analyze_selectors_with_policy_facts_and_graph_from_snapshot(
+#[doc(hidden)]
+pub fn analyze_selectors_with_policy_facts_and_graph_from_snapshot(
     root: &Path,
     settings: &config::Settings,
     test_policy: playwright_tests::TestPolicy,

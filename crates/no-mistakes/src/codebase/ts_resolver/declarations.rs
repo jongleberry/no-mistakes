@@ -9,7 +9,8 @@ use std::sync::{Arc, OnceLock};
 #[path = "declarations/ambient.rs"]
 mod ambient;
 #[path = "declarations/package.rs"]
-pub(crate) mod package;
+#[doc(hidden)]
+pub mod package;
 pub(crate) use package::lookup_context as package_import_context;
 #[doc(hidden)]
 pub use package::matches_runtime_export as package_matches_runtime_export;

@@ -57,18 +57,18 @@ pub fn generate_configured_plan_with_prepared(
         }
     }
     let (graph, json_assets) = graph::prepared_graph(prepared, timing)?;
-    let discovered_tests = cargo_view
-        .as_ref()
+    let roots = project_entry::roots(prepared, graph, framework, discovered_tests, changed_files);
+    let discovered_tests = cargo_view.as_ref()
         .map_or(discovered_tests, |view| &view.filtered_discovered);
     let all_tests = discovered_tests.tests.clone();
     let global_limit = limit_count(effective_limit.as_ref(), all_tests.len()).unwrap_or(all_tests.len());
-    let all_test_set = cargo_view
-        .as_ref()
+    let all_test_set = cargo_view.as_ref()
         .map_or(all_test_set, |view| view.candidate_test_set.clone());
     let (
         native_dependency_candidates, native_semantic_seeds, lockfile_seed_result,
         vitest_setup_fallback, selection,
     ) = no_mistakes_core::perf_trace::trace("tests_plan.select", || -> Result<_> {
+        let changed_files = roots.as_ref();
         let test_filter = prepared.test_filter().clone();
         let coverage_hints = build_coverage_hints_from_prepared(prepared, config, framework, diff_files, &all_tests, graph);
         let json_assets = crate::prepared_plan::javascript_dependency_framework(Some(framework))
@@ -93,7 +93,7 @@ pub fn generate_configured_plan_with_prepared(
         }
         let mut warnings_seen: HashSet<WarningKey> = warnings.iter().map(warning_key).collect();
         for changed in changed_files {
-            push_resource_diagnostics(graph, root, changed, &mut warnings, &mut warnings_seen);
+            push_resource_diagnostics_for_framework(graph, root, changed, Some(framework), &mut warnings, &mut warnings_seen);
         }
         warnings.extend(vitest_setup_warnings.into_iter().chain(dependency_triggers.warnings));
         let warnings_seen: HashSet<WarningKey> = warnings.iter().map(warning_key).collect();
@@ -116,7 +116,7 @@ pub fn generate_configured_plan_with_prepared(
             )
         });
         let native_semantic_seeds = native_semantic_seed_candidates(root, prepared, graph, &all_test_set, Some(framework));
-        let mut targeted_candidates = targeted_dependency_candidates(root, &all_tests, discovered_tests, &dependency_triggers.targeted);
+        let mut targeted_candidates = targeted_dependency_candidates(root, &all_tests, discovered_tests, &dependency_triggers.targeted, &dependency_triggers.targeted_tests);
         targeted_candidates.extend(runner_config::with_graph(framework, root, changed_files, discovered_tests, Some((graph, prepared))));
         targeted_candidates.extend(jest_mapper::candidates(framework, prepared, graph, discovered_tests, &all_test_set, changed_files));
         let (deleted, possible) = crate::plan::configured_deleted_imports(

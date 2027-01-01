@@ -34,6 +34,7 @@ fn collect(
         .then(|| extract_queue_usage_from_program(program, source, scoping));
     let definitions = queue_definitions(program, path, source, plan, context);
     let queue_project = plan.queue_project.then(|| {
+        no_mistakes_ts_facts::hooks::record_work("ts_facts.queue_project_files", 1);
         extract_program_with_scoping(
             path,
             source,

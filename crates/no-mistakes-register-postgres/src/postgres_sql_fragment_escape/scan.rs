@@ -1,11 +1,11 @@
 use super::fragments::Catalog;
 use super::import_resolution::FragmentResolver;
 use super::scan_file::one;
+use crate::postgres::embedded::TrustedSqlTag;
 use no_mistakes_core::codebase::check_facts::CheckFactMap;
 use no_mistakes_core::codebase::check_outcome::CheckFailure;
 use no_mistakes_core::codebase::dependencies::extract::is_indexable;
 use no_mistakes_core::codebase::dependencies::graph::DepGraph;
-use no_mistakes_core::codebase::postgres::embedded::TrustedSqlTag;
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use rayon::prelude::*;

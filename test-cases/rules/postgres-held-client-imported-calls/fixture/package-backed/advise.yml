@@ -1,0 +1,10 @@
+rules:
+  - name: held
+    rule: postgres-held-client-imported-calls
+    scope: repository
+    severity: error
+    include: ['src/**/*.mts']
+    options:
+      unanalyzable: advise
+      transactionFactories:
+        - { module: './src/db.mts', export: beginTransaction }

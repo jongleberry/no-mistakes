@@ -125,6 +125,8 @@ fn language_producer(
             ordering_key: None,
             possible: false,
             job_possible: false,
+            scheduler_start: None,
+            dedup_case: None,
             self_dedup: false,
             glide_only: false,
             priority: crate::queue::extract_model::EnqueuePriority::Dynamic,
@@ -139,6 +141,7 @@ fn language_worker(root: &Path, path: &Path, job: &str, cluster: Option<&str>) -
         check: Default::default(),
         site: WorkerSite {
             file: path.to_path_buf(),
+            library: None,
             line: 0,
             queue_name: Some(cluster.unwrap_or(DEFAULT_CLUSTER).to_string()),
             queue_name_import: None,

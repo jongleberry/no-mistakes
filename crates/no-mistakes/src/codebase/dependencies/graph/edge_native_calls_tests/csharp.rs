@@ -170,3 +170,36 @@ fn csharp_conditional_access_local_chains_overloads_and_namespace_usings() {
     assert!(has_call_edge(&graph, &ns_usings, "Demo.NsB.CallerB.Call", &risky, "Demo.Risky.Runner.Run"));
     assert!(!has_call_edge(&graph, &ns_usings, "Demo.NsB.CallerB.Call", &safe, "Demo.Safe.Runner.Run"));
 }
+
+#[test]
+fn linked_internal_call_resolves_in_the_test_compilation() {
+    let root = rel(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/test-plan/dotnet-collisions",
+    )
+    .canonicalize()
+    .unwrap();
+    let graph = build_native_graph(
+        &root,
+        GraphBuildPlan {
+            native_calls: true,
+            ..Default::default()
+        },
+    );
+    let caller = rel(&root, "Specs/LinkedCaller.cs");
+    let target = rel(&root, "Lib/Shared.cs");
+    assert!(
+        has_call_edge(
+            &graph,
+            &caller,
+            "LinkedCaller.CheckLinked",
+            &target,
+            "Shared.LinkedRead"
+        ),
+        "{:?}",
+        sites_in_caller(&graph, &caller, "LinkedCaller.CheckLinked")
+    );
+}
+
+#[path = "linked_compilations.rs"]
+mod linked_compilations;

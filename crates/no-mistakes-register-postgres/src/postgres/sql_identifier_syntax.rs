@@ -1,0 +1,183 @@
+//! Low-effort SQL inputs from the request's parsed program and semantic bindings.
+pub mod literal_projection;
+pub mod statement_policy;
+use super::EmbeddedSqlOptions;
+use no_mistakes_core::codebase::ts_source::{facts::TsFileFacts, unwrap_ts_wrappers};
+use no_mistakes_core::fx::{FxHashMap, FxHashSet};
+use oxc_ast::ast::{BindingPattern, CallExpression, Expression, Program, VariableDeclaration};
+use oxc_ast_visit::{walk, Visit};
+
+use no_mistakes_postgres_engine::sql_identifier_syntax::{chain, span, Span};
+
+#[derive(Clone, Debug)]
+pub enum Input {
+    Sql {
+        text: String,
+        source_span: Span,
+        holes: Vec<(String, Option<String>)>,
+        parameterized: Option<usize>,
+        positions: Vec<super::EmbeddedSqlSourcePosition>,
+    },
+    Recovered(std::sync::Arc<helper_recovery::Recovered>),
+    Reference(Span),
+    Unknown,
+}
+#[derive(Clone, Debug)]
+pub struct SqlCall {
+    pub span: Span,
+    pub line: u32,
+    pub input: Input,
+}
+pub type OffsetLiteral = literal_projection::ProjectedLiteral<super::SqlOffsetFact>;
+pub type TransformedLiteral =
+    literal_projection::ProjectedLiteral<super::statements::SqlTransformedColumnUseFact>;
+#[derive(Default)]
+pub struct FileFacts {
+    pub named_calls: Vec<(usize, String, SqlCall)>,
+    pub low_applications: Vec<(EmbeddedSqlOptions, String, usize)>,
+    pub policy_projection: std::sync::OnceLock<statement_policy::Projections>,
+    pub policy_direct: std::sync::OnceLock<statement_policy::direct::Literals>,
+    pub recovered_raw: std::sync::OnceLock<literal_projection::recovered::RawStatements>,
+    pub profiles: Vec<(EmbeddedSqlOptions, Vec<SqlCall>)>,
+    pub member_imports: Vec<(usize, String)>,
+    pub member_literals: FxHashMap<String, String>,
+    pub ratchet_members: Vec<(Span, u32, Option<String>)>,
+    pub literal_member_spans: Vec<Span>,
+    pub initializer_members: Vec<(Span, u32)>,
+    pub ratchet_call_inits: std::collections::BTreeMap<Span, Vec<Span>>,
+    pub(crate) recovery: helper_recovery::FileModels,
+    pub application_calls:
+        std::collections::BTreeMap<helper_recovery::ApplicationKey, Vec<SqlCall>>,
+    pub transformed_literals: std::sync::OnceLock<
+        std::collections::BTreeMap<
+            (Option<helper_recovery::ApplicationKey>, Span),
+            TransformedLiteral,
+        >,
+    >,
+    pub offset_literals: std::sync::OnceLock<
+        std::collections::BTreeMap<(Option<helper_recovery::ApplicationKey>, Span), OffsetLiteral>,
+    >,
+    /// One SQL parse per recovered alternative, shared by low policy projections.
+    pub recovered_statements: std::sync::OnceLock<literal_projection::RecoveredStatements>,
+}
+impl FileFacts {
+    pub fn has_recovery_sink(&self, profile: &EmbeddedSqlOptions, span: Span) -> bool {
+        self.recovery
+            .sinks
+            .get(profile)
+            .is_some_and(|sinks| sinks.contains(&span))
+    }
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn has_recovery_calls(&self) -> bool {
+        !self.recovery.calls.is_empty()
+    }
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn has_recovery_functions(&self) -> bool {
+        !self.recovery.functions.is_empty()
+    }
+}
+struct Call {
+    span: Span,
+    callee: Option<(Span, Vec<String>)>,
+    input: Input,
+    unproven_member: bool,
+}
+#[derive(Default)]
+struct Syntax<'source> {
+    source: &'source str,
+    recovery_bindings: helper_recovery::lower::Bindings,
+    recovery: helper_recovery::FileModels,
+    template_binds: template_binds::TemplateBinds,
+    safe_parameterized: FxHashSet<Span>,
+    metadata: metadata::Metadata,
+    named_targets: FxHashSet<Span>,
+    targets: FxHashSet<Span>,
+    namespace_targets: FxHashMap<Span, FxHashSet<String>>,
+    typed_targets: FxHashSet<Span>,
+    loose_query: bool,
+    scoped_member_advisory: bool,
+    member_builders: FxHashSet<Span>,
+    non_query_objects: FxHashSet<Span>,
+    member_literals: FxHashMap<Span, String>,
+    ratchet_members: Option<Vec<(Span, Input)>>,
+    ratchet_constant_aliases: FxHashMap<Span, Vec<Span>>,
+    literal_member_spans: Vec<Span>,
+    literal_bindings: FxHashSet<Span>,
+    initializer_sql: FxHashSet<Span>,
+    ratchet_constants: FxHashMap<Span, Vec<Input>>,
+    ratchet_init_spans: FxHashMap<Span, Span>,
+    recover_helpers: bool,
+    detached_calls: FxHashSet<Span>,
+    calls: Vec<Call>,
+    constants: FxHashMap<Span, Input>,
+    env_references: FxHashMap<String, Span>,
+    namespace_members: FxHashMap<Span, String>,
+    aliases: FxHashMap<Span, usize>,
+    alias_initializers: FxHashMap<Span, usize>,
+    choice_calls: FxHashSet<Span>,
+    choice_uses: FxHashSet<Span>,
+}
+mod choice;
+mod constants;
+pub mod helper_recovery;
+mod input;
+mod template_binds;
+use input::input;
+pub(crate) use input::{literal_sql, non_string_literal};
+mod metadata;
+mod syntax_walk;
+
+struct Constants<'s, 'source> {
+    wanted: &'s FxHashSet<Span>,
+    syntax: &'s mut Syntax<'source>,
+}
+
+mod selection;
+mod typed;
+use selection::Selection;
+mod project;
+pub(crate) use project::collect_with_scopes;
+
+mod invalid;
+pub(crate) use invalid::collect_invalid;
+
+pub(crate) mod plan;
+
+#[cfg(test)]
+pub(crate) mod tests;
+
+#[cfg(test)]
+mod detached_tests;
+#[cfg(test)]
+mod escape_site_tests;
+#[cfg(test)]
+mod template_bind_tests;
+
+/// Read only module-level constants from the shared AST. The import locator
+/// decides which bindings are reachable from a selected member call.
+pub(crate) fn provider_literals(program: &Program<'_>) -> FileFacts {
+    use oxc_ast::ast::{Declaration, Statement};
+    let mut facts = FileFacts::default();
+    for statement in &program.body {
+        let declaration = match statement {
+            Statement::VariableDeclaration(vars) => vars,
+            Statement::ExportDeclaration(export) => {
+                let Declaration::VariableDeclaration(vars) = &export.declaration else {
+                    continue;
+                };
+                vars
+            }
+            _ => continue,
+        };
+        if declaration.kind.is_const() {
+            for var in &declaration.declarations {
+                if let (BindingPattern::BindingIdentifier(id), Some(text)) =
+                    (&var.id, var.init.as_ref().and_then(input::literal_sql))
+                {
+                    facts.member_literals.insert(id.name.to_string(), text);
+                }
+            }
+        }
+    }
+    facts
+}

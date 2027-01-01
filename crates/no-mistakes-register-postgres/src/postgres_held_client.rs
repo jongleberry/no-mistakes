@@ -83,13 +83,20 @@ pub(crate) fn check(
             .collect();
         let usage = (!options.allow_modules.is_empty() && audit.audit.reports_unused())
             .then_some(&audit.audit.usage);
-        diagnostics.findings.extend(check_audited(
+        let policy = config.effective_rule_analysis(application)?.unanalyzable;
+        for finding in check_audited(
             &projected.project,
             &compiled,
             &selected_ids,
             application.message.as_deref(),
             usage,
-        ));
+        ) {
+            if finding.target.as_deref() == Some("unanalyzable") {
+                diagnostics.unanalyzable(policy, finding);
+            } else {
+                diagnostics.findings.push(finding);
+            }
+        }
         let rust_complete = rust_sites::collect(
             &root,
             config,

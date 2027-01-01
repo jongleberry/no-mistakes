@@ -6,8 +6,10 @@ use std::sync::Arc;
 
 /// What the Playwright specs of a graph open.
 #[derive(Default)]
-pub(crate) struct PlaywrightRouteEdges {
-    pub(crate) edges: Vec<Edge>,
+#[doc(hidden)]
+pub struct PlaywrightRouteEdges {
+    #[doc(hidden)]
+    pub edges: Vec<Edge>,
     pub(crate) navigations: PlaywrightNavigations,
 }
 

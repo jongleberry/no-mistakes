@@ -1,0 +1,16 @@
+diff --git a/src/recovered-worker.js b/src/recovered-worker.js
+deleted file mode 100644
+--- a/src/recovered-worker.js
++++ /dev/null
+@@ -1,5 +0,0 @@
+-import { Worker } from "glide-mq";
+-new Worker("alpha", async (job) => {
+-  if (job.name === "deleted") return job.data;
+-});
+-const unfinished;
+diff --git a/src/broken-worker.ts b/src/broken-worker.ts
+deleted file mode 100644
+--- a/src/broken-worker.ts
++++ /dev/null
+@@ -1 +0,0 @@
+-new Worker(

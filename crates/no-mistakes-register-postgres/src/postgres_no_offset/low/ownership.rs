@@ -1,6 +1,6 @@
 //! Index parsed SQL obligations in this exact selected rule application.
 use super::{CheckFactMap, Path, PathBuf, Result, SourceStore};
-use no_mistakes_core::codebase::postgres::{
+use crate::postgres::{
     sql_identifier_syntax::{
         helper_recovery::{ApplicationKey, ExecutionSite},
         literal_projection::ProjectedLiteral,
@@ -8,6 +8,7 @@ use no_mistakes_core::codebase::postgres::{
     },
     RecoveredSql,
 };
+use crate::CheckFileFactsPostgresExt as _;
 use no_mistakes_core::fx::FxHashMap;
 
 enum Owner<'a> {

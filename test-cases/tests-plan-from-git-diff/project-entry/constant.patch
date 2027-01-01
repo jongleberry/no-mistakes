@@ -1,0 +1,10 @@
+diff --git a/playwright.config.ts b/playwright.config.ts
+--- a/playwright.config.ts
++++ b/playwright.config.ts
+@@ -1,5 +1,5 @@
+ import { defineConfig, devices } from '@playwright/test'
+ // Shared across Chromium runs.
+-const timeout = 1000
++const timeout = 2000
+ // Browser settings
+ export default defineConfig({

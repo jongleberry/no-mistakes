@@ -5,10 +5,10 @@ use super::resolve::{binding_fragments, call_fragments, name_fragments, FileCtx}
 use super::scan::FileScan;
 use super::source_text::file_text;
 use super::RULE_ID;
+use crate::postgres::embedded::TrustedSqlTag;
 use no_mistakes_core::codebase::check_facts::CheckFactMap;
 use no_mistakes_core::codebase::check_outcome::CheckFailure;
 use no_mistakes_core::codebase::dependencies::graph::{DepGraph, TsFactLookup};
-use no_mistakes_core::codebase::postgres::embedded::TrustedSqlTag;
 use no_mistakes_core::codebase::ts_source::facts::TsFileFacts;
 use no_mistakes_core::codebase::ts_source::{line_number, relative_slash_path};
 use no_mistakes_core::fx::fx_map;

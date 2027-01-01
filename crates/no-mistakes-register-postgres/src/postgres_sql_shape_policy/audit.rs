@@ -1,5 +1,5 @@
 use super::{CompiledOptions, Options};
-use no_mistakes_core::codebase::postgres::{EmbeddedSqlFileFacts, SqlStatementFileFacts};
+use crate::postgres::{EmbeddedSqlFileFacts, SqlStatementFileFacts};
 use no_mistakes_core::codebase::rules::allow_audit::AllowAudit;
 use no_mistakes_core::codebase::ts_source::{relative_slash_path, SourceStore};
 use no_mistakes_core::config::v2::{schema::RuleDef, NoMistakesConfig};
@@ -35,11 +35,7 @@ impl SweepAudit {
                 rule,
                 &sources.inventory().paths(),
             );
-        let sql_paths = no_mistakes_core::codebase::postgres::postgres_sql_paths(
-            root,
-            &universe,
-            &compiled.schema,
-        )?;
+        let sql_paths = crate::postgres::postgres_sql_paths(root, &universe, &compiled.schema)?;
         let sql = no_mistakes_core::codebase::check_facts::PathMembership::new(&sql_paths);
         let allow_rust = config.effective_rule_analysis(rule)?.effort
             != no_mistakes_core::config::v2::Effort::Low;
@@ -49,10 +45,7 @@ impl SweepAudit {
                 sql.contains(path)
                     || no_mistakes_core::codebase::dependencies::extract::is_indexable(path)
                     || (allow_rust
-                        && no_mistakes_core::codebase::postgres::prepared::rust_sql::supports(
-                            path,
-                            &compiled.embedded,
-                        ))
+                        && crate::postgres::prepared::rust_sql::supports(path, &compiled.embedded))
             })
             .collect();
         let complete = !expected.is_empty()

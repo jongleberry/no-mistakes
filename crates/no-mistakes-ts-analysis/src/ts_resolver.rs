@@ -28,6 +28,34 @@ include!("ts_resolver/resolver_cache_impl.rs");
 include!("ts_resolver/resolver_extensions.rs");
 include!("ts_resolver/resolver_directory_main.rs");
 include!("ts_resolver/resolver_paths.rs");
+
+/// Resolve only from inventory membership. A directory manifest can override
+/// its index, so callers without prepared package facts must stop there.
+pub fn relative_target_from_inventory(
+    importer: &Path,
+    specifier: &str,
+    visible: impl Fn(&Path) -> bool,
+) -> Option<PathBuf> {
+    if !is_relative_specifier(specifier) {
+        return None;
+    }
+    let base = normalize_path(&importer.parent()?.join(specifier));
+    let mut accepts = |path: &Path, _| visible(path);
+    if !is_directory_relative_specifier(specifier) {
+        let file = match explicit_extension(&base) {
+            Some(ext) => ImportResolver::try_explicit_extension_file(&base, ext, &mut accepts),
+            None => ImportResolver::try_extensionless_file(&base, &mut accepts),
+        };
+        if file.is_some() {
+            return file;
+        }
+    }
+    if visible(&base.join("package.json")) {
+        return None;
+    }
+    ImportResolver::try_directory_index(&base, &mut accepts)
+}
+
 include!("ts_resolver/module_suffixes.rs");
 include!("ts_resolver/resolver_candidates.rs");
 include!("ts_resolver/path.rs");

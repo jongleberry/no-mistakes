@@ -18,6 +18,7 @@ pub(in crate::embedded::walk) fn if_statement<'a>(
 
 fn visit_if<'a, const TRACK: bool>(visitor: &mut ScopeVisitor<'a>, statement: &IfStatement<'a>) {
     let (id, truth_arm) = conditions::choice_id(visitor, &statement.test, statement.span.start);
+    visitor.note_output_guard(statement, id);
     let taken = conditions::truth_at(visitor, &statement.test);
     visitor.visit_variant_guard(&statement.test);
     let original = visitor.variant_snapshot();

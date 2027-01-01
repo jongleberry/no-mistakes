@@ -1,4 +1,6 @@
 use super::*;
+use crate::CheckFactMapPostgresExt as _;
+use crate::CheckFileFactsPostgresExt as _;
 
 fn root() -> PathBuf {
     no_mistakes_core::codebase::ts_resolver::normalize_path(&super::tests::fixture("effort"))
@@ -39,14 +41,8 @@ fn prepared(
     )
     .unwrap();
     let mut plan = no_mistakes_core::codebase::check_facts::CheckFactPlan::default();
-    no_mistakes_core::codebase::postgres::configure_prepared_postgres_plan(
-        &root(),
-        &config,
-        &mut plan,
-    )
-    .unwrap();
-    no_mistakes_core::codebase::postgres::assign_prepared_embedded_sql_options(&config, &mut plan)
-        .unwrap();
+    crate::postgres::configure_prepared_postgres_plan(&root(), &config, &mut plan).unwrap();
+    crate::postgres::assign_prepared_embedded_sql_options(&config, &mut plan).unwrap();
     let facts =
         no_mistakes_core::codebase::check_facts::collect_check_facts_with_graph_files_playwright_and_sources(
             &root(),
@@ -140,7 +136,7 @@ fn malformed_sql_is_uncertainty_and_never_proven_clear() {
     let verdicts = facts.sql_verdicts();
     assert_eq!(verdicts.len(), 2);
     assert!(verdicts.iter().all(|verdict| verdict.status
-        == no_mistakes_core::codebase::postgres::SqlVerdictStatus::Abstain
+        == crate::postgres::SqlVerdictStatus::Abstain
         && verdict.residual_reasons == ["invalid-sql"]));
 }
 

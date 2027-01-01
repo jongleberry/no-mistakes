@@ -1,8 +1,9 @@
-use anyhow::Result;
-use no_mistakes_core::codebase::check_facts::{CheckFactMap, SqlFactContext};
-use no_mistakes_core::codebase::postgres::{
+use crate::postgres::{
     record_sql_policy_verdicts, EmbeddedSqlFileFacts, SchemaCatalog, SqlPolicyVerdictContext,
 };
+use crate::CheckFactMapPostgresExt as _;
+use anyhow::Result;
+use no_mistakes_core::codebase::check_facts::{CheckFactMap, SqlFactContext};
 use no_mistakes_core::codebase::rules::{PostgresFindings, VariantFindingDedup};
 use no_mistakes_core::codebase::ts_source::{relative_slash_path, SourceStore};
 use no_mistakes_core::config::v2::NoMistakesConfig;

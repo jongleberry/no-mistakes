@@ -45,7 +45,7 @@ function violations(value) {
       problems.push("bounded phase");
   }
   const unit = value.steps.find((step) => step.name === unitName);
-  const unitSeconds = timing.testStep.completedUnitHarnessSeconds;
+  const unitSeconds = measurement.unitStepSeconds;
   if ((unit?.["timeout-minutes"] ?? 0) * 60 < unitSeconds + 120) problems.push("unit reserve");
   for (const [name, suites] of Object.entries(measurement.phaseSeconds)) {
     const step = value.steps.find((entry) => entry.name === name);
@@ -58,6 +58,26 @@ function violations(value) {
 
 test("release split is ordered, bounded and shares only this job's fresh snapshot inventory", () => {
   assert.deepEqual(violations(job()), []);
+});
+
+test("the workflow executes each integration shard exactly once, ending with the audit", () => {
+  const modes = job().steps.flatMap((step) => step.run?.match(/test-integration-[a-z-]+/g) ?? []);
+  assert.deepEqual(
+    modes,
+    ["postgres", "rules", "query-plans", "query-other", "rest"].map(
+      (phase) => `test-integration-${phase}`,
+    ),
+  );
+});
+
+test("slow validation leaves room for doctests, cleanup and two warm Cargo launches", () => {
+  const value = job();
+  const tail = value.steps.filter((step) =>
+    ["Run Rust doctests", "Drop Rust test executables"].includes(step.name),
+  );
+  const tailMinutes = tail.reduce((sum, step) => sum + step["timeout-minutes"], 0);
+  assert.equal(value["timeout-minutes"], 100);
+  assert.ok(measurement.elapsedMinutes + tailMinutes + 2 < value["timeout-minutes"]);
 });
 
 function metadata() {
@@ -103,7 +123,7 @@ test("split keeps the complete enabled workspace test-target inventory", () => {
   assert.deepEqual(targetViolations(metadata()), []);
 });
 
-const phaseNames = ["postgres", "rules", "rest"];
+const phaseNames = ["postgres", "rules", "queries", "rest"];
 const testTargetNames = (value) =>
   value.packages
     .filter((pkg) => value.workspace_members.includes(pkg.id))
@@ -116,7 +136,11 @@ test("the integration phases run every test target name exactly once", () => {
   const phases = phaseNames.map((phase) => integrationTargets(phase, value));
   assert.deepEqual(phases.flat().sort(), [...new Set(testTargetNames(value))].sort());
   // A renamed suite would fall into "rest" and use up that phase's reserve.
-  assert.deepEqual(phases.slice(0, -1), [["suite_cli_postgres"], ["suite_cli_rules"]]);
+  assert.deepEqual(phases.slice(0, -1), [
+    ["suite_cli_postgres"],
+    ["suite_cli_rules"],
+    ["suite_cli_queries"],
+  ]);
 });
 
 for (const scenario of releaseRustTargets) {

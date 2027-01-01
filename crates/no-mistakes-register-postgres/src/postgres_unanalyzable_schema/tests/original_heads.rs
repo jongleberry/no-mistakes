@@ -23,7 +23,7 @@ fn original_heads_and_rejected_branch_actions_reach_every_schema_rule() {
             *rows,
             "{name}"
         );
-        let statements = no_mistakes_core::codebase::postgres::extract_sql_statement_facts(&sql);
+        let statements = crate::postgres::extract_sql_statement_facts(&sql);
         // Statement facts model executed SQL; dormant function bodies are schema-only.
         let statement_rows: Vec<_> = rows
             .iter()
@@ -59,7 +59,7 @@ fn original_heads_and_rejected_branch_actions_reach_every_schema_rule() {
     }
     for config_name in ["report.yml", "low.yml"] {
         let config = load_v2_config(&root, Some(&root.join(config_name))).unwrap();
-        let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+        let facts = crate::postgres::prepare_rule_sql_facts(
             &root,
             &files,
             source_store_for_files(&files),
@@ -130,7 +130,7 @@ fn rejected_branch_actions_follow_the_body_default_without_moving_their_heads() 
     let config = load_v2_config(&root, Some(&root.join("default.yml"))).unwrap();
     let file = root.join("migrations/branch-bodies.sql");
     let files = vec![file.clone()];
-    let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+    let facts = crate::postgres::prepare_rule_sql_facts(
         &root,
         &files,
         source_store_for_files(&files),

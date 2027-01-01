@@ -1,6 +1,7 @@
 include!("edge_queue_definitions.rs");
 include!("edge_queue_matching.rs");
 include!("edge_queue_planning.rs");
+include!("edge_queue_planning_preimage.rs");
 
 fn collect_dashboard_queue_relationships(
     root: &Path,

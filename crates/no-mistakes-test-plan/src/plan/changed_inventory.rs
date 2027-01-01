@@ -36,7 +36,7 @@ pub fn generate_plan_with_prepared(
         append_unique_warnings(&mut plan.warnings, prepared.inventory_warnings());
         append_unique_warnings(&mut plan.warnings, &prepared.skipped_warnings());
         append_unique_warnings(&mut plan.warnings, &prepared.collected.unknown_files);
-        append_unique_warnings(&mut plan.warnings, &prepared.queue_glob_warnings());
+        append_unique_warnings(&mut plan.warnings, &prepared.queue_warnings());
     });
     if let (None, Some(input)) = (
         args.framework,

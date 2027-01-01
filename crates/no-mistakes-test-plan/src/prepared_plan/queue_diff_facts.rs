@@ -13,8 +13,20 @@ use std::sync::Arc;
 pub(super) struct CollectedQueueDiffFacts {
     pub(super) facts: HashMap<PathBuf, FileFacts>,
     /// Planning warns for each incomplete reconstruction or parse. It widens
-    /// live dispatch when the path has no recovered worker registrations.
+    /// renamed workers and same-path workers with no recovered registration.
     pub(super) failures: Vec<PathBuf>,
+    // Key by destination so a split retains every live path.
+    failed_renames: HashMap<PathBuf, PathBuf>,
+}
+
+impl CollectedQueueDiffFacts {
+    fn record_failure(&mut self, diff: &DiffFile, before: &Path) {
+        if diff.status == DiffFileStatus::Renamed {
+            self.failed_renames
+                .insert(diff.path.clone(), before.to_owned());
+        }
+        self.failures.push(before.to_owned());
+    }
 }
 
 pub(super) fn collect(
@@ -27,6 +39,7 @@ pub(super) fn collect(
     let mut collected = CollectedQueueDiffFacts {
         facts: HashMap::new(),
         failures: Vec::new(),
+        failed_renames: HashMap::new(),
     };
     for diff in diff_files {
         if matches!(diff.status, DiffFileStatus::Added | DiffFileStatus::Copied) {
@@ -43,18 +56,18 @@ pub(super) fn collect(
         let complete = removed_source(root, diff, sources);
         let partial = complete.is_none();
         let Some(before) = complete.or_else(|| reconstructed_removed_lines(diff)) else {
-            collected.failures.push(preimage_path.clone());
+            collected.record_failure(diff, &preimage_path);
             continue;
         };
         // A processor can contain only dispatch and exports, none of the queue
         // constructor/enqueue needles. Diff inputs are already narrow, so parse
         // each indexable removed side and let the ordinary projection decide.
         let Some(parsed) = parse_file_facts(&preimage_path, before, factory_names, roles) else {
-            collected.failures.push(preimage_path);
+            collected.record_failure(diff, &preimage_path);
             continue;
         };
         if partial || parsed.syntax_error {
-            collected.failures.push(preimage_path.clone());
+            collected.record_failure(diff, &preimage_path);
         }
         collected.facts.insert(preimage_path, parsed.facts);
     }
@@ -170,7 +183,11 @@ pub(super) fn apply(
         &config.queues.factories.queue_names(),
         &roles,
     );
-    prepared_graph_config.set_queue_diff_facts(diff_facts.facts, diff_facts.failures);
+    prepared_graph_config.set_queue_diff_facts(
+        diff_facts.facts,
+        diff_facts.failures,
+        diff_facts.failed_renames,
+    );
 }
 
 #[cfg(test)]

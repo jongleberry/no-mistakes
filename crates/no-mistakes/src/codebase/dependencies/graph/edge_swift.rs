@@ -63,7 +63,7 @@ fn collect_swift_edges_with_facts(
     let mut edges = Vec::new();
     if let Some(seeds) = inputs.reverse_seeds {
         let resources = inputs.include_resources.then_some(inputs.resource_candidates);
-        collect_swift_seeded_edges(inputs.root, facts, inputs.all_files, config_options, seeds, resources, &mut edges, interner);
+        edges.extend(collect_swift_seeded_edges(inputs.root, facts, inputs.all_files, config_options, seeds, resources, interner));
     } else {
         let scope = SwiftScope::new(facts);
         collect_scoped_swift_imports(facts, &mut edges, interner, &scope, || {});

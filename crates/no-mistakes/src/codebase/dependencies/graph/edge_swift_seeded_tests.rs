@@ -166,15 +166,13 @@ fn seeded_swift_edges_match_full_bfs_and_cut_fanout_on_multi_target_graph() {
     collect_swift_route_edges(&root, &facts, &options, &mut full, &interner);
 
     for seed in [&test_a, &helper, &core_a, &api_a, &core_manifest, &core_resolved] {
-        let mut seeded = Vec::new();
-        collect_swift_seeded_edges(
+        let seeded = collect_swift_seeded_edges(
             &root,
             &facts,
             &all_files,
             &options,
             &SwiftReverseSeeds { inputs: vec![seed.clone()], expansion: Vec::new() },
             None,
-            &mut seeded,
             &interner,
         );
         assert_eq!(
@@ -192,15 +190,13 @@ fn seeded_swift_edges_match_full_bfs_and_cut_fanout_on_multi_target_graph() {
         );
     }
 
-    let mut empty = Vec::new();
-    collect_swift_seeded_edges(
+    let empty = collect_swift_seeded_edges(
         &root,
         &facts,
         &all_files,
         &options,
         &SwiftReverseSeeds { inputs: Vec::new(), expansion: Vec::new() },
         None,
-        &mut empty,
         &interner,
     );
     assert!(empty.is_empty());

@@ -96,8 +96,7 @@ fn xcode_edges(
     let mut full = Vec::new();
     collect_scoped_swift_imports(&facts, &mut full, interner, &scope, || {});
     collect_scoped_swift_references(&facts, &mut full, interner, &scope);
-    let mut seeded = Vec::new();
-    collect_swift_seeded_edges(
+    let seeded = collect_swift_seeded_edges(
         &root,
         &facts,
         &files,
@@ -110,7 +109,6 @@ fn xcode_edges(
             expansion: Vec::new(),
         },
         None,
-        &mut seeded,
         interner,
     );
     (root, facts, [("full", full), ("seeded", seeded)])

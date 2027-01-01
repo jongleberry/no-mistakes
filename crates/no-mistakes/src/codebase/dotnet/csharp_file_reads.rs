@@ -60,7 +60,7 @@ impl PathTemplate {
             match part {
                 PathPart::Literal(value) => parts.push(PathPart::Literal(value.clone())),
                 PathPart::Param(index) => {
-                    parts.extend(args.get(*index)?.as_ref()?.parts.iter().cloned())
+                    parts.extend(args.get(*index)?.as_ref()?.parts.iter().cloned());
                 }
                 PathPart::RestParams(start) => {
                     if *start >= args.len() {

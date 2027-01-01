@@ -32,8 +32,9 @@ fn collect_bindings(
             }
         }
         let mut c = node.walk();
-        let children: Vec<_> = node.named_children(&mut c).collect();
-        stack.extend(children.into_iter().rev());
+        let start = stack.len();
+        stack.extend(node.named_children(&mut c));
+        stack[start..].reverse();
     }
     bindings
 }

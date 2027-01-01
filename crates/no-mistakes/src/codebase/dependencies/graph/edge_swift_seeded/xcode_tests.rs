@@ -75,15 +75,13 @@ fn seeded_swift_edges_preserve_xcode_multi_owner_and_visibility_boundaries() {
     collect_swift_manifest_edges(&facts, &all_files, &mut full, &interner);
 
     for seed in [&shared, &sibling_test, &manifest] {
-        let mut seeded = Vec::new();
-        collect_swift_seeded_edges(
+        let seeded = collect_swift_seeded_edges(
             &root,
             &facts,
             &all_files,
             &options,
             &SwiftReverseSeeds { inputs: vec![seed.clone()], expansion: Vec::new() },
             None,
-            &mut seeded,
             &interner,
         );
         assert_eq!(

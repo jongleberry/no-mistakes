@@ -16,8 +16,9 @@ pub(super) fn collect_local_bindings(
             record_declarator(node, source, &mut bindings);
         }
         let mut c = node.walk();
-        let children: Vec<_> = node.named_children(&mut c).collect();
-        stack.extend(children.into_iter().rev());
+        let start = stack.len();
+        stack.extend(node.named_children(&mut c));
+        stack[start..].reverse();
     }
     collect_foreach_appends(method, source, &mut bindings);
     bindings

@@ -83,7 +83,7 @@ fn parse_delegate(
     Some((name, args))
 }
 
-fn return_expr<'a>(func: Node<'a>) -> Option<Node<'a>> {
+fn return_expr(func: Node<'_>) -> Option<Node<'_>> {
     let mut stack = vec![func];
     while let Some(node) = stack.pop() {
         if node.kind() == "control_transfer_statement" {

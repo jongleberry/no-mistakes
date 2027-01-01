@@ -53,7 +53,7 @@ pub(super) fn split_call_target(func: Node<'_>, source: &str) -> Option<(Option<
     }
 }
 
-pub(super) fn call_arg_nodes<'a>(node: Node<'a>) -> Vec<Node<'a>> {
+pub(super) fn call_arg_nodes(node: Node<'_>) -> Vec<Node<'_>> {
     let list = node.child_by_field_name("arguments").or_else(|| {
         let mut c = node.walk();
         let found = node
@@ -99,7 +99,7 @@ pub(super) fn unquote_csharp_string(node: Node<'_>, source: &str) -> Option<Stri
     }
 }
 
-pub(super) fn return_expression<'a>(method: Node<'a>) -> Option<Node<'a>> {
+pub(super) fn return_expression(method: Node<'_>) -> Option<Node<'_>> {
     if let Some(expr) = method.child_by_field_name("body") {
         if expr.kind() == "arrow_expression_clause" {
             return expr.named_child(0);

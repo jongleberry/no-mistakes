@@ -10,8 +10,7 @@ fn dotnet_edges_return_empty_without_config_or_files() {
     assert!(collect_dotnet_edges_with_diagnostics(
         &root,
         &[],
-        &[],
-        true,
+        Some(&[]),
         None,
         None,
         None,
@@ -34,8 +33,7 @@ fn dotnet_edges_return_empty_without_config_or_files() {
     assert!(collect_dotnet_edges_with_diagnostics(
         &root,
         &[],
-        &[],
-        true,
+        Some(&[]),
         Some(&options),
         None,
         None,
@@ -326,8 +324,7 @@ fn aspnet_map_get_emits_route_ref_to_handler_file() {
     let edges = collect_dotnet_edges_with_diagnostics(
         &root,
         &all_files,
-        &all_files,
-        true,
+        Some(&all_files),
         Some(&options),
         None,
         None,
@@ -368,8 +365,7 @@ fn aspnet_route_globs_exclude_registration_files() {
     let edges = collect_dotnet_edges_with_diagnostics(
         &root,
         &all_files,
-        &all_files,
-        true,
+        Some(&all_files),
         Some(&options),
         None,
         None,
@@ -389,8 +385,7 @@ fn aspnet_route_globs_exclude_registration_files() {
     let edges = collect_dotnet_edges_with_diagnostics(
         &root,
         &all_files,
-        &all_files,
-        true,
+        Some(&all_files),
         Some(&options),
         None,
         None,

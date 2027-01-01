@@ -12,11 +12,11 @@ fn collect_swift_seeded_edges<'a>(
     config_options: &GraphConfigOptions,
     seeds: &SwiftReverseSeeds,
     resource_candidates: Option<&'a [PathBuf]>,
-    edges: &mut Vec<Edge>,
     interner: &PathInterner,
-) {
+) -> Vec<Edge> {
+    let mut edges = Vec::new();
     if seeds.inputs.is_empty() && seeds.expansion.is_empty() {
-        return;
+        return edges;
     }
     let index = SwiftReverseIndex::build(root, facts, all_files, config_options, resource_candidates);
     // Every seed — input or expansion — keeps its own traversal with its own
@@ -31,8 +31,9 @@ fn collect_swift_seeded_edges<'a>(
     // behind it. The cost of one traversal per seed is bounded by the seed cap
     // in `swift_only_seeds`, past which the whole graph is kept instead.
     for seed in seeds.inputs.iter().chain(&seeds.expansion) {
-        expand_swift_seeds(&index, seed.as_path(), edges, interner);
+        expand_swift_seeds(&index, seed.as_path(), &mut edges, interner);
     }
+    edges
 }
 
 fn expand_swift_seeds<'a>(

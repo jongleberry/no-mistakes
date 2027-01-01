@@ -127,9 +127,9 @@ fn collect_dotnet_edges_for_plan(
         return (Vec::new(), Vec::new());
     }
     collect_dotnet_edges_with_diagnostics(
-        inputs.root, inputs.graph_files.all(), inputs.graph_files.resource_candidates(),
-        inputs.plan.resources, inputs.config_options, inputs.dotnet_facts,
-        Some(sources), &inputs.interner,
+        inputs.root, inputs.graph_files.all(),
+        inputs.plan.resources.then_some(inputs.graph_files.resource_candidates()),
+        inputs.config_options, inputs.dotnet_facts, Some(sources), &inputs.interner,
     )
 }
 

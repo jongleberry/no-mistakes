@@ -86,15 +86,13 @@ fn assert_fixture_parity(root: &Path, config: Option<&Path>) {
     seeds.dedup();
 
     for seed in &seeds {
-        let mut seeded = Vec::new();
-        collect_swift_seeded_edges(
+        let seeded = collect_swift_seeded_edges(
             root,
             &facts,
             &all_files,
             &options,
             &SwiftReverseSeeds { inputs: vec![seed.clone()], expansion: Vec::new() },
             None,
-            &mut seeded,
             &interner,
         );
         let kinds = swift_edge_kinds();
@@ -131,8 +129,7 @@ fn assert_fixture_parity(root: &Path, config: Option<&Path>) {
             .filter(|(_, _, kind)| kinds.contains(kind))
             .cloned()
             .collect();
-        let mut seeded = Vec::new();
-        collect_swift_seeded_edges(
+        let seeded = collect_swift_seeded_edges(
             root,
             &facts,
             &all_files,
@@ -142,7 +139,6 @@ fn assert_fixture_parity(root: &Path, config: Option<&Path>) {
                 expansion: group[1..].to_vec(),
             },
             None,
-            &mut seeded,
             &interner,
         );
         for seed in &group {

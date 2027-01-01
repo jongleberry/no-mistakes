@@ -126,15 +126,15 @@ pub(super) fn include_source(
         let Ok(rel) = path.strip_prefix(project) else {
             return;
         };
-        let matched = filters.iter().find(|(_, filter)| filter.is_match(rel));
+        let pattern_match = filters.iter().find(|(_, filter)| filter.is_match(rel));
         // Unknown patterns can hide an importer outside the graph. Only a
         // readable match can establish that the file itself is a test.
-        let list = matched.map(|(list, _)| *list).or(unresolved);
+        let list = pattern_match.map(|(list, _)| *list).or(unresolved);
         let Some(list) = list else {
             return;
         };
         let indexed = crate::codebase::dependencies::extract::is_indexable(path);
-        if matched.is_none() && indexed {
+        if pattern_match.is_none() && indexed {
             return;
         }
         if excluded.as_ref().is_some_and(|filter| filter.is_match(rel)) {
@@ -146,7 +146,7 @@ pub(super) fn include_source(
             if !indexed {
                 record_vitest_source_gap(&list.source.module, list.line, true);
             }
-            if matched.is_none() {
+            if pattern_match.is_none() {
                 return;
             }
             matches.push(globset::escape(

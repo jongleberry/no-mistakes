@@ -102,17 +102,34 @@ impl ScopeVisitor<'_> {
         start_offset: u32,
         end_offset: u32,
     ) {
-        if self.executor_options.executor_type_names.is_empty() {
+        if self.executor_options.executor_type_names.is_empty()
+            || !self.scoped.parameters.has_annotations()
+        {
             return;
         }
-        let Some((start, mut path)) = self.parameter_path(object) else {
+        let Some(start) = self.parameter_identity(object) else {
             return;
         };
         if !self.scoped.parameters.contains(start) {
             return;
         }
+        let Some((start, mut path)) = self.parameter_path(object) else {
+            return;
+        };
+        if self
+            .member_query_proof
+            .reads
+            .lookups
+            .get(&start_offset)
+            .is_some_and(|existing| existing.path.len() > path.len())
+        {
+            return;
+        }
+        let mut origins = self.receiver_origins(object);
+        if origins.is_empty() {
+            origins.push(super::super::Origin::Binding(start, format!("\0{path:?}")));
+        }
         path.push(key.to_owned());
-        let origins = self.member_origins(object);
         let context = self.parameter_context(start_offset);
         let proof = &mut self.member_query_proof;
         let member = MemberCall {
@@ -129,17 +146,7 @@ impl ScopeVisitor<'_> {
             context,
             member,
         };
-        match proof.reads.lookups.entry(start_offset) {
-            std::collections::hash_map::Entry::Occupied(mut existing)
-                if lookup.path.len() > existing.get().path.len() =>
-            {
-                existing.insert(lookup);
-            }
-            std::collections::hash_map::Entry::Vacant(entry) => {
-                entry.insert(lookup);
-            }
-            _ => {}
-        }
+        proof.reads.lookups.insert(start_offset, lookup);
         proof.next_event += 1;
     }
 

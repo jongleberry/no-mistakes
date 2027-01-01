@@ -5,6 +5,7 @@ use oxc_ast::ast::TSType;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 mod callable;
+mod parameters;
 pub(crate) mod text;
 use callable::Step;
 pub use text::NamedQueryText;

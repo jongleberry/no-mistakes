@@ -571,6 +571,52 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "factories": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "factories.tsx",
+          "line": 23,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Button {...styled(runtime)} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "factories.tsx",
+          "line": 24,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Button {...opaque({})} />",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "factories.tsx",
+          "line": 22,
+          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <button> at components.tsx:4.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Button {...styled({ \"data-testid\": \"legacy\" })} />",
+          "target": "data-testid"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-consistent-component-attribute"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "ignore": {
     "exitCode": 0,
     "report": {
@@ -607,6 +653,123 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "no-placeholder-never-type-reexports",
           "sourceLine": "export type { Draft as MixedImported };",
           "target": "MixedImported"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "opaque-factories": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "opaque-factories.tsx",
+          "line": 33,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Button {...api.options()} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "opaque-factories.tsx",
+          "line": 34,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Button {...changed()} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "opaque-factories.tsx",
+          "line": 35,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Button {...options(...inputs)} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "opaque-factories.tsx",
+          "line": 36,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Button {...options({ [key]: true })} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "opaque-factories.tsx",
+          "line": 37,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Button {...options({ __proto__: null })} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "opaque-factories.tsx",
+          "line": 38,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Button {...options({ ...inputs[0] })} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "opaque-factories.tsx",
+          "line": 39,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Button {...nested()} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "opaque-factories.tsx",
+          "line": 40,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Button {...indirect()} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "opaque-factories.tsx",
+          "line": 41,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Button {...getter()} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "opaque-factories.tsx",
+          "line": 42,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Button {...unpack()} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "opaque-factories.tsx",
+          "line": 43,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Button {...read()} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "opaque-factories.tsx",
+          "line": 44,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Button {...pair(\"x\", \"y\")} />",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-consistent-component-attribute"
+          ]
         }
       ],
       "warnings": []

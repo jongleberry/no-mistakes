@@ -6,6 +6,7 @@ use std::sync::{atomic::AtomicUsize, Arc, OnceLock};
 mod config_locations;
 mod disable_comments;
 mod discovery_facts;
+mod discovery_scan;
 #[doc(hidden)]
 pub use disable_comments::SourceDisableComments;
 mod dockerfile;

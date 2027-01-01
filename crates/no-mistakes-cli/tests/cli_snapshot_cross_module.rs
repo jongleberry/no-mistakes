@@ -12,6 +12,8 @@ fn cross_module_check_json_snapshot() {
         "custom",
         "edges",
         "diamond",
+        "factories",
+        "opaque-factories",
         "mixed",
         "scoped-symbols",
     ]

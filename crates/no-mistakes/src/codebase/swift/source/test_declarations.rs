@@ -1,4 +1,5 @@
 mod filters;
+mod inherited;
 
 use tree_sitter::Node;
 
@@ -41,6 +42,9 @@ pub(super) fn collect(
                     .push(source[callee.byte_range()].to_owned());
             }
         }
+    }
+    if test_target && !file.test_classes.is_empty() {
+        inherited::record(tree.root_node(), source, file);
     }
     file.helper_calls.sort();
     file.helper_calls.dedup();

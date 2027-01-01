@@ -67,15 +67,11 @@ fn collect_http_process_edges(
     let mut supplemental = Vec::new();
     if inputs.plan.http {
         let sources = graph_edge_sources(session, inputs);
-        edges.extend(collect_http_call_edges(
-            inputs.root,
-            facts,
-            &[],
-            inputs.graph_files.indexable(),
-            inputs.graph_files.all(),
-            inputs.config_options,
-            &sources,
-            &inputs.interner,
+        edges.extend(collect_http_call_edges_with_recall(
+            inputs.root, facts, &[],
+            inputs.graph_files.indexable(), inputs.graph_files.all(),
+            inputs.config_options, &sources, &inputs.interner,
+            inputs.plan.recall_route_matching,
         ));
         edges.extend(collect_lang_http_client_edges(inputs, facts, session, &mut supplemental));
     }

@@ -27,7 +27,10 @@ fn unknown_fetch_method_preserves_http_dependents() {
     let root = fixture_root();
     let root_str = root.to_str().unwrap();
 
-    for backend in ["backend/post-widgets.ts", "backend/get-widgets.ts"] {
+    for (backend, expect_known_post) in [
+        ("backend/post-widgets.ts", true),
+        ("backend/get-widgets.ts", false),
+    ] {
         let json = run_json(&[
             "dependents",
             "--root",
@@ -47,7 +50,6 @@ fn unknown_fetch_method_preserves_http_dependents() {
         for expected in [
             "web/app/widgets/page.tsx",
             "web/client-contracts.ts",
-            "web/client-known-post.ts",
             "web/client-spread-after.ts",
             "web/client-unknown-opts.ts",
         ] {
@@ -56,6 +58,11 @@ fn unknown_fetch_method_preserves_http_dependents() {
                 "{backend} dependents missing {expected}: {files:?}"
             );
         }
+        assert_eq!(
+            files.contains(&"web/client-known-post.ts"),
+            expect_known_post,
+            "{backend} dependents unexpected web/client-known-post.ts presence: {files:?}"
+        );
     }
 }
 

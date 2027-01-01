@@ -54,6 +54,9 @@ impl ServerRouteVisitor<'_> {
         let Some(arg) = chain.arguments.first() else {
             return false;
         };
+        if self.iteration_routes(call, &binding, method, arg) {
+            return true;
+        }
         if let Some(path) = self.literal_arg(arg) {
             self.push_route(call, &binding, method, &path);
         } else if self.framework_for(&binding) == Framework::Express {

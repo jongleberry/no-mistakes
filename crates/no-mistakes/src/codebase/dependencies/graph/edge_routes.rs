@@ -18,7 +18,6 @@ fn collect_route_edges_with_graph_files(
     interner: &PathInterner,
 ) -> Vec<Edge> {
     use crate::codebase::ts_routes::defs_frontend;
-    use globset::{GlobBuilder, GlobSetBuilder};
 
     let Some(config_options) = config_options else {
         return vec![];
@@ -68,35 +67,15 @@ fn collect_route_edges_with_graph_files(
         return edges;
     }
 
-    let mut all_defs = project_server_route_defs(root, project_routes);
-    let backend_defs =
-        if !opts.backend_pattern.is_empty() && !opts.backend_register_object.is_empty() {
-            match GlobBuilder::new(&opts.backend_pattern)
-                .literal_separator(false)
-                .build()
-            {
-                Ok(glob) => {
-                    let mut gb = GlobSetBuilder::new();
-                    gb.add(glob);
-                    let gs = gb
-                        .build()
-                        .expect("globset with one validated backend route glob should build");
-                    collect_backend_routes_from_graph_inputs(
-                        root,
-                        graph_files.all(),
-                        &opts.backend_register_object,
-                        &gs,
-                        facts,
-                        config_options.test_filter.as_ref(),
-                    )
-                }
-                Err(_) => Vec::new(),
-            }
-        } else {
-            Vec::new()
-        };
-    all_defs.extend(backend_defs);
-    all_defs.extend(collect_native_route_defs(
+    let mut all_defs = project_server_typed_route_defs(root, project_routes);
+    all_defs.extend(collect_backend_defs_for_route_options(
+        root,
+        graph_files.all(),
+        opts,
+        facts,
+        config_options.test_filter.as_ref(),
+    ));
+    all_defs.extend(collect_native_typed_route_defs(
         root,
         graph_files,
         config_options,
@@ -113,47 +92,62 @@ fn collect_route_edges_with_graph_files(
     } else {
         (None, Vec::new())
     };
+    if frontend_abs.is_none() {
+        add_page_siblings(&mut all_defs, &config_options.next_metadata_apps, graph_files.all(), facts);
+    }
     if let Some(frontend_abs) = frontend_abs.as_deref() {
-        let defs = defs_frontend::collect_frontend_routes_from_files(frontend_abs, graph_files.all());
+        let defs: Vec<RouteDef> =
+            defs_frontend::collect_frontend_routes_from_files(frontend_abs, graph_files.all())
+                .into_iter()
+                .map(|(file, pattern)| RouteDef::wildcard(file, pattern))
+                .collect();
         for link in &frontend_links {
-            all_defs.extend(defs_frontend::collect_frontend_routes_from_files(link, graph_files.all()));
+            all_defs.extend(
+                defs_frontend::collect_frontend_routes_from_files(link, graph_files.all())
+                    .into_iter()
+                    .map(|(file, pattern)| RouteDef::wildcard(file, pattern)),
+            );
             if graph_files.contains_visible(link) {
-                all_defs.extend(defs.iter().map(|(_, pattern)| (link.clone(), pattern.clone())));
+                all_defs.extend(
+                    defs.iter()
+                        .map(|def| RouteDef::wildcard(link.clone(), def.pattern.clone())),
+                );
             }
         }
         all_defs.extend(defs);
     }
     all_defs.sort();
     all_defs.dedup();
-    all_defs.extend(crate::routes::rewrites::expand_rewrites_as_tuples(
-        &config_options.rewrites,
-        &all_defs,
-    ));
+    all_defs.extend(expand_rewrites_typed(&config_options.rewrites, &all_defs));
     all_defs.sort();
     all_defs.dedup();
     if all_defs.is_empty() && !resolution.route_projection.incomplete() {
         return edges;
     }
 
-    let mut pattern_to_files: HashMap<String, Vec<PathBuf>> = HashMap::new();
-    for (file, pattern) in &all_defs {
-        pattern_to_files
-            .entry(pattern.clone())
-            .or_default()
-            .push(file.clone());
+    let mut pattern_defs: HashMap<String, Vec<&RouteDef>> = HashMap::new();
+    for def in &all_defs {
+        pattern_defs.entry(def.pattern.clone()).or_default().push(def);
     }
-    let mut all_patterns: Vec<String> = pattern_to_files.keys().cloned().collect();
+    let mut all_patterns: Vec<String> = pattern_defs.keys().cloned().collect();
     all_patterns.sort();
     let backend_prefixes = route_backend_prefixes(config_options);
     let backend_exact = opts.backend_exact_paths.clone();
     let has_backend_filter = !backend_prefixes.is_empty() || !backend_exact.is_empty();
 
     let scan_files = route_scan_files(root, opts, graph_files);
+    let match_target = RouteMatchTarget {
+        pattern_defs: &pattern_defs,
+        all_patterns: &all_patterns,
+        frontend_root: frontend_abs.as_deref(),
+        recall_route_matching: resolution.plan.recall_route_matching,
+        interner,
+    };
 
     edges.par_extend(scan_files.into_par_iter().flat_map_iter(|path| {
         let mut edges = Vec::new();
-        let mut push_edges_for_refs = |route_patterns: Vec<&str>| {
-            for route_pattern in route_patterns {
+        let mut push_edges_for_refs = |route_refs: Vec<(&str, Option<&str>)>| {
+            for (route_pattern, call_method) in route_refs {
                 if route_pattern_should_skip(
                     route_pattern,
                     &backend_prefixes,
@@ -164,14 +158,12 @@ fn collect_route_edges_with_graph_files(
                     continue;
                 }
                 resolution.route_projection.client(&path, EdgeKind::RouteRef);
-                push_matching_route_edges(
+                push_matching_typed_route_edges(
                     &mut edges,
                     &path,
                     route_pattern,
-                    &all_patterns,
-                    &pattern_to_files,
-                    frontend_abs.as_deref(),
-                    interner,
+                    call_method,
+                    &match_target,
                 );
             }
         };
@@ -180,17 +172,22 @@ fn collect_route_edges_with_graph_files(
                 file_facts
                     .route_refs
                     .iter()
-                    .map(|route_ref| route_ref.pattern.as_str())
+                    .map(|route_ref| (route_ref.pattern.as_str(), route_ref.method.as_deref()))
                     .collect(),
             );
-            let helper_patterns = route_helper_ref_patterns(
+            let helper_patterns = route_helper_ref_patterns_with_methods(
                 &path,
                 file_facts,
                 facts.expect("route facts are available when file facts were found"),
                 resolver,
                 graph_files,
             );
-            push_edges_for_refs(helper_patterns.iter().map(String::as_str).collect());
+            push_edges_for_refs(
+                helper_patterns
+                    .iter()
+                    .map(|(pattern, method)| (pattern.as_str(), method.as_deref()))
+                    .collect(),
+            );
         }
         edges
     }));

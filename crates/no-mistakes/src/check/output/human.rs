@@ -35,12 +35,7 @@ pub(super) fn print_check_human(results: &CheckResults) -> std::io::Result<()> {
     }
     print_queue_human(&results.queues)?;
     let mut gaps = parse_gaps::Groups::new(results);
-    queries.print(true)?;
-    for finding in &results.rules {
-        if !queries.contains(finding) && !gaps.render(finding)? {
-            print_rule(finding, false)?;
-        }
-    }
+    print_blocking_rules(&results.rules, &mut gaps, &queries)?;
     print_integration_human(&results.integration)?;
     unique_exports::print(&results.codebase)?;
     if let Some(report) = &results.baseline_ratchet {
@@ -143,6 +138,20 @@ fn print_integration_human(findings: &[IntegrationFinding]) -> std::io::Result<(
             f.line,
             f.message
         );
+    }
+    Ok(())
+}
+
+fn print_blocking_rules<'a>(
+    findings: &'a [RuleFinding],
+    gaps: &mut parse_gaps::Groups<'a>,
+    queries: &queries::Groups<'a>,
+) -> std::io::Result<()> {
+    queries.print(true)?;
+    for finding in findings {
+        if !queries.contains(finding) && !gaps.render(finding)? {
+            print_rule(finding, false)?;
+        }
     }
     Ok(())
 }

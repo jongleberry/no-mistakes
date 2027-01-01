@@ -25,9 +25,10 @@ pub struct ServerRoute {
 impl ServerRoute {
     pub(crate) fn has_affixed_parameter(&self, path: &str) -> bool {
         (self.framework == Framework::TanstackStart && path.contains('<'))
-            || path
-                .split('/')
-                .any(crate::codebase::ts_routes::matcher::is_dynamic_definition_segment)
+            || path.split('/').any(|part| {
+                !(part.contains('<') && part.contains('>'))
+                    && crate::codebase::ts_routes::matcher::is_dynamic_definition_segment(part)
+            })
     }
 
     pub(crate) fn is_project_http_pattern(&self, path: &str) -> bool {

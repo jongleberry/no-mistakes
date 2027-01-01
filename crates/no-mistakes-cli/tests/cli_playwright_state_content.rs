@@ -75,6 +75,23 @@ fn storage_state_content_retains_deletions_and_removed_keys() {
 }
 
 #[test]
+fn storage_state_content_checks_both_diff_endpoints() {
+    let root = fixture("playwright-state-content");
+    // The remove-cookies fixtures keep the key on a context line while moving it
+    // inside `nested`.
+    for (file, fallback) in [
+        ("nested-cookies-removal.diff", false),
+        ("add-cookies-before.diff", true),
+        ("add-cookies-after.diff", true),
+        ("remove-cookies-before.diff", true),
+        ("remove-cookies-after.diff", true),
+        ("stale-cookies.diff", true),
+    ] {
+        check(&["--diff", root.join(file).to_str().unwrap()], fallback);
+    }
+}
+
+#[test]
 fn storage_state_content_applies_to_entrypoints_and_generic_plans() {
     for (file, fallback) in [("api/schema.json", false), ("cookies.json", true)] {
         check(&["--entrypoint", file], fallback);

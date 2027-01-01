@@ -38,6 +38,7 @@ pub struct FileFacts {
     pub const_strings: FxHashMap<SymbolId, Arc<str>>,
     /// Top-level functions by local name, or `default` for an anonymous export.
     pub functions: FxHashMap<Arc<str>, Result<Function, &'static str>>,
+    pub nested: FxHashMap<SymbolId, Result<Function, &'static str>>,
     /// Binding names, and whether the binding is top-level.
     pub names: FxHashMap<SymbolId, (Arc<str>, bool)>,
 }
@@ -167,6 +168,8 @@ pub enum Value {
     RestItem(SymbolId, usize),
     Binding(SymbolId),
     Import(ImportRef),
+    Dynamic(Option<ImportRef>),
+    Fallback(SymbolId, Box<Value>),
     This,
     Boolean(bool),
     Text(Arc<str>),

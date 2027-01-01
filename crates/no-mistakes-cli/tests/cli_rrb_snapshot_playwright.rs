@@ -466,3 +466,15 @@ fn declared_navigation_blocks() {
         )],
     );
 }
+
+#[test]
+fn dynamic_flow_bindings() {
+    assert_saved_fixture(
+        "playwright_test_flow_dynamic",
+        &[c(
+            "dynamic",
+            "playwright-test-flow/dynamic",
+            ".no-mistakes.yml",
+        )],
+    );
+}

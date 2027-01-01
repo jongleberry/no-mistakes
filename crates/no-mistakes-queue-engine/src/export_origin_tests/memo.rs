@@ -130,3 +130,49 @@ fn assert_diamond_star_branches(back_edge: Option<&str>, expected_calls: usize) 
         expected_calls
     );
 }
+
+#[test]
+fn publisher_resolution_only_visits_reachable_imports() {
+    use crate::publishers::{possible, resolve, Source, Stream};
+
+    let resolver = CountingResolver {
+        inner: MapResolver(HashMap::new()),
+        calls: Default::default(),
+    };
+    let path = PathBuf::from("/publisher.ts");
+    let mut file = FileFacts::default();
+    let import = ("./unrelated".to_owned(), "make".to_owned());
+    file.publishers.streams.push(Stream {
+        id: 1,
+        binding: None,
+        import: import.clone(),
+        name: None,
+    });
+    file.publishers
+        .values
+        .insert(1, vec![Source::Imported(import, true)]);
+    file.publishers
+        .values
+        .insert(2, vec![Source::Factory("cycle".into())]);
+    file.publishers
+        .returns
+        .insert("cycle".into(), vec![Source::Binding(2)]);
+    let mut facts = HashMap::from([(path.clone(), file)]);
+    resolve(&mut facts, &resolver, &Identity);
+    assert!(!possible(
+        &facts,
+        &resolver,
+        &Identity,
+        &path,
+        Source::Binding(2)
+    ));
+    assert_eq!(resolver.calls.load(std::sync::atomic::Ordering::Relaxed), 0);
+    assert!(possible(
+        &facts,
+        &resolver,
+        &Identity,
+        &path,
+        Source::Binding(1)
+    ));
+    assert_eq!(resolver.calls.load(std::sync::atomic::Ordering::Relaxed), 1);
+}

@@ -3,7 +3,7 @@ use super::Import;
 use crate::extract_model::WorkerSite;
 use std::collections::HashMap;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Hash, PartialEq, Eq)]
 pub(crate) enum Source {
     Unknown,
     Broadcast,

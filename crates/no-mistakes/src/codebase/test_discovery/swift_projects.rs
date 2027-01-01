@@ -14,6 +14,21 @@ pub(super) fn swift_projects_from_visible(
     config: &NoMistakesConfig,
     visible_paths: &[PathBuf],
 ) -> Vec<ConfigProject> {
+    let swift = &config.tests.swift;
+    // Xcode bindings and policy overrides inspect individual source facts.
+    if !visible_paths.is_empty()
+        && !swift.packages.is_empty()
+        && swift.xcode.is_empty()
+        && swift.projects.is_empty()
+    {
+        let files = crate::codebase::ts_source::discover_files_from_visible(
+            root,
+            &config.filesystem.skip_directories,
+            visible_paths,
+        );
+        let facts = crate::codebase::swift::swiftpm_test_membership(root, &files, swift);
+        return swift_projects_from_facts(root, config, &facts);
+    }
     swift_projects_and_facts_from_visible(root, config, visible_paths).0
 }
 

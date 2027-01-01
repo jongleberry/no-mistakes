@@ -93,8 +93,15 @@ impl SwiftTestMethod {
     }
 }
 
+#[derive(Debug, Clone)]
+pub(crate) enum XCTestClass {
+    Base(String),
+    Final(String),
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct SwiftFileFacts {
+    pub(crate) xctest_class: Option<XCTestClass>,
     pub has_parse_error: bool,
     pub path: PathBuf,
     pub target: Option<String>,
@@ -111,6 +118,8 @@ pub struct SwiftFileFacts {
     pub declaration_lines: Vec<u32>,
     pub declaration_kinds: Vec<&'static str>,
     pub references: Vec<String>,
+    pub(crate) property_owners: Vec<(String, String)>,
+    pub(crate) extension_reads: Vec<(String, Vec<String>)>,
     pub helper_calls: Vec<String>,
     pub endpoint_paths: Vec<String>,
     #[doc(hidden)]

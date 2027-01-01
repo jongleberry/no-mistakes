@@ -495,3 +495,6 @@ fn cjs_reexports_resolve_require_condition_in_dual_package() {
         assert_eq!(imp["directImporters"], expected, "{target}: {imp}");
     }
 }
+
+#[path = "cli_ts_resolution_symbols/caller_paths.rs"]
+mod caller_paths;

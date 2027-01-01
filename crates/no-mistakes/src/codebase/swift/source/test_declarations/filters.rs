@@ -53,7 +53,8 @@ pub(super) fn record(file: &mut SwiftFileFacts, node: Node<'_>, source: &str, ru
                 .named_children(&mut cursor)
                 .any(|child| child.kind() == "inheritance_specifier")
         {
-            file.filter_blocker = Some("Class may inherit XCTest cases");
+            file.filter_blocker
+                .get_or_insert(super::inherited::INHERITED);
         }
         return;
     };

@@ -10,6 +10,7 @@ use anyhow::{bail, Result};
 use std::io::Write;
 use std::path::Path;
 
+use super::receivers;
 mod suggested;
 
 pub(super) fn write_signature_impact(
@@ -86,7 +87,28 @@ fn build_report(file: &Path, symbol: &str, view: &View) -> Result<SignatureImpac
     let (mut caller_depths, aliases) =
         super::walk::references(view, symbol, &mut selection, &mut unread, |_, _, _, _| {});
     let mut possible = std::collections::BTreeSet::new();
+    let mut warnings = Vec::new();
+    receivers::swift_callers(
+        view,
+        symbol,
+        &definition,
+        &mut caller_depths,
+        &mut possible,
+        &mut warnings,
+    );
     if let super::view::Facts::Dotnet(facts) = &view.facts {
+        for path in receivers::candidates(view, symbol) {
+            if let std::collections::btree_map::Entry::Vacant(entry) = caller_depths.entry(path) {
+                possible.insert(entry.key().clone());
+                entry.insert(1);
+            }
+        }
+        if !possible.is_empty() {
+            warnings.push(ImpactWarning {
+                r#type: "inferred-receiver",
+                message: "Possible callers use a partial field, a factory result or different types across initializer branches. Shadowing, overloads and conversions can change the binding.".into(),
+            });
+        }
         for path in crate::codebase::dotnet::csharp_invocations::extension_callers(
             facts,
             &view.abs_file,
@@ -123,7 +145,6 @@ fn build_report(file: &Path, symbol: &str, view: &View) -> Result<SignatureImpac
 
     let suggested_tests =
         suggested::collect_suggested_tests(view, &caller_depths, &via, &mut unread);
-    let mut warnings = Vec::new();
     if suggested_tests.is_empty() {
         warnings.push(ImpactWarning {
             r#type: "no-suggested-tests",

@@ -370,7 +370,16 @@ fn swift_projects_normalize_backslash_and_slash_package_paths_identically() {
     for declared in ["swift-clients/core", r"swift-clients\core"] {
         let mut cfg = NoMistakesConfig::default();
         cfg.tests.swift.packages = vec![declared.to_string()];
+        crate::codebase::swift::test_support::begin_fact_collection_count(&fixture);
         let projects = runner_projects(&fixture, &cfg, TestRunner::Swift).unwrap();
+        let filters = runner_projects_lossy(&fixture, &cfg, TestRunner::Swift);
+        assert_eq!(
+            crate::codebase::swift::test_support::finish_fact_collection_count(&fixture),
+            0
+        );
+        assert_eq!(filters.len(), 1);
+        assert_eq!(filters[0].include, projects[0].include);
+        assert_eq!(filters[0].exclude, projects[0].exclude);
         assert_eq!(projects.len(), 1);
         assert_eq!(projects[0].config.as_deref(), Some("swift-clients/core"));
         assert_eq!(

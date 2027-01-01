@@ -87,6 +87,7 @@ fn visit_exported_variable_declarator_reference(
     declarator: &VariableDeclarator<'_>,
     name: Option<String>,
 ) {
+    collector.note_eager_initializer(declarator.span.start, declarator.init.as_ref());
     let source_owner = matches!(
         declarator.init,
         Some(Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_))
@@ -116,6 +117,7 @@ fn visit_variable_declarator_references_for_bindings(
     collector: &mut ImportCollector,
     declarator: &VariableDeclarator<'_>,
 ) -> bool {
+    collector.note_eager_initializer(declarator.span.start, None);
     let names = binding_names(&declarator.id);
     if names.is_empty() {
         return false;

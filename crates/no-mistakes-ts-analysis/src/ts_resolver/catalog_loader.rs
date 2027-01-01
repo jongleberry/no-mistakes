@@ -44,9 +44,15 @@ impl CatalogBuilder<'_> {
         let mut effective = EffectiveConfig::new(path.to_path_buf(), dir.clone());
         effective.config_dir = config_dir.to_path_buf();
         effective.uses_config_dir = mentions_config_dir(&value);
-        for extends in extends_values(&value, path)? {
+        // Record direct inputs before inheritance can fail on a missing base.
+        let inputs = extends_values(&value, path)?.into_iter().map(|raw| {
+            let resolved = self.resolve_extends(&dir, &raw);
+            (raw, resolved)
+        }).collect::<Vec<_>>();
+        self.direct_inputs.insert(path.to_owned(), inputs.clone());
+        for (extends, resolved) in inputs {
             let package_extends = is_package_extends(&dir, &extends);
-            let base = match self.resolve_extends(&dir, &extends) {
+            let base = match resolved {
                 Ok(base) => base,
                 Err(error) if package_extends => {
                     effective.missing_base();

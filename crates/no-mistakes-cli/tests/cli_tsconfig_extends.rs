@@ -72,3 +72,60 @@ fn json_type_edge_respects_forced_config_and_inherited_override() {
         }
     }
 }
+
+fn config_graph(command: &str, path: &str, depth: &str) -> serde_json::Value {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../no-mistakes/fixtures/ts-resolver/config-links");
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args([
+            command,
+            path,
+            "--depth",
+            depth,
+            "--format",
+            "json",
+            "--lock-timeout",
+            "0",
+        ])
+        .arg("--root")
+        .arg(root)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    serde_json::from_slice(&output.stdout).unwrap()
+}
+
+#[test]
+fn config_graph_follows_direct_bases_without_program_sources() {
+    let base = "base/tsconfig.json";
+    let middle = "other/tsconfig.build.json";
+    let app = "app/tsconfig.json";
+    assert_eq!(
+        config_graph("dependents", base, "2")["files"],
+        serde_json::json!([
+            {"path": middle, "depth": 1, "via": ["asset"]},
+            {"path": app, "depth": 2, "via": ["asset"]}
+        ])
+    );
+    assert_eq!(
+        config_graph("dependencies", app, "1")["files"],
+        serde_json::json!([
+            {"path": middle, "depth": 1, "via": ["asset"]},
+            {"path": "packages/shared/strict.json", "depth": 1, "via": ["asset"]}
+        ])
+    );
+}
+
+#[test]
+fn config_graph_reports_missing_base() {
+    let report = config_graph("dependencies", "missing/tsconfig.json", "1");
+    assert_eq!(report["files"], serde_json::json!([]));
+    assert!(
+        report["diagnostics"].to_string().contains("./absent"),
+        "{report}"
+    );
+}

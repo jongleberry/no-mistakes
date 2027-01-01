@@ -6,13 +6,19 @@ use crate::embedded::walk::variants::expression;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression, TemplateLiteral};
 
-/// The template and builder identifier of an executor call with exactly this
-/// shape. Any other interpolation, a different second argument, or an extra
-/// argument is not recognized.
+/// A third options identifier cannot execute a mutation while evaluating
+/// the arguments. Keep computed options and spreads opaque.
 pub(in crate::embedded::walk) fn shape<'a>(
     call: &'a CallExpression<'a>,
 ) -> Option<(Option<&'a TemplateLiteral<'a>>, &'a Expression<'a>)> {
-    if call.optional || call.arguments.len() != 2 {
+    if call.optional
+        || !(call.arguments.len() == 2
+            || (call.arguments.len() == 3
+                && matches!(
+                    call.arguments[2].as_expression()?,
+                    Expression::Identifier(_)
+                )))
+    {
         return None;
     }
     let argument = unwrap_ts_wrappers(call.arguments[0].as_expression()?);

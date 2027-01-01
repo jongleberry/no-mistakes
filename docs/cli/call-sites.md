@@ -1,5 +1,12 @@
 # `no-mistakes call-sites`
 
+A C# receiver inferred from a factory or alternative values and a Swift
+extension's bare property read can point to more than one declaration.
+Native call sites return one row per file. A definite reference takes
+precedence over a possible match in that file. Only a possible match on
+its own carries `possible: true`. If all uses are possible, the dead-exports
+report marks the member with `uncertain: true`.
+
 A Rust file can define both a free function and a method named `parse`.
 An ambiguous result groups references by declaration. A call through a
 receiver of unknown type can appear under several methods, marked uncertain.
@@ -13,8 +20,13 @@ A signature change can break callers even when imports stay the same. Each
 matching call identifies its location and, where known, the enclosing caller,
 argument count, spreads and coarse argument shapes.
 
+TypeScript and JavaScript constructor calls such as `new Paint("blue")`
+show the arguments passed to the exported class. A local parameter named
+`Paint` shadows the import, so constructing that parameter does not count.
+
 A TypeScript caller can reach an exported function through a nested project's
-`paths` mapping even when the target lies outside its `baseUrl`. A root alias
+`paths` mapping even when the caller has no `baseUrl` or the target lies
+outside it. This includes named and namespace imports through barrels. A root alias
 that does not apply to the caller cannot establish a call site.
 
 TypeScript assertions and `satisfies` preserve the identity of an exported

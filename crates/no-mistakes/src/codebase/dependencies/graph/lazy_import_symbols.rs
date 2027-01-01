@@ -16,7 +16,7 @@ fn bfs_skipping_symbol_owner_files(
     allowed: Option<&HashSet<EdgeKind>>,
     roles: Option<EdgeRoleView<'_>>,
 ) -> Vec<NodeEntry> {
-    bfs_skipping_symbol_owner_files_excluding_files(starts, edges, max_depth, allowed, &HashSet::new(), roles)
+    bfs_skipping_symbol_owner_files_excluding_files(starts, edges, max_depth, allowed, &HashSet::new(), roles, None)
 }
 
 fn bfs_skipping_symbol_owner_files_excluding_files(
@@ -26,6 +26,7 @@ fn bfs_skipping_symbol_owner_files_excluding_files(
     allowed: Option<&HashSet<EdgeKind>>,
     excluded: &HashSet<PathBuf>,
     roles: Option<EdgeRoleView<'_>>,
+    skipped: Option<&FxHashSet<Edge>>,
 ) -> Vec<NodeEntry> {
     let mut visited: FxHashSet<(NodeId, Option<Arc<Path>>)> = fx_set();
     let mut queue: VecDeque<(NodeId, usize, Option<Arc<Path>>)> = VecDeque::new();
@@ -89,6 +90,12 @@ fn bfs_skipping_symbol_owner_files_excluding_files(
                     }
                 }
                 if !allowed.is_none_or(|a| a.contains(kind)) {
+                    continue;
+                }
+                if skipped.is_some_and(|edges| {
+                    matches!(node, NodeId::File(_)) && matches!(neighbor, NodeId::Symbol { .. })
+                        && edges.contains(&(neighbor.clone(), node.clone(), *kind))
+                }) {
                     continue;
                 }
                 if excluded_node(neighbor, excluded) {

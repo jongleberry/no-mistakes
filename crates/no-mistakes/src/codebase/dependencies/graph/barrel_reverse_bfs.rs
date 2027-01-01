@@ -175,10 +175,7 @@ impl DepGraph {
                     else {
                         continue;
                     };
-                    let sibling_acts =
-                        *kind == EdgeKind::ReactRender && reachability == Reachability::LoadEffect;
-                    if selects_barrel_exports(*kind)
-                        && !sibling_acts
+                    if self.narrows_barrel_consumer(*kind, reachability, neighbor, file)
                         && !matches!(neighbor, NodeId::File(importer) if barrels.triggers_fallback(importer, file))
                     {
                         continue;

@@ -79,40 +79,9 @@ impl ReferenceFacts<'_> {
             Self::Dotnet(facts) => dotnet_name_files(facts, declaration, name, linked),
         }
     }
-
-    pub(crate) fn reverse_adjacency(&self) -> HashMap<PathBuf, BTreeSet<PathBuf>> {
-        let mut edges = Vec::new();
-        let interner = PathInterner::new();
-        match self {
-            Self::Lang(facts, import_kind, ref_kind) => {
-                emit_lang_edges(facts, *import_kind, *ref_kind, &mut edges, &interner, None);
-                if *ref_kind == EdgeKind::RustUse {
-                    emit_mod_edges(facts, EdgeKind::RustMod, &mut edges, &interner);
-                }
-            }
-            Self::Swift(facts) => {
-                let scope = SwiftScope::new(facts);
-                collect_scoped_swift_imports(facts, &mut edges, &interner, &scope, || {});
-                collect_scoped_swift_references(facts, &mut edges, &interner, &scope);
-            }
-            Self::Php(facts) => emit_php_edges(facts, &mut edges, &interner, None),
-            Self::Dotnet(facts) => {
-                collect_dotnet_using_edges(facts, &mut edges, &interner);
-                collect_dotnet_reference_edges(facts, &mut edges, &interner);
-            }
-        }
-        let mut reverse: HashMap<PathBuf, BTreeSet<PathBuf>> = HashMap::new();
-        for (from, to, _) in edges {
-            if let (Some(from_path), Some(to_path)) = (from.as_file(), to.as_file()) {
-                reverse
-                    .entry(to_path.to_path_buf())
-                    .or_default()
-                    .insert(from_path.to_path_buf());
-            }
-        }
-        reverse
-    }
 }
+
+include!("native_reverse.rs");
 
 fn swift_name_files(
     facts: &crate::codebase::swift::SwiftFactMap,

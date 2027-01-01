@@ -56,9 +56,12 @@ pub(super) fn failed(facts: &CheckFileFacts) -> Read {
 }
 
 fn collect(file: &Path, source: &str, program: &Program<'_>, root: Option<&Path>) -> Parsed {
+    let facts = collect_usage_file_facts(file, source, program, None);
+    let mut symbols = extract_symbols_from_program(program, source);
+    symbols.imports.extend_from_slice(&facts.forwards);
     (
-        Arc::new(collect_usage_file_facts(file, source, program)),
-        Arc::new(extract_symbols_from_program(program, source)),
+        Arc::new(facts),
+        Arc::new(symbols),
         root.map(|root| {
             crate::react_traits::analyze::file::analyze_program(file, root, source, program, None)
         })
@@ -73,16 +76,56 @@ pub(super) fn symbols(read: &Read) -> Option<Arc<FileSymbols>> {
         .map(|(_, symbols, _)| Arc::clone(symbols))
 }
 
-pub(super) fn incomplete_files(root: &Path, reads: &Reads) -> Vec<IncompleteFile> {
-    let mut files: Vec<_> = reads
+pub(super) fn report_gaps(
+    root: &Path,
+    reads: &Reads,
+    linker: &super::link::Linker<'_>,
+) -> Vec<IncompleteFile> {
+    // Release all read guards before following a barrel. The linker may populate reads.
+    let pending: Vec<_> = reads
         .iter()
         .filter_map(|read| {
-            let unread = read.value().as_ref().err()?;
-            Some(unread.at(relative_string(root, read.key())))
+            let facts = &read.value().as_ref().ok()?.0;
+            (!facts.loader_gaps.is_empty()).then(|| (read.key().clone(), Arc::clone(facts)))
         })
         .collect();
+    let mut files = Vec::new();
+    for (path, facts) in pending {
+        for gap in &facts.loader_gaps {
+            if super::gaps::relevant(gap, &path, linker) {
+                let what = if gap.fallback {
+                    "fallback component"
+                } else {
+                    "component"
+                };
+                files.push(IncompleteFile {
+                    file: relative_string(root, &path),
+                    reason: "missing-facts".into(),
+                    message: format!(
+                        "Cannot determine which {what} {} loads at line {}",
+                        gap.wrapper, gap.line
+                    ),
+                });
+            }
+        }
+    }
+    files.extend(incomplete_files(root, reads));
     files.sort();
     files
+}
+
+pub(super) fn incomplete_files(root: &Path, reads: &Reads) -> Vec<IncompleteFile> {
+    reads
+        .iter()
+        .filter_map(|read| {
+            Some(
+                read.value()
+                    .as_ref()
+                    .err()?
+                    .at(relative_string(root, read.key())),
+            )
+        })
+        .collect()
 }
 
 pub(super) fn target(

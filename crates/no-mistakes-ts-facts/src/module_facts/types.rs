@@ -140,6 +140,8 @@ pub struct TypeScriptModuleFacts {
     pub require_bindings: Vec<RequireBinding>,
     #[serde(skip)]
     pub mock_import_spans: Vec<ModuleSpan>,
+    #[serde(skip)]
+    pub spy_members: crate::fx::FxHashMap<usize, Vec<String>>,
     /// Byte ranges of `unsupported` diagnostics that cannot hide an importer
     /// (overloads, ambient declarations, whole-file CommonJS export assignments).
     /// They stay in `diagnostics` so module completeness is unchanged.

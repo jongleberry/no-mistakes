@@ -119,6 +119,7 @@ pub struct TsFileFacts {
     pub import_inactive_call_ranges: Vec<(u32, u32)>,
     pub unknown_calls: Vec<UnknownCall>,
     pub call_sites: Vec<CallSiteFact>,
+    pub(crate) constructors: Vec<CallSiteFact>,
     pub call_owners: Vec<CallOwnerFact>,
     pub manual_mock_specifiers: Vec<no_mistakes_ts_facts::module_facts::ManualMock>,
     pub manual_forwards: Vec<no_mistakes_ts_facts::module_facts::ManualForward>,

@@ -15,18 +15,15 @@ use syn::visit::{self, Visit};
 use syn::{Attribute, ExprMethodCall, ExprPath, File, ItemImpl, ItemType, Macro, Path, UseTree};
 use type_words::TypeWords;
 
+type ReferenceSet = FxHashSet<String>;
+
 pub(super) fn collect_references(
     file: &File,
     module: Option<&str>,
     capture_lines: &mut BTreeMap<String, u32>,
     members: &mut RustMembers,
     collect_local_names: bool,
-) -> (
-    Vec<String>,
-    Vec<String>,
-    FxHashSet<String>,
-    FxHashSet<String>,
-) {
+) -> (Vec<String>, Vec<String>, ReferenceSet, ReferenceSet) {
     let mut visitor = RefVisitor {
         hidden_receivers: &mut members.hidden_receivers,
         generated: false,
@@ -62,17 +59,17 @@ pub(super) fn collect_references(
 }
 
 struct RefVisitor<'a, 'ast> {
-    hidden_receivers: &'a mut FxHashSet<String>,
+    hidden_receivers: &'a mut ReferenceSet,
     generated: bool,
     in_opaque: bool,
-    opaque_refs: FxHashSet<String>,
+    opaque_refs: ReferenceSet,
     capture_lines: &'a mut BTreeMap<String, u32>,
-    references: FxHashSet<String>,
-    paths: FxHashSet<String>,
+    references: ReferenceSet,
+    paths: ReferenceSet,
     /// The dotted path being read. Most names repeat, so only a new one is copied.
     path: String,
     /// Names called on a value, whose type the path alone does not say.
-    method_calls: FxHashSet<String>,
+    method_calls: ReferenceSet,
     words: TypeWords<'ast>,
     /// What each `use … as` renames a name to.
     renames: Vec<(String, String)>,
@@ -115,6 +112,12 @@ impl<'ast> Visit<'ast> for RefVisitor<'_, 'ast> {
         }
     }
 
+    fn visit_trait_item_fn(&mut self, item: &'ast syn::TraitItemFn) {
+        if item.sig.receiver().is_some() {
+            self.hidden_receivers.insert(item.sig.ident.to_string());
+        }
+        visit::visit_trait_item_fn(self, item);
+    }
     fn visit_impl_item_fn(&mut self, item: &'ast syn::ImplItemFn) {
         if matches!(item.vis, syn::Visibility::Inherited) && item.sig.receiver().is_some() {
             self.hidden_receivers.insert(item.sig.ident.to_string());
@@ -139,19 +142,16 @@ impl<'ast> Visit<'ast> for RefVisitor<'_, 'ast> {
 
     fn visit_use_tree(&mut self, node: &'ast UseTree) {
         match node {
-            UseTree::Name(name) => {
-                self.record_ident(&name.ident);
+            UseTree::Name(syn::UseName { ident })
+            | UseTree::Rename(syn::UseRename { ident, .. }) => {
+                self.record_ident(ident);
                 if self.collect_local_names {
                     self.imported.push(self.path.clone());
                 }
-            }
-            UseTree::Rename(rename) => {
-                self.record_ident(&rename.ident);
-                if self.collect_local_names {
-                    self.imported.push(self.path.clone());
+                if let UseTree::Rename(rename) = node {
+                    self.renames
+                        .push((self.path.clone(), rename.rename.to_string()));
                 }
-                self.renames
-                    .push((self.path.clone(), rename.rename.to_string()));
             }
             UseTree::Path(path) => {
                 self.record_ident(&path.ident);

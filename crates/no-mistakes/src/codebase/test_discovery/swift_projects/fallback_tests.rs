@@ -147,3 +147,6 @@ fn missing_swift_facts_keeps_filename_fallback_active() {
         .any(|path| path.ends_with("apps/mobile/Tests/MobileAppTests.swift")));
     assert!(discovered.unconfigured_swift_tests.is_empty());
 }
+
+#[path = "fallback_tests/sources.rs"]
+mod sources;

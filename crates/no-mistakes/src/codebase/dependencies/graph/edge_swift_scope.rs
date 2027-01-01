@@ -16,6 +16,13 @@ struct SwiftScope<'a> {
     by_file: FxHashMap<&'a Path, usize>,
 }
 
+pub(crate) fn swift_reference_scope(
+    facts: &crate::codebase::swift::SwiftFactMap,
+) -> impl Fn(&Path, &Path) -> bool + '_ {
+    let scope = SwiftScope::new(facts);
+    move |from, to| from != to && scope.allows(from, to) && scope.target_visible(from, to)
+}
+
 impl<'a> SwiftScope<'a> {
     fn new(facts: &'a crate::codebase::swift::SwiftFactMap) -> Self {
         Self::with_owner(facts, |path| swiftpm_owning_package(facts, path))

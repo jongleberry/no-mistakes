@@ -113,6 +113,7 @@ fn discover_from_projects_from_files(
     })?;
     let mut additional_configs = BTreeMap::<PathBuf, Vec<_>>::new();
     let mut project_scoped_paths = BTreeSet::new();
+    let mut swift_target_root_paths = BTreeSet::new();
     let linked_tests = request.linked_tests.filter(|m| !m.is_empty());
     let go_scope = go_commands::ProjectScope::new(&request, &projects);
     for path in files {
@@ -124,10 +125,9 @@ fn discover_from_projects_from_files(
         let mut matched = Vec::new();
         for (index, (project, filters)) in compiled.iter().enumerate() {
             if !go_scope.in_project(go_file.as_ref(), index) { continue; }
-            let (scoped, is_match, confirmed) = match_compiled_project(request.runner, project, filters, &rel);
-            if scoped && !inferred {
-                project_scoped_paths.insert(path.clone());
-            }
+            let (scoped, swift_root, is_match, confirmed) = match_compiled_project(request.runner, project, filters, &rel);
+            if scoped && !inferred { project_scoped_paths.insert(path.clone()); }
+            else if swift_root && !inferred { swift_target_root_paths.insert(path.clone()); }
             if is_match {
                 matched.push((index, *project, confirmed));
             } else if linked_tests.is_some_and(|m| m.contains_key(&(request.runner, index, path.clone()))) {
@@ -176,7 +176,7 @@ fn discover_from_projects_from_files(
     let mut discovered = discover_with_fallback(
         request,
         ProjectDiscoveryState {
-            files, targets_by_path, project_scoped_paths, authoritative_projects, swift_fallback,
+            files, targets_by_path, project_scoped_paths, swift_target_root_paths, authoritative_projects, swift_fallback,
         },
         prepared_reserved_projects,
     );

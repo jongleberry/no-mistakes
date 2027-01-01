@@ -661,8 +661,14 @@ target and is not excluded by that manifest (for example an unconfigured app
 beneath a root package) is also skipped and emits `unconfigured-swift-test`
 stating it belongs to no test target; non-test target sources and manifest
 exclusions emit no warning, and nested packages are judged by the innermost
-package folder. Incomplete configured roots retain filename fallback only inside
-their own folder: SwiftPM packages with missing or unparseable manifests,
+package folder. A `.swift` file under a test target's root that its explicit
+`sources` list leaves out also emits `unconfigured-swift-test`, unless the
+manifest or `tests.swift.projects` excludes it. Packages with a target whose
+`path` had to be guessed because it is computed emit no
+`unconfigured-swift-test` warning, while test selection stays unchanged and
+adjacent unconfigured apps or nested packages with known roots still warn.
+Incomplete configured roots retain filename fallback only inside their own
+folder: SwiftPM packages with missing or unparseable manifests,
 unresolved test target roots, or manifest gaps (excluding complete nested
 SwiftPM packages), and Xcode projects or workspaces with missing or malformed
 manifests or unreadable test-target members or groups. When Swift facts are
@@ -673,11 +679,18 @@ limit the runner command. Swift Testing selects suites by type and top-level
 tests by function name. A parameterized test runs all its cases.
 A file with two XCTest classes selects both,
 even if neither name ends in `Tests`. A qualified extension selects its
-owner. VSTest matches class names by substring, so similar names can
-also run. When the planner cannot safely name the classes, the file keeps
-the whole target or project and the plan explains why. This includes
-aliased XCTest owners, inherited .NET tests, NUnit namespace setup and
-VSTest filters over 16 KiB. The filter budget leaves room for the rest
+owner. In SwiftPM, a final subclass with its own tests can use a class
+filter when the same test target defines its base as a direct subclass of
+`XCTestCase`. The filter includes inherited tests on that subclass. Changing
+the shared base keeps the whole target because several classes can run its tests.
+
+VSTest matches class names by substring, so similar names can also run.
+A sealed .NET class with its own test methods can use a class filter even
+when it is partial. The planner keeps the whole project when another class
+could run inherited tests, as with an unsealed partial or derived class.
+Other reasons to keep a whole target or project include aliased XCTest
+owners, NUnit namespace setup and VSTest filters over 16 KiB. The plan
+explains why it kept the wider command. The filter budget leaves room for the rest
 of the Windows command line and is independent for each linked project
 target, so one oversized project does not widen another target's filter.
 
@@ -732,6 +745,11 @@ on different instances. The limit prevents one spec from exhausting the
 analysis while other specs still receive their own budgets. The limit alone
 adds no reason linking the spec to a changed file. An otherwise unaccounted
 change can still trigger full-suite fallback.
+
+`playwright-test-flow` also reads `tests.playwright.navigationHelpers`.
+It follows readable implementations first. Otherwise a declared call counts
+as one navigation on its single tracked page. Missing evidence of confirmation
+or interaction leaves the flow incomplete.
 
 For helpers listed in `tests.playwright.navigationHelpers`, the plan reads
 the URL at the call site even if the helper delegates to an npm package.
@@ -812,7 +830,12 @@ them.
 A workspace can list only some of its packages in `tests.rust.packages`. A file
 that Cargo cannot judge in an unlisted package, changed or not, counts for the
 listed packages that depend on it. With no listed dependent it adds nothing
-unless the planner selects the whole configured suite.
+unless the planner selects the whole configured suite. Apart from an untraced
+fixture, a file does not use this unlisted-package fallback only when a test
+target or a `#[cfg(test)]` module positively reaches it and no product target
+or build script statically reads or embeds it. Absence from the product module
+tree is not enough: a `.rs` file that no target or module declares still uses
+the fallback.
 
 In an unlisted package, a changed file under `test-cases/` or `fixtures/` selects
 the whole configured suite if no test traces it, regardless of its extension.
@@ -821,9 +844,10 @@ A deleted `.rs` file that no test traces also selects the whole suite.
 Even when Cargo can judge a changed `.rs` file in an unlisted package, the
 planner selects the whole suite if a dependency override can hide dependents
 or if the package or any of its dependents has a binary. A test can start
-that binary without declaring a dependency. For files Cargo cannot judge, a
-dependency override or an untraced fixture selects the suite even if the file
-did not change.
+that binary without declaring a dependency. The positive test-only exception
+above is the only exception to this binary widening. For other files Cargo
+cannot judge, a dependency override or an untraced fixture selects the suite
+even if the file did not change.
 
 Cargo’s default test harness matches substrings. A filter for `first::`
 can also run `other::the_first::case`. When module names overlap in one

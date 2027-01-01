@@ -49,6 +49,14 @@ pub(crate) struct LocalModel {
     pub initializer: Span,
     pub lowered: lower::Lowered,
 }
+
+// Even a one-profile file reserves several key slots per B-tree node. Share
+// the full options across the indexes and keep lookups by borrowed value.
+type ProfileIndex<T> = std::collections::BTreeMap<
+    std::sync::Arc<super::EmbeddedSqlOptions>,
+    no_mistakes_core::fx::FxHashSet<T>,
+>;
+
 #[derive(Default)]
 pub(crate) struct FileModels {
     pub dynamic_scope: bool,
@@ -65,18 +73,10 @@ pub(crate) struct FileModels {
     pub signature_functions: FxHashMap<usize, Option<CallableId>>,
     pub calls: Vec<CallModel>,
     pub locals: FxHashMap<usize, LocalModel>,
-    pub executors: std::collections::BTreeMap<
-        super::EmbeddedSqlOptions,
-        no_mistakes_core::fx::FxHashSet<usize>,
-    >,
-    pub factories: std::collections::BTreeMap<
-        super::EmbeddedSqlOptions,
-        no_mistakes_core::fx::FxHashSet<usize>,
-    >,
-    pub sinks: std::collections::BTreeMap<
-        super::EmbeddedSqlOptions,
-        no_mistakes_core::fx::FxHashSet<Span>,
-    >,
+    pub executors: ProfileIndex<usize>,
+    // Only factory membership is queried. Empty sets need no entry.
+    pub factories: ProfileIndex<usize>,
+    pub sinks: ProfileIndex<Span>,
     pub writes: no_mistakes_core::fx::FxHashSet<usize>,
 }
 impl FileModels {

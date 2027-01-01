@@ -2,8 +2,13 @@ use super::{import, Emit, Role, SymbolId, Value};
 
 pub(super) fn value(v: &Value, emit: &mut Emit<'_>, callees: &mut Vec<SymbolId>) {
     match v {
-        Value::Import(reference) => import(reference, Role::Assertion, emit),
-        Value::Member(owner, _) | Value::Spread(owner) | Value::Await(owner) => {
+        Value::Import(reference) | Value::Dynamic(Some(reference)) => {
+            import(reference, Role::Assertion, emit);
+        }
+        Value::Fallback(_, owner)
+        | Value::Member(owner, _)
+        | Value::Spread(owner)
+        | Value::Await(owner) => {
             value(owner, emit, callees);
         }
         Value::PromiseAll(elements, _) | Value::ConsoleLog(_, elements) => {
@@ -14,6 +19,10 @@ pub(super) fn value(v: &Value, emit: &mut Emit<'_>, callees: &mut Vec<SymbolId>)
             for item in container.elements.iter().flatten().chain(fields) {
                 value(item, emit, callees);
             }
+        }
+        Value::Navigation(call) => {
+            value(&call.callee, emit, callees);
+            call.args.iter().for_each(|arg| value(arg, emit, callees));
         }
         Value::Call(callee, args, _) => {
             if let Value::Binding(symbol) = callee.as_ref() {
@@ -28,7 +37,8 @@ pub(super) fn value(v: &Value, emit: &mut Emit<'_>, callees: &mut Vec<SymbolId>)
             }
             args.iter().for_each(|arg| value(arg, emit, callees));
         }
-        Value::Binding(_)
+        Value::Dynamic(None)
+        | Value::Binding(_)
         | Value::RestItem(..)
         | Value::This
         | Value::Boolean(_)

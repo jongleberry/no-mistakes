@@ -1,7 +1,6 @@
 pub use crate::extract_model::{FileFacts, ProducerSite, WorkerSite};
 use crate::extract_visitor::QueueVisitor;
 use oxc_ast::ast::Program;
-use oxc_ast_visit::Visit;
 use oxc_semantic::Scoping;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -153,7 +152,7 @@ fn extract_queue_facts<'a>(
     super::number_scope::seed_program(&mut visitor, program);
     super::extract_processor::exports::index(&mut visitor, program);
     visitor.note_wrapper_replacements(program);
-    visitor.visit_program(program);
+    visitor.visit_with_members(program);
     visitor.publish_commonjs(program);
     visitor.publish_exports(program);
     super::extract_factory::resolve_default_function(&mut visitor.facts, program);

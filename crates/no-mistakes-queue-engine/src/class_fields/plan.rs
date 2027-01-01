@@ -30,7 +30,9 @@ pub(crate) struct KnownField<'a> {
 #[derive(Default)]
 pub(crate) struct FieldQueues<'a> {
     this_classes: FxHashMap<u32, (usize, bool)>,
-    ids: Vec<FxHashMap<String, u32>>,
+    pub owners: super::owners::Owners,
+    pub reassigned: FxHashSet<u32>,
+    pub ids: Vec<FxHashMap<String, u32>>,
     pub broadcast_types: FxHashSet<u32>,
     /// Call initializers are candidates only for publish, never ordinary enqueue.
     pub publish_calls: FxHashMap<u32, &'a Expression<'a>>,
@@ -53,6 +55,7 @@ impl<'a> FieldQueues<'a> {
         scope: Option<&oxc_semantic::Scoping>,
     ) -> Self {
         let mut planned = Self {
+            owners: fields.owners,
             this_classes: fields.this_classes,
             ..Self::default()
         };
@@ -87,6 +90,9 @@ impl<'a> FieldQueues<'a> {
                     .is_some_and(|ty| names.broadcast.matches(ty, scope));
                 if broadcast {
                     planned.broadcast_types.insert(id);
+                }
+                if field.sources.len() > 1 || field.sources.iter().any(|source| !source.direct) {
+                    planned.reassigned.insert(id);
                 }
                 if planned.add(&names, bindings, &name, id, field) {
                     ids.insert(name, id);

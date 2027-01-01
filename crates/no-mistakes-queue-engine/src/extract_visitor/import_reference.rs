@@ -73,6 +73,9 @@ impl QueueVisitor<'_> {
         if let Some(field) = self.field_binding(object) {
             return Some(field);
         }
+        if let Some(id) = self.member_field(object) {
+            return Some(ProducerBinding::Local(id));
+        }
         if let Some((reference, specifier, imported)) = self.namespace_member(object) {
             // Resolution finds the queue by this name.
             self.facts

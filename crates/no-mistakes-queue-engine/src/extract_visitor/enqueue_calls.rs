@@ -31,6 +31,9 @@ impl<'a> QueueVisitor<'a> {
         let Some(binding) = self.enqueue_receiver(method, &member.object, call.span.start) else {
             return;
         };
+        if method == "add" {
+            self.potential_flow(&binding, call);
+        }
         let possible = self.receiver_replaced(&binding);
         let recorded = self.facts.producers.len();
         if method == "add"

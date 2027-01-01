@@ -4,6 +4,7 @@ use std::collections::{HashMap, HashSet};
 /// What queues outside variable declarations add to a file's facts.
 #[derive(Debug, Default, Clone)]
 pub struct ClassFieldFacts {
+    pub(crate) members: Members,
     /// Constructor defaults of queues that no variable or field owns. They are
     /// judged themselves and never supply the defaults of a producer.
     pub unbound_defaults: Vec<QueueDefaultOptions>,
@@ -28,3 +29,20 @@ pub enum HeldNote {
 /// default import held by a field or `const`. `export default <name>` is also
 /// recorded under `"default"` so a direct default import finds the same queue.
 pub const BOUND_DEFAULT: &str = "bound:default";
+
+#[derive(Debug, Default, Clone)]
+pub(crate) struct Members {
+    pub classes: HashMap<String, usize>,
+    pub values: HashMap<String, Owner>,
+    pub fields: HashMap<(usize, String), u32>,
+    pub flows: HashSet<u32>,
+    pub workers: Vec<(usize, u32)>,
+    pub reads: HashMap<u32, (Owner, String)>,
+    pub flow_calls: HashMap<u32, Vec<super::ProducerSite>>,
+}
+
+#[derive(Debug, Clone)]
+pub(crate) enum Owner {
+    Local(usize, bool),
+    Import(String, bool),
+}

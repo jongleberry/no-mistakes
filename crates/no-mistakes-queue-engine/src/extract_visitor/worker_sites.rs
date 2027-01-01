@@ -100,6 +100,21 @@ impl<'a> QueueVisitor<'a> {
         let library = self.worker_constructor_library(callee);
         let broadcast = self.is_broadcast_constructor(callee, "BroadcastWorker");
         let index = self.push_worker(start, name, specifier, local_processor, class, library);
+        if let Some(Expression::StaticMemberExpression(member)) = arguments
+            .first()
+            .and_then(Argument::as_expression)
+            .map(Expression::get_inner_expression)
+        {
+            if member.property.name == "name" {
+                if let Some(id) = self
+                    .fields
+                    .receiver(&member.object)
+                    .or_else(|| self.member_field(&member.object))
+                {
+                    self.facts.class_fields.members.workers.push((index, id));
+                }
+            }
+        }
         if broadcast {
             let filter = self.broadcast_subject_filter(arguments);
             let worker = &mut self.facts.workers[index];

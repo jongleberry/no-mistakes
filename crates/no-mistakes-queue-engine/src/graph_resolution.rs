@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 mod factory_defaults;
 mod field_imports;
 mod job_option_sites;
+pub(super) mod members;
 mod processor;
 mod producer_library;
 mod queue_origin;

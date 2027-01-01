@@ -8,6 +8,9 @@ use oxc_span::GetSpan;
 impl<'a> ClassFields<'a> {
     /// Records a write to `this.<field>`, also from a destructuring target.
     pub fn write_target(&mut self, target: &AssignmentTarget<'_>) {
+        if let AssignmentTarget::AssignmentTargetIdentifier(id) = target {
+            self.owners.writes.insert(id.name.to_string());
+        }
         let (object, name) = match target {
             AssignmentTarget::StaticMemberExpression(member) => {
                 (&member.object, member.property.name.to_string())
@@ -24,6 +27,9 @@ impl<'a> ClassFields<'a> {
             }
             _ => return,
         };
+        if let Expression::Identifier(id) = unwrap_ts_wrappers(object) {
+            self.owners.writes.insert(id.name.to_string());
+        }
         if !matches!(unwrap_ts_wrappers(object), Expression::ThisExpression(_)) {
             return;
         }
@@ -46,6 +52,9 @@ impl<'a> ClassFields<'a> {
 
     /// `this[key] = value` can set any field of the class.
     fn note_computed_write(&mut self, object: &Expression<'_>) {
+        if let Expression::Identifier(id) = unwrap_ts_wrappers(object) {
+            self.owners.writes.insert(id.name.to_string());
+        }
         if !matches!(unwrap_ts_wrappers(object), Expression::ThisExpression(_)) {
             return;
         }

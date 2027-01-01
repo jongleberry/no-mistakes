@@ -13,7 +13,7 @@ use crate::codebase::ts_symbols::FileSymbols;
 use crate::fx::{FxHashMap, FxHashSet};
 #[doc(hidden)]
 pub use no_mistakes_ts_analysis::ancestry;
-use std::sync::{atomic::AtomicU64, Arc};
+use std::sync::Arc;
 mod cache_types;
 mod call_demand;
 mod call_demand_injected;
@@ -30,10 +30,6 @@ pub mod literal_sets;
 pub(crate) mod sql_relations;
 pub mod static_calls;
 mod string_literals;
-use cache_types::{
-    AppSelectorOccurrencesCache, AppTextTargetsCache, PlaywrightRoutesCache,
-    RouteReachableFilesCache,
-};
 pub(crate) use no_mistakes_ts_analysis::call_sites;
 pub use sql_relations::SqlRelationTargets;
 pub(crate) use string_literals::collect as collect_string_literals;
@@ -42,6 +38,7 @@ pub(crate) mod collect;
 pub mod cross_module;
 pub(crate) mod domain;
 mod map;
+pub use map::TsFactMap;
 mod map_iter;
 mod node_require;
 pub use map_iter::{TsFactMapIntoIter, TsFactMapIter, TsFactMapIterMut};
@@ -180,23 +177,12 @@ pub struct TsFileFacts {
     pub trpc_calls: Vec<crate::codebase::ts_trpc::TrpcCallFact>,
     pub playwright_navigation: Option<Arc<no_mistakes_playwright::navigation::FileNavigation>>,
     pub(crate) next_mount: no_mistakes_playwright::analysis::context::AppMount,
+    pub(crate) next_metadata_exports:
+        no_mistakes_playwright::next_metadata_exports::MetadataGeneratedExports,
     pub next_mappings:
         Option<Box<no_mistakes_playwright::nextjs_redirect_destinations::mappings::Mappings>>,
 }
 include!("facts/slots.rs");
-#[derive(Clone)]
-pub struct TsFactMap {
-    pub integration_route_links: crate::codebase::playwright_facts::integration::PreparedLinks,
-    facts: crate::codebase::ts_source::FileIdMap<TsFactSlot>,
-    plan: TsFactPlan,
-    /// Unique generations keep independently mutated clones from sharing stale cache entries.
-    playwright_scan_epoch: Arc<AtomicU64>,
-    pub(crate) playwright_scan_generation: u64,
-    pub(crate) app_selector_occurrences_cache: AppSelectorOccurrencesCache,
-    pub(crate) playwright_routes_cache: PlaywrightRoutesCache,
-    pub(crate) app_text_targets_cache: AppTextTargetsCache,
-    pub(crate) route_reachable_files_cache: RouteReachableFilesCache,
-}
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod domain_visible_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

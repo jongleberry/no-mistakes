@@ -135,6 +135,11 @@ fn analyze_project_with_prepared_inner<T>(
         filter.as_ref(),
     );
     crate::server_routes::remix::merge_remix_route_facts(prepared, &mut facts, filter.as_ref());
+    crate::server_routes::next_metadata::merge_prepared_next_metadata_facts(
+        prepared,
+        &mut facts,
+        filter.as_ref(),
+    );
     Ok(builder(prepared, &mut facts, &native_calls, &client_paths))
 }
 

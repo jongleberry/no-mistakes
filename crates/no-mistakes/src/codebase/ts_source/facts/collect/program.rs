@@ -171,6 +171,11 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         react_components,
         playwright_navigation,
         next_mount: mount::prepared(path, plan.next_mappings && parsed, program, source),
+        next_metadata_exports: if plan.next_mappings && parsed {
+            no_mistakes_playwright::next_metadata_exports::generated_exports(path, program, source)
+        } else {
+            Default::default()
+        },
         ..Default::default()
     };
     domain_fields::apply(&mut facts, domain);

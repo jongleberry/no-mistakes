@@ -25,7 +25,7 @@ fn collect_route_edges_with_graph_files(
     };
     let opts = &config_options.route;
     let project_route_globset = config_options.project_route_globset.as_ref();
-    let has_project_routes = project_route_globset.is_some();
+    let has_project_routes = project_route_globset.is_some() || config_options.next_metadata_active;
 
     if !has_project_routes
         && (opts.backend_pattern.is_empty() || opts.backend_register_object.is_empty())
@@ -38,18 +38,19 @@ fn collect_route_edges_with_graph_files(
         return vec![];
     }
 
-    let project_routes = project_route_globset.map_or(&[][..], |route_globset| {
-        resolution.route_projection.routes(ProjectRouteDefInputs {
+    let project_routes = if has_project_routes {
+        resolution.route_projection.routes(project_route_def_inputs(
             root,
-            all_files: graph_files.all(),
-            tsconfig: resolution.tsconfig,
-            tsconfig_catalog: resolution.tsconfig_catalog,
-            route_globset,
+            graph_files.all(),
+            resolution.tsconfig,
+            resolution.tsconfig_catalog,
             facts,
-            test_filter: config_options.test_filter.as_ref(),
-            session: resolution.session,
-        })
-    });
+            resolution.session,
+            config_options,
+        ))
+    } else {
+        &[]
+    };
     let mut edges = if project_http_calls_configured(resolution.plan, config_options) {
         collect_project_http_edges(
             root,

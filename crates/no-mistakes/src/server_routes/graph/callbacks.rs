@@ -146,6 +146,7 @@ pub(super) fn affected_files(
         message,
         UNRESOLVED_ROUTE | UNRESOLVED_REGISTER | UNRESOLVED_RECEIVER
     ) || message.starts_with("Unanalyzable TanStack Start ")
+        || message.starts_with("Unanalyzable Next.js metadata route ")
     {
         [super::relative_string(root, path)].into()
     } else {

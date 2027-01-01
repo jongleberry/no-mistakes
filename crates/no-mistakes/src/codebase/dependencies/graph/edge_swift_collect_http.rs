@@ -73,17 +73,16 @@ fn swift_typed_route_defs(inputs: &SwiftRouteDefInputs<'_>) -> Vec<(PathBuf, Str
             }
         }
     }
-    if let Some(route_globset) = config_options.project_route_globset.as_ref() {
-        for route in inputs.route_projection.routes(ProjectRouteDefInputs {
+    if config_options.project_route_globset.is_some() || config_options.next_metadata_active {
+        for route in inputs.route_projection.routes(project_route_def_inputs(
             root,
-            all_files: inputs.all_files,
-            tsconfig: inputs.tsconfig,
-            tsconfig_catalog: inputs.tsconfig_catalog,
-            route_globset,
-            facts: inputs.ts_facts,
-            test_filter: config_options.test_filter.as_ref(),
-            session: inputs.session,
-        }) {
+            inputs.all_files,
+            inputs.tsconfig,
+            inputs.tsconfig_catalog,
+            inputs.ts_facts,
+            inputs.session,
+            config_options,
+        )) {
             let file = no_mistakes_invocation::RepoPath::resolve_os_path(root, &route.file);
             let implicit_head = route.serves_head_for_get();
             for pattern in route.client_matching_patterns() {

@@ -53,6 +53,8 @@ type ServerRouteProjector = fn(
     &TsConfig,
     Option<&TsConfigCatalog>,
     &[PathBuf],
+    &[PathBuf],
+    &[crate::server_routes::next_metadata::MetadataApp],
     &dyn TsFactLookup,
     &AnalysisSession,
 ) -> crate::server_routes::ProjectReport;

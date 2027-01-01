@@ -48,6 +48,7 @@ pub fn prepare_analysis_with_config(
             crate::codebase::ts_source::facts::TsFactPlan {
                 route_refs: true,
                 server_routes: true,
+                next_mappings: true,
                 imports: needs_sibling_imports(&source_files, &sources),
                 ..Default::default()
             },

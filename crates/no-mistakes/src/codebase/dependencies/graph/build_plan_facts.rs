@@ -104,6 +104,7 @@ fn effective_ts_fact_plan(
     fact_plan.trpc_router &= trpc_configured;
     fact_plan.trpc_calls &= trpc_configured;
     fact_plan.imports |= fact_plan.trpc_router;
+    fact_plan.next_mappings |= options.is_some_and(|options| options.next_metadata_active);
     fact_plan.server_routes = options.is_some_and(|options| {
         options.project_route_globset.is_some()
             && (plan.routes

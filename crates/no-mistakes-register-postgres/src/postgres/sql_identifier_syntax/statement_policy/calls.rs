@@ -25,6 +25,7 @@ pub(super) fn empty(path: &Path) -> EmbeddedSqlFileFacts {
         exported_constants: Default::default(),
         exported_const_records: Default::default(),
         imported_record_escapes: Vec::new(),
+        static_fragments: Default::default(),
         pending_imported: Vec::new(),
         imported_call_lines: Default::default(),
         source_comment_spans: Vec::new(),

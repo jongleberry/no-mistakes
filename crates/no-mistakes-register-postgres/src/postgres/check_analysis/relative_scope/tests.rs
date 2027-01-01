@@ -19,7 +19,6 @@ use no_mistakes_core::codebase::ts_source::{
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-
 fn fixture_root() -> PathBuf {
     normalize_path(&PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
         "../../test-cases/rules/postgres-lock-ordering/fixture/fail-scoped-relative-executors",
@@ -145,6 +144,7 @@ fn files_without_relative_candidates_are_left_untouched() {
                     exported_constants: Default::default(),
                     exported_const_records: Default::default(),
                     imported_record_escapes: Vec::new(),
+                    static_fragments: Default::default(),
                     pending_imported: Vec::new(),
                     imported_call_lines: Default::default(),
                     source_comment_spans: Vec::new(),
@@ -354,6 +354,7 @@ fn embedded_facts(path: &Path, spans: Vec<(u32, u32)>) -> EmbeddedSqlFileFacts {
         exported_constants: Default::default(),
         exported_const_records: Default::default(),
         imported_record_escapes: Vec::new(),
+        static_fragments: Default::default(),
         pending_imported: Vec::new(),
         imported_call_lines: Default::default(),
         source_comment_spans: Vec::new(),

@@ -82,6 +82,7 @@ function declarationExportNames() {
     "executed-postgres-sql-types.d.ts",
     "postgres-idempotent-insert-types.d.ts",
     "postgres-source-types.d.ts",
+    "postgres-required-predicates-types.d.ts",
     "changes-types.d.ts",
     "string-literal-types.d.ts",
     "sql-relation-types.d.ts",

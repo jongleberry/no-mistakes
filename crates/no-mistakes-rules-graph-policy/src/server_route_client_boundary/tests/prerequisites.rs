@@ -92,3 +92,43 @@ fn standalone_boundary_resolves_global_fetch_bindings() {
         ]
     );
 }
+
+#[test]
+fn standalone_boundary_resolves_global_fetch_constructors() {
+    crate::tests::ensure_installed();
+    let root = no_mistakes_core::codebase::ts_resolver::normalize_path(&fixture(
+        "global-fetch-constructors",
+    ));
+    let config =
+        no_mistakes_core::config::v2::load_v2_config(&root, Some(&root.join(".no-mistakes.yml")))
+            .unwrap();
+    let findings = check(&root, &config).unwrap();
+    let mut locations: Vec<_> = findings.iter().map(|f| (f.file.as_str(), f.line)).collect();
+    locations.sort_unstable();
+    assert_eq!(
+        locations,
+        [
+            ("api/users/client.ts", 4),
+            ("api/users/client.ts", 5),
+            ("api/users/client.ts", 7),
+            ("api/users/client.ts", 9),
+            ("api/users/client.ts", 11),
+            ("api/users/client.ts", 12),
+            ("api/users/client.ts", 13),
+            ("api/users/client.ts", 14),
+            ("api/users/client.ts", 15),
+            ("api/users/client.ts", 16),
+            ("api/users/client.ts", 17),
+            ("api/users/client.ts", 18),
+            ("api/users/client.ts", 19),
+            ("api/users/client.ts", 21),
+            ("api/users/client.ts", 24),
+            ("api/users/client.ts", 26),
+            ("api/users/client.ts", 28),
+            ("api/users/client.ts", 30),
+            ("api/users/client.ts", 32),
+            ("api/users/reassigned-request.ts", 5),
+            ("api/users/reassigned-url.ts", 5),
+        ]
+    );
+}

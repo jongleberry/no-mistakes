@@ -2,9 +2,10 @@ fn collect_dart_http_call_edges(
     root: &Path,
     all_files: &[PathBuf],
     config_options: &GraphConfigOptions,
-    route_defs: &[(PathBuf, String)],
+    route_defs: &[RouteDef],
     sources: &SourceStore,
     interner: &PathInterner,
+    recall_route_matching: bool,
 ) -> Vec<Edge> {
     if config_options.dart_packages.is_empty() {
         return Vec::new();
@@ -40,7 +41,7 @@ fn collect_dart_http_call_edges(
                     method: (!call.method.is_empty() && call.method != "*").then_some(call.method),
                 })
                 .collect();
-            http_edges_for_calls(caller, &calls, route_defs, interner)
+            http_edges_for_calls(caller, &calls, route_defs, interner, recall_route_matching)
         })
         .collect()
 }

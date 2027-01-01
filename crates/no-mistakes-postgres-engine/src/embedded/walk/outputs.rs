@@ -12,6 +12,7 @@ use oxc_ast::ast::{self, Expression, ImportDeclarationSpecifier};
 use oxc_span::{GetSpan, Span};
 use std::collections::BTreeSet;
 
+mod appended;
 mod conditions;
 mod executions;
 mod expressions;
@@ -37,6 +38,7 @@ pub(super) struct State {
     pub(super) facts: Facts,
     helpers: FxHashMap<String, TrustedSqlTag>,
     parameters: FxHashSet<u32>,
+    statement_parameters: FxHashSet<u32>,
     booleans: FxHashMap<u64, conditions::Parameter>,
     // Only requested extractions pay for provenance. Scope IDs never repeat across siblings.
     bindings: Bindings,

@@ -1,7 +1,9 @@
 mod declarations;
+mod loops;
 mod patterns;
 use super::hono::builders::{collect_constants, hoisted, lookup, Callable, Constants};
 use crate::server_routes_extract::model::HonoExport;
+pub(super) use loops::Values;
 mod express;
 use oxc_ast::ast::Expression;
 use std::collections::HashMap;
@@ -14,6 +16,8 @@ pub(super) enum ExpressPath {
 }
 
 enum LocalValue {
+    List(crate::server_routes_extract::lists::List),
+    Iteration(Values),
     Text(String),
     SearchParams,
     MockHttp,
@@ -33,6 +37,7 @@ enum LocalValue {
 
 pub(super) struct ConstStringScopes {
     pub(super) constants: Constants,
+    pending: HashMap<u32, Vec<(String, Values)>>,
     scopes: Vec<HashMap<String, LocalValue>>,
 }
 
@@ -40,6 +45,7 @@ impl ConstStringScopes {
     pub(super) fn new(program: &oxc_ast::ast::Program<'_>) -> Self {
         Self {
             constants: collect_constants(&program.body),
+            pending: HashMap::new(),
             scopes: vec![HashMap::new()],
         }
     }

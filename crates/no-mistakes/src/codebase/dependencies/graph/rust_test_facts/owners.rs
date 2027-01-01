@@ -8,6 +8,12 @@ use crate::fx::{FxHashMap, FxHashSet, PathSet};
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
+impl super::RustTestFacts {
+    pub fn owner<'a>(&'a self, path: &'a Path) -> Option<&'a Path> {
+        find_owner(path, &self.target_owners, &self.crates)
+    }
+}
+
 pub(super) mod build;
 mod dispatch;
 mod origins;

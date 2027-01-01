@@ -7,17 +7,22 @@ precedence over a possible match in that file. Only a possible match on
 its own carries `possible: true`. If all uses are possible, the dead-exports
 report marks the member with `uncertain: true`.
 
-List every call site of an exported function, with coarse argument shapes.
+List every call site of an exported function or class, with coarse argument shapes.
 
 ```sh
 no-mistakes call-sites src/api.mts handler --format json
 ```
 
-Use this to see how a function is actually called before changing its signature.
+Use this to see how a function or class is actually called before changing its signature.
 The query prepares one project-wide call graph and reports invocations whose
 resolved callable identity matches the export. Each call site reports `file`,
 `line`, enclosing `caller` (when determinable), `argCount`, `hasSpread`, and a
 per-argument `args` shape.
+
+An exported class (or factory-created binding such as `export const Paint = makeClass()`)
+can be queried; resolved `new` calls are listed. `super(...)`, `Reflect.construct`,
+and `new (await import(...)).Name()` are not listed, so a short list does not rule
+those out.
 
 Argument shapes are coarse syntactic tags — `string`, `number`, `boolean`,
 `null`, `identifier`, `object`, `array`, `arrow`, `call`, `spread`, or `other` —

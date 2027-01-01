@@ -69,6 +69,7 @@ pub struct TemplateRelationOptions {
     /// Exact input paths and named exports, shared across the batch's file targets.
     pub constants: std::sync::Arc<BTreeMap<std::path::PathBuf, BTreeSet<String>>>,
     pub tags: Vec<TrustedSqlTag>,
+    pub identifier_helpers: BTreeMap<TrustedSqlTag, usize>,
     pub executors: Option<crate::embedded::EmbeddedSqlOptions>,
 }
 
@@ -82,6 +83,7 @@ pub fn template_relations_from_program(
     failure: Option<ParseFailure>,
 ) -> TemplateRelationFacts {
     let options = TemplateRelationOptions {
+        identifier_helpers: Default::default(),
         constants: Default::default(),
         tags: tags.to_vec(),
         executors: None,
@@ -129,7 +131,7 @@ pub fn template_relations_with_options(
             units::collect(
                 program,
                 source,
-                &options.tags,
+                options,
                 constants,
                 &executor_call_starts,
                 &mut facts.unresolved,
@@ -150,7 +152,7 @@ pub fn template_relations_with_options(
             units::collect(
                 program,
                 source,
-                &options.tags,
+                options,
                 constants,
                 &std::collections::HashSet::new(),
                 &mut facts.unresolved,

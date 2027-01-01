@@ -78,3 +78,33 @@ fn client_matching_patterns_preserve_optional_and_catchall_modifiers() {
         &optional_regex
     ));
 }
+
+#[test]
+fn affixed_patterns_and_head_on_get_flags_are_preserved() {
+    let make = |framework: Framework, raw_path: &str| ServerRoute {
+        file: "server.ts".to_string(),
+        line: 1,
+        method: "get".to_string(),
+        route: raw_path.to_string(),
+        raw_path: raw_path.to_string(),
+        query_params: Vec::new(),
+        framework,
+        matching_paths: Vec::new(),
+        implicit_head: false,
+    };
+    let affixed = make(Framework::Express, "/api/docs/prefixed/v-:name.md");
+    assert!(affixed.has_affixed_parameter(&affixed.raw_path));
+    assert!(affixed.is_project_http_pattern(&affixed.raw_path));
+    assert!(affixed.serves_head_for_get());
+
+    let regex_affixed = make(Framework::Express, "/items/:id{[0-9]+}.md");
+    assert_eq!(
+        regex_affixed.client_matching_patterns().collect::<Vec<_>>(),
+        vec!["/items/:id{[0-9]+}.md"]
+    );
+    assert!(make(Framework::KoaRouter, "/items").serves_head_for_get());
+    assert!(make(Framework::Nestjs, "/items").serves_head_for_get());
+    assert!(make(Framework::Bun, "/items").serves_head_for_get());
+    assert!(make(Framework::Nextjs, "/items").serves_head_for_get());
+    assert!(make(Framework::TanstackStart, "/items").serves_head_for_get());
+}

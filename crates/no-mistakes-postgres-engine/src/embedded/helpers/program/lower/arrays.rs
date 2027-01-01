@@ -102,3 +102,51 @@ pub(super) fn mapped_literals(scope: &Scope<'_, '_>, init: &Expression<'_>) -> O
         .collect::<Option<_>>()
         .map(Expr::Array)
 }
+
+/// The whole projection occupies one bind. The callback reads only its own
+/// element, so it cannot capture and append to the statement being built.
+pub(super) fn projected_list(scope: &Scope<'_, '_>, hole: &Expression<'_>) -> bool {
+    use oxc_ast::ast::{BindingPattern, LogicalOperator};
+    let Expression::CallExpression(call) = hole.get_inner_expression() else {
+        return false;
+    };
+    let Expression::StaticMemberExpression(method) = call.callee.get_inner_expression() else {
+        return false;
+    };
+    let Expression::Identifier(rows) = method.object.get_inner_expression() else {
+        return false;
+    };
+    let [Argument::ArrowFunctionExpression(arrow)] = call.arguments.as_slice() else {
+        return false;
+    };
+    let [param] = arrow.params.items.as_slice() else {
+        return false;
+    };
+    let BindingPattern::BindingIdentifier(item) = &param.pattern else {
+        return false;
+    };
+    let Some(body) = arrow.body.as_expression() else {
+        return false;
+    };
+    let body = match body.get_inner_expression() {
+        Expression::LogicalExpression(coalesce)
+            if coalesce.operator == LogicalOperator::Coalesce
+                && matches!(
+                    coalesce.right.get_inner_expression(),
+                    Expression::NullLiteral(_) | Expression::BooleanLiteral(_)
+                ) =>
+        {
+            &coalesce.left
+        }
+        other => other,
+    };
+    method.property.name == "map"
+        && !method.optional
+        && !call.optional
+        && scope.params.iter().any(|name| name == rows.name.as_str())
+        && !arrow.r#async
+        && arrow.params.rest.is_none()
+        && param.initializer.is_none()
+        && matches!(body.get_inner_expression(), Expression::StaticMemberExpression(field)
+            if !field.optional && matches!(field.object.get_inner_expression(), Expression::Identifier(id) if id.name == item.name))
+}

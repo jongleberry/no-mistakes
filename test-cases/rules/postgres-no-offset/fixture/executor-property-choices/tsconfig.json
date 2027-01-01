@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "target": "esnext",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "baseUrl": ".",
+    "paths": {
+      "@db/psql": ["packages/db/src/index.mts"],
+      "@db/psql/types": ["packages/db/src/types.mts"],
+      "@db/core": ["packages/core/src/types.mts"]
+    }
+  },
+  "include": ["src/**/*.mts", "packages/**/*.mts"]
+}

@@ -31,6 +31,7 @@ fn read_with(
             .map(|label| label.offset() as usize),
     });
     let options = TemplateRelationOptions {
+        identifier_helpers: Default::default(),
         constants: Default::default(),
         tags: tags.to_vec(),
         executors: Some(executors),
@@ -404,7 +405,10 @@ fn memoized_fragment_fanout_and_empty_string_binds_behave_accurately() {
     let units = super::super::units::collect(
         &parsed.program,
         &source,
-        &tags,
+        &TemplateRelationOptions {
+            tags: tags.into(),
+            ..Default::default()
+        },
         None,
         &call_starts,
         &mut unresolved,

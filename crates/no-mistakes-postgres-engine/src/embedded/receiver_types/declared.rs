@@ -101,6 +101,7 @@ pub(super) fn method_return(
                 .find_map(|base| method_return(env, base, method, file, module).ok())
                 .ok_or_else(|| format!("missing method {method}")),
         },
+        Type::Optional(inner) => method_return(env, inner, method, file, module),
         Type::Intersection(members) => {
             if let Some(reason) = members
                 .iter()

@@ -478,3 +478,15 @@ fn dynamic_flow_bindings() {
         )],
     );
 }
+
+#[test]
+fn flow_proofs() {
+    assert_saved_fixture(
+        "playwright_test_flow_proofs",
+        &[c(
+            "proofs",
+            "playwright-test-flow/proofs",
+            ".no-mistakes.yml",
+        )],
+    );
+}

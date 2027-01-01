@@ -40,6 +40,17 @@ A return of `{ title }` rules out a legacy key. A return of
 spread must agree. Computed keys, parameter spreads in imported helpers,
 reassigned functions and unresolved imports leave the result uncertain.
 
+The rule can also follow a helper result stored in a local constant.
+Reading a property such as `labels.title` does not change the keys spread
+from `labels`. Passing the whole object to another function can.
+
+For local components, the rule checks whether every known caller omits
+the key. If a caller supplies the key and the component spreads it through
+another component to the DOM, the finding points to that caller.
+Destructuring the key out of rest props removes it. A rest parameter type
+can also explicitly forbid a key with `"data-testid"?: never`. Leaving it
+out of a structural type alone still allows extra properties.
+
 ## Counterexample
 
 ```tsx
@@ -82,8 +93,15 @@ defaults to `data-testid` and `data-pw`.
 
 The check follows same-name props through direct JSX returns, including
 object rest parameters and chains of imported function components. It can
-read inline object spreads and local constant objects whose references are
-spread-only. Later attributes or spreads can overwrite a forwarded key.
+read inline objects, local constants and fixed keys returned by local
+or imported helpers. Keep the object local and use direct property reads.
+Mutations, escaping aliases, optional calls and results from outside the
+project can leave the spread unproven.
+
+Caller evidence requires at least one caller and a local binding used only
+as a JSX tag or a direct call with a literal first argument or literal
+default. Exports, callbacks and unknown inputs keep that proof open.
+Later attributes or spreads can overwrite a forwarded key.
 Accessor properties, runtime spread sources, opaque component definitions,
 spreads within JSX attribute values, unresolved imports, and selected files
 with missing analysis facts use `options.unanalyzable`. It defaults to

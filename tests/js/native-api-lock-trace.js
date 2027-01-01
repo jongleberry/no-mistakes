@@ -17,6 +17,7 @@ const LOCK_FREE_METHODS = new Set([
   "postgresTableInventoryJson",
   "extractExecutedPostgresSqlJson",
   "postgresIdempotentInsertJson",
+  "postgresRequireMatchesJson",
 ]);
 
 function relativeDisplay(value, cwd) {

@@ -104,7 +104,7 @@ macro_rules! impl_helper_value {
                 $has_awaited_callback(self)
             }
             fn allow_event(&mut self, kind: $crate::test_flow::CallbackKind) {
-                if matches!(self, Self::Callback(actual) if *actual == kind) {
+                if matches!(self, Self::Callback(actual) if actual.accepts_event(kind)) {
                     *self = Self::Callback($crate::test_flow::CallbackKind::Safe);
                 }
             }

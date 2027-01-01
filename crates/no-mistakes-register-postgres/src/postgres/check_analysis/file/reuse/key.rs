@@ -19,8 +19,7 @@ impl PreWalkKey {
         options: &EmbeddedSqlOptions,
         head_calls_only: bool,
         imported: &BTreeSet<Cow<'_, str>>,
-        source: &str,
-        no_escapes: bool,
+        present: &super::names::ProfileNames<'_>,
         postgres_grouping: bool,
     ) -> Self {
         let mut key = options.clone();
@@ -35,12 +34,9 @@ impl PreWalkKey {
             key.track_explain_factory_handles = false;
             key.track_explain_factory_disposal = false;
         }
-        if no_escapes {
-            key.executor_names
-                .retain(|name| contains_exact_token(source, name));
-            key.executor_factory_names
-                .retain(|name| contains_exact_token(source, name));
-        }
+        key.executor_names.retain(|name| present.contains(name));
+        key.executor_factory_names
+            .retain(|name| present.contains(name));
         Self {
             options: key,
             types_empty: options.executor_type_names.is_empty(),
@@ -64,30 +60,6 @@ impl PreWalkKey {
         base.options.track_redundant_prelocks = false;
         base
     }
-}
-
-fn contains_exact_token(source: &str, needle: &str) -> bool {
-    let Some(first) = needle.chars().next() else {
-        return false;
-    };
-    let step = first.len_utf8();
-    let bytes = source.as_bytes();
-    let mut offset = 0;
-    while let Some(rel) = source[offset..].find(needle) {
-        let start = offset + rel;
-        let end = start + needle.len();
-        let left_ok = start == 0 || !is_ascii_ident_byte(bytes[start - 1]);
-        let right_ok = end == bytes.len() || !is_ascii_ident_byte(bytes[end]);
-        if left_ok && right_ok {
-            return true;
-        }
-        offset = start + step;
-    }
-    false
-}
-
-fn is_ascii_ident_byte(byte: u8) -> bool {
-    byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'$'
 }
 
 pub(super) fn imported_names<'a>(program: &'a oxc_ast::ast::Program<'_>) -> BTreeSet<Cow<'a, str>> {
@@ -121,7 +93,6 @@ pub(super) fn is_tx_inert(
 ) -> bool {
     has_no_tx
         && !signals.saw_using_decl.get()
-        && !signals.used_tx_appended_identifier.get()
         && !signals.saw_member_call_or_capture.get()
         && facts.calls.is_empty()
         && facts.pending_relative.calls.is_empty()

@@ -15,6 +15,7 @@ include!("catalog_covering.rs");
 include!("catalog_projection.rs");
 include!("catalog_projection_key.rs");
 include!("catalog_membership.rs");
+include!("catalog_declarations.rs");
 include!("catalog_selection.rs");
 include!("catalog_fallback.rs");
 include!("catalog_applicable.rs");

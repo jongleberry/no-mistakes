@@ -92,7 +92,7 @@ pub fn unread_findings<'a>(
     file: &'a str,
     embedded: &'a EmbeddedSqlFileFacts,
     columns: &'a JsonColumns<'a>,
-) -> impl Iterator<Item = RuleFinding> + 'a {
+) -> impl Iterator<Item = ((u32, u32), RuleFinding)> + 'a {
     embedded
         .calls
         .iter()
@@ -104,9 +104,9 @@ pub fn unread_findings<'a>(
             (is_unresolved_call(query) || query.is_unanalyzable())
                 && may_hold_json_write(call, embedded, span, columns)
         })
-        .map(move |(_, (call, _))| {
+        .map(move |(_, (call, &span))| {
             let line = call.line.max(1) as usize;
-            RuleFinding {
+            (span, RuleFinding {
                 rule: RULE_ID.to_string(),
                 file: file.to_string(),
                 line,
@@ -117,6 +117,6 @@ pub fn unread_findings<'a>(
                 target: Some("unanalyzable".to_string()),
                 causes: Vec::new(),
                 uncovered_lines: Vec::new(),
-            }
+            })
         })
 }

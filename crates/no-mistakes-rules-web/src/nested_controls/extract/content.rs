@@ -1,8 +1,8 @@
 //! What a value rendered into a control, or passed to a component, can contain.
 
 use super::facts::Item;
-use super::props::{self, Ancestor, Kind, UnanalyzableReason};
-use super::Collector;
+use super::props::{Ancestor, Kind, UnanalyzableReason};
+use super::{Collector, Render};
 use oxc_ast::ast::{Expression, LogicalOperator};
 use oxc_ast_visit::Visit;
 
@@ -13,6 +13,10 @@ impl<'a> Collector<'_, '_, 'a> {
         let kind = match (item, outer) {
             (item, Ancestor::Deferred(index)) => {
                 self.facts.uses[index].items.push((offset, item));
+                return;
+            }
+            (item @ Item::Rendered(..), outer) => {
+                self.facts.rendered.push((offset, item, outer));
                 return;
             }
             (Item::Control(inner), Ancestor::Definite(outer)) => Kind::Nested { inner, outer },
@@ -113,11 +117,15 @@ impl<'a> Collector<'_, '_, 'a> {
                 self.value(&logical.left, offset, ancestor);
                 self.value(&logical.right, offset, ancestor);
             }
-            _ if props::is_safe_literal_child(inner) => self.read_only(inner),
+            _ if self.primitive(inner, None) => self.read_only(inner),
             _ => {
                 if let Some(outer) = ancestor {
                     let reason = UnanalyzableReason::ChildExpression;
-                    self.record(offset, Item::Unanalyzable(reason), outer);
+                    let item = match self.render(inner, None) {
+                        Render::Unknown => Item::Unanalyzable(reason),
+                        tree => Item::Rendered(tree, reason),
+                    };
+                    self.record(offset, item, outer);
                 }
                 self.read_only(expression);
             }

@@ -8,6 +8,21 @@ fn check_json_snapshot_native_button_and_link_nesting() {
         "react_no_nested_buttons_and_links",
         &[
             (
+                "markup",
+                rules_path(RULE, "markup", "."),
+                rules_path(RULE, "configs", "wrappers-and-defaults.yml"),
+            ),
+            (
+                "rendered",
+                rules_path(RULE, "rendered", "."),
+                rules_path(RULE, "configs", "wrappers-and-defaults.yml"),
+            ),
+            (
+                "proof",
+                rules_path(RULE, "proof", "."),
+                rules_path(RULE, "configs", "wrappers-and-defaults.yml"),
+            ),
+            (
                 "configured",
                 rules_path(RULE, "fixture", "."),
                 rules_path(RULE, "configs", "check.yml"),
@@ -268,21 +283,28 @@ fn check_json_snapshot_native_button_and_link_nesting() {
         &[],
         &[],
     );
+    let markup = &reports["markup"]["report"];
+    assert_eq!(markup["rules"].as_array().unwrap().len(), 4);
+    assert_eq!(markup["advisories"].as_array().unwrap().len(), 6);
+    let rendered = &reports["rendered"]["report"];
+    assert_eq!(rendered["rules"].as_array().unwrap().len(), 1);
+    assert_eq!(rendered["rules"][0]["line"], 7);
+    assert_eq!(rendered["advisories"], serde_json::json!([]));
     let configured = &reports["configured"];
     assert_eq!(configured["exitCode"], 1);
     let findings = configured["report"]["rules"].as_array().unwrap();
-    assert_eq!(findings.len(), 8);
+    assert_eq!(findings.len(), 9);
     assert!(findings.iter().all(|finding| finding["rule"] == RULE));
     assert_eq!(
         configured["report"]["advisories"].as_array().unwrap().len(),
-        15
+        12
     );
     assert_eq!(
         reports["unanalyzable_report"]["report"]["rules"]
             .as_array()
             .unwrap()
             .len(),
-        23
+        21
     );
     assert_eq!(
         reports["unanalyzable_report"]["report"]["advisories"],
@@ -293,21 +315,21 @@ fn check_json_snapshot_native_button_and_link_nesting() {
             .as_array()
             .unwrap()
             .len(),
-        8
+        9
     );
     assert_eq!(
         reports["unanalyzable_advise"]["report"]["advisories"]
             .as_array()
             .unwrap()
             .len(),
-        15
+        12
     );
     assert_eq!(
         reports["unanalyzable_ignore"]["report"]["rules"]
             .as_array()
             .unwrap()
             .len(),
-        8
+        9
     );
     assert_eq!(
         reports["unanalyzable_ignore"]["report"]["advisories"],

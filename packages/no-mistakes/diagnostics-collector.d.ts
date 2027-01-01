@@ -78,6 +78,10 @@ export function collectDiagnostics(
   >,
 ): Promise<DiagnosticsResult<Api.WithInvocationResult<Api.PostgresCatalog> | string>>;
 export function collectDiagnostics(
+  operation: "postgresRequireMatches",
+  options: Api.PostgresRequireMatchesOptions,
+): Promise<DiagnosticsResult<Api.PostgresMatchReport[]>>;
+export function collectDiagnostics(
   operation: "postgresIdempotentInsert",
   options: Api.PostgresIdempotentInsertBatchOptions,
 ): Promise<DiagnosticsResult<Api.PostgresIdempotentInsertReport>>;

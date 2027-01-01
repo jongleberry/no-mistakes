@@ -46,6 +46,14 @@ impl PreparedSqlRelations {
         crate::invocation::check_timeout()?;
         let mut report = SqlRelationsReport::default();
         for (file, read) in read {
+            if let Some(message) = &self.config_error {
+                report.unresolved.push(UnresolvedRow {
+                    file: file.clone(),
+                    line: 1,
+                    reason: "config-error",
+                    message: Some(message.clone()),
+                });
+            }
             match read {
                 Ok(Err(names)) => {
                     anyhow::bail!("invalid sql constant: {file} has no export named {names}")

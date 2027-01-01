@@ -99,7 +99,7 @@ test("declarations expose invocation controls on every analysis", () => {
     /export function (\w+)\([\s\S]*?\): Promise<[^;]+>;/g,
   );
   const lockFree = new Set(
-    "version runCli parsePostgresSql postgresIdempotentInsert diagnosticsSnapshot lockStatus listSkills getSkill".split(
+    "version runCli parsePostgresSql postgresRequireMatches postgresIdempotentInsert diagnosticsSnapshot lockStatus listSkills getSkill".split(
       " ",
     ),
   );

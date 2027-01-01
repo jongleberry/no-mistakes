@@ -14,7 +14,7 @@ fn unspecified_direct_annotation_demand_keeps_all_profile_root_compatibility() {
         embedded_sql: true,
         embedded_sql_options: vec![options.clone()],
         embedded_sql_rule_ids: [(
-            options.clone(),
+            options.clone().into(),
             vec![EmbeddedSqlRuleScan::new("postgres-no-offset", &[], &[]).unwrap()],
         )]
         .into(),

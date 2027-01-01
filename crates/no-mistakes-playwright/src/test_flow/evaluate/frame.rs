@@ -74,22 +74,25 @@ impl<'a> Frame<'a> {
             Value::ConsoleLog(method, args) => {
                 self.console_log(method, args, line, modules, effects)?
             }
-            Value::Navigation(call) => self.navigation(call, line, modules, effects)?,
+            Value::Navigation(call) => return self.navigation(call, line, modules, effects),
             Value::Call(callee, args, awaited) => {
                 self.call(callee, args, *awaited, line, modules, effects)?
             }
             Value::Await(inner) => self.eval_await(inner, line, modules, effects)?,
             Value::New(callee, args) => self.construct(callee, args, line, modules, effects)?,
-            Value::Template(operations, _) => {
-                if self.references_fixture_op(operations) {
-                    return Err(
-                        "could not analyze Playwright operations inside a template substitution",
-                    );
-                }
-                Runtime::Other
-            }
+            Value::Template(operations, _) => return self.template_value(operations),
             _ => Runtime::Other,
         })
+    }
+
+    fn template_value(
+        &self,
+        operations: &crate::test_flow::ContainerReferences,
+    ) -> Result<Runtime<'a>, &'static str> {
+        if self.references_fixture_op(operations) {
+            return Err("could not analyze Playwright operations inside a template substitution");
+        }
+        Ok(Runtime::Other)
     }
 
     fn import_value(

@@ -1,0 +1,185 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "choices": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/choices.mts",
+          "line": 101,
+          "message": "src/choices.mts:101: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await run('SELECT id FROM conditional_required_property OFFSET 1')",
+          "target": "offset#9"
+        },
+        {
+          "file": "src/choices.mts",
+          "line": 108,
+          "message": "src/choices.mts:108: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await run('SELECT id FROM fallback_union_property OFFSET 1')",
+          "target": "offset#10"
+        },
+        {
+          "file": "src/choices.mts",
+          "line": 118,
+          "message": "src/choices.mts:118: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await run('SELECT id FROM computed_property OFFSET 1')",
+          "target": "offset#11"
+        },
+        {
+          "file": "src/choices.mts",
+          "line": 13,
+          "message": "src/choices.mts:13: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await run('SELECT id FROM optional_property OFFSET 1')",
+          "target": "offset#2"
+        },
+        {
+          "file": "src/choices.mts",
+          "line": 18,
+          "message": "src/choices.mts:18: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await run('SELECT id FROM defaulted_property OFFSET 1')",
+          "target": "offset#3"
+        },
+        {
+          "file": "src/choices.mts",
+          "line": 24,
+          "message": "src/choices.mts:24: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await run('SELECT id FROM borrowed_property OFFSET 1')",
+          "target": "offset#4"
+        },
+        {
+          "file": "src/choices.mts",
+          "line": 29,
+          "message": "src/choices.mts:29: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await run('SELECT id FROM mutable_property OFFSET 1')",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/choices.mts",
+          "line": 35,
+          "message": "src/choices.mts:35: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await run('SELECT id FROM reassigned_property OFFSET 1')",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/choices.mts",
+          "line": 42,
+          "message": "src/choices.mts:42: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await run('SELECT id FROM early_return_write OFFSET 1')",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/choices.mts",
+          "line": 69,
+          "message": "src/choices.mts:69: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await run('SELECT id FROM conditional_fallback OFFSET 1')",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/choices.mts",
+          "line": 74,
+          "message": "src/choices.mts:74: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await run('SELECT id FROM logical_or OFFSET 1')",
+          "target": "offset#5"
+        },
+        {
+          "file": "src/choices.mts",
+          "line": 8,
+          "message": "src/choices.mts:8: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await run('SELECT id FROM required_property OFFSET 1')",
+          "target": "offset"
+        },
+        {
+          "file": "src/choices.mts",
+          "line": 81,
+          "message": "src/choices.mts:81: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await run('SELECT id FROM direct_conditional OFFSET 1')",
+          "target": "offset#6"
+        },
+        {
+          "file": "src/choices.mts",
+          "line": 85,
+          "message": "src/choices.mts:85: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await (options.query ?? write)<Row>('SELECT id FROM inline_property OFFSET 1')",
+          "target": "offset#7"
+        },
+        {
+          "file": "src/choices.mts",
+          "line": 89,
+          "message": "src/choices.mts:89: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await (flag ? write : read)<Row>('SELECT id FROM inline_conditional OFFSET 1')",
+          "target": "offset#8"
+        },
+        {
+          "file": "src/choices.mts",
+          "line": 94,
+          "message": "src/choices.mts:94: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "await run('SELECT id FROM conditional_property OFFSET 1')",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/choices.mts",
+          "line": 113,
+          "reason": "unproven conditional consequent",
+          "receiver": "run",
+          "sourceLine": "await run('SELECT id FROM conditional_union_property OFFSET 1')"
+        },
+        {
+          "file": "src/choices.mts",
+          "line": 48,
+          "reason": "unproven fallback left operand",
+          "receiver": "run",
+          "sourceLine": "await run('SELECT id FROM spread_copy OFFSET 1')"
+        },
+        {
+          "file": "src/choices.mts",
+          "line": 53,
+          "reason": "unproven fallback left operand",
+          "receiver": "run",
+          "sourceLine": "await run('SELECT id FROM unsafe_property OFFSET 1')"
+        },
+        {
+          "file": "src/choices.mts",
+          "line": 58,
+          "reason": "unproven fallback left operand",
+          "receiver": "run",
+          "sourceLine": "await run('SELECT id FROM opaque_reexport OFFSET 1')"
+        }
+      ],
+      "unprovenMemberQuerySql": 4,
+      "warnings": []
+    }
+  }
+}

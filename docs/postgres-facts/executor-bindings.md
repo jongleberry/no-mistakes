@@ -122,6 +122,13 @@ the SQL at each call is still checked. A single `const alias = query` or
 `const guarded = options.query` stays unanalyzable. An options bag passed as
 `{ query }` to a configured executor is not a separate escape. An options-bag
 parameter is an escape only where `.query` is read or the parameter is forwarded.
+A conditional or fallback arm may be a property read such as `options.query` or
+`options.borrowedQuery` when the parameter's declared type proves that exact
+property is a configured executor type. A nullish fallback may use an optional
+property, or a property whose type includes `undefined`, because the fallback
+covers the absent case; a conditional may not. Every other arm must also prove;
+reads through copied or spread objects, opaque or unrelated types, destructured
+bindings, and properties replaced by a write do not.
 The four SQL structure low rules also support
 [bounded helper and builder recovery](low-helper-recovery.md): a helper transport
 is cleared only after its executor uses are analyzed. Opaque helpers and

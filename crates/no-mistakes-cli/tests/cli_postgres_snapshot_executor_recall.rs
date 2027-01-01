@@ -187,6 +187,49 @@ fn silent_executors_check_json_snapshot() {
 }
 
 #[test]
+fn executor_property_choices_check_json_snapshot() {
+    let rule = "postgres-no-offset";
+    let reports = assert_saved_fixture_report(
+        "postgres_executor_property_choices",
+        &[(
+            "choices",
+            rules_path(rule, "fixture", "executor-property-choices"),
+            rules_path(rule, "configs", "executor-property-choices.yml"),
+        )],
+        &[],
+        &["--only", rule, "--effort", "max"],
+    );
+    let report = &reports["choices"]["report"];
+    let findings = report["rules"].as_array().unwrap();
+    let gaps = report["unprovenMemberQuerySites"].as_array().unwrap();
+    let finding_at = |line: u32, target: &str| {
+        findings.iter().any(|site| {
+            site["file"] == "src/choices.mts"
+                && site["line"] == line
+                && site["target"].as_str().is_some_and(|found| found.starts_with(target))
+        })
+    };
+    let gaps_at = |line: u32| {
+        gaps.iter()
+            .filter(|site| site["file"] == "src/choices.mts" && site["line"] == line)
+            .count()
+    };
+    for line in [8, 13, 18, 24, 74, 81, 85, 89, 101, 108, 118] {
+        assert!(finding_at(line, "offset"), "line {line} must analyze the literal OFFSET");
+        assert_eq!(gaps_at(line), 0, "line {line} must not be a gap");
+    }
+    for line in [29, 35, 42, 69, 94] {
+        assert!(finding_at(line, "unanalyzable"), "line {line} must keep the SQL dynamic");
+        assert_eq!(gaps_at(line), 0, "line {line} must not be a gap");
+    }
+    for line in [48, 53, 58, 113] {
+        assert!(!finding_at(line, ""), "line {line} must not be analyzed");
+        assert_eq!(gaps_at(line), 1, "line {line} must stay unproven");
+    }
+    assert!(!finding_at(63, ""), "destructured unknown executors must not be analyzed");
+}
+
+#[test]
 fn silent_executors_review_check_json_snapshot() {
     let rule = "postgres-no-offset";
     assert_saved_fixture_report(

@@ -47,6 +47,7 @@ pub(super) fn shadow(ty: &mut Type, start: u32, shadows: &[(String, oxc_span::Sp
         Type::Readonly(inner)
         | Type::Project(inner, _)
         | Type::Promise(inner)
+        | Type::Optional(inner)
         | Type::Call(inner, ..) => {
             shadow(inner, start, shadows);
         }

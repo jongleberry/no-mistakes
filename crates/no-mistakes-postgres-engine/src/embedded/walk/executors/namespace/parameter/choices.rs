@@ -57,41 +57,74 @@ impl ScopeVisitor<'_> {
 
     // Lookup order is independent of the declaration and the eventual call.
     pub(in crate::embedded::walk) fn note_choice_read(&mut self, kind: oxc_ast::AstKind<'_>) {
-        let oxc_ast::AstKind::ChainExpression(chain) = kind else {
-            return;
-        };
-        let Some(member) = chain.expression.member_expression() else {
-            return;
-        };
-        let Some(key) = member.static_property_name().and_then(|name| name.as_str()) else {
-            return;
-        };
-        if self.executor_options.executor_type_names.is_empty()
-            || !self
-                .executor_options
-                .executor_names
-                .iter()
-                .any(|name| name == key)
-        {
+        match kind {
+            oxc_ast::AstKind::ChainExpression(chain) => {
+                let Some(member) = chain.expression.member_expression() else {
+                    return;
+                };
+                let Some(key) = member.static_property_name().and_then(|name| name.as_str()) else {
+                    return;
+                };
+                self.note_parameter_member_read(
+                    member.object(),
+                    key,
+                    chain.span.start,
+                    chain.span.end,
+                );
+            }
+            oxc_ast::AstKind::StaticMemberExpression(member) if !member.optional => {
+                self.note_parameter_member_read(
+                    &member.object,
+                    member.property.name.as_str(),
+                    member.span.start,
+                    member.span.end,
+                );
+            }
+            oxc_ast::AstKind::ComputedMemberExpression(member) if !member.optional => {
+                let Some(key) = member.static_property_name().and_then(|name| name.as_str()) else {
+                    return;
+                };
+                self.note_parameter_member_read(
+                    &member.object,
+                    key,
+                    member.span.start,
+                    member.span.end,
+                );
+            }
+            _ => {}
+        }
+    }
+
+    fn note_parameter_member_read(
+        &mut self,
+        object: &oxc_ast::ast::Expression<'_>,
+        key: &str,
+        start_offset: u32,
+        end_offset: u32,
+    ) {
+        if self.executor_options.executor_type_names.is_empty() {
             return;
         }
-        let Some((start, mut path)) = self.parameter_path(member.object()) else {
+        let Some((start, mut path)) = self.parameter_path(object) else {
             return;
         };
+        if !self.scoped.parameters.contains(start) {
+            return;
+        }
         path.push(key.to_owned());
-        let origins = self.member_origins(member.object());
-        let context = self.parameter_context(chain.span.start);
+        let origins = self.member_origins(object);
+        let context = self.parameter_context(start_offset);
         let proof = &mut self.member_query_proof;
         let member = MemberCall {
             sequence: 0,
-            span: (chain.span.start, chain.span.end),
+            span: (start_offset, end_offset),
             origins,
             owner: context.function.unwrap_or_default(),
             event: proof.next_event,
             retain_literal_on_escape: true,
         };
         proof.reads.lookups.insert(
-            chain.span.start,
+            start_offset,
             Lookup {
                 start,
                 path,

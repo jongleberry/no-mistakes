@@ -25,6 +25,7 @@ enum Type {
     Readonly(Box<Type>),
     Import(String, String),
     Object(BTreeMap<String, Type>, bool, Vec<Type>, bool),
+    Optional(Box<Type>),
     Union(Vec<Type>),
     Intersection(Vec<Type>),
     Promise(Box<Type>),
@@ -67,6 +68,7 @@ pub(crate) struct Requirement {
     ty: Type,
     path: Vec<String>,
     pub reason: Option<&'static str>,
+    pub(crate) absent_ok: bool,
 }
 
 impl Parameters {
@@ -87,6 +89,7 @@ impl Parameters {
             ty: self.annotations.get(&start)?.clone(),
             path,
             reason: None,
+            absent_ok: false,
         })
     }
 }
@@ -139,6 +142,7 @@ impl Request {
             matches!(
                 item.ty,
                 Type::Union(_)
+                    | Type::Optional(_)
                     | Type::Intersection(_)
                     | Type::Readonly(_)
                     | Type::Applied(_)
@@ -154,8 +158,8 @@ impl Request {
         resolve: &impl Fn(&str, &str, &Path) -> Option<(PathBuf, bool)>,
         lookup: &impl Fn(&Path) -> Option<Module>,
     ) -> Result<(), String> {
-        let env = prove::Env::new(resolve, lookup);
         self.0.iter().try_for_each(|item| {
+            let env = prove::Env::new(resolve, lookup, item.absent_ok);
             prove::prove(&env, &item.ty, &item.path, file, module)
                 .map_err(|error| item.reason.map_or(error, String::from))
         })

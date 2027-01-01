@@ -34,6 +34,14 @@ impl ScopeVisitor<'_> {
         &self,
         expression: &Expression<'_>,
     ) -> Option<Choice> {
+        self.executor_choice_with_absent(expression, false)
+    }
+
+    fn executor_choice_with_absent(
+        &self,
+        expression: &Expression<'_>,
+        absent_ok: bool,
+    ) -> Option<Choice> {
         if !self.executor_options.selects_executors() {
             return None;
         }
@@ -51,6 +59,7 @@ impl ScopeVisitor<'_> {
                 &branch.alternate,
                 "unproven conditional consequent",
                 "unproven conditional alternate",
+                false,
             ),
             Expression::LogicalExpression(branch) if branch.operator != LogicalOperator::And => {
                 self.join_executors(
@@ -58,36 +67,43 @@ impl ScopeVisitor<'_> {
                     &branch.right,
                     "unproven fallback left operand",
                     "unproven fallback right operand",
+                    true,
                 )
             }
             Expression::ChainExpression(chain) => {
                 let member = chain.expression.member_expression()?;
-                let key = member.static_property_name()?.as_str()?;
-                if !self
-                    .executor_options
-                    .executor_names
-                    .iter()
-                    .any(|name| name == key)
-                {
-                    return None;
-                }
-                let reason = "unproven optional executor property";
-                let request = self
-                    .parameter_path(member.object())
-                    .and_then(|(start, mut path)| {
-                        path.push(key.to_owned());
-                        self.scoped.parameters.requirement(start, path)
-                    });
-                let Some(mut request) = request else {
-                    return Some(Choice::known(Some(reason)));
-                };
-                let mut choice = Choice::known(None);
-                request.reason = Some(reason);
-                choice.reads.insert(chain.span.start, request);
-                Some(choice)
+                self.executor_property_choice(
+                    member.object(),
+                    member.static_property_name()?.as_str()?,
+                    chain.span.start,
+                    "unproven optional executor property",
+                    absent_ok,
+                )
             }
             _ => None,
         }
+    }
+
+    fn executor_property_choice(
+        &self,
+        object: &Expression<'_>,
+        key: &str,
+        offset: u32,
+        reason: &'static str,
+        absent_ok: bool,
+    ) -> Option<Choice> {
+        let Some((start, mut path)) = self.parameter_path(object) else {
+            return None;
+        };
+        path.push(key.to_owned());
+        let Some(mut request) = self.scoped.parameters.requirement(start, path) else {
+            return Some(Choice::known(Some(reason)));
+        };
+        request.absent_ok = absent_ok;
+        let mut choice = Choice::known(None);
+        request.reason = Some(reason);
+        choice.reads.insert(offset, request);
+        Some(choice)
     }
 
     fn absent(&self, value: &Expression<'_>) -> bool {
@@ -95,7 +111,7 @@ impl ScopeVisitor<'_> {
             || matches!(unwrap_ts_wrappers(value), Expression::Identifier(id) if id.name == "undefined" && self.binding("undefined").is_none())
     }
 
-    fn callable_arm(&self, value: &Expression<'_>) -> Option<Choice> {
+    fn callable_arm(&self, value: &Expression<'_>, absent_ok: bool) -> Option<Choice> {
         let value = unwrap_ts_wrappers(value);
         match value {
             Expression::AwaitExpression(awaited) => self.factory_call(&awaited.argument),
@@ -115,36 +131,22 @@ impl ScopeVisitor<'_> {
             {
                 Some(Choice::known(None))
             }
-            _ => self.executor_choice(value),
-        }
-    }
-
-    fn factory_call(&self, value: &Expression<'_>) -> Option<Choice> {
-        let Expression::CallExpression(call) = unwrap_ts_wrappers(value) else {
-            return None;
-        };
-        let Expression::Identifier(id) = unwrap_ts_wrappers(&call.callee) else {
-            return None;
-        };
-        let name = id.name.as_str();
-        let name = if let Some(factory) = self.functions.returned_factories.get(name) {
-            if self.shadowed_locally(name) {
-                return None;
+            expression @ (Expression::StaticMemberExpression(_)
+            | Expression::ComputedMemberExpression(_)) => {
+                let member = expression.as_member_expression()?;
+                if member.optional() {
+                    return None;
+                }
+                self.executor_property_choice(
+                    member.object(),
+                    member.static_property_name()?.as_str()?,
+                    oxc_span::GetSpan::span(expression).start,
+                    "unproven executor property",
+                    absent_ok,
+                )
             }
-            factory.as_str()
-        } else if self.binding(name).is_none() {
-            name
-        } else {
-            return None;
-        };
-        if self.scoped.factories.contains(name) {
-            return Some(Choice::known(None));
+            _ => self.executor_choice_with_absent(value, absent_ok),
         }
-        self.scoped
-            .provisional_factories
-            .get(name)
-            .cloned()
-            .map(Choice::relative)
     }
 
     fn join_executors(
@@ -153,9 +155,10 @@ impl ScopeVisitor<'_> {
         right: &Expression<'_>,
         left_gap: &'static str,
         right_gap: &'static str,
+        fallback: bool,
     ) -> Option<Choice> {
-        let a = self.callable_arm(left);
-        let b = self.callable_arm(right);
+        let a = self.callable_arm(left, fallback);
+        let b = self.callable_arm(right, false);
         // SQL text alone does not make a choice between two loggers an executor.
         if a.is_none() && b.is_none() {
             return None;

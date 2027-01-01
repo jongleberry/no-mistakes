@@ -11,14 +11,20 @@ pub(super) struct Env<'r> {
     pub resolve: Resolve<'r>,
     pub lookup: &'r dyn Fn(&Path) -> Option<Module>,
     budget: Cell<usize>,
+    absent_ok: bool,
 }
 
 impl<'r> Env<'r> {
-    pub fn new(resolve: Resolve<'r>, lookup: &'r dyn Fn(&Path) -> Option<Module>) -> Self {
+    pub fn new(
+        resolve: Resolve<'r>,
+        lookup: &'r dyn Fn(&Path) -> Option<Module>,
+        absent_ok: bool,
+    ) -> Self {
         Self {
             resolve,
             lookup,
             budget: Cell::new(128),
+            absent_ok,
         }
     }
 
@@ -43,7 +49,7 @@ pub(super) fn prove(
     env.spend()?;
     match ty {
         Type::Executor(..) if path.is_empty() => Ok(()),
-        Type::Executor(..) => Err(format!("unresolved executor property {}", path[0])),
+        Type::Executor(source, name) => imported(env, source, name, path, file),
         Type::Generic(reason) | Type::Gap(reason) => Err(reason.to_string()),
         Type::Readonly(inner) if !module.names.contains_key("Readonly") => {
             prove(env, inner, path, file, module)
@@ -70,6 +76,8 @@ pub(super) fn prove(
         Type::Object(fields, indexed, bases, _) => {
             object(env, (fields, *indexed, bases), path, file, module)
         }
+        Type::Optional(inner) if env.absent_ok => prove(env, inner, path, file, module),
+        Type::Optional(_) => Err("property can be undefined".into()),
         Type::Union(members) => members.iter().try_for_each(|member| {
             prove(env, member, path, file, module)
                 .map_err(|reason| format!("non-executor union member: {reason}"))

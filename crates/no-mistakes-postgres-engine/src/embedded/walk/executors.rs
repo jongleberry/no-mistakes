@@ -169,6 +169,7 @@ impl ScopeVisitor<'_> {
     }
 }
 
+mod choice_factory;
 mod choices;
 mod detached;
 mod namespace;

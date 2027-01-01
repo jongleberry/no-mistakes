@@ -13,8 +13,13 @@ impl LocalFunctions {
         name: &str,
         visitor: &ScopeVisitor<'_>,
     ) -> Option<super::provenance::RecoveredSql> {
-        if self.parameter_builders.contains_key(name) {
-            let (sql, positions, line) = self.call_positions(call, name, visitor)?;
+        if let Some(builder) = self.parameter_builders.get(name) {
+            let Some((sql, positions, line)) = self.call_positions(call, name, visitor) else {
+                // Guarded calls used to go through the lowered program. Keep its
+                // argument semantics when the static summary cannot prove them.
+                return (builder.has_guards() && self.has_program(name))
+                    .then(|| super::super::super::imported::run_call(visitor, call, name))?;
+            };
             return Some(super::provenance::RecoveredSql {
                 invocations: Default::default(),
                 origins: vec![call.span.start; sql.len()],

@@ -1,6 +1,6 @@
 //! Proven-throw switches, throw guards, and bound `??`.
 
-use super::{exec, fails, lit, load, one, throws};
+use super::{exec, exec_as, fails, lit, load, one, throws};
 use crate::embedded::helpers::SiteArg;
 
 #[test]
@@ -138,6 +138,16 @@ fn nullish_on_a_bound_scalar_stays_a_bind() {
     assert_eq!(
         one(&p, "nullishLocal", &[lit("9")]),
         "sql:SELECT id FROM orders WHERE id > $1"
+    );
+    assert_eq!(
+        exec_as(
+            &p,
+            "nullishTemplateChoice",
+            &[SiteArg::Scalar, SiteArg::Scalar, lit("unreviewed")],
+            true
+        )
+        .unwrap(),
+        ["sql:SELECT $1, $2, $3, $4, $5, $6"]
     );
     // The constant is a value, so it is bound and its text is not published.
     assert_eq!(one(&p, "nullishOuter", &[SiteArg::Null]), bound);

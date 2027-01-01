@@ -466,3 +466,29 @@ fn reached_bad_glob_helper_emits_unsupported_resource_pattern() {
     assert_eq!(warnings[0]["file"], "qa/z-bad-glob-helper.mts");
     assert_eq!(warnings[0]["line"], 6);
 }
+
+#[test]
+fn local_reader_arguments_select_tests_and_report_unresolved_reads() {
+    let fixture = gitignore_fixture::materialize_saved("../test-plan/root-reader");
+    let plan = |input| plan_json(fixture.path(), &["--changed-file", input]);
+
+    for input in [
+        "assets/published.tf",
+        "assets/second.tf",
+        "assets/constant.tf",
+    ] {
+        let result = plan(input);
+        assert_eq!(selected(&result), ["variations.test.ts"], "{result:#}");
+        // Other callers of the export, forwarding and reassignment remain unknown.
+        assert_eq!(
+            warning_locs(&result),
+            [4, 6, 12].map(|line| ("dynamic-resource-path", "variations.test.ts", Some(line)))
+        );
+    }
+
+    for input in ["assets/forwarded.tf", "assets/ignored.tf"] {
+        let result = plan(input);
+        assert!(selected(&result).is_empty(), "{result:#}");
+        assert_eq!(result["unaccounted_changed_files"], json!([input]));
+    }
+}

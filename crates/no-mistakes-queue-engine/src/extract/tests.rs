@@ -11,6 +11,8 @@ fn object_bindings_share_the_processor_pass_and_index_only_on_lookup() {
     let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/queue-ast-hop");
     for (file, visits, indexed) in [
         ("invalid-job-id/fixture/configured-enqueue.ts", 1, false),
+        ("returned-uses/fixture/direct.ts", 1, false),
+        ("returned-uses/fixture/shadow.ts", 1, false),
         ("job-options-unset/fixture/nonconsumer.ts", 1, false),
         ("glide-exported-publishers/fixture/src/index.ts", 1, false),
         ("priority-mix/fixture/queues.ts", 1, true),
@@ -217,4 +219,37 @@ new BroadcastWorker("events", async (job) => job.data, {
         assert_eq!(worker.subjects, ["orders.*"], "{source}");
         assert!(!worker.subjects_unreadable, "{source}");
     }
+}
+
+#[test]
+fn sender_import_slots_preserve_aliases_and_distinguish_default_imports() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/queue-ast-hop/returned-imports/fixture/caller.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let allocator = Allocator::default();
+    let parsed = Parser::new(&allocator, &source, SourceType::ts()).parse();
+    assert!(parsed.diagnostics.is_empty());
+    let facts = extract_program_with_scoping(
+        &path,
+        &source,
+        &parsed.program,
+        &[],
+        &Default::default(),
+        false,
+        None,
+    );
+    assert!(!facts.string_imports.contains_key("deliver"));
+    for name in ["deliver", "alias", "forward"] {
+        assert_eq!(
+            facts.named_import_or_reexport(name),
+            Some(("./source", "send")),
+            "{name}"
+        );
+    }
+    assert_eq!(
+        facts.named_import_or_reexport("named"),
+        Some(("./source", "default"))
+    );
+    assert_eq!(facts.named_import_or_reexport("primary"), None);
+    assert_eq!(facts.named_import_or_reexport("actions"), None);
 }

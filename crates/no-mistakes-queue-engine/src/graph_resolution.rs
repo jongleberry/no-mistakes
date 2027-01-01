@@ -12,6 +12,7 @@ mod member_flow;
 pub(super) mod members;
 mod processor;
 mod producer_library;
+pub(crate) use producer_library::binding_queue_library;
 mod queue_origin;
 mod value_exports;
 

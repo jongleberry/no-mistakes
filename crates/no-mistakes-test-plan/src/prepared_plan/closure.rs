@@ -100,7 +100,7 @@ fn build_scoped_graph(
     let mut files = ClosureFiles {
         included: request.seed_inventory.seed_files.iter().cloned().collect(),
         paths: request.seed_inventory.seed_files.clone(),
-        added_count: 0,
+        ..Default::default()
     };
     let frontier = initial_frontier(&files.paths, scope.explicit_set, scope.excluded_configs);
 
@@ -176,6 +176,7 @@ fn build_scoped_graph(
     )?;
     let mut inventory = request.seed_inventory.inventory.clone();
     inventory.sources.imports = files.added_count;
+    inventory.sources.explicit_inputs += files.sender_inputs;
     inventory.total_files = final_graph_files.all().len();
     Ok(PreparedGraph {
         json_assets: request

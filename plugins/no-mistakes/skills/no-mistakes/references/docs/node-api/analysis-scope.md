@@ -38,6 +38,13 @@ rules a `check` report in the batch enables. An ignored file that another report
 names does not change queue and server reports; a React report can still list it
 as a child or dependency.
 
+By default and when `include` contains `props`, a single component's
+`reactUsages()` result includes the direct render requests in `target.fetches`.
+These match `reactAnalyze()`. Unknown timing in that component appears in
+`incompleteFiles` with reason `missing-facts`. This query does not aggregate
+timing gaps from rendered children. Tests-only and stories-only queries omit
+both target fetches and timing gaps.
+
 When a file does not parse, queue and server reports skip it, alone and in a
 batch. `queues` names it in `diagnostics`; `queueCheck` writes a warning to
 stderr and resolves with the findings it can prove. `reactAnalyze` also skips it

@@ -62,6 +62,18 @@ fn binding_receiver<R: ImportResolverFacade>(
     }
 }
 
+pub(crate) fn binding_queue_library<R: ImportResolverFacade>(
+    facts: &HashMap<PathBuf, FileFacts>,
+    resolver: &R,
+    remapper: &dyn crate::PathRemapper,
+    path: &Path,
+    file: &FileFacts,
+    binding: &ProducerBinding,
+) -> Option<QueueLibrary> {
+    binding_receiver(facts, resolver, remapper, path, file, binding)
+        .map(|receiver| receiver.library)
+}
+
 // An unreadable relative import or configured factory can still hide a Broadcast.
 fn plausible<R: ImportResolverFacade>(
     facts: &HashMap<PathBuf, FileFacts>,
@@ -141,7 +153,17 @@ pub(super) fn sites<'a, R: ImportResolverFacade>(
         {
             return None;
         }
-        let library = receiver.map(|found| found.library);
+        let library = receiver.map(|found| found.library).or_else(|| {
+            if !matches!(site.binding, ProducerBinding::QueueName(_))
+                || file.returned.resolved.is_empty()
+            {
+                return None;
+            }
+            *file
+                .returned
+                .resolved
+                .get(&(site.line, site.binding.clone(), site.job.clone()?))?
+        });
         // Only a proven Glide receiver can publish a Glide-only method.
         let binding = match (site.glide_only, library) {
             (true, Some(QueueLibrary::BullMq)) => return None,
@@ -160,34 +182,19 @@ fn possible_result<R: ImportResolverFacade>(
     at: u32,
     destructured: bool,
 ) -> bool {
-    use crate::export_origin::{follow_export_candidates, FollowKind};
     let file = &facts[path];
     let (source, export) = &file.publish_results[&at];
     let Some(source) = source else {
         // A factory returning a container need not return a Broadcast itself.
         return destructured || file.broadcast_factories.contains(export);
     };
-    let relative = source.starts_with("./") || source.starts_with("../");
-    let Some(target) = resolver
-        .resolve(source, path)
-        .and_then(|file| remapper.remap(&file))
-    else {
-        return relative;
-    };
-    let result = follow_export_candidates(
+    crate::publishers::possible_imported_result(
         facts,
         resolver,
         remapper,
-        &target,
+        path,
+        source,
         export,
-        FollowKind::Value,
-    );
-    destructured
-        || result.unresolved
-        || !result.unread.is_empty()
-        || result.candidates.iter().any(|origin| {
-            facts[&origin.file]
-                .broadcast_factories
-                .contains(&origin.binding)
-        })
+        destructured,
+    )
 }

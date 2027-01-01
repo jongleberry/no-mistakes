@@ -28,6 +28,42 @@ impl<R: ImportResolverFacade> Project<'_, R> {
             .and_then(|p| self.remapper.remap(&p))
     }
 
+    fn imported(
+        &self,
+        path: &Path,
+        source: &str,
+        name: &str,
+        call: bool,
+        destructured: bool,
+    ) -> bool {
+        let Some(target) = self.target(path, source) else {
+            return source.starts_with('.') || self.resolver.matches_paths_alias(source, path);
+        };
+        let result = crate::export_origin::follow_export_candidates(
+            self.files,
+            self.resolver,
+            self.remapper,
+            &target,
+            name,
+            FollowKind::Value,
+        );
+        destructured
+            || result.unresolved
+            || !result.unread.is_empty()
+            || matches!(result.followed.end, Some(ExportEnd::NoFacts { .. }))
+            || result.candidates.iter().any(|o| {
+                let file = &self.files[&o.file];
+                if call {
+                    file.broadcast_factories.contains(&o.binding)
+                } else {
+                    file.publishers
+                        .exports
+                        .get(&o.binding)
+                        .is_some_and(|id| file.broadcast_types.contains(id))
+                }
+            })
+    }
+
     fn possible(&self, path: &Path, value: &Source) -> bool {
         let file = &self.files[path];
         match value {
@@ -40,31 +76,7 @@ impl<R: ImportResolverFacade> Project<'_, R> {
                 self.constructor(path, import, "Broadcast").unwrap_or(true)
             }
             Source::Imported((source, name), call) => {
-                let Some(target) = self.target(path, source) else {
-                    return source.starts_with('.');
-                };
-                let result = crate::export_origin::follow_export_candidates(
-                    self.files,
-                    self.resolver,
-                    self.remapper,
-                    &target,
-                    name,
-                    FollowKind::Value,
-                );
-                result.unresolved
-                    || !result.unread.is_empty()
-                    || matches!(result.followed.end, Some(ExportEnd::NoFacts { .. }))
-                    || result.candidates.iter().any(|o| {
-                        let file = &self.files[&o.file];
-                        if *call {
-                            file.broadcast_factories.contains(&o.binding)
-                        } else {
-                            file.publishers
-                                .exports
-                                .get(&o.binding)
-                                .is_some_and(|id| file.broadcast_types.contains(id))
-                        }
-                    })
+                self.imported(path, source, name, *call, false)
             }
         }
     }
@@ -165,4 +177,21 @@ pub(crate) fn resolve<R: ImportResolverFacade>(
                 .insert(name);
         }
     }
+}
+
+pub(crate) fn possible_imported_result<R: ImportResolverFacade>(
+    files: &HashMap<PathBuf, FileFacts>,
+    resolver: &R,
+    remapper: &dyn PathRemapper,
+    path: &Path,
+    source: &str,
+    export: &str,
+    destructured: bool,
+) -> bool {
+    Project {
+        files,
+        resolver,
+        remapper,
+    }
+    .imported(path, source, export, true, destructured)
 }

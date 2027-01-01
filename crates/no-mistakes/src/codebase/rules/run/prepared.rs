@@ -132,6 +132,7 @@ fn graph_plan_with_forbidden(
         postgres_sql_cross_file::graph_plan(config),
         super::super::postgres_explain_write_rollback::graph_plan(config),
         super::super::nested_controls::graph_plan(config),
+        super::super::shared_pending_id::graph_plan(config),
     ]
     .into_iter()
     .flatten()
@@ -168,6 +169,7 @@ pub fn canonical_graph_requires_full_file_universe(
         || no_single_enqueue_in_loop::demands_analysis(config)
         || queue_rate_limit_error_delay::demands_analysis(config)
         || config.rule_configured(super::super::nested_controls::RULE_ID)
+        || config.rule_configured(super::super::shared_pending_id::RULE_ID)
 }
 
 pub fn run_check_with_config_and_facts_and_playwright(

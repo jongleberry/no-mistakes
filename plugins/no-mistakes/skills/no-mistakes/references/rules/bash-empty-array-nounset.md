@@ -31,6 +31,10 @@ rules:
 The standard rule and project `include` and `exclude` filters further restrict
 the scope. The rule works without ShellCheck.
 
+A negated `while` loop in an `if` condition can read redirected input.
+Its body can run zero times, so an append inside it cannot guarantee a
+nonempty array after the loop.
+
 ## What it catches
 
 The finding points to the expansion line. The check tracks direct array

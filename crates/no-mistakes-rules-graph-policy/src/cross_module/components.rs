@@ -72,7 +72,7 @@ fn check_site<'a>(
         .iter()
         .filter(|name| **name != options.canonical_attribute)
     {
-        let incoming = flow::site_input(file, site, name, modules.observer);
+        let incoming = flow::site_input(file, site, name, modules, reporter.path);
         if matches!(incoming, Field::Absent | Field::Replaced) {
             continue;
         }

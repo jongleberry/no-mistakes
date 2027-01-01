@@ -48,10 +48,14 @@ or contributes a name to paths output.
   is uncertain and its importer count stays zero. Named helpers still need
   references. Without a WXT dependency, these paths receive no special handling.
   If the nearest manifest cannot be read, the default stays uncertain.
-- In a package that declares Next.js, an App Router page default
+- In a package that declares Next.js, an App Router page default or framework value export
   (`next-page`), a Next config default (`next-config`), or an
   HTTP method export of an App Router route file (`next-route`) has a
-  framework consumer. A configured `nextjs` project can have its own app and
+  framework consumer. Pages can supply `metadata`, `generateMetadata`,
+  `viewport`, `generateViewport`, `generateStaticParams` and route segment
+  settings (`dynamic`, `dynamicParams`, `revalidate`, `fetchCache`, `runtime`,
+  `preferredRegion` and `maxDuration`). A type-only export with the same name
+  stays subject to the check. A configured `nextjs` project can have its own app and
   config under a package that declares Next.js. The deepest matching project
   root inside that package takes precedence. A root `app` directory takes precedence over `src/app`.
   In that case, unused page defaults and route methods under `src/app` can
@@ -162,6 +166,18 @@ or contributes a name to paths output.
   keeps methods whose names appear in that file's lexical facts uncertain
   (`uncertain: true`, `reason: "go-interface"`). A method named `Less` alone
   is insufficient.
+- When `uncertain` is true with zero importers, inspect the declaring file
+  for C# or Swift reads (`same-file`), the virtual dispatch contract
+  (`csharp-override`, `swift-override`), or Swift encoding and decoding
+  (`swift-codable`). Look for conformances in other files of the same target.
+  For `swift-protocol` and `csharp-interface`, check inherited requirements,
+  conformances added by Swift extensions and C# partial declarations.
+  Only Swift protocol declarations supply requirements. A helper added
+  solely by a protocol extension does not require a matching member.
+  For `same-file`, check Swift type alias targets and their generic arguments.
+  For `unresolved-base`, inspect the
+  missing base declaration or framework contract before deleting a member.
+  Check custom coding keys and implementations before removing a field.
 - A bound C# extension call counts its file (`importerCount`) once for the
   method and the declaring static class (`csharp-extension`) only for
   primitive receiver and argument types (`string`, `int`, `bool`, or `char`),

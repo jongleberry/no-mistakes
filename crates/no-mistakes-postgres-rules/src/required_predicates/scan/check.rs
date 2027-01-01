@@ -22,6 +22,7 @@ impl From<RuleFinding> for Finding {
 pub(super) use super::columns::{
     effective_columns, exempt, import_for, table_matches, textual_require, Read,
 };
+mod reads;
 mod writes;
 
 /// Whether `partitionKeys` is on and `file` uses a table `catalog` does not describe.
@@ -49,6 +50,7 @@ pub fn statement_findings(
     facts: &SqlStatementFileFacts,
     opts: &CompiledOptions,
     catalog: Option<&SchemaCatalog>,
+    disabled: impl Fn(SqlFactSite, usize) -> bool,
 ) -> Vec<(SqlFactSite, Finding)> {
     let mut findings = super::keys::findings(file, facts, opts);
     for (select_index, select) in facts.selects.iter().enumerate() {
@@ -56,19 +58,14 @@ pub fn statement_findings(
             continue;
         }
         for configured in &opts.relations {
-            if !select
-                .tables
-                .iter()
-                .any(|table| table_matches(table, &configured.table))
-            {
-                continue;
-            }
-            let read = Read::select(select);
-            findings.extend(
-                textual_require(file, &read, configured, select.line, catalog)
-                    .into_iter()
-                    .map(|finding| (SqlFactSite::Select(select_index), finding.into())),
-            );
+            findings.extend(reads::textual_findings(
+                file,
+                select_index,
+                select,
+                configured,
+                catalog,
+                &disabled,
+            ));
         }
         let word = if select.in_insert_select {
             "INSERT … SELECT"

@@ -136,7 +136,12 @@ impl Machine<'_> {
     /// proven this way binds even when the run cannot evaluate it.
     fn proven_not_sql(&mut self, expr: &Expr, path: &Path) -> bool {
         match expr {
-            Expr::Lit(_) | Expr::Bool(_) | Expr::Null | Expr::Num | Expr::Number(_) => true,
+            Expr::Lit(_)
+            | Expr::Bool(_)
+            | Expr::Null
+            | Expr::Num
+            | Expr::Number(_)
+            | Expr::Typeof(_) => true,
             Expr::Ident(name) => match path.lookup(name) {
                 Some(value) => scalar_data(value),
                 None => self.callees.scalar_constant(name),
@@ -170,6 +175,8 @@ fn scalar_data(value: &Val) -> bool {
     !value.any(|v| match v {
         Val::Arr(_) => None,
         Val::Scalar
+        | Val::TypeName
+        | Val::Typed(_)
         | Val::Str(_)
         | Val::Bool(_)
         | Val::Num(_)

@@ -1,10 +1,11 @@
 //! Binding one call's arguments to a helper's parameters.
 
 use super::super::{silent, Expr, Field, Program};
+use super::bind_args::{arg_value, proven_data, scalar_input};
 use super::ops::member;
-use super::val::{empty_sql, Obj, Path, Text, Val};
+use super::val::{empty_sql, Path, Val};
 use super::Machine;
-use crate::embedded::helpers::dag::{Container, Memo};
+use crate::embedded::helpers::dag::Memo;
 use crate::embedded::helpers::SiteArg;
 
 /// Every name the parameters bind.
@@ -46,12 +47,18 @@ impl Machine<'_> {
                     let value = arg_value(arg, &mut path, &mut Memo::default());
                     builders.extend((first..path.heap.len()).map(|slot| (index, slot)));
                     self.skip_default(param.default.as_ref(), &value)?;
-                    value
+                    proven_data(
+                        value,
+                        param.scalar,
+                        param.array,
+                        param.scalar_type,
+                        scalar_input(arg),
+                    )
                 }
             };
             match &param.fields {
                 Some(fields) => self.destructure(fields, &value, &mut path)?,
-                None => path.bind(&param.name, proven_data(value, param.scalar, param.array)),
+                None => path.bind(&param.name, value),
             }
         }
         Some((path, builders))
@@ -62,18 +69,30 @@ impl Machine<'_> {
     fn destructure(&mut self, fields: &[Field], value: &Val, path: &mut Path) -> Option<()> {
         match value {
             Val::Obj(_) | Val::Unknown | Val::Plain | Val::Hidden(_) => {}
-            Val::Str(_) | Val::Bool(_) | Val::Num(_) | Val::Null | Val::Undef | Val::Scalar => {
-                return None
-            }
+            Val::Str(_)
+            | Val::Bool(_)
+            | Val::Num(_)
+            | Val::Null
+            | Val::Undef
+            | Val::Scalar
+            | Val::TypeName
+            | Val::Typed(_) => return None,
             Val::Free | Val::Arr(_) | Val::Sql(_) | Val::ScalarArray => return None,
         }
         for field in fields {
             let value = member(value, &field.key)?;
             self.skip_default(field.default.as_ref(), &value)?;
+            let scalar_input = matches!(value, Val::Scalar | Val::Plain);
             let value = match value {
                 Val::Undef => self.default_value(field.default.as_ref(), path)?,
                 value if field.builder && value.is_unknown() => Val::Free,
-                value => proven_data(value, field.scalar, field.array),
+                value => proven_data(
+                    value,
+                    field.scalar,
+                    field.array,
+                    field.scalar_type,
+                    scalar_input,
+                ),
             };
             path.bind(&field.name, value);
         }
@@ -96,88 +115,6 @@ impl Machine<'_> {
         *path = next;
         Some(value)
     }
-}
-
-fn proven_data(value: Val, scalar: bool, array: bool) -> Val {
-    if !matches!(value, Val::Unknown | Val::Plain) {
-        return value;
-    }
-    if scalar {
-        return Val::Scalar;
-    }
-    if array {
-        // One proven scalar element stands for every element the annotation
-        // proves: the array can never be or hold SQL, but it stays a
-        // container a helper reads or passes on.
-        return Val::ScalarArray;
-    }
-    value
-}
-
-/// An argument that may be given to a statement call which is not run. A builder
-/// in one, as in an object with unknown properties, is then lost unless the
-/// helper is silent.
-pub(super) fn primitive(arg: &SiteArg) -> bool {
-    fn check(arg: &SiteArg, seen: &mut Memo<bool>) -> bool {
-        arg.memo(seen, |seen| match arg {
-            SiteArg::Choice(items) | SiteArg::Array(items) => {
-                items.iter().all(|item| check(item, seen))
-            }
-            SiteArg::Spread
-            | SiteArg::AfterRead(_)
-            | SiteArg::CallResults(_)
-            | SiteArg::WrittenImports(_)
-            | SiteArg::ImportedCall(_)
-            | SiteArg::Object(_)
-            | SiteArg::Builder
-            | SiteArg::Fragment(_) => false,
-            _ => true,
-        })
-    }
-    check(arg, &mut Memo::default())
-}
-
-fn arg_value(arg: &SiteArg, path: &mut Path, seen: &mut Memo<Val>) -> Val {
-    arg.memo(seen, |seen| {
-        let mut object = |props: &[(String, SiteArg)], open| {
-            Val::Obj(Obj {
-                props: props
-                    .iter()
-                    .map(|(key, value)| (key.clone(), arg_value(value, path, seen)))
-                    .collect::<Vec<_>>()
-                    .into(),
-                open,
-            })
-        };
-        match arg {
-            SiteArg::Literal(literal) => Val::Str(Text {
-                value: literal.text.clone(),
-                prov: None,
-            }),
-            SiteArg::Bool(value) => Val::Bool(*value),
-            SiteArg::Null => Val::Null,
-            SiteArg::Undefined => Val::Undef,
-            SiteArg::Object(props) => object(props, false),
-            SiteArg::OpenObject(props) => object(props, true),
-            SiteArg::Array(items) => Val::Arr(
-                items
-                    .iter()
-                    .map(|item| arg_value(item, path, seen))
-                    .collect(),
-            ),
-            SiteArg::Fragment(fragment) => path.lend((*fragment.0).clone()),
-            SiteArg::Choice(_)
-            | SiteArg::Spread
-            | SiteArg::AfterRead(_)
-            | SiteArg::CallResults(_)
-            | SiteArg::WrittenImports(_)
-            | SiteArg::ImportedCall(_)
-            | SiteArg::Hidden => Val::Hidden(vec![path.hidden_slot()]),
-            SiteArg::ProvenScalar => Val::Scalar,
-            SiteArg::Plain => Val::Plain,
-            SiteArg::Scalar | SiteArg::Imported(_) | SiteArg::Builder => Val::Unknown,
-        }
-    })
 }
 
 #[cfg(test)]

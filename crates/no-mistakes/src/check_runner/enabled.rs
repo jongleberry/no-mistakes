@@ -62,6 +62,7 @@ pub fn fact_plan(enabled: EnabledChecks) -> CheckFactPlan {
         call_site_paths: Default::default(),
         production_import_paths: Default::default(),
         nested_control_paths: Default::default(),
+        shared_pending_id_paths: Default::default(),
         vitest_default_exclude_paths: Default::default(),
         csp_allowed_origins_paths: Default::default(),
         dynamodb_access_safety_scans: Default::default(),

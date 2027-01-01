@@ -166,18 +166,16 @@ pub(super) fn track_loop<'a>(
     stack: &mut Vec<Writes<'a>>,
     summary: &mut WriteSets,
 ) -> Option<&'a str> {
-    let mut iter = words
-        .iter()
-        .filter(|word| !word.redirect)
-        .map(|word| word.raw)
-        .skip_while(|word| matches!(*word, "!" | "then" | "else" | "do"));
+    let names = words.iter().filter(|w| !w.redirect).map(|w| w.raw);
+    let mut iter = names.skip_while(|s| matches!(*s, "!" | "then" | "else" | "do"));
     let keyword = iter.next();
-    let loop_var = match keyword {
-        Some("for" | "select") => iter.next().filter(|name| identifier(name)),
-        _ => None,
-    };
     match keyword {
-        Some("for" | "while" | "until" | "select") => stack.push(Writes::new(index, Scope::Repeat)),
+        Some("for" | "while" | "until" | "select") => {
+            stack.push(Writes::new(index, Scope::Repeat));
+            if matches!(keyword, Some("for" | "select")) {
+                return iter.next().filter(|name| identifier(name));
+            }
+        }
         Some("done") if matches!(stack.last().map(|w| &w.scope), Some(Scope::Repeat)) => {
             if let Some(writes) = stack.pop() {
                 finish_scope(summary, writes, stack.last_mut());
@@ -187,6 +185,9 @@ pub(super) fn track_loop<'a>(
             if let Some(writes) = stack.last_mut() {
                 writes.cond_depth += 1;
             }
+            if keyword == Some("if") && iter.next() == Some("!") && iter.next() == Some("while") {
+                stack.push(Writes::new(index, Scope::Repeat));
+            }
         }
         Some("fi" | "esac") => {
             if let Some(writes) = stack.last_mut() {
@@ -195,5 +196,5 @@ pub(super) fn track_loop<'a>(
         }
         _ => {}
     }
-    loop_var
+    None
 }

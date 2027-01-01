@@ -42,6 +42,7 @@ pub(super) const RULE_SKILLS: &[(&str, &[&str])] = &[
             "nextjs-no-interrupt-below-loading",
             "nextjs-redirect-destinations",
             "react-no-nested-buttons-and-links",
+            "react-no-shared-pending-id",
             "server-route-client-boundary",
         ],
     ),

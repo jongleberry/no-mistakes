@@ -1,7 +1,8 @@
 //! Index processors and bindings; the queue pass records the workers they use.
 use crate::class_fields::ClassFields;
 use crate::class_worker::ClassImports;
-use crate::extract_helpers::{export_name, is_queue_package};
+#[path = "extract_factory_index_imports.rs"]
+mod imports;
 use no_mistakes_ts_analysis::ts_queues::object_bindings;
 use no_mistakes_ts_facts::fx::FxHashMap;
 #[cfg(any(test, feature = "test-instrumentation"))]
@@ -10,8 +11,8 @@ use no_mistakes_ts_facts::fx::FxHashMap;
 pub mod test_hook;
 use oxc_ast::ast::{
     AssignmentTarget, AssignmentTargetPropertyIdentifier, BindingIdentifier, CallExpression, Class,
-    Function, ImportDeclaration, ImportDeclarationSpecifier, NewExpression, Program,
-    VariableDeclaration, VariableDeclarationKind, VariableDeclarator,
+    Function, ImportDeclaration, NewExpression, Program, VariableDeclaration,
+    VariableDeclarationKind, VariableDeclarator,
 };
 use oxc_ast::ast_kind::AstKind;
 use oxc_ast_visit::{walk, Visit};
@@ -29,8 +30,10 @@ pub(crate) fn queue_index<'a>(
     program: &'a Program<'a>,
     roles: &no_mistakes_rule_kernel::config::queues::QueueFactoryRoles,
 ) -> QueueIndex<'a> {
+    let mut index = Index::default();
+    index.enabled = imports::may_register_worker(program, roles);
     let mut collector = Collector {
-        index: Index::default(),
+        index,
         processor_consts: Default::default(),
         roles,
         object_bindings: object_bindings::Collector::default(),
@@ -75,6 +78,9 @@ impl<'a> Visit<'a> for Collector<'a, '_> {
 
     fn enter_scope(&mut self, flags: ScopeFlags, scope_id: &Cell<Option<ScopeId>>) {
         self.object_bindings.enter_scope(scope_id);
+        if !self.index.enabled {
+            return;
+        }
         let next = self.index.scopes.len();
         self.index.scopes.push(FxHashMap::default());
         self.index.parents.push(self.index.scope);
@@ -83,32 +89,14 @@ impl<'a> Visit<'a> for Collector<'a, '_> {
     }
 
     fn leave_scope(&mut self) {
-        self.index.scope = self.index.parents[self.index.scope];
+        if self.index.enabled {
+            self.index.scope = self.index.parents[self.index.scope];
+        }
     }
 
     fn visit_import_declaration(&mut self, import: &ImportDeclaration<'a>) {
-        self.class_imports.note(import);
-        let package =
-            is_queue_package(no_mistakes_ts_facts::ast::js_literal(&import.source).as_ref());
-        for spec in import.specifiers.iter().flatten() {
-            if let ImportDeclarationSpecifier::ImportSpecifier(spec) = spec {
-                let imported = export_name(&spec.imported);
-                let binding = if package
-                    && crate::extract_helpers::is_worker_class(
-                        no_mistakes_ts_facts::ast::js_literal(&import.source).as_ref(),
-                        &imported,
-                    ) {
-                    Binding::Constructor
-                } else if let Some(role) = self.roles.worker.iter().find(|r| r.callee == imported) {
-                    Binding::Factory(role.processor)
-                } else {
-                    Binding::Other
-                };
-                self.index
-                    .factories
-                    .insert(spec.local.name.to_string(), binding);
-                self.index.insert(spec.local.name.as_str(), binding);
-            }
+        if self.index.enabled {
+            self.index_import(import);
         }
         walk::walk_import_declaration(self, import);
     }
@@ -119,6 +107,9 @@ impl<'a> Visit<'a> for Collector<'a, '_> {
     }
 
     fn visit_binding_identifier(&mut self, id: &BindingIdentifier<'a>) {
+        if !self.index.enabled {
+            return;
+        }
         self.index.scopes[self.index.scope]
             .entry(id.name.to_string())
             .or_insert(Binding::Other);
@@ -136,7 +127,7 @@ impl<'a> Visit<'a> for Collector<'a, '_> {
     }
 
     fn visit_variable_declaration(&mut self, decl: &VariableDeclaration<'a>) {
-        if decl.kind == VariableDeclarationKind::Var {
+        if self.index.enabled && decl.kind == VariableDeclarationKind::Var {
             self.index.hoist_variables(decl);
         }
         let previous = self.index.immutable;
@@ -169,9 +160,7 @@ impl<'a> Visit<'a> for Collector<'a, '_> {
     fn visit_assignment_target(&mut self, target: &AssignmentTarget<'a>) {
         self.class_fields.write_target(target);
         if let AssignmentTarget::AssignmentTargetIdentifier(id) = target {
-            self.index
-                .writes
-                .push((self.index.scope, id.name.to_string()));
+            self.index.note_write(id.name.as_str());
         }
         walk::walk_assignment_target(self, target);
     }
@@ -180,9 +169,7 @@ impl<'a> Visit<'a> for Collector<'a, '_> {
         &mut self,
         property: &AssignmentTargetPropertyIdentifier<'a>,
     ) {
-        self.index
-            .writes
-            .push((self.index.scope, property.binding.name.to_string()));
+        self.index.note_write(property.binding.name.as_str());
         walk::walk_assignment_target_property_identifier(self, property);
     }
 

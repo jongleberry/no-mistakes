@@ -38,8 +38,9 @@ pub fn write_human(roots: &[String], entries: &[FileEntry], w: &mut dyn Write) -
             match &e.kind {
                 ExportKind::ReExport { source, imported } => {
                     let src = display_source(&e.resolved, source);
+                    let note = wildcard_note(&e.name, imported);
                     let line = format!(
-                        "  export {:<10} {:<24} :{:<4} <- {} from {}",
+                        "  export {:<10} {:<24} :{:<4} <- {} from {}{note}",
                         kind, e.name, e.line, imported, src
                     );
                     writeln!(w, "{line}")?;

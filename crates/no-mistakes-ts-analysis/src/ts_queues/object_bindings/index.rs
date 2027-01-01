@@ -77,6 +77,15 @@ impl<'a> ObjectBindings<'a> {
         }
     }
 
+    /// An imported call usually has no local declaration. Check a short
+    /// declaration list directly, bounding the scan for call-heavy modules.
+    pub fn shadows_import(&self, name: &str, at: u32) -> bool {
+        if !self.is_indexed() && self.declarations.borrow().len() <= 16 {
+            return ObjectBinding::in_scope(&self.declarations.borrow(), name, at).is_some();
+        }
+        ObjectBinding::in_scope(self.named(name), name, at).is_some()
+    }
+
     pub fn named(&self, name: &str) -> &[ObjectBinding<'a>] {
         self.by_name
             .get_or_init(|| {

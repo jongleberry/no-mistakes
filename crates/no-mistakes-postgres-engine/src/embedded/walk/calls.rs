@@ -152,6 +152,7 @@ impl<'a> ScopeVisitor<'a> {
         super::transaction::note_method_boundary_read(self, call);
         let ended_before = self.transaction_options.helper_ended_transactions.len();
         let obj_guards = self.begin_call_objects(call, invs.clone());
+        self.forget_iterated_callback_effects(call);
         self.walk_with_lock_helper_arguments(call, binds, helpers.clone());
         self.end_call_objects(obj_guards);
         self.builder_reference_exemptions.truncate(exemptions);

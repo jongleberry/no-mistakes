@@ -1,0 +1,70 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		B10000010000000000000001 /* MacAppTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000010000000000000001 /* MacAppTests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		F10000010000000000000001 /* MacAppTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacAppTests.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		G10000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				G10000000000000000000002 /* Tests */,
+			);
+			sourceTree = "<group>";
+		};
+		G10000000000000000000002 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				F10000010000000000000001 /* MacAppTests.swift */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		T10000010000000000000001 /* MacAppTests */ = {
+			isa = PBXNativeTarget;
+			buildPhases = (
+				P10000010000000000000001 /* Sources */,
+			);
+			dependencies = (
+			);
+			name = MacAppTests;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		R10000010000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			mainGroup = G10000000000000000000001;
+			projectDirPath = "";
+			targets = (
+				T10000010000000000000001 /* MacAppTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		P10000010000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+				B10000010000000000000001 /* MacAppTests.swift in Sources */,
+			);
+		};
+/* End PBXSourcesBuildPhase section */
+
+	};
+	rootObject = R10000010000000000000001 /* Project object */;
+}

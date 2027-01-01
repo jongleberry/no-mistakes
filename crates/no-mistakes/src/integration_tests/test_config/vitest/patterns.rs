@@ -95,8 +95,10 @@ pub(super) fn include_source(
     use crate::integration_tests::{project_config::build_globset, runner_config::cached_sources};
     use no_mistakes_ts_facts::glob_braces::has_extglob;
     let mut filters = Vec::new();
+    let mut unresolved = None;
     for list in lists {
         if list.incomplete {
+            unresolved = Some(list);
             record_vitest_source_gap(&list.source.module, list.line, false);
         }
         // Globset treats untranslated extglobs as literal text.
@@ -107,10 +109,11 @@ pub(super) fn include_source(
                     continue;
                 }
             }
+            unresolved = Some(list);
             record_vitest_source_gap(&list.source.module, list.line, false);
         }
     }
-    if filters.is_empty() {
+    if filters.is_empty() && unresolved.is_none() {
         return Vec::new();
     }
     let Some(files) = resolver.visible_files() else {
@@ -123,17 +126,37 @@ pub(super) fn include_source(
         let Ok(rel) = path.strip_prefix(project) else {
             return;
         };
-        let Some((list, _)) = filters.iter().find(|(_, filter)| filter.is_match(rel)) else {
+        let pattern_match = filters.iter().find(|(_, filter)| filter.is_match(rel));
+        // Unknown patterns can hide an importer outside the graph. Only a
+        // readable match can establish that the file itself is a test.
+        let list = pattern_match.map(|(list, _)| *list).or(unresolved);
+        let Some(list) = list else {
             return;
         };
+        let indexed = crate::codebase::dependencies::extract::is_indexable(path);
+        if pattern_match.is_none() && indexed {
+            return;
+        }
         if excluded.as_ref().is_some_and(|filter| filter.is_match(rel)) {
             return;
         }
-        if crate::codebase::ts_source::SourceStore::read_for_discovery(sources.as_deref(), path)
-            .is_ok_and(|s| s.contains("import.meta.vitest"))
-        {
-            if !crate::codebase::dependencies::extract::is_indexable(path) {
+        let has_marker = if indexed {
+            crate::codebase::ts_source::SourceStore::read_for_discovery(sources.as_deref(), path)
+                .is_ok_and(|s| s.contains("import.meta.vitest"))
+        } else {
+            crate::codebase::ts_source::SourceStore::contains_for_discovery(
+                sources.as_deref(),
+                path,
+                b"import.meta.vitest",
+            )
+            .unwrap_or(false)
+        };
+        if has_marker {
+            if !indexed {
                 record_vitest_source_gap(&list.source.module, list.line, true);
+            }
+            if pattern_match.is_none() {
+                return;
             }
             matches.push(globset::escape(
                 &crate::codebase::ts_source::relative_slash_path(project, path),

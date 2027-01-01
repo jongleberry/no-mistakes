@@ -21,6 +21,7 @@ use oxc_span::GetSpan;
 
 mod exports;
 mod imports;
+pub(crate) use imports::qualifier_root;
 pub(super) mod imports_namespace;
 pub(super) mod loads;
 pub(super) mod mock_boundaries;

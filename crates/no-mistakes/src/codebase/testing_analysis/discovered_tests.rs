@@ -34,6 +34,13 @@ pub struct AdditionalConfig {
     pub path: String,
 }
 
+#[doc(hidden)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnconfiguredSwiftTest {
+    pub path: PathBuf,
+    pub package_root: Option<PathBuf>,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct DiscoveredTests {
     pub tests: Vec<PathBuf>,
@@ -44,6 +51,8 @@ pub struct DiscoveredTests {
     /// are not in `tests`: a change to one is planned as a source change.
     #[doc(hidden)]
     pub support: BTreeSet<PathBuf>,
+    #[doc(hidden)]
+    pub unconfigured_swift_tests: Vec<UnconfiguredSwiftTest>,
     #[doc(hidden)]
     pub warnings: Vec<DiscoveryProjectWarning>,
     #[doc(hidden)]

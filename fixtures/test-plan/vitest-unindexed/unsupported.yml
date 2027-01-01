@@ -1,0 +1,1 @@
+tests: {vitest: {configs: [unsupported.config.ts]}}

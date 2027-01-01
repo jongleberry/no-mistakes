@@ -1,0 +1,98 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "values": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/values.tsx",
+          "import": "argument",
+          "line": 6,
+          "message": "recursive call is unanalyzable: `argument` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return argument(depth - 1);"
+        },
+        {
+          "file": "src/values.tsx",
+          "import": "arrayValue",
+          "line": 27,
+          "message": "recursive call is unanalyzable: `arrayValue` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return arrayValue(depth - 1);"
+        },
+        {
+          "file": "src/values.tsx",
+          "import": "assigned",
+          "line": 34,
+          "message": "recursive call is unanalyzable: `assigned` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return assigned(depth - 1);"
+        },
+        {
+          "file": "src/values.tsx",
+          "import": "failedCaller",
+          "line": 48,
+          "message": "recursive call is unanalyzable: `failedCaller` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return failedCaller(depth - 1);"
+        },
+        {
+          "file": "src/values.tsx",
+          "import": "forwarded",
+          "line": 55,
+          "message": "recursive call is unanalyzable: `forwarded` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return forwarded(depth - 1);"
+        },
+        {
+          "file": "src/values.tsx",
+          "import": "jsxProp",
+          "line": 41,
+          "message": "recursive call is unanalyzable: `jsxProp` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return jsxProp(depth - 1);"
+        },
+        {
+          "file": "src/values.tsx",
+          "import": "lostCaller",
+          "line": 76,
+          "message": "recursive call is unanalyzable: `lostCaller` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return lostCaller(depth - 1);"
+        },
+        {
+          "file": "src/values.tsx",
+          "import": "objectValue",
+          "line": 20,
+          "message": "recursive call is unanalyzable: `objectValue` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return objectValue(depth - 1);"
+        },
+        {
+          "file": "src/values.tsx",
+          "import": "qualified",
+          "line": 62,
+          "message": "recursive call is unanalyzable: `qualified` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return qualified(depth - 1);"
+        },
+        {
+          "file": "src/values.tsx",
+          "import": "timer",
+          "line": 13,
+          "message": "recursive call is unanalyzable: `timer` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return timer(depth - 1);"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

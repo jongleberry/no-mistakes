@@ -97,7 +97,7 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> 
             return Callee::without_program(silent);
         };
         let mut stack = self.stack.clone();
-        stack.push((origin.clone(), local));
+        stack.push((origin.clone(), local.clone()));
         let previous = std::mem::take(&mut self.shared.failures);
         let mut child = Frame {
             shared: &mut *self.shared,

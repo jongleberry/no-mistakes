@@ -17,7 +17,7 @@ struct ParsedProgram<'a> {
     /// The first diagnostic. `panicked` says whether the parser stopped at it.
     syntax_error: Option<String>,
     panicked: bool,
-    diagnostic_offset: Option<usize>,
+    diagnostic: offset::Diagnostic,
 }
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
@@ -138,7 +138,7 @@ impl ParsedProgramCache {
     ) -> Result<T, String> {
         let cached = self.cached_program(path, source, ParseMode::Standard, on_parse)?;
         Ok(cached.with_dependent(|owner, parsed| {
-            let _offset = offset::scope(parsed.diagnostic_offset);
+            let _offset = offset::scope(&parsed.diagnostic);
             analyze(
                 &parsed.program,
                 owner.source.as_ref(),

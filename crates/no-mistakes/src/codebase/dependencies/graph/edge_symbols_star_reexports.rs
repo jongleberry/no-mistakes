@@ -16,7 +16,7 @@ fn collect_star_reexport_edges_with_provenance(
         let Some((target, source_kind)) = target else {
             continue;
         };
-        let mut walk = StarReexportWalk::default();
+        let mut walk = StarReexportWalk::new(provenance.is_some());
         let kind = StarReexportKind {
             export_is_type_only: export.is_type_only,
             source_kind,
@@ -62,6 +62,9 @@ fn collect_star_reexport_node(
     current_kind: StarReexportKind,
     walk: &mut StarReexportWalk,
 ) {
+    if !walk.collect_provenance && current == inputs.path {
+        return;
+    }
     let Some(target_symbols) = inputs
         .facts
         .get_ts_facts(current)

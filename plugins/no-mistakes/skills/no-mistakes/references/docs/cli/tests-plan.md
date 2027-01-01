@@ -1142,7 +1142,31 @@ change cannot be traced, the plan falls back to the framework-scoped discovered
 tests and reports `fallback_triggered`/`fallback_reason`. That widening is the
 same unprovable-selection exception
 and stays inside the discovered Swift tests. It does not require
-`--global-config-fallback`.
+`--global-config-fallback`. When Swift packages, Xcode containers, or Swift
+projects are configured, configured ownership is authoritative: unconfigured
+`.swift` files outside those roots (such as unconfigured XcodeGen app tests) are
+skipped by filename fallback rather than emitting a root
+`swift test --filter ...` command. Each such file that changed directly (also
+kept in `unaccounted_changed_files`) or was omitted during a fallback emits an
+`unconfigured-swift-test` warning naming `tests.swift.packages`,
+`tests.swift.xcode`, and `tests.swift.projects`. A candidate test file inside a
+complete SwiftPM package folder that belongs to no target and is not excluded by
+that manifest (for example an unconfigured app beneath a root package) is also
+skipped and emits `unconfigured-swift-test` stating it belongs to no test
+target; non-test target sources and manifest exclusions emit no warning, and
+nested packages are judged by the innermost package folder. A `.swift` file
+under a test target's root that its explicit `sources` list leaves out also
+emits `unconfigured-swift-test`, unless the manifest or `tests.swift.projects`
+excludes it. Packages with a target whose `path` had to be guessed because it is
+computed emit no `unconfigured-swift-test` warning, while test selection stays
+unchanged and adjacent unconfigured apps or nested packages with known roots
+still warn. Incomplete configured roots keep filename fallback scoped inside
+their own folder: SwiftPM
+packages with missing or unparseable manifests, unresolved test target roots, or
+manifest gaps (excluding complete nested SwiftPM packages), and Xcode projects
+or workspaces with missing or malformed manifests or unreadable test-target
+members or groups. When Swift facts are unavailable, filename fallback remains
+active.
 
 Cargo execution targets come from visible manifests, including the actual
 package name, `--manifest-path`, and `--lib`/`--bin`/`--test` selector. A filename
@@ -1459,7 +1483,7 @@ tests:
 - **Conditional modules:** a path through a module with several files, such as `engine::clock` with a default file and a `cfg_attr` path, links to each of them, also from other packages. A plan is as narrow as before when the default file changes, the one read when no `cfg_attr` applies. A change to another of the files, such as one that only `cfg(test)` takes, or to any file of a module declared twice, selects the same users and also widens to its package. When one of two same-name modules is written inline, the separate file is the default one, and a change to the file that holds the inline module selects the users of both. A module can also be declared again in a file that the first one takes in with `include!`, directly or through another `include!`. The declaration outside the included file is then the default one, and a change to the other source selects the same users and widens to its package. Imports of the same name, also several under different `cfg`s, are followed as well. When `mod paths;` and `pub use self::posix as paths;` stand under different `cfg`s, the module is the default source, and a change to `posix.rs` selects the same users and widens to its package. A change to the file with the import selects them too. A glob import, such as `pub use self::unix::*;`, that brings in another `paths` is followed when a build can lack the declared module: its `mod` is under a `cfg`, its file starts with `#![cfg(…)]`, or an `include!`d file declares it. A module that every build has hides the glob's one, so nothing is added. Both kinds of import are also followed when they stand in an `include!`d file, also through a glob import of the including module and by their bare name in the including file. One form is not followed, and a change to what it imports can miss the tests of other packages: a glob import beside a conditional type or import of the same name, such as `#[cfg(windows)] pub use self::windows::paths;`. To have it followed, name the import in the file that declares the other one: `#[cfg(unix)] pub use self::unix::paths;`.
 - **Re-exports:** a path through `use` or `pub use` (renamed, grouped, glob, conditional or from another workspace package) links the test to each file holding one of them, so changing the re-exporting file selects it. These added links only add tests. A file reached only through them still widens to its package, and a test reached only through them stands in for no other: when a binary of its package uses the file, the other integration tests of that package are selected too.
 - **Unchanged uncertain files:** after any change, an unchanged file with an unresolved fixture read, an include Cargo cannot resolve, a macro call it cannot judge, or (for a test module or helper) a parse failure still selects the tests of its package and dependents. `fallback_reason` names the file, the condition and the line; a shadowed macro or a missing include may have no line. To stop the widening, rewrite that place statically: read saved files through a literal `fixtures/` or `test-cases/` path, and replace the opaque macro or include with ordinary code.
-- **Unlisted packages:** If no test traces a changed file under `test-cases/` or `fixtures/` (any extension) or a deleted `.rs` file, the planner selects the whole configured suite. A changed `.rs` file also selects the suite if the package or any transitive dependent has a binary (`[[bin]]`, `src/main.rs` or an automatic `src/bin` file), or if a dependency override (`[patch]`, `[replace]` or `.cargo/config` paths or patches) can hide dependents.
-- **Uncertain files in unlisted packages:** Even when the file did not change, a dependency override or an untraced fixture selects the suite. When none of these conditions applies, only listed transitive dependents are selected. `fallback_reason` identifies the owning crate for uncertain inputs. To plan the package’s own tests, add it to `tests.rust.packages`.
+- **Unlisted packages:** If no test traces a changed file under `test-cases/` or `fixtures/` (any extension) or a deleted `.rs` file, the planner selects the whole configured suite. A changed `.rs` file also selects the suite if the package or any transitive dependent has a binary (`[[bin]]`, `src/main.rs` or an automatic `src/bin` file), or if a dependency override (`[patch]`, `[replace]` or `.cargo/config` paths or patches) can hide dependents. The only exception is positive test-only evidence: a test target or `#[cfg(test)]` module reaches the file, and no product target or build script statically reads or embeds it. Absence from the product module tree is not evidence, so a `.rs` file nobody declares still widens.
+- **Uncertain files in unlisted packages:** Even when the file did not change, a dependency override or an untraced fixture selects the suite, except for a file with that positive test-only evidence outside `test-cases/` and `fixtures/`. When none of these conditions applies, only listed transitive dependents are selected. `fallback_reason` identifies the owning crate for uncertain inputs. To plan the package’s own tests, add it to `tests.rust.packages`.
 - **Shared files:** a `.rs` file several packages compile, for example through `#[path]`, counts for each of them.
 - **Programmatic N-API parity:** `testsPlan({ framework: "cargo", ... })` returns camelCase equivalents including `executionTargets`, `fallbackTriggered`, and `fallbackReason`. Each Cargo `TestExecutionTarget` has `runner: "cargo"`. Its `baseCommand` identifies Nextest or Cargo test.

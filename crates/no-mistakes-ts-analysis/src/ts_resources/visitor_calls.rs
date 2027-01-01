@@ -48,7 +48,7 @@ impl ResourceVisitor<'_> {
         };
         let (path, helper) = match path {
             FilePath::Known(path) => (path, None),
-            FilePath::Parameter(index, path) => (path, Some(index)),
+            FilePath::Parameter(index, position, path) => (path, Some((index, position))),
         };
         let read = ResourceCall {
             kind,
@@ -58,8 +58,12 @@ impl ResourceVisitor<'_> {
             function_scope: self.current_scope(),
             function_scope_id: self.current_scope_id(),
         };
-        if let Some(index) = helper {
-            self.file_helpers.entry(index).or_default().reads.push(read);
+        if let Some((index, position)) = helper {
+            self.file_helpers
+                .entry(index)
+                .or_default()
+                .reads
+                .push((position, read));
         } else {
             self.facts.calls.push(read);
         }

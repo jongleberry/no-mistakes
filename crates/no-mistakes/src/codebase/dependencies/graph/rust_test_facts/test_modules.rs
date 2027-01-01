@@ -6,6 +6,7 @@ use crate::fx::{fx_set, FxHashMap, PathSet};
 mod walk;
 use std::path::{Path, PathBuf};
 pub(super) mod compiled;
+mod fixture_suffixes;
 mod fixtures;
 pub(super) use super::literal_includes::FixtureInventory;
 pub(crate) use fixtures::demand::DeferredFixtureReaders;
@@ -14,6 +15,7 @@ pub use fixtures::demand::{materialize_rust_fixture_edges, RustFixtureSeeds};
 mod libtest;
 mod missing_includes;
 mod targets;
+mod test_only;
 pub use targets::RustTestModuleTarget;
 use targets::{inferred_target_name, TargetWalkSeed};
 

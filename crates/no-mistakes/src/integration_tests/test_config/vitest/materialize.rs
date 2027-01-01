@@ -1,4 +1,5 @@
 fn to_project(
+    runner_config: &Path,
     config_dir: &Path,
     root: &Path,
     cwd: &Path,
@@ -29,7 +30,7 @@ fn to_project(
         .map(|dir| crate::codebase::ts_resolver::normalize_path(&cwd.join(dir)));
     let discovery = discovery_dir.as_deref().unwrap_or(&project_root);
     if let Some(path) = &options.unread_storybook {
-        record_storybook_project(path, options.name.as_deref(), true);
+        record_storybook_project(runner_config, options.name.as_deref(), true);
         crate::integration_tests::runner_config::record_vitest_pattern_gap(
             path,
             "Storybook stories",
@@ -54,7 +55,7 @@ fn to_project(
         for plugin in plugins.calls {
             let (patterns, gap) =
                 plugin.apply(&mut options, config_dir, cwd, root, scoped, resolver);
-            record_storybook_project(&plugin.config, options.name.as_deref(), gap);
+            record_storybook_project(runner_config, options.name.as_deref(), gap);
             stories.extend(patterns);
             incomplete |= gap;
         }

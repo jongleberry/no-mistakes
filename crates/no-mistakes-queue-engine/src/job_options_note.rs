@@ -1,13 +1,13 @@
 use super::super::extract_model::{JobOptionEvidence, ProducerBinding};
 use super::super::extract_visitor::QueueVisitor;
-use super::site::{evidence_at, job_at, member_string, push_site};
+use super::site::{member_string, note_add, push_site};
 use super::walk::read_member;
 use crate::namespace_lookup::NamespaceLookup;
 use oxc_ast::ast::{ArrayExpressionElement, CallExpression, Expression, ObjectExpression};
 use oxc_span::GetSpan;
 
 pub(crate) fn note_call<'a>(visitor: &mut QueueVisitor<'a>, call: &CallExpression<'a>) {
-    let Expression::StaticMemberExpression(member) = &call.callee else {
+    let Expression::StaticMemberExpression(member) = call.callee.get_inner_expression() else {
         return;
     };
     // Looking a receiver up indexes every binding, so skip other calls first.
@@ -17,6 +17,12 @@ pub(crate) fn note_call<'a>(visitor: &mut QueueVisitor<'a>, call: &CallExpressio
         _ => return,
     }
     let at = call.span.start;
+    if visitor.facts.returned.is_body(at) {
+        if call.arguments.len() > 2 {
+            note_add(visitor, call, None);
+        }
+        return;
+    }
     let binding = match (visitor.requires.resolve(&member.object), &member.object) {
         (None, _) if method == "upsertJobScheduler" && !visitor.has_queue_evidence() => return,
         (Some(load), expr) => {
@@ -62,22 +68,10 @@ pub(crate) fn note_call<'a>(visitor: &mut QueueVisitor<'a>, call: &CallExpressio
         {
             super::flow::note_flow(visitor, call);
         }
-        "add" => note_add(visitor, call, binding),
+        "add" => note_add(visitor, call, Some(binding)),
         "addBulk" => note_bulk(visitor, call, binding),
         _ => super::flow::note_scheduler(visitor, call, binding),
     }
-}
-
-fn note_add(visitor: &mut QueueVisitor<'_>, call: &CallExpression<'_>, binding: ProducerBinding) {
-    let evidence = evidence_at(call, 2, &visitor.object_bindings);
-    push_site(
-        visitor,
-        call.span().start,
-        Some(binding),
-        None,
-        job_at(visitor, call, 0),
-        evidence,
-    );
 }
 
 fn note_bulk(visitor: &mut QueueVisitor<'_>, call: &CallExpression<'_>, binding: ProducerBinding) {

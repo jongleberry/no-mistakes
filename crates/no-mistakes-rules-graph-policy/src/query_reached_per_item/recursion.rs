@@ -170,6 +170,3 @@ fn select_reach_for_site(
     );
     target_reach.or_else(|| reachable.get(caller).cloned().flatten())
 }
-
-#[cfg(test)]
-mod tests;

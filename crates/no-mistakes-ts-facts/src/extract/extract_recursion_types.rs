@@ -103,76 +103,71 @@ pub enum RecursiveArgProof {
 }
 
 impl ParamGuardKind {
-    pub fn is_falsified_by(&self, proof: &RecursiveArgProof) -> bool {
-        match (self, proof) {
-            (
-                Self::Falsy | Self::Nullish,
-                RecursiveArgProof::TruthyNonNullish | RecursiveArgProof::ObjectWithProp(_),
-            ) => true,
-            (Self::Falsy, RecursiveArgProof::Literal(lit)) => lit.is_truthy(),
-            (Self::Nullish, RecursiveArgProof::Literal(lit)) => {
-                !matches!(lit, LiteralVal::Null | LiteralVal::Undefined)
+    /// Evaluates this guard against `proof`: `Some(true)` means the guard surely
+    /// holds, `Some(false)` means it surely does not, and `None` means unknown.
+    pub fn evaluate(&self, proof: &RecursiveArgProof) -> Option<bool> {
+        if matches!(proof, RecursiveArgProof::Opaque) {
+            return None;
+        }
+        match self {
+            Self::Truthy | Self::Falsy => {
+                let truthy = match proof {
+                    RecursiveArgProof::TruthyNonNullish | RecursiveArgProof::ObjectWithProp(_) => {
+                        true
+                    }
+                    RecursiveArgProof::Literal(lit) => lit.is_truthy(),
+                    RecursiveArgProof::Opaque => return None,
+                };
+                Some(truthy == matches!(self, Self::Truthy))
             }
-            (Self::Truthy, RecursiveArgProof::Literal(lit)) => !lit.is_truthy(),
-            (Self::NonNullish, RecursiveArgProof::Literal(lit)) => {
-                matches!(lit, LiteralVal::Null | LiteralVal::Undefined)
+            Self::Nullish | Self::NonNullish => {
+                let nullish = match proof {
+                    RecursiveArgProof::TruthyNonNullish | RecursiveArgProof::ObjectWithProp(_) => {
+                        false
+                    }
+                    RecursiveArgProof::Literal(lit) => {
+                        matches!(lit, LiteralVal::Null | LiteralVal::Undefined)
+                    }
+                    RecursiveArgProof::Opaque => return None,
+                };
+                Some(nullish == matches!(self, Self::Nullish))
             }
-            (Self::EqLiteral(expected), RecursiveArgProof::Literal(actual)) => expected != actual,
-            (
-                Self::EqLiteral(LiteralVal::Null | LiteralVal::Undefined | LiteralVal::Bool(false)),
-                RecursiveArgProof::TruthyNonNullish | RecursiveArgProof::ObjectWithProp(_),
-            ) => true,
-            (Self::NeqLiteral(forbidden), RecursiveArgProof::Literal(actual)) => forbidden == actual,
-            (Self::Lt(bits), RecursiveArgProof::Literal(actual)) => {
-                actual.as_num().is_some_and(|n| n >= f64::from_bits(*bits))
+            Self::EqLiteral(expected) | Self::NeqLiteral(expected) => {
+                let equal = match proof {
+                    RecursiveArgProof::Literal(actual) => match (expected, actual) {
+                        (LiteralVal::Num(a), LiteralVal::Num(b)) => {
+                            f64::from_bits(*a) == f64::from_bits(*b)
+                        }
+                        _ => expected == actual,
+                    },
+                    RecursiveArgProof::ObjectWithProp(_) => false,
+                    RecursiveArgProof::TruthyNonNullish if !expected.is_truthy() => false,
+                    _ => return None,
+                };
+                Some(equal == matches!(self, Self::EqLiteral(_)))
             }
-            (Self::Lte(bits), RecursiveArgProof::Literal(actual)) => {
-                actual.as_num().is_some_and(|n| n > f64::from_bits(*bits))
+            Self::Lt(bits) | Self::Lte(bits) | Self::Gt(bits) | Self::Gte(bits) => {
+                let RecursiveArgProof::Literal(actual) = proof else {
+                    return None;
+                };
+                let n = actual.as_num()?;
+                let bound = f64::from_bits(*bits);
+                Some(match self {
+                    Self::Lt(_) => n < bound,
+                    Self::Lte(_) => n <= bound,
+                    Self::Gt(_) => n > bound,
+                    _ => n >= bound,
+                })
             }
-            (Self::Gt(bits), RecursiveArgProof::Literal(actual)) => {
-                actual.as_num().is_some_and(|n| n <= f64::from_bits(*bits))
-            }
-            (Self::Gte(bits), RecursiveArgProof::Literal(actual)) => {
-                actual.as_num().is_some_and(|n| n < f64::from_bits(*bits))
-            }
-            _ => false,
         }
     }
 
+    pub fn is_falsified_by(&self, proof: &RecursiveArgProof) -> bool {
+        self.evaluate(proof) == Some(false)
+    }
+
     pub fn is_satisfied_by(&self, proof: &RecursiveArgProof) -> bool {
-        match (self, proof) {
-            (
-                Self::Truthy | Self::NonNullish,
-                RecursiveArgProof::TruthyNonNullish | RecursiveArgProof::ObjectWithProp(_),
-            ) => true,
-            (Self::Truthy, RecursiveArgProof::Literal(lit)) => lit.is_truthy(),
-            (Self::NonNullish, RecursiveArgProof::Literal(lit)) => {
-                !matches!(lit, LiteralVal::Null | LiteralVal::Undefined)
-            }
-            (Self::Falsy, RecursiveArgProof::Literal(lit)) => !lit.is_truthy(),
-            (Self::Nullish, RecursiveArgProof::Literal(lit)) => {
-                matches!(lit, LiteralVal::Null | LiteralVal::Undefined)
-            }
-            (Self::EqLiteral(expected), RecursiveArgProof::Literal(actual)) => expected == actual,
-            (Self::NeqLiteral(forbidden), RecursiveArgProof::Literal(actual)) => forbidden != actual,
-            (
-                Self::NeqLiteral(LiteralVal::Null | LiteralVal::Undefined),
-                RecursiveArgProof::TruthyNonNullish | RecursiveArgProof::ObjectWithProp(_),
-            ) => true,
-            (Self::Lt(bits), RecursiveArgProof::Literal(actual)) => {
-                actual.as_num().is_some_and(|n| n < f64::from_bits(*bits))
-            }
-            (Self::Lte(bits), RecursiveArgProof::Literal(actual)) => {
-                actual.as_num().is_some_and(|n| n <= f64::from_bits(*bits))
-            }
-            (Self::Gt(bits), RecursiveArgProof::Literal(actual)) => {
-                actual.as_num().is_some_and(|n| n > f64::from_bits(*bits))
-            }
-            (Self::Gte(bits), RecursiveArgProof::Literal(actual)) => {
-                actual.as_num().is_some_and(|n| n >= f64::from_bits(*bits))
-            }
-            _ => false,
-        }
+        self.evaluate(proof) == Some(true)
     }
 
     pub fn is_once_only_shaped(&self) -> bool {

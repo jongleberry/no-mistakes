@@ -1,4 +1,7 @@
-use super::super::RULE_ID;
+use super::{recursion::RecursionVerdict, RULE_ID};
+use no_mistakes_core::codebase::dependencies::extract::{
+    LiteralVal, ParamGuardKind, RecursiveArgProof,
+};
 
 fn recursion_root() -> std::path::PathBuf {
     std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -8,6 +11,10 @@ fn recursion_root() -> std::path::PathBuf {
 #[test]
 fn recursion_option_reports_repeating_sinks_and_defaults_to_false() {
     crate::tests::ensure_installed();
+    assert!(matches!(
+        RecursionVerdict::OnceOnly,
+        RecursionVerdict::OnceOnly
+    ));
     let root = recursion_root();
     let run = |config: &str| {
         no_mistakes_core::codebase::rules::run_check(&root, Some(&root.join(config)), None)
@@ -103,4 +110,77 @@ fn recursion_facts_are_only_collected_when_requested() {
             .is_empty(),
         "recursion_facts should populate when plan.recursion_facts is true"
     );
+}
+
+#[test]
+fn guard_evaluate_table() {
+    use LiteralVal as L;
+    use ParamGuardKind as G;
+    use RecursiveArgProof as P;
+    let obj = P::ObjectWithProp(vec![]);
+    let tnn = P::TruthyNonNullish;
+    let nan = P::Literal(L::num(f64::NAN));
+    let zero = P::Literal(L::num(0.0));
+    let one = P::Literal(L::num(1.0));
+    let zero_bits = 0.0f64.to_bits();
+    let cases = [
+        // Opaque stays None for every guard kind.
+        (G::Truthy, P::Opaque, None),
+        (G::Falsy, P::Opaque, None),
+        (G::Nullish, P::Opaque, None),
+        (G::NonNullish, P::Opaque, None),
+        (G::EqLiteral(L::Null), P::Opaque, None),
+        (G::NeqLiteral(L::Null), P::Opaque, None),
+        (G::Lt(zero_bits), P::Opaque, None),
+        // Truthy / Falsy.
+        (G::Truthy, obj.clone(), Some(true)),
+        (G::Falsy, obj.clone(), Some(false)),
+        (G::Truthy, tnn.clone(), Some(true)),
+        (G::Falsy, tnn.clone(), Some(false)),
+        (G::Truthy, zero.clone(), Some(false)),
+        (G::Falsy, zero.clone(), Some(true)),
+        (G::Truthy, one.clone(), Some(true)),
+        (G::Truthy, P::Literal(L::Str("".into())), Some(false)),
+        (G::Truthy, P::Literal(L::Str("x".into())), Some(true)),
+        (G::Truthy, P::Literal(L::Bool(true)), Some(true)),
+        (G::Truthy, P::Literal(L::Bool(false)), Some(false)),
+        // Nullish / NonNullish (`== null` / `!= null`).
+        (G::Nullish, obj.clone(), Some(false)),
+        (G::NonNullish, obj.clone(), Some(true)),
+        (G::Nullish, tnn.clone(), Some(false)),
+        (G::NonNullish, tnn.clone(), Some(true)),
+        (G::Nullish, P::Literal(L::Null), Some(true)),
+        (G::NonNullish, P::Literal(L::Null), Some(false)),
+        (G::Nullish, P::Literal(L::Undefined), Some(true)),
+        (G::NonNullish, zero.clone(), Some(true)),
+        (G::Nullish, zero.clone(), Some(false)),
+        // EqLiteral / NeqLiteral.
+        (G::EqLiteral(L::Bool(true)), obj.clone(), Some(false)),
+        (G::NeqLiteral(L::Bool(true)), obj.clone(), Some(true)),
+        (G::EqLiteral(L::Bool(false)), tnn.clone(), Some(false)),
+        (G::NeqLiteral(L::Null), tnn.clone(), Some(true)),
+        (G::EqLiteral(L::Bool(true)), tnn.clone(), None),
+        (G::NeqLiteral(L::Bool(true)), tnn.clone(), None),
+        (G::EqLiteral(L::num(1.0)), one.clone(), Some(true)),
+        (G::EqLiteral(L::num(1.0)), zero.clone(), Some(false)),
+        // NaN comparisons.
+        (G::Lt(zero_bits), nan.clone(), Some(false)),
+        (G::Lte(zero_bits), nan.clone(), Some(false)),
+        (G::Gt(zero_bits), nan.clone(), Some(false)),
+        (G::Gte(zero_bits), nan.clone(), Some(false)),
+        (G::EqLiteral(L::num(f64::NAN)), nan.clone(), Some(false)),
+        (G::NeqLiteral(L::num(f64::NAN)), nan.clone(), Some(true)),
+        // Non-numeric values for numeric comparisons stay None.
+        (G::Lt(zero_bits), P::Literal(L::Str("x".into())), None),
+        (G::Lt(zero_bits), obj, None),
+        (G::Lt(zero_bits), tnn, None),
+        // Normal numeric comparison.
+        (G::Lt(zero_bits), P::Literal(L::num(-1.0)), Some(true)),
+        (G::Gte(zero_bits), zero, Some(true)),
+    ];
+    for (guard, proof, expected) in cases {
+        assert_eq!(guard.evaluate(&proof), expected, "{guard:?} on {proof:?}");
+        assert_eq!(guard.is_satisfied_by(&proof), expected == Some(true));
+        assert_eq!(guard.is_falsified_by(&proof), expected == Some(false));
+    }
 }

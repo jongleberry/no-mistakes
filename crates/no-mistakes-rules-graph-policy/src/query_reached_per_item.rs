@@ -140,4 +140,6 @@ mod allow_tests;
 #[cfg(test)]
 mod prepared_tests;
 #[cfg(test)]
+mod recursion_tests;
+#[cfg(test)]
 mod tests;

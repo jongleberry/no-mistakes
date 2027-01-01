@@ -451,3 +451,6 @@ fn typed_broadcast_receivers_are_unresolved_without_stream_identity() {
         }
     }
 }
+
+#[path = "publish.rs"]
+mod publish;

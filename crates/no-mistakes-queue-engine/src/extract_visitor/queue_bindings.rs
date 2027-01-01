@@ -7,7 +7,7 @@ use oxc_ast::ast::{Argument, Expression};
 #[path = "field_name.rs"]
 mod field_name;
 
-impl QueueVisitor<'_> {
+impl<'a> QueueVisitor<'a> {
     pub(crate) fn resolve_queue_name_arg(
         &mut self,
         arg: &Argument<'_>,
@@ -73,7 +73,7 @@ impl QueueVisitor<'_> {
         }
     }
 
-    pub(super) fn lexical_binding(&self, name: &str, at: u32) -> Option<&ObjectBinding<'_>> {
+    pub(crate) fn lexical_binding(&self, name: &str, at: u32) -> Option<&ObjectBinding<'a>> {
         ObjectBinding::in_scope(self.object_bindings.named(name), name, at)
     }
 

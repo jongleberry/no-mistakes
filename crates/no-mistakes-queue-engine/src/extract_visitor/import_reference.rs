@@ -40,7 +40,10 @@ impl QueueVisitor<'_> {
         Some(LocalQueue::ImportedQueue(key))
     }
 
-    fn namespace_member(&self, value: &Expression<'_>) -> Option<(String, String, String)> {
+    pub(super) fn namespace_member(
+        &self,
+        value: &Expression<'_>,
+    ) -> Option<(String, String, String)> {
         use no_mistakes_ts_facts::ast::namespace_path::{receiver, through, COMPUTED};
         let (name, at, members) = receiver(value)?;
         if self.lexical_binding(name, at).is_some() || members.contains(COMPUTED) {

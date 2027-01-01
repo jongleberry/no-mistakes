@@ -7,6 +7,12 @@ explanations with their locations, and ends with a count summary. A capped
 location group names the same invocation rerun with `--format json` as the
 complete list; structured output keeps one entry per finding.
 
+A glide-mq publish without a matching subscriber on the same stream in
+the analyzed files produces an `unmatched-producer` finding. This can fail
+the check when subscribers live in another repository. If a named handler
+could accept the subject but its subscription filter is unreadable, the
+publisher gets a warning instead. Other job names still need a handler.
+
 Kafka brokers write `__consumer_offsets` and `__transaction_state`. Consumers
 of those two topics need no application producer. They keep their queue and
 graph edges. A worker in another library, such as an Asynq handler for

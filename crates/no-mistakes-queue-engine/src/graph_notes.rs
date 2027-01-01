@@ -149,6 +149,7 @@ fn processor_warning(
     .then_some("cannot determine job dispatch in queue worker processor")
 }
 
+/// Wildcard abstentions only. Named filters are judged per job by UnreadableWorkers.
 /// Keep excluded workers private by locating their abstentions at the producer.
 pub(crate) fn abstentions(
     root: &Path,

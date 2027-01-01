@@ -18,6 +18,7 @@ mod helpers;
 mod import_reference;
 mod owners;
 mod processor;
+mod publish;
 pub(crate) use processor::{arms, ProcessorBindings};
 mod queue_bindings;
 mod rate_limit;

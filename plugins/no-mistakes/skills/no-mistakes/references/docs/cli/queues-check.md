@@ -2,6 +2,12 @@
 
 Check queue producers, workers, and the enqueue calls those workers make.
 
+For a glide-mq `unmatched-producer`, check that the analyzed files include a
+subscriber on the same stream whose filter and processor accept the subject.
+Subscribers in a different repository are invisible. When the processor names
+the job but the filter is unreadable, inspect the warning at the publish site
+and make the subscription subjects static.
+
 For job options, a static path such as `all.jobs.mail.add("send", {})`
 resolves through namespace imports and exports. Replace a dynamic key with
 the queue name to check its options. A CommonJS barrel can expose a queue

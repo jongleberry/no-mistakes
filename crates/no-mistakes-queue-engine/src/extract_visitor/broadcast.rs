@@ -10,41 +10,71 @@ pub(crate) struct SubjectFilter {
     pub unreadable: bool,
 }
 
+pub(super) fn spread_before_options(arguments: &[Argument<'_>]) -> bool {
+    arguments
+        .iter()
+        .take(3)
+        .any(|arg| matches!(arg, Argument::SpreadElement(_)))
+}
+
 impl<'a> QueueVisitor<'a> {
-    pub(super) fn is_broadcast_constructor(&self, callee: &Expression<'_>, class: &str) -> bool {
+    pub fn is_queue_constructor(&self, expr: &Expression<'_>) -> bool {
+        if let Some(imported) = self.broadcast_import(expr, "Broadcast") {
+            return imported;
+        }
+        self.requires.resolve(expr).is_some_and(|(source, name)| {
+            crate::extract_helpers::is_queue_package(&source)
+                && crate::extract_helpers::is_queue_class(&source, &name)
+        }) || self.namespace_queue_source(expr).is_some()
+            || matches!(expr, Expression::Identifier(id) if self.queue_classes.contains(id.name.as_str()))
+    }
+
+    pub fn is_worker_constructor(&self, expr: &Expression<'_>) -> bool {
+        if let Some(imported) = self.broadcast_import(expr, "BroadcastWorker") {
+            return imported;
+        }
+        self.requires.resolve(expr).is_some_and(|(source, name)| {
+            crate::extract_helpers::is_queue_package(&source)
+                && crate::extract_helpers::is_worker_class(&source, &name)
+        }) || crate::extract_worker_rate_limit::is_worker_constructor_callee(self, expr)
+    }
+
+    // A shadowed constructor must not fall through to ordinary queue/worker handling.
+    fn broadcast_import(&self, callee: &Expression<'_>, class: &str) -> Option<bool> {
+        let root = match callee.get_inner_expression() {
+            Expression::StaticMemberExpression(member) if member.property.name == class => {
+                let Expression::Identifier(ns) = member.object.get_inner_expression() else {
+                    return None;
+                };
+                if self.namespace_imports.get(ns.name.as_str())? != "glide-mq" {
+                    return None;
+                }
+                &member.object
+            }
+            Expression::Identifier(id)
+                if self.facts.imports.iter().any(|import| {
+                    import.local == id.name.as_str()
+                        && import.imported == class
+                        && import.source == "glide-mq"
+                }) =>
+            {
+                callee
+            }
+            _ => return None,
+        };
+        Some(self.scoping.is_none() || crate::extract_job_id::is_imported_callee(self, root))
+    }
+
+    pub(crate) fn is_broadcast_constructor(&self, callee: &Expression<'_>, class: &str) -> bool {
         if let Some((source, name)) = self.requires.resolve(callee) {
             return source == "glide-mq" && name == class;
         }
-        if let Expression::StaticMemberExpression(member) = callee.get_inner_expression() {
-            if member.property.name == class {
-                if let Expression::Identifier(ns) = member.object.get_inner_expression() {
-                    return self
-                        .namespace_imports
-                        .get(ns.name.as_str())
-                        .is_some_and(|source| {
-                            crate::extract_helpers::is_queue_package(source) && source == "glide-mq"
-                        });
-                }
-            }
-            return false;
-        }
-        let Expression::Identifier(id) = callee.get_inner_expression() else {
-            return false;
-        };
-        self.facts.imports.iter().any(|import| {
-            import.local == id.name.as_str()
-                && import.imported == class
-                && import.source == "glide-mq"
-        })
+        self.broadcast_import(callee, class).unwrap_or(false)
     }
 
     pub(crate) fn broadcast_subject_filter(&self, arguments: &[Argument<'a>]) -> SubjectFilter {
         let mut filter = SubjectFilter::default();
-        if arguments
-            .iter()
-            .take(3)
-            .any(|argument| matches!(argument, Argument::SpreadElement(_)))
-        {
+        if spread_before_options(arguments) {
             filter.unreadable = true;
             return filter;
         }

@@ -75,6 +75,28 @@ fn plausible<R: ImportResolverFacade>(
     let name = match binding {
         ProducerBinding::Named(name) => name,
         ProducerBinding::Local(at) if file.broadcast_types.contains(at) => return true,
+        ProducerBinding::Local(at) if file.publish_results.contains_key(at) => {
+            let (source, export) = &file.publish_results[at];
+            let Some(target) = resolver
+                .resolve(source, path)
+                .and_then(|file| remapper.remap(&file))
+            else {
+                return false;
+            };
+            let result = follow_export_candidates(
+                facts,
+                resolver,
+                remapper,
+                &target,
+                export,
+                FollowKind::Value,
+            );
+            return result.candidates.iter().any(|origin| {
+                facts[&origin.file]
+                    .broadcast_factories
+                    .contains(&origin.binding)
+            });
+        }
         ProducerBinding::Local(at) => match file.queue_declarations.get(at) {
             Some(LocalQueue::ImportedQueue(name)) => name,
             Some(_) => return true,

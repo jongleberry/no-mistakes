@@ -13,7 +13,10 @@ while the queue stays certain. Names and priorities in a local template resolve
 where the template is declared, not at the call. An unreadable template keeps the
 queue unproven.
 
-A glide-mq `Broadcast.publish` uses its subject as the job identity. When
+A glide-mq `Broadcast.publish` uses its subject as the job identity.
+An inline constructor identifies the same stream as a stored instance.
+An imported function that returns a Broadcast can identify a possible
+publisher without establishing a certain stream. When
 only a parameter, variable or field type identifies a glide-mq `Broadcast`,
 the publisher is unresolved because the type does not identify the stream.
 A `BroadcastWorker` on the same stream is linked when it has no `subjects`

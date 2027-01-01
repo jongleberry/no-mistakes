@@ -14,7 +14,8 @@ use oxc_ast::ast::{
 use oxc_ast_visit::{walk, Visit};
 
 pub(super) fn inspect_body<'a>(
-    visitor: &QueueVisitor<'a>,
+    visitor: &mut QueueVisitor<'a>,
+    name: &str,
     params: &FormalParameters<'a>,
     visit: impl FnOnce(&mut QueueNewFinder<'a, '_>),
 ) -> Option<FactoryBodyDefaults> {
@@ -23,12 +24,23 @@ pub(super) fn inspect_body<'a>(
         visitor,
         params: &params,
         count: 0,
+        broadcast: false,
         effects: Effects::default(),
         result: None,
     };
     visit(&mut finder);
-    let result = finder.result.filter(|_| finder.count == 1)?;
-    Some(if finder.effects.reach_options() {
+    let QueueNewFinder {
+        broadcast,
+        count,
+        result,
+        effects,
+        ..
+    } = finder;
+    if broadcast {
+        visitor.facts.broadcast_factories.insert(name.to_owned());
+    }
+    let result = result.filter(|_| count == 1)?;
+    Some(if effects.reach_options() {
         FactoryBodyDefaults::unread()
     } else {
         result
@@ -75,11 +87,53 @@ pub(super) struct QueueNewFinder<'a, 'b> {
     visitor: &'b QueueVisitor<'a>,
     params: &'b Params,
     count: usize,
+    broadcast: bool,
     effects: Effects,
     result: Option<FactoryBodyDefaults>,
 }
 
+impl QueueNewFinder<'_, '_> {
+    // Construction elsewhere in the function does not type its return value.
+    pub(super) fn note_return(&mut self, expr: &Expression<'_>) {
+        match expr.get_inner_expression() {
+            Expression::NewExpression(new) => {
+                self.broadcast |= self
+                    .visitor
+                    .is_broadcast_constructor(&new.callee, "Broadcast");
+            }
+            Expression::Identifier(id) => {
+                if let Some(binding) = self.visitor.lexical_binding(&id.name, id.span.start) {
+                    self.broadcast |= self
+                        .visitor
+                        .fields
+                        .broadcast_types
+                        .contains(&binding.resolve_at)
+                        || self
+                            .visitor
+                            .facts
+                            .broadcast_declarations
+                            .contains(&binding.resolve_at)
+                        || matches!(binding.init.map(Expression::get_inner_expression),
+                            Some(Expression::NewExpression(new)) if self.visitor.is_broadcast_constructor(&new.callee, "Broadcast"));
+                }
+            }
+            Expression::ConditionalExpression(branch) => {
+                self.note_return(&branch.consequent);
+                self.note_return(&branch.alternate);
+            }
+            _ => {}
+        }
+    }
+}
+
 impl<'a> Visit<'a> for QueueNewFinder<'a, '_> {
+    fn visit_return_statement(&mut self, stmt: &oxc_ast::ast::ReturnStatement<'a>) {
+        if let Some(value) = &stmt.argument {
+            self.note_return(value);
+        }
+        walk::walk_return_statement(self, stmt);
+    }
+
     fn visit_new_expression(&mut self, new_expr: &NewExpression<'a>) {
         if self.visitor.is_queue_constructor(&new_expr.callee) {
             self.count += 1;

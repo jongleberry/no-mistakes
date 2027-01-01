@@ -6,7 +6,7 @@ use oxc_ast::ast::{Expression, NewExpression};
 
 /// Whether the bound value may also be judged for invalid job ids.
 #[derive(Clone, Copy)]
-pub(super) enum Bound {
+pub(in crate::extract_visitor) enum Bound {
     Queue,
     Flow,
     None,
@@ -14,7 +14,7 @@ pub(super) enum Bound {
 
 impl<'a> QueueVisitor<'a> {
     /// Records `declaration` as a queue or flow producer when `value` is one.
-    pub(super) fn bind_queue_value(
+    pub(in crate::extract_visitor) fn bind_queue_value(
         &mut self,
         name: &str,
         declaration: u32,

@@ -119,6 +119,16 @@ pub(super) fn record_unmatched_producers(
         {
             continue;
         }
+        if unreadable.uncertain_filter {
+            diagnostics.push(Diagnostic {
+                severity: Severity::Warning,
+                file: relative_string(root, &producer.site.file),
+                line: producer.site.line,
+                message: "unmatched-producer was not judged because a matching handler has an unreadable subscription filter".into(),
+                kind: DiagnosticKind::CheckAbstention,
+            });
+            continue;
+        }
         let blocking_workers = unreadable.that_may_handle(producer);
         if blocking_workers.is_empty() {
             check.push(producer.unmatched(root));

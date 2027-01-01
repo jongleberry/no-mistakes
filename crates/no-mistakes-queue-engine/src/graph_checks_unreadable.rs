@@ -6,7 +6,7 @@ use crate::types::JobKey;
 use std::collections::HashSet;
 use std::path::Path;
 
-/// Workers without a readable queue name that could handle one job.
+/// Workers whose queue or subscription prevents a definite match.
 pub(crate) struct UnreadableWorkers {
     /// Reach the queue's file, or name the queue by an import.
     reaching: Vec<String>,
@@ -14,6 +14,7 @@ pub(crate) struct UnreadableWorkers {
     /// so such a worker could handle the job of any field-held queue.
     classes: Vec<String>,
     held_in_fields: bool,
+    pub(super) uncertain_filter: bool,
 }
 
 impl UnreadableWorkers {
@@ -30,7 +31,16 @@ impl UnreadableWorkers {
                 .map(|worker| location(root, worker))
                 .collect()
         };
+        let queue = super::queue_key(job);
         Self {
+            // Named handlers with an unreadable filter are absent from the
+            // certain edge index. Keep this evidence private even outside scope.
+            uncertain_filter: workers.iter().any(|worker| {
+                worker.site.broadcast
+                    && worker.site.subjects_unreadable
+                    && worker.queue.as_ref() == Some(&queue)
+                    && handles(worker, job)
+            }),
             reaching: locations(&|worker| {
                 worker.site.queue_name_import.is_some()
                     || worker.reachable_files.contains(&job.queue_file)

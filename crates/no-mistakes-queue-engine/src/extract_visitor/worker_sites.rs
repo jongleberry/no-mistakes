@@ -29,7 +29,9 @@ impl<'a> QueueVisitor<'a> {
         if let Some(owner) = self.current_factory().map(|factory| factory.name.clone()) {
             self.facts.forwarding.constructors.insert(index, owner);
         }
-        if self.facts.workers[index].broadcast {
+        if self.facts.workers[index].broadcast
+            && !super::broadcast::spread_before_options(&new_expr.arguments)
+        {
             let options = new_expr.arguments.get(2).and_then(Argument::as_expression);
             if let Some(parameter) = self.forwarded_parameter_index(options) {
                 self.facts.workers[index].broadcast_options_parameter = Some(parameter);

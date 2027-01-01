@@ -28,20 +28,7 @@ impl<'a> QueueVisitor<'a> {
                 factory,
             );
         }
-        let binding = if let Some(load) = self.requires.resolve(&member.object) {
-            let Some(binding) = self.required_receiver(&member.object, load, None) else {
-                return;
-            };
-            binding
-        } else if let Expression::Identifier(object) = &member.object {
-            self.producer_binding(object.name.as_str(), call.span.start)
-        } else if matches!(method, "add" | "addAndWait")
-            && self.imported_factory_result(&member.object)
-        {
-            ProducerBinding::Unknown
-        } else if let Some(binding) = self.member_receiver(&member.object, call.span.start) {
-            binding
-        } else {
+        let Some(binding) = self.enqueue_receiver(method, &member.object, call.span.start) else {
             return;
         };
         let possible = self.receiver_replaced(&binding);
@@ -89,6 +76,38 @@ impl<'a> QueueVisitor<'a> {
             });
         }
         self.stamp_worker(recorded);
+    }
+
+    fn enqueue_receiver(
+        &mut self,
+        method: &str,
+        value: &Expression<'a>,
+        at: u32,
+    ) -> Option<ProducerBinding> {
+        if let Some(load) = self.requires.resolve(value) {
+            return self.required_receiver(value, load, None);
+        }
+        if let Expression::Identifier(id) = value {
+            let binding = self.producer_binding(&id.name, at);
+            if method == "publish" {
+                if let Some(local) = self.lexical_binding(&id.name, id.span.start) {
+                    let declaration = local.resolve_at;
+                    if let Some(init) = local.init {
+                        self.note_publish_result(declaration, init);
+                    }
+                }
+            }
+            return Some(binding);
+        }
+        if method == "publish" {
+            return self
+                .publish_result(value)
+                .or_else(|| self.member_receiver(value, at));
+        }
+        if matches!(method, "add" | "addAndWait") && self.imported_factory_result(value) {
+            return Some(ProducerBinding::Unknown);
+        }
+        self.member_receiver(value, at)
     }
 
     // An imported function can return a queue without being a configured

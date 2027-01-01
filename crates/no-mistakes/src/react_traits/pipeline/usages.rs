@@ -32,6 +32,7 @@ pub fn collect_usage_file_facts(
     file: &Path,
     source: &str,
     program: &oxc_ast::ast::Program<'_>,
+    semantic: Option<&oxc_semantic::Semantic<'_>>,
 ) -> UsageFileFacts {
     let import_table = build_import_table(program);
     let locals = crate::react_traits::analyze::jsx_resolve::collect_local_components(program);
@@ -51,6 +52,7 @@ pub fn collect_usage_file_facts(
         &locals,
         &file.to_path_buf(),
         source,
+        semantic,
     );
     UsageFileFacts {
         imports,

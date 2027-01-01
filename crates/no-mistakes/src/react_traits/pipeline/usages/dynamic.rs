@@ -10,24 +10,23 @@ use std::{collections::HashMap, path::Path};
 
 #[derive(Default)]
 pub(crate) struct Loaders {
-    scope: Option<Scoping>,
+    pub(crate) scope: Option<Scoping>,
     pub(super) bindings: HashMap<SymbolId, ImportEntry>,
     pub(super) forwards: Vec<NamedImport>,
     pub(super) gaps: Vec<crate::codebase::ts_source::facts::react_analysis::usages::LoaderGap>,
 }
 
 impl Loaders {
-    /// A nested wrapper can hide an import or another wrapper of the same name.
-    pub(crate) fn resolve(&self, name: &JSXElementName<'_>) -> (bool, Option<&ImportEntry>) {
-        let Some(scope) = &self.scope else {
-            return (true, None);
-        };
-        let Some(id) = name.get_identifier() else {
-            return (true, None);
-        };
-        let symbol = scope.get_reference(id.reference_id()).symbol_id();
-        let root = scope.get_root_binding(id.name) == symbol;
-        (root, symbol.and_then(|s| self.bindings.get(&s)))
+    pub(crate) fn module_binding(&self, name: &str) -> Option<&ImportEntry> {
+        self.bindings
+            .get(&self.scope.as_ref()?.get_root_binding(name.into())?)
+    }
+
+    pub(crate) fn resolve(&self, name: &JSXElementName<'_>) -> Option<&ImportEntry> {
+        let scope = self.scope.as_ref()?;
+        let id = name.get_identifier()?;
+        self.bindings
+            .get(&scope.get_reference(id.reference_id()).symbol_id()?)
     }
 }
 

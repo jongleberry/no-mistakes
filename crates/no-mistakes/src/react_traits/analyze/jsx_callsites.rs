@@ -4,6 +4,8 @@
 //! `react usages` query to find where a component is rendered. Unlike `jsx_children`, this is not
 //! restricted to a single component span — it scans the whole file.
 
+mod parameters;
+
 use crate::codebase::ts_source::facts::react_analysis::usages::RawCallsite;
 use crate::react_traits::analyze::import_table::ImportTable;
 use crate::react_traits::analyze::jsx_resolve::{
@@ -18,7 +20,28 @@ use oxc_ast_visit::{walk, Visit};
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-struct CallsiteVisitor<'a> {
+#[derive(Default)]
+struct Sites<'a> {
+    elements: Vec<&'a JSXOpeningElement<'a>>,
+    has_candidate: bool,
+}
+
+impl<'a> Visit<'a> for Sites<'a> {
+    fn visit_formal_parameter(&mut self, param: &oxc_ast::ast::FormalParameter<'a>) {
+        self.has_candidate |= param
+            .pattern
+            .get_binding_identifier()
+            .is_some_and(|id| super::components::is_component_name(id.name.as_str()));
+        walk::walk_formal_parameter(self, param);
+    }
+
+    fn visit_jsx_opening_element(&mut self, elem: &JSXOpeningElement<'a>) {
+        self.elements.push(self.alloc(elem));
+        walk::walk_jsx_opening_element(self, elem);
+    }
+}
+
+struct Callsites<'a> {
     import_table: &'a ImportTable,
     loaders: &'a Loaders,
     local_components: &'a HashMap<String, String>,
@@ -27,8 +50,8 @@ struct CallsiteVisitor<'a> {
     callsites: Vec<RawCallsite>,
 }
 
-impl<'a> Visit<'a> for CallsiteVisitor<'a> {
-    fn visit_jsx_opening_element(&mut self, elem: &JSXOpeningElement<'a>) {
+impl Callsites<'_> {
+    fn record(&mut self, elem: &JSXOpeningElement<'_>, parameters: &parameters::Targets) {
         let (root_name, _) = element_root_and_suffix(&elem.name);
         if let Some(root) = root_name {
             let mut properties = properties(&elem.name).into_iter();
@@ -39,49 +62,83 @@ impl<'a> Visit<'a> for CallsiteVisitor<'a> {
                 .import_table
                 .get(&root)
                 .is_some_and(|entry| entry.exported_name == "*");
-            let local = resolve_target(
+            let bound = elem
+                .name
+                .get_identifier()
+                .and_then(|id| parameters.get(&id.span));
+            if let Some(names) = bound {
+                if first.is_some() {
+                    return;
+                }
+                // Two local aliases can import the same component.
+                let mut targets = std::collections::BTreeSet::new();
+                for name in names {
+                    targets.extend(resolve_target(
+                        name,
+                        None,
+                        self.import_table,
+                        self.local_components,
+                        self.file_path,
+                    ));
+                    if let Some(entry) = self.loaders.module_binding(name) {
+                        targets.insert((entry.module.clone(), entry.exported_name.clone()));
+                    }
+                }
+                for (module, export) in targets {
+                    self.push(elem, module, export, None);
+                }
+                return;
+            }
+            if let Some(scope) = &self.loaders.scope {
+                if let Some(entry) = self.loaders.resolve(&elem.name) {
+                    self.push(
+                        elem,
+                        entry.module.clone(),
+                        entry.exported_name.clone(),
+                        first.clone(),
+                    );
+                }
+                if !parameters::module_reference(scope, &elem.name) {
+                    return;
+                }
+            }
+            if let Some((module, export)) = resolve_target(
                 &root,
                 first.as_deref(),
                 self.import_table,
                 self.local_components,
                 self.file_path,
-            );
-            // Keep the local export and the loaded export as independent targets.
-            let (root_binding, loader) = self.loaders.resolve(&elem.name);
-            let local = local.filter(|_| root_binding);
-            let target_export =
-                loader.map(|entry| (entry.module.clone(), entry.exported_name.clone()));
-            let member = if namespace { properties.next() } else { first };
-            let mut targets = local.into_iter().chain(target_export);
-            if let Some((module, exported_name)) = targets.next() {
-                let line = crate::codebase::ts_source::line_number(self.source, elem.span.start);
-                let mut props = Vec::new();
-                let mut has_spread = false;
-                for attr in &elem.attributes {
-                    match attr {
-                        JSXAttributeItem::Attribute(a) => props.push(attribute_name(&a.name)),
-                        JSXAttributeItem::SpreadAttribute(_) => has_spread = true,
-                    }
-                }
-                let site = RawCallsite {
-                    module,
-                    exported_name,
-                    member,
-                    line,
-                    props,
-                    has_spread,
-                };
-                if let Some((module, exported_name)) = targets.next() {
-                    self.callsites.push(RawCallsite {
-                        module,
-                        exported_name,
-                        ..site.clone()
-                    });
-                }
-                self.callsites.push(site);
+            ) {
+                let member = if namespace { properties.next() } else { first };
+                self.push(elem, module, export, member);
             }
         }
-        walk::walk_jsx_opening_element(self, elem);
+    }
+
+    fn push(
+        &mut self,
+        elem: &JSXOpeningElement<'_>,
+        resolved_path: PathBuf,
+        exported_name: String,
+        member: Option<String>,
+    ) {
+        let line = crate::codebase::ts_source::line_number(self.source, elem.span.start);
+        let mut props = Vec::new();
+        let mut has_spread = false;
+        for attr in &elem.attributes {
+            match attr {
+                JSXAttributeItem::Attribute(a) => props.push(attribute_name(&a.name)),
+                JSXAttributeItem::SpreadAttribute(_) => has_spread = true,
+            }
+        }
+        self.callsites.push(RawCallsite {
+            module: resolved_path,
+            exported_name,
+            member,
+            line,
+            props,
+            has_spread,
+        });
     }
 }
 
@@ -107,8 +164,22 @@ pub(crate) fn collect_jsx_callsites(
     local_components: &HashMap<String, String>,
     file_path: &PathBuf,
     source: &str,
+    semantic: Option<&oxc_semantic::Semantic<'_>>,
 ) -> Vec<RawCallsite> {
-    let mut visitor = CallsiteVisitor {
+    let mut sites = Sites::default();
+    sites.visit_program(program);
+    let needs_scope = !sites.elements.is_empty() && sites.has_candidate;
+    let built = (semantic.is_none() && needs_scope).then(|| {
+        oxc_semantic::SemanticBuilder::new()
+            .with_build_nodes(sites.has_candidate)
+            .build(program)
+    });
+    let semantic = semantic.or_else(|| built.as_ref().map(|built| &built.semantic));
+    let parameters = semantic
+        .filter(|_| sites.has_candidate)
+        .map(parameters::collect)
+        .unwrap_or_default();
+    let mut visitor = Callsites {
         import_table,
         loaders,
         local_components,
@@ -116,6 +187,8 @@ pub(crate) fn collect_jsx_callsites(
         source,
         callsites: Vec::new(),
     };
-    visitor.visit_program(program);
+    for elem in sites.elements {
+        visitor.record(elem, &parameters);
+    }
     visitor.callsites
 }

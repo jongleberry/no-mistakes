@@ -2,6 +2,7 @@ use super::super::super::{domain, TsFileFacts};
 
 pub(super) fn apply(facts: &mut TsFileFacts, domain: domain::DomainFacts) {
     facts.call_sites = domain.call_sites;
+    facts.constructors = domain.constructors;
     facts.call_owners = domain.call_owners;
     facts.route_refs = domain.route_refs;
     facts.playwright_routes = domain.playwright_routes;

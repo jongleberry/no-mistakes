@@ -426,3 +426,22 @@ fn mutual_recursive_returns_preserve_only_the_direct_call() {
     assert_eq!(report.call_sites[0].line, 29);
     assert!(!report.diagnostics.is_partial());
 }
+
+#[test]
+fn constructor_sites_preserve_arguments_and_exclude_shadowed_names() {
+    let fixture =
+        crate::codebase::queries::test_support::materialize_root_fixture("constructor-sites");
+    let root = crate::codebase::ts_resolver::normalize_path(fixture.path());
+    let report = compute(&args(root, "target.ts", "Fault")).unwrap();
+    let sites = report.call_sites;
+    assert_eq!(sites.len(), 3);
+    assert_eq!(sites[0].file, "consumer.ts");
+    assert_eq!(sites[0].line, 5);
+    assert_eq!(sites[0].caller.as_deref(), Some("fail"));
+    assert!(sites[0].has_spread);
+    assert_eq!(sites[0].args, ["spread"]);
+    assert_eq!(sites[1].line, 6);
+    assert_eq!(sites[1].args, ["string"]);
+    assert_eq!(sites[2].file, "target.ts");
+    assert_eq!(sites[2].line, 2);
+}

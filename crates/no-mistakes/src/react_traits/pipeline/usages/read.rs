@@ -56,7 +56,7 @@ pub(super) fn failed(facts: &CheckFileFacts) -> Read {
 }
 
 fn collect(file: &Path, source: &str, program: &Program<'_>, root: Option<&Path>) -> Parsed {
-    let facts = collect_usage_file_facts(file, source, program);
+    let facts = collect_usage_file_facts(file, source, program, None);
     let mut symbols = extract_symbols_from_program(program, source);
     symbols.imports.extend_from_slice(&facts.forwards);
     (

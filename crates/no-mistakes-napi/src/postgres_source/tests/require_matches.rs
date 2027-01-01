@@ -13,6 +13,10 @@ fn supplied_match_variants_keep_partial_diagnostics_and_counts() {
             .iter()
             .cloned(),
     );
+    let _: napi::bindgen_prelude::AsyncTask<crate::async_task::PureJsonTask> =
+        crate::postgres_source::postgres_require_matches_json(
+            serde_json::to_vec(&request).unwrap().into(),
+        );
     let reports: Vec<Value> =
         serde_json::from_str(&postgres_require_matches_json_impl(request.clone()).unwrap())
             .unwrap();

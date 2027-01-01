@@ -283,6 +283,43 @@ fn selected_test_files(plan: &serde_json::Value) -> Vec<&str> {
         .collect()
 }
 
+fn assert_unconfigured_warning(plan: &serde_json::Value, file: &str) {
+    let warning = plan["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|w| w["type"] == "unconfigured-swift-test" && w["file"] == file)
+        .unwrap_or_else(|| panic!("missing unconfigured-swift-test warning for {file}: {plan}"));
+    let message = warning["message"].as_str().unwrap();
+    for key in ["tests.swift.packages", "tests.swift.xcode", "tests.swift.projects"] {
+        assert!(message.contains(key), "missing {key} in {message}");
+    }
+}
+
+fn plan_in_fixture(rel: &str, extra_args: &[&str]) -> serde_json::Value {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan")
+        .join(rel);
+    let mut args = vec![
+        "tests",
+        "plan",
+        "swift",
+        "--full-suite-threshold=off",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ];
+    args.extend_from_slice(extra_args);
+    let output = run(&args);
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    serde_json::from_str(&stdout(&output)).unwrap()
+}
+
 #[test]
 fn swift_configured_packages_skip_unconfigured_xcodegen_tests_in_fallback() {
     let plan = configured_fallback_plan(&["--changed-file", "configs/swift-global.yml"]);
@@ -292,6 +329,7 @@ fn swift_configured_packages_skip_unconfigured_xcodegen_tests_in_fallback() {
         vec!["packages/core/Tests/CoreTests/WidgetTests.swift"],
         "{plan}"
     );
+    assert_unconfigured_warning(&plan, "apps/mobile/Tests/MobileAppTests.swift");
     let targets = plan["execution_targets"].as_array().unwrap();
     assert_eq!(targets.len(), 1, "{plan}");
     assert_eq!(targets[0]["config"], "packages/core");
@@ -304,6 +342,28 @@ fn swift_configured_packages_skip_unconfigured_xcodegen_tests_in_fallback() {
     let direct = configured_fallback_plan(&["--changed-file", "apps/mobile/Tests/MobileAppTests.swift"]);
     assert_eq!(direct["fallback_triggered"], false, "{direct}");
     assert!(selected_test_files(&direct).is_empty(), "{direct}");
+    assert_eq!(
+        direct["unaccounted_changed_files"],
+        serde_json::json!(["apps/mobile/Tests/MobileAppTests.swift"]),
+        "{direct}"
+    );
+    assert_unconfigured_warning(&direct, "apps/mobile/Tests/MobileAppTests.swift");
+
+    let targeted = configured_fallback_plan(&["--changed-file", "packages/core/Sources/Core/Widget.swift"]);
+    assert_eq!(targeted["fallback_triggered"], false, "{targeted}");
+    assert_eq!(
+        selected_test_files(&targeted),
+        vec!["packages/core/Tests/CoreTests/WidgetTests.swift"],
+        "{targeted}"
+    );
+    assert!(
+        !targeted["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|w| w["type"] == "unconfigured-swift-test"),
+        "{targeted}"
+    );
 }
 
 #[test]
@@ -320,6 +380,7 @@ fn swift_configured_xcode_skips_unconfigured_xcodegen_tests_in_fallback() {
         vec!["apps/mac/Tests/MacAppTests.swift"],
         "{plan}"
     );
+    assert_unconfigured_warning(&plan, "apps/mobile/Tests/MobileAppTests.swift");
     assert_eq!(
         plan["execution_targets"][0]["base_command"],
         serde_json::json!(["xcodebuild", "test"])
@@ -344,4 +405,48 @@ fn swift_incomplete_package_manifest_keeps_fallback_inside_that_package_only() {
         ],
         "{plan}"
     );
+    assert_unconfigured_warning(&plan, "apps/mobile/Tests/MobileAppTests.swift");
+}
+
+#[test]
+fn swift_incomplete_xcode_projects_retain_folder_fallback_only() {
+    for case in [
+        "missing-pbxproj",
+        "malformed-pbxproj",
+        "unresolved-group",
+        "unresolved-sync-group",
+    ] {
+        let rel = format!("swift-xcode-incomplete-fallback/{case}");
+        let plan = plan_in_fixture(&rel, &["--changed-file", "configs/swift-global.yml"]);
+        assert_eq!(plan["fallback_triggered"], true, "{case}: {plan}");
+        assert_eq!(
+            selected_test_files(&plan),
+            vec!["apps/broken/Tests/BrokenAppTests.swift"],
+            "{case}: {plan}"
+        );
+        assert_unconfigured_warning(&plan, "apps/mobile/Tests/MobileAppTests.swift");
+    }
+}
+
+#[test]
+fn swift_missing_or_malformed_package_manifests_retain_package_fallback_only() {
+    for (case, expected) in [
+        (
+            "missing-manifest",
+            vec![
+                "packages/missing/Sub/Tests/SubTests.swift",
+                "packages/missing/Tests/MissingTests/MissingTests.swift",
+            ],
+        ),
+        (
+            "malformed-manifest",
+            vec!["packages/broken/Sub/Tests/BrokenTests.swift"],
+        ),
+    ] {
+        let rel = format!("swift-package-incomplete-fallback/{case}");
+        let plan = plan_in_fixture(&rel, &["--changed-file", "configs/swift-global.yml"]);
+        assert_eq!(plan["fallback_triggered"], true, "{case}: {plan}");
+        assert_eq!(selected_test_files(&plan), expected, "{case}: {plan}");
+        assert_unconfigured_warning(&plan, "apps/mobile/Tests/MobileAppTests.swift");
+    }
 }

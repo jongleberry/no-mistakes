@@ -1145,9 +1145,15 @@ and stays inside the discovered Swift tests. It does not require
 projects are configured, configured ownership is authoritative: unconfigured
 `.swift` files outside those roots (such as unconfigured XcodeGen app tests) are
 skipped by filename fallback rather than emitting a root
-`swift test --filter ...` command. A configured SwiftPM package whose manifest
-has unresolved test target roots or manifest gaps keeps filename fallback scoped
-inside that package root (excluding complete nested SwiftPM packages).
+`swift test --filter ...` command. Each such file that changed directly (also
+kept in `unaccounted_changed_files`) or was omitted during a fallback emits an
+`unconfigured-swift-test` warning naming `tests.swift.packages`,
+`tests.swift.xcode`, and `tests.swift.projects`. Incomplete configured roots
+keep filename fallback scoped inside their own folder: SwiftPM packages with
+missing or unparseable manifests, unresolved test target roots, or manifest gaps
+(excluding complete nested SwiftPM packages), and Xcode projects or workspaces
+with missing or malformed manifests or unreadable test-target members or groups.
+When Swift facts are unavailable, filename fallback remains active.
 
 Cargo execution targets come from visible manifests, including the actual
 package name, `--manifest-path`, and `--lib`/`--bin`/`--test` selector. A filename

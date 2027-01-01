@@ -95,9 +95,6 @@ fn discover_from_projects_from_files(
     let authoritative_projects = match request.runner {
         TestRunner::Vitest => !projects.is_empty() && !inferred,
         TestRunner::Playwright | TestRunner::Dotnet => !projects.is_empty(),
-        TestRunner::Swift => swift_fallback
-            .as_ref()
-            .is_some_and(|scope| scope.is_authoritative()),
         // Jest never auto-discovers `jest.config.*` or invents a default suite.
         TestRunner::Bun | TestRunner::Node | TestRunner::Jest => true,
         _ => false,

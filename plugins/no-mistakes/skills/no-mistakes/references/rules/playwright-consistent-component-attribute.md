@@ -20,7 +20,15 @@ rules:
 
 The check follows a test-ID key from the caller's spread through the
 component's props. The finding points to the component opening tag and
-names the intrinsic element that receives the attribute.
+names the intrinsic element that receives the attribute. When an explicit
+attribute travels through another component's spread, the finding identifies
+the explicit attribute at its source.
+
+The receiving component can rule out a key even when the caller spreads
+unknown props. For example, `function Stamp({ ink }) { return <i title={ink} />; }`
+only reads `ink`. Extra keys in `<Stamp {...settings} />` cannot reach the
+element through that parameter. Collecting `...rest` and spreading it on the
+element leaves the test ID uncertain.
 
 A direct call such as `<Button {...styles({ "data-testid": "save" })} />`
 can carry the same key. The rule follows a local function declaration that
@@ -83,7 +91,16 @@ spreads. The rule follows the keys forwarded to an intrinsic element.
 
 Rename the legacy key where the props are built. To pass the canonical
 attribute explicitly, remove the legacy key from the spread object first.
-Give a dynamic spread a static object shape so the rule can trace it.
+If the spread keys are unknown, list the props explicitly. If the component
+cannot be resolved, import its implementation directly. If forwarding is
+unclear, destructure the fields the component needs and pass the canonical
+key directly to the DOM element.
+
+The rule recognizes fixed object patterns without rest in the parameter
+or in a local declaration, and simple property reads such as `title={bag.title}`.
+Reading the legacy key under a different name still counts as reading it.
+Computed keys, whole-object aliases, method calls on the props object,
+`arguments` and direct `eval` can prevent this proof.
 
 ## Options, limits and defaults
 

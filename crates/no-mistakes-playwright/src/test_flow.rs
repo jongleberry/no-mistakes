@@ -38,6 +38,7 @@ pub struct FileFacts {
     pub const_strings: FxHashMap<SymbolId, Arc<str>>,
     /// Top-level functions by local name, or `default` for an anonymous export.
     pub functions: FxHashMap<Arc<str>, Result<Function, &'static str>>,
+    pub nested: FxHashMap<SymbolId, Result<Function, &'static str>>,
     /// Binding names, and whether the binding is top-level.
     pub names: FxHashMap<SymbolId, (Arc<str>, bool)>,
 }
@@ -163,9 +164,12 @@ pub struct CallbackParamUse {
 }
 
 pub enum Value {
+    Navigation(Box<NavigationCall>),
     RestItem(SymbolId, usize),
     Binding(SymbolId),
     Import(ImportRef),
+    Dynamic(Option<ImportRef>),
+    Fallback(SymbolId, Box<Value>),
     This,
     Boolean(bool),
     Text(Arc<str>),
@@ -182,4 +186,12 @@ pub enum Value {
     Container(Box<containers::ContainerFacts>),
     OpaqueFixture,
     Other,
+}
+
+pub struct NavigationCall {
+    name: Arc<str>,
+    pub callee: Value,
+    pub args: Vec<Value>,
+    destination: Option<usize>,
+    awaited: bool,
 }

@@ -43,6 +43,8 @@ pub fn configured_http_client_helpers(
             export: helper.export.clone(),
             method: helper.method.clone(),
             url_argument: helper.url_argument,
+            function: helper.function.unwrap_or_default(),
+            method_argument: helper.method_argument,
         })
         .collect()
 }

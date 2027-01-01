@@ -153,3 +153,26 @@ impl<'a> BlockOutcome<'a> {
         }
     }
 }
+
+/// While following a declaration, the next statement runs after `prefix`
+/// navigations. A sibling branch starts at the same prefix, but must not
+/// erase a completed path if dispatch fails before returning its outcome.
+#[derive(Clone, Copy)]
+pub(super) struct Progress {
+    pub prefix: NavCount,
+    pub maximum: NavCount,
+}
+
+impl Progress {
+    pub(super) fn empty() -> Self {
+        Self {
+            prefix: NavCount::Exact(0),
+            maximum: NavCount::Exact(0),
+        }
+    }
+
+    pub(super) fn record(&mut self, start: NavCount, paths: PathCounts) {
+        self.maximum = self.maximum.max(start.add(paths.max_any()));
+        self.prefix = start.add(paths.continuing.unwrap_or(NavCount::Exact(0)));
+    }
+}

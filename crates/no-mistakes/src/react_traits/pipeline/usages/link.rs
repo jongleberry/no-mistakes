@@ -34,41 +34,29 @@ pub(super) struct Linker<'a> {
 type Seen = FxHashSet<(PathBuf, String)>;
 
 impl Linker<'_> {
-    /// Whether `from` rendering `name` out of `specifier` renders the target.
-    /// `member` is the `Card` of `<name.Card>`. It is followed when a barrel
-    /// exports `name` as a namespace, and `Some(true)` says that it was.
-    pub(super) fn renders(
-        &self,
-        specifier: &str,
-        name: &str,
-        member: Option<&str>,
-        from: &Path,
-    ) -> Option<bool> {
-        self.answer(specifier, name, member, from, false)
+    /// A namespace can select any of the module's runtime exports.
+    pub(super) fn may_load(&self, specifier: &str, from: &Path) -> bool {
+        self.lookup
+            .module(specifier, from)
+            .is_some_and(|file| self.answer(file, "*", None, true).is_some())
     }
 
-    /// Whether `from` binding `name` from `specifier` imports the target. A
-    /// namespace (`*`) imports every export.
-    pub(super) fn imports(&self, specifier: &str, name: &str, from: &Path) -> bool {
-        self.answer(specifier, name, None, from, true).is_some()
-    }
-
-    fn answer(
+    /// Resolve the imported name or JSX member in an already located module.
+    /// A true answer means the member selected a namespace export.
+    pub(super) fn answer(
         &self,
-        specifier: &str,
+        file: PathBuf,
         name: &str,
         member: Option<&str>,
-        from: &Path,
         namespace_counts: bool,
     ) -> Option<bool> {
-        let file = self.lookup.module(specifier, from)?;
         let member_key = member.map(str::to_string);
         let key = (file, name.to_string(), member_key, namespace_counts);
         if let Some(answer) = self.answers.get(&key) {
             return *answer;
         }
         let mut seen = fx_set();
-        let answer = self.leads(specifier, name, member, from, namespace_counts, &mut seen);
+        let answer = self.resolved(&key.0, name, member, namespace_counts, &mut seen);
         self.answers.insert(key, answer);
         answer
     }
@@ -82,14 +70,26 @@ impl Linker<'_> {
         namespace_counts: bool,
         seen: &mut Seen,
     ) -> Option<bool> {
+        let file = self.lookup.module(specifier, from)?;
+        self.resolved(&file, name, member, namespace_counts, seen)
+    }
+
+    // The initial module was already resolved to look up the cached answer.
+    fn resolved(
+        &self,
+        file: &Path,
+        name: &str,
+        member: Option<&str>,
+        namespace_counts: bool,
+        seen: &mut Seen,
+    ) -> Option<bool> {
         // A render site uses one export of a namespace, not all of them.
         if name == "*" && !namespace_counts {
             let member = member?;
-            let answer = self.leads(specifier, member, None, from, false, seen);
+            let answer = self.resolved(file, member, None, false, seen);
             return answer.map(|_| true);
         }
-        let file = self.lookup.module(specifier, from)?;
-        if super::helpers::same_path(&file, self.target) {
+        if super::helpers::same_path(file, self.target) {
             let matching = if namespace_counts {
                 super::helpers::importer_symbol_matches
             } else {
@@ -97,10 +97,10 @@ impl Linker<'_> {
             };
             return matching(name, self.symbol).then_some(false);
         }
-        if !seen.insert((file.clone(), name.to_string())) {
+        if !seen.insert((file.to_path_buf(), name.to_string())) {
             return None;
         }
-        let symbols = (self.symbols)(&file)?;
+        let symbols = (self.symbols)(file)?;
         if name == "*" || name == STARRED {
             for export in runtime_exports(&symbols) {
                 if name == STARRED && export_public_name(export) == "default" {
@@ -110,7 +110,7 @@ impl Linker<'_> {
                     continue;
                 };
                 let (source, imported) = origin_target(origin);
-                let answer = self.leads(source, imported, member, &file, namespace_counts, seen);
+                let answer = self.leads(source, imported, member, file, namespace_counts, seen);
                 if answer.is_some() {
                     return answer;
                 }
@@ -120,16 +120,16 @@ impl Linker<'_> {
         if let Some(export) = find_runtime_export(&symbols, name) {
             let origin = runtime_export_origin(&symbols, export)?;
             let (source, imported) = origin_target(origin);
-            return self.leads(source, imported, member, &file, namespace_counts, seen);
+            return self.leads(source, imported, member, file, namespace_counts, seen);
         }
         if name == "default" {
             return None;
         }
         for source in runtime_star_sources(&symbols) {
-            if !self.provides(source, name, &file, &mut fx_set()) {
+            if !self.provides(source, name, file, &mut fx_set()) {
                 continue;
             }
-            let answer = self.leads(source, name, member, &file, namespace_counts, seen);
+            let answer = self.leads(source, name, member, file, namespace_counts, seen);
             if answer.is_some() {
                 return answer;
             }

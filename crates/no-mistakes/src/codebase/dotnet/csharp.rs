@@ -30,7 +30,7 @@ pub(crate) fn parse_csharp_file_with_sources(
     let tree = parse_csharp_tree(&source);
     let ns_facts = csharp_namespaces::extract(&tree, &source);
     let code_mask = crate::codebase::rules::csharp_code_mask(&source);
-    let csharp_decls = extract_csharp_declarations(&tree, &source);
+    let mut csharp_decls = extract_csharp_declarations(&tree, &source);
     let (declarations, declaration_lines, declaration_kinds) =
         unzip_declaration_records(csharp_decls.records);
     // The lexical mask preserves byte positions. Consume it after extracting
@@ -38,7 +38,7 @@ pub(crate) fn parse_csharp_file_with_sources(
     let methods = extract_methods(&code_mask);
     let refs_source = mask_ranges_in_source(code_mask, &csharp_decls.mask_ranges);
     let references = extract_references(&refs_source);
-    let member_refs = extract_csharp_member_refs(&tree, &source);
+    let member_refs = extract_csharp_member_refs(&tree, &source, &mut csharp_decls.visibility);
     let invocations = if include_invocations.required(csharp_decls.has_extension) {
         super::csharp_invocations::extract_csharp_invocations(&tree, &source)
     } else {
@@ -114,7 +114,7 @@ fn extract_methods(source: &str) -> Vec<String> {
     sorted_unique(
         csharp_method_regex()
             .captures_iter(source)
-            .filter_map(|cap| cap.get(1).map(|m| m.as_str().to_string())),
+            .filter_map(|cap| cap.get(1).map(|m| m.as_str())),
     )
 }
 
@@ -122,11 +122,11 @@ fn extract_references(source: &str) -> Vec<String> {
     let keywords = csharp_reference_keywords();
     sorted_unique(
         csharp_reference_regex()
-            .captures_iter(source)
+            .find_iter(source)
             .filter_map(|cap| {
-                let raw = cap.get(0)?.as_str();
+                let raw = cap.as_str();
                 (raw.starts_with('@') || !keywords.contains(raw))
-                    .then(|| raw.trim_start_matches('@').to_string())
+                    .then(|| raw.trim_start_matches('@'))
             }),
     )
 }
@@ -169,12 +169,12 @@ pub(super) fn csharp_reference_regex() -> &'static Regex {
         .get_or_init(|| Regex::new(r"@?\b[\p{L}_][\p{L}\p{N}_]*\b").expect("valid regex"))
 }
 
-fn sorted_unique<I>(values: I) -> Vec<String>
+fn sorted_unique<'a, I>(values: I) -> Vec<String>
 where
-    I: IntoIterator<Item = String>,
+    I: IntoIterator<Item = &'a str>,
 {
-    let mut out: Vec<String> = values.into_iter().collect();
-    out.sort();
+    let mut out: Vec<_> = values.into_iter().collect();
+    out.sort_unstable();
     out.dedup();
-    out
+    out.into_iter().map(str::to_owned).collect()
 }

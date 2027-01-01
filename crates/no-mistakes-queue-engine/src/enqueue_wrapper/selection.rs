@@ -82,19 +82,24 @@ pub(super) fn const_value<'a>(
         let Expression::Identifier(id) = expr else {
             return Some(expr);
         };
-        let symbol = referenced_symbol(visitor, id)?;
-        let scoping = visitor.scoping?;
-        if !scoping.symbol_flags(symbol).is_const_variable()
-            || scoping
-                .get_resolved_references(symbol)
-                .any(|reference| reference.is_write())
+        if let Some(scoping) = visitor.scoping {
+            let symbol = referenced_symbol(visitor, id)?;
+            if !scoping.symbol_flags(symbol).is_const_variable()
+                || scoping.symbol_is_mutated(symbol)
+            {
+                return None;
+            }
+        }
+        let binding = visitor
+            .object_bindings
+            .lookup(id.name.as_str(), id.span.start)?;
+        let init = binding.init?;
+        if visitor.object_bindings.is_replaced(binding.resolve_at)
+            || matches!(init.get_inner_expression(), Expression::ObjectExpression(_))
+                && visitor.object_bindings.is_mutated(binding.resolve_at)
         {
             return None;
         }
-        let init = visitor
-            .object_bindings
-            .lookup(id.name.as_str(), id.span.start)?
-            .init?;
         if init.span().end > id.span.start {
             return None;
         }

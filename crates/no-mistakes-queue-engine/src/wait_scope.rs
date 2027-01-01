@@ -1,6 +1,22 @@
 use globset::{GlobSet, GlobSetBuilder};
-use no_mistakes_rule_kernel::config::queues::ProjectWaitScopes;
+use no_mistakes_rule_kernel::config::queues::{ProjectWaitScopes, QueueFactoryRoles};
 use std::path::Path;
+
+fn configured_wait(source: &str, roles: &QueueFactoryRoles) -> bool {
+    !roles.enqueue_and_wait.is_empty() || roles.enqueue_and_wait_patterns.may_match_source(source)
+}
+
+fn method(source: &str) -> bool {
+    source.contains("addAndWait") || source.contains("waitUntilFinished") || source.contains('\\')
+}
+
+pub fn needs_wait_scoping(source: &str, roles: &QueueFactoryRoles) -> bool {
+    configured_wait(source, roles) || source.contains("const") && method(source)
+}
+
+pub(super) fn may_have_waits(source: &str, roles: &QueueFactoryRoles) -> bool {
+    configured_wait(source, roles) || method(source)
+}
 
 pub struct WaitScopes<'a> {
     projects: &'a [ProjectWaitScopes],

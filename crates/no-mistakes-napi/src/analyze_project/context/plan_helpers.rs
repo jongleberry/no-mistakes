@@ -143,6 +143,8 @@ fn check_fact_plan(
     if has_server_report(options) {
         graph.0.route_refs = true;
         graph.0.server_routes = true;
+        graph.0.project_http_calls |= !traversal.config().tests.playwright.http_client_helpers.is_empty();
+        graph.0.module_bindings |= graph.0.project_http_calls;
         graph.0.next_mappings = true;
         graph.0.imports = true;
         no_mistakes::server_routes::configure_fact_context(

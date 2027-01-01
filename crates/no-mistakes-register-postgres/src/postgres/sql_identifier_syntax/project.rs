@@ -4,6 +4,7 @@ use super::{
     FxHashMap, FxHashSet, Input, Program, Selection, Span, SqlCall, Syntax, TsFileFacts,
     VariableDeclaration, Visit,
 };
+use std::sync::Arc;
 mod entry;
 pub(crate) use entry::collect_with_scopes;
 use entry::Declared;
@@ -140,8 +141,15 @@ fn collect_prepared(
             output.profiles.push((profile.clone(), Vec::new()));
             continue;
         }
+        let key = Arc::new(profile.clone());
+        if !selection.factories.is_empty() {
+            syntax
+                .recovery
+                .factories
+                .insert(Arc::clone(&key), selection.factories.clone());
+        }
         syntax.recovery.executors.insert(
-            profile.clone(),
+            Arc::clone(&key),
             selection
                 .selected
                 .union(&selection.typed)
@@ -151,7 +159,7 @@ fn collect_prepared(
                 .collect(),
         );
         let (calls, trusted) = calls::project(profile, selection, module, &syntax, &owners, source);
-        syntax.recovery.sinks.insert(profile.clone(), trusted);
+        syntax.recovery.sinks.insert(key, trusted);
         calls::named::collect(&mut output, profile, &syntax, &owners, source);
         output.profiles.push((profile.clone(), calls));
     }

@@ -190,7 +190,9 @@ pub(super) fn collect<'a>(
 
 fn needs_import_semantics(plan: &Demand<'_>, source: &str) -> bool {
     (plan.request.server_route_client_boundary
-        && no_mistakes_ts_facts::commonjs::may_need_scoping(source))
+        && (no_mistakes_ts_facts::commonjs::may_need_scoping(source)
+            || source.contains("fetch")
+            || source.contains(r"\u")))
         || (plan.request.dynamic_imports
             && ["import", "bun:test", "mock", "Mock", r"\u"]
                 .iter()

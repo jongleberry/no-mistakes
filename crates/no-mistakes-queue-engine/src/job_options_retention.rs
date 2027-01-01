@@ -16,7 +16,6 @@ pub(super) struct SiteJudgment {
     pub finding: Option<RetentionNote>,
     pub abstentions: [Option<&'static str>; 2],
 }
-
 pub(super) struct RetentionNote {
     pub path: PathBuf,
     pub finding: JobOptionFinding,
@@ -100,14 +99,16 @@ pub(super) fn judge_site(
         }
         return SiteJudgment::default();
     }
-    let mut explicit_unbounded = Vec::new();
-    let mut unset = Vec::new();
+    use crate::facts::wrapper::OptionSource;
+    let (mut explicit_unbounded, mut unset) = (Vec::new(), Vec::new());
     let mut unknown_call_options = false;
     let mut unknown_defaults = false;
     for &key in &policy.require {
         match (site.evidence.retention.get(key), site.evidence.open) {
+            (Some(RetentionValue::Unbounded), _) if site.source == OptionSource::Sender => {}
             (Some(RetentionValue::Unbounded), _) => explicit_unbounded.push(key),
             (Some(RetentionValue::Bounded), _) => {}
+            (None, _) if site.source == OptionSource::Body => {}
             (Some(RetentionValue::Unknown), _) | (None, true) => unknown_call_options = true,
             (None, false) => {
                 let evidence = if site.ambiguous_defaults {

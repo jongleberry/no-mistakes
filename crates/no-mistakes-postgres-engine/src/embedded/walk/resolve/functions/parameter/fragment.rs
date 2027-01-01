@@ -27,22 +27,7 @@ pub(super) fn append(
     shadows: &TagShadows,
     source: &str,
 ) -> Option<ParameterFragment> {
-    if call.arguments.len() != 1 || call.optional {
-        return None;
-    }
-    let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
-        return None;
-    };
-    if member.property.name != "append" || member.optional {
-        return None;
-    }
-    let Expression::Identifier(receiver) = unwrap_ts_wrappers(&member.object) else {
-        return None;
-    };
-    if !aliases.contains(receiver.name.as_str()) {
-        return None;
-    }
-    let arg = call.arguments[0].as_expression()?;
+    let arg = argument(call, aliases)?;
     let mut names = HashSet::new();
     for param in &params.items {
         super::super::super::for_each_bound_name(&param.pattern, &mut |name| {
@@ -67,22 +52,21 @@ pub(super) fn append(
         },
     )?
     .sql;
-    let line = byte_offset_to_line(source, call.span.start as usize);
-    let positions = source_positions::for_rendered_expression(
-        arg,
-        source,
-        call.span.start as usize,
-        line,
-        Some(&sql),
-    );
+    Some(render(arg, source, call.span.start, sql))
+}
+
+fn render(arg: &Expression<'_>, source: &str, site: u32, sql: String) -> ParameterFragment {
+    let line = byte_offset_to_line(source, site as usize);
+    let positions =
+        source_positions::for_rendered_expression(arg, source, site as usize, line, Some(&sql));
     let origins = origins::collect(arg, source, &sql);
-    Some(ParameterFragment {
-        append_site: call.span.start,
+    ParameterFragment {
+        append_site: site,
         sql,
         line,
         positions,
         origins,
-    })
+    }
 }
 
 fn static_append_fragment(
@@ -112,4 +96,53 @@ fn static_append_fragment(
         }
         _ => false,
     }
+}
+
+pub(super) fn argument<'a, 'b>(
+    call: &'a CallExpression<'b>,
+    aliases: &HashSet<&str>,
+) -> Option<&'a Expression<'b>> {
+    if call.arguments.len() != 1 || call.optional {
+        return None;
+    }
+    let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
+        return None;
+    };
+    if member.property.name != "append" || member.optional {
+        return None;
+    }
+    let Expression::Identifier(receiver) = unwrap_ts_wrappers(&member.object) else {
+        return None;
+    };
+    if !aliases.contains(receiver.name.as_str()) {
+        return None;
+    }
+    call.arguments[0].as_expression()
+}
+
+pub(super) fn literal(
+    arg: &Expression<'_>,
+    visitor: &super::super::ScopeVisitor<'_>,
+) -> Option<ParameterFragment> {
+    let Expression::TaggedTemplateExpression(tag) = unwrap_ts_wrappers(arg) else {
+        return None;
+    };
+    if !tag.quasi.expressions.is_empty() {
+        return None;
+    }
+    let source = visitor.source;
+    let sql = chain::resolve_expr(
+        arg,
+        super::super::MAX_RESOLVE_DEPTH,
+        &mut |_, _, _| None,
+        &mut |name| super::super::super::compose::tag_shadowed(name, visitor),
+        &mut |_| None,
+        &mut |_| None,
+        chain::ChainContext {
+            source,
+            imported_sql_tags: visitor.functions.imported_sql_tags(),
+        },
+    )?
+    .sql;
+    Some(render(arg, source, tag.span.start, sql))
 }

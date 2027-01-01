@@ -1,5 +1,12 @@
 # `no-mistakes call-sites`
 
+A C# receiver inferred from a factory or alternative values and a Swift
+extension's bare property read can point to more than one declaration.
+Native call sites return one row per file. A definite reference takes
+precedence over a possible match in that file. Only a possible match on
+its own carries `possible: true`. If all uses are possible, the dead-exports
+report marks the member with `uncertain: true`.
+
 List every call site of an exported function or class, with coarse argument shapes.
 
 ```sh

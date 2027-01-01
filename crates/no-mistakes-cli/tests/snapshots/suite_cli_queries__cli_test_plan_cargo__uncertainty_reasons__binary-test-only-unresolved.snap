@@ -1,0 +1,8 @@
+---
+source: crates/no-mistakes-cli/tests/cargo_uncertainty_reasons.rs
+expression: "selection(\"unlisted-binary\", &[\"--changed-file\", changed])"
+---
+{
+  "files": [],
+  "reasons": []
+}

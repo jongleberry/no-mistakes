@@ -22,7 +22,6 @@ mod helpers;
 mod import_reference;
 mod owners;
 mod processor;
-pub(super) use owners::WorkerOwners;
 pub(crate) use processor::{arms, ProcessorBindings};
 mod queue_bindings;
 mod rate_limit;
@@ -34,6 +33,7 @@ pub(super) struct QueueVisitor<'a> {
     pub path: &'a Path,
     pub source: &'a str,
     pub facts: FileData,
+    pub sender_imports: crate::enqueue_wrapper::returned::imports::Pending<'a>,
     pub processor_consts: ProcessorBindings<'a>,
     pub const_strings: HashMap<String, String>,
     pub dispatch_strings: FxHashMap<SymbolId, String>,
@@ -72,7 +72,7 @@ pub(super) struct QueueVisitor<'a> {
     pub processor_spans: Vec<(u32, u32, u32)>, // (start, end, worker declaration start)
     pub claimed_processors: Vec<usize>,
     pub active_processor: Option<u32>, // Function start of its parameters.
-    pub workers: WorkerOwners,
+    pub workers: owners::WorkerOwners,
     pub dispatch_scopes: HashSet<u32>, // Functions that noted a job.
     pub function_stack: Vec<u32>,
     pub top_level_callables: u32,

@@ -127,7 +127,8 @@ impl<'a, 'n> Flow<'a, 'n> {
                         self.name,
                         Some(parameter.binding),
                         None,
-                        self.modules.observer,
+                        self.modules,
+                        path,
                     )
                     .evaluate(shape);
                     flow.over(field, false)

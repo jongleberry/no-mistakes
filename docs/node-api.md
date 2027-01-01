@@ -1,5 +1,12 @@
 # Node/N-API Guide
 
+A C# receiver inferred from a factory or alternative values and a Swift
+extension's bare property read can point to more than one declaration.
+Native call sites return one row per file. A definite reference takes
+precedence over a possible match in that file. Only a possible match on
+its own carries `possible: true`. If all uses are possible, the dead-exports
+report marks the member with `uncertain: true`.
+
 For Cargo, `testsPlan()` keeps one `selectedTests` entry per file. When a
 library root has both library tests and doctests, that entry carries both
 reasons and both targets. The doctest execution target is a separate
@@ -25,6 +32,8 @@ so an empty `files` list cannot rule out dependencies or dependents.
 For TypeScript and JavaScript, `symbols()` and the corresponding `analyzeProject()`
 report return usable files alongside optional `unanalyzed` entries with a
 `file` and `reason`. The request still fails when no file has an answer.
+A wildcard row carries `reExport.namesNotListed: true` because
+it identifies the source and leaves individual names unlisted.
 The ordinary import graph keeps recovered imports. Route-import traversal
 skips files with syntax errors. Look for `source-parse-error` in traversal
 diagnostics and test plan or impacted check warnings before trusting an empty result.
@@ -127,6 +136,9 @@ path is unknown. Its `candidates` list names the affected handler files.
 
 `deadExports()` and its `analyzeProject()` report expose the same optional
 `reason` and `additionalReasons` as [dead-exports](cli/dead-exports.md).
+Native results with zero importers can be uncertain due to `same-file`,
+`csharp-override`, `swift-override`, `swift-codable`, `swift-protocol`,
+`csharp-interface` or `unresolved-base`.
 A retained or uncertain result can have zero importers without setting
 `anyDead`. This includes React Router and Remix route modules, roots and
 server entries. An unresolved route factory can produce `react-router-unknown`
@@ -413,7 +425,10 @@ The asynchronous `serverRouteList()`, `serverRouteEdges()` and
 the list returns `ServerRouteListReport` and the two graph queries return
 `ServerRouteEdgesReport`. Each pairs the selected rows with the same warnings
 the CLI prints, so callers can distinguish an empty result from missing
-routes caused by an unresolved mount.
+routes caused by an unresolved mount or an unreadable HTTP helper URL.
+Configured client edges expose optional `calls` entries of type
+`ServerHttpCallSite` with `line`, `method` and `path`. The same information
+is available in `serverRoutes()` and batched `analyzeProject()` reports.
 
 `serverRoutes()`, `serverRouteList()` and `serverRouteEdges()` follow mounted
 Hono constructor chains. `serverContracts()` includes query keys read by named

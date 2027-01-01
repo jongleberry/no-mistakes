@@ -152,3 +152,27 @@ fn parse_package_at_root(
         xcode: None,
     })
 }
+
+/// SwiftPM defines test membership in the manifest and the source inventory.
+/// Stop after assigning target members when no per-file facts are requested.
+pub(crate) fn swiftpm_test_membership(
+    root: &Path,
+    all_files: &[PathBuf],
+    swift: &crate::config::v2::schema::SwiftConfig,
+) -> super::SwiftFactMap {
+    let mut packages = collect_all_packages(
+        root,
+        all_files,
+        &swift.packages,
+        swift.toolchain_version.as_deref(),
+        &swift.xcode,
+        None,
+    )
+    .packages;
+    let files = super::collect_swift_source_files(all_files, &packages);
+    super::target_index(&mut packages, &files);
+    super::SwiftFactMap {
+        packages,
+        ..Default::default()
+    }
+}

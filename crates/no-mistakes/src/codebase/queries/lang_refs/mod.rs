@@ -5,6 +5,7 @@ mod lines;
 mod load;
 mod native;
 mod python_receivers;
+mod receivers;
 pub(crate) mod rust_selection;
 mod signature_impact;
 mod symbols;
@@ -25,6 +26,7 @@ pub(crate) use symbols::run_symbols;
 pub(crate) struct CallSiteRow {
     pub file: String,
     pub line: u32,
+    pub possible: bool,
 }
 
 pub(crate) struct CallSiteRows {

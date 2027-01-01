@@ -29,6 +29,12 @@ queues before the rest of its code is ready.
 
 ## Queue factory calls
 
+A factory that returns a function calling `add` can take a single options
+object. The analyzer reads the queue and job properties from the body, including
+renamed destructured parameters and their defaults. No factory setting is
+needed for this form. A later spread can replace either property. Until both
+values are known, the call of the returned function remains unlinked.
+
 A queue wrapper can serve many jobs. When a configured worker or positional
 enqueue factory forwards its parameters unchanged, direct calls through named
 imports supply the queue and job. A dynamic call still gets a warning at the

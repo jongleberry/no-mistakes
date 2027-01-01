@@ -43,18 +43,34 @@ or contributes a name to paths output.
   is uncertain and its importer count stays zero. Named helpers still need
   references. Without a WXT dependency, these paths receive no special handling.
   If the nearest manifest cannot be read, the default stays uncertain.
-- In a package that declares Next.js, an App Router page default or framework value export
-  (`next-page`), a Next config default (`next-config`), or an
-  HTTP method export of an App Router route file (`next-route`) has a
-  framework consumer. Pages can supply `metadata`, `generateMetadata`,
-  `viewport`, `generateViewport`, `generateStaticParams` and route segment
-  settings (`dynamic`, `dynamicParams`, `revalidate`, `fetchCache`, `runtime`,
-  `preferredRegion` and `maxDuration`). A type-only export with the same name
-  stays subject to the check. A configured `nextjs` project can have its own app and
-  config under a package that declares Next.js. The deepest matching project
-  root inside that package takes precedence. A root `app` directory takes precedence over `src/app`.
-  In that case, unused page defaults and route methods under `src/app` can
-  be reported dead. A named helper in the same file gets no exemption.
+- Next.js reads App Router exports without application imports. The nearest
+  package must declare Next.js. The deepest configured Next.js project in
+  that package owns the app, otherwise the package root does. A root `app`
+  shadows `src/app`. Private folders beginning with `_` are excluded.
+  The Next config default at the project root has reason `next-config`.
+  Type-only names and unrelated helpers stay eligible for removal.
+  - Pages (`next-page`) and layouts (`next-layout`) supply the default component,
+    `metadata`, `generateMetadata`, `viewport`, `generateViewport`,
+    `generateStaticParams` and segment settings. Next 15 supports
+    `experimental_ppr`. Next 16 supports `ensureStatic`, `instant` and `prefetch`.
+  - Templates, loading and error boundaries, root global errors, not-found
+    components and parallel route defaults supply only the default export
+    (`next-component`).
+  - Route handlers (`next-route`) supply `GET`, `HEAD`, `POST`, `PUT`, `PATCH`,
+    `DELETE`, `OPTIONS`, `generateStaticParams` and segment settings.
+  - Metadata routes (`next-metadata`) supply a default and segment settings.
+    These include root robots and manifest files, sitemaps (also
+    `generateSitemaps`), icons, apple icons, Open Graph images and Twitter
+    images. Images can supply `size`, `contentType` and `generateImageMetadata`.
+    Only Open Graph and Twitter images also supply `alt`.
+  - Shared segment settings are `dynamic`, `dynamicParams`, `revalidate`,
+    `fetchCache`, `runtime`, `preferredRegion` and `maxDuration`. A setting
+    can be valid only in some rendering modes.
+- Playwright and commitlint can consume a config default without an import
+  (`playwright-config`, `commitlint-config`). An explicit Playwright test
+  configuration or a package script selecting a config supplies that evidence.
+  A script using default discovery protects the first matching config.
+  A shadowed file, an unselected config and a named helper remain removable.
 - React Router framework mode and Remix consume registered route exports
   (`react-router-route`), root exports including `Layout` (`react-router-root`)
   and the server entry default and hooks (`react-router-server-entry`).

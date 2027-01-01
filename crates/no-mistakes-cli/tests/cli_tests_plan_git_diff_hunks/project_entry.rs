@@ -5,6 +5,18 @@ fn playwright_project_entry() {
 
     let fixture = fixture_dir("project-entry");
     for case in [
+        "shapes/getter",
+        "shapes/setter",
+        "shapes/method",
+        "shapes/computed",
+        "shapes/root-spread",
+        "devices/literal",
+        "devices/alias",
+        "devices/dynamic",
+        "devices/call",
+        "devices/other",
+        "devices/getter",
+        "devices/foreign",
         "shapes/partial",
         "shapes/mutable-export",
         "call",
@@ -67,11 +79,15 @@ fn playwright_project_entry() {
                 .success());
             git_commit_all(root, "old entry");
             patch
-        } else if case.starts_with("shapes/") {
+        } else if case.starts_with("shapes/") || case.starts_with("devices/") {
             let shape = git(&["apply", patch.to_str().unwrap()], root);
             assert!(shape.status.success(), "{case}: {shape:?}");
             git_commit_all(root, "config shape");
-            fixture.join("other.patch")
+            fixture.join(if case.starts_with("devices/") {
+                "workers.patch"
+            } else {
+                "other.patch"
+            })
         } else {
             patch
         };
@@ -107,12 +123,12 @@ fn playwright_project_entry() {
                 serde_json::json!(["playwright.config.ts"]),
                 "{case}"
             );
-            assert_eq!(
-                plan["fallback_triggered"],
-                !matches!(case, "other" | "comment" | "shapes/alias"),
-                "{case}: {plan}"
+            let targeted = matches!(
+                case,
+                "other" | "comment" | "shapes/alias" | "devices/literal" | "devices/alias"
             );
-            if matches!(case, "other" | "comment" | "shapes/alias") {
+            assert_eq!(plan["fallback_triggered"], !targeted, "{case}: {plan}");
+            if targeted {
                 assert!(selected_test_names(&plan).is_empty(), "{plan}");
             } else {
                 assert!(

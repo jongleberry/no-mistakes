@@ -79,20 +79,19 @@ fn marks_unprojected_readable_statements_and_explain_forms() {
     let do_read = extract_resolved_query_batch("DO $$ BEGIN PERFORM id FROM posts; END $$");
     assert!(do_read.parse_failed, "{do_read:?}");
 
-    let explain_analyze = extract_resolved_query_batch("EXPLAIN ANALYZE SELECT id FROM posts");
-    assert!(!explain_analyze.parse_failed, "{explain_analyze:?}");
-    assert_eq!(
-        explain_analyze.statements,
-        [ResolvedStatement::Projected { start: 0, end: 1 }]
-    );
-    assert_eq!(explain_analyze.resolved_queries.len(), 1);
-
-    let explain_analyse = extract_resolved_query_batch("EXPLAIN (ANALYSE) SELECT id FROM posts");
-    assert!(!explain_analyse.parse_failed, "{explain_analyse:?}");
-    assert_eq!(
-        explain_analyse.statements,
-        [ResolvedStatement::Projected { start: 0, end: 1 }]
-    );
+    for sql in [
+        "EXPLAIN ANALYZE SELECT id FROM posts",
+        "EXPLAIN (ANALYSE) SELECT id FROM posts",
+    ] {
+        let explained = extract_resolved_query_batch(sql);
+        assert!(!explained.parse_failed, "{sql}: {explained:?}");
+        assert_eq!(
+            explained.statements,
+            [ResolvedStatement::Projected { start: 0, end: 1 }],
+            "{sql}: {explained:?}"
+        );
+        assert_eq!(explained.resolved_queries.len(), 1, "{sql}: {explained:?}");
+    }
 
     let prepared = extract_resolved_query_batch("PREPARE q AS SELECT id FROM posts");
     assert!(!prepared.parse_failed, "{prepared:?}");

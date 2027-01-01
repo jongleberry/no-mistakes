@@ -40,6 +40,8 @@ pub struct Program {
     /// Parameter index that selects `frozen_entries`. `None` for ordinary bodies.
     pub frozen_key: Option<usize>,
     pub frozen_entries: Vec<FrozenEntry>,
+    /// Private frozen string lookup with throwing type and own-key guards.
+    pub frozen_strings: Vec<(String, RecoveredSql)>,
     pub scalar_fields: Vec<String>,
     /// Constant `.join()` text by exact call span (filled after the walk).
     pub joins: std::sync::Arc<crate::fx::FxHashMap<(u32, u32), String>>,
@@ -64,6 +66,7 @@ impl Program {
             scalar_fields,
             frozen_key: None,
             frozen_entries: Vec::new(),
+            frozen_strings: Vec::new(),
             joins: Default::default(),
             lists: Default::default(),
             join_only: false,

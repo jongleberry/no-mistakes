@@ -76,10 +76,17 @@ fn fill_holes(
         }
         holes.insert(*index, filled.texts);
     }
-    let budget = if pending
-        .sites
-        .iter()
-        .all(|(_, site)| site.member.is_some() && site.constant.is_none())
+    // A wide frozen string lookup is one choice, never a license to
+    // multiply several independent helper results past the usual cap.
+    let wide_lookup = holes.len() == 1
+        && holes
+            .values()
+            .any(|texts| texts.len() > MAX_EMBEDDED_SQL_VARIANTS);
+    let budget = if wide_lookup
+        || pending
+            .sites
+            .iter()
+            .all(|(_, site)| site.member.is_some() && site.constant.is_none())
     {
         MAX_FROZEN_OBJECT_SQL_VARIANTS
     } else {

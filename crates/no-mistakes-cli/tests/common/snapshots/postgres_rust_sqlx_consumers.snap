@@ -9,7 +9,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "helpers/setup.rs",
           "line": 5,
-          "message": "helpers/setup.rs:5: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal, or set unanalyzable: ignore",
+          "message": "helpers/setup.rs:5: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal for each branch. Keep table and column names in the SQL and bind values separately",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "::sqlx::query(dynamic).execute(db).await?;",
           "target": "test-state-mutation"
@@ -41,7 +41,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/check.rs",
           "line": 8,
-          "message": "tests/check.rs:8: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal, or set unanalyzable: ignore",
+          "message": "tests/check.rs:8: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal for each branch. Keep table and column names in the SQL and bind values separately",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "::sqlx::query(dynamic).execute(db).await?;",
           "target": "test-state-mutation"

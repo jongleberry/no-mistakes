@@ -122,6 +122,16 @@ impl ScopeVisitor<'_> {
                 | Expression::Identifier(_)
                 | Expression::CallExpression(_)
         );
+        if let Expression::TemplateLiteral(template) = unwrap_ts_wrappers(argument) {
+            // Only the first token is proven. Other policies still need
+            // the body, so leave the remainder open.
+            if !read && self.arrays.single_ctes.contains(&template.span) {
+                return vec![QueryStart {
+                    sql: "WITH".into(),
+                    open: true,
+                }];
+            }
+        }
         if self.head_calls_only || read || (known && one_text) {
             return Vec::new();
         }

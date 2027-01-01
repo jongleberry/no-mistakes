@@ -61,8 +61,8 @@ const RULES: &[(&str, &str, Option<&str>)] = &[
     ),
     (
         "postgres-no-test-state-mutation",
-        "executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
-        Some("executed test SQL could not be parsed, so database state mutation cannot be ruled out; rewrite it as parseable SQL, or set unanalyzable: ignore"),
+        "executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately",
+        Some("executed test SQL could not be parsed, so database state mutation cannot be ruled out. Split the query into individual statements and simplify unsupported syntax"),
     ),
     (
         "postgres-no-transformed-uuid-predicates",

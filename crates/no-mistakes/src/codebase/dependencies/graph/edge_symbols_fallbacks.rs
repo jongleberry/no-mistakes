@@ -95,12 +95,11 @@ fn collect_top_level_imported_edges(
         return;
     }
     // Every owner must be reached by the export walk and stay inside it.
-    let reads = statement_reads(input);
-    let mut owned = HashMap::new();
+    let resolved = statement_reads_resolved(input);
+    let mut owned = fx_map();
     for call in imported_calls.clone() {
         if let Some(owner) = &call.caller {
-            let tracked = reached.contains(owner.as_str())
-                && reads.as_ref().is_some_and(|names| !names.contains(owner));
+            let tracked = resolved && reached.contains(owner.as_str());
             *owned.entry((call.offset, &call.callee)).or_insert(true) &= tracked;
         }
     }

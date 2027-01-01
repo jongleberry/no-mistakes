@@ -57,11 +57,12 @@ fn nested_local_scope(
 
 // Only a complete statement walk can disprove an escape. Unlike the export
 // walk, this must keep possible callers when a local target is unknown.
-fn statement_reads(input: &ExportedValueEdgeInputs<'_>) -> Option<FxHashSet<String>> {
+fn statement_reads_resolved(input: &ExportedValueEdgeInputs<'_>) -> bool {
+    use crate::codebase::dependencies::extract::CallTargetIdentity;
     let mut pending = Vec::new();
-    let objects = &input.file_facts.receiver_dispatch.objects;
+    let dispatch = &input.file_facts.receiver_dispatch;
     for (records, ignored) in [
-        (input.file_facts.symbol_references(), objects.as_slice()),
+        (input.file_facts.symbol_references(), dispatch.objects.as_slice()),
         (input.file_facts.function_calls(), &[][..]),
     ] {
         let scoped: FxHashSet<_> = records
@@ -70,14 +71,31 @@ fn statement_reads(input: &ExportedValueEdgeInputs<'_>) -> Option<FxHashSet<Stri
             .map(|r| (r.offset, &r.callee))
             .collect();
         for (index, record) in records.iter().enumerate() {
-            if record.caller.is_some() || scoped.contains(&(record.offset, &record.callee)) {
+            if let Some(caller) = &record.caller {
+                // The binding walk owns the call that produced a result. Also
+                // follow local values consumed at load time, without treating
+                // the imported producer itself as an unresolved statement.
+                if record.caller_id.is_some_and(|id| dispatch.eager_initializers.contains(&id)) {
+                    let head = record.callee.split('.').next().unwrap_or_default();
+                    if let Some(scope) = resolve_local_scope(caller, head, input.local_scopes) {
+                        pending.push(scope);
+                    } else if record.is_callback {
+                        return false;
+                    }
+                }
+                continue;
+            }
+            if record.offset != 0 && scoped.contains(&(record.offset, &record.callee)) {
                 continue;
             }
             // An export clause or the head of a longer reference isn't a separate read.
             if ignored.binary_search(&index).is_ok() {
                 continue;
             }
-            pending.push(resolve_local_scope("", &record.callee, input.local_scopes)?);
+            let Some(scope) = resolve_local_scope("", &record.callee, input.local_scopes) else {
+                return false;
+            };
+            pending.push(scope);
         }
     }
     let mut reads = FxHashSet::default();
@@ -92,15 +110,22 @@ fn statement_reads(input: &ExportedValueEdgeInputs<'_>) -> Option<FxHashSet<Stri
             .get(&caller)
             .into_iter()
             .flatten();
+        // A local helper can share the imported name. The resolved import
+        // identity still proves this walk has reached a producer.
+        if calls.clone().any(|call| call.target_identity == CallTargetIdentity::ModuleExport) {
+            return false;
+        }
         for name in refs.chain(calls.map(|call| &call.callee)) {
-            let scope = resolve_local_scope(&caller, name, input.local_scopes)?;
+            let Some(scope) = resolve_local_scope(&caller, name, input.local_scopes) else {
+                return false;
+            };
             // A module binding can hide a same-named nested helper in the
             // bare-name lookup. Neither binding alone proves non-use.
             if scope == *name && nested_local_scope(&caller, name, input.local_scopes).is_some() {
-                return None;
+                return false;
             }
             pending.push(scope);
         }
     }
-    Some(reads)
+    true
 }

@@ -77,11 +77,7 @@ fn visit_identifier_reference_with_namespaces(
     collector.note_closed_registry_occurrence(identifier);
     collector.note_namespace_value_use(identifier);
     let index = collector.symbol_references.len();
-    collector.push_value_symbol_reference(identifier.name.to_string());
-    // Match the binding and runtime visits of the same initializer read.
-    if let Some(reference) = collector.symbol_references.get_mut(index) {
-        reference.offset = identifier.span.start;
-    }
+    collector.push_value_symbol_reference(identifier.name.to_string(), identifier.span.start);
     collector.note_object_reference(index, identifier.span);
     collector.note_erased_reference(index);
     walk::walk_identifier_reference(collector, identifier);

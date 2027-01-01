@@ -140,3 +140,60 @@ fn signature_impact_preserves_initializer_owners() {
         ]
     );
 }
+
+#[test]
+fn signature_impact_preserves_initializer_reads() {
+    let root = analysis_fixture("tests-impact-symbol").join("initializer-reads");
+    let report = parse_json(
+        crate::symbols_json_impl(json!({
+            "root": root, "files": ["a.ts"], "mode": "signature-impact", "symbol": "seed"
+        }))
+        .unwrap(),
+    );
+    let callers = report["productionCallers"].as_array().unwrap();
+    // Main reports the mutated export, the result owner (or the second
+    // reader for member access), and any exported initializer result.
+    for read in [
+        "method",
+        "imported",
+        "member",
+        "callback",
+        "iife",
+        "computed",
+        "spread",
+        "nested",
+        "staticMethod",
+        "objectMethod",
+        "helper",
+    ] {
+        for context in [
+            "bare",
+            "private",
+            "exported",
+            "destructured",
+            "field",
+            "block",
+            "enum",
+        ] {
+            let file = format!("{read}-{context}.ts");
+            let mut actual: Vec<_> = callers
+                .iter()
+                .filter(|entry| entry["file"] == file)
+                .map(|entry| entry["symbol"].as_str().unwrap_or("<file>"))
+                .collect();
+            let mut expected = if read == "member" {
+                vec!["<file>", "reset", "store"]
+            } else {
+                vec!["<file>", "list", "s"]
+            };
+            if context == "exported" {
+                expected.push("n");
+            } else if context == "enum" {
+                expected.push("E");
+            }
+            actual.sort_unstable();
+            expected.sort_unstable();
+            assert_eq!(actual, expected, "{file}");
+        }
+    }
+}

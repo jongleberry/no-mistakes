@@ -9,6 +9,8 @@ pub struct ReceiverDispatch {
     pub getters: FxHashMap<CallableId, FxHashSet<String>>,
     pub setters: FxHashMap<CallableId, FxHashSet<String>>,
     pub heritage_bases: Vec<ClassHeritageBase>,
+    /// Synthetic owners evaluated at module load, excluding plain aliases.
+    pub eager_initializers: FxHashSet<CallableId>,
     pub returned_classes: FxHashMap<CallableId, Vec<CallableId>>,
 }
 
@@ -28,6 +30,16 @@ pub struct IterationReceiver {
 }
 
 impl ImportCollector {
+    fn note_eager_initializer(&mut self, start: u32, value: Option<&Expression<'_>>) {
+        // Plain forwarding is already covered by the export walk.
+        if matches!(value.map(Expression::get_inner_expression), Some(Expression::Identifier(_))) {
+            return;
+        }
+        if self.collect_symbol_references && self.function_stack.is_empty() {
+            self.receiver_dispatch.eager_initializers.insert(CallableId(start));
+        }
+    }
+
     fn has_array_receiver(&self, call: &CallExpression<'_>) -> bool {
         if call.arguments.len() < 2 {
             return false;
@@ -51,7 +63,7 @@ impl ImportCollector {
     ) {
         let is_super = name.starts_with("super.");
         let index = self.symbol_references.len();
-        self.push_value_symbol_reference(name);
+        self.push_value_symbol_reference(name, span.start);
         self.note_object_reference(index, span);
         // The walk visits the object next.
         self.reference_object = Some(crate::syntax_helpers::unwrap_ts_wrappers(object).span());
@@ -73,7 +85,7 @@ impl ImportCollector {
         head: oxc_span::Span,
     ) {
         let index = self.symbol_references.len();
-        self.push_value_symbol_reference(name);
+        self.push_value_symbol_reference(name, span.start);
         self.note_object_reference(index, span);
         self.note_erased_reference(index);
         self.reference_object = Some(head);

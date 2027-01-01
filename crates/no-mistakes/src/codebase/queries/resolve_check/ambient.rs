@@ -9,8 +9,6 @@ use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
 use crate::fx::FxHashSet;
 use dashmap::DashMap;
 use std::path::{Path, PathBuf};
-#[cfg(test)]
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock};
 
 #[path = "ambient_load.rs"]
@@ -59,16 +57,9 @@ impl AmbientScope {
 #[derive(Default)]
 pub(in super::super) struct AmbientModulesCache {
     scopes: DashMap<PathBuf, Arc<OnceLock<AmbientScope>>>,
-    #[cfg(test)]
-    loads: AtomicUsize,
 }
 
 impl AmbientModulesCache {
-    #[cfg(test)]
-    pub(super) fn load_count(&self) -> usize {
-        self.loads.load(Ordering::SeqCst)
-    }
-
     pub(super) fn check(
         &self,
         specifier: &str,
@@ -161,11 +152,7 @@ impl AmbientModulesCache {
                 .or_insert_with(|| Arc::new(OnceLock::new()))
                 .value(),
         );
-        let _ = slot.get_or_init(|| {
-            #[cfg(test)]
-            self.loads.fetch_add(1, Ordering::SeqCst);
-            load_ambient_scope(root, tsconfig_path, sources, workspace)
-        });
+        let _ = slot.get_or_init(|| load_ambient_scope(root, tsconfig_path, sources, workspace));
         slot
     }
 }

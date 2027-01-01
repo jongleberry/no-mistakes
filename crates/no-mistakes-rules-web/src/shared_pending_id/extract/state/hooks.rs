@@ -106,7 +106,7 @@ pub(super) fn register_hook_call(
                 let Some(key) = key_val.as_str() else {
                     continue;
                 };
-                if let BindingPattern::BindingIdentifier(id) = &prop.value {
+                if let Some(id) = prop.value.get_binding_identifier() {
                     scope
                         .hook_slot_syms
                         .insert(id.symbol_id(), (call_id, SlotKey::Named(key.to_owned())));
@@ -115,7 +115,10 @@ pub(super) fn register_hook_call(
         }
         BindingPattern::ArrayPattern(arr) => {
             for (idx, elem) in arr.elements.iter().enumerate() {
-                if let Some(BindingPattern::BindingIdentifier(id)) = elem.as_binding_pattern() {
+                if let Some(id) = elem
+                    .as_binding_pattern()
+                    .and_then(BindingPattern::get_binding_identifier)
+                {
                     scope
                         .hook_slot_syms
                         .insert(id.symbol_id(), (call_id, SlotKey::Index(idx)));
@@ -148,15 +151,7 @@ pub(super) fn try_prop_destructure(
         let Some(key) = key_val.as_str() else {
             continue;
         };
-        let id = match &prop.value {
-            BindingPattern::BindingIdentifier(id) => Some(id),
-            BindingPattern::AssignmentPattern(a) => match &a.left {
-                BindingPattern::BindingIdentifier(id) => Some(id),
-                _ => None,
-            },
-            _ => None,
-        };
-        if let Some(id) = id {
+        if let Some(id) = prop.value.get_binding_identifier() {
             scope.prop_slot_syms.insert(
                 id.symbol_id(),
                 (prop_name.clone(), SlotKey::Named(key.to_owned())),
@@ -164,4 +159,27 @@ pub(super) fn try_prop_destructure(
         }
     }
     true
+}
+
+pub(in super::super) fn collect_props(
+    params: &[oxc_ast::ast::FormalParameter<'_>],
+    scope: &mut UnitScope,
+) {
+    let Some(first) = params.first() else {
+        return;
+    };
+    let BindingPattern::ObjectPattern(obj) = &first.pattern else {
+        return;
+    };
+    for prop in &obj.properties {
+        let Some(key_val) = prop.key.static_name() else {
+            continue;
+        };
+        let Some(key_name) = key_val.as_str() else {
+            continue;
+        };
+        if let Some(id) = prop.value.get_binding_identifier() {
+            scope.prop_syms.insert(id.symbol_id(), key_name.to_owned());
+        }
+    }
 }

@@ -45,6 +45,16 @@ array hook returns and child props. Only a lock covering the same write
 serializes the rows. Use `disabled` to block activation. A row comparison
 on `aria-disabled` can signal intent but cannot block a click.
 
+The check follows stable local aliases such as `const current = pendingId`,
+including chains that start from state, a prop or a hook value. Reassigning
+an alias breaks that link. Object and tuple defaults such as
+`const { pendingId = null, save } = useSave()` and
+`const [pendingId = null, save] = useSave()` preserve the hook slot.
+
+When two handwritten buttons compare distinct row IDs against the same
+unresolved hook slot, each guard gets an `unanalyzable` advisory. Separate
+calls to the same hook do not share a slot.
+
 Unresolved wiring (such as a hook from an external package or a setter escaping
 to an unresolved callee in a list component) routes through `options.unanalyzable`
 instead of producing an ordinary finding.

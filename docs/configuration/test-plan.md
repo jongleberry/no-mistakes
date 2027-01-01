@@ -27,6 +27,9 @@ When a test or helper reads a file through an unresolved computed path, the
 plan warns only when the change reaches that code and does not force a full
 suite run. Named `fullSuiteTriggers` entries can list repository-relative
 `tests` paths or globs (as well as runner project `targets`) to tie explicit
-trigger files to those readers without adding a broad fallback.
+trigger files to those readers without adding a broad fallback. Every positive
+`tests` pattern and the ordered `tests` list as a whole must match at least one
+discovered test for that runner, and a change-category `fallback` naming the
+trigger selects both its `targets` and `tests`.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/test-plan.md)

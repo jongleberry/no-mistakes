@@ -314,3 +314,146 @@ fn no_mistakes_config_rule_reports_missing_trigger_test_path() {
         "{messages:#?}"
     );
 }
+
+#[test]
+fn category_fallback_selects_mixed_targets_and_trigger_tests() {
+    let fixture = gitignore_fixture::materialize_saved("../test-plan/changes-fallback-tests");
+    for args in [
+        &[
+            "tests",
+            "plan",
+            "vitest",
+            "--full-suite-threshold=off",
+            "--changes",
+            "reports/mixed-unmatched.json",
+            "--json",
+        ][..],
+        &[
+            "tests",
+            "plan",
+            "--full-suite-threshold=off",
+            "--changes",
+            "reports/mixed-unmatched.json",
+            "--json",
+        ][..],
+    ] {
+        let output = run(fixture.path(), args);
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(
+            selected(&report),
+            ["tests/extra.test.ts", "tests/unit.test.ts"],
+            "{args:?}: {report}"
+        );
+        assert_eq!(report["fallback_triggered"], true);
+        let msg = report["warnings"][0]["message"].as_str().unwrap_or("");
+        assert!(
+            msg.contains("configured runner targets and trigger tests"),
+            "{msg}"
+        );
+    }
+}
+
+#[test]
+fn category_fallback_selects_tests_only_trigger_without_full_suite() {
+    let fixture = gitignore_fixture::materialize_saved("../test-plan/changes-fallback-tests");
+    for args in [
+        &[
+            "tests",
+            "plan",
+            "vitest",
+            "--full-suite-threshold=off",
+            "--changes",
+            "reports/tests-only-unmatched.json",
+            "--json",
+        ][..],
+        &[
+            "tests",
+            "plan",
+            "--full-suite-threshold=off",
+            "--changes",
+            "reports/tests-only-unmatched.json",
+            "--json",
+        ][..],
+    ] {
+        let output = run(fixture.path(), args);
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(selected(&report), ["tests/extra.test.ts"], "{args:?}: {report}");
+        assert_eq!(report["fallback_triggered"], true);
+        let msg = report["warnings"][0]["message"].as_str().unwrap_or("");
+        assert!(msg.contains("configured trigger tests"), "{msg}");
+    }
+}
+
+#[test]
+fn unmatched_trigger_tests_errors_for_its_runner_and_not_other_runners() {
+    let fixture = gitignore_fixture::materialize_saved("../test-plan/trigger-tests-runners");
+    let missing = run(
+        fixture.path(),
+        &[
+            "tests",
+            "plan",
+            "vitest",
+            "--full-suite-threshold=off",
+            "--changed-file",
+            "palette.txt",
+            "--json",
+        ],
+    );
+    assert!(!missing.status.success(), "expected unmatched tests error");
+    let stderr = String::from_utf8_lossy(&missing.stderr);
+    assert!(
+        stderr.contains(".no-mistakes.yml")
+            && stderr.contains("testPlan.vitest.fullSuiteTriggers.triggers[0].tests[0]")
+            && stderr.contains("tests/does-not-exist.test.ts"),
+        "{stderr}"
+    );
+    let negated = run(
+        fixture.path(),
+        &[
+            "tests",
+            "plan",
+            "vitest",
+            "--config",
+            "negated-empty.no-mistakes.yml",
+            "--full-suite-threshold=off",
+            "--changed-file",
+            "palette.txt",
+            "--json",
+        ],
+    );
+    assert!(!negated.status.success(), "expected all-negated tests error");
+    let negated_stderr = String::from_utf8_lossy(&negated.stderr);
+    assert!(
+        negated_stderr.contains("negated-empty.no-mistakes.yml")
+            && negated_stderr.contains("testPlan.vitest.fullSuiteTriggers.triggers[0].tests")
+            && negated_stderr.contains("tests/unit.test.ts"),
+        "{negated_stderr}"
+    );
+    let other_runner = run(
+        fixture.path(),
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--full-suite-threshold=off",
+            "--changed-file",
+            "palette.txt",
+            "--json",
+        ],
+    );
+    assert!(
+        other_runner.status.success(),
+        "vitest error leaked to playwright: {}",
+        String::from_utf8_lossy(&other_runner.stderr)
+    );
+}

@@ -4,12 +4,10 @@ use crate::fx::{fx_set, FxHashMap};
 use std::collections::{hash_map::Entry, HashSet, VecDeque};
 use std::path::PathBuf;
 
-/// Each hit carries its path as predecessor nodes and incoming edge kinds,
-/// ordered from the hit back to the start.
+/// Hits carry predecessor nodes and edge kinds, ordered from hit to start.
 pub type ReverseDependencyPaths = Vec<(NodeId, Vec<(NodeId, EdgeKind)>)>;
 
-// The same file can be reached first for its initialization and later for
-// an imported type. Each visit needs its own predecessors for valid reasons.
+// Each (node, reachability) visit keeps its own predecessors for valid reasons.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub(super) struct Visit<'a> {
     pub(super) node: &'a NodeId,
@@ -20,10 +18,23 @@ pub(super) struct Visit<'a> {
 pub(super) struct ReverseWalk<'a> {
     pub(super) pending: VecDeque<Visit<'a>>,
     parents: FxHashMap<Visit<'a>, Option<(Visit<'a>, EdgeKind)>>,
+    rev_edges: Option<FxHashMap<Visit<'a>, Vec<Visit<'a>>>>,
 }
 
 impl<'a> ReverseWalk<'a> {
+    pub(super) fn with_reverse_edges() -> Self {
+        Self {
+            rev_edges: Some(FxHashMap::default()),
+            ..Self::default()
+        }
+    }
+    pub(super) fn into_reverse_edges(self) -> FxHashMap<Visit<'a>, Vec<Visit<'a>>> {
+        self.rev_edges.unwrap_or_default()
+    }
     pub(super) fn enqueue(&mut self, visit: Visit<'a>, parent: Option<(Visit<'a>, EdgeKind)>) {
+        if let (Some(rev), Some((prev, _))) = (&mut self.rev_edges, parent) {
+            rev.entry(visit).or_default().push(prev);
+        }
         if let Entry::Vacant(entry) = self.parents.entry(visit) {
             entry.insert(parent);
             self.pending.push_back(visit);

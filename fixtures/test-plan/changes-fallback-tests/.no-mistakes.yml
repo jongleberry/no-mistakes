@@ -1,0 +1,24 @@
+changes:
+  categories:
+    mixed:
+      paths: ["data/**"]
+      tests: ["tests/**"]
+      fallback: mixed-trigger
+    testsOnly:
+      paths: ["notes/**"]
+      tests: ["tests/**"]
+      fallback: tests-only-trigger
+tests:
+  vitest:
+    configs: vitest.config.mts
+testPlan:
+  vitest:
+    fullSuiteTriggers:
+      triggers:
+        - name: mixed-trigger
+          paths: ["mixed/**"]
+          targets: ["unit"]
+          tests: ["tests/extra.test.ts"]
+        - name: tests-only-trigger
+          paths: ["only/**"]
+          tests: ["tests/extra.test.ts"]

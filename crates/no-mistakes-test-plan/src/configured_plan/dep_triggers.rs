@@ -39,6 +39,13 @@ pub fn dependency_triggers(
 ) -> Result<DependencyTriggers> {
     let plan = framework_plan(config, framework);
     dep_triggers_validate::validate_targeted_targets(config, framework, prepared)?;
+    dep_triggers_validate::validate_targeted_tests(
+        root,
+        config,
+        framework,
+        discovered_test_files,
+        prepared,
+    )?;
     let dependency_only_changed_files: Vec<PathBuf> = changed_files
         .iter()
         .filter(|path| !prepared.is_dependency_only_manifest(path, Some(framework)))

@@ -249,7 +249,12 @@ Use `tests` (repository-relative test paths or globs, ordered with `!`
 exclusions like `paths`) when a test or helper reads a changed file through an
 unresolved computed path and you want to select only those test files rather
 than a whole runner project or the full suite. It works with or without named
-runner projects and may be combined with `targets`.
+runner projects and may be combined with `targets`. Each positive `tests`
+pattern and the ordered `tests` list as a whole must match at least one
+discovered test for that runner; planning fails with the config file, field,
+and pattern when none match (and does not report that error while planning a
+different runner). A change-category `fallback` naming the trigger selects both
+its `targets` and `tests`.
 
 `vitest-ci-path-coverage` `projectFilters` keys off runner-project `targets`
 when a trigger has them, and off the trigger `name` only when `targets` is

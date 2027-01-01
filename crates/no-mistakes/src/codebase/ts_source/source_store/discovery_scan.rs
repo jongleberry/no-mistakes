@@ -125,9 +125,4 @@ pub(super) fn reader_contains_bytes<R: Read>(
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-#[path = "discovery_scan_tests.rs"]
 mod tests;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-#[path = "discovery_scan_store_tests.rs"]
-mod store_tests;

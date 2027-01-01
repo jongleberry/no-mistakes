@@ -50,7 +50,7 @@ fn dynamic_unparseable_and_unrelated_tables() {
     let root = fixture("fail");
     let sql = root.join("sql/001.sql");
     let sources = super::super::source_store_for_files(std::slice::from_ref(&sql));
-    let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+    let facts = crate::postgres::prepare_rule_sql_facts(
         &root,
         std::slice::from_ref(&sql),
         std::sync::Arc::clone(&sources),

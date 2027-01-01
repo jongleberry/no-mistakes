@@ -5,6 +5,8 @@ use std::collections::HashSet;
 
 #[path = "warnings_php.rs"]
 mod php;
+#[path = "resource_warnings.rs"]
+pub(crate) mod resource_warnings;
 
 fn warn(kind: &str, file: &str, message: String) -> Warning {
     Warning {

@@ -1,7 +1,5 @@
 use super::RULE_ID;
-use no_mistakes_core::codebase::postgres::{
-    extract_sql_statement_facts, SchemaCatalog, SqlVerdictStatus,
-};
+use crate::postgres::{extract_sql_statement_facts, SchemaCatalog, SqlVerdictStatus};
 use no_mistakes_core::config::v2::NoMistakesConfig;
 use std::path::PathBuf;
 
@@ -71,7 +69,7 @@ fn unconfigured_catalog_views_are_unsized_relations() {
             root.join("src/unconfigured-view.ts"),
         ];
         let sources = no_mistakes_core::codebase::rules::source_store_for_files(&files);
-        let mut facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+        let mut facts = crate::postgres::prepare_rule_sql_facts(
             &root,
             &files,
             sources.clone(),

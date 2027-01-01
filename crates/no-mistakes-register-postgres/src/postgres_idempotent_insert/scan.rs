@@ -1,11 +1,11 @@
 use super::{CompiledOptions, RULE_ID};
-use anyhow::Context;
-use no_mistakes_core::codebase::check_facts::CheckFactPlan;
-use no_mistakes_core::codebase::dependencies::extract::is_indexable as is_embedded_source;
-use no_mistakes_core::codebase::postgres::{
+use crate::postgres::{
     collect_postgres_facts, CatalogCoverage, EmbeddedSqlFileFacts, SchemaCatalog,
     SqlStatementFileFacts,
 };
+use anyhow::Context;
+use no_mistakes_core::codebase::check_facts::CheckFactPlan;
+use no_mistakes_core::codebase::dependencies::extract::is_indexable as is_embedded_source;
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use no_mistakes_postgres_rules::idempotent_insert::{combined_triggers, Evaluation};
 use std::path::{Path, PathBuf};

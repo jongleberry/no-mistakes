@@ -1,0 +1,35 @@
+[
+  {
+    "column": 3,
+    "endColumn": 33,
+    "endLine": 5,
+    "file": "fixture.jsx",
+    "line": 5,
+    "message": "Batch these 3 independent awaits with Promise.all, a helper, or a single query.",
+    "messageId": "sequential",
+    "ruleId": "no-mistakes/no-sequential-independent-awaits",
+    "severity": 2
+  },
+  {
+    "column": 3,
+    "endColumn": 33,
+    "endLine": 13,
+    "file": "fixture.jsx",
+    "line": 13,
+    "message": "Batch these 3 independent awaits with Promise.all, a helper, or a single query.",
+    "messageId": "sequential",
+    "ruleId": "no-mistakes/no-sequential-independent-awaits",
+    "severity": 2
+  },
+  {
+    "column": 3,
+    "endColumn": 18,
+    "endLine": 20,
+    "file": "fixture.jsx",
+    "line": 20,
+    "message": "Batch these 3 independent awaits with Promise.all, a helper, or a single query.",
+    "messageId": "sequential",
+    "ruleId": "no-mistakes/no-sequential-independent-awaits",
+    "severity": 2
+  }
+]

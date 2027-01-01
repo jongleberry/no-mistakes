@@ -1,5 +1,6 @@
+use crate::postgres::EmbeddedSqlOptions;
+use crate::CheckFactMapPostgresExt as _;
 use anyhow::Result;
-use no_mistakes_core::codebase::postgres::EmbeddedSqlOptions;
 use no_mistakes_core::config::v2::NoMistakesConfig;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
@@ -38,8 +39,8 @@ pub(crate) struct Options {
     executor_type_names: Vec<String>,
     transaction_executor_type_names: Vec<String>,
     executor_option_properties: Vec<String>,
-    executor_options: Vec<no_mistakes_core::codebase::postgres::embedded::ExecutorOption>,
-    trusted_sql_tags: Vec<no_mistakes_core::codebase::postgres::TrustedSqlTag>,
+    executor_options: Vec<crate::postgres::embedded::ExecutorOption>,
+    trusted_sql_tags: Vec<crate::postgres::TrustedSqlTag>,
     unanalyzable_sql: String,
     checks: BTreeMap<String, Mode>,
     allow: Vec<Allow>,
@@ -102,14 +103,12 @@ pub(crate) fn check_with_files_sources_and_facts(
 }
 pub(crate) fn compile(options: &Options) -> Result<CompiledOptions> {
     policy::validate(options)?;
-    let unanalyzable = match no_mistakes_core::codebase::postgres::unanalyzable_sql_mode(
-        RULE_ID,
-        &options.unanalyzable_sql,
-    )? {
-        no_mistakes_core::codebase::postgres::UnanalyzableSqlMode::Fail => Mode::Fail,
-        no_mistakes_core::codebase::postgres::UnanalyzableSqlMode::Advise => Mode::Advise,
-        no_mistakes_core::codebase::postgres::UnanalyzableSqlMode::Ignore => Mode::Ignore,
-    };
+    let unanalyzable =
+        match crate::postgres::unanalyzable_sql_mode(RULE_ID, &options.unanalyzable_sql)? {
+            crate::postgres::UnanalyzableSqlMode::Fail => Mode::Fail,
+            crate::postgres::UnanalyzableSqlMode::Advise => Mode::Advise,
+            crate::postgres::UnanalyzableSqlMode::Ignore => Mode::Ignore,
+        };
     let mut embedded =
         EmbeddedSqlOptions::configured(&options.import_specifier, &options.executor_names)
             .with_extra_executor_names(options.extra_executor_names.as_deref())
@@ -138,12 +137,10 @@ pub(crate) fn compile(options: &Options) -> Result<CompiledOptions> {
             .get(TRIGGER_LOCK)
             .is_some_and(|mode| *mode != Mode::Ignore)
         {
-            no_mistakes_core::codebase::postgres::compile_sql_include(
-                &no_mistakes_core::codebase::postgres::effective_sql_include(
-                    &options.sql_include,
-                    options.sql_include_locked,
-                ),
-            )?
+            crate::postgres::compile_sql_include(&crate::postgres::effective_sql_include(
+                &options.sql_include,
+                options.sql_include_locked,
+            ))?
         } else {
             globset::GlobSet::empty()
         },

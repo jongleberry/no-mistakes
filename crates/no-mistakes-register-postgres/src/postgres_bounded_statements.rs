@@ -69,8 +69,8 @@ mod tests;
 
 /// Unstable adapter for the prepared evaluator's Criterion harness.
 pub(crate) fn benchmark_offenders(
-    facts: &no_mistakes_core::codebase::postgres::SqlStatementFileFacts,
-    catalog: &no_mistakes_core::codebase::postgres::SchemaCatalog,
+    facts: &crate::postgres::SqlStatementFileFacts,
+    catalog: &crate::postgres::SchemaCatalog,
 ) -> usize {
     let views = view_bounds::ViewBounds::default();
     facts

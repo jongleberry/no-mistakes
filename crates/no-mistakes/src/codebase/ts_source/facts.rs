@@ -1,19 +1,21 @@
-use crate::codebase::dependencies::extract::{
-    CallableAlias, CallableId, ExportedBinding, ExtractedImport, FunctionCall, ImportedBinding,
-    InvocationKind, NamespaceFacts, PerItemCall, PerItemTableCalls, ReceiverDispatch, UnknownCall,
-    UnreachableCallRange, ValueFlowFacts,
+use crate::codebase::{
+    dependencies::extract::{
+        CallableAlias, CallableId, ExportedBinding, ExtractedImport, FunctionCall, ImportedBinding,
+        InvocationKind, NamespaceFacts, PerItemCall, PerItemTableCalls, ReceiverDispatch,
+        UnknownCall, UnreachableCallRange, ValueFlowFacts,
+    },
+    ts_http_calls::HttpCall,
+    ts_process_spawn::{LaunchGap, PendingShell, SpawnEdge},
+    ts_resources::{ResourceCall, ResourceDiagnostic},
+    ts_routes::refs::{
+        PlaywrightRouteFacts, RouteHelper, RouteHelperImport, RouteHelperRef, RouteRef,
+    },
+    ts_symbols::FileSymbols,
 };
-use crate::codebase::ts_http_calls::HttpCall;
-use crate::codebase::ts_process_spawn::{LaunchGap, PendingShell, SpawnEdge};
-use crate::codebase::ts_resources::{ResourceCall, ResourceDiagnostic};
-use crate::codebase::ts_routes::refs::{
-    PlaywrightRouteFacts, RouteHelper, RouteHelperImport, RouteHelperRef, RouteRef,
-};
-use crate::codebase::ts_symbols::FileSymbols;
 use crate::fx::{FxHashMap, FxHashSet};
 #[doc(hidden)]
 pub use no_mistakes_ts_analysis::ancestry;
-use std::sync::Arc;
+use std::sync::{atomic::AtomicU64, Arc};
 mod cache_types;
 mod call_demand;
 mod call_demand_injected;
@@ -30,6 +32,10 @@ pub mod literal_sets;
 pub(crate) mod sql_relations;
 pub mod static_calls;
 mod string_literals;
+use cache_types::{
+    AppSelectorOccurrencesCache, AppTextTargetsCache, PlaywrightRoutesCache,
+    RouteReachableFilesCache,
+};
 pub(crate) use no_mistakes_ts_analysis::call_sites;
 pub use sql_relations::SqlRelationTargets;
 pub(crate) use string_literals::collect as collect_string_literals;
@@ -38,7 +44,6 @@ pub(crate) mod collect;
 pub mod cross_module;
 pub(crate) mod domain;
 mod map;
-pub use map::TsFactMap;
 mod map_iter;
 mod node_require;
 pub use map_iter::{TsFactMapIntoIter, TsFactMapIter, TsFactMapIterMut};
@@ -48,9 +53,9 @@ pub use plan::TsFactPlan;
 #[doc(hidden)]
 pub mod react_analysis;
 pub use call_sites::CallSiteFact;
-pub(crate) use collect::{
-    collect_file_facts_from_program, collect_file_facts_from_program_with_semantic,
-};
+#[doc(hidden)]
+pub use collect::collect_file_facts_from_program;
+pub(crate) use collect::collect_file_facts_from_program_with_semantic;
 pub use collect::{
     collect_ts_facts, collect_ts_facts_with_context, collect_ts_facts_with_context_and_sources,
     collect_ts_facts_with_context_sources_and_session,
@@ -183,6 +188,7 @@ pub struct TsFileFacts {
         Option<Box<no_mistakes_playwright::nextjs_redirect_destinations::mappings::Mappings>>,
 }
 include!("facts/slots.rs");
+include!("facts/map_type.rs");
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod domain_visible_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

@@ -33,7 +33,7 @@
     },
     {
       "file": "crates/no-mistakes-postgres-engine/src/query_annotation/project/demand.rs",
-      "symbol": "crates/no-mistakes/src/codebase/postgres/query_annotation/project/legacy_demand_test_helpers.rs#065e077034affa19:5b8b91c7d40df14b",
+      "symbol": "crates/no-mistakes-register-postgres/src/postgres/query_annotation/project/legacy_demand_test_helpers.rs#065e077034affa19:5b8b91c7d40df14b",
       "max": 35
     },
     {

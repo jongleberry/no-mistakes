@@ -58,6 +58,8 @@ mod cargo_doctests_regressions;
 mod cli_test_plan_cargo;
 #[path = "cli_test_plan_project_discovery.rs"]
 mod cli_test_plan_project_discovery;
+#[path = "cli_test_plan_computed_reads.rs"]
+mod cli_test_plan_computed_reads;
 #[path = "cli_test_plan_resources.rs"]
 mod cli_test_plan_resources;
 #[path = "cli_test_plan_sample_when_limited.rs"]

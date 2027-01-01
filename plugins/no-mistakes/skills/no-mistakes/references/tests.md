@@ -63,7 +63,18 @@ When the plan warns about Storybook patterns or tags, run the browser project
 without file filters. Keep patterns literal to make the list readable. A
 file with a skipped story can still contain runnable stories. Declare the
 addon call directly in the array. A namespace call, wrapper or spread can
-hide its options. Declare stories in the initial list instead of mutating it.
+hide its options. Declare stories in the initial list. The plan keeps
+those candidates and warns about later mutations. If no pattern is readable,
+the project contributes no stories. Run the browser project without file
+filters even when the selection is empty. Config directory names such as
+`[ui]` match literally.
+
+If `Storybook test tags` warns or fails a strict plan, check the story and
+preview default exports. Replace imported or re-exported metadata with a
+local object. Replace unresolved spreads and computed keys with explicit
+properties and use a literal `tags` array. A local `export { meta as default }`
+is readable. When parsing a story fails, as it can for Svelte and Vue,
+the plan warns about a filter only if the source mentions `tags`.
 With `testPlan.unresolvedConfig: error`, an unreadable Storybook pattern or
 tag filter can now fail the command. Check the meta, story exports and
 preview default export for tags. Component props named `tags` are ignored.
@@ -164,6 +175,25 @@ caller or forwarding module back to `vitest` or `@jest/globals`. Resolve
 competing stars with an explicit named export. If a wrapper such as
 `identity(vi)` hides the runner,
 export the imported value directly to make its identity clear.
+
+Computed filesystem reads (`dynamic-resource-path`, `dynamic-resource-pattern`,
+`dynamic-resource-cwd`) warn only when the change reaches that test or helper,
+never on unrelated plans, and never trigger the full suite by themselves. When a
+plan reaches more than three call sites of the same kind, they are grouped into
+one warning naming the first three `file:line` locations (pass `--format explain`
+or `--full-warning-files` to list all of them). To resolve a warning, switch to
+a static path or declare explicit trigger files under
+`testPlan.<framework>.fullSuiteTriggers` using `paths` with `tests` (for
+specific test files/globs) or `targets` (for runner projects):
+
+```yaml
+testPlan:
+  vitest:
+    fullSuiteTriggers:
+      - name: palette-readers
+        paths: [palette.txt]
+        tests: [qa/color.test.mts, qa/helper.test.mts]
+```
 
 For Vitest 4 and 5, `test.typecheck.enabled: true` adds the project's
 `typecheck.include` matches to ordinary targets after `typecheck.exclude`.

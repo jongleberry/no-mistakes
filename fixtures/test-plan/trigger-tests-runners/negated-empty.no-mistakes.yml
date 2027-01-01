@@ -1,0 +1,14 @@
+tests:
+  vitest:
+    configs: vitest.config.mts
+  playwright:
+    configs: playwright.config.mts
+testPlan:
+  vitest:
+    fullSuiteTriggers:
+      triggers:
+        - name: excluded-all
+          paths: [palette.txt]
+          tests:
+            - tests/unit.test.ts
+            - "!tests/unit.test.ts"

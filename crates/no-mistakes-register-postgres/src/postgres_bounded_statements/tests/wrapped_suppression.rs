@@ -47,8 +47,7 @@ fn bound_origins_preserve_write_positions_and_optional_mapping() {
     let sources =
         no_mistakes_core::codebase::rules::source_store_for_files(std::slice::from_ref(&path));
     let source = sources.read_path(&path).unwrap();
-    let mut bounds =
-        no_mistakes_core::codebase::postgres::extract_sql_statement_facts(&source).bounds;
+    let mut bounds = crate::postgres::extract_sql_statement_facts(&source).bounds;
     assert_eq!(bounds[0].line, 3);
     assert_eq!(bounds[0].statement_start, Some((2, 1)));
     bounds[0].map_lines(&|line, column| line + column + 20);

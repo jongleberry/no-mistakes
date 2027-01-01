@@ -37,7 +37,7 @@ pub(crate) fn check_with_files_and_sources(
     all_files: &[PathBuf],
     sources: &std::sync::Arc<no_mistakes_core::codebase::ts_source::SourceStore>,
 ) -> Result<Vec<RuleFinding>> {
-    let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+    let facts = crate::postgres::prepare_rule_sql_facts(
         root,
         all_files,
         std::sync::Arc::clone(sources),
@@ -86,11 +86,7 @@ fn check_applications(
                 .filter(|path| allowed(root, path, &include, &exclude))
                 .cloned()
                 .collect();
-            let schema_files = no_mistakes_core::codebase::postgres::postgres_sql_paths(
-                root,
-                &files,
-                &compiled.schema,
-            )?;
+            let schema_files = crate::postgres::postgres_sql_paths(root, &files, &compiled.schema)?;
             let query_set =
                 no_mistakes_core::codebase::check_facts::PathMembership::new(&query_files);
             let schema_set =

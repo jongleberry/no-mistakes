@@ -45,11 +45,7 @@ pub(crate) fn check_with_files_sources_and_facts(
                 let low_effort = config.effective_rule_analysis(rule)?.effort
                     == no_mistakes_core::config::v2::Effort::Low;
                 let files = super::selected_rule_files(root, config, rule, all_files)?;
-                let sql_paths = no_mistakes_core::codebase::postgres::postgres_sql_paths(
-                    root,
-                    &files,
-                    &opts.schema,
-                )?;
+                let sql_paths = crate::postgres::postgres_sql_paths(root, &files, &opts.schema)?;
                 let files = scoped_files(root, &opts, files, &sql_paths, low_effort);
                 let mut findings = if low_effort {
                     low::scan(root, &opts, &files, sources, facts, index, rule)?
@@ -92,10 +88,7 @@ fn scoped_files(
                 && (sql_files.contains(path)
                     || ((no_mistakes_core::codebase::dependencies::extract::is_indexable(path)
                         || (!low_effort
-                            && no_mistakes_core::codebase::postgres::supports_non_ts_sql(
-                                path,
-                                &opts.embedded,
-                            )))
+                            && crate::postgres::supports_non_ts_sql(path, &opts.embedded)))
                         && (opts.include.is_empty() || opts.include.is_match(&rel))))
         })
         .collect()

@@ -22,10 +22,12 @@ const STATEMENT_RULES: &[&str] = &[
     "postgres-sql-shape-policy",
 ];
 
-pub(super) struct PreparedComment {
+#[doc(hidden)]
+pub struct PreparedComment {
     pub(super) file: String,
     pub(super) rule: String,
-    pub(super) directive: SuppressionDirective,
+    #[doc(hidden)]
+    pub directive: SuppressionDirective,
     pub(super) status: DirectiveStatus,
     pub(super) consumers: Vec<&'static str>,
 }

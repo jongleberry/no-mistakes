@@ -3,6 +3,16 @@ pub struct OrderedPattern {
     matcher: GlobMatcher,
 }
 
+impl OrderedPattern {
+    pub(super) fn is_negated(&self) -> bool {
+        self.negated
+    }
+
+    pub(super) fn is_match(&self, path: &str) -> bool {
+        self.matcher.is_match(path)
+    }
+}
+
 pub fn compile_ordered_patterns(patterns: &[String]) -> Result<Vec<OrderedPattern>> {
     patterns
         .iter()

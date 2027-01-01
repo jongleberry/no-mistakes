@@ -1,11 +1,13 @@
 use crate::config::v2::schema::RuleDef;
 
-pub(crate) const LOCK_ORDERING_EVIDENCE_WARNING: &str = "postgres-lock-ordering skipped canonical-key ordering checks because PostgreSQL index evidence is unavailable; keeping SQL-only lock ordering checks";
+#[doc(hidden)]
+pub const LOCK_ORDERING_EVIDENCE_WARNING: &str = "postgres-lock-ordering skipped canonical-key ordering checks because PostgreSQL index evidence is unavailable; keeping SQL-only lock ordering checks";
 
 const LOCK_EVIDENCE_WARNING: &str = "postgres-lock-written-rows-only skipped enabled rewrite checks because PostgreSQL row-security evidence is unavailable; supply --connection-env or schemaCatalogPath";
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum OfflineOutcome {
+#[doc(hidden)]
+pub enum OfflineOutcome {
     Continue { warning: Option<&'static str> },
     Skip,
 }

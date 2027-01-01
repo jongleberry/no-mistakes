@@ -2,7 +2,7 @@ use super::super::view_bounds::{ViewBoundMode, ViewBounds};
 use super::super::CompiledOptions;
 use super::judge;
 use crate::empty_replay::Application;
-use no_mistakes_core::codebase::postgres::SqlStatementFileFacts;
+use crate::postgres::SqlStatementFileFacts;
 use no_mistakes_postgres_rules::bounded_statements::declared;
 use no_mistakes_postgres_rules::names_relation;
 
@@ -24,7 +24,7 @@ pub(in crate::postgres_bounded_statements) fn needs_table_facts(
             let anchors = judge::statement_anchors(opts, application.catalog, file);
             let plan = declared::plan(source.as_deref(), &anchors);
             file.iter().any(|facts| {
-                no_mistakes_core::codebase::postgres::project_sql_bounds(facts, application.catalog)
+                crate::postgres::project_sql_bounds(facts, application.catalog)
                     .iter()
                     .filter(|bound| judge::checked(opts, bound))
                     .filter(|bound| {

@@ -103,7 +103,7 @@ fn bare_legacy_catalog_obeys_write_uncertainty_policy() {
     for policy in ["fail", "advise", "ignore"] {
         let config = config_with_options(&format!("executorNames: []\nschemaCatalogPath: schema.json\nsqlInclude: [migration.sql]\nunanalyzableSql: {policy}\n"));
         let sources = no_mistakes_core::codebase::rules::source_store_for_files(&paths);
-        let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+        let facts = crate::postgres::prepare_rule_sql_facts(
             &root,
             &paths,
             sources.clone(),

@@ -1,5 +1,5 @@
+use crate::postgres::collect_prepared_schema_facts;
 use anyhow::Result;
-use no_mistakes_core::codebase::postgres::collect_prepared_schema_facts;
 use no_mistakes_core::config::v2::NoMistakesConfig;
 pub(crate) use no_mistakes_postgres_rules::identifier_length::{compile_options, Options};
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -22,7 +22,7 @@ pub(crate) fn check_with_files_and_sources(
     all_files: &[PathBuf],
     sources: &std::sync::Arc<no_mistakes_core::codebase::ts_source::SourceStore>,
 ) -> Result<Vec<RuleFinding>> {
-    let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+    let facts = crate::postgres::prepare_rule_sql_facts(
         root,
         all_files,
         std::sync::Arc::clone(sources),

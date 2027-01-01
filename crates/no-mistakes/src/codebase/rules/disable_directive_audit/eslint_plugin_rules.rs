@@ -24,6 +24,7 @@ const ESLINT_PLUGIN_RULE_IDS: &[&str] = &[
     "no-import-only-test-files",
     "no-inline-noop-promise-catch",
     "no-locale-less-date-format",
+    "no-localhost-env-fallback",
     "no-object-assign-error",
     "no-object-mutation",
     "no-placeholder-never-type-exports",

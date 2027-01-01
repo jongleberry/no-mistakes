@@ -1,6 +1,7 @@
 use super::findings_for_call;
 use anyhow::Context;
 use no_mistakes_core::codebase::check_facts::CheckFactMap;
+use no_mistakes_core::codebase::check_facts::SqlFactContext as _;
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 

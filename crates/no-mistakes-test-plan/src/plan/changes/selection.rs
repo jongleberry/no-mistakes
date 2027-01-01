@@ -80,13 +80,13 @@ impl Selection<'_> {
                         "Unmatched IDs in changes category `{name}`: {}",
                         matched.unmatched.join(", ")
                     );
-                    match super::matching::fallback_targets(
+                    match super::fallback_targets::resolve(
                         self.prepared,
                         frameworks,
                         category,
                         self.discovered,
                     ) {
-                        Ok(targets) => self.fallback(reason, targets.as_ref()),
+                        Ok(scope) => self.fallback(reason, scope.as_ref()),
                         Err(error) => self.fallback(format!("{reason}. {error}"), None),
                     }
                 }
@@ -98,7 +98,7 @@ impl Selection<'_> {
         &mut self,
         path: &Path,
         via: impl IntoIterator<Item = String>,
-        targets: Option<&super::matching::RunnerTargets>,
+        scope: Option<&super::fallback_targets::FallbackScope>,
     ) {
         let test_file = super::relative_path(&self.prepared.root, path);
         let targets_for_test = self
@@ -107,17 +107,12 @@ impl Selection<'_> {
             .get(path)
             .into_iter()
             .flatten()
-            .filter(|target| {
-                targets.is_none_or(|map| {
-                    target.project.as_deref().is_some_and(|name| {
-                        map.get(target.runner.as_str())
-                            .is_some_and(|names| names.contains(name))
-                    })
-                })
-            })
+            .filter(|target| scope.is_none_or(|s| s.allows_target(path, target)))
             .cloned()
             .collect::<Vec<_>>();
-        if targets.is_some() && targets_for_test.is_empty() {
+        if scope.is_some_and(|s| {
+            targets_for_test.is_empty() && !s.matches_untargeted_test(path, self.discovered)
+        }) {
             return;
         }
         let reasons = via
@@ -144,12 +139,15 @@ impl Selection<'_> {
             .and_modify(|test| super::merge_selected(test, &next))
             .or_insert(next);
     }
-    fn fallback(&mut self, reason: String, targets: Option<&super::matching::RunnerTargets>) {
-        self.full_suite_fallback |= targets.is_none();
-        let scope = targets.map_or("the full discovered suite", |_| "configured runner targets");
+    fn fallback(&mut self, reason: String, scope: Option<&super::fallback_targets::FallbackScope>) {
+        self.full_suite_fallback |= scope.is_none();
+        let label = scope.map_or(
+            "the full discovered suite",
+            super::fallback_targets::FallbackScope::label,
+        );
         self.plan.warnings.push(Warning {
             r#type: "changes-fallback".into(),
-            message: format!("{reason}. Selected {scope}."),
+            message: format!("{reason}. Selected {label}."),
             file: self.input.file.clone(),
             line: None,
         });
@@ -159,7 +157,7 @@ impl Selection<'_> {
             None => self.plan.fallback_reason = Some(reason),
         }
         for path in &self.discovered.tests {
-            self.select(path, ["changes-fallback".into()], targets);
+            self.select(path, ["changes-fallback".into()], scope);
         }
     }
     fn finish(self) {

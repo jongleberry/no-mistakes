@@ -5,7 +5,7 @@ use no_mistakes_core::codebase::analysis_session::AnalysisSession;
 #[test]
 fn findings_and_options_cover_undeclared_executors_legacy_policy_and_unreadable_sql() {
     crate::tests::install_for_test();
-    use no_mistakes_core::codebase::postgres::{SqlFunctionCallFact, UndeclaredExecutorType};
+    use crate::postgres::{SqlFunctionCallFact, UndeclaredExecutorType};
     use no_mistakes_core::codebase::rules::validate_options::collect_config_errors as collect;
     use no_mistakes_core::config::v2::Unanalyzable;
 

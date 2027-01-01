@@ -1,5 +1,5 @@
+use crate::postgres::{embedded::ExecutorOption, TrustedSqlTag};
 use anyhow::{ensure, Result};
-use no_mistakes_core::codebase::postgres::{embedded::ExecutorOption, TrustedSqlTag};
 use no_mistakes_postgres_engine::options::LibraryFunction;
 use std::collections::BTreeSet;
 

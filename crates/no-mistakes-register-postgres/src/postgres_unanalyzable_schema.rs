@@ -2,6 +2,7 @@
 //! that leave the index of a foreign key or the validation of a constraint undecided.
 use super::path_filter::{retain_scoped, RulePathFilter};
 use super::selected_rule_files;
+use crate::CheckFactMapPostgresExt as _;
 use anyhow::Result;
 use no_mistakes_core::codebase::check_facts::CheckFactMap;
 use no_mistakes_core::codebase::{postgres::postgres_sql_paths, ts_source::relative_slash_path};

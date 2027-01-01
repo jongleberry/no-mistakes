@@ -1,3 +1,4 @@
+use no_mistakes_core::codebase::check_facts::SqlFactContext as _;
 // Output cases moved to cli_postgres_snapshot_require_query_annotation.
 use super::*;
 
@@ -16,7 +17,7 @@ fn helper_projection_and_rule_reuse_the_request_sources_and_single_parse() {
     ))));
     let config = config_with_options("importSpecifier: './db.mjs'\ninclude: ['src/query.mts']");
     no_mistakes_core::ast::begin_parse_count(&root);
-    let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+    let facts = crate::postgres::prepare_rule_sql_facts(
         &root,
         &files,
         Arc::clone(&sources),

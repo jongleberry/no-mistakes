@@ -1,7 +1,7 @@
 use super::RULE_ID;
+use crate::postgres::{embedded::ExecutorOption, TrustedSqlTag};
 use crate::postgres_lock_inventory::options::{LockScanInput, LockScanOptions};
 use anyhow::Result;
-use no_mistakes_core::codebase::postgres::{embedded::ExecutorOption, TrustedSqlTag};
 use no_mistakes_core::config::v2::{schema::RuleDef, NoMistakesConfig, Unanalyzable};
 use no_mistakes_postgres_engine::options::LibraryFunction;
 use serde::Deserialize;

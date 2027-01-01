@@ -63,6 +63,8 @@ pub struct ResolvedTrigger {
     pub name: String,
     pub paths: Vec<String>,
     pub targets: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tests: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub include_changed_tests: Option<bool>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]

@@ -3,6 +3,8 @@ use super::{
     tests::{config_with_options, unit_fixture},
     RULE_ID,
 };
+use crate::CheckFactMapPostgresExt as _;
+use no_mistakes_core::codebase::check_facts::SqlFactContext as _;
 
 // Output cases moved to cli_postgres_snapshot_generated_column_writes.
 
@@ -12,7 +14,7 @@ fn do_writes_keep_physical_lines_and_suppressions() {
     let paths = [root.join("schema.sql"), root.join("writes.sql")];
     let config = config_with_options("sqlInclude: [schema.sql]");
     let sources = no_mistakes_core::codebase::rules::source_store_for_files(&paths);
-    let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+    let facts = crate::postgres::prepare_rule_sql_facts(
         &root,
         &paths,
         sources.clone(),
@@ -52,7 +54,7 @@ fn write_rule_projects_prepared_targets_without_reparsing() {
     let paths = [root.join("schema.sql"), root.join("writes.sql")];
     let config = config_with_options("sqlInclude: [schema.sql]");
     let sources = no_mistakes_core::codebase::rules::source_store_for_files(&paths);
-    let mut facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+    let mut facts = crate::postgres::prepare_rule_sql_facts(
         &root,
         &paths,
         sources.clone(),
@@ -87,7 +89,7 @@ fn write_rule_projects_prepared_targets_without_reparsing() {
     facts.postgres_mut().statements.insert(
         paths[1].clone(),
         Err(std::sync::Arc::new(
-            no_mistakes_core::codebase::postgres::prepared::PreparationError {
+            crate::postgres::prepared::PreparationError {
                 message: std::sync::Arc::from("recorded read failure"),
                 source_kind: None,
             },
@@ -110,7 +112,7 @@ fn prepared_wildcard_and_non_sql_projection_remain_catalog_scoped() {
     let paths = [root.join("schema.sql"), root.join("writes.sql"), non_sql];
     let config = config_with_options("sqlInclude: [schema.sql]\ninclude: ['**/*']");
     let sources = no_mistakes_core::codebase::rules::source_store_for_files(&paths);
-    let mut facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+    let mut facts = crate::postgres::prepare_rule_sql_facts(
         &root,
         &paths,
         sources.clone(),
@@ -129,7 +131,7 @@ fn prepared_wildcard_and_non_sql_projection_remain_catalog_scoped() {
     )[0]
     .writes;
     writes.truncate(1);
-    writes[0].columns = no_mistakes_core::codebase::postgres::SqlWriteColumns::All;
+    writes[0].columns = crate::postgres::SqlWriteColumns::All;
     let findings =
         check_with_files_sources_and_facts(&root, &config, &paths, &sources, &facts).unwrap();
     assert_eq!(findings.len(), 1);

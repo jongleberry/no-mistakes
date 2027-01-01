@@ -1,10 +1,10 @@
 use super::import_resolution::FragmentResolver;
 use super::tags::is_fragment_binding;
+use crate::postgres::embedded::TrustedSqlTag;
 use dashmap::mapref::entry::Entry;
 use dashmap::DashMap;
 use no_mistakes_core::codebase::check_facts::CheckFactMap;
 use no_mistakes_core::codebase::dependencies::graph::TsFactLookup;
-use no_mistakes_core::codebase::postgres::embedded::TrustedSqlTag;
 use no_mistakes_core::fx::{fx_map, FxHashMap};
 use std::path::{Path, PathBuf};
 

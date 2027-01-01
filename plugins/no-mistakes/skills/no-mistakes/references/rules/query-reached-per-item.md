@@ -297,7 +297,7 @@ ternaries, and the right side of `&&` and `||`. It checks all required
 conjuncts. Switch fallthrough and disjunctive alternatives are uncertain.
 Use literal arguments or inline object properties for retry flags. Omitted
 arguments and `undefined` use parameter defaults. Callback values, templates,
-properties of named objects, spread arguments and loose comparisons other
+properties of objects that escape or have multiple uses, spread arguments and loose comparisons other
 than nullish checks can leave a guard unknown.
 
 If no guard rules out a transition and another is unknown, the rule uses

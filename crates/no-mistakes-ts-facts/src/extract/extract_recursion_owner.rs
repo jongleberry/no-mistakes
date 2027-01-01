@@ -14,13 +14,7 @@ impl RecursionCollector {
             .items
             .iter()
             .map(|param| {
-                let init = param
-                    .initializer
-                    .as_deref()
-                    .or_else(|| match &param.pattern {
-                        BindingPattern::AssignmentPattern(assign) => Some(&assign.right),
-                        _ => None,
-                    })?;
+                let init = param.initializer.as_deref()?;
                 Some(eval_arg_proof(init))
             })
             .collect()
@@ -51,6 +45,7 @@ impl RecursionCollector {
             params: param_map,
             param_defaults,
             reassigned,
+            const_proofs: single_use_literals(stmts),
         });
         let saved_guards = std::mem::take(&mut self.guards);
         let saved_exclusive = self.exclusive.take();

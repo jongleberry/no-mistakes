@@ -17,6 +17,7 @@ struct OwnerFrame {
     params: FxHashMap<String, usize>,
     param_defaults: Vec<Option<RecursiveArgProof>>,
     reassigned: FxHashSet<String>,
+    const_proofs: FxHashMap<u32, RecursiveArgProof>,
 }
 
 #[derive(Default)]
@@ -62,6 +63,7 @@ impl<'a> Visit<'a> for RecursionCollector {
                 params: param_map,
                 param_defaults,
                 reassigned: fx_set(),
+                const_proofs: fx_map(),
             });
             let saved_guards = std::mem::take(&mut self.guards);
             let saved_exclusive = self.exclusive.take();
@@ -158,7 +160,11 @@ impl<'a> Visit<'a> for RecursionCollector {
                     .map(|index| {
                         let raw = if let Some(arg) = call.arguments.get(index) {
                             match arg.as_expression() {
-                                Some(expr) => eval_arg_proof(expr),
+                                Some(expr) => owner
+                                    .const_proofs
+                                    .get(&expr.span().start)
+                                    .cloned()
+                                    .unwrap_or_else(|| eval_arg_proof(expr)),
                                 None => RecursiveArgProof::Opaque,
                             }
                         } else if has_spread_arg {

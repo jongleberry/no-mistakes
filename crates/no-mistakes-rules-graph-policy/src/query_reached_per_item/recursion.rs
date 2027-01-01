@@ -5,7 +5,7 @@ mod reach;
 use super::{
     exempt, source_node,
     traces::{self, select_transitive_reach, Pending, Reach, SinkMap},
-    EffectCheck, NodeId, ResolvedCallSite, Sinks, TsFactLookup,
+    EffectCheck, NodeId, Sinks, TsFactLookup,
 };
 use no_mistakes_core::fx::FxHashSet;
 use std::collections::{BTreeMap, BTreeSet};
@@ -28,48 +28,16 @@ pub(super) fn check_recursion(
     reported_offsets: &mut BTreeSet<(PathBuf, u32)>,
     findings: &mut Vec<Pending>,
 ) {
-    let effect = &ctx.config.effects[kind];
     let excluded_set: FxHashSet<&NodeId> = excluded.iter().collect();
     let sccs = ctx.graph.call_sccs_excluding(&excluded_set);
     if sccs.is_empty() {
         return;
     }
 
-    let mut cyclic_sites: Vec<(&ResolvedCallSite, NodeId, usize)> = Vec::new();
-    let mut cycle_nodes: Vec<NodeId> = Vec::new();
-    for site in ctx.graph.resolved_call_sites() {
-        if site.caller_id.is_none()
-            || ctx.graph.skips_all_binding_calls(site)
-            || exempt(effect, &site.source_callee)
-        {
-            continue;
-        }
-        let caller = source_node(site);
-        if excluded.binary_search(&caller).is_ok() {
-            continue;
-        }
-        let Some(&caller_scc) = sccs.get(&caller) else {
-            continue;
-        };
-        let in_same_scc = site.target_nodes().any(|target| {
-            excluded.binary_search(target).is_err() && sccs.get(target) == Some(&caller_scc)
-        });
-        if !in_same_scc {
-            continue;
-        }
-        cycle_nodes.push(caller.clone());
-        for target in site.target_nodes() {
-            if excluded.binary_search(target).is_err() && sccs.get(target) == Some(&caller_scc) {
-                cycle_nodes.push(target.clone());
-            }
-        }
-        cyclic_sites.push((site, caller, caller_scc));
-    }
+    let (cyclic_sites, cycle_nodes) = reach::cycle_sites(ctx, kind, excluded, &sccs);
     if cyclic_sites.is_empty() {
         return;
     }
-    cycle_nodes.sort();
-    cycle_nodes.dedup();
     let reach_roots = reach::collect_reach_roots(ctx, &cyclic_sites, &cycle_nodes, excluded);
     let reachable = traces::reachable(ctx.graph, &reach_roots, sinks, excluded);
     let pass = classify::PassCheck {

@@ -6,37 +6,40 @@ fn eval_arg_proof(expr: &Expression<'_>) -> RecursiveArgProof {
     match expr {
         Expression::ObjectExpression(obj) => {
             let mut props: Vec<(String, RecursiveArgProof)> = Vec::new();
+            let mut closed = true;
             for prop in &obj.properties {
                 match prop {
-                    ObjectPropertyKind::SpreadProperty(_) => props.clear(),
+                    ObjectPropertyKind::SpreadProperty(_)
+                    | ObjectPropertyKind::MethodProperty(_) => {
+                        closed = false;
+                        props.clear();
+                    }
                     ObjectPropertyKind::ObjectProperty(p) => {
                         if p.key.is_computed() {
+                            closed = false;
                             props.clear();
-                        } else if let Some(key) = p.key.static_name() {
-                            if let Some(key) = key.as_str() {
-                                props.retain(|(k, _)| k != key);
-                                props.push((key.to_owned(), eval_arg_proof(&p.value)));
-                            }
-                        }
-                    }
-                    ObjectPropertyKind::MethodProperty(m) => {
-                        if m.key.is_computed() {
-                            props.clear();
-                        } else if let Some(key) = m.key.static_name() {
-                            if let Some(key) = key.as_str() {
-                                props.retain(|(k, _)| k != key);
-                                // A getter can return any value.
-                            }
+                        } else if let Some(key) = p
+                            .key
+                            .static_name()
+                            .and_then(|k| k.as_str().map(str::to_owned))
+                        {
+                            closed &= key != "__proto__";
+                            props.retain(|(k, _)| k != &key);
+                            props.push((key, eval_arg_proof(&p.value)));
                         }
                     }
                 }
             }
-            RecursiveArgProof::ObjectWithProp(props)
+            if closed {
+                RecursiveArgProof::PlainObject(props)
+            } else {
+                RecursiveArgProof::ObjectWithProp(props)
+            }
         }
         Expression::ArrayExpression(_)
         | Expression::NewExpression(_)
-        | Expression::ArrowFunctionExpression(_)
-        | Expression::FunctionExpression(_) => RecursiveArgProof::TruthyNonNullish,
+        | Expression::ArrowFunctionExpression(_) => RecursiveArgProof::TruthyNonNullish,
+        Expression::FunctionExpression(_) => RecursiveArgProof::TruthyNonNullish,
         _ => RecursiveArgProof::Opaque,
     }
 }
@@ -90,28 +93,4 @@ fn collect_reassigned_in_stmts(
         writer.visit_statement(stmt);
     }
     writer.out
-}
-
-fn literal_val(expr: &Expression<'_>) -> Option<LiteralVal> {
-    match crate::syntax_helpers::unwrap_ts_wrappers(expr) {
-        Expression::BooleanLiteral(lit) => Some(LiteralVal::Bool(lit.value)),
-        Expression::NumericLiteral(lit) if lit.value.is_finite() => {
-            Some(LiteralVal::num(lit.value))
-        }
-        Expression::StringLiteral(lit) => lit.value.as_str().map(|s| LiteralVal::Str(s.to_owned())),
-        Expression::NullLiteral(_) => Some(LiteralVal::Null),
-        Expression::Identifier(id) if id.name == "undefined" => Some(LiteralVal::Undefined),
-        Expression::UnaryExpression(u)
-            if u.operator == oxc_ast::ast::UnaryOperator::UnaryNegation =>
-        {
-            if let Expression::NumericLiteral(lit) =
-                crate::syntax_helpers::unwrap_ts_wrappers(&u.argument)
-            {
-                lit.value.is_finite().then(|| LiteralVal::num(-lit.value))
-            } else {
-                None
-            }
-        }
-        _ => None,
-    }
 }

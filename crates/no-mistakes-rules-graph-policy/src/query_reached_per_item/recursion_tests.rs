@@ -39,6 +39,8 @@ fn recursion_option_reports_repeating_sinks_and_defaults_to_false() {
         ("src/mutual-a.mts", 7, "stepB"),
         ("src/mutual-b.mts", 5, "stepA"),
         ("src/paging.mts", 11, "readPages"),
+        ("src/paging.mts", 21, "readPagesCountdown"),
+        ("src/paging.mts", 31, "readPagesLiteralCap"),
         // Point 1: mutual recursion guard mismatch must NOT be dropped as once-only.
         ("src/mutual-guard-a.mts", 10, "guardStepB"),
         ("src/mutual-guard-b.mts", 4, "guardStepA"),
@@ -49,6 +51,10 @@ fn recursion_option_reports_repeating_sinks_and_defaults_to_false() {
         ("src/proofs.mts", 27, "defaultRetry"),
         // Point 4: != null is non-nullish, not truthy; 0 is non-null.
         ("src/proofs.mts", 34, "nonNullZero"),
+        // Reassigned or updated guarded parameters invalidate once-only proofs.
+        ("src/proofs.mts", 42, "reassignedRetry"),
+        ("src/proofs.mts", 50, "updatedAttempt"),
+        ("src/proofs.mts", 61, "reassignedOptsMember"),
     ] {
         assert!(
             on.iter()

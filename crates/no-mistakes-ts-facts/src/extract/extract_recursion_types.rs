@@ -99,6 +99,7 @@ impl LiteralVal {
 pub enum RecursiveArgProof {
     TruthyNonNullish,
     Literal(LiteralVal),
+    PlainObject(Vec<(String, RecursiveArgProof)>),
     ObjectWithProp(Vec<(String, RecursiveArgProof)>),
     Opaque,
 }
@@ -107,16 +108,13 @@ impl ParamGuardKind {
     /// Evaluates this guard against `proof`: `Some(true)` means the guard surely
     /// holds, `Some(false)` means it surely does not, and `None` means unknown.
     pub fn evaluate(&self, proof: &RecursiveArgProof) -> Option<bool> {
-        if matches!(proof, RecursiveArgProof::Opaque) {
-            return None;
-        }
         match self {
             Self::Unknown => None,
             Self::Truthy | Self::Falsy => {
                 let truthy = match proof {
-                    RecursiveArgProof::TruthyNonNullish | RecursiveArgProof::ObjectWithProp(_) => {
-                        true
-                    }
+                    RecursiveArgProof::TruthyNonNullish
+                    | RecursiveArgProof::PlainObject(_)
+                    | RecursiveArgProof::ObjectWithProp(_) => true,
                     RecursiveArgProof::Literal(lit) => lit.is_truthy(),
                     RecursiveArgProof::Opaque => return None,
                 };
@@ -124,9 +122,9 @@ impl ParamGuardKind {
             }
             Self::Nullish | Self::NonNullish => {
                 let nullish = match proof {
-                    RecursiveArgProof::TruthyNonNullish | RecursiveArgProof::ObjectWithProp(_) => {
-                        false
-                    }
+                    RecursiveArgProof::TruthyNonNullish
+                    | RecursiveArgProof::PlainObject(_)
+                    | RecursiveArgProof::ObjectWithProp(_) => false,
                     RecursiveArgProof::Literal(lit) => {
                         matches!(lit, LiteralVal::Null | LiteralVal::Undefined)
                     }
@@ -142,7 +140,9 @@ impl ParamGuardKind {
                         }
                         _ => expected == actual,
                     },
-                    RecursiveArgProof::ObjectWithProp(_) => false,
+                    RecursiveArgProof::PlainObject(_) | RecursiveArgProof::ObjectWithProp(_) => {
+                        false
+                    }
                     RecursiveArgProof::TruthyNonNullish if !expected.is_truthy() => false,
                     _ => return None,
                 };
@@ -176,11 +176,15 @@ impl ParamGuardKind {
 impl RecursiveArgProof {
     pub fn prop(&self, name: &str) -> &RecursiveArgProof {
         match self {
-            Self::ObjectWithProp(props) => props
+            Self::ObjectWithProp(props) | Self::PlainObject(props) => props
                 .iter()
                 .find(|(k, _)| k == name)
                 .map(|(_, v)| v)
-                .unwrap_or(&Self::Opaque),
+                .unwrap_or(if matches!(self, Self::PlainObject(_)) {
+                    &Self::Literal(LiteralVal::Undefined)
+                } else {
+                    &Self::Opaque
+                }),
             _ => &Self::Opaque,
         }
     }

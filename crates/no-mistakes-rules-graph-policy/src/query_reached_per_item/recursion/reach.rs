@@ -97,3 +97,45 @@ pub(super) fn select_reach_for_site(
     );
     target_reach.or_else(|| reachable.get(caller).cloned().flatten())
 }
+
+pub(super) fn cycle_sites<'a>(
+    ctx: &'a EffectCheck<'_>,
+    kind: &str,
+    excluded: &[NodeId],
+    sccs: &no_mistakes_core::fx::FxHashMap<NodeId, usize>,
+) -> (Vec<(&'a ResolvedCallSite, NodeId, usize)>, Vec<NodeId>) {
+    let effect = &ctx.config.effects[kind];
+    let mut cyclic_sites: Vec<(&ResolvedCallSite, NodeId, usize)> = Vec::new();
+    let mut cycle_nodes: Vec<NodeId> = Vec::new();
+    for site in ctx.graph.resolved_call_sites() {
+        if site.caller_id.is_none()
+            || ctx.graph.skips_all_binding_calls(site)
+            || super::exempt(effect, &site.source_callee)
+        {
+            continue;
+        }
+        let caller = super::source_node(site);
+        if excluded.binary_search(&caller).is_ok() {
+            continue;
+        }
+        let Some(&caller_scc) = sccs.get(&caller) else {
+            continue;
+        };
+        let in_same_scc = site.target_nodes().any(|target| {
+            excluded.binary_search(target).is_err() && sccs.get(target) == Some(&caller_scc)
+        });
+        if !in_same_scc {
+            continue;
+        }
+        cycle_nodes.push(caller.clone());
+        for target in site.target_nodes() {
+            if excluded.binary_search(target).is_err() && sccs.get(target) == Some(&caller_scc) {
+                cycle_nodes.push(target.clone());
+            }
+        }
+        cyclic_sites.push((site, caller, caller_scc));
+    }
+    cycle_nodes.sort();
+    cycle_nodes.dedup();
+    (cyclic_sites, cycle_nodes)
+}

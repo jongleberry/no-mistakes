@@ -181,12 +181,13 @@ pub(crate) fn abstentions(
                 .iter()
                 .any(|path| path.worker_line == worker.site.line)
         });
-        if !unresolved && processor_warning(worker, facts).is_none() {
+        let included = crate::file_scope::worker_in_scope(root, worker, scope)
+            && !scope.is_match(root, &worker.site.file);
+        let unknown_filter = !included && worker.site.broadcast && worker.site.subjects_unreadable;
+        if !unknown_filter && !unresolved && processor_warning(worker, facts).is_none() {
             continue;
         }
-        if crate::file_scope::worker_in_scope(root, worker, scope)
-            && !scope.is_match(root, &worker.site.file)
-        {
+        if included {
             warn(&worker.site.file, worker.site.line);
         } else if excluded.insert(queue) {
             for producer in &queues[queue] {

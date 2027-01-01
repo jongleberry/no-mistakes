@@ -83,10 +83,13 @@ fn worker() -> WorkerSite {
 fn implementation(broadcast: bool) -> FileFacts {
     let mut file = FileFacts::default();
     file.exported_values.insert("createWorker".into());
-    if broadcast {
-        file.forwarding.workers.insert(3, "createWorker".into());
-        file.workers.push(worker());
-    }
+    file.forwarding
+        .constructors
+        .insert(0, "createWorker".into());
+    file.workers.push(WorkerSite {
+        broadcast,
+        ..worker()
+    });
     file
 }
 

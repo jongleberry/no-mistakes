@@ -86,12 +86,15 @@ fn implementation_shape(
     let file = facts.get(owner)?;
     let sites: Vec<_> = file
         .forwarding
-        .workers
+        .constructors
         .iter()
         .filter(|(_, name)| *name == exported)
-        .filter_map(|(line, _)| file.workers.iter().find(|worker| worker.line == *line))
+        .map(|(index, _)| &file.workers[*index])
         .collect();
-    let first = sites.first()?;
+    let Some(first) = sites.first() else {
+        // A delegated construction gives no proof of an ordinary worker.
+        return Some(Shape::Uncertain);
+    };
     if sites.iter().all(|worker| !worker.broadcast) {
         return None;
     }

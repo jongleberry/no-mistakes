@@ -42,10 +42,10 @@ fn worker(
 
 fn owner(workers: Vec<WorkerSite>) -> HashMap<PathBuf, FileFacts> {
     let mut file = FileFacts::default();
-    for worker in &workers {
+    for index in 0..workers.len() {
         file.forwarding
-            .workers
-            .insert(worker.line, "createWorker".to_owned());
+            .constructors
+            .insert(index, "createWorker".to_owned());
     }
     file.workers = workers;
     HashMap::from([(PathBuf::from("factory.mts"), file)])

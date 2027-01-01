@@ -29,7 +29,10 @@ makes the filter unreadable. Subscriptions do not become nodes; the subscriber f
 subject or filter is reported as unresolved and adds no certain edge. When a
 configured factory implementation cannot be read, that uncertainty does not
 erase the factory's ordinary queue-worker edge for `Queue.add`; it only keeps
-the broadcast subscription uncertain. Test plans retain the possible route.
+the broadcast subscription uncertain. When `add` and `publish` use the same job
+name on that stream, they share one job node, so both routes reach the
+ordinary worker edge even if the subscription filter is unreadable. Test plans
+retain the possible route.
 
 Each literal child in a
 `FlowProducer.add` tree goes to its own `queueName`, even when its parent runs

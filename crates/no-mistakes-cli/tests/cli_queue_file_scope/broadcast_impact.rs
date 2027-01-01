@@ -310,3 +310,122 @@ fn changed_unreadable_factory_workers_select_queue_and_publish_tests() {
         }
     }
 }
+
+fn review_report(case: &str) -> (Vec<String>, Value) {
+    let root = saved(&format!("glide-review-{case}"));
+    (
+        edge_strings(&run(&root, &["queues", "edges"])),
+        run(&root, &["queues", "check", "--include-diagnostics"]),
+    )
+}
+
+#[test]
+fn unrelated_publish_preserves_dead_workers() {
+    for case in ["literal", "variable"] {
+        let (edges, report) = review_report(case);
+        assert!(edges.is_empty(), "{case}: {edges:?}");
+        assert_eq!(report["diagnostics"], serde_json::json!([]), "{report}");
+        let findings = report["findings"].as_array().unwrap();
+        assert_eq!(findings.len(), 1, "{report}");
+        assert_eq!(findings[0]["kind"], "unmatched-worker");
+        assert_eq!(findings[0]["job"], "dead");
+    }
+}
+
+#[test]
+fn wrapped_processor_keeps_fixed_filter() {
+    let (edges, _) = review_report("wrapped");
+    let subscribers: Vec<_> = edges
+        .iter()
+        .filter(|edge| edge.ends_with(" -> src/subscriber.ts"))
+        .collect();
+    assert_eq!(subscribers.len(), 1, "{edges:?}");
+    assert!(subscribers[0].contains("#orders.new "), "{edges:?}");
+}
+
+#[test]
+fn delegated_and_displaced_options_are_uncertain() {
+    for case in ["delegated", "positions"] {
+        let (edges, report) = review_report(case);
+        assert!(
+            !edges
+                .iter()
+                .any(|edge| edge.ends_with(" -> src/subscriber.ts")),
+            "{case}: {edges:?}"
+        );
+        assert!(
+            report["diagnostics"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|note| note["file"] == "src/subscriber.ts"
+                    && note["message"] == "dynamic or unresolved queue worker"),
+            "{case}: {report}"
+        );
+    }
+}
+
+#[test]
+fn rejected_handler_is_dead_even_with_a_publisher() {
+    let (edges, report) = review_report("handler");
+    assert!(
+        !edges.iter().any(|edge| edge.contains("#billing.paid ->")),
+        "{edges:?}"
+    );
+    assert!(
+        report["findings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(
+                |finding| finding["kind"] == "unmatched-worker" && finding["job"] == "billing.paid"
+            ),
+        "{report}"
+    );
+}
+
+#[test]
+fn excluded_dynamic_filter_warns_at_publishers() {
+    let (_, report) = review_report("scope");
+    let notes = report["diagnostics"].as_array().unwrap();
+    assert_eq!(notes.len(), 2, "{report}");
+    for line in [4, 5] {
+        assert!(
+            notes.iter().any(|note| note["file"] == "src/publisher.ts"
+                && note["line"] == line
+                && note["message"]
+                    .as_str()
+                    .unwrap()
+                    .contains("unmatched-producer")),
+            "{report}"
+        );
+    }
+}
+
+#[test]
+fn shared_job_preserves_ordinary_worker_edge() {
+    let (edges, _) = review_report("shared");
+    assert!(
+        edges
+            .iter()
+            .any(|edge| edge.contains("#billing.paid -> src/subscriber.ts")),
+        "{edges:?}"
+    );
+    assert!(
+        !edges
+            .iter()
+            .any(|edge| edge.contains("#orders.new -> src/subscriber.ts")),
+        "{edges:?}"
+    );
+}
+
+#[test]
+fn only_unreadable_local_publish_remains_uncertain() {
+    let (edges, report) = review_report("imports");
+    assert!(edges.is_empty(), "{edges:?}");
+    assert_eq!(report["findings"], serde_json::json!([]), "{report}");
+    let notes = report["diagnostics"].as_array().unwrap();
+    assert_eq!(notes.len(), 1, "{report}");
+    assert_eq!(notes[0]["line"], 8);
+    assert_eq!(notes[0]["message"], "dynamic or unresolved queue producer");
+}

@@ -26,6 +26,9 @@ impl<'a> QueueVisitor<'a> {
                 .insert(line_number(self.source, start), factory);
         }
         let index = self.note_worker(&new_expr.callee, &new_expr.arguments, start, false);
+        if let Some(owner) = self.current_factory().map(|factory| factory.name.clone()) {
+            self.facts.forwarding.constructors.insert(index, owner);
+        }
         if self.facts.workers[index].broadcast {
             let options = new_expr.arguments.get(2).and_then(Argument::as_expression);
             if let Some(parameter) = self.forwarded_parameter_index(options) {
@@ -93,7 +96,7 @@ impl<'a> QueueVisitor<'a> {
             .map(|arg| self.processor_module(arg, start))
             .unwrap_or((None, false));
         let library = self.worker_constructor_library(callee);
-        let broadcast = self.is_broadcast_worker_constructor(callee);
+        let broadcast = self.is_broadcast_constructor(callee, "BroadcastWorker");
         let index = self.push_worker(start, name, specifier, local_processor, class, library);
         if broadcast {
             let filter = self.broadcast_subject_filter(arguments);

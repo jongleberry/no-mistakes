@@ -37,14 +37,14 @@ impl<'a> QueueVisitor<'a> {
                 let Some(queue) = local.or_else(|| self.import_reference(value)) else {
                     return Bound::None;
                 };
-                let library = self
+                let source = self
                     .lexical_binding(id.name.as_str(), id.span.start)
-                    .and_then(|binding| {
-                        self.facts
-                            .queue_declaration_libraries
-                            .get(&binding.resolve_at)
-                            .copied()
-                    });
+                    .map(|binding| binding.resolve_at);
+                if source.is_some_and(|at| self.facts.broadcast_declarations.contains(&at)) {
+                    self.facts.broadcast_declarations.insert(declaration);
+                }
+                let library =
+                    source.and_then(|at| self.facts.queue_declaration_libraries.get(&at).copied());
                 if let Some(library) = library {
                     self.facts
                         .queue_declaration_libraries
@@ -85,6 +85,9 @@ impl<'a> QueueVisitor<'a> {
         }
         if !self.is_queue_constructor(&new_expr.callee) {
             return Bound::None;
+        }
+        if self.is_broadcast_constructor(&new_expr.callee, "Broadcast") {
+            self.facts.broadcast_declarations.insert(declaration);
         }
         let library = if let Some((source, _)) = self.requires.resolve(&new_expr.callee) {
             QueueLibrary::source(&source)

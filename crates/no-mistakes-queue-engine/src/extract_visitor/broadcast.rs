@@ -11,12 +11,12 @@ pub(crate) struct SubjectFilter {
 }
 
 impl<'a> QueueVisitor<'a> {
-    pub(super) fn is_broadcast_worker_constructor(&self, callee: &Expression<'_>) -> bool {
+    pub(super) fn is_broadcast_constructor(&self, callee: &Expression<'_>, class: &str) -> bool {
         if let Some((source, name)) = self.requires.resolve(callee) {
-            return source == "glide-mq" && name == "BroadcastWorker";
+            return source == "glide-mq" && name == class;
         }
         if let Expression::StaticMemberExpression(member) = callee.get_inner_expression() {
-            if member.property.name == "BroadcastWorker" {
+            if member.property.name == class {
                 if let Expression::Identifier(ns) = member.object.get_inner_expression() {
                     return self
                         .namespace_imports
@@ -33,7 +33,7 @@ impl<'a> QueueVisitor<'a> {
         };
         self.facts.imports.iter().any(|import| {
             import.local == id.name.as_str()
-                && import.imported == "BroadcastWorker"
+                && import.imported == class
                 && import.source == "glide-mq"
         })
     }

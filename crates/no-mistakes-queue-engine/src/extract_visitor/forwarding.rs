@@ -14,7 +14,7 @@ pub(crate) struct Forwarding {
     pub(crate) name: String,
     worker: Option<Pair>,
     enqueue: Option<Pair>,
-    params: Vec<u32>,
+    params: Vec<Option<u32>>,
 }
 
 pub(crate) fn implementations(
@@ -47,7 +47,7 @@ pub(crate) fn implementations(
                     params: params
                         .items
                         .iter()
-                        .filter_map(|param| {
+                        .map(|param| {
                             param
                                 .pattern
                                 .get_binding_identifier()
@@ -153,7 +153,7 @@ impl QueueVisitor<'_> {
         let index = factory
             .params
             .iter()
-            .position(|parameter| *parameter == binding.resolve_at)?;
+            .position(|parameter| *parameter == Some(binding.resolve_at))?;
         (!self.object_bindings.is_mutated(binding.resolve_at)).then_some(index)
     }
 

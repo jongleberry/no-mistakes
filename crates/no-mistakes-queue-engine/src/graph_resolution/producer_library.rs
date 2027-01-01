@@ -3,9 +3,21 @@ use no_mistakes_ts_analysis::ts_resolver::ImportResolverFacade;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-fn module_binding_library(file: &FileFacts, binding: &str) -> Option<QueueLibrary> {
+struct Receiver {
+    library: QueueLibrary,
+    broadcast: bool,
+}
+
+fn receiver(file: &FileFacts, declaration: &u32) -> Option<Receiver> {
+    Some(Receiver {
+        library: *file.queue_declaration_libraries.get(declaration)?,
+        broadcast: file.broadcast_declarations.contains(declaration),
+    })
+}
+
+fn module_binding_library(file: &FileFacts, binding: &str) -> Option<Receiver> {
     let declaration = file.queue_binding_declarations.get(binding)?;
-    file.queue_declaration_libraries.get(declaration).copied()
+    receiver(file, declaration)
 }
 
 fn imported_library<R: ImportResolverFacade>(
@@ -14,24 +26,24 @@ fn imported_library<R: ImportResolverFacade>(
     remapper: &dyn crate::PathRemapper,
     path: &Path,
     binding: &str,
-) -> Option<QueueLibrary> {
+) -> Option<Receiver> {
     let origin =
         crate::factory_resolve::lookup_queue_origin(facts, resolver, remapper, path, binding)?;
     module_binding_library(facts.get(&origin.path)?, &origin.binding)
 }
 
-pub(crate) fn binding_queue_library<R: ImportResolverFacade>(
+fn binding_receiver<R: ImportResolverFacade>(
     facts: &HashMap<PathBuf, FileFacts>,
     resolver: &R,
     remapper: &dyn crate::PathRemapper,
     path: &Path,
     file: &FileFacts,
     binding: &ProducerBinding,
-) -> Option<QueueLibrary> {
+) -> Option<Receiver> {
     match binding {
         ProducerBinding::Local(declaration) => {
-            if let Some(library) = file.queue_declaration_libraries.get(declaration) {
-                return Some(*library);
+            if let Some(found) = receiver(file, declaration) {
+                return Some(found);
             }
             match file.queue_declarations.get(declaration) {
                 Some(LocalQueue::ImportedQueue(imported)) => {
@@ -50,6 +62,54 @@ pub(crate) fn binding_queue_library<R: ImportResolverFacade>(
     }
 }
 
+// An unreadable relative import or configured factory can still hide a Broadcast.
+fn plausible<R: ImportResolverFacade>(
+    facts: &HashMap<PathBuf, FileFacts>,
+    resolver: &R,
+    remapper: &dyn crate::PathRemapper,
+    path: &Path,
+    binding: &ProducerBinding,
+) -> bool {
+    use crate::export_origin::{follow_export_candidates, ExportEnd, FollowKind};
+    let file = &facts[path];
+    let name = match binding {
+        ProducerBinding::Named(name) => name,
+        ProducerBinding::Local(at) => match file.queue_declarations.get(at) {
+            Some(LocalQueue::ImportedQueue(name)) => name,
+            Some(_) => return true,
+            None => return file.unnamed_factory_queues.contains_key(at),
+        },
+        _ => return false,
+    };
+    let Some((source, imported)) = file.string_imports.get(name) else {
+        return false;
+    };
+    if !source.starts_with("./") && !source.starts_with("../") {
+        return false;
+    }
+    let Some(target) = resolver
+        .resolve(source, path)
+        .and_then(|file| remapper.remap(&file))
+    else {
+        return true;
+    };
+    let followed = follow_export_candidates(
+        facts,
+        resolver,
+        remapper,
+        &target,
+        imported,
+        FollowKind::Value,
+    );
+    match followed.followed.end {
+        Some(ExportEnd::Origin(origin)) => facts[&origin.file]
+            .queue_binding_declarations
+            .contains_key(&origin.binding),
+        Some(ExportEnd::NoFacts { .. }) => true,
+        None => followed.unresolved,
+    }
+}
+
 pub(super) fn sites<'a, R: ImportResolverFacade>(
     facts: &'a HashMap<PathBuf, FileFacts>,
     resolver: &'a R,
@@ -58,7 +118,16 @@ pub(super) fn sites<'a, R: ImportResolverFacade>(
     file: &'a FileFacts,
 ) -> impl Iterator<Item = (&'a ProducerSite, Option<QueueLibrary>, &'a ProducerBinding)> + 'a {
     file.producers.iter().filter_map(move |site| {
-        let library = binding_queue_library(facts, resolver, remapper, path, file, &site.binding);
+        let receiver = binding_receiver(facts, resolver, remapper, path, file, &site.binding);
+        if site.broadcast_publish
+            && !receiver.as_ref().map_or_else(
+                || plausible(facts, resolver, remapper, path, &site.binding),
+                |found| found.broadcast,
+            )
+        {
+            return None;
+        }
+        let library = receiver.map(|found| found.library);
         // Only a proven Glide receiver can publish a Glide-only method.
         let binding = match (site.glide_only, library) {
             (true, Some(QueueLibrary::BullMq)) => return None,

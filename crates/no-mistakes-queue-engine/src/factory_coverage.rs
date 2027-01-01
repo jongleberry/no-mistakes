@@ -11,6 +11,8 @@ use std::path::{Path, PathBuf};
 #[derive(Clone, Debug, Default)]
 pub(crate) struct ForwardingSites {
     pub(crate) producers: HashMap<usize, String>,
+    // Constructor ownership is independent of whether forwarding can be suppressed.
+    pub(crate) constructors: HashMap<usize, String>,
     pub(crate) workers: HashMap<usize, String>,
     // These modules can expose factories without a named binding.
     pub(crate) namespace_sources: Vec<String>,

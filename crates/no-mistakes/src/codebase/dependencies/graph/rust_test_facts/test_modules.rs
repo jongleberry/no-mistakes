@@ -6,6 +6,7 @@ use crate::fx::{fx_set, FxHashMap, PathSet};
 mod walk;
 use std::path::{Path, PathBuf};
 pub(super) mod compiled;
+mod fixture_suffixes;
 mod fixtures;
 pub(super) use super::literal_includes::FixtureInventory;
 pub(crate) use fixtures::demand::DeferredFixtureReaders;
@@ -14,6 +15,7 @@ pub use fixtures::demand::{materialize_rust_fixture_edges, RustFixtureSeeds};
 mod libtest;
 mod missing_includes;
 mod targets;
+mod test_only;
 pub use targets::RustTestModuleTarget;
 use targets::{inferred_target_name, TargetWalkSeed};
 
@@ -58,9 +60,6 @@ pub(super) fn populate(
     }
     let Some(inventory) = inventory else { return };
     collect_test_module_targets(facts, packages, modules);
-    facts
-        .compiled
-        .record_product_reads(modules, inventory.root, inventory.links);
     facts.record_stand_ins(modules);
     record_file_flags(facts, modules);
     for (file, _) in inventory.fragments {
@@ -126,24 +125,6 @@ fn collect_test_module_targets(
             };
             walk::walk_target(&mut out, seed, modules);
         }
-    }
-}
-
-impl RustTestFacts {
-    pub fn compiled_only_by_tests(&self, path: &Path) -> bool {
-        let targets = self.test_module_targets.get(path);
-        let targets = targets.map_or(&[][..], Vec::as_slice);
-        let test_target = self.compiled.tests.contains_key(path)
-            || targets
-                .iter()
-                .any(|t| matches!(t.target_flag, "--lib" | "--bin" | "--test"));
-        path.extension().is_some_and(|ext| ext == "rs")
-            && !self.compiled.product.contains(path)
-            && !path
-                .ancestors()
-                .any(|read| self.compiled.product_reads.contains(read))
-            && !self.build_consumers(path).next().is_some()
-            && test_target
     }
 }
 

@@ -93,7 +93,11 @@ impl CargoTriggerContext<'_> {
         triggers: Option<&mut BTreeMap<PathBuf, (String, Vec<PathBuf>)>>,
     ) -> Option<String> {
         const SUITE: &str = "so the configured Cargo suite is selected";
-        if !self.untraced_fixture(rel, rel) && self.facts.compiled_only_by_tests(path) {
+        if !self.untraced_fixture(rel, rel)
+            && self
+                .facts
+                .compiled_only_by_tests(path, &self.view.configured_packages)
+        {
             return None;
         }
         let graph = &self.facts.workspace_deps;

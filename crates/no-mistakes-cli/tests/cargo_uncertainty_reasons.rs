@@ -103,6 +103,7 @@ fn an_unlisted_crates_changed_binary_keeps_the_whole_suite() {
         ("embedded-str", "tool/src/gen.rs"),
         ("embedded-bytes", "tool/src/bytes.rs"),
         ("build-input", "tool/src/tmpl.rs"),
+        ("product-repo-suffix", "tool/fixtures/data.rs"),
         ("include-product", "tool/src/inc.rs"),
         ("undeclared", "tool/src/orphan.rs"),
         ("unchanged-unresolved", "other/README.md"),
@@ -112,6 +113,19 @@ fn an_unlisted_crates_changed_binary_keeps_the_whole_suite() {
         insta::assert_snapshot!(
             format!("binary-{key}"),
             selection("unlisted-binary", &["--changed-file", changed])
+        );
+    }
+}
+
+#[test]
+fn an_incomplete_build_script_keeps_test_only_files_wide() {
+    for (key, changed) in [
+        ("same-package", "tool/src/testonly.rs"),
+        ("another-package", "other/src/testonly.rs"),
+    ] {
+        insta::assert_snapshot!(
+            format!("incomplete-build-{key}"),
+            selection("unlisted-incomplete-build", &["--changed-file", changed])
         );
     }
 }

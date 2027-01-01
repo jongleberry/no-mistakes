@@ -7,6 +7,7 @@ mod embedded_str;
 mod embedded_bytes;
 #[path = "../src/tmpl.rs"]
 mod build_input;
+include!(concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures/data.rs"));
 
 #[test]
 fn integration() {}

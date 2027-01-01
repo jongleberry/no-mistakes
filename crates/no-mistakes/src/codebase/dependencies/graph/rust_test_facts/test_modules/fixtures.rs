@@ -1,12 +1,39 @@
 use super::super::modules::Modules;
 use super::super::{Edge, EdgeKind, NodeId, PathInterner, RustTestFacts};
 use crate::fx::{fx_map, FxHashMap, PathSet};
-use index::{build_fixture_indexes, resolve_fixture_spec};
+use index::{build_fixture_indexes, resolve_fixture_spec, FixtureIndex};
 use std::path::{Path, PathBuf};
 
 pub(crate) mod demand;
 mod index;
 mod reachability;
+
+struct FixtureResolution<'a> {
+    index: FixtureIndex<'a>,
+    all_files: FxHashMap<&'a Path, ()>,
+}
+
+impl<'a> FixtureResolution<'a> {
+    fn new(
+        root: &Path,
+        files: &'a [PathBuf],
+        links: Option<&'a crate::codebase::dependencies::graph::LinkedInputs>,
+    ) -> Self {
+        Self {
+            index: build_fixture_indexes(root, files, links),
+            all_files: files.iter().map(|p| (p.as_path(), ())).collect(),
+        }
+    }
+
+    fn resolve<'b>(
+        &'b self,
+        file: &Path,
+        owner: &Path,
+        spec: &str,
+    ) -> impl Iterator<Item = &'b Path> + 'b {
+        resolve_fixture_spec(file, owner, spec, &self.index, &self.all_files)
+    }
+}
 
 pub(super) fn emit_special_rust_edges(
     facts: &mut RustTestFacts,
@@ -58,8 +85,20 @@ pub(super) fn emit_special_rust_edges(
         .filter(|(_, _, refs)| !refs.is_empty())
         .peekable();
     let mut possible: FxHashMap<PathBuf, PathSet> = fx_map();
-    if readers.peek().is_none() && !facts.compiled.has_build_readers() {
+    let product_reads = modules.inventory.iter().any(|(&file, &(_, parsed))| {
+        facts.compiled.product.contains(file) && !parsed.fixture_refs.is_empty()
+    });
+    if readers.peek().is_none() && !facts.compiled.has_build_readers() && !product_reads {
         return possible;
+    }
+    let mut resolution =
+        product_reads.then(|| FixtureResolution::new(root, files, inventory.links));
+    if let Some(resolution) = resolution.as_ref() {
+        facts
+            .compiled
+            .record_product_reads(modules, root, inventory.links, |file, owner, spec| {
+                resolution.resolve(file, owner, spec)
+            });
     }
     if defer_fixtures {
         facts.deferred_fixture_readers = Some(demand::DeferredFixtureReaders::from_iter(
@@ -67,8 +106,11 @@ pub(super) fn emit_special_rust_edges(
         ));
         return possible;
     }
-    let index = build_fixture_indexes(root, files, inventory.links);
-    let all_file_set: FxHashMap<&Path, ()> = files.iter().map(|p| (p.as_path(), ())).collect();
+    let resolution = resolution
+        .take()
+        .unwrap_or_else(|| FixtureResolution::new(root, files, inventory.links));
+    let index = &resolution.index;
+    let all_file_set = &resolution.all_files;
     let mut endpoints = fx_map();
     for (file, owner, refs) in readers {
         let mut computed = crate::fx::FxHashSet::default();

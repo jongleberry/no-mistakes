@@ -37,7 +37,7 @@ use oxc_ast::ast::{BinaryOperator, CallExpression, Expression};
 /// passed on its own (see [`ImportedSite::base`]).
 ///
 /// [`ImportedSite::base`]: crate::embedded::helpers::ImportedSite::base
-pub(super) fn classify<'a>(
+pub(in crate::embedded::walk) fn classify<'a>(
     visitor: &ScopeVisitor<'_>,
     call: &'a CallExpression<'a>,
 ) -> Option<(Vec<SiteArg>, Option<&'a Expression<'a>>)> {

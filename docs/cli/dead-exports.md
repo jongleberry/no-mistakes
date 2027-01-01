@@ -43,10 +43,14 @@ or contributes a name to paths output.
   is uncertain and its importer count stays zero. Named helpers still need
   references. Without a WXT dependency, these paths receive no special handling.
   If the nearest manifest cannot be read, the default stays uncertain.
-- In a package that declares Next.js, an App Router page default
+- In a package that declares Next.js, an App Router page default or framework value export
   (`next-page`), a Next config default (`next-config`), or an
   HTTP method export of an App Router route file (`next-route`) has a
-  framework consumer. A configured `nextjs` project can have its own app and
+  framework consumer. Pages can supply `metadata`, `generateMetadata`,
+  `viewport`, `generateViewport`, `generateStaticParams` and route segment
+  settings (`dynamic`, `dynamicParams`, `revalidate`, `fetchCache`, `runtime`,
+  `preferredRegion` and `maxDuration`). A type-only export with the same name
+  stays subject to the check. A configured `nextjs` project can have its own app and
   config under a package that declares Next.js. The deepest matching project
   root inside that package takes precedence. A root `app` directory takes precedence over `src/app`.
   In that case, unused page defaults and route methods under `src/app` can

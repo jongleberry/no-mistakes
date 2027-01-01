@@ -1,7 +1,7 @@
 //! Declaration lookups behind a receiver proof: what a module exports under a
 //! name (through `export *` too) and what a declared method returns.
 use super::prove::Env;
-use super::{Module, Type};
+use super::{MethodCall, Module, Type};
 use std::path::{Path, PathBuf};
 
 /// A declaration with the file and module its own names resolve in.
@@ -64,15 +64,15 @@ pub(super) fn lookup_export(
     Err(format!("unresolved export {name}"))
 }
 
-/// The declared return type of `method` on `base`, with the module it is
-/// written in. Overloads and missing declarations abstain.
-pub(super) fn method_return(
+/// Collect all viable signatures before deciding whether any match. An
+/// intersection can contribute overloads from several declaration files.
+pub(super) fn method_returns(
     env: &Env<'_>,
     base: &Type,
-    method: &str,
+    method: &MethodCall,
     file: &Path,
     module: &Module,
-) -> Result<Declared, String> {
+) -> Result<Vec<Declared>, String> {
     env.spend()?;
     match base {
         Type::Name(name) => {
@@ -80,7 +80,7 @@ pub(super) fn method_return(
                 .names
                 .get(name)
                 .ok_or_else(|| format!("unresolved type {name}"))?;
-            method_return(env, target, method, file, module)
+            method_returns(env, target, method, file, module)
         }
         Type::Import(source, name) | Type::Executor(source, name) => {
             let missing = || format!("no declaration of {name} from {source}");
@@ -88,20 +88,21 @@ pub(super) fn method_return(
             let imported = (env.lookup)(&target).ok_or_else(missing)?;
             let ((value, at, home), _) =
                 exported(env, name, &target, imported).map_err(|_| missing())?;
-            method_return(env, &value, method, &at, &home)
+            method_returns(env, &value, method, &at, &home)
         }
-        Type::Object(fields, _, bases, _) => match fields.get(method) {
-            Some(Type::Method(returns)) => match returns.as_slice() {
-                [only] => Ok((only.clone(), file.to_path_buf(), module.clone())),
-                _ => Err(format!("method {method} is overloaded")),
-            },
-            Some(_) => Err(format!("{method} is not a method")),
-            None => bases
-                .iter()
-                .find_map(|base| method_return(env, base, method, file, module).ok())
-                .ok_or_else(|| format!("missing method {method}")),
+        Type::Object(fields, _, bases, _) => match fields.get(&method.name) {
+            Some(Type::Method(signatures)) => {
+                let mut matches = Vec::new();
+                for signature in signatures.iter().filter(|s| method.matches(s)) {
+                    env.spend()?;
+                    matches.push((signature.result.clone(), file.to_path_buf(), module.clone()));
+                }
+                Ok(matches)
+            }
+            Some(_) => Err(format!("{} is not a method", method.name)),
+            None => inherited(env, bases, method, file, module),
         },
-        Type::Optional(inner) => method_return(env, inner, method, file, module),
+        Type::Optional(inner) => method_returns(env, inner, method, file, module),
         Type::Intersection(members) => {
             if let Some(reason) = members
                 .iter()
@@ -109,18 +110,25 @@ pub(super) fn method_return(
             {
                 return Err(format!("intersection member: {reason}"));
             }
-            let mut found = members
-                .iter()
-                .filter_map(|member| method_return(env, member, method, file, module).ok());
-            match (found.next(), found.next()) {
-                (Some(only), None) => Ok(only),
-                (Some(_), Some(_)) => Err(format!("method {method} is overloaded")),
-                _ => Err(format!("missing method {method}")),
-            }
+            inherited(env, members, method, file, module)
         }
         Type::Gap(reason) | Type::Generic(reason) => Err(reason.to_string()),
-        _ => Err(format!("method {method} is not on a declared type")),
+        _ => Err(format!("method {} is not on a declared type", method.name)),
     }
+}
+
+fn inherited(
+    env: &Env<'_>,
+    bases: &[Type],
+    method: &MethodCall,
+    file: &Path,
+    module: &Module,
+) -> Result<Vec<Declared>, String> {
+    let mut matches = Vec::new();
+    for base in bases {
+        matches.extend(method_returns(env, base, method, file, module)?);
+    }
+    Ok(matches)
 }
 
 /// Why `ty` cannot be trusted as a declared type: it is, or aliases, `any`,
@@ -135,7 +143,9 @@ pub(super) fn opaque(env: &Env<'_>, ty: &Type, file: &Path, module: &Module) -> 
             opaque(env, inner, file, module)
         }
         Type::Applied(name) if matches!(module.names.get(name), Some(Type::Executor(..))) => None,
-        Type::Readonly(_) | Type::Applied(_) => Some("generic or qualified type".into()),
+        Type::Readonly(_) | Type::Applied(_) | Type::Qualified(..) => {
+            Some("generic or qualified type".into())
+        }
         Type::Intersection(parts) => parts
             .iter()
             .find_map(|part| opaque(env, part, file, module)),

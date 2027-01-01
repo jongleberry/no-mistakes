@@ -15,6 +15,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/users.tsx",
           "line": 4,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "db",
           "sourceLine": "db.query(\"SELECT id FROM users WHERE x = 2\");"
         }

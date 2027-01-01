@@ -122,13 +122,23 @@ pub(super) fn prove(
         Type::Applied(name) if matches!(module.names.get(name), Some(Type::Executor(..))) => {
             prove(env, &module.names[name], path, file, module)
         }
-        Type::Readonly(_) | Type::Applied(_) => Err("generic or qualified type".into()),
+        Type::Readonly(_) | Type::Applied(_) => {
+            Err("generic or qualified type; use a concrete named executor type".into())
+        }
         Type::Promise(_) => Err("unawaited promise is not an executor".into()),
         Type::Project(base, step) => {
             let (value, at, home) = super::callable::project(env, base, step, file, module)?;
             prove(env, &value, path, &at, &home)
         }
         Type::Function(..) | Type::Method(_) => Err("method is not an executor".into()),
+        Type::Qualified(base, member) => {
+            let missing = "unresolved namespace member; import the executor type by name";
+            let source = module.defaults.get(base).ok_or(missing)?;
+            let (target, _) = (env.resolve)(source, member, file).ok_or(missing)?;
+            let home = (env.lookup)(&target).ok_or(missing)?;
+            let ty = home.default_members.get(member).ok_or(missing)?;
+            prove(env, ty, path, &target, &home)
+        }
         Type::Name(name) if path.is_empty() && module.executors.contains(name) => Ok(()),
         Type::Name(name) => named(env, name, path, file, module),
         Type::Import(source, name) => imported(env, source, name, path, file),
@@ -142,7 +152,9 @@ pub(super) fn prove(
                 .map_err(|reason| format!("non-executor union member: {reason}"))
         }),
         Type::Intersection(members) => intersection(env, members, path, file, module),
-        Type::Call(base, method, awaited) => call(env, base, method, *awaited, path, file, module),
+        Type::Call(base, method, awaited) => {
+            super::overloads::call(env, base, method, *awaited, path, file, module)
+        }
     }
 }
 
@@ -172,22 +184,4 @@ fn named(
         .get(name)
         .ok_or_else(|| format!("unresolved type {name}"))?;
     prove(env, target, path, file, module)
-}
-
-fn call(
-    env: &Env<'_>,
-    base: &Type,
-    method: &str,
-    awaited: bool,
-    path: &[String],
-    file: &Path,
-    module: &Module,
-) -> Result<(), String> {
-    let (returned, at, home) = super::declared::method_return(env, base, method, file, module)?;
-    let returned = match returned {
-        Type::Promise(inner) if awaited => *inner,
-        other => other,
-    };
-    prove(env, &returned, path, &at, &home)
-        .map_err(|reason| format!("{method}() returns: {reason}"))
 }

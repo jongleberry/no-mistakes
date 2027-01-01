@@ -1,7 +1,8 @@
 use super::super::super::modules::Modules;
-use super::{fixture_path, Compiled};
+use super::{Compiled, fixture_path};
 use crate::codebase::dependencies::graph::LinkedInputs;
 use crate::codebase::ts_resolver::normalize_path;
+use no_mistakes_invocation::RepoPath;
 use std::path::Path;
 
 impl Compiled {
@@ -18,7 +19,7 @@ impl Compiled {
             for raw in &parsed.fixture_refs {
                 let spec = raw.strip_prefix("computed:").unwrap_or(raw);
                 let target = if let Some(suffix) = spec.strip_prefix("repo:") {
-                    Some(normalize_path(&root.join(suffix)))
+                    Some(normalize_path(&RepoPath::resolve_os_path(root, suffix)))
                 } else {
                     let owner = if spec.starts_with("manifest:") {
                         *owner

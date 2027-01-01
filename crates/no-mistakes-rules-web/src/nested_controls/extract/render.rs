@@ -20,6 +20,7 @@ pub(crate) enum Render {
     Control(&'static str, Box<Self>),
     Children,
     Many(Vec<Self>),
+    Formatter(String),
     Call(String, Box<Self>, Supply),
 }
 
@@ -85,7 +86,10 @@ impl Collector<'_, '_, '_> {
                 self.render(&l.left, item),
                 self.render(&l.right, item),
             ]),
-            Expression::CallExpression(call) => self.list(call).unwrap_or(Unknown),
+            Expression::CallExpression(call) => self
+                .list(call)
+                .or_else(|| self.formatter(call))
+                .unwrap_or(Unknown),
             _ => Unknown,
         }
     }

@@ -79,6 +79,18 @@ impl<'a> Collector<'_, '_, 'a> {
         offset: u32,
         ancestor: Option<Ancestor>,
     ) {
+        self.branch(expression, offset, ancestor, false);
+    }
+
+    // All alternatives at this offset belong to one JSX expression. Use
+    // the same reason so two unknown branches produce a single advisory.
+    fn branch(
+        &mut self,
+        expression: &Expression<'a>,
+        offset: u32,
+        ancestor: Option<Ancestor>,
+        choice: bool,
+    ) {
         let inner = expression.get_inner_expression();
         if !self.checking_default && self.is_own_children(inner) {
             self.place_own_children(offset, ancestor);
@@ -104,23 +116,27 @@ impl<'a> Collector<'_, '_, 'a> {
             }
             Expression::ConditionalExpression(choice) => {
                 self.condition(&choice.test);
-                self.value(&choice.consequent, offset, ancestor);
-                self.value(&choice.alternate, offset, ancestor);
+                self.branch(&choice.consequent, offset, ancestor, true);
+                self.branch(&choice.alternate, offset, ancestor, true);
             }
             // A falsy left side renders nothing or text, never a control.
             Expression::LogicalExpression(logical) if logical.operator == LogicalOperator::And => {
                 self.condition(&logical.left);
-                self.value(&logical.right, offset, ancestor);
+                self.branch(&logical.right, offset, ancestor, choice);
             }
             // `a || b` and `a ?? b` render either side.
             Expression::LogicalExpression(logical) => {
-                self.value(&logical.left, offset, ancestor);
-                self.value(&logical.right, offset, ancestor);
+                self.branch(&logical.left, offset, ancestor, true);
+                self.branch(&logical.right, offset, ancestor, true);
             }
             _ if self.primitive(inner, None) => self.read_only(inner),
             _ => {
                 if let Some(outer) = ancestor {
-                    let reason = UnanalyzableReason::ChildExpression;
+                    let reason = if choice {
+                        UnanalyzableReason::ChildChoice
+                    } else {
+                        self.child_reason(inner)
+                    };
                     let item = match self.render(inner, None) {
                         Render::Unknown => Item::Unanalyzable(reason),
                         tree => Item::Rendered(tree, reason),
@@ -129,6 +145,28 @@ impl<'a> Collector<'_, '_, 'a> {
                 }
                 self.read_only(expression);
             }
+        }
+    }
+
+    fn child_reason(&self, expr: &Expression<'_>) -> UnanalyzableReason {
+        use oxc_ast::ast::ChainElement;
+        use UnanalyzableReason::*;
+        match expr {
+            Expression::Identifier(id)
+                if super::bindings::symbol(self.scoping, id)
+                    .is_some_and(|sym| self.child_inputs.contains(&sym)) =>
+            {
+                UntracedChildren
+            }
+            Expression::CallExpression(_) => ChildCall,
+            Expression::StaticMemberExpression(_) | Expression::ComputedMemberExpression(_) => {
+                ChildField
+            }
+            Expression::ChainExpression(chain) => match chain.expression {
+                ChainElement::CallExpression(_) => ChildCall,
+                _ => ChildField,
+            },
+            _ => ChildExpression,
         }
     }
 

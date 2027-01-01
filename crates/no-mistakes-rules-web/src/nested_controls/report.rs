@@ -67,7 +67,7 @@ fn unfollowed(link: &Link<'_>, path: &Path, file: &FileControls) -> Vec<Location
                     .keys()
                     .any(|export_name| link.export_resolves_to(path, export_name, name));
             let reason = match escaped.get(&(path.to_path_buf(), (*name).clone())) {
-                Some(EscapeCause::Direct) => UnanalyzableReason::ChildExpression,
+                Some(EscapeCause::Direct) => UnanalyzableReason::UntracedChildren,
                 Some(EscapeCause::DynamicLoad {
                     file,
                     line,
@@ -83,7 +83,7 @@ fn unfollowed(link: &Link<'_>, path: &Path, file: &FileControls) -> Vec<Location
                         line: *line,
                     }
                 }
-                None if exported => UnanalyzableReason::ChildExpression,
+                None if exported => UnanalyzableReason::UntracedChildren,
                 None => return None,
             };
             Some((component, reason))

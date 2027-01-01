@@ -47,7 +47,7 @@ impl Link<'_> {
         // normal JSX use walk and must not be treated as empty.
         let marker = Evidence {
             unknown: deferred
-                || matches!(reason, UnanalyzableReason::ChildExpression)
+                || !matches!(reason, UnanalyzableReason::WrapperTag(_))
                 || !matches!(tree, Render::Call(..)),
             ..Default::default()
         };
@@ -89,6 +89,14 @@ impl Link<'_> {
         match tree {
             Render::Text | Render::Absent => {}
             Render::Control(tag, _) => result.controls.push(tag),
+            Render::Formatter(name) => {
+                result.unknown = !self
+                    .local(path, name, &mut FxHashSet::default(), true)
+                    .is_some_and(|(file, name)| {
+                        self.file(&file)
+                            .is_some_and(|facts| facts.formatters.contains(&name))
+                    });
+            }
             Render::Unknown => result.unknown = true,
             Render::Children => return children.clone(),
             Render::Many(nodes) => {

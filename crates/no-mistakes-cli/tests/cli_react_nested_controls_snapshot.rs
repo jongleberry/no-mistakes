@@ -18,6 +18,16 @@ fn check_json_snapshot_native_button_and_link_nesting() {
                 rules_path(RULE, "configs", "wrappers-and-defaults.yml"),
             ),
             (
+                "scalar-labels",
+                rules_path(RULE, "scalar-labels", "."),
+                rules_path(RULE, "configs", "wrappers-and-defaults.yml"),
+            ),
+            (
+                "uncertain-labels",
+                rules_path(RULE, "uncertain-labels", "."),
+                rules_path(RULE, "configs", "wrappers-and-defaults.yml"),
+            ),
+            (
                 "proof",
                 rules_path(RULE, "proof", "."),
                 rules_path(RULE, "configs", "wrappers-and-defaults.yml"),
@@ -286,6 +296,9 @@ fn check_json_snapshot_native_button_and_link_nesting() {
     let markup = &reports["markup"]["report"];
     assert_eq!(markup["rules"].as_array().unwrap().len(), 4);
     assert_eq!(markup["advisories"].as_array().unwrap().len(), 6);
+    let scalar = &reports["scalar-labels"]["report"];
+    assert_eq!(scalar["advisories"], serde_json::json!([]));
+    assert_eq!(scalar["rules"], serde_json::json!([]));
     let rendered = &reports["rendered"]["report"];
     assert_eq!(rendered["rules"].as_array().unwrap().len(), 1);
     assert_eq!(rendered["rules"][0]["line"], 7);

@@ -42,9 +42,28 @@ const nested = <button><Frame><More /></Frame></button>;
 
 Primitive literals, template strings, stable constants derived from them and
 primitive operator results cannot render controls. The check uses explicit
-TypeScript string and number parameter contracts for stable bindings, including
-destructured fields. It still checks the caller's `children`. It can follow
-a JSX constant read once and inspect inline arrow returns in `.map()` on
+TypeScript scalar parameter contracts, including nullable unions, local type
+aliases, interfaces and destructured fields with scalar defaults. A field
+such as `row.title` can be read more than once when each use of the object
+is a field read. Assigning the field or handing the object to another
+function prevents that proof. The check still follows the caller's `children`.
+
+A direct call to a stable function declaration can supply a text label when
+the source proves its returns are primitive, including through a static
+import. A return annotation alone does not prove what an opaque call returns.
+
+```tsx
+type Entry = { title: string | null };
+function label(value: string | null) { return value ?? "Open"; }
+function Row({ entry }: { entry: Entry }) {
+  return <button title={entry.title}>{label(entry.title)}</button>;
+}
+```
+
+A typed array used only for a direct `.map()` can establish the item type
+inside the callback. The result of a call on an arbitrary receiver still
+needs its own proof. The check can follow a JSX constant read once and
+inspect inline arrow returns in `.map()` on
 array literals and single-use local arrays of primitives. Conditional children
 pass when each possible value passes. A proven control in one branch remains
 a finding even if a different branch is unknown.
@@ -160,6 +179,10 @@ The outer control must be a native button or a statically linked anchor,
 possibly inside a component that renders its children there. Class components,
 arbitrary props and opaque factories cannot prove a safe return. A type
 assertion alone cannot establish what a child renders.
+
+A callback with callers the rule cannot trace keeps an advisory when it
+renders their `children` inside a control. Any caller could supply another
+button or link. An icon name alone also says nothing about the returned JSX.
 
 Static SVG icons can use sprites (`<use>`), text, gradients and masks.
 The check still inspects their JSX children for controls. Unsupported

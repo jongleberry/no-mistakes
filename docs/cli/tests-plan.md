@@ -422,7 +422,12 @@ Playwright, Jest, Bun, Node, Swift, and .NET plans also warn when an unreadable
 backend or queue source could connect a changed file to an unselected test.
 When the plan cannot read the removed side of a possible queue worker, it
 names the file and warns that tests that enqueue its jobs may be missing.
-Jobs recovered from a partially parsed diff still select their tests.
+Jobs recovered from a partially parsed diff still select their tests; when a
+partial fragment holds no worker registration, the live worker's jobs are
+widened as for an unreadable old version. Regenerating the patch with
+`git diff --text` and without `-D` provides readable text for files Git
+treats as binary or elided deletions; if the warning remains, run the
+affected enqueue tests separately.
 
 A literal `Bun.file("data.txt")` read selects the consuming test when the file
 changes. A page imported as a Bun route also depends on local module scripts

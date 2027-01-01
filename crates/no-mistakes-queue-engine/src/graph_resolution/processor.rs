@@ -37,12 +37,12 @@ pub(super) fn resolve<R: ImportResolverFacade>(
                 return result;
             };
             site.processor_file = Some(path.clone());
-            site.dispatch_uncertain = dispatch.uncertain;
+            site.dispatch_uncertain |= dispatch.uncertain;
             site.jobs.clone_from(&dispatch.jobs);
             site.jobs.sort();
             site.jobs.dedup();
-            site.wildcard = dispatch.uncertain || dispatch.fallback || site.jobs.is_empty();
-            if site.wildcard && !dispatch.uncertain {
+            site.wildcard = site.dispatch_uncertain || dispatch.fallback || site.jobs.is_empty();
+            if site.wildcard && !site.dispatch_uncertain {
                 result.all.push(path);
             }
         } else {
@@ -108,7 +108,7 @@ fn adopt_processor_jobs(site: &mut WorkerSite, facts: &HashMap<PathBuf, FileFact
     if processor.has_default_function && !module.selects_default(processor) {
         return;
     }
-    site.dispatch_uncertain = module.uncertain_dispatch(processor);
+    site.dispatch_uncertain |= module.uncertain_dispatch(processor);
     let jobs = processor.referenced_jobs.clone();
     if jobs.is_empty() {
         return;

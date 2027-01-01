@@ -369,6 +369,7 @@ fn invalid_custom_regex_and_include_glob_error() {
             regex: "[".to_string(),
         }],
     };
+    assert!(scan(&fixture("pass"), &invalid_regex, &[]).is_err());
     let validation = super::validate_options(&invalid_regex).unwrap_err();
     let error = compile_options(&invalid_regex)
         .err()
@@ -476,4 +477,18 @@ fn no_pins_skip_comment_parsing() {
         assert!(!check_file_with_sources(&fail, &file, &opts, &sources).is_empty());
         assert_eq!(request_parse_cache_len(), 1);
     });
+}
+
+#[test]
+fn default_patterns_compile_only_when_a_test_is_selected() {
+    let root = fixture("pass");
+    let opts = Options::default();
+    let files = [
+        root.join("src/not-a-test.ts"),
+        root.join("src/comparison.test.js"),
+    ];
+    assert!(compile_for_scan(&root, &opts, &files[..1])
+        .unwrap()
+        .is_none());
+    assert!(compile_for_scan(&root, &opts, &files).unwrap().is_some());
 }

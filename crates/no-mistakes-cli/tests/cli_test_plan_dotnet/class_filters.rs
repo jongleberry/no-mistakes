@@ -238,3 +238,31 @@ fn inherited_cases_keep_impacted_checks_broad() {
         assert_eq!(report["checks"][0]["command"], command, "{file}");
     }
 }
+
+#[test]
+fn sealed_class_filters_require_a_covered_owner() {
+    let root = saved_fixture::materialize("test-plan", "native-class-filters");
+    for (file, filter) in [
+        ("managed/Sealed.cs", Some("FullyQualifiedName~ParcelChecks")),
+        ("managed/Uncovered.cs", None),
+    ] {
+        let output = run(&[
+            "tests",
+            "plan",
+            "dotnet",
+            "--root",
+            root.path().to_str().unwrap(),
+            "--changed-file",
+            file,
+            "--json",
+        ]);
+        assert!(output.status.success(), "{output:?}");
+        let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let mut expected = vec!["managed/Checks.csproj", "--no-restore"];
+        if let Some(name) = filter {
+            expected.extend(["--filter", name]);
+        }
+        assert_eq!(plan["execution_targets"][0]["runner_args"], json!(expected));
+        assert_eq!(plan["selected_tests"][0]["full_suite"], filter.is_none());
+    }
+}

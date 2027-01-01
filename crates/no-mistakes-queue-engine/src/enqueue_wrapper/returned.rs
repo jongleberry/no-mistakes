@@ -10,7 +10,7 @@ use std::collections::HashMap;
 mod body;
 mod coverage;
 mod field;
-pub(crate) use coverage::hold;
+pub(crate) use coverage::{finish as settle_bodies, hold};
 pub(crate) mod senders;
 pub(crate) use body::index;
 pub(crate) use senders::finish;
@@ -168,6 +168,10 @@ pub(super) fn capture<'a>(
 }
 
 impl Returned {
+    pub(crate) fn is_body(&self, at: u32) -> bool {
+        self.bodies.contains_key(&at)
+    }
+
     pub(crate) fn has_definitions(&self) -> bool {
         !self.definitions.is_empty()
     }

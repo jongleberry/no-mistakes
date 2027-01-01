@@ -103,6 +103,7 @@ fn record<'a>(
         worker_index: None,
         raw_job,
         priority,
+        ordering_key: None,
         dedup: dedup || job_id.is_some_and(|expr| visitor.tracks_job_token(expr)),
         current_case: visitor.current_case.clone(),
     });

@@ -71,3 +71,16 @@ pub(super) fn member_expr<'a>(
 pub(super) fn member_string(object: &ObjectExpression<'_>, key: &str) -> Option<String> {
     member_expr(object, key).and_then(super::super::extract_helpers::static_string)
 }
+
+pub(super) fn note_add(
+    visitor: &mut QueueVisitor<'_>,
+    call: &CallExpression<'_>,
+    binding: Option<ProducerBinding>,
+) {
+    let mut evidence = evidence_at(call, 2, &visitor.object_bindings);
+    // A returned sender has no fixed receiver here. Explicit retention
+    // still applies, but missing options may come from queue defaults.
+    evidence.open |= binding.is_none();
+    let job = binding.as_ref().and_then(|_| job_at(visitor, call, 0));
+    push_site(visitor, call.span.start, binding, None, job, evidence);
+}

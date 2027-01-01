@@ -125,6 +125,7 @@ pub(in crate::enqueue_wrapper) fn target<R: ImportResolverFacade>(
         } else {
             crate::extract_model::EnqueuePriority::Unprioritized
         },
+        ordering_key: factory.coverage.ordering_key.clone(),
         dedup: false,
         current_case: call.current_case.clone(),
     };

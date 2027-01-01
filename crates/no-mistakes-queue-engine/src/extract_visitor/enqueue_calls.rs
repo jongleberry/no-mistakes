@@ -11,7 +11,7 @@ impl<'a> QueueVisitor<'a> {
     }
 
     pub(super) fn note_enqueue_call(&mut self, call: &CallExpression<'a>) {
-        let Expression::StaticMemberExpression(member) = &call.callee else {
+        let Expression::StaticMemberExpression(member) = call.callee.get_inner_expression() else {
             return;
         };
         let method = member.property.name.as_str();
@@ -28,7 +28,10 @@ impl<'a> QueueVisitor<'a> {
                 factory,
             );
         }
-        let binding = if let Some(load) = self.requires.resolve(&member.object) {
+        let body = self.facts.returned.is_body(call.span.start);
+        let binding = if body {
+            ProducerBinding::Unknown
+        } else if let Some(load) = self.requires.resolve(&member.object) {
             let Some(binding) = self.required_receiver(&member.object, load, None) else {
                 return;
             };
@@ -75,8 +78,11 @@ impl<'a> QueueVisitor<'a> {
             for site in &mut self.facts.producers[recorded..] {
                 site.possible = possible;
             }
-            // An unknown return value supports a diagnostic only.
-            if matches!(binding, ProducerBinding::Unknown) {
+            // The captured receiver is unknown here, but the body still
+            // supplies local checks and the ordering key for each sender.
+            if body {
+                crate::enqueue_wrapper::returned::hold(self, call.span.start, recorded);
+            } else if matches!(binding, ProducerBinding::Unknown) {
                 return;
             }
             self.hold_imported_notes(&binding, |visitor| {

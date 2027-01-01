@@ -1,7 +1,7 @@
 //! A factory body is evidence for unmatched-worker abstention until all
 //! references are accounted for. Only private, closed uses can discharge it.
 use super::{referenced_symbol, QueueVisitor};
-use crate::extract_model::{ProducerBinding, ProducerSite};
+use crate::extract_model::OrderingKey;
 use oxc_ast::ast::{CallExpression, Expression};
 use std::collections::HashMap;
 
@@ -9,7 +9,8 @@ use std::collections::HashMap;
 pub(super) struct Coverage {
     pub(super) references: usize,
     uses: HashMap<u32, (usize, usize)>,
-    pub(super) body: Option<ProducerSite>,
+    body: Option<usize>,
+    pub(super) ordering_key: Option<OrderingKey>,
 }
 
 impl Coverage {
@@ -60,20 +61,11 @@ pub(super) fn account(
     Some(())
 }
 
-pub(crate) fn hold(v: &mut QueueVisitor<'_>, call: &CallExpression<'_>) -> bool {
-    let Some(&at) = v.facts.returned.bodies.get(&call.span.start) else {
-        return false;
-    };
-    crate::extract_record::record_enqueue(
-        &ProducerBinding::Unknown,
-        "add",
-        v.path,
-        v.source,
-        &v.const_strings,
-        &mut v.facts,
-        call,
-    );
-    let mut site = v.facts.producers.pop().expect("add records one producer");
+// Keep the original index alive until worker ownership and deferred
+// ordering keys have settled. Only the producer is conditional on coverage.
+pub(crate) fn hold(v: &mut QueueVisitor<'_>, start: u32, index: usize) {
+    let at = v.facts.returned.bodies[&start];
+    let site = &mut v.facts.producers[index];
     site.job = None;
     site.job_import = None;
     v.facts
@@ -82,11 +74,11 @@ pub(crate) fn hold(v: &mut QueueVisitor<'_>, call: &CallExpression<'_>) -> bool 
         .get_mut(&at)
         .expect("indexed body")
         .coverage
-        .body = Some(site);
-    true
+        .body = Some(index);
 }
 
 pub(crate) fn finish(v: &mut QueueVisitor<'_>) {
+    let mut covered = std::collections::HashSet::new();
     for (name, at) in &v.facts.returned.exports {
         let factory = v
             .facts
@@ -98,8 +90,21 @@ pub(crate) fn finish(v: &mut QueueVisitor<'_>) {
         let exposed = v.facts.exported_values.contains(name)
             || v.facts.reexports.iter().any(|(_, local)| local == name)
             || v.facts.default_export_alias.as_ref() == Some(name);
-        if exposed || !coverage.complete() {
-            v.facts.producers.extend(coverage.body.take());
+        if let Some(index) = coverage.body {
+            coverage
+                .ordering_key
+                .clone_from(&v.facts.producers[index].ordering_key);
+            if !exposed && coverage.complete() {
+                covered.insert(index);
+            }
         }
+    }
+    if !covered.is_empty() {
+        let mut index = 0;
+        v.facts.producers.retain(|_| {
+            let keep = !covered.contains(&index);
+            index += 1;
+            keep
+        });
     }
 }

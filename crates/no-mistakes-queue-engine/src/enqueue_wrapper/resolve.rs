@@ -98,7 +98,7 @@ pub(super) fn publish(
         job_import: None,
         raw_job: Some(wrapper.raw_job),
         worker_index: wrapper.worker_index,
-        ordering_key: None,
+        ordering_key: wrapper.ordering_key,
         possible: false,
         job_possible: false,
         scheduler_start: None,
@@ -108,7 +108,11 @@ pub(super) fn publish(
     });
     wrapper.options.binding = Some(binding.clone());
     wrapper.options.job = job.clone();
-    file.job_option_sites.push(wrapper.options);
+    // For inferred senders with a third argument the actual add site
+    // already owns the options. Do not judge an invented open copy.
+    if !inferred || !wrapper.options.evidence.open {
+        file.job_option_sites.push(wrapper.options);
+    }
     for mut check in wrapper.checks {
         check.job = job.clone();
         file.job_id_sites.push((

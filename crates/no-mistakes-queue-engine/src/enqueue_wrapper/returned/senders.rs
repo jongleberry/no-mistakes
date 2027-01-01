@@ -31,7 +31,6 @@ pub(crate) fn note(v: &mut QueueVisitor<'_>, call: &CallExpression<'_>) -> bool 
 }
 
 pub(crate) fn finish<'a>(v: &mut QueueVisitor<'a>, program: &'a Program<'a>) {
-    super::coverage::finish(v);
     if !v.facts.returned.enabled || !v.source.contains("export") {
         return;
     }

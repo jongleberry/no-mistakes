@@ -8,6 +8,7 @@ pub struct WrapperSite {
     pub worker_index: Option<usize>,
     pub raw_job: String,
     pub priority: EnqueuePriority,
+    pub ordering_key: Option<super::OrderingKey>,
     pub dedup: bool,
     pub current_case: Option<crate::dedup_case::DedupCase>,
 }

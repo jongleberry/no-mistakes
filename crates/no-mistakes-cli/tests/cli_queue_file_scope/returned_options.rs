@@ -97,3 +97,40 @@ fn returned_options_track_exported_and_immediate_calls_and_preserve_unknown_uses
     let report = plan(&root, "vitest", "worker.ts");
     assert_eq!(planned_tests(&report), ["alias.test.ts"]);
 }
+
+#[test]
+fn returned_options_keep_checks_at_each_factory_body() {
+    let root = saved("returned-checks");
+    let check = run(&root, &["queues", "check", "--include-diagnostics"]);
+    let findings = check["findings"].as_array().unwrap();
+    for (file, line) in [("private.ts", 5), ("exported.ts", 1), ("unused.ts", 1)] {
+        for kind in ["debounce-ttl", "unbounded-job-retention"] {
+            let matches = findings
+                .iter()
+                .filter(|f| f["file"] == file && f["line"] == line && f["kind"] == kind);
+            assert_eq!(matches.count(), 1, "{kind} at {file}:{line} in {check}");
+        }
+    }
+    assert_eq!(
+        findings
+            .iter()
+            .filter(|f| f["kind"] == "single-flight-ordering")
+            .count(),
+        1,
+        "{check}"
+    );
+    assert_eq!(findings.len(), 7, "{check}");
+}
+
+#[test]
+fn returned_options_expose_both_unmatched_jobs() {
+    let root = saved("returned-unmatched");
+    let check = run(&root, &["queues", "check", "--include-diagnostics"]);
+    let findings = check["findings"].as_array().unwrap();
+    assert_eq!(findings.len(), 2, "{check}");
+    assert_eq!(findings[0]["kind"], "unmatched-producer");
+    assert_eq!(findings[0]["job"], "render");
+    assert_eq!(findings[1]["kind"], "unmatched-worker");
+    assert_eq!(findings[1]["job"], "resize");
+    assert_eq!(check["diagnostics"], serde_json::json!([]));
+}

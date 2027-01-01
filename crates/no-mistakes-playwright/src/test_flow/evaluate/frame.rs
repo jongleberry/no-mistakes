@@ -1,4 +1,5 @@
 use super::{helpers::MAX_DEPTH, Effects, Frame, Modules, Object, Runtime, MAX_OBJECT_EXPANSIONS};
+use crate::test_flow::evaluate::helpers::HelperValue;
 use crate::test_flow::{ContainerFacts, Statement, Value};
 use no_mistakes_ts_facts::fx::FxHashMap;
 use std::rc::Rc;
@@ -52,12 +53,20 @@ impl<'a> Frame<'a> {
         effects: &mut Effects,
     ) -> Result<Runtime<'a>, &'static str> {
         Ok(match value {
+            Value::Dynamic(reference) => {
+                let (file, name) =
+                    modules.dynamic(self.file, reference.as_ref().ok_or(super::NON_LITERAL)?)?;
+                Runtime::Imported(file, name)
+            }
+            Value::Fallback(id, right) => {
+                if !matches!(self.bindings.get(id), Some(Runtime::Absent)) {
+                    return Err(super::OVERRIDE);
+                }
+                return self.value(right, line, modules, effects);
+            }
             Value::RestItem(id, index) => super::helpers::rest_item(self.bindings.get(id), *index)?,
             Value::Binding(id) => self.bindings.get(id).cloned().unwrap_or(Runtime::Other),
             Value::Import(import) => self.import_value(import, modules),
-            Value::Boolean(value) => Runtime::Boolean(*value),
-            Value::Text(text) => Runtime::Text(text.clone()),
-            Value::Number(number) => Runtime::Number(*number),
             Value::This => self.object.clone().map_or(Runtime::Other, Runtime::Object),
             Value::Container(container) => {
                 self.eval_container(container, line, modules, effects)?
@@ -90,18 +99,8 @@ impl<'a> Frame<'a> {
             Value::Await(inner) => self.eval_await(inner, line, modules, effects)?,
             Value::New(callee, args) => self.construct(callee, args, line, modules, effects)?,
             Value::Template(operations, _) => return self.template_value(operations),
-            _ => Runtime::Other,
+            _ => Runtime::literal(value),
         })
-    }
-
-    fn template_value(
-        &self,
-        operations: &crate::test_flow::ContainerReferences,
-    ) -> Result<Runtime<'a>, &'static str> {
-        if self.references_fixture_op(operations) {
-            return Err("could not analyze Playwright operations inside a template substitution");
-        }
-        Ok(Runtime::Other)
     }
 
     fn eval_container(

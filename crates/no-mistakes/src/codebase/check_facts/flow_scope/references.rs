@@ -160,11 +160,14 @@ fn functions(flow: Option<&FileFacts>, mut callees: Vec<SymbolId>, emit: &mut Em
     let Some(flow) = flow else { return };
     let mut seen = BTreeSet::new();
     while let Some(symbol) = callees.pop() {
-        let binding = flow.names.get(&symbol).filter(|(_, top_level)| *top_level);
-        let Some((name, _)) = binding.filter(|(name, _)| seen.insert(name.clone())) else {
+        if !seen.insert(symbol) {
             continue;
-        };
-        if let Some(Ok(function)) = flow.functions.get(name) {
+        }
+        let body = flow.nested.get(&symbol).or_else(|| {
+            let (name, top) = flow.names.get(&symbol)?;
+            top.then(|| flow.functions.get(name)).flatten()
+        });
+        if let Some(Ok(function)) = body {
             statements(&function.body, emit, &mut callees);
         }
     }

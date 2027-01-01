@@ -319,6 +319,27 @@ arrow or function expression, or a default export, at the top level of the
 same file or imported through re-exports and `tsconfig` aliases. Helpers can
 call helpers, 16 deep.
 
+An awaited literal import can supply the helper through a destructured
+binding or an omitted override. For example, these calls have the same
+effect when `options` was omitted and both exports resolve to the same
+function.
+
+```ts
+const { open: enter } = await import("./nav");
+await enter(page, "/orders");
+```
+
+```ts
+const enter = options?.open ?? (await import("./nav")).open;
+await enter(page, "/orders");
+```
+
+The check follows the binding in scope. A parameter or another local with
+the same name cannot stand in for that import. A supplied override, computed
+specifier, unreadable module or missing export leaves the flow incomplete.
+The check also follows a function declaration inside a suite when it can
+evaluate the body without capturing suite-local state.
+
 - A parameter takes the value the call passes, or its literal default. An
   object literal of names, literals, and templates passes its properties. An
   identifier rest parameter (`...args`) forwards its remaining arguments as a
@@ -345,7 +366,7 @@ wrapped function (`retry(async (page) => {})`), a function declared inside a
 unresolved spread argument, a reassigned parameter, a
 parameter default that is not a literal, a body with `let`, destructuring with
 rest or nesting, or a
-nested function declaration, a `for` loop over anything holding a fixture, a
+function declaration inside a followed helper, a `for` loop over anything holding a fixture, a
 method call on an options object that holds a page, a route to a page or locator that
 the check does not track (`opener()`, `frames()`, `context.pages()`,
 `context.browser()`, `page.$()`, `locator.all()`, a `page.on()` listener,

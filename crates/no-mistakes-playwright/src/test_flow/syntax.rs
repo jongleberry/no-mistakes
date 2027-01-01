@@ -10,6 +10,7 @@ pub(super) use callback::{
 };
 mod console;
 mod control_flow;
+mod dynamic;
 mod lower;
 mod navigation;
 mod patterns;
@@ -86,13 +87,7 @@ impl Syntax<'_, '_> {
                         });
                     }
                     for item in &declaration.declarations {
-                        let item_line = self.line(item.span.start);
-                        let target = self.binding_target(&item.id, item_line)?;
-                        let init = item.init.as_ref().ok_or(LowerError {
-                            line: item_line,
-                            reason: "could not lower a variable declaration without an initializer",
-                        })?;
-                        output.push(Event::Bind(target, item_line, self.value(init)?));
+                        self.declaration(item, &mut output)?;
                     }
                 }
                 Statement::ReturnStatement(statement) => {
@@ -141,10 +136,12 @@ impl Syntax<'_, '_> {
                 .rest_item(member)
                 .ok_or_else(|| self.lower_err_for_expr(expression))?,
             Expression::ThisExpression(_) => Value::This,
-            Expression::StaticMemberExpression(member) if !member.optional => Value::Member(
-                Box::new(self.value(&member.object)?),
-                member.property.name.to_string(),
-            ),
+            Expression::StaticMemberExpression(member) if !member.optional => {
+                self.member_value(&member.object, &member.property.name)?
+            }
+            Expression::LogicalExpression(_) => self
+                .fallback(expression)
+                .ok_or_else(|| self.lower_err_for_expr(expression))?,
             Expression::AwaitExpression(await_expr) => {
                 let inner = await_expr.argument.get_inner_expression();
                 if matches!(

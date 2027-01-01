@@ -959,3 +959,8 @@ Select declarations, variable-bound functions and methods by name in `functions`
 Opt in on gated App Router pages with ESLint `files` globs. Public missing-item pages can otherwise match too.
 `helpers` lists local import names that take a metadata object first (default empty).
 `publicTitle` exempts the exact public 404 text when supplied.
+
+### `react-no-stale-row-close`
+
+Opt in with `setters`, an array of regular expressions matching local setter names.
+Use anchors for exact names. The default empty list checks nothing.

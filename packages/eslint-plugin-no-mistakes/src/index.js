@@ -72,6 +72,7 @@ const rules = {
   "postgres-pool-requires-error-listener": require("./rules/postgres-pool-requires-error-listener"),
   "react-no-nullish-react-node": require("./rules/react-no-nullish-react-node"),
   "react-no-use-promise-resolve": require("./rules/react-no-use-promise-resolve"),
+  "react-no-stale-row-close": require("./rules/react-no-stale-row-close"),
   "require-options-on-imported-call": require("./rules/require-options-on-imported-call"),
   "server-require-nullable-fetch-wrapper": require("./rules/server-require-nullable-fetch-wrapper"),
   "test-no-config-mirror-assertion": require("./rules/test-no-config-mirror-assertion"),

@@ -6,6 +6,11 @@ import { pluginFindings } from "./diagnostic-snapshot.mjs";
 const id = "nextjs-no-static-title-on-not-found-page";
 
 const cases = [
+  ["mixed", 0, "app/lab/page.js"],
+  ["named", 1, "app/lab/page.js"],
+  ["computed-title", 1, "app/lab/page.js"],
+  ["default-import", 0, "app/lab/page.js"],
+  ["top", 0, "app/lab/page.js"],
   ["unknown-value", 0, "app/lab/page.js"],
   ["other-helper", 0, "app/lab/page.js"],
   ["unrelated", 0, "app/lab/page.js"],

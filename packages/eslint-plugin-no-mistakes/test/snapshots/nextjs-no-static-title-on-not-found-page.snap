@@ -1,4 +1,33 @@
 {
+  "mixed": [],
+  "named": [
+    {
+      "column": 14,
+      "endColumn": 22,
+      "endLine": 2,
+      "file": "app/lab/page.js",
+      "line": 2,
+      "message": "A static title can appear on the 404 response. Use generateMetadata, repeat the page's access check and return {} when it fails.",
+      "messageId": "exposed",
+      "ruleId": "no-mistakes/nextjs-no-static-title-on-not-found-page",
+      "severity": 2
+    }
+  ],
+  "computed-title": [
+    {
+      "column": 14,
+      "endColumn": 22,
+      "endLine": 2,
+      "file": "app/lab/page.js",
+      "line": 2,
+      "message": "A static title can appear on the 404 response. Use generateMetadata, repeat the page's access check and return {} when it fails.",
+      "messageId": "exposed",
+      "ruleId": "no-mistakes/nextjs-no-static-title-on-not-found-page",
+      "severity": 2
+    }
+  ],
+  "default-import": [],
+  "top": [],
   "unknown-value": [],
   "other-helper": [],
   "unrelated": [],

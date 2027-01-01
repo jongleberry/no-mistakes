@@ -9,6 +9,11 @@ use std::collections::BTreeSet;
 
 const MAX_CALLBACK_ARGUMENT: usize = 32;
 
+fn valid_path(path: &str) -> bool {
+    path.split('.')
+        .all(|part| !part.is_empty() && oxc_syntax::identifier::is_identifier_name(part))
+}
+
 pub fn validate(options: &Options) -> Result<CompiledOptions> {
     let retries = validate_retries(&options.retries)?;
     let producers = validate_producers(&options.producers)?;
@@ -35,8 +40,8 @@ fn validate_retries(inputs: &[RetryInput]) -> Result<Vec<RetryTarget>> {
     let mut out = Vec::with_capacity(inputs.len());
     for (index, item) in inputs.iter().enumerate() {
         let (module, export) = (item.module.trim(), item.export.trim());
-        if module.is_empty() || export.is_empty() {
-            bail!("{RULE_ID}: options.retries[{index}] requires non-empty `module` and `export`");
+        if module.is_empty() || !valid_path(export) {
+            bail!("{RULE_ID}: options.retries[{index}] requires a non-empty `module` and a dotted identifier path for `export`");
         }
         let callback_argument = item.callback_argument.unwrap_or(0);
         if callback_argument >= MAX_CALLBACK_ARGUMENT {
@@ -83,11 +88,15 @@ fn validate_producers(inputs: &[ProducerInput]) -> Result<Vec<ProducerTarget>> {
         ) {
             (Some(global), None, None) => {
                 let trimmed = global.trim();
-                if trimmed.is_empty() || trimmed.split('.').any(|seg| seg.trim().is_empty()) {
+                if !valid_path(trimmed) {
                     bail!(
                         "{RULE_ID}: options.producers[{index}].global must be a non-empty dotted path"
                     );
                 }
+                let trimmed = match trimmed.split_once('.') {
+                    Some(("globalThis" | "window" | "self", rest)) => rest,
+                    _ => trimmed,
+                };
                 if !seen.insert((String::new(), trimmed.to_owned())) {
                     bail!("{RULE_ID}: options.producers lists global `{trimmed}` more than once");
                 }
@@ -95,9 +104,9 @@ fn validate_producers(inputs: &[ProducerInput]) -> Result<Vec<ProducerTarget>> {
             }
             (None, Some(module), Some(export)) => {
                 let (module, export) = (module.trim(), export.trim());
-                if module.is_empty() || export.is_empty() {
+                if module.is_empty() || !valid_path(export) {
                     bail!(
-                        "{RULE_ID}: options.producers[{index}] requires non-empty `module` and `export`"
+                        "{RULE_ID}: options.producers[{index}] requires a non-empty `module` and a dotted identifier path for `export`"
                     );
                 }
                 if !seen.insert((module.to_owned(), export.to_owned())) {

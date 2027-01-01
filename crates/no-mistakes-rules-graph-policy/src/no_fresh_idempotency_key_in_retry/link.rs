@@ -5,7 +5,6 @@ mod match_target;
 
 use super::facts::{FileFacts, FnId, Target};
 use super::options::{CompiledOptions, ProducerTarget, RetryTarget};
-use match_target::matches_module_export;
 use no_mistakes_core::codebase::check_facts::CheckFactMap;
 use no_mistakes_core::codebase::dependencies::extract::ImportKind;
 use no_mistakes_core::codebase::dependencies::graph::{DepGraph, ImportTarget};
@@ -65,6 +64,7 @@ impl<'a> Link<'a> {
 
     pub(super) fn canonical_target(&self, file: &Path, target: &Target) -> Option<CanonicalTarget> {
         match target {
+            Target::Local(_) => None,
             Target::Global(path) => Some(CanonicalTarget::Global(path.clone())),
             Target::Import {
                 specifier,
@@ -81,7 +81,7 @@ impl<'a> Link<'a> {
     pub(super) fn match_retry(&self, file: &Path, target: &Target) -> Option<&'a RetryTarget> {
         let canonical = self.canonical_target(file, target)?;
         self.options.retries.iter().find(|retry| {
-            matches_module_export(self.resolved, &canonical, &retry.module, &retry.export)
+            self.matches_module_export(file, &canonical, &retry.module, &retry.export)
         })
     }
 
@@ -99,12 +99,15 @@ impl<'a> Link<'a> {
                     matches!(&canonical, CanonicalTarget::Global(actual) if actual == expected)
                 }
                 ProducerTarget::Module { module, export } => {
-                    matches_module_export(self.resolved, &canonical, module, export)
+                    self.matches_module_export(file, &canonical, module, export)
                 }
             })
     }
 
     pub(super) fn resolve_fn(&self, file: &Path, target: &Target) -> Option<(PathBuf, FnId)> {
+        if let Target::Local(symbol) = target {
+            return Some((file.to_path_buf(), *self.file(file)?.local_fns.get(symbol)?));
+        }
         let CanonicalTarget::RepoExport {
             file: target_file,
             export,

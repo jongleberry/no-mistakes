@@ -38,7 +38,7 @@ A definite finding requires all of these resolved through bindings:
   `globalThis`/`window`/`self` prefix stripped) or module-export producer inside
   that retry callback or a resolved helper it calls.
 - The fresh value flowing (directly, through immutable local aliases, template
-  literals, string concatenation/transforms, or helper returns) into a
+  literals, string concatenation or supported string transforms, or helper returns) into a
   configured case-sensitive object field or case-insensitive HTTP header.
 
 Header sinks cover `headers: { ... }` object literals, `new Headers(...)`
@@ -46,11 +46,30 @@ Header sinks cover `headers: { ... }` object literals, `new Headers(...)`
 Configured retry helpers may receive the callback positionally via
 `callbackArgument` (default `0`) or on an options object via `callbackProperty`.
 
+A retry can call up to four resolved helpers, even when none of them
+receives a key. If a helper returns a key, every return path must produce a
+fresh value for a definite finding. A cached return, a possible fallthrough,
+or a conditional assignment that may retain an existing key makes the result
+uncertain. The same applies when analysis reaches a fifth helper or goes
+beyond six nested expression steps.
+
+A lazy guard must test the binding or property it assigns. For example,
+`if (!key) key = crypto.randomUUID()` reuses a key declared outside the
+callback. Moving `let key` inside the callback resets it on every attempt,
+so the rule reports the write when the key reaches a configured field.
+The same distinction applies to `??=` and `||=` on a new empty draft.
+
+Header methods require evidence about the receiver. The rule follows
+`new Headers()`, global `Headers` annotations, `Request.headers`, and their
+local aliases for `.set` and `.append`. It recognizes `.setHeader` on a
+`ClientRequest` imported from `node:http` or `http`. Dynamic names on these
+receivers go through `unanalyzable`. A `Map` or an unknown receiver stays quiet.
+
 The following patterns stay quiet:
 
 - Stable keys captured outside the retry callback.
 - Draft objects whose key is initialized once outside the retry callback.
-- Lazy initialization guards (`key ??= ...`, `draft.idempotencyKey ??= ...`,
+- Lazy initialization of captured storage (`key ??= ...`, `draft.idempotencyKey ??= ...`,
   `if (!key) key = ...`).
 - Fresh values assigned to unconfigured fields such as `traceId` or `requestId`.
 - Separate logical creates that each capture their own key outside their own

@@ -1,14 +1,15 @@
 //! Statement walker and function declaration extraction.
 
-use super::super::facts::{FileFacts, FnFacts, FnId, LocalBinding, SymId, Target};
+use super::super::facts::{ExprFact, FileFacts, FnId, SymId, Target};
 use no_mistakes_core::fx::FxHashMap;
 use oxc_ast::ast::{
-    ArrowFunctionBody, BindingPattern, Declaration, ForStatementInit, FormalParameter, Function,
-    Statement, VariableDeclaration, VariableDeclarationKind,
+    Declaration, ForStatementInit, Statement, VariableDeclaration, VariableDeclarationKind,
 };
 use oxc_semantic::Scoping;
 
 pub(super) struct ExtractCtx<'a, 'b> {
+    pub(super) receivers: FxHashMap<SymId, super::headers::Receiver>,
+    pub(super) initial: FxHashMap<SymId, super::guards::Initial>,
     pub(super) facts: &'a mut FileFacts,
     pub(super) scoping: &'a Scoping,
     pub(super) local_aliases: &'b mut FxHashMap<SymId, Target>,
@@ -20,7 +21,7 @@ impl ExtractCtx<'_, '_> {
         fn_id: FnId,
         stmts: &[Statement<'_>],
         conditional: bool,
-        in_guard: bool,
+        in_guard: Option<&super::guards::Place>,
         sink: Option<&str>,
     ) {
         for stmt in stmts {
@@ -33,7 +34,7 @@ impl ExtractCtx<'_, '_> {
         fn_id: FnId,
         stmt: &Statement<'_>,
         conditional: bool,
-        in_guard: bool,
+        in_guard: Option<&super::guards::Place>,
         sink: Option<&str>,
     ) {
         match stmt {
@@ -55,6 +56,8 @@ impl ExtractCtx<'_, '_> {
                     let fact = self.expr_fact(fn_id, arg);
                     self.facts.functions[fn_id].returns.push(fact);
                     self.walk_expr(fn_id, arg, conditional, in_guard, sink);
+                } else {
+                    self.facts.functions[fn_id].returns.push(ExprFact::Unknown);
                 }
             }
             Statement::BlockStatement(block) => {
@@ -62,8 +65,8 @@ impl ExtractCtx<'_, '_> {
             }
             Statement::IfStatement(if_stmt) => {
                 self.walk_expr(fn_id, &if_stmt.test, conditional, in_guard, sink);
-                let guard = super::walk::is_negated_guard(&if_stmt.test);
-                self.extract_stmt(fn_id, &if_stmt.consequent, true, in_guard || guard, sink);
+                let guard = self.guard(&if_stmt.test);
+                self.extract_stmt(fn_id, &if_stmt.consequent, true, guard.as_ref(), sink);
                 if let Some(alt) = &if_stmt.alternate {
                     self.extract_stmt(fn_id, alt, true, in_guard, sink);
                 }
@@ -112,82 +115,6 @@ impl ExtractCtx<'_, '_> {
             }
             _ => {}
         }
-    }
-
-    fn extract_fn_decl(&mut self, parent: FnId, func: &Function<'_>) {
-        let name = func.id.as_ref().map(|id| id.name.to_string());
-        let child = self.extract_fn_expr(parent, func, name);
-        if let Some(id) = &func.id {
-            self.facts.functions[parent]
-                .locals
-                .insert(id.symbol_id().index() as SymId, LocalBinding::Fn(child));
-            if parent == 0 {
-                self.facts.module_fns.insert(id.name.to_string(), child);
-            }
-        }
-    }
-
-    pub(super) fn extract_fn_expr(
-        &mut self,
-        parent: FnId,
-        func: &Function<'_>,
-        name: Option<String>,
-    ) -> FnId {
-        let label = name.or_else(|| func.id.as_ref().map(|id| id.name.to_string()));
-        let child = self.alloc_fn(parent, label, func.span.start as usize, &func.params.items);
-        if let Some(body) = &func.body {
-            self.extract_stmts(child, &body.statements, false, false, None);
-        }
-        child
-    }
-
-    pub(super) fn extract_arrow(
-        &mut self,
-        parent: FnId,
-        arrow: &oxc_ast::ast::ArrowFunctionExpression<'_>,
-        name: Option<String>,
-    ) -> FnId {
-        let child = self.alloc_fn(parent, name, arrow.span.start as usize, &arrow.params.items);
-        match &arrow.body {
-            ArrowFunctionBody::FunctionBody(body) => {
-                self.extract_stmts(child, &body.statements, false, false, None);
-            }
-            _ => {
-                if let Some(expr) = arrow.body.as_expression() {
-                    let fact = self.expr_fact(child, expr);
-                    self.facts.functions[child].returns.push(fact);
-                    self.walk_expr(child, expr, false, false, None);
-                }
-            }
-        }
-        child
-    }
-
-    fn alloc_fn(
-        &mut self,
-        parent: FnId,
-        name: Option<String>,
-        offset: usize,
-        params: &[FormalParameter<'_>],
-    ) -> FnId {
-        let id = self.facts.functions.len();
-        let param_syms = params
-            .iter()
-            .map(|param| match &param.pattern {
-                BindingPattern::BindingIdentifier(ident) => {
-                    Some(ident.symbol_id().index() as SymId)
-                }
-                _ => None,
-            })
-            .collect();
-        self.facts.functions.push(FnFacts {
-            parent: Some(parent),
-            name,
-            line: offset,
-            params: param_syms,
-            ..FnFacts::default()
-        });
-        id
     }
 
     fn extract_var_decl(&mut self, fn_id: FnId, var: &VariableDeclaration<'_>) {

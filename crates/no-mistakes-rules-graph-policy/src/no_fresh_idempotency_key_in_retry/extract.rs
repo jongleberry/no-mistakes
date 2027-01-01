@@ -2,10 +2,14 @@
 
 mod args;
 mod body;
+mod call_value;
 mod callee;
 mod calls;
 mod decls;
 mod expr;
+mod functions;
+mod guards;
+mod headers;
 mod keys;
 mod lines;
 mod module;
@@ -43,9 +47,11 @@ pub(super) fn collect(
     let mut ctx = body::ExtractCtx {
         facts: &mut facts,
         scoping,
+        initial: FxHashMap::default(),
+        receivers: FxHashMap::default(),
         local_aliases: &mut local_aliases,
     };
-    ctx.extract_stmts(0, &program.body, false, false, None);
+    ctx.extract_stmts(0, &program.body, false, None, None);
     lines::finish_lines(source, &mut facts);
     facts
 }

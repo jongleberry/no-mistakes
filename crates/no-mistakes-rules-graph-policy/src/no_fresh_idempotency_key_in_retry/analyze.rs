@@ -1,5 +1,6 @@
 //! Retry-site discovery and issue collection for `no-fresh-idempotency-key-in-retry`.
 
+mod env;
 mod eval;
 mod flow;
 mod keys;
@@ -133,7 +134,7 @@ fn locate_callbacks(
     let arg = match &retry.callback_property {
         None => slot,
         Some(prop) => match slot {
-            ArgFact::Object(props) => match props.iter().find(|(k, _)| k == prop) {
+            ArgFact::Object(props) => match props.iter().rev().find(|(k, _)| k == prop) {
                 Some((_, value)) => value,
                 None => return CallbackLookup::Unanalyzable,
             },
@@ -152,9 +153,9 @@ fn locate_callbacks(
             .map_or(CallbackLookup::Unanalyzable, |pair| {
                 CallbackLookup::Found(vec![pair])
             }),
-        ArgFact::Expr(ExprFact::Binding { symbol, prop: None }) => {
-            resolve_binding_callback(link, file, enclosing_fn, *symbol)
-        }
+        ArgFact::Expr(ExprFact::Binding {
+            symbol, prop: None, ..
+        }) => resolve_binding_callback(link, file, enclosing_fn, *symbol),
         _ => CallbackLookup::Unanalyzable,
     }
 }

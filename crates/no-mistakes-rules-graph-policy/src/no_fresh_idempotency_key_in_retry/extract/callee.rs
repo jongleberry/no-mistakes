@@ -37,33 +37,6 @@ pub(super) fn static_member_name(member: &MemberExpression<'_>) -> Option<String
     }
 }
 
-pub(super) fn raw_module_target(expr: &Expression<'_>, facts: &FileFacts) -> Option<Target> {
-    let (base, mut path) = peel_member_chain(expr)?;
-    let Expression::Identifier(id) = base else {
-        return None;
-    };
-    let name = id.name.as_str();
-    if let Some((specifier, imported)) = facts.imports.get(name) {
-        return Some(target_from_import(specifier, imported, path));
-    }
-    if facts.module_aliases.contains_key(name) {
-        return Some(Target::ModuleLocal {
-            name: name.to_owned(),
-            member_path: path,
-        });
-    }
-    if !path.is_empty() && GLOBAL_ROOTS.contains(&name) {
-        let head = path.remove(0);
-        let full = if path.is_empty() {
-            head
-        } else {
-            format!("{head}.{}", path.join("."))
-        };
-        return Some(Target::Global(full));
-    }
-    None
-}
-
 pub(super) fn resolve_target(
     expr: &Expression<'_>,
     facts: &FileFacts,
@@ -77,9 +50,7 @@ pub(super) fn resolve_target(
     let reference = scoping.get_reference(id.reference_id());
     let Some(symbol) = reference.symbol_id() else {
         let name = id.name.as_str();
-        if !path.is_empty() && GLOBAL_ROOTS.contains(&name) {
-            path.remove(0);
-        } else {
+        if path.is_empty() || !GLOBAL_ROOTS.contains(&name) {
             path.insert(0, name.to_owned());
         }
         return (!path.is_empty()).then(|| Target::Global(path.join(".")));
@@ -98,7 +69,7 @@ pub(super) fn resolve_target(
             member_path: path,
         });
     }
-    None
+    path.is_empty().then_some(Target::Local(sym_id))
 }
 
 pub(super) fn peel_member_chain<'a>(

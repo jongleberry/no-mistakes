@@ -4,8 +4,7 @@ use super::super::facts::{FnId, KeyWrite, KeyWriteKind, OuterWrite, SymId, Write
 use super::body::ExtractCtx;
 use super::callee::{static_member_name, unwrap_expr};
 use oxc_ast::ast::{
-    AssignmentExpression, AssignmentOperator, AssignmentTarget, BinaryOperator, ChainElement,
-    Expression, UnaryOperator,
+    AssignmentExpression, AssignmentOperator, AssignmentTarget, ChainElement, Expression,
 };
 
 impl ExtractCtx<'_, '_> {
@@ -14,15 +13,14 @@ impl ExtractCtx<'_, '_> {
         fn_id: FnId,
         raw: &Expression<'_>,
         conditional: bool,
-        in_guard: bool,
+        in_guard: Option<&super::guards::Place>,
         sink: Option<&str>,
     ) {
         let expr = unwrap_expr(raw);
         match expr {
             Expression::CallExpression(call) => self.walk_call(fn_id, call, sink),
             Expression::NewExpression(new_e) => {
-                if matches!(unwrap_expr(&new_e.callee), Expression::Identifier(id) if id.name == "Headers")
-                {
+                if self.is_headers_constructor(&new_e.callee) {
                     self.scan_new_headers(fn_id, &new_e.arguments, new_e.span.start as usize);
                 } else {
                     for arg in &new_e.arguments {
@@ -89,59 +87,51 @@ impl ExtractCtx<'_, '_> {
         fn_id: FnId,
         assign: &AssignmentExpression<'_>,
         conditional: bool,
-        in_guard: bool,
+        in_guard: Option<&super::guards::Place>,
         sink: Option<&str>,
     ) {
-        let guarded = in_guard
-            || matches!(
-                assign.operator,
-                AssignmentOperator::LogicalNullish | AssignmentOperator::LogicalOr
-            );
+        let place = self.assignment_place(&assign.left);
+        let lazy = matches!(
+            assign.operator,
+            AssignmentOperator::LogicalNullish | AssignmentOperator::LogicalOr
+        ) || (place.is_some() && place.as_ref() == in_guard);
+        let kind = if lazy {
+            self.lazy_kind(fn_id, place.as_ref())
+        } else if conditional || assign.operator != AssignmentOperator::Assign {
+            WriteKind::Conditional
+        } else {
+            WriteKind::Unconditional
+        };
         let value = self.expr_fact(fn_id, &assign.right);
         let line = assign.span.start as usize;
         match &assign.left {
             AssignmentTarget::AssignmentTargetIdentifier(id) => {
                 if let Some(sym) = self.scoping.get_reference(id.reference_id()).symbol_id() {
-                    let kind = if guarded {
-                        WriteKind::GuardedLazy
-                    } else if conditional {
-                        WriteKind::Conditional
-                    } else {
-                        WriteKind::Unconditional
-                    };
                     self.facts.functions[fn_id].outer_writes.push(OuterWrite {
                         symbol: sym.index() as SymId,
                         value,
                         kind,
-                        line,
+                        offset: assign.span.end,
                     });
                 }
             }
             left => {
-                if let Some(member) = left.as_member_expression() {
-                    let kind = static_member_name(member)
-                        .map_or(KeyWriteKind::DynamicField, KeyWriteKind::Field);
-                    self.facts.functions[fn_id].key_writes.push(KeyWrite {
-                        kind,
-                        value,
-                        line,
-                        sink: sink.map(str::to_owned),
-                        guarded,
-                    });
+                if kind != WriteKind::GuardedLazy {
+                    if let Some(member) = left.as_member_expression() {
+                        let uncertain = kind == WriteKind::Conditional;
+                        let kind = static_member_name(member)
+                            .map_or(KeyWriteKind::DynamicField, KeyWriteKind::Field);
+                        self.facts.functions[fn_id].key_writes.push(KeyWrite {
+                            kind,
+                            value,
+                            line,
+                            sink: sink.map(str::to_owned),
+                            uncertain,
+                        });
+                    }
                 }
             }
         }
         self.walk_expr(fn_id, &assign.right, conditional, in_guard, sink);
-    }
-}
-
-pub(super) fn is_negated_guard(expr: &Expression<'_>) -> bool {
-    match unwrap_expr(expr) {
-        Expression::UnaryExpression(unary) => matches!(unary.operator, UnaryOperator::LogicalNot),
-        Expression::BinaryExpression(bin) => matches!(
-            bin.operator,
-            BinaryOperator::Equality | BinaryOperator::StrictEquality
-        ),
-        _ => false,
     }
 }

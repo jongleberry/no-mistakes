@@ -1,8 +1,7 @@
 //! Target matching helpers for `Link`.
 
-use super::CanonicalTarget;
-use no_mistakes_core::codebase::rules::host::ResolvedModules;
-use no_mistakes_core::codebase::ts_resolver::normalize_path;
+use super::{CanonicalTarget, Link};
+use std::path::Path;
 
 pub(super) fn append_members(mut base: CanonicalTarget, extra: &[String]) -> CanonicalTarget {
     if extra.is_empty() {
@@ -23,46 +22,62 @@ pub(super) fn append_members(mut base: CanonicalTarget, extra: &[String]) -> Can
     base
 }
 
-fn full_export_path(export: &str, member_path: &[String]) -> String {
-    if member_path.is_empty() {
-        export.to_owned()
-    } else {
-        format!("{export}.{}", member_path.join("."))
-    }
-}
-
-pub(super) fn matches_module_export(
-    resolved: &ResolvedModules,
-    actual: &CanonicalTarget,
-    module: &str,
-    export: &str,
-) -> bool {
-    match actual {
-        CanonicalTarget::Global(_) => false,
-        CanonicalTarget::RepoExport {
-            file,
-            export: actual_export,
+impl Link<'_> {
+    pub(super) fn matches_module_export(
+        &self,
+        caller: &Path,
+        actual: &CanonicalTarget,
+        module: &str,
+        export: &str,
+    ) -> bool {
+        let mut parts = export.split('.');
+        let name = parts.next().unwrap_or_default();
+        let path: Vec<_> = parts.map(str::to_owned).collect();
+        if let CanonicalTarget::External {
+            module: source,
+            export: imported,
             member_path,
-        } => {
-            let full = full_export_path(actual_export, member_path);
-            let export_matches = full == export
-                || (!export.starts_with("default") && full == format!("default.{export}"));
-            export_matches
-                && resolved
-                    .files(module)
-                    .is_some_and(|files| files.contains(&normalize_path(file)))
-        }
-        CanonicalTarget::External {
-            module: actual_module,
-            export: actual_export,
-            member_path,
-        } => {
-            if actual_module != module {
-                return false;
+        } = actual
+        {
+            if source == module {
+                return imported == name && *member_path == path;
             }
-            let full = full_export_path(actual_export, member_path);
-            full == export
-                || (!export.starts_with("default") && full == format!("default.{export}"))
         }
+        // Compare the configured export's binding, not its spelling. A named
+        // export and the same property on a default import are distinct.
+        self.resolved
+            .local_files(caller, module)
+            .is_some_and(|files| {
+                files.iter().any(|file| {
+                    self.resolve_export(file, name, &mut Default::default())
+                        .and_then(|base| self.with_members(base, &path))
+                        .as_ref()
+                        == Some(actual)
+                })
+            })
+    }
+
+    pub(super) fn with_members(
+        &self,
+        base: CanonicalTarget,
+        members: &[String],
+    ) -> Option<CanonicalTarget> {
+        if let Some((name, rest)) = members.split_first() {
+            match &base {
+                CanonicalTarget::RepoExport { file, export, .. } if export == "*" => {
+                    let target = self.resolve_export(file, name, &mut Default::default())?;
+                    return self.with_members(target, rest);
+                }
+                CanonicalTarget::External { module, export, .. } if export == "*" => {
+                    return Some(CanonicalTarget::External {
+                        module: module.clone(),
+                        export: name.clone(),
+                        member_path: rest.to_vec(),
+                    });
+                }
+                _ => {}
+            }
+        }
+        Some(append_members(base, members))
     }
 }

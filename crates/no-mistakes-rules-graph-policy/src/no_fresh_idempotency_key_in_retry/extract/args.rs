@@ -18,7 +18,7 @@ impl ExtractCtx<'_, '_> {
                 Some(Expression::FunctionExpression(func)) => {
                     ArgFact::Callback(self.extract_fn_expr(fn_id, func, None))
                 }
-                Some(Expression::ConditionalExpression(cond)) => {
+                Some(whole @ Expression::ConditionalExpression(cond)) => {
                     let mut cbs = Vec::new();
                     for branch in [&cond.consequent, &cond.alternate] {
                         match unwrap_expr(branch) {
@@ -28,7 +28,7 @@ impl ExtractCtx<'_, '_> {
                             Expression::FunctionExpression(func) => {
                                 cbs.push(self.extract_fn_expr(fn_id, func, None));
                             }
-                            _ => return ArgFact::Expr(self.expr_fact(fn_id, branch)),
+                            _ => return ArgFact::Expr(self.expr_fact(fn_id, whole)),
                         }
                     }
                     ArgFact::ConditionalCallbacks(cbs)

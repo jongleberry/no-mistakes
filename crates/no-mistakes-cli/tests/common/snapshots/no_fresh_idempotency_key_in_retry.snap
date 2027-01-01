@@ -144,6 +144,331 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "paths": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "paths.ts",
+          "line": 5,
+          "message": "Fresh idempotency key from `client.issue (from `./ids`)` (line 5) flows into field `idempotencyKey` of `send` (line 5) inside `client.run` retry callback (line 5). Retrying after a lost response sends a new key and can create duplicate records. Generate and retain one idempotency key per logical operation before the retry or initialize it once on the draft.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "client.run(() => send({ idempotencyKey: ids.issue() }));"
+        },
+        {
+          "file": "paths.ts",
+          "line": 6,
+          "message": "Fresh idempotency key from `crypto.randomUUID` (line 6) flows into field `idempotencyKey` of `send` (line 6) inside `client.run` retry callback (line 6). Retrying after a lost response sends a new key and can create duplicate records. Generate and retain one idempotency key per logical operation before the retry or initialize it once on the draft.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "client.run(() => send({ idempotencyKey: window.crypto.randomUUID() }));"
+        }
+      ],
+      "skills": [
+        {
+          "name": "integrations-rules",
+          "rules": [
+            "no-fresh-idempotency-key-in-retry"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "review": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "bindings.ts",
+          "line": 18,
+          "message": "Cannot trace the callback passed to `retry` to a function or arrow body, so idempotency-key reuse across retries cannot be verified. Pass an inline or locally resolved function.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "retry(action);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "guards.ts",
+          "line": 39,
+          "message": "Cannot prove whether key `idempotencyKey` stays stable across retries (conditional write may retain an existing key). Capture one key outside the retry callback before sending.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "if (!mode) draft.idempotencyKey = crypto.randomUUID();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "guards.ts",
+          "line": 52,
+          "message": "Cannot prove whether key `idempotencyKey` stays stable across retries (conditional assignment may retain an existing key). Capture one key outside the retry callback before sending.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "send({ idempotencyKey: key });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "guards.ts",
+          "line": 57,
+          "message": "Cannot prove whether key `idempotencyKey` stays stable across retries (conditional assignment may retain an existing key). Capture one key outside the retry callback before sending.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "send({ idempotencyKey: key });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "guards.ts",
+          "line": 9,
+          "message": "Cannot prove whether key `idempotencyKey` stays stable across retries (conditional assignment may retain an existing key). Capture one key outside the retry callback before sending.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "send({ idempotencyKey: key });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "headers.ts",
+          "line": 11,
+          "message": "Fresh value from a configured producer flows into a dynamic header key inside a retry callback. Use a static key name or generate the value before the retry.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "h.set(name, crypto.randomUUID());",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "headers.ts",
+          "line": 26,
+          "message": "Fresh value from a configured producer flows into a dynamic header key inside a retry callback. Use a static key name or generate the value before the retry.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "req.setHeader(name, crypto.randomUUID());",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "headers.ts",
+          "line": 28,
+          "message": "Fresh value from a configured producer flows into a dynamic header key inside a retry callback. Use a static key name or generate the value before the retry.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "web.headers.set(name, crypto.randomUUID());",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "headers.ts",
+          "line": 9,
+          "message": "Fresh value from a configured producer flows into a dynamic header key inside a retry callback. Use a static key name or generate the value before the retry.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "headers.append(name, crypto.randomUUID());",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "helpers.ts",
+          "line": 16,
+          "message": "Cannot prove whether key `idempotencyKey` stays stable across retries (key may come from a fresh producer or an existing value). Capture one key outside the retry callback before sending.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "retry(() => send({ idempotencyKey: maybe() }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "helpers.ts",
+          "line": 21,
+          "message": "Cannot prove whether key `idempotencyKey` stays stable across retries (key may come from a fresh producer or an existing value). Capture one key outside the retry callback before sending.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "retry(() => send({ idempotencyKey: partial() }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "helpers.ts",
+          "line": 25,
+          "message": "Cannot prove whether key `idempotencyKey` stays stable across retries (expression depth exceeds the analysis limit (6)). Capture one key outside the retry callback before sending.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "retry(() => send({ idempotencyKey: String(String(String(String(String(String(String(crypto.randomUUID()))))))) }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "helpers.ts",
+          "line": 26,
+          "message": "Cannot prove whether key `idempotencyKey` stays stable across retries (key may come from a fresh producer or an existing value). Capture one key outside the retry callback before sending.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "retry(() => send({ idempotencyKey: !cached && crypto.randomUUID() }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "helpers.ts",
+          "line": 38,
+          "message": "Helper call nesting inside the retry callback exceeded the analysis depth limit (4). Inline or flatten the retry helper, or retain the key before calling the retry helper.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "retry(() => e());",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "helpers.ts",
+          "line": 50,
+          "message": "Cannot prove whether key `idempotencyKey` stays stable across retries (conditional write may retain an existing key). Capture one key outside the retry callback before sending.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "retry(() => send({ idempotencyKey: crypto.randomUUID(), ...overrides }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "helpers.ts",
+          "line": 56,
+          "message": "Cannot prove whether key `idempotencyKey` stays stable across retries (spread arguments can change parameter positions). Capture one key outside the retry callback before sending.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "retry(() => send({ idempotencyKey: pick(...args, crypto.randomUUID()) }));",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "bindings.ts",
+          "line": 10,
+          "message": "Fresh idempotency key from `crypto.randomUUID` (barrel.ts:4) flows into field `idempotencyKey` of `send` (barrel.ts:4) inside `retry` retry callback (line 10). Retrying after a lost response sends a new key and can create duplicate records. Generate and retain one idempotency key per logical operation before the retry or initialize it once on the draft.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "retry(callback);"
+        },
+        {
+          "file": "bindings.ts",
+          "line": 11,
+          "message": "Fresh idempotency key from `crypto.randomUUID` (line 11) flows into field `idempotencyKey` of `send` (line 11) inside `retry` retry callback (line 11). Retrying after a lost response sends a new key and can create duplicate records. Generate and retain one idempotency key per logical operation before the retry or initialize it once on the draft.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "retry(() => send({ idempotencyKey: generate() }));"
+        },
+        {
+          "file": "bindings.ts",
+          "line": 20,
+          "message": "Fresh idempotency key from `crypto.randomUUID` (barrel.ts:4) flows into field `idempotencyKey` of `send` (barrel.ts:4) inside `retry` retry callback (line 20). Retrying after a lost response sends a new key and can create duplicate records. Generate and retain one idempotency key per logical operation before the retry or initialize it once on the draft.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "retry(callbackAlias);"
+        },
+        {
+          "file": "bindings.ts",
+          "line": 25,
+          "message": "Fresh idempotency key from `nextId (from `./ids`)` (line 25) flows into field `idempotencyKey` of `send` (line 25) inside `retry` retry callback (line 25). Retrying after a lost response sends a new key and can create duplicate records. Generate and retain one idempotency key per logical operation before the retry or initialize it once on the draft.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "retry(() => send({ idempotencyKey: nextId() }));"
+        },
+        {
+          "file": "bindings.ts",
+          "line": 28,
+          "message": "Fresh idempotency key from `crypto.randomUUID` (barrel.ts:4) flows into field `idempotencyKey` of `send` (barrel.ts:4) inside `retry` retry callback (line 28). Retrying after a lost response sends a new key and can create duplicate records. Generate and retain one idempotency key per logical operation before the retry or initialize it once on the draft.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "retry(chained);"
+        },
+        {
+          "file": "bindings.ts",
+          "line": 8,
+          "message": "Fresh idempotency key from `crypto.randomUUID` (line 8) flows into field `idempotencyKey` of `send` (line 8) inside `retry` retry callback (line 8). Retrying after a lost response sends a new key and can create duplicate records. Generate and retain one idempotency key per logical operation before the retry or initialize it once on the draft.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "again(() => send({ idempotencyKey: crypto.randomUUID() }));"
+        },
+        {
+          "file": "bindings.ts",
+          "line": 9,
+          "message": "Fresh idempotency key from `crypto.randomUUID` (line 9) flows into field `idempotencyKey` of `send` (line 9) inside `retry` retry callback (line 9). Retrying after a lost response sends a new key and can create duplicate records. Generate and retain one idempotency key per logical operation before the retry or initialize it once on the draft.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "tasks.retry(() => send({ idempotencyKey: crypto.randomUUID() }));"
+        },
+        {
+          "file": "guards.ts",
+          "line": 14,
+          "message": "Fresh idempotency key from `crypto.randomUUID` (line 13) flows into field `idempotencyKey` of `send` (line 14) inside `retry` retry callback (line 11). Retrying after a lost response sends a new key and can create duplicate records. Generate and retain one idempotency key per logical operation before the retry or initialize it once on the draft.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "send({ idempotencyKey: local });"
+        },
+        {
+          "file": "guards.ts",
+          "line": 19,
+          "message": "Fresh idempotency key from `crypto.randomUUID` (line 18) flows into field `idempotencyKey` of `send` (line 19) inside `retry` retry callback (line 16). Retrying after a lost response sends a new key and can create duplicate records. Generate and retain one idempotency key per logical operation before the retry or initialize it once on the draft.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "send({ idempotencyKey: local });"
+        },
+        {
+          "file": "guards.ts",
+          "line": 23,
+          "message": "Fresh idempotency key from `crypto.randomUUID` (line 23) flows into field `idempotencyKey` (line 23) inside `retry` retry callback (line 21). Retrying after a lost response sends a new key and can create duplicate records. Generate and retain one idempotency key per logical operation before the retry or initialize it once on the draft.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "item.idempotencyKey ??= crypto.randomUUID();"
+        },
+        {
+          "file": "guards.ts",
+          "line": 28,
+          "message": "Fresh idempotency key from `crypto.randomUUID` (line 28) flows into field `idempotencyKey` (line 28) inside `retry` retry callback (line 26). Retrying after a lost response sends a new key and can create duplicate records. Generate and retain one idempotency key per logical operation before the retry or initialize it once on the draft.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "if (!item.idempotencyKey) item.idempotencyKey = crypto.randomUUID();"
+        },
+        {
+          "file": "headers.ts",
+          "line": 12,
+          "message": "Fresh idempotency key from `crypto.randomUUID` (line 12) flows into header `IDEMPOTENCY-KEY` of `set` (line 12) inside `retry` retry callback (line 4). Retrying after a lost response sends a new key and can create duplicate records. Generate and retain one idempotency key per logical operation before the retry or initialize it once on the draft.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "h.set(\"IDEMPOTENCY-KEY\", crypto.randomUUID());"
+        },
+        {
+          "file": "headers.ts",
+          "line": 27,
+          "message": "Fresh idempotency key from `crypto.randomUUID` (line 27) flows into header `Idempotency-Key` of `setHeader` (line 27) inside `retry` retry callback (line 25). Retrying after a lost response sends a new key and can create duplicate records. Generate and retain one idempotency key per logical operation before the retry or initialize it once on the draft.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "req.setHeader(\"Idempotency-Key\", crypto.randomUUID());"
+        },
+        {
+          "file": "headers.ts",
+          "line": 30,
+          "message": "Fresh idempotency key from `crypto.randomUUID` (line 30) flows into header `Idempotency-Key` of `append` (line 30) inside `retry` retry callback (line 25). Retrying after a lost response sends a new key and can create duplicate records. Generate and retain one idempotency key per logical operation before the retry or initialize it once on the draft.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "alias.append(\"Idempotency-Key\", crypto.randomUUID());"
+        },
+        {
+          "file": "helpers.ts",
+          "line": 24,
+          "message": "Fresh idempotency key from `crypto.randomUUID` (line 24) flows into field `idempotencyKey` of `send` (line 24) inside `retry` retry callback (line 24). Retrying after a lost response sends a new key and can create duplicate records. Generate and retain one idempotency key per logical operation before the retry or initialize it once on the draft.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "retry(() => send({ idempotencyKey: pass(crypto.randomUUID()) }));"
+        },
+        {
+          "file": "helpers.ts",
+          "line": 30,
+          "message": "Fresh idempotency key from `crypto.randomUUID` (line 29) flows into field `idempotencyKey` of `send` (line 30) inside `retry` retry callback (line 28). Retrying after a lost response sends a new key and can create duplicate records. Generate and retain one idempotency key per logical operation before the retry or initialize it once on the draft.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "const local = () => send({ idempotencyKey: key });"
+        },
+        {
+          "file": "helpers.ts",
+          "line": 43,
+          "message": "Fresh idempotency key from `crypto.randomUUID` (line 41) flows into field `idempotencyKey` of `send` (line 43) inside `retry` retry callback (line 43). Retrying after a lost response sends a new key and can create duplicate records. Generate and retain one idempotency key per logical operation before the retry or initialize it once on the draft.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "retry(() => send({ idempotencyKey: both(Boolean(cached)) }));"
+        },
+        {
+          "file": "helpers.ts",
+          "line": 48,
+          "message": "Fresh idempotency key from `crypto.randomUUID` (line 46) flows into field `idempotencyKey` of `send` (line 48) inside `retry` retry callback (line 45). Retrying after a lost response sends a new key and can create duplicate records. Generate and retain one idempotency key per logical operation before the retry or initialize it once on the draft.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "send({ idempotencyKey: alias });"
+        },
+        {
+          "file": "helpers.ts",
+          "line": 7,
+          "message": "Fresh idempotency key from `crypto.randomUUID` (line 7) flows into field `idempotencyKey` of `send` (line 7) inside `retry` retry callback (line 10). Retrying after a lost response sends a new key and can create duplicate records. Generate and retain one idempotency key per logical operation before the retry or initialize it once on the draft.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "send({ idempotencyKey: crypto.randomUUID() });"
+        },
+        {
+          "file": "helpers.ts",
+          "line": 7,
+          "message": "Fresh idempotency key from `crypto.randomUUID` (line 7) flows into field `idempotencyKey` of `send` (line 7) inside `retry` retry callback (line 37). Retrying after a lost response sends a new key and can create duplicate records. Generate and retain one idempotency key per logical operation before the retry or initialize it once on the draft.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "send({ idempotencyKey: crypto.randomUUID() });"
+        }
+      ],
+      "skills": [
+        {
+          "name": "integrations-rules",
+          "rules": [
+            "no-fresh-idempotency-key-in-retry"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "unanalyzable_ignore": {
     "exitCode": 1,
     "report": {

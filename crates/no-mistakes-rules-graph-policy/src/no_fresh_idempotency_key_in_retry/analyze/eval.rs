@@ -1,26 +1,47 @@
 //! Expression freshness evaluation and producer escape checks.
 
-use super::flow::{populate_env, Freshness, RetryContext, MAX_DEPTH};
+use super::env::{populate_env, Env};
+use super::flow::{Freshness, RetryContext, MAX_DEPTH};
 use super::{Issue, IssueKind};
-use crate::no_fresh_idempotency_key_in_retry::facts::{ExprFact, FnFacts, FnId, SymId};
+use crate::no_fresh_idempotency_key_in_retry::facts::{ExprFact, FnFacts, FnId};
 use crate::no_fresh_idempotency_key_in_retry::link::Link;
 use crate::no_fresh_idempotency_key_in_retry::options::ProducerTarget;
-use no_mistakes_core::fx::{FxHashMap, FxHashSet};
+use no_mistakes_core::fx::FxHashSet;
 use std::path::{Path, PathBuf};
 
 pub(super) fn eval_expr(
     link: &Link<'_>,
     file: &Path,
     expr: &ExprFact,
-    env: &FxHashMap<SymId, Freshness>,
+    env: &Env,
     depth: usize,
     active: &mut FxHashSet<(PathBuf, FnId)>,
 ) -> Freshness {
-    if depth > MAX_DEPTH + 2 {
-        return Freshness::Stable;
+    evaluate(link, file, expr, env, depth, 0, active)
+}
+
+fn evaluate(
+    link: &Link<'_>,
+    file: &Path,
+    expr: &ExprFact,
+    env: &Env,
+    depth: usize,
+    nesting: usize,
+    active: &mut FxHashSet<(PathBuf, FnId)>,
+) -> Freshness {
+    if nesting > 6 {
+        return Freshness::Ambiguous {
+            reason: "expression depth exceeds the analysis limit (6)".into(),
+        };
     }
+    let mut child = |part: &ExprFact| evaluate(link, file, part, env, depth, nesting + 1, active);
     match expr {
-        ExprFact::Call { callee, line, .. } => {
+        ExprFact::Call {
+            callee,
+            line,
+            args,
+            spread,
+        } => {
             if let Some(producer) = link.match_producer(file, callee) {
                 return Freshness::Fresh {
                     producer_label: producer_label(producer),
@@ -28,86 +49,83 @@ pub(super) fn eval_expr(
                     producer_line: *line,
                 };
             }
-            if let Some((callee_file, callee_id)) = link.resolve_fn(file, callee) {
-                if active.insert((callee_file.clone(), callee_id)) {
-                    let result =
-                        eval_helper_return(link, &callee_file, callee_id, depth + 1, active);
-                    active.remove(&(callee_file, callee_id));
-                    return result;
-                }
+            let Some((path, id)) = link.resolve_fn(file, callee) else {
+                return Freshness::Stable;
+            };
+            let Some(func) = link.file(&path).and_then(|facts| facts.functions.get(id)) else {
+                return Freshness::Stable;
+            };
+            if depth >= MAX_DEPTH {
+                return Freshness::Ambiguous {
+                    reason: "helper depth exceeds the analysis limit (4)".into(),
+                };
             }
-            Freshness::Stable
-        }
-        ExprFact::Binding { symbol, prop: None } => {
-            env.get(symbol).cloned().unwrap_or(Freshness::Stable)
-        }
-        ExprFact::Derived(parts) => {
-            for part in parts {
-                let val = eval_expr(link, file, part, env, depth + 1, active);
-                if matches!(val, Freshness::Fresh { .. } | Freshness::Ambiguous { .. }) {
-                    return val;
-                }
+            let mut inner = if file == path {
+                env.clone()
+            } else {
+                Env::default()
+            };
+            for (index, param) in func.params.iter().enumerate() {
+                let Some(sym) = param else { continue };
+                let value = if spread.is_some_and(|start| index >= start) {
+                    Freshness::Ambiguous {
+                        reason: "spread arguments can change parameter positions".into(),
+                    }
+                } else {
+                    args.get(index).map_or(Freshness::Stable, &mut child)
+                };
+                inner.set(*sym, 0, value);
             }
-            Freshness::Stable
-        }
-        ExprFact::Conditional(branches) => {
-            let mut saw_fresh = None;
-            let mut saw_stable = false;
-            for branch in branches {
-                match eval_expr(link, file, branch, env, depth + 1, active) {
-                    fresh @ Freshness::Fresh { .. } => saw_fresh = Some(fresh),
-                    amb @ Freshness::Ambiguous { .. } => return amb,
-                    Freshness::Stable => saw_stable = true,
-                }
+            if !active.insert((path.clone(), id)) {
+                return Freshness::Ambiguous {
+                    reason: "recursive helper return".into(),
+                };
             }
-            match (saw_fresh, saw_stable) {
-                (Some(fresh), false) => fresh,
-                (Some(_), true) => Freshness::Ambiguous {
-                    reason: "key may come from a fresh producer or an existing value".into(),
-                },
-                (None, _) => Freshness::Stable,
-            }
+            populate_env(link, &path, func, depth + 1, active, &mut inner);
+            let value = alternatives(
+                func.returns
+                    .iter()
+                    .map(|ret| eval_expr(link, &path, ret, &inner, depth + 1, active)),
+            );
+            active.remove(&(path, id));
+            value
         }
-        ExprFact::NullishFallback { primary, fallback } => {
-            let first = eval_expr(link, file, primary, env, depth + 1, active);
-            let second = eval_expr(link, file, fallback, env, depth + 1, active);
-            match (first, second) {
-                (fresh @ Freshness::Fresh { .. }, _) => fresh,
-                (_, Freshness::Fresh { .. }) => Freshness::Ambiguous {
-                    reason: "fallback generates a fresh value when primary is nullish".into(),
-                },
-                (amb @ Freshness::Ambiguous { .. }, _) | (_, amb @ Freshness::Ambiguous { .. }) => {
-                    amb
-                }
-                _ => Freshness::Stable,
-            }
-        }
+        ExprFact::Binding {
+            symbol,
+            prop: None,
+            offset,
+        } => env.get(*symbol, *offset),
+        ExprFact::Derived(parts) => parts
+            .iter()
+            .map(child)
+            .find(|val| !matches!(val, Freshness::Stable))
+            .unwrap_or(Freshness::Stable),
+        ExprFact::Conditional(branches) => alternatives(branches.iter().map(child)),
+        ExprFact::NullishFallback { primary, fallback } => match child(primary) {
+            Freshness::Stable => child(fallback)
+                .uncertain("fallback generates a fresh value when primary is nullish"),
+            other => other,
+        },
         _ => Freshness::Stable,
     }
 }
 
-fn eval_helper_return(
-    link: &Link<'_>,
-    file: &Path,
-    fn_id: FnId,
-    depth: usize,
-    active: &mut FxHashSet<(PathBuf, FnId)>,
-) -> Freshness {
-    let Some(func) = link
-        .file(file)
-        .and_then(|file_facts| file_facts.functions.get(fn_id))
-    else {
-        return Freshness::Stable;
-    };
-    let mut env = FxHashMap::default();
-    populate_env(link, file, func, depth, active, &mut env);
-    for ret in &func.returns {
-        let val = eval_expr(link, file, ret, &env, depth, active);
-        if matches!(val, Freshness::Fresh { .. } | Freshness::Ambiguous { .. }) {
-            return val;
+fn alternatives(values: impl Iterator<Item = Freshness>) -> Freshness {
+    let mut fresh = None;
+    let mut stable = false;
+    for value in values {
+        match value {
+            Freshness::Fresh { .. } => fresh = Some(value),
+            Freshness::Ambiguous { .. } => return value,
+            Freshness::Stable => stable = true,
         }
     }
-    Freshness::Stable
+    let value = fresh.unwrap_or(Freshness::Stable);
+    if stable {
+        value.uncertain("key may come from a fresh producer or an existing value")
+    } else {
+        value
+    }
 }
 
 pub(super) fn check_escapes(

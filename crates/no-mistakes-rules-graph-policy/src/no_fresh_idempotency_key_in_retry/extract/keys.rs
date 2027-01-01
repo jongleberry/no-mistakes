@@ -15,7 +15,10 @@ impl ExtractCtx<'_, '_> {
         sink: Option<&str>,
         in_headers: bool,
     ) {
-        for prop in &obj.properties {
+        // Later spreads and computed properties can replace an earlier key.
+        let mut unknown_override = false;
+        let mut replaced = no_mistakes_core::fx::FxHashSet::default();
+        for prop in obj.properties.iter().rev() {
             match prop {
                 ObjectPropertyKind::ObjectProperty(pair) => {
                     let value = self.expr_fact(fn_id, &pair.value);
@@ -24,6 +27,14 @@ impl ExtractCtx<'_, '_> {
                         .key
                         .static_name()
                         .and_then(|name| name.as_str().map(str::to_owned));
+                    let uncertain = unknown_override;
+                    let overwritten = match &key_name {
+                        Some(name) => !replaced.insert(name.clone()),
+                        None => {
+                            unknown_override = true;
+                            false
+                        }
+                    };
                     let nested_headers = key_name
                         .as_deref()
                         .is_some_and(|name| !in_headers && name.eq_ignore_ascii_case("headers"));
@@ -33,32 +44,35 @@ impl ExtractCtx<'_, '_> {
                         None if in_headers => KeyWriteKind::DynamicHeader,
                         None => KeyWriteKind::DynamicField,
                     };
-                    self.facts.functions[fn_id].key_writes.push(KeyWrite {
-                        kind,
-                        value,
-                        line,
-                        sink: sink.map(str::to_owned),
-                        guarded: false,
-                    });
+                    if !overwritten {
+                        self.facts.functions[fn_id].key_writes.push(KeyWrite {
+                            kind,
+                            value,
+                            line,
+                            sink: sink.map(str::to_owned),
+                            uncertain,
+                        });
+                    }
                     if let Expression::ObjectExpression(nested) = unwrap_expr(&pair.value) {
                         self.scan_object_keys(fn_id, nested, sink, nested_headers || in_headers);
                     } else if !matches!(
                         unwrap_expr(&pair.value),
                         Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_)
                     ) {
-                        self.walk_expr(fn_id, &pair.value, false, false, sink);
+                        self.walk_expr(fn_id, &pair.value, false, None, sink);
                     }
                 }
                 ObjectPropertyKind::SpreadProperty(spread) => {
+                    unknown_override = true;
                     let value = self.expr_fact(fn_id, &spread.argument);
                     self.facts.functions[fn_id].key_writes.push(KeyWrite {
                         kind: KeyWriteKind::Spread(value),
                         value: ExprFact::Unknown,
                         line: spread.span.start as usize,
                         sink: sink.map(str::to_owned),
-                        guarded: false,
+                        uncertain: false,
                     });
-                    self.walk_expr(fn_id, &spread.argument, false, false, sink);
+                    self.walk_expr(fn_id, &spread.argument, false, None, sink);
                 }
                 ObjectPropertyKind::MethodProperty(_) => {}
             }
@@ -96,9 +110,9 @@ impl ExtractCtx<'_, '_> {
                         value,
                         line,
                         sink: Some("Headers".into()),
-                        guarded: false,
+                        uncertain: false,
                     });
-                    self.walk_expr(fn_id, val_expr, false, false, Some("Headers"));
+                    self.walk_expr(fn_id, val_expr, false, None, Some("Headers"));
                 }
             }
             _ => {}

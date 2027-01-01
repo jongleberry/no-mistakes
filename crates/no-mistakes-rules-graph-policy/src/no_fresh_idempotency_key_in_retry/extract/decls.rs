@@ -39,7 +39,14 @@ impl ExtractCtx<'_, '_> {
                             self.facts.module_fns.insert("default".into(), child);
                         }
                     }
-                    _ => self.walk_expr(fn_id, expr, false, false, None),
+                    _ => {
+                        if let Some(target) =
+                            resolve_target(expr, self.facts, self.scoping, self.local_aliases)
+                        {
+                            self.facts.module_aliases.insert("default".into(), target);
+                        }
+                        self.walk_expr(fn_id, expr, false, None, None);
+                    }
                 }
             }
         }
@@ -59,34 +66,33 @@ impl ExtractCtx<'_, '_> {
                 let Some(init) = &decl.init else {
                     self.facts.functions[fn_id]
                         .locals
-                        .insert(sym_id, LocalBinding::Reassigned);
+                        .insert(sym_id, LocalBinding::Uninitialized);
                     return;
                 };
+                self.record_initial(fn_id, sym_id, init);
+                if !reassigned {
+                    self.record_receiver(sym_id, decl.type_annotation.as_deref(), Some(init));
+                }
                 if is_const && !reassigned {
                     if let Some(target) =
                         resolve_target(init, self.facts, self.scoping, self.local_aliases)
                     {
+                        if fn_id == 0
+                            && self.scoping.symbol_scope_id(sym) == self.scoping.root_scope_id()
+                        {
+                            self.facts
+                                .module_aliases
+                                .insert(id.name.to_string(), target.clone());
+                        }
                         self.local_aliases.insert(sym_id, target);
                     }
                 }
-                match unwrap_expr(init) {
+                let child = match unwrap_expr(init) {
                     Expression::ArrowFunctionExpression(arrow) => {
-                        let child = self.extract_arrow(fn_id, arrow, Some(id.name.to_string()));
-                        self.facts.functions[fn_id]
-                            .locals
-                            .insert(sym_id, LocalBinding::Fn(child));
-                        if fn_id == 0 {
-                            self.facts.module_fns.insert(id.name.to_string(), child);
-                        }
+                        self.extract_arrow(fn_id, arrow, Some(id.name.to_string()))
                     }
                     Expression::FunctionExpression(func) => {
-                        let child = self.extract_fn_expr(fn_id, func, Some(id.name.to_string()));
-                        self.facts.functions[fn_id]
-                            .locals
-                            .insert(sym_id, LocalBinding::Fn(child));
-                        if fn_id == 0 {
-                            self.facts.module_fns.insert(id.name.to_string(), child);
-                        }
+                        self.extract_fn_expr(fn_id, func, Some(id.name.to_string()))
                     }
                     _ => {
                         let expr = self.expr_fact(fn_id, init);
@@ -94,11 +100,20 @@ impl ExtractCtx<'_, '_> {
                             sym_id,
                             LocalBinding::Expr {
                                 expr,
-                                reassigned,
-                                line: decl.span.start as usize,
+                                offset: decl.span.end,
                             },
                         );
-                        self.walk_expr(fn_id, init, false, false, Some(id.name.as_str()));
+                        self.walk_expr(fn_id, init, false, None, Some(id.name.as_str()));
+                        return;
+                    }
+                };
+                if !reassigned {
+                    self.facts.local_fns.insert(sym_id, child);
+                    self.facts.functions[fn_id]
+                        .locals
+                        .insert(sym_id, LocalBinding::Fn(child));
+                    if self.scoping.symbol_scope_id(sym) == self.scoping.root_scope_id() {
+                        self.facts.module_fns.insert(id.name.to_string(), child);
                     }
                 }
             }
@@ -119,17 +134,25 @@ impl ExtractCtx<'_, '_> {
                             };
                             if !is_reassigned(self.scoping, ident.symbol_id()) {
                                 let target = super::module::append_member(base.clone(), &[key]);
+                                if fn_id == 0
+                                    && self.scoping.symbol_scope_id(ident.symbol_id())
+                                        == self.scoping.root_scope_id()
+                                {
+                                    self.facts
+                                        .module_aliases
+                                        .insert(ident.name.to_string(), target.clone());
+                                }
                                 self.local_aliases
                                     .insert(ident.symbol_id().index() as SymId, target);
                             }
                         }
                     }
                 }
-                self.walk_expr(fn_id, init, false, false, None);
+                self.walk_expr(fn_id, init, false, None, None);
             }
             _ => {
                 if let Some(init) = &decl.init {
-                    self.walk_expr(fn_id, init, false, false, None);
+                    self.walk_expr(fn_id, init, false, None, None);
                 }
             }
         }

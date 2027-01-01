@@ -8,6 +8,16 @@ fn check_json_snapshot_retry_idempotency() {
         "no_fresh_idempotency_key_in_retry",
         &[
             (
+                "paths",
+                rules_path(RULE, "review", "."),
+                rules_path(RULE, "configs", "review.yml"),
+            ),
+            (
+                "review",
+                rules_path(RULE, "review", "."),
+                rules_path(RULE, "configs", "check.yml"),
+            ),
+            (
                 "configured",
                 rules_path(RULE, "fixture", "."),
                 rules_path(RULE, "configs", "check.yml"),
@@ -77,13 +87,15 @@ fn check_json_snapshot_retry_idempotency() {
 #[test]
 fn retry_idempotency_invalid_configs_exit_2() {
     for config in [
+        "invalid-export.yml",
+        "invalid-null.yml",
         "invalid-empty-retries.yml",
         "invalid-missing-keys.yml",
         "invalid-producer.yml",
         "invalid-unknown-option.yml",
     ] {
         let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
-            .args(["check", "--root"])
+            .args(["check", "--lock-timeout", "0", "--root"])
             .arg(rules_path(RULE, "fixture", "."))
             .arg("--config")
             .arg(rules_path(RULE, "configs", config))

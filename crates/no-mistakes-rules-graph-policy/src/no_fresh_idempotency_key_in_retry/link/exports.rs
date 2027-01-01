@@ -1,7 +1,6 @@
 //! Cross-file export and local alias resolution for `Link`.
 
 use super::super::facts::Export;
-use super::match_target::append_members;
 use super::{CanonicalTarget, Link};
 use no_mistakes_core::codebase::dependencies::graph::ImportTarget;
 use no_mistakes_core::fx::FxHashSet;
@@ -18,8 +17,16 @@ impl Link<'_> {
         match self.resolve_module(file, specifier)? {
             ImportTarget::File(target_file) => {
                 let mut seen = FxHashSet::default();
-                let base = self.resolve_export(&target_file, imported, &mut seen)?;
-                Some(append_members(base, member_path))
+                let base = if imported == "*" {
+                    CanonicalTarget::RepoExport {
+                        file: target_file,
+                        export: "*".into(),
+                        member_path: vec![],
+                    }
+                } else {
+                    self.resolve_export(&target_file, imported, &mut seen)?
+                };
+                self.with_members(base, member_path)
             }
             ImportTarget::External => Some(CanonicalTarget::External {
                 module: specifier.to_owned(),
@@ -51,9 +58,24 @@ impl Link<'_> {
         if let Some((specifier, imported)) = facts.imports.get(name) {
             return self.resolve_import_target(file, specifier, imported, member_path);
         }
-        let alias = facts.module_aliases.get(name)?;
-        let base = self.canonical_target(file, alias)?;
-        Some(append_members(base, member_path))
+        if let Some(alias) = facts.module_aliases.get(name) {
+            let base = match alias {
+                super::Target::ModuleLocal { name, member_path } => {
+                    self.resolve_local(file, name, member_path, seen)?
+                }
+                _ => self.canonical_target(file, alias)?,
+            };
+            return self.with_members(base, member_path);
+        }
+        facts
+            .exports
+            .values()
+            .any(|export| matches!(export, Export::Local(local) if local == name))
+            .then(|| CanonicalTarget::RepoExport {
+                file: file.to_path_buf(),
+                export: name.to_owned(),
+                member_path: member_path.to_vec(),
+            })
     }
 
     pub(super) fn resolve_export(
@@ -69,6 +91,8 @@ impl Link<'_> {
         if !seen.insert(key.clone()) {
             return None;
         }
+        // Explicit re-exports and imported aliases can re-enter with a new local visit set.
+        self.export_cache.borrow_mut().insert(key.clone(), None);
         let found = self.resolve_export_uncached(file, name, seen);
         self.export_cache.borrow_mut().insert(key, found.clone());
         found
@@ -86,7 +110,7 @@ impl Link<'_> {
             Some(Export::From(spec, imported)) => {
                 self.resolve_import_target(file, spec, imported, &[])
             }
-            Some(Export::Namespace) => None,
+            Some(Export::Namespace(spec)) => self.resolve_import_target(file, spec, "*", &[]),
             None if name == "default" => None,
             None => {
                 let mut hits = facts.stars.iter().filter_map(|spec| {

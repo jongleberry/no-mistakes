@@ -7,23 +7,26 @@ pub(super) type SymId = u32;
 
 #[derive(Default)]
 pub(super) struct FileFacts {
+    pub(super) client_requests: Vec<SymId>,
     pub(super) imports: FxHashMap<String, (String, String)>,
     pub(super) exports: FxHashMap<String, Export>,
     pub(super) stars: Vec<String>,
     pub(super) module_aliases: FxHashMap<String, Target>,
     pub(super) module_fns: FxHashMap<String, FnId>,
     pub(super) functions: Vec<FnFacts>,
+    pub(super) local_fns: FxHashMap<SymId, FnId>,
 }
 
 #[derive(Clone, Debug)]
 pub(super) enum Export {
     Local(String),
     From(String, String),
-    Namespace,
+    Namespace(String),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum Target {
+    Local(SymId),
     Global(String),
     Import {
         specifier: String,
@@ -69,13 +72,9 @@ impl Default for FnFacts {
 
 #[derive(Clone, Debug)]
 pub(super) enum LocalBinding {
-    Expr {
-        expr: ExprFact,
-        reassigned: bool,
-        line: usize,
-    },
+    Expr { expr: ExprFact, offset: u32 },
     Fn(FnId),
-    Reassigned,
+    Uninitialized,
 }
 
 #[derive(Clone, Debug)]
@@ -83,7 +82,7 @@ pub(super) struct OuterWrite {
     pub(super) symbol: SymId,
     pub(super) value: ExprFact,
     pub(super) kind: WriteKind,
-    pub(super) line: usize,
+    pub(super) offset: u32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -118,7 +117,7 @@ pub(super) struct KeyWrite {
     pub(super) value: ExprFact,
     pub(super) line: usize,
     pub(super) sink: Option<String>,
-    pub(super) guarded: bool,
+    pub(super) uncertain: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -141,11 +140,13 @@ pub(super) enum ExprFact {
     Call {
         callee: Target,
         args: Vec<ExprFact>,
+        spread: Option<usize>,
         line: usize,
     },
     Binding {
         symbol: SymId,
         prop: Option<String>,
+        offset: u32,
     },
     TargetRef(Target),
     Derived(Vec<ExprFact>),

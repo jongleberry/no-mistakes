@@ -15,7 +15,6 @@ pub(super) fn read_imports_exports(body: &[Statement<'_>], facts: &mut FileFacts
             Statement::ExportNamedDeclaration(named) => read_export_named(named, facts),
             Statement::ExportFromDeclaration(from) => read_export_from(from, facts),
             Statement::ExportDeclaration(export) => read_decl(&export.declaration, true, facts),
-            Statement::VariableDeclaration(var) => read_var_aliases(var, false, facts),
             Statement::ExportDefaultDeclaration(default) => read_default(default, facts),
             _ => {}
         }
@@ -23,6 +22,17 @@ pub(super) fn read_imports_exports(body: &[Statement<'_>], facts: &mut FileFacts
 }
 
 fn read_import(import: &oxc_ast::ast::ImportDeclaration<'_>, facts: &mut FileFacts) {
+    if matches!(js_literal(&import.source).as_ref(), "http" | "node:http") {
+        for spec in import.specifiers.iter().flatten() {
+            if let ImportDeclarationSpecifier::ImportSpecifier(item) = spec {
+                if module_export_name(&item.imported) == "ClientRequest" {
+                    facts
+                        .client_requests
+                        .push(item.local.symbol_id().index() as super::super::facts::SymId);
+                }
+            }
+        }
+    }
     if import.import_kind.is_type() {
         return;
     }
@@ -54,9 +64,10 @@ fn read_export_all(all: &oxc_ast::ast::ExportAllDeclaration<'_>, facts: &mut Fil
     let source = js_literal(&all.source).into_owned();
     match &all.exported {
         Some(name) => {
-            facts
-                .exports
-                .insert(module_export_name(name).into_owned(), Export::Namespace);
+            facts.exports.insert(
+                module_export_name(name).into_owned(),
+                Export::Namespace(source),
+            );
         }
         None => facts.stars.push(source),
     }
@@ -113,7 +124,6 @@ fn read_var_aliases(
     exported: bool,
     facts: &mut FileFacts,
 ) {
-    let is_const = matches!(var.kind, oxc_ast::ast::VariableDeclarationKind::Const);
     for decl in &var.declarations {
         let BindingPattern::BindingIdentifier(id) = &decl.id else {
             continue;
@@ -123,13 +133,6 @@ fn read_var_aliases(
             facts
                 .exports
                 .insert(name.clone(), Export::Local(name.clone()));
-        }
-        if is_const {
-            if let Some(init) = &decl.init {
-                if let Some(target) = super::callee::raw_module_target(init, facts) {
-                    facts.module_aliases.insert(name, target);
-                }
-            }
         }
     }
 }
@@ -152,18 +155,10 @@ fn read_default(default: &ExportDefaultDeclaration<'_>, facts: &mut FileFacts) {
                         .exports
                         .insert("default".into(), Export::Local(id.name.to_string()));
                 }
-                Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_) => {
+                _ => {
                     facts
                         .exports
                         .insert("default".into(), Export::Local("default".into()));
-                }
-                _ => {
-                    if let Some(target) = super::callee::raw_module_target(expr, facts) {
-                        facts.module_aliases.insert("default".into(), target);
-                        facts
-                            .exports
-                            .insert("default".into(), Export::Local("default".into()));
-                    }
                 }
             }
         }
@@ -172,6 +167,15 @@ fn read_default(default: &ExportDefaultDeclaration<'_>, facts: &mut FileFacts) {
 
 pub(super) fn append_member(mut base: Target, extra: &[String]) -> Target {
     match &mut base {
+        Target::Local(_) if !extra.is_empty() => return Target::Global("<unknown>".into()),
+        Target::Local(_) => {}
+        Target::Import {
+            specifier,
+            imported,
+            member_path,
+        } if imported == "*" && member_path.is_empty() => {
+            return super::callee::target_from_import(specifier, imported, extra.to_vec());
+        }
         Target::Global(path) => {
             for seg in extra {
                 path.push('.');

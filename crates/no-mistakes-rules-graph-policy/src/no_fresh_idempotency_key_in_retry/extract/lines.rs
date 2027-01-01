@@ -17,18 +17,11 @@ pub(super) fn finish_lines(source: &str, facts: &mut FileFacts) {
 fn convert_fn(func: &mut FnFacts, line: &impl Fn(usize) -> usize) {
     func.line = line(func.line);
     for binding in func.locals.values_mut() {
-        if let super::super::facts::LocalBinding::Expr {
-            expr,
-            line: binding_line,
-            ..
-        } = binding
-        {
-            *binding_line = line(*binding_line);
+        if let super::super::facts::LocalBinding::Expr { expr, .. } = binding {
             convert_expr(expr, line);
         }
     }
     for write in &mut func.outer_writes {
-        write.line = line(write.line);
         convert_expr(&mut write.value, line);
     }
     for call in &mut func.calls {

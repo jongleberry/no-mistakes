@@ -2,27 +2,8 @@
 
 use super::super::facts::{ExprFact, FnId, SymId};
 use super::body::ExtractCtx;
-use super::callee::{resolve_target, static_member_name, unwrap_expr};
-use oxc_ast::ast::{
-    Argument, BinaryOperator, CallExpression, ChainElement, Expression, LogicalOperator,
-};
-
-const STRING_TRANSFORMS: &[&str] = &[
-    "replace",
-    "replaceAll",
-    "slice",
-    "substring",
-    "substr",
-    "toLowerCase",
-    "toUpperCase",
-    "trim",
-    "trimStart",
-    "trimEnd",
-    "concat",
-    "padStart",
-    "padEnd",
-    "toString",
-];
+use super::callee::{resolve_target, unwrap_expr};
+use oxc_ast::ast::{BinaryOperator, ChainElement, Expression, LogicalOperator};
 
 impl ExtractCtx<'_, '_> {
     pub(super) fn expr_fact(&mut self, fn_id: FnId, raw: &Expression<'_>) -> ExprFact {
@@ -41,16 +22,12 @@ impl ExtractCtx<'_, '_> {
                 self.member_expr_fact(expr, &comp.object, prop.as_ref())
             }
             Expression::TemplateLiteral(tpl) => {
-                let items: Vec<ExprFact> = tpl
+                let items = tpl
                     .expressions
                     .iter()
                     .map(|inner| self.expr_fact(fn_id, inner))
                     .collect();
-                if items.is_empty() {
-                    ExprFact::Unknown
-                } else {
-                    ExprFact::Derived(items)
-                }
+                ExprFact::Derived(items)
             }
             Expression::BinaryExpression(bin)
                 if matches!(bin.operator, BinaryOperator::Addition) =>
@@ -69,9 +46,10 @@ impl ExtractCtx<'_, '_> {
                     primary: Box::new(self.expr_fact(fn_id, &logic.left)),
                     fallback: Box::new(self.expr_fact(fn_id, &logic.right)),
                 },
-                LogicalOperator::And => {
-                    ExprFact::Conditional(vec![self.expr_fact(fn_id, &logic.right)])
-                }
+                LogicalOperator::And => ExprFact::Conditional(vec![
+                    ExprFact::Unknown,
+                    self.expr_fact(fn_id, &logic.right),
+                ]),
             },
             Expression::ArrowFunctionExpression(arrow) => {
                 ExprFact::FnRef(self.extract_arrow(fn_id, arrow, None))
@@ -81,7 +59,9 @@ impl ExtractCtx<'_, '_> {
             }
             Expression::AwaitExpression(await_e) => self.expr_fact(fn_id, &await_e.argument),
             Expression::ChainExpression(chain) => match &chain.expression {
-                ChainElement::CallExpression(call) => self.call_expr_fact(fn_id, call),
+                ChainElement::CallExpression(call) => {
+                    ExprFact::Conditional(vec![ExprFact::Unknown, self.call_expr_fact(fn_id, call)])
+                }
                 _ => ExprFact::Unknown,
             },
             _ => ExprFact::Unknown,
@@ -106,6 +86,7 @@ impl ExtractCtx<'_, '_> {
             .map_or(ExprFact::Unknown, |sym| ExprFact::Binding {
                 symbol: sym.index() as SymId,
                 prop: Some(prop.to_owned()),
+                offset: obj.span.start,
             })
     }
 
@@ -115,61 +96,24 @@ impl ExtractCtx<'_, '_> {
         };
         let sym_id = sym.index() as SymId;
         if let Some(target) = self.local_aliases.get(&sym_id) {
-            return ExprFact::TargetRef(target.clone());
+            if !matches!(target, super::super::facts::Target::Local(id) if !self.facts.local_fns.contains_key(id))
+            {
+                return ExprFact::TargetRef(target.clone());
+            }
+        }
+        if let Some((specifier, imported)) = self.facts.imports.get(id.name.as_str()) {
+            if self.scoping.symbol_scope_id(sym) == self.scoping.root_scope_id() {
+                return ExprFact::TargetRef(super::callee::target_from_import(
+                    specifier,
+                    imported,
+                    vec![],
+                ));
+            }
         }
         ExprFact::Binding {
             symbol: sym_id,
             prop: None,
-        }
-    }
-
-    fn call_expr_fact(&mut self, fn_id: FnId, call: &CallExpression<'_>) -> ExprFact {
-        if let Some(member) = unwrap_expr(&call.callee).as_member_expression() {
-            if let Some(method) = static_member_name(member) {
-                if STRING_TRANSFORMS.contains(&method.as_str()) {
-                    let mut parts = vec![self.expr_fact(fn_id, member.object())];
-                    parts.extend(
-                        call.arguments
-                            .iter()
-                            .filter_map(Argument::as_expression)
-                            .map(|expr| self.expr_fact(fn_id, expr)),
-                    );
-                    return ExprFact::Derived(parts);
-                }
-            }
-        }
-        if let Expression::Identifier(id) = unwrap_expr(&call.callee) {
-            if self
-                .scoping
-                .get_reference(id.reference_id())
-                .symbol_id()
-                .is_none()
-                && id.name == "String"
-            {
-                let args = call
-                    .arguments
-                    .iter()
-                    .filter_map(Argument::as_expression)
-                    .map(|expr| self.expr_fact(fn_id, expr))
-                    .collect();
-                return ExprFact::Derived(args);
-            }
-        }
-        let Some(target) =
-            resolve_target(&call.callee, self.facts, self.scoping, self.local_aliases)
-        else {
-            return ExprFact::Unknown;
-        };
-        let args = call
-            .arguments
-            .iter()
-            .filter_map(Argument::as_expression)
-            .map(|expr| self.expr_fact(fn_id, expr))
-            .collect();
-        ExprFact::Call {
-            callee: target,
-            args,
-            line: call.span.start as usize,
+            offset: id.span.start,
         }
     }
 }

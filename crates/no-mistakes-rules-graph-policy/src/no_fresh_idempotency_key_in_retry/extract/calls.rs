@@ -34,7 +34,7 @@ impl ExtractCtx<'_, '_> {
             return;
         }
         let target = resolve_target(callee_expr, self.facts, self.scoping, self.local_aliases);
-        self.record_header_or_assign_call(fn_id, callee_expr, call);
+        self.record_header_call(fn_id, callee_expr, call);
         let is_immediate = callee_expr
             .as_member_expression()
             .and_then(static_member_name)
@@ -76,7 +76,7 @@ impl ExtractCtx<'_, '_> {
                                 line: inner.span().start as usize,
                             });
                     }
-                    self.walk_expr(fn_id, inner, false, false, call_sink.as_deref());
+                    self.walk_expr(fn_id, inner, false, None, call_sink.as_deref());
                 }
             }
             args.push(fact);
@@ -98,7 +98,7 @@ impl ExtractCtx<'_, '_> {
         }
     }
 
-    fn record_header_or_assign_call(
+    fn record_header_call(
         &mut self,
         fn_id: FnId,
         callee_expr: &Expression<'_>,
@@ -110,7 +110,7 @@ impl ExtractCtx<'_, '_> {
         let Some(method) = static_member_name(member) else {
             return;
         };
-        if matches!(method.as_str(), "set" | "append" | "setHeader") && call.arguments.len() >= 2 {
+        if self.header_method(member.object(), &method) && call.arguments.len() >= 2 {
             if let (Some(key_arg), Some(val_arg)) = (
                 call.arguments[0].as_expression(),
                 call.arguments[1].as_expression(),
@@ -127,18 +127,8 @@ impl ExtractCtx<'_, '_> {
                     value,
                     line: call.span.start as usize,
                     sink: Some(method),
-                    guarded: false,
+                    uncertain: false,
                 });
-            }
-        } else if method == "assign"
-            && matches!(unwrap_expr(member.object()), Expression::Identifier(id) if id.name == "Object")
-        {
-            for arg in call.arguments.iter().skip(1) {
-                if let Some(Expression::ObjectExpression(obj)) =
-                    arg.as_expression().map(unwrap_expr)
-                {
-                    self.scan_object_keys(fn_id, obj, Some("Object.assign"), false);
-                }
             }
         }
     }

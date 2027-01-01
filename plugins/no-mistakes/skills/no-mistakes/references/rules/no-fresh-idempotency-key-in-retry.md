@@ -44,13 +44,32 @@ spelling alone.
   enclosing call when known), retry call line, and a suggestion to retain one
   key per logical operation before the retry or initialize it once on the draft.
 - Quiet patterns: keys captured outside retry, drafts initialized once outside
-  retry, lazy `??=`/`||=`/`if (!key)` initialization, unconfigured tracing IDs,
+  retry, lazy initialization of captured storage, unconfigured tracing IDs,
   deliberate separate creates after success, unconfigured retry helpers, and
   shadowed globals.
 - Ambiguous wiring (opaque callbacks, dynamic keys, conditional/nullish
   fallbacks mixing fresh and stable values, spreads carrying a fresh value,
   producer references passed uncalled, or call depth beyond 4) routes through
   `options.unanalyzable`.
+
+A retry can call up to four resolved helpers, even when none of them
+receives a key. If a helper returns a key, every return path must produce a
+fresh value for a definite finding. A cached return, a possible fallthrough,
+or a conditional assignment that may retain an existing key makes the result
+uncertain. The same applies when analysis reaches a fifth helper or goes
+beyond six nested expression steps.
+
+A lazy guard must test the binding or property it assigns. For example,
+`if (!key) key = crypto.randomUUID()` reuses a key declared outside the
+callback. Moving `let key` inside the callback resets it on every attempt,
+so the rule reports the write when the key reaches a configured field.
+The same distinction applies to `??=` and `||=` on a new empty draft.
+
+Header methods require evidence about the receiver. The rule follows
+`new Headers()`, global `Headers` annotations, `Request.headers`, and their
+local aliases for `.set` and `.append`. It recognizes `.setHeader` on a
+`ClientRequest` imported from `node:http` or `http`. Dynamic names on these
+receivers go through `unanalyzable`. A `Map` or an unknown receiver stays quiet.
 
 ## Options and defaults
 
@@ -63,10 +82,15 @@ This rule is off by default. Unknown options fail config load with exit status
   - `callbackArgument`: optional zero-based argument index (default `0`, must be
     `< 32`).
   - `callbackProperty`: optional non-empty property name when the callback lives
-    inside an options object at `callbackArgument`.
+    inside an options object at `callbackArgument`. Omit unused options. Explicit
+    null values are invalid.
 - `producers` (required, non-empty): each entry sets **either** `global`
   (unshadowed dotted call path such as `crypto.randomUUID`) **or** both
   `module` and `export` (such as `{ module: node:crypto, export: randomUUID }`).
+- Use dot-separated identifiers for exports and globals. Use `default.retry`
+  for a method on a default export and `retry` for a named export. A leading
+  `globalThis.`, `window.`, or `self.` on a global is optional. Duplicate
+  targets after normalization are invalid.
 - `keyFields`: case-sensitive object property names carrying an idempotency key.
 - `keyHeaders`: case-insensitive HTTP header names carrying an idempotency key.
 - At least one entry must be present in `keyFields` or `keyHeaders`.
@@ -106,8 +130,7 @@ export async function submit(draft: Record<string, unknown>) {
 
 Generate and retain the idempotency key once for the logical operation before
 calling the retry helper, initialize it once on the draft object outside the
-retry callback, or guard initialization with `??=` so retries reuse the same
-key.
+retry callback, or use `??=` on storage that survives all attempts.
 
 ## Suppression
 

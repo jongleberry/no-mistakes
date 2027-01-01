@@ -25,21 +25,28 @@ pub struct Options {
 pub struct RetryInput {
     pub module: String,
     pub export: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "present")]
     pub callback_argument: Option<usize>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "present")]
     pub callback_property: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct ProducerInput {
-    #[serde(default)]
+    #[serde(default, deserialize_with = "present")]
     pub global: Option<String>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "present")]
     pub module: Option<String>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "present")]
     pub export: Option<String>,
+}
+
+// An omitted option has a default. Explicit null must not silently select it.
+fn present<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    input: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(input).map(Some)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -1,11 +1,12 @@
 //! Key-write and dynamic/spread checks inside an active retry callback.
 
+use super::env::Env;
 use super::eval::eval_expr;
 use super::flow::{Freshness, RetryContext};
 use super::{Issue, IssueKind};
-use crate::no_fresh_idempotency_key_in_retry::facts::{FnFacts, KeyWriteKind, SymId};
+use crate::no_fresh_idempotency_key_in_retry::facts::{FnFacts, KeyWriteKind};
 use crate::no_fresh_idempotency_key_in_retry::link::Link;
-use no_mistakes_core::fx::{FxHashMap, FxHashSet};
+use no_mistakes_core::fx::FxHashSet;
 use std::path::Path;
 
 pub(super) fn check_key_writes(
@@ -13,15 +14,21 @@ pub(super) fn check_key_writes(
     ctx: &RetryContext<'_>,
     file: &Path,
     func: &FnFacts,
-    env: &FxHashMap<SymId, Freshness>,
+    env: &Env,
+    depth: usize,
     issues: &mut Vec<Issue>,
 ) {
     let mut active = FxHashSet::default();
     let report_file = ctx.retry_file.to_path_buf();
     for write in &func.key_writes {
-        if write.guarded {
-            continue;
-        }
+        let mut value = || {
+            let result = eval_expr(link, file, &write.value, env, depth, &mut active);
+            if write.uncertain {
+                result.uncertain("conditional write may retain an existing key")
+            } else {
+                result
+            }
+        };
         let report_line = if file == ctx.retry_file {
             write.line
         } else {
@@ -30,7 +37,7 @@ pub(super) fn check_key_writes(
         match &write.kind {
             KeyWriteKind::Field(name) if link.options.matches_field(name) => {
                 emit_for_value(
-                    eval_expr(link, file, &write.value, env, 0, &mut active),
+                    value(),
                     ctx,
                     ("field", name, write.sink.as_deref(), file, write.line),
                     (&report_file, report_line),
@@ -39,7 +46,7 @@ pub(super) fn check_key_writes(
             }
             KeyWriteKind::Header(name) if link.options.matches_header(name) => {
                 emit_for_value(
-                    eval_expr(link, file, &write.value, env, 0, &mut active),
+                    value(),
                     ctx,
                     ("header", name, write.sink.as_deref(), file, write.line),
                     (&report_file, report_line),
@@ -47,7 +54,13 @@ pub(super) fn check_key_writes(
                 );
             }
             KeyWriteKind::DynamicField | KeyWriteKind::DynamicHeader => {
-                let val = eval_expr(link, file, &write.value, env, 0, &mut active);
+                let header = matches!(write.kind, KeyWriteKind::DynamicHeader);
+                if (header && link.options.key_headers_lower.is_empty())
+                    || (!header && link.options.key_fields.is_empty())
+                {
+                    continue;
+                }
+                let val = value();
                 if matches!(val, Freshness::Fresh { .. } | Freshness::Ambiguous { .. }) {
                     let sink_kind = if matches!(write.kind, KeyWriteKind::DynamicHeader) {
                         "header"
@@ -63,14 +76,14 @@ pub(super) fn check_key_writes(
             }
             KeyWriteKind::Spread(spread_expr) => {
                 if let Freshness::Fresh { .. } =
-                    eval_expr(link, file, spread_expr, env, 0, &mut active)
+                    eval_expr(link, file, spread_expr, env, depth, &mut active)
                 {
                     issues.push(Issue {
                         file: report_file.clone(),
                         line: report_line,
                         kind: IssueKind::UnanalyzableSpread,
                     });
-                } else if matches!(spread_expr, crate::no_fresh_idempotency_key_in_retry::facts::ExprFact::Call { args, .. } if args.iter().any(|a| matches!(eval_expr(link, file, a, env, 0, &mut active), Freshness::Fresh { .. })))
+                } else if matches!(spread_expr, crate::no_fresh_idempotency_key_in_retry::facts::ExprFact::Call { args, .. } if args.iter().any(|a| matches!(eval_expr(link, file, a, env, depth, &mut active), Freshness::Fresh { .. })))
                 {
                     issues.push(Issue {
                         file: report_file.clone(),

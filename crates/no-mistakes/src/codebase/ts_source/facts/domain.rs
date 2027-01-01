@@ -25,7 +25,7 @@ pub use domain_types::{
 };
 pub(crate) use effect_calls::collect_effect_calls;
 #[path = "next_route_methods.rs"]
-mod next_route_methods;
+pub(super) mod next_route_methods;
 use next_route_methods::collect_backend_routes;
 #[path = "project_http_calls.rs"]
 mod project_http_calls;

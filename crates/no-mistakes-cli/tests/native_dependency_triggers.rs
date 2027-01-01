@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: CLI subprocess tests exercise the compiled no-mistakes binary. Core helpers only prepare Git fixtures.
 use std::path::Path;
 
 use crate::common;

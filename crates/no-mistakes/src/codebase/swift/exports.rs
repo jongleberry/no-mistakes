@@ -49,7 +49,8 @@ pub struct SwiftTypeAlias {
 
 #[derive(Clone, Debug, Default)]
 pub struct SwiftExportFacts {
-    pub(crate) serialized: BTreeSet<String>,
+    pub(crate) contracts: Vec<crate::codebase::native_contracts::TypePart>,
+    pub(crate) overrides: BTreeSet<String>,
     pub(crate) local_uses: BTreeSet<String>,
     pub imports: Vec<SwiftImport>,
     pub decls: Vec<SwiftDecl>,

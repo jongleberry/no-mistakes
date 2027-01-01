@@ -4,17 +4,7 @@ use tree_sitter::Node;
 impl SwiftExportFacts {
     pub(super) fn record_possible_use(&mut self, node: Node<'_>, source: &str) {
         match node.kind() {
-            "class_declaration" if coding_type(node, source) => {
-                if let Some(body) = node.child_by_field_name("body") {
-                    for property in body.named_children(&mut body.walk()) {
-                        if stored(property, source) {
-                            if let Some((name, _, _)) = property_name(property, source) {
-                                self.serialized.insert(name);
-                            }
-                        }
-                    }
-                }
-            }
+            "class_declaration" | "protocol_declaration" => self.record_part(node, source),
             "simple_identifier" | "type_identifier" if !is_label(node) => {
                 if let Some(parent) = node.parent() {
                     if parent.kind() == "pattern"
@@ -31,18 +21,6 @@ impl SwiftExportFacts {
     }
 }
 
-fn coding_type(node: Node<'_>, source: &str) -> bool {
-    node.named_children(&mut node.walk()).any(|child| {
-        child.kind() == "inheritance_specifier"
-            && matches!(
-                source[child.byte_range()]
-                    .trim()
-                    .trim_start_matches("Swift."),
-                "Codable" | "Encodable" | "Decodable"
-            )
-    })
-}
-
 fn stored(node: Node<'_>, source: &str) -> bool {
     if node.kind() != "property_declaration" {
         return false;
@@ -54,4 +32,70 @@ fn stored(node: Node<'_>, source: &str) -> bool {
                     .named_children(&mut child.walk())
                     .any(|m| matches!(&source[m.byte_range()], "static" | "class")))
     })
+}
+
+impl SwiftExportFacts {
+    fn record_part(&mut self, node: Node<'_>, source: &str) {
+        let Some(body) = node.child_by_field_name("body") else {
+            return;
+        };
+        let mut part = crate::codebase::native_contracts::TypePart {
+            identity: identity(node, source),
+            contract: node.kind() == "protocol_declaration",
+            extension: super::helpers::is_extension(node, source),
+            ..Default::default()
+        };
+        for base in node
+            .named_children(&mut node.walk())
+            .filter(|n| n.kind() == "inheritance_specifier")
+        {
+            part.bases.push(
+                source[base.byte_range()]
+                    .trim()
+                    .trim_start_matches("Swift.")
+                    .to_owned(),
+            );
+        }
+        for member in body.named_children(&mut body.walk()) {
+            let decl = match member.kind() {
+                "property_declaration" | "protocol_property_declaration" => {
+                    property_name(member, source)
+                }
+                "function_declaration" | "protocol_function_declaration" => {
+                    super::helpers::decl_name(member, source)
+                }
+                _ => continue,
+            };
+            if let Some((name, _, _)) = decl {
+                if stored(member, source) {
+                    part.stored.push(name.clone());
+                }
+                if member.named_child(0).is_some_and(|mods| {
+                    mods.kind() == "modifiers"
+                        && mods
+                            .named_children(&mut mods.walk())
+                            .any(|m| &source[m.byte_range()] == "override")
+                }) {
+                    self.overrides.insert(name.clone());
+                }
+                part.members.push(name);
+            }
+        }
+        self.contracts.push(part);
+    }
+}
+
+fn identity(node: Node<'_>, source: &str) -> String {
+    let mut names = Vec::new();
+    let mut current = Some(node);
+    while let Some(owner) = current {
+        if matches!(owner.kind(), "class_declaration" | "protocol_declaration") {
+            if let Some(name) = owner.child_by_field_name("name") {
+                names.push(source[name.byte_range()].trim_matches('`'));
+            }
+        }
+        current = owner.parent();
+    }
+    names.reverse();
+    names.join(".")
 }

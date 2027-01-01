@@ -1,5 +1,8 @@
 //! Which declarations of a file no other file uses, and which of them unread code
 //! could still use.
+mod contracts;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod contracts_tests;
 use super::unread_uses::UnreadUses;
 use super::{load, view, PreparedLangContext};
 use crate::codebase::queries::diagnostics::{QueryDiagnostics, Reason};
@@ -83,6 +86,7 @@ fn build_dead_rows(view: &view::View, names: &[String]) -> Result<DeadExportRows
         ),
         _ => Default::default(),
     };
+    let implicit = contracts::collect(view);
     let rows = wanted
         .into_iter()
         .map(|name| {
@@ -107,7 +111,7 @@ fn build_dead_rows(view: &view::View, names: &[String]) -> Result<DeadExportRows
             };
             let (reason, possible) =
                 if users.is_empty() && reason.is_none() && declared.contains(&name) {
-                    let hint = native_hint(view, &name);
+                    let hint = native_hint(view, &name, implicit.get(name.as_str()).copied());
                     (hint, hint.is_some())
                 } else {
                     (reason, possible)
@@ -151,22 +155,30 @@ fn build_dead_rows(view: &view::View, names: &[String]) -> Result<DeadExportRows
 }
 
 // Same-file syntax and implicit dispatch cannot identify an importing file.
-fn native_hint(view: &view::View, name: &str) -> Option<&'static str> {
-    match &view.facts {
+fn native_hint(
+    view: &view::View,
+    name: &str,
+    contract: Option<&'static str>,
+) -> Option<&'static str> {
+    let local = match &view.facts {
         view::Facts::Dotnet(facts) => {
             let visibility = &facts.files.get(&view.abs_file)?.visibility;
             if visibility.overrides.contains(name) {
                 return Some("csharp-override");
             }
-            visibility.local_uses.contains(name).then_some("same-file")
+            visibility.local_uses.contains(name)
         }
         view::Facts::Swift(facts) => {
             let exports = &facts.files.get(&view.abs_file)?.exports;
-            if exports.serialized.contains(name) {
-                return Some("swift-codable");
+            if exports.overrides.contains(name) {
+                return Some("swift-override");
             }
-            exports.local_uses.contains(name).then_some("same-file")
+            exports.local_uses.contains(name)
         }
-        _ => None,
+        _ => false,
+    };
+    match contract {
+        None | Some("unresolved-base") if local => Some("same-file"),
+        _ => contract,
     }
 }

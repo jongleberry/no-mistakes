@@ -1,5 +1,6 @@
 use super::{has_modifier, Node};
 use crate::codebase::dotnet::csharp_namespaces::qualified_name;
+use crate::codebase::native_contracts::TypePart;
 use std::collections::{BTreeMap, BTreeSet};
 
 type Owners = BTreeMap<String, BTreeSet<usize>>;
@@ -8,6 +9,7 @@ type Owners = BTreeMap<String, BTreeSet<usize>>;
 /// the enclosing partial types and the private names they can see.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Visibility {
+    pub(crate) contracts: Vec<TypePart>,
     pub(crate) overrides: BTreeSet<String>,
     pub(crate) local_uses: BTreeSet<String>,
     // The walk visits a container before its children. Share its qualified
@@ -19,9 +21,41 @@ pub(crate) struct Visibility {
 
 impl Visibility {
     pub(super) fn part(&mut self, node: Node<'_>, source: &str) {
+        let identity = identity(node, source);
         if has_modifier(node, source, "partial") {
-            self.parts.insert(node.start_byte(), identity(node, source));
+            self.parts.insert(node.start_byte(), identity.clone());
         }
+        let mut part = TypePart {
+            identity,
+            contract: node.kind() == "interface_declaration",
+            ..Default::default()
+        };
+        for child in node.named_children(&mut node.walk()) {
+            match child.kind() {
+                "base_list" => {
+                    for base in child.named_children(&mut child.walk()) {
+                        if base.kind() != "comment" {
+                            part.bases.push(base_identity(base, source));
+                        }
+                    }
+                }
+                "declaration_list" => {
+                    for member in child.named_children(&mut child.walk()) {
+                        if matches!(member.kind(), "method_declaration" | "property_declaration")
+                            && (part.contract || has_modifier(member, source, "public"))
+                        {
+                            if let Some(name) = member.child_by_field_name("name") {
+                                part.members.push(
+                                    source[name.byte_range()].trim_start_matches('@').to_owned(),
+                                );
+                            }
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        self.contracts.push(part);
     }
 
     pub(super) fn record(
@@ -106,4 +140,25 @@ fn identity(node: Node<'_>, source: &str) -> String {
     }
     parts.reverse();
     parts.join(".")
+}
+
+fn base_identity(node: Node<'_>, source: &str) -> String {
+    let name = node.child_by_field_name("name").unwrap_or(node);
+    let (stem, arity) = if name.kind() == "generic_name" {
+        let args = name
+            .named_children(&mut name.walk())
+            .find(|n| n.kind() == "type_argument_list");
+        (
+            name.named_child(0).unwrap_or(name),
+            args.map_or(0, |n| n.named_child_count()),
+        )
+    } else {
+        (name, 0)
+    };
+    format!(
+        "{}`{arity}",
+        source[node.start_byte()..stem.end_byte()]
+            .trim_start_matches("global::")
+            .trim_start_matches('@')
+    )
 }

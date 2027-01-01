@@ -164,7 +164,11 @@ or contributes a name to paths output.
   is insufficient.
 - When `uncertain` is true with zero importers, inspect the declaring file
   for C# or Swift reads (`same-file`), the virtual dispatch contract
-  (`csharp-override`), or Swift encoding and decoding (`swift-codable`).
+  (`csharp-override`, `swift-override`), or Swift encoding and decoding
+  (`swift-codable`). Look for conformances in other files of the same target.
+  For `swift-protocol` and `csharp-interface`, check inherited requirements,
+  extensions and partial declarations. For `unresolved-base`, inspect the
+  missing base declaration or framework contract before deleting a member.
   Check custom coding keys and implementations before removing a field.
 - A bound C# extension call counts its file (`importerCount`) once for the
   method and the declaring static class (`csharp-extension`) only for

@@ -110,6 +110,10 @@ export type DeadExportReason =
   | "csharp-extension"
   | "csharp-override"
   | "swift-codable"
+  | "swift-override"
+  | "swift-protocol"
+  | "csharp-interface"
+  | "unresolved-base"
   | "same-file";
 
 export interface DeadExportResult {

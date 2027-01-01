@@ -160,13 +160,18 @@ or contributes a name to paths output.
   (`uncertain: true`, `reason: "go-interface"`). A method named `Less` alone
   is insufficient.
 - C# and Swift declarations can have zero importers and still be unsafe to
-  delete. A possible reference in the declaring file (`same-file`), a C#
-  override invoked through a base type (`csharp-override`), or a stored
-  instance property on a Swift type declaring `Codable`, `Encodable` or
-  `Decodable` (`swift-codable`) makes an otherwise dead result uncertain.
-  A matching identifier may refer to a different binding, and custom coding
-  logic can omit a field. Static and computed properties do not qualify
-  for the serialization reason.
+  delete. A possible use in the declaring file (`same-file`) or an override
+  (`csharp-override`, `swift-override`) makes an otherwise dead row uncertain.
+- A member that matches a requirement by name can be called through a C#
+  interface (`csharp-interface`) or Swift protocol (`swift-protocol`). This
+  includes inherited requirements, Swift protocol extensions and C# partial
+  types. An unrelated type does not inherit the requirement. When a base
+  cannot be resolved, eligible members remain uncertain (`unresolved-base`).
+  Swift’s `Sendable` marker has no member requirements.
+- A Swift stored instance property may participate in `Codable`, `Encodable`
+  or `Decodable` synthesis (`swift-codable`), including conformance added in
+  an extension in the same target. Static and computed properties do not
+  qualify. Custom coding logic can omit fields, so this is a possible use.
 - A bound C# extension call counts its file (`importerCount`) once for the
   method and the declaring static class (`csharp-extension`) only for
   primitive receiver and argument types (`string`, `int`, `bool`, or `char`),

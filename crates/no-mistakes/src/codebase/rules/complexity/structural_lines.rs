@@ -6,13 +6,9 @@ use oxc_ast::ast::{
 use oxc_ast_visit::{walk, Visit};
 use std::collections::BTreeSet;
 
-pub(super) fn collect(program: &Program<'_>, source: &str) -> BTreeSet<u32> {
+pub(crate) fn collect(program: &Program<'_>, source: &str) -> BTreeSet<u32> {
     // LCOV coordinates are ambiguous with non-LF line terminators or lossy decoding.
-    if source.contains(['\u{2028}', '\u{2029}', '\u{fffd}'])
-        || source
-            .split_inclusive('\r')
-            .skip(1)
-            .any(|s| !s.starts_with('\n'))
+    if super::reexport_lines::has_ambiguous_line_terminators(source) || source.contains('\u{fffd}')
     {
         return BTreeSet::new();
     }

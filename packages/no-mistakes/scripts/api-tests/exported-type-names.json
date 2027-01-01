@@ -318,6 +318,7 @@
   "KeyedDiffFormat",
   "KeyedDiffOptions",
   "LcovProvider",
+  "LcovProviderMode",
   "LcovProviders",
   "LintRuleEnforcementLinter",
   "LintRuleEnforcementOptions",

@@ -202,13 +202,20 @@ when both the caller and the route declare one. `HEAD` requests match `GET`
 routes unless an explicit `HEAD` route matches the same path; `all` and `use`
 routes and route modules exporting multiple methods match each declared verb.
 Unknown methods on either side keep the link. Fixed prefixes and suffixes
-around dynamic path segments (such as `:name.md` or `v-:name.md`) must agree,
-while unknown template interpolations keep every possible match regardless of
-registration order. Test plans keep method alternatives but require compatible fixed
-prefixes and suffixes. For `/posts/:id.md`, a request for `/posts/a.json`
-or `/posts/a` cannot reach the handler. A computed tail can still end in
-`.md`, and `/posts/a%2Emd` may match after URL decoding. A catch-all route
-continues to cover paths with other extensions.
+around dynamic path segments (such as `:name.md` or `v-:name.md`) must agree.
+Test plans keep method alternatives and compare those fixed parts. For
+`/posts/:id.md`, a request for `/posts/a.json` or `/posts/a` cannot reach the
+handler. Plans keep `/posts/a%2Emd` because a router may decode the dot.
+
+For both `dependents` and test plans, a computed final value such as
+`/review/${value}` targets the plain `/review/:id` when it matches alongside
+`/review/:id.md`. This assumes the caller would write the extension explicitly
+to request that variant. A runtime value that supplies the extension itself
+can therefore be missed. Without the plain sibling, the computed request
+still reaches the suffixed route. Both `/review/one.md` and
+`/review/${value}.md` keep the suffixed handler. A catch-all remains
+independent of this preference. Registration order makes no difference.
+
 Fixture verification follows namespace calls such as `fixtures.test(...)` and
 re-exports until it finds the binding or exhausts the graph. An unreadable
 fixture import warns at the request. A URL built from an explicit context

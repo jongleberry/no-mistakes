@@ -295,3 +295,22 @@ fn route_plan_fixed_affixes_preserve_possible_matches() {
     assert!(matches_for_test_plan("/posts/v-:param", "/posts/v-:id.md"));
     assert!(!matches_for_test_plan("/posts/a-:param", "/posts/v-:id.md"));
 }
+
+#[test]
+fn route_affix_siblings_compare_the_whole_stem() {
+    let mut patterns = vec![
+        "/docs/:name.md",
+        "/docs/v-:id.md",
+        "/docs/v-:slug",
+        "/docs/:rest*",
+        "/docs/*",
+    ];
+    prefer_plain_siblings("/docs/v-:param?query", &mut patterns, |p| p);
+    assert_eq!(
+        patterns,
+        ["/docs/:name.md", "/docs/v-:slug", "/docs/:rest*", "/docs/*"]
+    );
+    let mut page = vec!["/review/:name", "/review/:id.md"];
+    prefer_plain_siblings("/review/*", &mut page, |p| p);
+    assert_eq!(page, ["/review/:name"]);
+}

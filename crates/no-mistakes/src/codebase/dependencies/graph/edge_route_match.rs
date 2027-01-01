@@ -97,6 +97,7 @@ fn push_matching_typed_route_edges(
                     .any(|def| def.method.eq_ignore_ascii_case("HEAD"))
             })
         });
+    let mut matched = Vec::new();
     for pattern in matching_patterns {
         let Some(defs) = target.pattern_defs.get(pattern) else {
             continue;
@@ -115,9 +116,13 @@ fn push_matching_typed_route_edges(
                     explicit_head,
                 )
             {
-                push_route_ref_edge(edges, source, &def.file, target.interner);
+                matched.push(*def);
             }
         }
+    }
+    matcher::prefer_plain_siblings(route_pattern, &mut matched, |def| &def.pattern);
+    for def in matched {
+        push_route_ref_edge(edges, source, &def.file, target.interner);
     }
 }
 

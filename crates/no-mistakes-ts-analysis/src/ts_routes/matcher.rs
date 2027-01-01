@@ -1,3 +1,5 @@
+mod siblings;
+pub use siblings::{prefer_plain_siblings, variant as dynamic_route_variant};
 mod converter;
 mod segment;
 mod segment_parse;

@@ -55,6 +55,7 @@ fn collect_native_to_ts_http_edges(
                 && normalized.iter().any(|(_, rm, pattern, _)| {
                     rm.eq_ignore_ascii_case("HEAD") && matcher::matches(&call.path, pattern)
                 });
+            let mut eligible = Vec::new();
             for (route_file, route_method, pattern, implicit_head) in &normalized {
                 let path_ok = if recall {
                     matcher::matches_for_test_plan(&call.path, pattern)
@@ -71,12 +72,16 @@ fn collect_native_to_ts_http_edges(
                             explicit_head,
                         ))
                 {
-                    edges.push((
-                        NodeId::file_in(&inputs.interner, caller.path),
-                        NodeId::file_in(&inputs.interner, route_file),
-                        EdgeKind::HttpCall,
-                    ));
+                    eligible.push((*route_file, pattern));
                 }
+            }
+            matcher::prefer_plain_siblings(&call.path, &mut eligible, |(_, pattern)| pattern);
+            for (route_file, _) in eligible {
+                edges.push((
+                    NodeId::file_in(&inputs.interner, caller.path),
+                    NodeId::file_in(&inputs.interner, route_file),
+                    EdgeKind::HttpCall,
+                ));
             }
         }
     }
@@ -125,6 +130,7 @@ fn collect_ts_to_native_http_edges(
                 && native_routes.iter().any(|(_, rm, pattern, _)| {
                     rm.eq_ignore_ascii_case("HEAD") && matcher::matches(&call.path, pattern)
                 });
+            let mut eligible = Vec::new();
             for (route_file, route_method, pattern, implicit_head) in &native_routes {
                 let path_ok = if recall {
                     matcher::matches_for_test_plan(&call.path, pattern)
@@ -141,12 +147,16 @@ fn collect_ts_to_native_http_edges(
                             explicit_head,
                         ))
                 {
-                    edges.push((
-                        NodeId::file_in(&inputs.interner, caller),
-                        NodeId::file_in(&inputs.interner, route_file),
-                        EdgeKind::HttpCall,
-                    ));
+                    eligible.push((*route_file, pattern));
                 }
+            }
+            matcher::prefer_plain_siblings(&call.path, &mut eligible, |(_, pattern)| pattern);
+            for (route_file, _) in eligible {
+                edges.push((
+                    NodeId::file_in(&inputs.interner, caller),
+                    NodeId::file_in(&inputs.interner, route_file),
+                    EdgeKind::HttpCall,
+                ));
             }
         }
     }

@@ -61,3 +61,30 @@ fn route_affix_does_not_narrow_a_sibling_catch_all() {
         ]
     );
 }
+
+#[test]
+fn route_affix_computed_tail_prefers_plain_sibling() {
+    assert_eq!(
+        planned("api/markdown.ts"),
+        [
+            "src/review-computed-md.test.ts",
+            "src/review-literal.test.ts"
+        ]
+    );
+    assert_eq!(
+        planned("api/review.ts"),
+        [
+            "src/review-computed-md.test.ts",
+            "src/review-computed.test.ts",
+            "src/review-literal.test.ts",
+        ]
+    );
+}
+
+#[test]
+fn route_affix_navigation_prefers_configured_page() {
+    assert_eq!(planned("api/guide.ts"), ["src/guide-literal.test.ts"]);
+    assert!(planned("web/app/(group)/guide/[id]/page.tsx")
+        .iter()
+        .any(|test| test == "src/guide.test.ts"));
+}

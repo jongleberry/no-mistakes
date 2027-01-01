@@ -157,7 +157,7 @@ pub(crate) fn merge_next_metadata_facts(
     }
 }
 
-fn metadata_mount(
+pub(crate) fn metadata_mount(
     app: &MetadataApp,
     visible_paths: &[PathBuf],
     mount_for: &impl Fn(&Path) -> Option<AppMount>,

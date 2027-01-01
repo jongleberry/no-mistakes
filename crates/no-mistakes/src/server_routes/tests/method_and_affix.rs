@@ -173,10 +173,8 @@ fn dependents_filter_impossible_links_while_test_impact_keeps_recall() {
         );
         for expected in [
             "src/docs-md-client.ts",
-            "src/docs-dynamic-client.ts",
             "src/docs-dynamic-md-client.ts",
             "e2e/docs-md.spec.ts",
-            "e2e/docs-dynamic.spec.ts",
             "src/prefixed-good-client.ts",
             "src/prefixed-dynamic-client.ts",
         ] {
@@ -185,6 +183,20 @@ fn dependents_filter_impossible_links_while_test_impact_keeps_recall() {
                 "{name}: missing {expected} in {docs_md:?}"
             );
         }
+
+        for computed in ["src/docs-dynamic-client.ts", "e2e/docs-dynamic.spec.ts"] {
+            assert!(
+                !docs_md.iter().any(|file| file == computed),
+                "{name}: {docs_md:?}"
+            );
+        }
+        let notes = dependents_of(&graph, &root, "backend/api/notes-md.ts");
+        assert!(
+            notes
+                .iter()
+                .any(|file| file == "src/notes-dynamic-client.ts"),
+            "{name}: {notes:?}"
+        );
 
         let docs_any = dependents_of(&graph, &root, "backend/api/docs-any.ts");
         for expected in [
@@ -243,7 +255,7 @@ fn dependents_filter_impossible_links_while_test_impact_keeps_recall() {
             "{name}: {recall_docs:?}"
         );
         assert!(
-            recall_docs.contains(&"e2e/docs-dynamic.spec.ts".to_string()),
+            !recall_docs.contains(&"e2e/docs-dynamic.spec.ts".to_string()),
             "{name}: {recall_docs:?}"
         );
     }

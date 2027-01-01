@@ -163,6 +163,12 @@ When tracing a test plan, compare the request against the fixed parts of
 cannot match. Check for a computed tail, an encoded dot or a separate
 catch-all registration if a test is still selected.
 
+For `dependents` and test plans, check for a plain sibling. Given both
+`/posts/:id` and `/posts/:id.csv`, a request for `/posts/${value}` selects only
+the plain route. Without that sibling, the computed request keeps the CSV
+route. Write `/posts/${value}.csv` explicitly if the caller intends the CSV
+handler, since a suffix supplied entirely at runtime can be missed.
+
 For Fastify, follow the `@fastify/autoload` registration to check a plugin's
 public path. With `dir: path.join(import.meta.dirname, 'routes')`, a GET on
 `/boats` in `routes/harbor/index.ts` appears as `/harbor/boats`. The filename

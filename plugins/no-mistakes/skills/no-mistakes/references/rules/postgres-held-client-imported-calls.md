@@ -39,6 +39,24 @@ targets, its result alone cannot establish a single pool identity.
 
 ## What it catches
 
+A configured repository factory can hide its pool inside an npm package.
+Two calls to `beginTransaction()` that resolve to the same declaration still
+request two connections if the first transaction remains open. The second
+call can be direct or inside a local or imported helper that calls the
+factory itself. An alias resolves to the same declaration. A different
+function with the same name does not.
+
+When the pool is hidden, the check stops at that first helper. A deeper
+call could be a fallback that a forwarded handle bypasses. The check also
+assumes a helper receiving the handle directly or as an object field can
+join the transaction, so it can miss a helper that ignores the handle.
+
+Passing the first handle to a helper that queries it, or awaiting
+`tx.commit()` before opening the next transaction, avoids the overlap.
+When the pool cannot be traced and either call takes arguments, a call such
+as `beginTransaction({ client: readPool })` may select another pool.
+The overlap is then `unanalyzable`.
+
 A spread can hide the callback or pool that determines the client lifetime.
 With the callback at index 1, `withTx(pool, ...args)` is `unanalyzable`.
 A trailing spread in `withTx(pool, callback, ...args)` leaves both positions
@@ -479,7 +497,11 @@ rules:
   and `await using` scope exit also end the hold. An ending method on only one
   branch leaves the hold active on the other. When `poolArgument` is omitted,
   repository factories infer held pools from their summary so pool-level writes
-  report `held-pool-query`. `rollbackOnDispose` and `clientProperty` are
+  report `held-pool-query`. For a factory backed by an opaque package pool,
+  configure the repository wrapper once. Calls without arguments use its
+  default pool. If the wrapper takes the pool directly, set `poolArgument`
+  to its zero-based position. An options object containing a client is
+  not a direct pool argument. `rollbackOnDispose` and `clientProperty` are
   accepted for
   [`postgres-explain-write-rollback`](postgres-explain-write-rollback.md) and
   do not change this rule.

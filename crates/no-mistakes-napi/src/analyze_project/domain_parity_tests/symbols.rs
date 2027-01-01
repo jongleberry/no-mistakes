@@ -181,6 +181,7 @@ fn mixed_check_and_symbols_keep_explicit_ignored_targets_in_the_one_parse_scope(
 
 include!("symbols/playwright.rs");
 include!("symbols/playwright_flow.rs");
+include!("symbols/star_chain.rs");
 
 #[test]
 fn signature_impact_side_effects_match_in_shared_graph() {

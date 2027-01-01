@@ -144,7 +144,7 @@ pub fn run_usages_with_loaded_config_and_facts(
             helpers::prop_type_names_or_unread(names)
         })
     });
-    let mut incomplete_files = read::incomplete_files(&root, &reads);
+    let mut incomplete_files = read::report_gaps(&root, &reads, &linker);
     Ok(UsagesReport {
         target: read::target(
             relative_string(&root, &candidate),

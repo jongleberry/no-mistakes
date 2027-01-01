@@ -18,8 +18,8 @@ fn lazy_wrappers_follow_lexical_bindings_and_distinct_exports() {
         lines(&query("lamp.tsx#Lamp", &["view.tsx".into()])),
         lines(&named)
     );
-    assert_eq!(named.incomplete_files.len(), 3);
-    for name in ["Mutable", "Choice", "Unknown"] {
+    assert_eq!(named.incomplete_files.len(), 2);
+    for name in ["Mutable", "Choice"] {
         assert!(named.incomplete_files.iter().any(|gap| {
             gap.file == "view.tsx" && gap.reason == "missing-facts" && gap.message.contains(name)
         }));
@@ -71,10 +71,84 @@ fn lazy_wrappers_report_ambiguous_options_and_unrelated_selections() {
         .canonicalize()
         .unwrap();
     let report = run_usages(&root, None, "lamp.tsx", &[], &UsagesInclude::all()).unwrap();
-    assert!(report.callsites.is_empty());
-    assert_eq!(report.incomplete_files.len(), 9);
+    // The import before catch is proven even when the fallback is opaque.
+    assert_eq!(report.callsites.len(), 1);
+    assert_eq!(report.callsites[0].line, 14);
+    assert_eq!(report.incomplete_files.len(), 6);
     assert!(report
         .incomplete_files
         .iter()
         .all(|gap| gap.reason == "missing-facts"));
+}
+
+fn selection(target: &str, scan: &str) -> UsagesReport {
+    let root = fixture()
+        .join("../../selection/fixture")
+        .canonicalize()
+        .unwrap();
+    run_usages(&root, None, target, &[scan.into()], &UsagesInclude::all()).unwrap()
+}
+
+#[test]
+fn lazy_wrappers_named_loaders_preloading_async_objects_and_recovery() {
+    let query = |target| selection(target, "resolved.tsx");
+    let named = query("lamp.tsx#Lamp");
+    let lines: Vec<_> = named.callsites.iter().map(|site| site.line).collect();
+    assert_eq!(lines, [18, 19, 21, 22, 23]);
+    assert!(named.incomplete_files.is_empty());
+    assert_eq!(query("lamp.tsx#default").callsites[0].line, 20);
+    let panel = query("resolved.tsx#Panel");
+    assert_eq!(panel.callsites[0].line, 24);
+    assert!(panel.incomplete_files.is_empty());
+    let fallback = query("fallback.tsx#Fallback");
+    assert!(fallback.callsites.is_empty());
+    assert_eq!(fallback.incomplete_files.len(), 1);
+    assert!(fallback.incomplete_files[0]
+        .message
+        .contains("fallback component F"));
+}
+
+#[test]
+fn lazy_wrappers_warn_only_for_reachable_choices_and_bindings() {
+    let gaps = |target: &str| {
+        let report = selection(target, "choices.tsx");
+        assert_eq!(
+            report.callsites.len(),
+            usize::from(target == "choices.tsx#Opaque")
+        );
+        report
+            .incomplete_files
+            .into_iter()
+            .map(|gap| gap.message)
+            .collect::<Vec<_>>()
+    };
+    for target in ["other.tsx", "third.tsx"] {
+        let warnings = gaps(target);
+        assert_eq!(warnings.len(), 3);
+        for name in ["Choice", "Changed", "Mixed"] {
+            assert!(warnings.iter().any(|w| w.contains(name)));
+        }
+    }
+    for target in ["lamp.tsx#Lamp", "barrel.ts#Bulb"] {
+        let warnings = gaps(target);
+        assert_eq!(warnings.len(), 2);
+        assert!(warnings.iter().any(|w| w.contains("Pick")));
+    }
+    let unrelated = gaps("fallback.tsx");
+    assert_eq!(unrelated.len(), 1);
+    assert!(unrelated[0].contains("Mixed"));
+    for name in ["Hidden", "Opaque"] {
+        let warnings = gaps(&format!("choices.tsx#{name}"));
+        assert_eq!(warnings.len(), 2);
+        assert!(warnings.iter().any(|w| w.contains(name)));
+    }
+    assert_eq!(
+        selection("resolved.tsx", "imported.tsx")
+            .incomplete_files
+            .len(),
+        1
+    );
+    assert!(selection("other.tsx", "imported.tsx")
+        .incomplete_files
+        .is_empty());
 }

@@ -13,7 +13,7 @@ pub(crate) struct Loaders {
     scope: Option<Scoping>,
     pub(super) bindings: HashMap<SymbolId, ImportEntry>,
     pub(super) forwards: Vec<NamedImport>,
-    pub(super) gaps: Vec<String>,
+    pub(super) gaps: Vec<crate::codebase::ts_source::facts::react_analysis::usages::LoaderGap>,
 }
 
 impl Loaders {
@@ -31,7 +31,13 @@ impl Loaders {
     }
 }
 
-pub(super) fn bindings(program: &Program<'_>, imports: &ImportTable, source: &str) -> Loaders {
+pub(super) fn bindings(
+    program: &Program<'_>,
+    imports: &ImportTable,
+    source: &str,
+    file: &Path,
+    locals: &HashMap<String, String>,
+) -> Loaders {
     let mut result = Loaders::default();
     if !imports.values().any(|entry| {
         is_dynamic(entry)
@@ -46,6 +52,11 @@ pub(super) fn bindings(program: &Program<'_>, imports: &ImportTable, source: &st
         .build(program)
         .semantic;
     let scope = semantic.scoping();
+    let context = super::gaps::Context {
+        semantic: &semantic,
+        imports,
+        locals,
+    };
     for node in semantic.nodes().iter() {
         let AstKind::VariableDeclarator(decl) = node.kind() else {
             continue;
@@ -60,18 +71,45 @@ pub(super) fn bindings(program: &Program<'_>, imports: &ImportTable, source: &st
             continue;
         };
         let symbol = id.symbol_id();
-        let target = call
-            .arguments
-            .first()
-            .and_then(|arg| arg.as_expression())
-            .and_then(|loader| super::loader::target(loader, dynamic))
-            .filter(|_| !scope.symbol_is_mutated(symbol));
-        let Some((module, exported_name)) = target else {
-            result.gaps.push(format!(
-                "Cannot determine which component {} loads at line {}",
-                id.name,
-                crate::codebase::ts_source::line_number(source, id.span.start)
-            ));
+        let Some(input) = call.arguments.first().and_then(|arg| arg.as_expression()) else {
+            continue;
+        };
+        let mut selection = super::loader::select(input, dynamic, &semantic, |expr| {
+            let Expression::Identifier(value) = expr else {
+                return None;
+            };
+            let binding = scope.get_reference(value.reference_id()).symbol_id()?;
+            if scope.get_root_binding(value.name) != Some(binding) {
+                return None;
+            }
+            if let Some(import) = imports.get(value.name.as_str()) {
+                return Some((
+                    import.module.to_str()?.to_string(),
+                    import.exported_name.clone(),
+                ));
+            }
+            let name = locals
+                .get(value.name.as_str())
+                .map_or(value.name.as_str(), String::as_str);
+            Some((file.to_str()?.to_string(), name.to_string()))
+        });
+        if !scope.symbol_flags(symbol).is_const_variable()
+            || semantic.symbol_references(symbol).any(|r| r.is_write())
+        {
+            selection.target = None;
+            selection.uncertain = Some(input);
+        }
+        if let Some(expr) = selection.uncertain {
+            let mut gap = context.evidence(expr, symbol);
+            gap.wrapper = locals
+                .get(id.name.as_str())
+                .cloned()
+                .unwrap_or_else(|| id.name.to_string());
+            gap.line = crate::codebase::ts_source::line_number(source, id.span.start);
+            gap.fallback = selection.target.is_some();
+            result.gaps.push(gap);
+        }
+        let Some((module, exported_name)) = selection.target else {
             continue;
         };
         if scope.get_root_binding(id.name) == Some(symbol) {

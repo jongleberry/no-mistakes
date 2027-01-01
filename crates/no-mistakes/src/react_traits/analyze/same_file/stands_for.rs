@@ -65,7 +65,10 @@ fn callee_name<'a>(call: &'a CallExpression<'_>) -> Option<&'a str> {
 
 /// The specifier and export that a loader for `lazy` or `dynamic` gives.
 pub(crate) fn loaded(loader: &Expression<'_>) -> Option<(String, String)> {
-    let body = returned(loader)?;
+    loaded_result(returned(loader)?)
+}
+
+pub(crate) fn loaded_result(body: &Expression<'_>) -> Option<(String, String)> {
     if let Some(specifier) = imported(body) {
         return Some((specifier, "default".to_string()));
     }

@@ -415,6 +415,10 @@ fn dynamic_named_exports_keep_jsx_props_and_spreads() {
         .canonicalize()
         .unwrap();
     let report = run_usages(&root, None, "panel.tsx#Panel", &[], &UsagesInclude::all()).unwrap();
+    assert!(report
+        .incomplete_files
+        .iter()
+        .any(|gap| gap.message.contains("Mutable")));
     let sites = report.callsites;
     assert_eq!(sites.len(), 2);
     assert_eq!(sites[0].component, "Panel");

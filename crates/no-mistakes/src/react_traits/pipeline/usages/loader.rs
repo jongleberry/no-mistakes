@@ -1,118 +1,123 @@
-//! Read only single-result loaders. Branches and overrides remain uncertain.
-use crate::react_traits::analyze::same_file::{imported, loaded, returned};
-use oxc_ast::ast::{
-    BindingPattern, Expression, ObjectPropertyKind, Statement, VariableDeclarationKind,
+//! A loader has one proven result, or a set of possible sources for a gap.
+use crate::react_traits::analyze::same_file::loaded_result;
+mod picks;
+use oxc_ast::{
+    ast::{Expression, FunctionBody, Statement},
+    AstKind,
 };
+use oxc_semantic::Semantic;
+use picks::{field, local, selected};
 
-pub(super) fn target(loader: &Expression<'_>, dynamic: bool) -> Option<(String, String)> {
-    let loader = loader.get_inner_expression();
-    let loader = if dynamic && matches!(loader, Expression::ObjectExpression(_)) {
-        field(loader, "loader")?
+type Target = (String, String);
+
+pub(super) struct Selection<'a, 'b> {
+    pub target: Option<Target>,
+    pub uncertain: Option<&'b Expression<'a>>,
+}
+
+pub(super) fn select<'a, 'b>(
+    input: &'b Expression<'a>,
+    dynamic: bool,
+    semantic: &'b Semantic<'a>,
+    reference: impl Fn(&Expression<'_>) -> Option<Target>,
+) -> Selection<'a, 'b> {
+    let loader = input.get_inner_expression();
+    let loader = if dynamic {
+        field(loader, "loader").unwrap_or(loader)
     } else {
         loader
     };
-    loaded(loader).or_else(|| selected(loader))
-}
-
-fn field<'a, 'b>(expr: &'b Expression<'a>, name: &str) -> Option<&'b Expression<'a>> {
-    let Expression::ObjectExpression(object) = expr else {
-        return None;
+    let mut selection = Selection {
+        target: None,
+        uncertain: Some(loader),
     };
-    let mut found = None;
-    for item in &object.properties {
-        let ObjectPropertyKind::ObjectProperty(prop) = item else {
-            return None;
+    let mut function = loader;
+    let mut block = None;
+    if let Expression::Identifier(id) = loader {
+        let scope = semantic.scoping();
+        let Some(symbol) = scope.get_reference(id.reference_id()).symbol_id() else {
+            return selection;
         };
-        if prop.key.static_name()? == name {
-            if found.is_some() {
-                return None;
+        if semantic.symbol_references(symbol).any(|r| r.is_write()) {
+            return selection;
+        }
+        match semantic.symbol_declaration(symbol).kind() {
+            AstKind::VariableDeclarator(var) if var.id.get_binding_identifier().is_some() => {
+                let Some(init) = &var.init else {
+                    return selection;
+                };
+                function = init.get_inner_expression();
             }
-            found = Some(prop.value.get_inner_expression());
+            AstKind::Function(f) => block = f.body.as_deref(),
+            _ => return selection,
         }
     }
-    found
-}
-
-fn selected(loader: &Expression<'_>) -> Option<(String, String)> {
-    let Some(body) = returned(loader) else {
-        return local(loader);
-    };
-    match body {
-        Expression::StaticMemberExpression(member) => {
-            Some((awaited(&member.object)?, member.property.name.to_string()))
+    let result = match function {
+        Expression::ArrowFunctionExpression(f) => {
+            block = f.get_function_body();
+            f.get_expression()
         }
-        Expression::AwaitExpression(_) => Some((awaited(body)?, "default".into())),
-        Expression::CallExpression(call) => {
-            let Expression::StaticMemberExpression(member) = &call.callee else {
-                return None;
-            };
-            if member.property.name != "then" {
-                return None;
-            }
-            let source = imported(&member.object)?;
-            let callback = call
-                .arguments
-                .first()?
-                .as_expression()?
-                .get_inner_expression();
-            let params = match callback {
-                Expression::ArrowFunctionExpression(f) => &f.params,
-                Expression::FunctionExpression(f) => &f.params,
-                _ => return None,
-            };
-            let BindingPattern::ObjectPattern(pattern) = &params.items.first()?.pattern else {
-                return None;
-            };
-            let picked = returned(callback)?;
-            let Expression::Identifier(id) = field(picked, "default").unwrap_or(picked) else {
-                return None;
-            };
-            let prop = pattern.properties.iter().find(|prop| {
-                matches!(&prop.value, BindingPattern::BindingIdentifier(local) if local.name == id.name)
-            })?;
-            Some((source, prop.key.static_name()?.into_cow_str()?.into_owned()))
+        Expression::FunctionExpression(f) => {
+            block = f.body.as_deref();
+            None
         }
         _ => None,
+    };
+    let Some(body) = result.or_else(|| single_return(block?)) else {
+        selection.target = block.and_then(local);
+        if selection.target.is_some() {
+            selection.uncertain = None;
+        }
+        return selection;
+    };
+    let (body, fallback) = success(body.get_inner_expression());
+    selection.target = loaded_result(body).or_else(|| selected(body)).or_else(|| {
+        let Expression::CallExpression(call) = body else {
+            return None;
+        };
+        let Expression::StaticMemberExpression(member) = &call.callee else {
+            return None;
+        };
+        let Expression::Identifier(id) = &member.object else {
+            return None;
+        };
+        let scope = semantic.scoping();
+        if id.name != "Promise"
+            || member.property.name != "resolve"
+            || scope.get_reference(id.reference_id()).symbol_id().is_some()
+        {
+            return None;
+        }
+        reference(
+            call.arguments
+                .first()?
+                .as_expression()?
+                .get_inner_expression(),
+        )
+    });
+    if selection.target.is_some() {
+        selection.uncertain = fallback;
     }
+    selection
 }
 
-fn awaited(expr: &Expression<'_>) -> Option<String> {
-    let Expression::AwaitExpression(wait) = expr.get_inner_expression() else {
+fn single_return<'a, 'b>(block: &'b FunctionBody<'a>) -> Option<&'b Expression<'a>> {
+    let [Statement::ReturnStatement(ret)] = block.statements.as_slice() else {
         return None;
     };
-    imported(&wait.argument)
+    ret.argument.as_ref()
 }
 
-fn local(loader: &Expression<'_>) -> Option<(String, String)> {
-    let body = match loader {
-        Expression::ArrowFunctionExpression(f) => f.get_function_body()?,
-        Expression::FunctionExpression(f) => f.body.as_ref()?,
-        _ => return None,
-    };
-    let [Statement::VariableDeclaration(vars), Statement::ReturnStatement(ret)] =
-        body.statements.as_slice()
-    else {
-        return None;
-    };
-    if vars.kind != VariableDeclarationKind::Const {
-        return None;
+fn success<'a, 'b>(body: &'b Expression<'a>) -> (&'b Expression<'a>, Option<&'b Expression<'a>>) {
+    if let Expression::CallExpression(call) = body {
+        if let Expression::StaticMemberExpression(member) = &call.callee {
+            if member.property.name == "catch" {
+                return (
+                    member.object.get_inner_expression(),
+                    call.arguments.first().and_then(|a| a.as_expression()),
+                );
+            }
+        }
     }
-    let [decl] = vars.declarations.as_slice() else {
-        return None;
-    };
-    let name = decl.id.get_binding_identifier()?.name;
-    let Expression::StaticMemberExpression(member) = ret.argument.as_ref()?.get_inner_expression()
-    else {
-        return None;
-    };
-    let Expression::Identifier(receiver) = member.object.get_inner_expression() else {
-        return None;
-    };
-    if receiver.name != name {
-        return None;
-    }
-    Some((
-        awaited(decl.init.as_ref()?)?,
-        member.property.name.to_string(),
-    ))
+    (body, None)
 }

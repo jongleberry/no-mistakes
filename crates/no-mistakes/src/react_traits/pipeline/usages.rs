@@ -3,6 +3,7 @@
 //! the prop type names it exports.
 
 pub(crate) mod dynamic;
+mod gaps;
 mod helpers;
 mod link;
 mod loader;
@@ -33,7 +34,8 @@ pub fn collect_usage_file_facts(
     program: &oxc_ast::ast::Program<'_>,
 ) -> UsageFileFacts {
     let import_table = build_import_table(program);
-    let loaders = dynamic::bindings(program, &import_table, source);
+    let locals = crate::react_traits::analyze::jsx_resolve::collect_local_components(program);
+    let loaders = dynamic::bindings(program, &import_table, source, file, &locals);
     let imports = import_table
         .values()
         .chain(loaders.bindings.values())
@@ -46,6 +48,7 @@ pub fn collect_usage_file_facts(
         program,
         &import_table,
         &loaders,
+        &locals,
         &file.to_path_buf(),
         source,
     );

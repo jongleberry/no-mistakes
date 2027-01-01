@@ -34,34 +34,22 @@ pub(super) struct Linker<'a> {
 type Seen = FxHashSet<(PathBuf, String)>;
 
 impl Linker<'_> {
-    /// Whether `from` rendering `name` out of `specifier` renders the target.
-    /// `member` is the `Card` of `<name.Card>`. It is followed when a barrel
-    /// exports `name` as a namespace, and `Some(true)` says that it was.
-    pub(super) fn renders(
-        &self,
-        specifier: &str,
-        name: &str,
-        member: Option<&str>,
-        from: &Path,
-    ) -> Option<bool> {
-        self.answer(specifier, name, member, from, false)
+    /// A namespace can select any of the module's runtime exports.
+    pub(super) fn may_load(&self, specifier: &str, from: &Path) -> bool {
+        self.lookup
+            .module(specifier, from)
+            .is_some_and(|file| self.answer(file, "*", None, true).is_some())
     }
 
-    /// Whether `from` binding `name` from `specifier` imports the target. A
-    /// namespace (`*`) imports every export.
-    pub(super) fn imports(&self, specifier: &str, name: &str, from: &Path) -> bool {
-        self.answer(specifier, name, None, from, true).is_some()
-    }
-
-    fn answer(
+    /// Resolve the imported name or JSX member in an already located module.
+    /// A true answer means the member selected a namespace export.
+    pub(super) fn answer(
         &self,
-        specifier: &str,
+        file: PathBuf,
         name: &str,
         member: Option<&str>,
-        from: &Path,
         namespace_counts: bool,
     ) -> Option<bool> {
-        let file = self.lookup.module(specifier, from)?;
         let member_key = member.map(str::to_string);
         let key = (file, name.to_string(), member_key, namespace_counts);
         if let Some(answer) = self.answers.get(&key) {

@@ -12,8 +12,9 @@ whole query.
 
 A lazy wrapper and the component it loads can both have callers. The report
 follows React lazy and Next.js dynamic imports through local declarations and
-barrels, keeping separate exports of the same module distinct. If a loader
-chooses between modules or its result cannot be determined, the report names
-the gap in `incompleteFiles`.
+barrels, keeping separate exports of the same module distinct. A named loader can also be called to preload a module without adding a JSX use.
+The report keeps a known success path when a promise has a fallback. Uncertain
+selections appear in `incompleteFiles` when the loader could reach the target.
+Unrelated components no longer inherit every loader warning in the project.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/react-usages.md)

@@ -7,7 +7,7 @@
 use crate::codebase::ts_source::facts::react_analysis::usages::RawCallsite;
 use crate::react_traits::analyze::import_table::ImportTable;
 use crate::react_traits::analyze::jsx_resolve::{
-    attribute_name, collect_local_components, element_root_and_suffix, resolve_target,
+    attribute_name, element_root_and_suffix, resolve_target,
 };
 use crate::react_traits::pipeline::usages::dynamic::Loaders;
 use oxc_ast::ast::{
@@ -104,14 +104,14 @@ pub(crate) fn collect_jsx_callsites(
     program: &Program<'_>,
     import_table: &ImportTable,
     loaders: &Loaders,
+    local_components: &HashMap<String, String>,
     file_path: &PathBuf,
     source: &str,
 ) -> Vec<RawCallsite> {
-    let local_components = collect_local_components(program);
     let mut visitor = CallsiteVisitor {
         import_table,
         loaders,
-        local_components: &local_components,
+        local_components,
         file_path,
         source,
         callsites: Vec::new(),

@@ -3,7 +3,7 @@ use super::{referenced_symbol, Name, ProducerBinding, QueueVisitor};
 use crate::extract_helpers::static_string;
 use crate::extract_job_id::is_imported_callee;
 use no_mistakes_ts_facts::ast::property_key_name;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{BindingPattern, CallExpression, Expression, ObjectPropertyKind};
 use std::collections::HashMap;
 
 mod body;

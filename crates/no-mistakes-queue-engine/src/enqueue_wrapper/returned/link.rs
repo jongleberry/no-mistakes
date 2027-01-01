@@ -1,4 +1,4 @@
-use super::*;
+use super::{Field, HashMap, Name, ProducerBinding, Reference};
 use crate::extract_model::{
     wrapper::{Queue, WrapperSite},
     FileFacts, JobOptionEvidence, LocalQueue,

@@ -1,4 +1,9 @@
-use super::*;
+use super::{field, referenced_symbol, Factory, QueueVisitor, Selected};
+use oxc_ast::ast::{
+    ArrowFunctionBody, ArrowFunctionExpression, BindingIdentifier, BindingPattern, Declaration,
+    Expression, FormalParameters, Function, FunctionBody, Program, Statement,
+    VariableDeclarationKind,
+};
 use oxc_semantic::Scoping;
 
 pub(crate) fn index<'a>(visitor: &mut QueueVisitor<'a>, program: &'a Program<'a>) {

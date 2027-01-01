@@ -129,3 +129,39 @@ fn express_chains_keep_routes_only_on_known_receivers() {
         ]
     );
 }
+
+#[test]
+fn configured_http_helper_warnings_stay_out_of_server_contracts() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/server-routes/configured-clients");
+    let root = root.to_str().unwrap();
+    for args in [
+        vec!["server", "--root", root, "--json", "edges"],
+        vec![
+            "server",
+            "--root",
+            root,
+            "--json",
+            "related",
+            "api/items.ts",
+        ],
+    ] {
+        let output = run(&args);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(output.status.success(), "{stderr}");
+        assert!(stderr.contains("src/unknown.ts:2"), "{stderr}");
+        assert!(
+            stderr.contains("Configured HTTP helper URL could not be resolved"),
+            "{stderr}"
+        );
+    }
+    let output = run(&["server", "--root", root, "--json", "contracts"]);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{stderr}");
+    assert!(stderr.trim().is_empty(), "unexpected stderr: {stderr}");
+    let json: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(json["diagnostics"], serde_json::json!([]));
+    assert_eq!(json["clientRefs"], serde_json::json!([]));
+    assert_eq!(json["mismatches"], serde_json::json!([]));
+    assert!(json.get("unjudged").is_none(), "{json}");
+}

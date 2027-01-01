@@ -326,6 +326,27 @@ export async function open(page, url) {
 await open(page, "/orders?sort=date"); // checked like page.goto
 ```
 
+An awaited literal import can supply the helper through a destructured
+binding or an omitted override. For example, these calls have the same
+effect when `options` was omitted and both exports resolve to the same
+function.
+
+```ts
+const { open: enter } = await import("./nav");
+await enter(page, "/orders");
+```
+
+```ts
+const enter = options?.open ?? (await import("./nav")).open;
+await enter(page, "/orders");
+```
+
+The check follows the binding in scope. A parameter or another local with
+the same name cannot stand in for that import. A supplied override, computed
+specifier, unreadable module or missing export leaves the flow incomplete.
+The check also follows a function declaration inside a suite when it can
+evaluate the body without capturing suite-local state.
+
 Calling a followed helper also checks a test from `@playwright/test` the way a
 shared-fixture test is checked, even if the helper never navigates, because the
 single-file lint rules skip it.

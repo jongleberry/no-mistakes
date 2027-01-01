@@ -1,28 +1,30 @@
+mod inferred;
+mod initializer;
+mod local;
+mod retention;
 mod static_imports;
+use super::csharp_declarations::Visibility;
 use std::collections::{BTreeSet, HashMap};
 use tree_sitter::{Node, Tree};
 
-pub(super) fn extract_csharp_member_refs(tree: &Tree, source: &str) -> BTreeSet<(String, String)> {
-    let mut bindings: HashMap<String, BTreeSet<String>> = HashMap::new();
-    let mut static_usings: BTreeSet<String> = BTreeSet::new();
-    collect_bindings(tree.root_node(), source, &mut bindings, &mut static_usings);
-
-    let mut refs = BTreeSet::new();
-    collect_member_accesses(tree.root_node(), source, &bindings, &mut refs);
-    static_imports::collect(tree, source, &static_usings, &mut refs);
-    refs
-}
-
-fn collect_bindings(
-    root: Node<'_>,
+pub(super) fn extract_csharp_member_refs(
+    tree: &Tree,
     source: &str,
-    bindings: &mut HashMap<String, BTreeSet<String>>,
-    static_usings: &mut BTreeSet<String>,
-) {
+    visibility: &mut Visibility,
+) -> BTreeSet<(String, String)> {
+    let root = tree.root_node();
+    let mut bindings = HashMap::<String, BTreeSet<String>>::new();
+    let mut static_usings = BTreeSet::new();
+    let mut accesses = Vec::new();
+    let mut factories = inferred::Factories::default();
     let mut stack = vec![root];
     while let Some(node) = stack.pop() {
         match node.kind() {
-            "variable_declaration" => record_var_decl(node, source, bindings),
+            "member_access_expression" => accesses.push(node),
+            "method_declaration" => factories.method(node, source, visibility),
+            "variable_declaration" => {
+                local::record_var_decl(node, source, &mut bindings, visibility, &mut factories);
+            }
             "parameter" | "property_declaration" | "declaration_pattern" => {
                 if let (Some(ty), Some(name)) = (
                     node.child_by_field_name("type")
@@ -35,54 +37,44 @@ fn collect_bindings(
                     }
                 }
             }
-            "using_directive" => record_static_using(node, source, static_usings),
+            "using_directive" => record_static_using(node, source, &mut static_usings),
             _ => {}
         }
-        let mut cursor = node.walk();
-        for child in node.named_children(&mut cursor) {
-            stack.push(child);
+        if node.named_child_count() != 0 {
+            let mut cursor = node.walk();
+            stack.extend(node.named_children(&mut cursor));
         }
     }
-}
-
-fn record_var_decl(node: Node<'_>, source: &str, bindings: &mut HashMap<String, BTreeSet<String>>) {
-    let explicit_type = node
-        .child_by_field_name("type")
-        .and_then(|n| extract_type_name(n, source));
-    let mut cursor = node.walk();
-    for child in node.named_children(&mut cursor) {
-        if child.kind() != "variable_declarator" {
-            continue;
-        }
-        let Some(name_node) = child.child_by_field_name("name") else {
+    let mut refs = BTreeSet::new();
+    for node in accesses {
+        let (Some(expr), Some(name)) = (
+            node.child_by_field_name("expression"),
+            node.child_by_field_name("name"),
+        ) else {
             continue;
         };
-        let name = clean_ident(name_node, source);
-        if name.is_empty() {
+        let member = if name.kind() == "generic_name" {
+            let Some(name) = extract_type_name(name, source) else {
+                continue;
+            };
+            name
+        } else {
+            clean_ident(name, source)
+        };
+        if member.is_empty() {
             continue;
         }
-        let ty = explicit_type
-            .clone()
-            .or_else(|| initializer_created_type(child, source));
-        if let Some(ty) = ty {
-            bindings.entry(name).or_default().insert(ty);
+        factories
+            .constructions
+            .retain(expr, source, &member, visibility);
+        factories.alias_refs(expr, source, &member, &mut refs);
+        factories.record(expr, source, &member, visibility);
+        for owner in resolve_receiver_types(expr, source, &bindings) {
+            refs.insert((owner, member.clone()));
         }
     }
-}
-
-fn initializer_created_type(declarator: Node<'_>, source: &str) -> Option<String> {
-    let mut cursor = declarator.walk();
-    for child in declarator.named_children(&mut cursor) {
-        if child.kind() == "object_creation_expression" {
-            return child
-                .child_by_field_name("type")
-                .and_then(|n| extract_type_name(n, source));
-        }
-        if let Some(found) = initializer_created_type(child, source) {
-            return Some(found);
-        }
-    }
-    None
+    static_imports::collect(tree, source, &static_usings, &mut refs);
+    refs
 }
 
 fn record_static_using(node: Node<'_>, source: &str, static_usings: &mut BTreeSet<String>) {
@@ -95,32 +87,6 @@ fn record_static_using(node: Node<'_>, source: &str, static_usings: &mut BTreeSe
         if let Some(ty) = extract_type_name(child, source) {
             static_usings.insert(ty);
         }
-    }
-}
-
-fn collect_member_accesses(
-    root: Node<'_>,
-    source: &str,
-    bindings: &HashMap<String, BTreeSet<String>>,
-    refs: &mut BTreeSet<(String, String)>,
-) {
-    let mut stack = vec![root];
-    while let Some(node) = stack.pop() {
-        if node.kind() == "member_access_expression" {
-            if let (Some(expr), Some(name_node)) = (
-                node.child_by_field_name("expression"),
-                node.child_by_field_name("name"),
-            ) {
-                let member = clean_ident(name_node, source);
-                if !member.is_empty() {
-                    for owner in resolve_receiver_types(expr, source, bindings) {
-                        refs.insert((owner, member.clone()));
-                    }
-                }
-            }
-        }
-        let mut cursor = node.walk();
-        stack.extend(node.named_children(&mut cursor));
     }
 }
 

@@ -1,4 +1,4 @@
-use super::{Edge, EdgeKind, GraphEdgeBuildInputs, GraphFactDiagnostics, NodeId};
+use super::{Edge, EdgeKind, GraphEdgeBuildInputs, NodeId};
 use crate::fx::FxHashSet;
 use std::hash::Hash;
 use std::path::{Path, PathBuf};
@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 pub(super) fn expand<Context, Facts, Target, LoadFacts, Resolve, Follow>(
     inputs: &GraphEdgeBuildInputs<'_>,
     assets: &mut Vec<Edge>,
-    diagnostics: &mut GraphFactDiagnostics,
+    diagnostics: &mut std::collections::HashMap<PathBuf, String>,
     mut pending: Vec<(PathBuf, Context)>,
     mut load_facts: LoadFacts,
     mut resolve: Resolve,
@@ -40,10 +40,7 @@ pub(super) fn expand<Context, Facts, Target, LoadFacts, Resolve, Follow>(
             }
         }
         if !gaps.is_empty() {
-            diagnostics
-                .component_resource_gaps
-                .entry(path)
-                .or_insert_with(|| gaps.join("; "));
+            diagnostics.entry(path).or_insert_with(|| gaps.join("; "));
         }
     }
 }

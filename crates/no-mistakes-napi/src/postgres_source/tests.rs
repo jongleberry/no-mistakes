@@ -10,8 +10,8 @@ mod part3;
 
 mod undeclared;
 
-mod executor_names;
 mod append_outputs;
+mod executor_names;
 
 fn fixture_dir(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))

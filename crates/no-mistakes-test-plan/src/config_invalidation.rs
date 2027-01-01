@@ -11,9 +11,11 @@ use no_mistakes_core::config::v2::schema::NoMistakesConfig;
 use no_mistakes_core::tests::{PlanArgs, TestFramework};
 use std::path::{Path, PathBuf};
 
+mod checkout_endpoints;
 mod endpoints;
 mod paths;
 mod reconstruction;
+pub(crate) use checkout_endpoints::checkout_endpoints;
 #[doc(hidden)]
 pub use reconstruction::apply_unified_hunks;
 mod semantics;

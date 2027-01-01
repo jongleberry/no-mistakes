@@ -409,6 +409,7 @@ crates/no-mistakes/src/codebase/dependencies/graph/edge_lang_queues.rs
 crates/no-mistakes/src/codebase/dependencies/graph/edge_maps.rs
 crates/no-mistakes/src/codebase/dependencies/graph/edge_native_calls.rs
 crates/no-mistakes/src/codebase/dependencies/graph/edge_playwright_http_process.rs
+crates/no-mistakes/src/codebase/dependencies/graph/edge_queue_planning.rs
 crates/no-mistakes/src/codebase/dependencies/graph/edge_queue_planning_preimage.rs
 crates/no-mistakes/src/codebase/dependencies/graph/edge_queues.rs
 crates/no-mistakes/src/codebase/dependencies/graph/edge_resource_resolution.rs

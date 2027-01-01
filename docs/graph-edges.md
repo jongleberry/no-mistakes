@@ -211,7 +211,11 @@ A TypeScript config has an `asset` edge to each visible project config in
 its `extends` list. A depth-one query shows direct inheritance. Deeper queries
 follow the chain without connecting a config to every source in its program.
 Installed presets under `node_modules` stay outside the project graph. A missing
-base produces an `invalid-extends` diagnostic on the extending config.
+base (including under `node_modules`) produces an `invalid-extends` diagnostic
+on the extending config; a config that cannot be read or parsed produces
+`invalid-config`. Both `dependencies` and `dependents` on a JSON config report
+these diagnostics without duplicating entries already produced by the ownership
+catalog.
 
 A reachable SCSS or indented Sass stylesheet has an `asset` edge to each
 local file it loads through a literal `@use`, `@forward` or `@import`.

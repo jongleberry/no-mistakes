@@ -1,4 +1,70 @@
 {
+  "try-return-guard": [
+    {
+      "column": 5,
+      "endColumn": 20,
+      "endLine": 11,
+      "file": "grid.js",
+      "line": 11,
+      "message": "Another row may have opened during the await. Use a state updater that clears only the saved row.",
+      "messageId": "stale",
+      "ruleId": "no-mistakes/react-no-stale-row-close",
+      "severity": 2
+    }
+  ],
+  "try-continue-guard": [
+    {
+      "column": 7,
+      "endColumn": 22,
+      "endLine": 12,
+      "file": "grid.js",
+      "line": 12,
+      "message": "Another row may have opened during the await. Use a state updater that clears only the saved row.",
+      "messageId": "stale",
+      "ruleId": "no-mistakes/react-no-stale-row-close",
+      "severity": 2
+    }
+  ],
+  "try-break-guard": [
+    {
+      "column": 7,
+      "endColumn": 22,
+      "endLine": 12,
+      "file": "grid.js",
+      "line": 12,
+      "message": "Another row may have opened during the await. Use a state updater that clears only the saved row.",
+      "messageId": "stale",
+      "ruleId": "no-mistakes/react-no-stale-row-close",
+      "severity": 2
+    }
+  ],
+  "try-label-guard": [
+    {
+      "column": 7,
+      "endColumn": 22,
+      "endLine": 12,
+      "file": "grid.js",
+      "line": 12,
+      "message": "Another row may have opened during the await. Use a state updater that clears only the saved row.",
+      "messageId": "stale",
+      "ruleId": "no-mistakes/react-no-stale-row-close",
+      "severity": 2
+    }
+  ],
+  "try-throw-guard": [
+    {
+      "column": 5,
+      "endColumn": 20,
+      "endLine": 11,
+      "file": "grid.js",
+      "line": 11,
+      "message": "Another row may have opened during the await. Use a state updater that clears only the saved row.",
+      "messageId": "stale",
+      "ruleId": "no-mistakes/react-no-stale-row-close",
+      "severity": 2
+    }
+  ],
+  "try-caught-guard": [],
   "case-unbraced": [
     {
       "column": 9,

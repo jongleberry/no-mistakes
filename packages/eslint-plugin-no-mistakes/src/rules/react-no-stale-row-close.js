@@ -60,6 +60,7 @@ module.exports = {
     if (!setters.length) return {};
     const suspended = new WeakSet();
     const skipped = new WeakSet();
+    const caughtBeforeAwait = new WeakSet();
     const patterns = new WeakSet();
     const state = { suspended, skipped, patterns };
     function resumePattern(node) {
@@ -70,10 +71,16 @@ module.exports = {
       "VariableDeclarator:exit": resumePattern,
       "AssignmentExpression:exit": resumePattern,
       ":matches(ReturnStatement, ThrowStatement):exit"(node) {
-        // An earlier exit can enter finally without reaching a later await.
-        for (let p = node.parent; p; p = p.parent) {
-          if (isFunction(p)) return;
-          if (p.type === "TryStatement" && !suspended.has(p.block)) skipped.add(p.block);
+        // Both exits enter finally. Only a caught throw can resume after try.
+        for (let child = node; child.parent; child = child.parent) {
+          const parent = child.parent;
+          if (isFunction(parent)) return;
+          if (parent.type !== "TryStatement" || child !== parent.block) continue;
+          if (!suspended.has(child)) skipped.add(child);
+          if (node.type === "ThrowStatement" && parent.handler) {
+            if (!suspended.has(child)) caughtBeforeAwait.add(parent);
+            return;
+          }
         }
       },
       "BreakStatement, ContinueStatement"(node) {
@@ -114,7 +121,7 @@ module.exports = {
       },
       "TryStatement:exit"(node) {
         if (
-          (suspended.has(node.block) && !skipped.has(node.block)) ||
+          (suspended.has(node.block) && !caughtBeforeAwait.has(node)) ||
           suspended.has(node.finalizer)
         )
           markContinuation(node, state);

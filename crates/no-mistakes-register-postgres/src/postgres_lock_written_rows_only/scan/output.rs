@@ -1,5 +1,5 @@
 use super::{relation_matches, CompiledOptions, Mode, RuleFinding, Site, SqlFactContext, RULE_ID};
-use no_mistakes_core::codebase::postgres::{SqlObligationVerdict, SqlVerdictStatus};
+use crate::postgres::{SqlObligationVerdict, SqlVerdictStatus};
 pub(super) struct Output<'a> {
     options: &'a CompiledOptions,
     facts: &'a dyn SqlFactContext,

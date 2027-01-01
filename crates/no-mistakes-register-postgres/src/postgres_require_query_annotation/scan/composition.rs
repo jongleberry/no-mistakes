@@ -1,10 +1,11 @@
 //! Parse diagnostics preserve independently decidable annotation-head findings.
 use super::RULE_ID;
-use no_mistakes_core::codebase::check_facts::SqlFactContext;
-use no_mistakes_core::codebase::postgres::{
+use crate::postgres::{
     EmbeddedSqlFileFacts, EmbeddedSqlOptions, SqlObligationVerdict, SqlStatementFileFacts,
     SqlVerdictStatus,
 };
+use crate::CheckFactMapPostgresExt as _;
+use no_mistakes_core::codebase::check_facts::SqlFactContext;
 use no_mistakes_core::fx::{FxHashMap, FxHashSet};
 
 pub(super) fn diagnostics(
@@ -31,9 +32,7 @@ pub(super) fn diagnostics(
             {
                 // The recovered text is complete even when SQL parsing fails.
                 // Skip SQL-semantic analysis, but keep a definite missing head.
-                if !no_mistakes_core::codebase::postgres::sql_requires_query_annotation(
-                    &variant.sql_text,
-                ) {
+                if !crate::postgres::sql_requires_query_annotation(&variant.sql_text) {
                     invalid.insert((call_index, variant_index));
                 }
                 skipped += 1;

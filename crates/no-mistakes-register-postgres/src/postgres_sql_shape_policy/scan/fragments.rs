@@ -1,5 +1,5 @@
-use no_mistakes_core::codebase::postgres::prepared::PreparedSqlFragment;
-use no_mistakes_core::codebase::postgres::statements::SqlFactSite;
+use crate::postgres::prepared::PreparedSqlFragment;
+use crate::postgres::statements::SqlFactSite;
 use no_mistakes_core::fx::{FxHashMap, FxHashSet};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
@@ -25,7 +25,7 @@ impl Findings {
         &mut self,
         rel: &str,
         output: &mut no_mistakes_core::codebase::rules::PostgresFindings,
-        facts: &no_mistakes_core::codebase::postgres::SqlStatementFileFacts,
+        facts: &crate::postgres::SqlStatementFileFacts,
         source: Option<&str>,
         opts: &super::CompiledOptions,
         dedup: &mut no_mistakes_core::codebase::rules::VariantFindingDedup,
@@ -53,7 +53,7 @@ impl Findings {
     pub(super) fn push_complete(
         &mut self,
         output: &mut no_mistakes_core::codebase::rules::PostgresFindings,
-        facts: &no_mistakes_core::codebase::postgres::SqlStatementFileFacts,
+        facts: &crate::postgres::SqlStatementFileFacts,
         site: SqlFactSite,
         source: Option<&str>,
         finding: RuleFinding,

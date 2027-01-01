@@ -3,10 +3,10 @@ use super::super::{alias, dynamic, modules, names, resolve, scan, tags, visible}
 use super::support::{
     assert_from, bind, call, catalog, ctx, fragment_facts, import, named, span, sql_tag, world,
 };
+use crate::postgres::embedded::TrustedSqlTag;
 use no_mistakes_core::codebase::dependencies::extract::{
     CallableId, ImportKind, ImportedBindingKind, ValueExpression,
 };
-use no_mistakes_core::codebase::postgres::embedded::TrustedSqlTag;
 use no_mistakes_core::codebase::ts_source::facts::TsFileFacts;
 use no_mistakes_core::config::v2::NoMistakesConfig;
 use std::path::Path;

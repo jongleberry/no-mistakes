@@ -39,7 +39,7 @@ impl Facts for CheckFactMap {
         path: &Path,
         options: &EmbeddedSqlOptions,
     ) -> anyhow::Result<&EmbeddedSqlFileFacts> {
-        self.embedded_sql(path, options)
+        (crate::codebase::postgres_analysis::hooks().embedded_sql)(self, path, options)
     }
 }
 

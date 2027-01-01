@@ -1,5 +1,5 @@
 use super::*;
-use no_mistakes_core::codebase::postgres::prepared::PreparationError;
+use crate::postgres::prepared::PreparationError;
 use std::sync::Arc;
 
 fn load(name: &str) -> NoMistakesConfig {
@@ -62,7 +62,7 @@ fn shared_and_project_policies_compile_without_changing_advisory_only_behavior()
             "{name}"
         );
         assert_eq!(
-            no_mistakes_core::codebase::postgres::has_sql_advice(&config),
+            crate::postgres::has_sql_advice(&config),
             expected == "advise",
             "{name}"
         );
@@ -79,11 +79,7 @@ fn grouping_unanalyzable_options_accept_default_and_normalized_ignore() {
     ] {
         let config = load(name);
         compile_rule(&config);
-        assert_eq!(
-            no_mistakes_core::codebase::postgres::has_sql_advice(&config),
-            advice,
-            "{name}"
-        );
+        assert_eq!(crate::postgres::has_sql_advice(&config), advice, "{name}");
         if name == "default.yml" {
             assert!(config.rules[0].options.get("unanalyzableSql").is_none());
         }

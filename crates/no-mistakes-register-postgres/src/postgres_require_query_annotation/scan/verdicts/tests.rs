@@ -1,12 +1,13 @@
-use no_mistakes_core::codebase::postgres::SqlVerdictStatus;
+use crate::postgres::SqlVerdictStatus;
+use crate::CheckFileFactsPostgresExt as _;
 use std::path::PathBuf;
 use std::sync::Arc;
 
 #[test]
 fn truncated_variant_ledger_uses_prepared_prefix_and_unknown_policy() {
+    use crate::postgres::{EmbeddedSqlKind, EmbeddedSqlOptions};
     use crate::postgres_require_query_annotation::{Options, UnanalyzableSql};
     use no_mistakes_core::codebase::check_facts::{collect_check_facts, CheckFactPlan};
-    use no_mistakes_core::codebase::postgres::{EmbeddedSqlKind, EmbeddedSqlOptions};
     use no_mistakes_core::codebase::ts_resolver::normalize_path;
 
     let path = normalize_path(
@@ -80,13 +81,13 @@ fn truncated_variant_ledger_uses_prepared_prefix_and_unknown_policy() {
         assert_eq!(rows[1].status, SqlVerdictStatus::ProvenClear);
         assert_eq!(
             rows[1].evidence,
-            Some(no_mistakes_core::codebase::postgres::SqlEvidenceKind::VerifiedPrefix)
+            Some(crate::postgres::SqlEvidenceKind::VerifiedPrefix)
         );
         assert!(!rows[1].advisory);
         assert_eq!(rows[2].status, SqlVerdictStatus::Violation);
         assert_eq!(
             rows[2].evidence,
-            Some(no_mistakes_core::codebase::postgres::SqlEvidenceKind::VerifiedPrefix)
+            Some(crate::postgres::SqlEvidenceKind::VerifiedPrefix)
         );
         assert!(!rows[2].advisory);
     }

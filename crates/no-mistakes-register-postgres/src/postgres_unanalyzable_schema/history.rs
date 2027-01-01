@@ -1,4 +1,5 @@
 //! Migration statements that leave a foreign key index or a constraint validation undecided.
+use crate::CheckFactMapPostgresExt as _;
 use anyhow::Result;
 use no_mistakes_core::codebase::check_facts::CheckFactMap;
 use no_mistakes_core::codebase::rules::{postgres_constraint_validate, postgres_fk_index};

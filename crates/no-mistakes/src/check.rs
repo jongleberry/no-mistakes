@@ -183,5 +183,9 @@ fn timing_metadata(
     })
 }
 
+#[cfg(any(test, feature = "test-support"))]
+#[doc(hidden)]
+pub use run::run_root_for_test;
+
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;

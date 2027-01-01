@@ -91,10 +91,10 @@ fn flags_correlated_exists_unions_recovered_from_sql_builders() {
     let root = fixture("fail-embedded-builders");
     let builders = root.join("src/builders.ts");
     let source = std::fs::read_to_string(&builders).unwrap();
-    let embedded = no_mistakes_core::codebase::postgres::extract_embedded_sql_from_source(
+    let embedded = crate::postgres::extract_embedded_sql_from_source(
         &builders,
         &source,
-        &no_mistakes_core::codebase::postgres::EmbeddedSqlOptions::configured("@example/db", &[]),
+        &crate::postgres::EmbeddedSqlOptions::configured("@example/db", &[]),
     );
     assert!(embedded.fragments.iter().any(|fragment| {
         fragment.sql_text.as_deref().is_some_and(|sql| {
@@ -108,10 +108,10 @@ fn reports_an_unsafe_fluent_builder_once() {
     let root = fixture("fail-embedded-builder-overlap");
     let builders = root.join("src/builders.ts");
     let source = std::fs::read_to_string(&builders).unwrap();
-    let embedded = no_mistakes_core::codebase::postgres::extract_embedded_sql_from_source(
+    let embedded = crate::postgres::extract_embedded_sql_from_source(
         &builders,
         &source,
-        &no_mistakes_core::codebase::postgres::EmbeddedSqlOptions::configured("@example/db", &[]),
+        &crate::postgres::EmbeddedSqlOptions::configured("@example/db", &[]),
     );
     assert_eq!(embedded.fragments.len(), 1, "{:#?}", embedded.fragments);
 }
@@ -121,10 +121,10 @@ fn reports_a_multiline_builder_overlap_once() {
     let root = fixture("fail-embedded-builder-multiline-overlap");
     let builders = root.join("src/builders.ts");
     let source = std::fs::read_to_string(&builders).unwrap();
-    let embedded = no_mistakes_core::codebase::postgres::extract_embedded_sql_from_source(
+    let embedded = crate::postgres::extract_embedded_sql_from_source(
         &builders,
         &source,
-        &no_mistakes_core::codebase::postgres::EmbeddedSqlOptions::configured("@example/db", &[]),
+        &crate::postgres::EmbeddedSqlOptions::configured("@example/db", &[]),
     );
     assert_eq!(embedded.fragments.len(), 1, "{:#?}", embedded.fragments);
 }

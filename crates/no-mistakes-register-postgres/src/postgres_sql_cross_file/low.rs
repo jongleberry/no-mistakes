@@ -1,5 +1,7 @@
 //! Conservative syntax tier shared by SQL identifier policy adopters.
 use super::{compile, Options};
+use crate::CheckFactMapPostgresExt as _;
+use crate::CheckFileFactsPostgresExt as _;
 use no_mistakes_core::codebase::check_facts::{CheckFactMap, SqlFactContext};
 
 use anyhow::Result;
@@ -36,7 +38,7 @@ pub(crate) fn check(
                 .unwrap_or(index)
         });
     let application_key =
-        no_mistakes_core::codebase::postgres::sql_identifier_syntax::helper_recovery::ApplicationKey::new(
+        crate::postgres::sql_identifier_syntax::helper_recovery::ApplicationKey::new(
             &options.embedded,
             rule_id,
             local_index,

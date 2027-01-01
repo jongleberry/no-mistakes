@@ -1,10 +1,10 @@
 use super::super::UnanalyzableSql;
 use super::{CompiledOptions, RULE_ID};
+use crate::postgres::{EmbeddedSqlKind, SqlEvidenceKind, SqlObligationVerdict, SqlVerdictStatus};
+use crate::CheckFactMapPostgresExt as _;
+use crate::CheckFileFactsPostgresExt as _;
 use anyhow::{Context, Result};
 use no_mistakes_core::codebase::check_facts::SqlFactContext;
-use no_mistakes_core::codebase::postgres::{
-    EmbeddedSqlKind, SqlEvidenceKind, SqlObligationVerdict, SqlVerdictStatus,
-};
 use no_mistakes_core::codebase::rules::PostgresFindings;
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -43,7 +43,7 @@ pub(super) fn scan(
             let helper = heads.and_then(|heads| {
                 heads.annotation_helper(*span, &opts.embedded.sql_literal_helpers)
             });
-            use no_mistakes_core::codebase::postgres::query_annotation::heads::HeadProof;
+            use crate::postgres::query_annotation::heads::HeadProof;
             let visible = helper.map_or_else(
                 || heads.is_some_and(|heads| heads.accepts(*span)),
                 |proof| proof == HeadProof::Literal,

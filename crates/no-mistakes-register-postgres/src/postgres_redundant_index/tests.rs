@@ -10,7 +10,7 @@ fn fixture_rule_options(yaml: &str) -> no_mistakes_rule_kernel::config::rules::R
 
 #[test]
 fn partial_index_advice_uses_the_origin_of_a_catalog_projection() {
-    use no_mistakes_core::codebase::postgres::{SchemaCatalog, SqlVerdictStatus};
+    use crate::postgres::{SchemaCatalog, SqlVerdictStatus};
     use std::sync::Arc;
 
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -44,7 +44,7 @@ fn partial_index_advice_uses_the_origin_of_a_catalog_projection() {
 
 #[test]
 fn source_overlay_without_table_identity_cannot_use_the_allow_list() {
-    use no_mistakes_core::codebase::postgres::extract_schema_facts;
+    use crate::postgres::extract_schema_facts;
     use no_mistakes_core::codebase::ts_source::FileInventory;
     use std::sync::Arc;
 
@@ -179,7 +179,7 @@ fn migration_runner_requires_repeated_definitions_and_known_values() {
 
 #[test]
 fn uncertain_index_comparisons_follow_the_analysis_policy() {
-    use no_mistakes_core::codebase::postgres::{extract_schema_facts, SqlVerdictStatus};
+    use crate::postgres::{extract_schema_facts, SqlVerdictStatus};
     use no_mistakes_core::codebase::ts_source::FileInventory;
     use std::sync::Arc;
 

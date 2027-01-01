@@ -1,5 +1,5 @@
 use super::{check_with_files, config, fixture_root};
-use no_mistakes_core::codebase::postgres::extract_sql_statement_facts;
+use crate::postgres::extract_sql_statement_facts;
 
 #[test]
 fn statement_anchor_requires_a_matching_line_directive() {

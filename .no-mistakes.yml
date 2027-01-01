@@ -278,9 +278,9 @@ checks:
         - test-cases/codebase-analysis/postgres-catalog-supplement/fixture/ordering-with-migrations.json
         - test-cases/codebase-analysis/postgres-catalog-supplement/fixture/ordering-with-migrations.yml
         - test-cases/codebase-analysis/postgres-catalog-supplement/fixture/partial-evidence.ts
-        - "crates/no-mistakes/src/codebase/postgres/catalog_checks{.rs,/**}"
-        - "crates/no-mistakes/src/codebase/postgres/executed_source.rs"
-        - "crates/no-mistakes/src/codebase/postgres/executed_source/**"
+        - "crates/no-mistakes-register-postgres/src/postgres/catalog_checks{.rs,/**}"
+        - "crates/no-mistakes-register-postgres/src/postgres/executed_source.rs"
+        - "crates/no-mistakes-register-postgres/src/postgres/executed_source/**"
       command:
         [
           cargo,
@@ -1977,20 +1977,21 @@ rules:
             - rust-workspace-validation
             - rust-integration-validation
         - files:
-            - crates/no-mistakes/src/codebase/postgres/catalog_checks.rs
+            - crates/no-mistakes-register-postgres/src/postgres/catalog_checks.rs
           programs: [cargo]
           expect:
-            - rust-architecture-validation
+            - rust-integration-validation
+            - rust-napi-validation
             - rust-postgres-engine-contract
+            - rust-register-postgres-validation
         - files:
-            - crates/no-mistakes/src/codebase/postgres/executed_source.rs
-            - crates/no-mistakes/src/codebase/postgres/executed_source/output.rs
+            - crates/no-mistakes-register-postgres/src/postgres/executed_source.rs
+            - crates/no-mistakes-register-postgres/src/postgres/executed_source/output.rs
           programs: [cargo]
           include:
             - rust-postgres-engine-contract
           forbid:
             - rust-workspace-validation
-            - rust-integration-validation
         - files:
             - crates/no-mistakes-cli/tests/postgres_engine_contract.rs
           programs: [cargo]

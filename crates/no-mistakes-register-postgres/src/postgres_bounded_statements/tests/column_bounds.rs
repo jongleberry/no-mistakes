@@ -22,7 +22,7 @@ fn programmatic_column_bound_advice_keeps_application_identity() {
     .unwrap();
     let files = vec![root.join("schema.json")];
     let sources = no_mistakes_core::codebase::rules::source_store_for_files(&files);
-    let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+    let facts = crate::postgres::prepare_rule_sql_facts(
         &root,
         &files,
         sources.clone(),

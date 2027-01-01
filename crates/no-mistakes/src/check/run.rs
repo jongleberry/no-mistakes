@@ -1,5 +1,31 @@
 use super::{check_runner, CheckArgs, PathBuf, Result};
 
+#[cfg(any(test, feature = "test-support"))]
+pub fn run_root_for_test(root: PathBuf) -> Result<std::process::ExitCode> {
+    super::run(CheckArgs {
+        root,
+        config: None,
+        tsconfig: None,
+        effort: None,
+        files: Vec::new(),
+        only: Vec::new(),
+        skip: Vec::new(),
+        format: super::CheckFormat::Human,
+        json: false,
+        include_suppressed: false,
+        include_runner_config_deadlines: false,
+        write_baseline: false,
+        allow_growth: false,
+        include_sql_verdicts: false,
+        connection_env: None,
+        catalog_conflicts: Default::default(),
+        catalog_conflict_treatment: Default::default(),
+        base: None,
+        timings: false,
+        verbose_timings: false,
+    })
+}
+
 pub(super) fn run_selected_checks(
     root: PathBuf,
     args: &CheckArgs,

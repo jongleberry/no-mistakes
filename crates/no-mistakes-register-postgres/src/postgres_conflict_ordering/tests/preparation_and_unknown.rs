@@ -1,3 +1,4 @@
+use crate::CheckFactMapPostgresExt as _;
 #[test]
 fn accepts_no_saved_catalog_path() {
     let compiled = compile_options(&Options::default()).unwrap();
@@ -31,7 +32,7 @@ fn prepared_scan_contextualizes_a_missing_embedded_sql_projection() {
     facts.postgres_catalogs_mut().insert(
         "schema.json".to_string(),
         Ok(std::sync::Arc::new(
-            no_mistakes_core::codebase::postgres::SchemaCatalog::default(),
+            crate::postgres::SchemaCatalog::default(),
         )),
     );
     let compiled = compile_options(&Options {

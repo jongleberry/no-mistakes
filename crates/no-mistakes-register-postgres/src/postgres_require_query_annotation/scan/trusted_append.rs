@@ -1,5 +1,6 @@
+use crate::postgres::{EmbeddedSqlCall, EmbeddedSqlKind};
+use crate::CheckFileFactsPostgresExt as _;
 use no_mistakes_core::codebase::check_facts::CheckFactMap;
-use no_mistakes_core::codebase::postgres::{EmbeddedSqlCall, EmbeddedSqlKind};
 use std::path::Path;
 
 pub(super) fn accepts(

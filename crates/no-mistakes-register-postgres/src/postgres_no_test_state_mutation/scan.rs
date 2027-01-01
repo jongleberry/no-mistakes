@@ -1,6 +1,6 @@
 use super::{CompiledOptions, RULE_ID};
+use crate::postgres::SqlBranchJudgment;
 use no_mistakes_core::codebase::check_facts::SqlFactContext;
-use no_mistakes_core::codebase::postgres::SqlBranchJudgment;
 use no_mistakes_core::codebase::ts_source::{relative_slash_path, SourceStore};
 use no_mistakes_postgres_rules::no_test_state_mutation::{evaluate, unknown, unparsed, violates};
 use std::path::{Path, PathBuf};
@@ -19,8 +19,8 @@ pub(super) fn scan(
         let embedded = facts.embedded_sql(path, &options.policy.embedded)?;
         let statements = facts.postgres_statements(path, Some(&options.policy.embedded))?;
         if facts.wants_sql_verdicts() {
-            no_mistakes_core::codebase::postgres::record_sql_policy_verdicts(
-                no_mistakes_core::codebase::postgres::SqlPolicyVerdictContext {
+            crate::postgres::record_sql_policy_verdicts(
+                crate::postgres::SqlPolicyVerdictContext {
                     facts,
                     embedded,
                     statements,

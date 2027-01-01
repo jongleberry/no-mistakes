@@ -1,10 +1,11 @@
 use super::{evaluator, RULE_ID};
 use crate::native_sql_advice::{NativeSqlAdvice, NativeSqlAdviceCache};
+use crate::postgres::statements::SqlFactSite;
+use crate::postgres::SqlPolicyVerdictContext;
+use crate::CheckFactMapPostgresExt as _;
 use anyhow::Result;
 use evaluator::{finding, unanalyzable_call, unparsed, CompiledOptions, ViewEvent};
 use no_mistakes_core::codebase::check_facts::SqlFactContext;
-use no_mistakes_core::codebase::postgres::statements::SqlFactSite;
-use no_mistakes_core::codebase::postgres::SqlPolicyVerdictContext;
 use no_mistakes_core::codebase::rules::{PostgresFindings, VariantFindingDedup};
 use no_mistakes_core::codebase::ts_source::{relative_slash_path, SourceStore};
 use std::path::{Path, PathBuf};
@@ -40,7 +41,7 @@ pub(super) fn scan(
         if let Some(embedded) =
             embedded.filter(|_| facts.wants_sql_verdicts() || opts.advise_unanalyzable)
         {
-            no_mistakes_core::codebase::postgres::record_sql_policy_verdicts(
+            crate::postgres::record_sql_policy_verdicts(
                 SqlPolicyVerdictContext {
                     facts,
                     embedded,
@@ -54,7 +55,7 @@ pub(super) fn scan(
                 |_, _, statement| evaluator::judge(statement),
             );
             if let Some(views) = &views {
-                no_mistakes_core::codebase::postgres::record_sql_policy_verdicts(
+                crate::postgres::record_sql_policy_verdicts(
                     SqlPolicyVerdictContext {
                         facts,
                         embedded,

@@ -1,5 +1,5 @@
 use super::*;
-use no_mistakes_core::codebase::postgres::SqlVerdictStatus;
+use crate::postgres::SqlVerdictStatus;
 use no_mistakes_core::config::v2::schema::{RuleDef, RuleScope};
 
 // Output cases also recorded in cli_postgres_snapshot_undeclared_executors.
@@ -31,14 +31,9 @@ fn missing_types_follow_policy_without_becoming_executed_sql() {
     ] {
         let (root, config, files) = inputs(policy);
         let sources = super::super::source_store_for_files(&files);
-        let mut facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
-            &root,
-            &files,
-            sources,
-            &config,
-            &[RULE],
-        )
-        .unwrap();
+        let mut facts =
+            crate::postgres::prepare_rule_sql_facts(&root, &files, sources, &config, &[RULE])
+                .unwrap();
         facts.enable_sql_verdicts();
         let findings = check(&root, &config, RULE, &files, &facts).unwrap();
         assert_eq!(findings.len(), expected_findings, "{policy}: {findings:?}");
@@ -66,14 +61,8 @@ fn declared_imported_types_keep_type_specific_diagnostics_through_constructor_al
         ..Default::default()
     });
     let sources = super::super::source_store_for_files(&files);
-    let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
-        &root,
-        &files,
-        sources,
-        &config,
-        &[RULE],
-    )
-    .unwrap();
+    let facts =
+        crate::postgres::prepare_rule_sql_facts(&root, &files, sources, &config, &[RULE]).unwrap();
     let findings = check(&root, &config, RULE, &files, &facts).unwrap();
     assert_eq!(findings.len(), 1, "{findings:#?}");
     assert!(findings[0]

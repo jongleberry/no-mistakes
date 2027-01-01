@@ -59,8 +59,8 @@ impl Link<'_> {
         items
     }
 
-    /// A previously opaque wrapper under a control can now be proved to
-    /// forward the caller's children, e.g. a span component.
+    /// The control tag of a component whose returned control provably
+    /// forwards the caller's children, e.g. through a span component.
     pub(super) fn through_wrapper(&self, key: &Key) -> Option<&'static str> {
         let Render::Control(tag, content) = self.component(key)?.output.as_ref()? else {
             return None;

@@ -133,8 +133,8 @@ src/queues.mts:3:withRetry
   Failures without retained source also fail because missing edges cannot prove
   independence.
 - Check `possible` and `warnings` before changing a native member. For C#,
-  verify the field in the sibling partial declaration or the factory overload
-  that initializes the local. For Swift, check shadowing in extensions and
+  verify the field in the sibling partial declaration, the factory overload,
+  or the conversions on both branches of a conditional or `??` initializer. For Swift, check shadowing in extensions and
   compare receiver types when files declare the same name. Query the type
   name for Swift construction sites.
 - In signature-impact mode, `--format paths` emits only suggested test files

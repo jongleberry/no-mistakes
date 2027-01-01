@@ -106,7 +106,7 @@ fn build_report(file: &Path, symbol: &str, view: &View) -> Result<SignatureImpac
         if !possible.is_empty() {
             warnings.push(ImpactWarning {
                 r#type: "inferred-receiver",
-                message: "Possible callers infer the receiver from a partial type field or a factory return type. Shadowing and overload resolution can change the binding.".into(),
+                message: "Possible callers use a partial field, a factory result or different types across initializer branches. Shadowing, overloads and conversions can change the binding.".into(),
             });
         }
         for path in crate::codebase::dotnet::csharp_invocations::extension_callers(

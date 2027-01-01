@@ -1,4 +1,5 @@
 mod inferred;
+mod initializer;
 mod static_imports;
 use super::csharp_declarations::Visibility;
 use std::collections::{BTreeSet, HashMap};
@@ -94,28 +95,15 @@ fn record_var_decl<'a>(
         }
         if let Some(ty) = &explicit_type {
             inferred::field(node, &name, ty, visibility);
+            bindings.entry(name).or_default().insert(ty.clone());
         } else {
-            factories.initializer(child, source);
-        }
-        let ty = explicit_type
-            .clone()
-            .or_else(|| initializer_created_type(child, source));
-        if let Some(ty) = ty {
-            bindings.entry(name).or_default().insert(ty);
+            let values = initializer::values(child, source);
+            factories.initializer(child, &source[name_node.byte_range()], values.candidates);
+            if !values.types.is_empty() {
+                bindings.entry(name).or_default().extend(values.types);
+            }
         }
     }
-}
-
-fn initializer_created_type(declarator: Node<'_>, source: &str) -> Option<String> {
-    let mut cursor = declarator.walk();
-    for child in declarator.named_children(&mut cursor) {
-        if child.kind() == "object_creation_expression" {
-            return child
-                .child_by_field_name("type")
-                .and_then(|n| extract_type_name(n, source));
-        }
-    }
-    None
 }
 
 fn record_static_using(node: Node<'_>, source: &str, static_usings: &mut BTreeSet<String>) {

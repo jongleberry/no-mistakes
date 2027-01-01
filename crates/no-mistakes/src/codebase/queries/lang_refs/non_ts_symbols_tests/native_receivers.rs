@@ -36,3 +36,58 @@ fn native_receiver_impact_keeps_generic_partial_factory_and_extension_uses() {
     let gauge = impact_val(&root, "Forge/Sources/Forge/Gauge.swift", "pressure");
     assert!(caller_files(&gauge["productionCallers"]).is_empty());
 }
+
+#[test]
+fn native_receiver_impact_follows_initializer_values_only() {
+    let root = no_mistakes_invocation::RepoPath::resolve_os_path(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/symbols/native-receivers",
+    );
+    let vessel = impact_val(&root, "Kiln/Vessel.cs", "Coat");
+    let callers = &vessel["productionCallers"];
+    assert_eq!(
+        caller_files(callers),
+        [
+            "Kiln/Awaited.cs",
+            "Kiln/AwaitedGeneric.cs",
+            "Kiln/AwaitedLocal.cs",
+            "Kiln/AwaitedParameter.cs",
+            "Kiln/AwaitedValue.cs",
+            "Kiln/Cast.cs",
+            "Kiln/CastSame.cs",
+            "Kiln/Choice.cs",
+            "Kiln/Converted.cs",
+            "Kiln/Fallback.cs",
+            "Kiln/Forgiven.cs",
+            "Kiln/Grouped.cs",
+            "Kiln/Mixed.cs",
+            "Kiln/MixedFallback.cs",
+            "Kiln/MixedParameter.cs",
+        ]
+    );
+    for caller in callers.as_array().unwrap() {
+        let file = caller["file"].as_str().unwrap();
+        if file.starts_with("Kiln/Mixed") || file == "Kiln/AwaitedLocal.cs" {
+            assert_eq!(caller["possible"], true, "{file}");
+        } else {
+            assert!(caller.get("possible").is_none(), "{file}");
+        }
+    }
+    let goblet = impact_val(&root, "Kiln/Goblet.cs", "Coat");
+    assert_eq!(
+        caller_files(&goblet["productionCallers"]),
+        [
+            "Kiln/Mixed.cs",
+            "Kiln/MixedFallback.cs",
+            "Kiln/MixedParameter.cs",
+            "Kiln/WrappedFactory.cs",
+        ]
+    );
+    for caller in goblet["productionCallers"].as_array().unwrap() {
+        assert_eq!(caller["possible"], true);
+    }
+    assert!(goblet["warnings"][0]["message"]
+        .as_str()
+        .unwrap()
+        .contains("branches"));
+}

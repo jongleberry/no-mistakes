@@ -52,8 +52,11 @@ A C# call such as `clay.Stamp<int>(3)` refers to `Stamp`. A field in another
 part of the same partial type can supply the receiver type. A local initialized
 by a factory can also get its type from the factory's return declaration.
 Signature impact marks these inferred callers as possible because a local
-binding or another overload can change the result. Constructing an object
-inside a factory argument does not establish the type returned by the factory.
+binding or another overload can change the result. Parentheses and a null-forgiving operator preserve the initializer's type.
+A cast or `as` supplies its own target type. When the arms of a conditional
+or `??` yield different receiver types, either can be a possible caller
+binding. Awaiting a known task uses its result type. Constructing an object
+inside an arbitrary factory argument does not establish the return type.
 
 In Swift, an extension can read a property of the extended type without
 writing `self.`. Signature impact retains these possible reads because local

@@ -1,4 +1,8 @@
-use super::{clean_ident, extract_type_name, HashMap, Node, Visibility};
+use super::{
+    clean_ident,
+    initializer::{value_type, Candidate},
+    HashMap, Node, Visibility,
+};
 
 pub(super) fn field(node: Node<'_>, name: &str, ty: &str, visibility: &mut Visibility) {
     if visibility.parts.is_empty() {
@@ -19,7 +23,7 @@ pub(super) fn field(node: Node<'_>, name: &str, ty: &str, visibility: &mut Visib
 #[derive(Default)]
 pub(super) struct Factories<'a> {
     methods: HashMap<(usize, &'a str), Vec<Node<'a>>>,
-    locals: HashMap<&'a str, Vec<(Node<'a>, Node<'a>)>>,
+    locals: HashMap<&'a str, Vec<(Node<'a>, Candidate<'a>)>>,
 }
 
 impl<'a> Factories<'a> {
@@ -51,24 +55,17 @@ impl<'a> Factories<'a> {
         }
     }
 
-    pub(super) fn initializer(&mut self, node: Node<'a>, source: &'a str) {
-        let Some(call) = node
-            .named_child(1)
-            .filter(|c| c.kind() == "invocation_expression")
-        else {
-            return;
-        };
-        let Some(method) = call
-            .child_by_field_name("function")
-            .filter(|c| matches!(c.kind(), "identifier" | "member_access_expression"))
-        else {
-            return;
-        };
-        if let Some(name) = node.child_by_field_name("name") {
+    pub(super) fn initializer(
+        &mut self,
+        node: Node<'a>,
+        name: &'a str,
+        candidates: Vec<Candidate<'a>>,
+    ) {
+        if !candidates.is_empty() {
             self.locals
-                .entry(&source[name.byte_range()])
+                .entry(name)
                 .or_default()
-                .push((node, method));
+                .extend(candidates.into_iter().map(|c| (node, c)));
         }
     }
 
@@ -105,7 +102,16 @@ impl<'a> Factories<'a> {
                     {
                         continue;
                     }
-                    self.record_return(*method, owner, source, member, visibility);
+                    match method {
+                        Candidate::Branch(ty) => {
+                            visibility.inferred.insert((ty.clone(), member.into()));
+                        }
+                        Candidate::Factory(method, awaited) => {
+                            self.record_return(
+                                *method, *awaited, owner, source, member, visibility,
+                            );
+                        }
+                    }
                 }
                 break;
             }
@@ -116,12 +122,16 @@ impl<'a> Factories<'a> {
     fn record_return(
         &self,
         method: Node<'a>,
+        awaited: bool,
         owner: usize,
         source: &str,
         member: &str,
         visibility: &mut Visibility,
     ) {
         if method.kind() == "member_access_expression" {
+            if awaited {
+                return;
+            }
             if let (Some(qualifier), Some(name)) = (
                 method.child_by_field_name("expression"),
                 method.child_by_field_name("name"),
@@ -142,7 +152,7 @@ impl<'a> Factories<'a> {
             .into_iter()
             .flatten()
         {
-            if let Some(name) = extract_type_name(*ty, source) {
+            if let Some(name) = value_type(*ty, source, awaited) {
                 visibility.inferred.insert((name, member.into()));
             }
         }

@@ -84,6 +84,28 @@ impl Names<'_> {
         }
     }
 
+    /// A known collection or a plain method implementation can share a
+    /// queue method name. A shadowed constructor is not a built-in.
+    pub fn ordinary(&self, value: &Expression<'_>, bindings: &ObjectBindings<'_>) -> bool {
+        use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
+        use oxc_ast::ast::ObjectPropertyKind;
+        match value.get_inner_expression() {
+            Expression::NewExpression(new) => {
+                let Expression::Identifier(id) = new.callee.get_inner_expression() else {
+                    return false;
+                };
+                let name = id.name.as_str();
+                matches!(name, "Set" | "Map" | "WeakSet" | "WeakMap")
+                    && !self.imports.contains(name)
+                    && ObjectBinding::in_scope(bindings.named(name), name, id.span.start).is_none()
+            }
+            Expression::ObjectExpression(obj) => matches!(obj.properties.as_slice(),
+                [ObjectPropertyKind::MethodProperty(method)]
+                if !method.key.is_computed() && matches!(static_property_key_name(&method.key).as_deref(), Some("add" | "publish"))),
+            _ => false,
+        }
+    }
+
     /// Whether any branch of the value constructs a queue.
     pub fn constructs(&self, value: &Expression<'_>, bindings: &ObjectBindings<'_>) -> bool {
         match value.get_inner_expression() {

@@ -108,6 +108,26 @@ fn namespace_and_field_reads_keep_the_defining_files_defaults() {
         .all(|row| row.queue_file.as_deref() == Some("src/warehouse.ts")));
 
     let fields = analyze_project(&fixture("member-defaults"), None, &[]).unwrap();
+    let edges = fields
+        .edges
+        .iter()
+        .map(|e| (e.from.as_str(), e.to.as_str()))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        edges,
+        [
+            ("send.ts", "owner.ts#with-default"),
+            ("send.ts", "owner.ts#without-default")
+        ]
+    );
+    assert_eq!(
+        fields
+            .check
+            .iter()
+            .filter(|row| row.kind == "unmatched-producer")
+            .count(),
+        2
+    );
     let missing = fields
         .check
         .iter()
@@ -121,10 +141,10 @@ fn namespace_and_field_reads_keep_the_defining_files_defaults() {
 fn uncertain_owners_warn_where_their_stable_twins_link() {
     let uncertain = analyze_project(&fixture("member-uncertain"), None, &[]).unwrap();
     let stable = analyze_project(&fixture("member-stable"), None, &[]).unwrap();
-    for report in [&uncertain, &stable] {
-        assert_eq!(report.producers.len(), 7, "{:?}", report.producers);
-        assert_eq!(report.workers.len(), 9);
-    }
+    assert_eq!(stable.producers.len(), 7);
+    assert_eq!(stable.workers.len(), 9);
+    assert_eq!(uncertain.producers.len(), 9, "{:?}", uncertain.producers);
+    assert_eq!(uncertain.workers.len(), 10);
     assert!(
         stable.producers.iter().all(|p| p.queue_name.is_some()),
         "{:?}",
@@ -141,9 +161,19 @@ fn uncertain_owners_warn_where_their_stable_twins_link() {
         uncertain.producers
     );
     assert!(uncertain.edges.is_empty(), "{:?}", uncertain.edges);
-    for (message, calls, keys) in [
-        ("dynamic or unresolved queue producer", 6..=10, [4, 9]),
-        ("dynamic or unresolved queue worker", 11..=15, [5, 10]),
+    for (message, calls, rebound, keys) in [
+        (
+            "dynamic or unresolved queue producer",
+            6..=10,
+            &[19, 23][..],
+            [4, 9],
+        ),
+        (
+            "dynamic or unresolved queue worker",
+            11..=15,
+            &[20][..],
+            [5, 10],
+        ),
     ] {
         let mut actual = uncertain
             .diagnostics
@@ -153,6 +183,7 @@ fn uncertain_owners_warn_where_their_stable_twins_link() {
             .collect::<Vec<_>>();
         actual.sort_unstable();
         let expected = calls
+            .chain(rebound.iter().copied())
             .map(|line| ("src/b.ts", line))
             .chain(keys.map(|line| ("src/keys.ts", line)))
             .collect::<Vec<_>>();
@@ -201,4 +232,32 @@ fn unread_owner_keeps_both_sides_unresolved() {
         .collect::<Vec<_>>();
     lines.sort_unstable();
     assert_eq!(lines, (6..=15).collect::<Vec<_>>());
+}
+
+#[test]
+fn opaque_members_keep_sends_and_known_unrelated_fields_stay_quiet() {
+    let report = analyze_project(&fixture("member-opaque"), None, &[]).unwrap();
+    let mut warnings = report
+        .diagnostics
+        .iter()
+        .filter(|d| d.message == "dynamic or unresolved queue producer")
+        .map(|d| (d.file.as_str(), d.line))
+        .collect::<Vec<_>>();
+    warnings.sort_unstable();
+    let expected = (17..=23)
+        .chain([26, 28, 30, 32, 33])
+        .map(|line| ("src/registry.ts", line))
+        .chain((3..=11).chain([15, 16]).map(|line| ("src/use.ts", line)))
+        .collect::<Vec<_>>();
+    assert_eq!(warnings, expected, "{:?}", report.producers);
+    assert!(report.edges.is_empty(), "{:?}", report.edges);
+    assert!(
+        report
+            .check
+            .iter()
+            .any(|row| row.kind == "unmatched-worker-unresolved-producers"
+                && row.job.as_deref() == Some("send")),
+        "{:?}",
+        report.check
+    );
 }

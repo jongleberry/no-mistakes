@@ -17,6 +17,8 @@ Use a static class field, a `const` instance created with `new`, or a
 `const` object literal to hold a queue. Producers on these fields and
 workers using their `.name` follow the owner through imports and barrels.
 Keep the instance and the field stable so the graph can identify the queue.
+A proven imported field can have an enqueue edge without a worker edge.
+Run `queues check --include-diagnostics` to see which handler is missing.
 
 A glide-mq `Broadcast.publish` uses its subject as the job identity.
 An inline constructor identifies the same stream as a stored instance.

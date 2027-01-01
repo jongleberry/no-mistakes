@@ -2,7 +2,7 @@
 //! same value exports (including barrels) as ordinary queue declarations.
 use super::{member_flow::activate_flow, queue_origin::imported_origin};
 use crate::extract_model::{FileFacts, LocalQueue, QueueLibrary};
-use crate::facts::class_fields::Owner;
+use crate::facts::class_fields::{Member, Owner};
 use no_mistakes_ts_analysis::ts_resolver::ImportResolverFacade;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -39,35 +39,12 @@ fn lookup<R: ImportResolverFacade>(
             break;
         };
         let Some(origin) = imported_origin(facts, resolver, remapper, &current, local) else {
-            // An unread project module or broken barrel is not evidence of
-            // an unrelated receiver. Do not infer queues in external packages.
-            if key.is_none() {
-                if let Some((source, name)) = crate::export_origin::imported_binding(file, local) {
-                    if resolver
-                        .resolve(source, &current)
-                        .and_then(|p| remapper.remap(&p))
-                        .and_then(|p| facts.get(&p))
-                        .is_some_and(|f| f.forwarding.namespace_exports.contains_key(name))
-                    {
-                        return Read::Other;
-                    }
-                }
+            if key.is_none()
+                && crate::ordinary_export::namespace(facts, resolver, remapper, &current, local)
+            {
+                return Read::Other;
             }
-            let project =
-                crate::export_origin::imported_binding(file, local).is_some_and(|(source, _)| {
-                    source.starts_with("./")
-                        || source.starts_with("../")
-                        || resolver.matches_paths_alias(source, &current)
-                        || resolver
-                            .resolve(source, &current)
-                            .and_then(|p| remapper.remap(&p))
-                            .is_some()
-                });
-            return if project {
-                Read::Uncertain
-            } else {
-                Read::Other
-            };
+            return Read::Uncertain;
         };
         current = origin.file;
         file = &facts[&current];
@@ -76,10 +53,10 @@ fn lookup<R: ImportResolverFacade>(
             return field(file, current, *index, !construct, key);
         }
         if *construct {
-            return Read::Other;
+            return Read::Uncertain;
         }
         let Some(next) = members.values.get(&origin.binding) else {
-            return Read::Other;
+            return Read::Uncertain;
         };
         owner = next;
     }
@@ -97,30 +74,24 @@ fn field(
     key: Option<&str>,
 ) -> Read {
     let members = &file.class_fields.members;
-    let Some(key) = key else {
-        return Read::Uncertain;
+    let id = match members.field(index, is_static, key) {
+        Some(Member::Candidate(id)) => id,
+        Some(Member::Other) => return Read::Other,
+        None => return Read::Uncertain,
     };
-    let name = if is_static {
-        format!("static {key}")
-    } else {
-        key.to_owned()
-    };
-    let Some(id) = members.fields.get(&(index, name)) else {
-        return Read::Other;
-    };
-    let library = file.queue_declaration_libraries.get(id).copied();
-    let flow = members.flows.contains(id);
-    let name = match file.queue_declarations.get(id) {
+    let library = file.queue_declaration_libraries.get(&id).copied();
+    let flow = members.flows.contains(&id);
+    let name = match file.queue_declarations.get(&id) {
         Some(LocalQueue::Known(name)) => Some(name.clone()),
-        _ if library.is_some() || flow || file.class_fields.unresolved.contains(id) => None,
-        _ => return Read::Other,
+        _ if library.is_some() || flow || file.class_fields.unresolved.contains(&id) => None,
+        _ => return Read::Uncertain,
     };
     Read::Field(Field {
-        origin: (path, *id),
+        origin: (path, id),
         name,
         library,
         flow,
-        broadcast: file.broadcast_declarations.contains(id) || file.broadcast_types.contains(id),
+        broadcast: file.broadcast_declarations.contains(&id) || file.broadcast_types.contains(&id),
     })
 }
 

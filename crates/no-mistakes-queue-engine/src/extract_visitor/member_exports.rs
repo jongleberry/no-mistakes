@@ -1,7 +1,7 @@
 //! Publish only module-level identities. Local reads still check for shadowing
 //! against the lexical binding at the use site.
 use super::QueueVisitor;
-use crate::facts::class_fields::Owner;
+use crate::facts::class_fields::{Member, Owner};
 use oxc_ast::ast::{
     Class, Declaration, ExportDefaultDeclarationKind, Program, Statement, VariableDeclarationKind,
 };
@@ -18,11 +18,16 @@ impl<'a> QueueVisitor<'a> {
             return;
         }
         let members = &mut self.facts.class_fields.members;
+        for key in std::mem::take(&mut self.fields.ordinary) {
+            members.fields.insert(key, Member::Other);
+        }
         members.flows.extend(&self.fields.flows);
         for (index, fields) in self.fields.ids.iter().enumerate() {
             for (name, &id) in fields {
                 if !self.fields.publish_calls.contains_key(&id) {
-                    members.fields.insert((index, name.clone()), id);
+                    members
+                        .fields
+                        .insert((index, name.clone()), Member::Candidate(id));
                 }
             }
         }
@@ -48,32 +53,23 @@ impl<'a> QueueVisitor<'a> {
         let Some(&index) = self.fields.owners.indices.get(&class.span.start) else {
             return;
         };
-        if self
-            .fields
-            .ids
-            .get(index)
-            .is_none_or(|fields| fields.is_empty())
-        {
-            return;
-        }
-        let classes = &mut self.facts.class_fields.members.classes;
+        let members = &mut self.facts.class_fields.members;
         if let Some(id) = &class.id {
             if self
                 .fields
                 .owners
                 .written(id.name.as_str(), id.symbol_id.get(), self.scoping)
             {
-                self.facts
-                    .class_fields
-                    .members
-                    .values
-                    .insert(id.name.to_string(), Owner::Uncertain);
+                members.values.insert(id.name.to_string(), Owner::Uncertain);
+                if default {
+                    members.values.insert("default".into(), Owner::Uncertain);
+                }
                 return;
             }
-            classes.insert(id.name.to_string(), index);
+            members.classes.insert(id.name.to_string(), index);
         }
         if default {
-            classes.insert("default".into(), index);
+            members.classes.insert("default".into(), index);
         }
     }
 

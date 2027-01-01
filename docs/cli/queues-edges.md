@@ -12,7 +12,9 @@ unmatched finding based on the hidden value.
 A queue on a static field, a constructed instance or an object literal can
 connect a producer to a worker across module boundaries. The graph follows
 the class or object through imports and re-exports. A property name alone
-cannot establish that a receiver is a queue.
+cannot establish that a receiver is a queue. A send through a proven
+imported field keeps its enqueue edge even when there is no matching
+worker. The missing worker still fails the queue check.
 
 Scheduler templates can be local objects or spreads. When the template name cannot be read, the
 graph reports an unresolved producer so checks can account for it, including

@@ -12,6 +12,11 @@ dynamic producer warning, check the relative factory import and its re-exports.
 Use a direct constructor to make the stream visible. Configured `check` also
 includes these warnings.
 
+If a registry send is unresolved, check whether a later spread or computed
+key can overwrite the field. Put the explicit queue last and avoid
+reassigning the owner or a destructured queue. Prefer a direct constructor
+when an imported factory hides the registry.
+
 For job options, a static path such as `all.jobs.mail.add("send", {})`
 resolves through namespace imports and exports. Replace a dynamic key with
 the queue name to check its options. A CommonJS barrel can expose a queue

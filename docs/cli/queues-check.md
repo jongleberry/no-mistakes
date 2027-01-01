@@ -93,8 +93,11 @@ queue A produces only `one` and queue B only `two`, the check reports
 A static field, an instance field or a queue constructed in an object
 literal can identify the queue behind a producer or worker. The checks
 follow these owners across re-exports, literal keys and direct destructuring
-of stable objects. A missing module, a write to the owner or a dynamic key
-leaves a possible queue call unresolved. A known queue with a dynamic name
+of stable objects. A missing module, a write to the owner or destructured
+binding, or a dynamic key leaves a possible queue call unresolved. A spread
+or computed property can overwrite an earlier queue in a literal. Calls on
+that property still warn, as do calls through an imported registry whose
+contents cannot be established. A known queue with a dynamic name
 gives an unresolved producer warning. Unrelated objects with methods named
 `add` or `publish` stay quiet.
 

@@ -62,11 +62,8 @@ impl QueueVisitor<'_> {
         Some((reference, source.clone(), requested))
     }
 
-    /// What `<object>.add(...)` enqueues to when `object` is more than a name:
-    /// `this.queue`, or a member of an import. A local variable that hides the
-    /// import is not one.
-    // Computed namespace reads have their own job-options diagnostic, gated
-    // on whether the namespace actually exports any queues.
+    /// Computed namespace reads have their own job-options diagnostic, gated
+    /// on whether the namespace actually exports any queues.
     pub(crate) fn policy_receiver(
         &mut self,
         object: &Expression<'_>,
@@ -79,6 +76,8 @@ impl QueueVisitor<'_> {
         self.member_receiver(object, at)
     }
 
+    /// Resolve a receiver such as `this.queue`, a class, instance or object
+    /// field, or a member of an import that no local binding hides.
     pub(crate) fn member_receiver(
         &mut self,
         object: &Expression<'_>,

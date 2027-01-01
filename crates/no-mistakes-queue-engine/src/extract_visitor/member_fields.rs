@@ -1,18 +1,32 @@
 use super::QueueVisitor;
 use crate::class_fields::FIELD_ID;
 use crate::extract_model::ProducerBinding;
-use crate::facts::class_fields::Owner;
+use crate::facts::class_fields::{Member, Owner};
 use oxc_ast::ast::{BindingPattern, CallExpression, Expression};
 use oxc_span::GetSpan;
 
 impl<'a> QueueVisitor<'a> {
     pub(super) fn instance(&mut self, expr: &Expression<'_>) -> Option<Owner> {
         match expr.get_inner_expression() {
-            Expression::ObjectExpression(obj) => Some(Owner::Local(
-                *self.fields.owners.indices.get(&obj.span.start)?,
-                false,
-            )),
-            Expression::NewExpression(new) => self.owner(&new.callee, true),
+            Expression::ObjectExpression(obj) => Some(
+                self.fields
+                    .owners
+                    .indices
+                    .get(&obj.span.start)
+                    .map_or(Owner::Uncertain, |&index| Owner::Local(index, false)),
+            ),
+            // Static require calls belong to the CommonJS resolver, which
+            // also excludes shadowed and reassigned loaders.
+            Expression::CallExpression(call)
+                if call.callee.is_specific_id("require")
+                    && no_mistakes_ts_facts::commonjs::static_source(call).is_some() =>
+            {
+                None
+            }
+            Expression::CallExpression(_) => Some(Owner::Uncertain),
+            Expression::NewExpression(new) => {
+                Some(self.owner(&new.callee, true).unwrap_or(Owner::Uncertain))
+            }
             _ => None,
         }
     }
@@ -27,12 +41,8 @@ impl<'a> QueueVisitor<'a> {
             }
             if let Some(scope) = self.scoping {
                 let symbol = symbol?;
-                if let Some(&index) = self
-                    .fields
-                    .owners
-                    .indices
-                    .get(&scope.symbol_span(symbol).start)
-                {
+                let at = scope.symbol_span(symbol).start;
+                if let Some(&index) = self.fields.owners.indices.get(&at) {
                     return Some(Owner::Local(index, !construct));
                 }
             }
@@ -42,15 +52,19 @@ impl<'a> QueueVisitor<'a> {
                         return Some(Owner::Local(index, !construct));
                     }
                 }
-                if self.fields.owners.mutable.contains(&binding.resolve_at)
+                if construct
+                    || self.fields.owners.mutable.contains(&binding.resolve_at)
                     || self.object_bindings.is_mutated(binding.resolve_at)
                 {
                     return Some(Owner::Uncertain);
                 }
-                if construct {
-                    return None;
-                }
-                return self.instance(binding.init?);
+                let init = binding.init?;
+                return match init.get_inner_expression() {
+                    Expression::Identifier(_) | Expression::ConditionalExpression(_) => {
+                        Some(Owner::Uncertain)
+                    }
+                    _ => self.instance(init),
+                };
             }
 
             if self
@@ -63,8 +77,10 @@ impl<'a> QueueVisitor<'a> {
             }
             return None;
         }
-        if !construct && matches!(expr, Expression::NewExpression(_)) {
-            return self.instance(expr);
+        if !construct {
+            if let Some(owner) = self.instance(expr) {
+                return Some(owner);
+            }
         }
         let (key, source, export) = self.namespace_member(expr)?;
         if self.fields.owners.written(&key, None, self.scoping) {
@@ -93,6 +109,9 @@ impl<'a> QueueVisitor<'a> {
                 let (BindingPattern::ObjectPattern(pattern), init) = binding.destructuring? else {
                     return None;
                 };
+                if self.object_bindings.is_mutated(binding.resolve_at) {
+                    return Some(self.unresolved_member(id.span.start));
+                }
                 let prop = pattern.properties.iter().find(|p| {
                     p.value
                         .get_binding_identifier()
@@ -107,23 +126,18 @@ impl<'a> QueueVisitor<'a> {
         let owner = self.owner(base, false)?;
         let id = FIELD_ID | at;
         if let Owner::Local(index, is_static) = owner {
-            let fields = self.fields.ids.get(index)?;
-            if let Some(name) = key {
-                let key = if is_static {
-                    format!("static {name}")
-                } else {
-                    name
-                };
-                let field = *self.facts.class_fields.members.fields.get(&(index, key))?;
-                if !self.fields.reassigned.contains(&field) {
+            match self
+                .facts
+                .class_fields
+                .members
+                .field(index, is_static, key.as_deref())
+            {
+                Some(Member::Other) => return None,
+                Some(Member::Candidate(field)) if !self.fields.reassigned.contains(&field) => {
                     return Some(field);
                 }
-            } else if fields.is_empty() {
-                return None;
+                _ => return Some(self.unresolved_member(at)),
             }
-            self.facts.class_fields.unresolved.insert(id);
-            self.fields.broadcast_types.insert(id);
-            return Some(id);
         }
         // The same syntax can be a namespace re-export. Preserve that
         // resolution path until we know what the module exports.
@@ -144,6 +158,13 @@ impl<'a> QueueVisitor<'a> {
             .insert(id, (owner, key));
         self.fields.maybe_imported.insert(id);
         Some(id)
+    }
+
+    fn unresolved_member(&mut self, at: u32) -> u32 {
+        let id = FIELD_ID | at;
+        self.facts.class_fields.unresolved.insert(id);
+        self.fields.broadcast_types.insert(id);
+        id
     }
 
     pub(super) fn potential_flow(&mut self, binding: &ProducerBinding, call: &CallExpression<'a>) {

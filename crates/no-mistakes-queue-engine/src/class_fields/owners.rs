@@ -96,6 +96,8 @@ impl<'a> ClassFields<'a> {
         }
         let mut fields = Fields::new();
         for prop in &object.properties {
+            // A spread or an unknown key can replace any earlier property.
+            // Only explicit definitions after it can prove a field's value.
             let ObjectPropertyKind::ObjectProperty(p) = prop else {
                 fields.clear();
                 continue;
@@ -115,6 +117,10 @@ impl<'a> ClassFields<'a> {
                     }],
                 },
             );
+        }
+        if fields.is_empty() {
+            // An unindexed literal is an uncertain owner at every read.
+            return;
         }
         self.owners
             .indices

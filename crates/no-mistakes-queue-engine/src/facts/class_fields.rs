@@ -34,13 +34,32 @@ pub const BOUND_DEFAULT: &str = "bound:default";
 pub(crate) struct Members {
     pub classes: HashMap<String, usize>,
     pub values: HashMap<String, Owner>,
-    pub fields: HashMap<(usize, String), u32>,
+    pub fields: HashMap<(usize, String), Member>,
     pub flows: HashSet<u32>,
     pub origins: HashMap<u32, (std::path::PathBuf, u32)>,
     pub namespace: HashMap<u32, String>,
     pub workers: Vec<(usize, u32)>,
     pub reads: HashMap<u32, (Owner, Option<String>)>,
     pub flow_calls: HashMap<u32, Vec<super::ProducerSite>>,
+}
+
+/// Absence from the queue plan alone says nothing about a field's value.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum Member {
+    Candidate(u32),
+    Other,
+}
+
+impl Members {
+    pub fn field(&self, index: usize, is_static: bool, key: Option<&str>) -> Option<Member> {
+        let key = key?;
+        let name = if is_static {
+            format!("static {key}")
+        } else {
+            key.to_owned()
+        };
+        self.fields.get(&(index, name)).copied()
+    }
 }
 
 #[derive(Debug, Clone)]

@@ -37,6 +37,7 @@ pub(crate) struct FieldQueues<'a> {
     pub broadcast_types: FxHashSet<u32>,
     /// Call initializers are candidates only for publish, never ordinary enqueue.
     pub publish_calls: FxHashMap<u32, &'a Expression<'a>>,
+    pub ordinary: Vec<(usize, String)>,
     pub known: Vec<KnownField<'a>>,
     pub unresolved: Vec<u32>,
     pub flows: Vec<u32>,
@@ -95,8 +96,16 @@ impl<'a> FieldQueues<'a> {
                 if field.sources.len() > 1 || field.sources.iter().any(|source| !source.direct) {
                     planned.reassigned.insert(id);
                 }
-                if planned.add(&names, bindings, &name, id, field) {
+                if planned.add(&names, bindings, &name, id, &field) {
                     ids.insert(name, id);
+                } else if let [Source {
+                    value: Some(value),
+                    direct: true,
+                }] = field.sources.as_slice()
+                {
+                    if names.ordinary(value, bindings) {
+                        planned.ordinary.push((index, name));
+                    }
                 }
             }
             planned.ids.push(ids);
@@ -110,7 +119,7 @@ impl<'a> FieldQueues<'a> {
         bindings: &ObjectBindings<'a>,
         name: &str,
         id: u32,
-        field: Field<'a>,
+        field: &Field<'a>,
     ) -> bool {
         let typed = self.broadcast_types.contains(&id)
             || field.annotation.is_some_and(|ty| names.is_queue_type(ty));

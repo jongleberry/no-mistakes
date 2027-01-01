@@ -29,7 +29,7 @@ fn collect_exported_value_edges(
     members: &mut NamespaceMembers,
     bare: &mut Vec<Edge>,
 ) {
-    collect_top_level_imported_edges(&input, edges);
+    let mut reached = FxHashSet::default();
     let ExportedValueEdgeInputs {
         path,
         file_facts,
@@ -41,7 +41,7 @@ fn collect_exported_value_edges(
         graph_files,
         http_route_defs,
         interner,
-        exported_values,
+        ref exported_values,
         caller_to_export,
         imported_symbols,
         namespace_imports,
@@ -61,7 +61,7 @@ fn collect_exported_value_edges(
     };
     for exported_value in exported_values {
         let caller_exports = caller_to_export
-            .get(&exported_value)
+            .get(exported_value)
             .expect("exported value should have a symbol name")
             .clone();
         if let Some(imports) = scoped_imports.get("") {
@@ -78,10 +78,13 @@ fn collect_exported_value_edges(
         let root_scope = exported_value.clone();
         let root_is_callable =
             exported_local_is_callable(symbols, &file_facts.exported_functions, &root_scope);
-        let mut queue = VecDeque::from([exported_value]);
+        let mut queue = VecDeque::from([exported_value.clone()]);
         while let Some(caller) = queue.pop_front() {
             if !visited.insert(caller.clone()) {
                 continue;
+            }
+            if let Some((owner, _)) = call_records_by_caller.get_key_value(&caller) {
+                reached.insert(owner.as_str());
             }
             collect_symbol_runtime_owner_file_edges(
                 SymbolRuntimeEdgeInputs {
@@ -165,4 +168,5 @@ fn collect_exported_value_edges(
             note_namespace_uses(&reader, uses, members, interner);
         }
     }
+    collect_top_level_imported_edges(&input, &reached, edges);
 }

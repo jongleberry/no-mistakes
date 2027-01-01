@@ -178,11 +178,56 @@ fn stale_diff_context_still_keeps_visible_removed_dispatch() {
 }
 
 #[test]
-fn processor_only_diff_preimage_keeps_the_removed_jobs_tests() {
-    let report = diff_plan(&fixture(), "legacy-imported-processor.diff");
-    assert_eq!(
-        planned_tests(&report),
-        ["src/processor-legacy.test.ts"],
+fn queue_projection_keeps_both_processor_jobs_even_with_partial_context() {
+    for diff in ["legacy-imported-processor.diff", "partial-processor.diff"] {
+        let report = diff_plan(&fixture(), diff);
+        assert_eq!(
+            planned_tests(&report),
+            [
+                "src/processor-legacy.test.ts",
+                "src/processor-replacement.test.ts"
+            ],
+            "{diff} {report}"
+        );
+    }
+}
+
+#[test]
+fn queue_projection_resolves_new_queue_exports_and_workers_together() {
+    let report = diff_plan(&fixture(), "reports.diff");
+    assert_eq!(planned_tests(&report), ["src/print.test.ts"]);
+    // The queue definition also reaches this test via an ordinary import.
+    assert!(
+        report["selected_tests"][0]["reasons"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|reason| {
+                reason["changed_file"] == "src/print-worker.ts" && reason["via"][0] == "queue"
+            }),
+        "{report}"
+    );
+}
+
+#[test]
+fn queue_projection_keeps_the_second_worker_connected_to_the_producer() {
+    let root = saved("configured-worker-impact");
+    let report = plan(&root, "vitest", "src/unknown.ts");
+    assert_eq!(planned_tests(&report), ["src/send.test.ts"], "{report}");
+}
+
+#[test]
+fn queue_projection_preserves_configured_generic_entrypoints() {
+    let report = run(
+        &saved("dynamic-planning"),
+        &["impacted-checks", "src/send-worker.ts", "--timeout", "0"],
+    );
+    assert!(
+        report["checks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|check| check["kind"] == "generic"),
         "{report}"
     );
 }

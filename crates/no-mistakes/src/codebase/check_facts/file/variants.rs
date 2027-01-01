@@ -12,14 +12,16 @@ use parse_modes::{collect_legacy_variants, collect_standard_variants, VariantPar
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
 
-pub(crate) struct CheckFactVariant<'a> {
-    pub(crate) root: &'a Path,
-    pub(crate) plan: &'a CheckFactPlan,
-    pub(crate) playwright: Option<&'a PlaywrightFactPlan>,
-    pub(crate) collect_tests: bool,
+#[doc(hidden)]
+pub struct CheckFactVariant<'a> {
+    pub root: &'a Path,
+    pub plan: &'a CheckFactPlan,
+    pub playwright: Option<&'a PlaywrightFactPlan>,
+    pub collect_tests: bool,
 }
 
-pub(crate) fn collect_file_fact_variants_with_session(
+#[doc(hidden)]
+pub fn collect_file_fact_variants_with_session(
     session: &crate::codebase::analysis_session::AnalysisSession,
     path: &Path,
     variants: &[CheckFactVariant<'_>],

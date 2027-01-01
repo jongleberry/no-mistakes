@@ -37,29 +37,11 @@ fn co_demand_with_lock_inventory_shares_one_embedded_sql_profile() {
         .config(&root, Some(Path::new("inventory-only.yml")))
         .unwrap();
     let mut plan_both = no_mistakes_core::codebase::check_facts::CheckFactPlan::default();
-    no_mistakes_core::codebase::postgres::configure_prepared_postgres_plan(
-        &root,
-        &both,
-        &mut plan_both,
-    )
-    .unwrap();
-    no_mistakes_core::codebase::postgres::assign_prepared_embedded_sql_options(
-        &both,
-        &mut plan_both,
-    )
-    .unwrap();
+    crate::postgres::configure_prepared_postgres_plan(&root, &both, &mut plan_both).unwrap();
+    crate::postgres::assign_prepared_embedded_sql_options(&both, &mut plan_both).unwrap();
     let mut plan_only = no_mistakes_core::codebase::check_facts::CheckFactPlan::default();
-    no_mistakes_core::codebase::postgres::configure_prepared_postgres_plan(
-        &root,
-        &only,
-        &mut plan_only,
-    )
-    .unwrap();
-    no_mistakes_core::codebase::postgres::assign_prepared_embedded_sql_options(
-        &only,
-        &mut plan_only,
-    )
-    .unwrap();
+    crate::postgres::configure_prepared_postgres_plan(&root, &only, &mut plan_only).unwrap();
+    crate::postgres::assign_prepared_embedded_sql_options(&only, &mut plan_only).unwrap();
     assert_eq!(plan_both.embedded_sql_options.len(), 1);
     assert_eq!(
         plan_both.embedded_sql_options,

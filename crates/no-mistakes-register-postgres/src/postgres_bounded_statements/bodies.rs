@@ -1,6 +1,6 @@
 use super::{CompiledOptions, RULE_ID};
+use crate::postgres::{SqlObligationVerdict, SqlVerdictStatus};
 use no_mistakes_core::codebase::check_facts::SqlFactContext;
-use no_mistakes_core::codebase::postgres::{SqlObligationVerdict, SqlVerdictStatus};
 pub(super) use no_mistakes_postgres_rules::bounded_statements::BodyPolicy as Policy;
 
 pub(crate) fn body_advice_requested(

@@ -144,6 +144,9 @@ fn dotnet_name_files(
     name: &str,
     linked: &BTreeSet<PathBuf>,
 ) -> BTreeSet<PathBuf> {
+    if let Some(callers) = facts.private_callers(declaration, name) {
+        return callers;
+    }
     let mut sources = BTreeSet::new();
     let Some(targets) = facts
         .symbol_declarations

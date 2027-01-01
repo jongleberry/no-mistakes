@@ -4,13 +4,13 @@ use super::local_sources::export_is_unbounded;
 use super::scan;
 
 // Output cases moved to cli_postgres_snapshot_no_unbounded_sql_identifier.
+use crate::postgres::EmbeddedSqlCall;
 use crate::postgres_sql_cross_file::{Provenance, SqlCall};
 use no_mistakes_core::codebase::check_facts::{CheckFactMap, CheckFileFacts};
 use no_mistakes_core::codebase::dependencies::extract::{
     ExportedBinding, ImportedBinding, ImportedBindingKind,
 };
 use no_mistakes_core::codebase::dependencies::graph::test_support::from_raw_maps;
-use no_mistakes_core::codebase::postgres::EmbeddedSqlCall;
 use no_mistakes_core::codebase::ts_source::facts::TsFileFacts;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};

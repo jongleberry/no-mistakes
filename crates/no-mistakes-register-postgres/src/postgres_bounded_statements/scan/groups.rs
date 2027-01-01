@@ -4,9 +4,9 @@ mod report;
 mod site;
 
 use super::super::RULE_ID;
-use no_mistakes_core::codebase::postgres::statements::SqlBoundFact;
-use no_mistakes_core::codebase::postgres::AllowList;
-use no_mistakes_core::codebase::postgres::SqlStatementFileFacts;
+use crate::postgres::statements::SqlBoundFact;
+use crate::postgres::AllowList;
+use crate::postgres::SqlStatementFileFacts;
 use no_mistakes_core::codebase::rules::{LocatedRuleFinding, PostgresFindings};
 use no_mistakes_core::codebase::ts_source::{written_disable_directive, SourceStore};
 use std::collections::BTreeMap;

@@ -108,13 +108,8 @@ fn prepared_scans_fail_on_absent_fact_demand_and_keep_sql_opt_in() {
     .to_string()
     .contains("prepared PostgreSQL facts are missing"));
     let config = config_yaml("schemaCatalogPath: schema.json\n");
-    let prepared = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
-        &root,
-        &[file],
-        sources,
-        &config,
-        &[RULE_ID],
-    )
-    .unwrap();
+    let prepared =
+        crate::postgres::prepare_rule_sql_facts(&root, &[file], sources, &config, &[RULE_ID])
+            .unwrap();
     assert!(prepared.postgres().statements.is_empty());
 }

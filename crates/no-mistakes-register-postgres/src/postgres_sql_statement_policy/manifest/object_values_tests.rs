@@ -1,7 +1,7 @@
 use super::facts::extract;
 use super::object_values::{parse_object_values_flat, ObjectSpec, ObjectTarget, ObjectValuesCall};
 use super::object_values_spans::safe_object_values_spans;
-use no_mistakes_core::codebase::postgres::manifest_mutation::propagated_names;
+use crate::postgres::manifest_mutation::propagated_names;
 use oxc_allocator::Allocator;
 use oxc_ast::ast::{Declaration, Statement};
 use oxc_semantic::SemanticBuilder;

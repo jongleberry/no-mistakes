@@ -2,10 +2,7 @@ use super::{path_filter::RulePathFilter, validate_options::application_errors, R
 use crate::codebase::check_facts::{
     collect_check_facts_with_graph_files_playwright_and_sources, CheckFactMap, CheckFactPlan,
 };
-use crate::codebase::postgres::{
-    catalog_checks, configure_catalog_supplement_plan, configure_prepared_postgres_plan,
-    configured_schema_catalog_paths, has_migration_scope, is_shape_rule, CatalogCheckInputs,
-};
+use crate::codebase::postgres_analysis::{hooks, CatalogCheckInputs};
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
@@ -27,11 +24,12 @@ pub fn check(
         &CheckFactMap,
     ) -> Result<Vec<RuleFinding>>,
 ) -> Option<Result<Vec<RuleFinding>>> {
-    if !is_shape_rule(rule_id)
+    let pg = hooks();
+    if !(pg.is_shape_rule)(rule_id)
         || !config
             .rule_applications(rule_id)
             .iter()
-            .any(|rule| has_migration_scope(config, rule))
+            .any(|rule| (pg.has_migration_scope)(config, rule))
     {
         return None;
     }
@@ -45,11 +43,14 @@ pub fn check(
             RulePathFilter::new(root, &config, rule)?;
         }
         let mut plan = CheckFactPlan {
-            postgres_schema_catalog_paths: configured_schema_catalog_paths(&config, &[rule_id])?,
+            postgres_schema_catalog_paths: (pg.configured_schema_catalog_paths)(
+                &config,
+                &[rule_id],
+            )?,
             ..Default::default()
         };
-        configure_prepared_postgres_plan(root, &config, &mut plan)?;
-        configure_catalog_supplement_plan(&config, &mut plan, false)?;
+        (pg.configure_plan)(root, &config, &mut plan)?;
+        (pg.configure_catalog_supplement)(&config, &mut plan, false)?;
         let facts = collect_check_facts_with_graph_files_playwright_and_sources(
             root,
             files.to_vec(),
@@ -58,7 +59,7 @@ pub fn check(
             None,
             Arc::clone(sources),
         );
-        let projection = catalog_checks(CatalogCheckInputs {
+        let projection = (pg.catalog_checks)(CatalogCheckInputs {
             root,
             config: &config,
             facts: &facts,

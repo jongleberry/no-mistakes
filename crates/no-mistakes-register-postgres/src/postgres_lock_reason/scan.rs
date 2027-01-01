@@ -1,9 +1,11 @@
 use super::followed::Followed;
 use super::options::CompiledOptions;
+use crate::postgres::{compile_sql_include, EmbeddedSqlCall, EmbeddedSqlKind};
 use crate::postgres_lock_inventory::options::LockScanTarget;
+use crate::CheckFactMapPostgresExt as _;
+use crate::CheckFileFactsPostgresExt as _;
 use anyhow::Result;
 use no_mistakes_core::codebase::check_facts::SqlFactContext;
-use no_mistakes_core::codebase::postgres::{compile_sql_include, EmbeddedSqlCall, EmbeddedSqlKind};
 use no_mistakes_core::codebase::ts_source::{relative_slash_path, SourceStore};
 use no_mistakes_core::fx::FxHashSet;
 use no_mistakes_postgres_rules::lock_reason::{

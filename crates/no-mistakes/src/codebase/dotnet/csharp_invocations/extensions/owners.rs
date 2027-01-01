@@ -1,7 +1,7 @@
 //! An instance method can exclude a possible extension only after lookup
 //! identifies its owner. Types without the method participate in lookup too.
 use super::super::resolve_helpers::namespace_visible;
-use super::{CSharpCallKind, CSharpInvocation, DotnetFileFacts, Index};
+use super::{CSharpCallKind, CSharpInvocation, Compilation, DotnetFileFacts, Index};
 use crate::codebase::dotnet::DotnetFactMap;
 use crate::fx::FxHashMap;
 use std::collections::BTreeSet;
@@ -14,11 +14,11 @@ pub(super) struct Owners<'a> {
 }
 
 impl<'a> Owners<'a> {
-    pub(super) fn add(&mut self, file: &'a DotnetFileFacts) {
+    pub(super) fn add(&mut self, facts: &'a DotnetFactMap, file: &'a DotnetFileFacts) {
         for name in &file.invocations.type_decls {
             self.types.entry(name).or_default().push(file);
         }
-        if let Some(project) = &file.project {
+        for project in file.compilations(facts) {
             for alias in file
                 .invocations
                 .using_aliases
@@ -35,6 +35,7 @@ impl<'a> Owners<'a> {
 
     fn find(
         &self,
+        facts: &DotnetFactMap,
         fq: &str,
         file: &DotnetFileFacts,
         allowed: &BTreeSet<PathBuf>,
@@ -44,7 +45,7 @@ impl<'a> Owners<'a> {
             .iter()
             .any(|other| {
                 other.path == file.path
-                    || (other.project.as_ref().is_some_and(|p| allowed.contains(p))
+                    || (other.compilations(facts).any(|p| allowed.contains(p))
                         && !other.invocations.file_local_types.iter().any(|t| t == fq))
             })
             .then_some(name)
@@ -55,18 +56,19 @@ impl<'a> Index<'a> {
     pub(super) fn receiver_owner(
         &self,
         facts: &DotnetFactMap,
-        file: &DotnetFileFacts,
+        source: Compilation<'_>,
         call: &CSharpInvocation,
         ty: &str,
         allowed: &BTreeSet<PathBuf>,
     ) -> Option<&'a str> {
+        let file = source.file;
         let ns = call.namespace.as_deref();
-        let find = |fq: &str| self.owners.find(fq, file, allowed);
+        let find = |fq: &str| self.owners.find(facts, fq, file, allowed);
         if matches!(&call.kind, CSharpCallKind::Member { is_this: true, receiver_chain, .. } if receiver_chain.is_empty())
         {
             return find(&qualified(ns, ty));
         }
-        let project = file.project.as_ref()?;
+        let project = source.project?;
         // A visible alias can point outside this repository. Never substitute
         // an unrelated imported type for the alias.
         let head = ty.split('.').next()?;
@@ -100,22 +102,15 @@ impl<'a> Index<'a> {
             .iter()
             .filter(|u| namespace_visible(u.enclosing_namespace.as_deref(), u.is_global, ns))
             .map(|u| (u.namespace.as_str(), u.conditional));
-        let global = self
-            .globals
-            .get(project)
-            .into_iter()
-            .flatten()
-            .copied()
-            .chain(
-                facts
-                    .projects
-                    .get(project)?
-                    .usings
-                    .iter()
-                    .map(|name| (name.as_str(), false)),
-            );
+        let imports = self.globals.get(project).into_iter().flatten().copied();
+        let implicit = facts
+            .projects
+            .get(project)?
+            .usings
+            .iter()
+            .map(|name| (name.as_str(), false));
         let mut resolved = None;
-        for (import, conditional) in local.chain(global) {
+        for (import, conditional) in local.chain(imports).chain(implicit) {
             if let Some(candidate) = find(&qualified(Some(import), ty)) {
                 if conditional || resolved.is_some_and(|other| other != candidate) {
                     return None;
@@ -131,23 +126,36 @@ impl Index<'_> {
     pub(super) fn visible_in(
         &self,
         facts: &DotnetFactMap,
-        file: &DotnetFileFacts,
+        source: Compilation<'_>,
         ns: Option<&str>,
         owner_fq: Option<&str>,
         call: &CSharpInvocation,
     ) -> Option<bool> {
+        let file = source.file;
         let call_ns = call.namespace.as_deref();
         if namespace_visible(ns, false, call_ns) {
             return Some(true);
         }
-        let proj = file.project.as_ref();
-        let proj_facts = proj.and_then(|p| facts.projects.get(p));
-        let globals = proj.and_then(|p| self.globals.get(p));
-        let global_statics = proj.and_then(|p| self.global_statics.get(p));
+        let imported = |name: &str, cond: bool, static_using: bool| {
+            let imports = if static_using {
+                &self.global_statics
+            } else {
+                &self.globals
+            };
+            source.project.is_some_and(|p| {
+                (!cond
+                    && facts
+                        .projects
+                        .get(p)
+                        .is_some_and(|proj| proj.usings.contains(name)))
+                    || imports
+                        .get(p)
+                        .is_some_and(|set| set.contains(&(name, cond)))
+            })
+        };
         let ns_match = |cond: bool| {
             ns.is_some_and(|ns| {
-                (!cond && proj_facts.is_some_and(|p| p.usings.contains(ns)))
-                    || globals.is_some_and(|s| s.contains(&(ns, cond)))
+                imported(ns, cond, false)
                     || file.invocations.namespace_usings.iter().any(|u| {
                         u.conditional == cond
                             && u.namespace == ns
@@ -161,8 +169,7 @@ impl Index<'_> {
         };
         let static_match = |cond: bool| {
             owner_fq.is_some_and(|fq| {
-                (!cond && proj_facts.is_some_and(|p| p.usings.contains(fq)))
-                    || global_statics.is_some_and(|s| s.contains(&(fq, cond)))
+                imported(fq, cond, true)
                     || file.invocations.static_usings.iter().any(|u| {
                         u.conditional == cond
                             && super::static_target_matches(

@@ -1,11 +1,13 @@
 use super::TestFramework;
 use crate::configured_plan_candidates::merge_selected;
-use no_mistakes_core::codebase::test_discovery::DiscoveredTests;
 use no_mistakes_core::config::v2::schema::{TestPlanGroup, TestPlanGroupType};
-use no_mistakes_core::tests::plan::relative_path;
-use no_mistakes_core::tests::{Confidence, ImpactReason, SelectedTest};
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use no_mistakes_core::tests::SelectedTest;
+use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
+
+#[path = "targeted_triggers_select.rs"]
+mod select;
+pub(crate) use select::targeted_dependency_candidates;
 
 pub(super) fn insert_synthesized_dependency_group(
     groups: &mut Vec<TestPlanGroup>,
@@ -101,63 +103,6 @@ impl TargetedOverlapRecovery {
     pub(super) fn finish_group(&mut self, group: TestPlanGroupType) {
         self.dependencies_have_run |= group == TestPlanGroupType::Dependencies;
     }
-}
-
-pub(super) fn targeted_dependency_candidates(
-    root: &Path,
-    all_tests: &[PathBuf],
-    discovered: &DiscoveredTests,
-    changed_targets: &BTreeMap<PathBuf, BTreeSet<String>>,
-) -> Vec<SelectedTest> {
-    let requested_targets = changed_targets
-        .values()
-        .flat_map(|targets| targets.iter().cloned())
-        .collect::<BTreeSet<_>>();
-    let mut selected = Vec::new();
-    for test_path in all_tests {
-        let selected_targets = discovered
-            .targets_by_path
-            .get(test_path)
-            .into_iter()
-            .flatten()
-            .filter(|target| {
-                target
-                    .project
-                    .as_ref()
-                    .is_some_and(|project| requested_targets.contains(project))
-            })
-            .cloned()
-            .collect::<Vec<_>>();
-        if selected_targets.is_empty() {
-            continue;
-        }
-        let target_names = selected_targets
-            .iter()
-            .filter_map(|target| target.project.as_ref())
-            .collect::<BTreeSet<_>>();
-        let reasons = changed_targets
-            .iter()
-            .filter(|(_, targets)| targets.iter().any(|target| target_names.contains(&target)))
-            .map(|(changed, _)| {
-                let changed_file = relative_path(root, changed);
-                ImpactReason::new(
-                    changed_file.clone(),
-                    vec![changed_file, relative_path(root, test_path)],
-                    vec!["configured-trigger".to_string()],
-                    vec![None],
-                )
-            })
-            .collect();
-        selected.push(SelectedTest {
-            kind: None,
-            native_scope: Default::default(),
-            test_file: relative_path(root, test_path),
-            confidence: Confidence::High,
-            reasons,
-            targets: selected_targets,
-        });
-    }
-    selected
 }
 
 pub(super) fn merge_targeted_candidates(

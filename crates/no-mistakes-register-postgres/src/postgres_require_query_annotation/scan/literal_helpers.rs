@@ -1,6 +1,7 @@
 use super::CompiledOptions;
+use crate::postgres::query_annotation::heads::HeadProof;
+use crate::CheckFileFactsPostgresExt as _;
 use no_mistakes_core::codebase::check_facts::CheckFactMap;
-use no_mistakes_core::codebase::postgres::query_annotation::heads::HeadProof;
 use std::path::Path;
 
 pub(super) fn proof(
@@ -24,7 +25,7 @@ pub(super) fn verdict(
     opts: &CompiledOptions,
     span: (u32, u32),
 ) -> Option<super::AnnotationVerdict> {
-    use no_mistakes_core::codebase::postgres::{SqlEvidenceKind, SqlVerdictStatus};
+    use crate::postgres::{SqlEvidenceKind, SqlVerdictStatus};
     let status = match proof(facts, path, opts, span)? {
         HeadProof::Literal => SqlVerdictStatus::ProvenClear,
         HeadProof::Missing => SqlVerdictStatus::Violation,

@@ -217,6 +217,89 @@ fn storybook_review_preserves_merged_plugins_and_reports_mutated_lists() {
             .contains("Storybook stories"),
         "{mutated}"
     );
+    assert_eq!(
+        mutated["selected_tests"],
+        serde_json::json!([]),
+        "{mutated}"
+    );
+    let first = report("vitest-storybook-mutation", "first/card.stories.ts", false);
+    assert_eq!(
+        first["selected_tests"][0]["test_file"], "first/card.stories.ts",
+        "{first}"
+    );
+}
+
+#[test]
+fn storybook_config_directory_with_glob_characters_still_matches() {
+    let name = "vitest-storybook-glob-dir";
+    let sibling = report(name, "u/card.stories.ts", false);
+    assert_eq!(
+        sibling["selected_tests"],
+        serde_json::json!([]),
+        "{sibling}"
+    );
+    assert_story_selected(name, "[ui]/card.stories.ts");
+}
+
+#[test]
+fn storybook_imported_default_object_warns_about_unread_tags() {
+    assert_unread_tags("vitest-storybook-imported-tags");
+}
+
+#[test]
+fn storybook_preview_spread_warns_about_unread_tags() {
+    assert_unread_tags("vitest-storybook-preview-spread");
+}
+
+#[test]
+fn storybook_metadata_svelte_uses_tag_text_on_parse_failure() {
+    assert_component_tags("svelte");
+}
+
+#[test]
+fn storybook_metadata_vue_uses_tag_text_on_parse_failure() {
+    assert_component_tags("vue");
+}
+
+fn assert_component_tags(extension: &str) {
+    let name = format!("vitest-storybook-{extension}");
+    let file = format!("card.stories.{extension}");
+    let tagged = report(&format!("{name}-tags"), &file, false);
+    assert!(
+        tagged["warnings"].to_string().contains("Storybook test tags"),
+        "{tagged}"
+    );
+    assert_story_selected(&name, &file);
+}
+
+#[test]
+fn storybook_metadata_reexport_warns_but_local_alias_is_readable() {
+    assert_story_selected("vitest-storybook-local-alias", "card.stories.ts");
+    assert_unread_tags("vitest-storybook-meta-reexport");
+}
+
+#[test]
+fn storybook_metadata_imported_preview_alias_warns() {
+    assert_unread_tags("vitest-storybook-preview-alias");
+}
+
+#[test]
+fn storybook_metadata_local_preview_alias_reads_skip_tags() {
+    assert_unread_tags("vitest-storybook-preview-local");
+}
+
+fn assert_unread_tags(name: &str) {
+    let result = report(name, "card.stories.ts", false);
+    assert!(
+        result["warnings"]
+            .to_string()
+            .contains("Storybook test tags"),
+        "{result}"
+    );
+    assert_eq!(
+        result["selected_tests"][0]["test_file"], "card.stories.ts",
+        "{result}"
+    );
 }
 
 #[test]

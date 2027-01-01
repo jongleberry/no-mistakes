@@ -112,6 +112,7 @@ The [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/do
 
 - [`gh-api-argument-safety`](gh-api-argument-safety.md) checks literal GitHub CLI API argv protocols.
 
+- [`no-localhost-env-fallback`](no-localhost-env-fallback.md) catches public origins that default to a loopback address.
 - [`no-argv-main-guard`](no-argv-main-guard.md) avoids symlink-sensitive main-module comparisons.
 
 - [`no-comment-phrases`](no-comment-phrases.md) flags configured phrases in line and block comments.

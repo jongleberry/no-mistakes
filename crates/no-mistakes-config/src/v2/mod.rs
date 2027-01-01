@@ -22,8 +22,9 @@ pub use validation_hooks::{register_validation_hooks, ConfigValidationHooks};
 
 #[doc(hidden)]
 pub use discover::{
-    automatic_v2_config_paths, effective_v2_config_path_from_visible, go_work_modules,
-    parse_v2_config_quiet, DEFAULT_BASELINE_FILE as DEFAULT_POSTGRES_BASELINE_FILE,
+    automatic_v2_config_paths, effective_v2_config_path_from_visible, go_work_file,
+    go_work_modules, parse_v2_config_quiet, GoWorkFile,
+    DEFAULT_BASELINE_FILE as DEFAULT_POSTGRES_BASELINE_FILE,
 };
 pub use discover::{
     declared_config_from_visible, find_config_root, load_selection, load_v2_config_from_visible,

@@ -52,12 +52,21 @@ impl WarningFiles {
     }
 
     pub fn render(self, files: impl ExactSizeIterator<Item = String>, separator: &str) -> String {
+        self.render_limited(files, separator, LIMIT)
+    }
+
+    pub fn render_limited(
+        self,
+        files: impl ExactSizeIterator<Item = String>,
+        separator: &str,
+        limit: usize,
+    ) -> String {
         let count = files.len();
-        if matches!(self, Self::All) || count <= LIMIT {
+        if matches!(self, Self::All) || count <= limit {
             return files.collect::<Vec<_>>().join(separator);
         }
-        let shown = files.take(LIMIT).collect::<Vec<_>>().join(separator);
-        let remaining = count - LIMIT;
+        let shown = files.take(limit).collect::<Vec<_>>().join(separator);
+        let remaining = count - limit;
         let runner = match self {
             Self::Framework(framework) => {
                 format!(" {}", super::plan_config::framework_name(framework))

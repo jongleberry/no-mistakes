@@ -28,10 +28,13 @@ use directive_inventory::text_directives;
 
 #[path = "disable_comments/host/mod.rs"]
 mod host;
+#[doc(hidden)]
+pub use host::{
+    covering as covering_host_directive, javascript_directives, HostDirective,
+};
 pub(crate) use host::{
-    comment_directives, covering as covering_host_directive, host_directives, host_role,
-    javascript_directives, matching as matching_host_directive,
-    HostDirective, HostRole, Misplacement,
+    comment_directives, host_directives, host_role, matching as matching_host_directive,
+    HostRole, Misplacement,
 };
 
 use no_mistakes_ts_analysis::comment_parser::line_comment_and_block_bodies;

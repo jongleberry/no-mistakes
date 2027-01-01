@@ -5,7 +5,6 @@ use ruff_text_size::{Ranged, TextRange};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
-
 pub(super) type Slots = DashMap<PathBuf, Arc<OnceLock<Result<PythonFile, String>>>>;
 
 pub(super) struct PythonFile {
@@ -30,7 +29,8 @@ pub(super) struct Diagnostics {
 include!("django_fallbacks.rs");
 
 impl SourceStore {
-    pub(crate) fn record_python_error(&self, path: &Path, message: String) {
+    #[doc(hidden)]
+    pub fn record_python_error(&self, path: &Path, message: String) {
         let errors = self.python_diagnostics.errors.get_or_init(DashMap::new);
         errors.insert(path.to_owned(), message);
     }

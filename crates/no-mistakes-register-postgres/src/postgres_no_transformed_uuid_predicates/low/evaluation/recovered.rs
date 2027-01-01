@@ -3,7 +3,7 @@ use super::{
     add_unknown, add_unknown_for_reason, mark_reason, EvaluationContext, Outcome,
     UNOBSERVED_EXPRESSION_INDEX,
 };
-use no_mistakes_core::codebase::postgres::{
+use crate::postgres::{
     sql_identifier_syntax::{helper_recovery::Recovered, literal_projection::ProjectedLiteral},
     RecoveredSql, SqlVerdictStatus,
 };
@@ -59,10 +59,7 @@ fn project_alternatives(
     context: &EvaluationContext<'_>,
     alternatives: &[(
         RecoveredSql,
-        Result<
-            Vec<no_mistakes_core::codebase::postgres::statements::SqlTransformedColumnUseFact>,
-            (),
-        >,
+        Result<Vec<crate::postgres::statements::SqlTransformedColumnUseFact>, ()>,
     )],
     outcome: &mut Outcome,
     findings: &mut Vec<RuleFinding>,

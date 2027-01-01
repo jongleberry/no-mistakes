@@ -7,10 +7,10 @@ case "${1:-}" in
   build) extra=(--lib --bins --tests --no-run) ;;
   test) extra=(--lib --bins --tests) ;;
   test-unit) extra=(--lib --bins) ;;
-  test-integration-postgres|test-integration-rules|test-integration-rest) extra=() ;;
+  test-integration-postgres|test-integration-rules|test-integration-query-plans|test-integration-query-other|test-integration-rest) extra=() ;;
   doc) extra=(--doc) ;;
   doc-build) extra=(--lib --tests) ;;
-  *) echo 'Usage: rust-validation.sh {build|test|test-unit|test-integration-{postgres|rules|rest}|doc|doc-build}' >&2; exit 2 ;;
+  *) echo 'Usage: rust-validation.sh {build|test|test-unit|test-integration-{postgres|rules|query-plans|query-other|rest}|doc|doc-build}' >&2; exit 2 ;;
 esac
 if [[ $# != 1 ]]; then
   echo 'Expected exactly one validation mode' >&2
@@ -60,13 +60,20 @@ export INSTA_SNAPSHOT_REFERENCES_FILE="$references"
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 if [[ "$1" == test-integration-* ]]; then
   # Assign first so a selector failure fails the job instead of reading as an empty phase.
-  target_line=$(node "$script_dir/rust-integration-targets.mts" "${1#test-integration-}")
+  phase=${1#test-integration-}
+  # Both shards select the same Cargo target. libtest applies complementary substring filters.
+  if [[ "$phase" == query-* ]]; then phase=queries; fi
+  target_line=$(node "$script_dir/rust-integration-targets.mts" "$phase")
   read -ra targets <<< "$target_line"
   for target in "${targets[@]+"${targets[@]}"}"; do
     extra+=(--test "$target")
   done
 fi
 if [[ ${#extra[@]} -gt 0 ]]; then
+  case "$1" in
+    test-integration-query-plans) extra+=(-- cli_test_plan_) ;;
+    test-integration-query-other) extra+=(-- --skip cli_test_plan_) ;;
+  esac
   cargo test --locked --workspace --all-features "${extra[@]}"
 else
   echo "This source has no integration test target for $1."

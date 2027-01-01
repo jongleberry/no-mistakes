@@ -29,6 +29,7 @@ fn run(
         unknown_users: None,
         graph: None,
         sources: &sources,
+        go_module_boundaries: None,
         revisions: None,
         diff_files: &[],
         links: None,

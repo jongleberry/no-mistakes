@@ -64,11 +64,12 @@ before releasing the next batch.
 
 A missing index entry counts as a new name. Five new names can go out at
 once across batches, then one more every ten minutes. Existing names can
-ship as soon as their dependencies are ready. A release with only existing
-names keeps its usual batches and error handling.
+ship as soon as their dependencies are ready.
 
-When a release includes new names and Cargo reports HTTP 429, the helper
-waits until the registry's retry time, or ten minutes without a usable hint.
+crates.io also limits updates to existing crates. A release of every workspace
+crate can reach that limit before its last batch. When Cargo reports HTTP 429,
+the helper waits until the registry's retry time. Without a usable hint it
+waits ten minutes if the release includes new names, and one minute otherwise.
 After a rate limit or Cargo index timeout it checks confirmed uploads and
 refreshes pending versions before retrying. Each indexing wait allows five
 minutes. Five consecutive failed attempts stop the release. A successful
@@ -366,9 +367,11 @@ The first command excludes browser cases and skips coverage gates on resumed
 tags. The second skips older tags without the browser script. A failure in
 an existing script still fails validation.
 
-The Rust execution budget is split into four steps of 15 minutes each: unit
-targets (`--lib --bins`), then three integration phases for the PostgreSQL
-suite, the rules suite, and every other integration target. All keep four test
+The Rust execution budget is split into six steps of 15 minutes each: unit
+targets (`--lib --bins`), then five integration steps for PostgreSQL, rules,
+two query shards and the remaining targets. The query suite took 630 seconds
+of the 907-second remainder in run 53046448719. Matching and skipping the
+same `cli_test_plan_` substring splits it into roughly 290 and 341 seconds. All keep four test
 threads, one Rayon worker, and the serial compiler setting. The full workspace
 is built once first, and documentation tests keep their separate step.
 
@@ -376,7 +379,7 @@ The last phase is a remainder, not a list: each phase reads the target names
 from the validated source's own Cargo metadata, so a new test target runs there
 without a workflow change, and a resumed older tag is selected by what it
 contains. A contract test requires the phases to cover every target name exactly
-once and the two dedicated suites to keep their names. Unit execution resets a
+once and the three dedicated suites to keep their names. Unit execution resets a
 job-local snapshot reference inventory, each integration phase appends to it,
 and the last phase audits the whole inventory. A test failure or an orphan
 snapshot still fails validation.

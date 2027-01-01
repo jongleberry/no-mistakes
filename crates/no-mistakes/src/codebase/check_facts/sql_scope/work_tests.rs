@@ -1,6 +1,11 @@
+thread_local! {
+    #[doc(hidden)]
+    pub static BROAD: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 macro_rules! reject_broad_control {
     () => {
-        if $crate::codebase::check_facts::sql_scope::tests::BROAD.with(std::cell::Cell::get) {
+        if $crate::codebase::check_facts::sql_scope::work_tests::BROAD.with(std::cell::Cell::get) {
             return false;
         }
     };

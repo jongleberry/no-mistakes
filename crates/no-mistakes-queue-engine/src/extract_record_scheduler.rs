@@ -120,6 +120,7 @@ impl<'a> Sink<'_, 'a> {
             self.call,
             template,
         );
+        site.scheduler_start = Some(self.call.span.start);
         site.glide_only = true;
         site.possible = self.replaced;
         site.job_possible = job_possible;

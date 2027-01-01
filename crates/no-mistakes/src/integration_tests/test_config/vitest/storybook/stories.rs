@@ -14,11 +14,12 @@ pub(super) fn patterns(
     dir: &Path,
     root: &Path,
 ) -> (Vec<String>, bool) {
-    let mut bindings = shared::top_level_object_bindings(program);
+    let initial = shared::top_level_object_bindings(program);
     let written =
         crate::integration_tests::test_config::shared_project_arrays::written_binding_names(
-            program, &bindings,
+            program, &initial,
         );
+    let mut bindings = initial.clone();
     bindings.retain(|name, _| !written.contains(name));
     let Some(stories) = shared::default_export_object(program, &bindings)
         .and_then(|object| shared::property_expression_deep(object, "stories", &bindings))
@@ -26,7 +27,12 @@ pub(super) fn patterns(
         return (vec![], true);
     };
     let resolve = |expr| unwrap_ts_wrappers(shared::expression_value(expr, &bindings));
-    let Expression::ArrayExpression(list) = resolve(stories) else {
+    // Recover only the list initializer. Its entries must still resolve
+    // through stable bindings, and later writes make the list incomplete.
+    let mutated = matches!(resolve(stories), Expression::Identifier(_));
+    let Expression::ArrayExpression(list) =
+        unwrap_ts_wrappers(shared::expression_value(stories, &initial))
+    else {
         return (vec![], true);
     };
     let string = |expr| shared::optional_string(resolve(expr), source);
@@ -46,25 +52,10 @@ pub(super) fn patterns(
                     _ => return None,
                 };
             // The directory is a literal path. Only `files` is a glob.
-            let directory = normalize_path(&dir.join(directory));
-            directory.strip_prefix(root).ok()?;
-            let directory =
-                super::super::patterns::escape_literal(&relative_slash_path(root, &directory));
-            if directory.is_empty() {
-                files
-            } else {
-                let files = no_mistakes_rule_kernel::paths::without_dot_slash(&files);
-                format!("{directory}/{files}")
-            }
+            literal_directory(root, &normalize_path(&dir.join(directory)), &files)?
         } else {
             let glob = string(value)?;
-            let mut path = dir.join(&glob);
-            if !glob.contains(['*', '?', '[', '{', '(']) && path.extension().is_none() {
-                path.push(DEFAULT_FILES);
-            }
-            let path = normalize_path(&path);
-            path.strip_prefix(root).ok()?;
-            relative_slash_path(root, &path)
+            string_pattern(root, dir, &glob)?
         };
         // Storybook's generated filename pattern ends in .@(js|jsx|ts|tsx).
         let glob = if let Some((stem, suffix)) = glob.rsplit_once(".@(") {
@@ -85,7 +76,40 @@ pub(super) fn patterns(
         .filter_map(|item| pattern(item.as_expression()?))
         .collect();
     let incomplete = globs.len() != list.elements.len();
-    (globs, incomplete)
+    (globs, incomplete || mutated)
+}
+
+fn literal_directory(root: &Path, dir: &Path, files: &str) -> Option<String> {
+    dir.strip_prefix(root).ok()?;
+    let prefix = super::super::patterns::escape_literal(&relative_slash_path(root, dir));
+    if prefix.is_empty() {
+        return Some(files.to_owned());
+    }
+    let files = no_mistakes_rule_kernel::paths::without_dot_slash(files);
+    Some(format!("{prefix}/{files}"))
+}
+
+fn string_pattern(root: &Path, mut dir: &Path, glob: &str) -> Option<String> {
+    let mut pattern = normalize_path(Path::new(glob));
+    if !glob.contains(['*', '?', '[', '{', '(']) && Path::new(glob).extension().is_none() {
+        pattern.push(DEFAULT_FILES);
+    }
+    if pattern.is_absolute() {
+        pattern.strip_prefix(root).ok()?;
+        return Some(relative_slash_path(root, &pattern));
+    }
+    // Only the surviving config directory is literal. Preserve glob syntax
+    // even if the author names a directory that matches the config path.
+    let mut suffix = pattern.as_path();
+    while let Ok(rest) = suffix.strip_prefix("..") {
+        dir = dir.parent()?;
+        suffix = rest;
+    }
+    literal_directory(
+        root,
+        dir,
+        &no_mistakes_invocation::RepoPath::slash_os_display(suffix),
+    )
 }
 
 #[cfg(test)]

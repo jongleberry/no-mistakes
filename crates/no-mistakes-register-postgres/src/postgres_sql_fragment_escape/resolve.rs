@@ -6,12 +6,12 @@ use super::names::{binding_named, expr_module, import_fragments, locally_bound, 
 use super::tags::{binding_is_tag, imported_with_kind, is_fragment_binding};
 use super::text::import_equals_member;
 use super::visible::{visible, visible_all};
+use crate::postgres::embedded::TrustedSqlTag;
 use no_mistakes_core::codebase::check_facts::CheckFactMap;
 use no_mistakes_core::codebase::dependencies::extract::{
     CallableId, ValueBinding, ValueCall, ValueExpression,
 };
 use no_mistakes_core::codebase::dependencies::graph::DepGraph;
-use no_mistakes_core::codebase::postgres::embedded::TrustedSqlTag;
 use no_mistakes_core::codebase::ts_source::facts::TsFileFacts;
 use no_mistakes_core::fx::FxHashMap;
 use std::path::{Path, PathBuf};

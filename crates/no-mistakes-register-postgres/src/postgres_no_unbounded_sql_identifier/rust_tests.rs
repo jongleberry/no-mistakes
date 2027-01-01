@@ -1,10 +1,10 @@
 use super::{application, rust, RULE_ID};
+use crate::postgres::check_analysis::map::PostgresMapFacts;
+use crate::postgres::prepared::PreparedPostgresFacts;
+use crate::postgres::EmbeddedSqlFileFacts;
 use crate::postgres_sql_cross_file::{compile, Options};
 use no_mistakes_core::codebase::check_facts::CheckFactMap;
 use no_mistakes_core::codebase::dependencies::graph::test_support::from_raw_maps;
-use no_mistakes_core::codebase::postgres::check_analysis::map::PostgresMapFacts;
-use no_mistakes_core::codebase::postgres::prepared::PreparedPostgresFacts;
-use no_mistakes_core::codebase::postgres::EmbeddedSqlFileFacts;
 use no_mistakes_core::config::v2::schema::{RuleDef, RuleScope};
 use no_mistakes_postgres_engine::{EmbeddedSqlIdentifierOrigin, EmbeddedSqlIdentifierOriginKind};
 use std::collections::{BTreeMap, HashMap};
@@ -85,21 +85,19 @@ fn application_scan_reports_rust_identifier_origins() {
         )],
         ..Default::default()
     };
-    let prepared = {
-        let mut __init = PreparedPostgresFacts::default();
-        __init.non_ts_embedded = BTreeMap::from([(
+    let prepared = PreparedPostgresFacts {
+        non_ts_embedded: BTreeMap::from([(
             (file.clone(), compiled.embedded.clone()),
             Arc::new(embedded),
-        )]);
-        __init
+        )]),
+        ..Default::default()
     };
     let facts = {
         let mut __init = CheckFactMap::default();
         __init.files = vec![file.clone()];
-        __init.postgres_payload = {
-            let mut __init = PostgresMapFacts::default();
-            __init.prepared = prepared;
-            __init
+        __init.postgres_payload = PostgresMapFacts {
+            prepared,
+            ..Default::default()
         }
         .into_payload();
         __init

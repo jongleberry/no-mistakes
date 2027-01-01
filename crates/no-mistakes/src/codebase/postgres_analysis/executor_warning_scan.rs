@@ -4,15 +4,21 @@ use std::path::Path;
 #[derive(Clone)]
 #[doc(hidden)]
 pub struct ExecutorWarningScan {
-    pub(crate) scan: SqlIdentifierScan,
-    pub(crate) label: String,
-    pub(crate) import_specifier: String,
-    pub(crate) omitted: Vec<String>,
-    pub(crate) exclusions: Vec<String>,
+    #[doc(hidden)]
+    pub scan: SqlIdentifierScan,
+    #[doc(hidden)]
+    pub label: String,
+    #[doc(hidden)]
+    pub import_specifier: String,
+    #[doc(hidden)]
+    pub omitted: Vec<String>,
+    #[doc(hidden)]
+    pub exclusions: Vec<String>,
 }
 
 impl ExecutorWarningScan {
-    pub(crate) fn includes(&self, root: &Path, path: &Path) -> bool {
+    #[doc(hidden)]
+    pub fn includes(&self, root: &Path, path: &Path) -> bool {
         self.scan.includes(root, path)
     }
 }

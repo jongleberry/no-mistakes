@@ -1,0 +1,28 @@
+pub use no_mistakes_core::benchmark_support::{
+    analyze_react_traits_file, append_production_selectors, assert_core_analysis_reads,
+    build_repeated_scoped_resolvers, callable_file_index_fixture, check_json, check_json_observed,
+    collect_dotnet_frontend_facts, collect_language_frontend_edges,
+    collect_language_frontend_facts, collect_swift_frontend_facts, construct_callable_file_index,
+    construct_scoped_callable_index, evaluate_postgres_bounds, finalize_high_fanout_adjacency,
+    finalize_production_graph, high_fanout_finalization_fixture,
+    high_fanout_finalization_signature, language_frontend_fixture,
+    match_language_frontend_queue_globs, native_frontend_fixture, parse_bench_shard,
+    prepare_scoped_callable_index, prepared_resolve_check_fixture, probe_call_site_files,
+    production_graph_fixture, project_all_relationship_edges, project_relationship_edges,
+    react_traits_many_components_fixture, relationship_construction_fixture,
+    relationship_index_from_fixture, relationship_projection_fixture,
+    resolve_repeated_scoped_imports, run_prepared_resolve_check, scoped_callable_fixture,
+    scoped_resolver_selection_fixture, shard_should_run, BenchShard, BenchmarkCallableIndex,
+    CallableFileIndexFixture, CallableFileIndexSummary, HighFanoutFinalizationFixture,
+    HighFanoutFinalizationSummary, LanguageFrontendFixture, LanguageFrontendSummary,
+    NativeFrontendFixture, NativeFrontendSummary, PreparedResolveCheckFixture,
+    ProductionGraphFixture, ProductionGraphSummary, ReactTraitsFixture, ReactTraitsSummary,
+    RelationshipConstructionFixture, RelationshipProjectionFixture, RelationshipProjectionSummary,
+    ScopedCallableFixture, ScopedResolverSelectionFixture, ScopedResolverSelectionSummary, CHECK,
+    GENERAL_MEMORY, GRAPH_CORE, GRAPH_FINALIZATION, GRAPH_GATES, GRAPH_PRODUCTION,
+    LANGUAGE_FRONTENDS, LARGE_ROUTE_BATCH_FILE_COUNT, NATIVE_FRONTENDS, OBSERVER, QUERY,
+    QUERY_INDEXES, TESTS_PLAN,
+};
+pub use no_mistakes_register_postgres::annotation_modules::{
+    construct_annotation_module_indexes, AnnotationModuleIndexes,
+};

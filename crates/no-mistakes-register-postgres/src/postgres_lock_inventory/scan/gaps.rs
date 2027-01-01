@@ -1,7 +1,5 @@
 use super::{CompiledOptions, FxHashSet, Path, Result, SqlFactContext};
-use no_mistakes_core::codebase::postgres::{
-    EmbeddedSqlCall, EmbeddedSqlFileFacts, EmbeddedSqlKind,
-};
+use crate::postgres::{EmbeddedSqlCall, EmbeddedSqlFileFacts, EmbeddedSqlKind};
 use no_mistakes_core::codebase::ts_source::byte_offset_to_line;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
@@ -76,9 +74,9 @@ impl Gaps {
 }
 
 pub(crate) fn helper_call_statements(
-    calls: &[no_mistakes_core::codebase::postgres::EmbeddedSqlCall],
-) -> Vec<no_mistakes_core::codebase::postgres::statement_facts::SqlStatementFileFacts> {
-    let synthetic = no_mistakes_core::codebase::postgres::EmbeddedSqlFileFacts {
+    calls: &[crate::postgres::EmbeddedSqlCall],
+) -> Vec<crate::postgres::statement_facts::SqlStatementFileFacts> {
+    let synthetic = crate::postgres::EmbeddedSqlFileFacts {
         calls: calls.to_vec(),
         ..Default::default()
     };
@@ -86,8 +84,8 @@ pub(crate) fn helper_call_statements(
         &synthetic,
         false,
         false,
-        no_mistakes_core::codebase::postgres::statement_facts::SqlLocationDemand::Full,
-        no_mistakes_core::codebase::postgres::statements::StatementPolicySources {
+        crate::postgres::statement_facts::SqlLocationDemand::Full,
+        crate::postgres::statements::StatementPolicySources {
             collect_lock_inventory: true,
             ..Default::default()
         },

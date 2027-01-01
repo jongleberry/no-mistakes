@@ -168,16 +168,15 @@ fn named_triggers_are_validated_for_every_test_plan_framework() {
             paths: vec!["[".to_string()],
             task_inputs: Vec::new(),
             targets: Vec::new(),
+            tests: Vec::new(),
             superseded_by_changes: false,
             include_changed_tests: None,
         });
     let error = validate_v2_config(&config, Path::new("config.yml"))
         .unwrap_err()
         .to_string();
-    assert!(
-        error.contains("config.yml.testPlan.python.fullSuiteTriggers.triggers[0]"),
-        "{error}"
-    );
+    let needle = "config.yml.testPlan.python.fullSuiteTriggers.triggers[0]";
+    assert!(error.contains(needle), "{error}");
     assert!(error.contains("contains invalid glob"), "{error}");
 }
 
@@ -194,15 +193,15 @@ fn changed_test_policy_is_rejected_for_programmatic_legacy_named_trigger() {
             paths: vec!["src/**".to_string()],
             task_inputs: Vec::new(),
             targets: Vec::new(),
+            tests: Vec::new(),
             superseded_by_changes: false,
             include_changed_tests: Some(false),
         });
     let error = validate_v2_config(&config, Path::new("config.yml"))
         .unwrap_err()
         .to_string();
-    assert!(error.contains(
-        "config.yml.testPlan.vitest.fullSuiteTriggers.triggers[0].includeChangedTests requires non-empty targets"
-    ));
+    let msg = "config.yml.testPlan.vitest.fullSuiteTriggers.triggers[0].includeChangedTests requires non-empty targets";
+    assert!(error.contains(msg));
 }
 
 #[test]

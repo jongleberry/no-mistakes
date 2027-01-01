@@ -14,7 +14,7 @@
     },
     {
       "type": "dynamic-resource-path",
-      "message": "Dynamic filesystem resource path cannot be resolved statically; use a literal path or configure a test target trigger.",
+      "message": "Dynamic filesystem resource path cannot be resolved statically; use a static path or configure `testPlan.vitest.fullSuiteTriggers`.",
       "file": "second.test.ts",
       "line": 4
     },

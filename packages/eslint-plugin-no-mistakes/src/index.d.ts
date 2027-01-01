@@ -1,3 +1,4 @@
+import type * as Portable from "./portable-options";
 import type * as Policy from "./local-policy-options";
 import type { NoMistakesPlugin } from "./plugin-surface";
 import type { OpenAiNoChatCompletionsOptions as OpenAiChatOptions } from "./openai-no-chat-completions-options";
@@ -7,13 +8,13 @@ import type { TestNoUnfailableAssertionCode as UnfailableAssertionCode } from ".
 
 declare const plugin: NoMistakesPlugin;
 declare namespace plugin {
-  export type PlaywrightNoMetaChordOptions = import("./portable-options").MetaChordOptions & {
+  export type NoLocalhostEnvFallbackOptions = Portable.NoLocalhostEnvFallbackOptions;
+  export type PlaywrightNoMetaChordOptions = Portable.MetaChordOptions & {
     pageCallbackFixtures?: string[];
   };
-  export type AsyncOperationImport = import("./portable-options").AsyncOperationImport;
-  export type AsyncOperationImportPattern =
-    import("./portable-options").AsyncOperationImportPattern;
-  export type TestNoAsyncToThrowOptions = import("./portable-options").TestNoAsyncToThrowOptions;
+  export type AsyncOperationImport = Portable.AsyncOperationImport;
+  export type AsyncOperationImportPattern = Portable.AsyncOperationImportPattern;
+  export type TestNoAsyncToThrowOptions = Portable.TestNoAsyncToThrowOptions;
 
   export type MemberCallException = Policy.MemberCallException;
   export type RestrictedMemberReadsOptions = Policy.RestrictedMemberReadsOptions;
@@ -88,10 +89,9 @@ declare namespace plugin {
     unanalyzable?: PlaywrightRuleUnanalyzable;
   }
 
-  export type PlaywrightAssertAfterNavigationOptions =
-    import("./portable-options").MetaChordOptions;
-  export type PlaywrightNoVoidedLocatorOptions = import("./portable-options").MetaChordOptions;
-  export type PlaywrightRequireInteractionOptions = import("./portable-options").InteractionOptions;
+  export type PlaywrightAssertAfterNavigationOptions = Portable.MetaChordOptions;
+  export type PlaywrightNoVoidedLocatorOptions = Portable.MetaChordOptions;
+  export type PlaywrightRequireInteractionOptions = Portable.InteractionOptions;
 
   export interface PlaywrightNoRawScrollPaginationOptions {
     cursorParams?: string[];
@@ -127,7 +127,7 @@ declare namespace plugin {
     unanalyzable?: RuleUnanalyzable;
   }
 
-  export type ModuleMockPreservingHelper = import("./portable-options").ModuleMockPreservingHelper;
+  export type ModuleMockPreservingHelper = Portable.ModuleMockPreservingHelper;
 
   export interface ModuleMockPreserveExportsOptions {
     internalSpecifiers?: string[];
@@ -198,8 +198,7 @@ declare namespace plugin {
     expectSources?: string[];
   }
 
-  export type NoLocaleLessDateFormatOptions =
-    import("./portable-options").NoLocaleLessDateFormatOptions;
+  export type NoLocaleLessDateFormatOptions = Portable.NoLocaleLessDateFormatOptions;
 
   export type PostgresNoExecutorAdapterMode = PgOptions.PostgresNoExecutorAdapterMode;
 

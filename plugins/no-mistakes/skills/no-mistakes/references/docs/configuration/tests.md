@@ -920,8 +920,10 @@ triggers Go fallback; bare `--changed-file` runs without `--base` or a diff
 evaluate only the current file's constraints. Run selected packages with the same Go environment and tags.
 
 Run the Go commands of `tests plan`, `tests targets` and `impacted-checks` from
-the repository root. The nearest `go.mod` decides the module of a test, also when `modules`
-leaves it out. A module in a subfolder gets `go -C <module> test ./<package>`,
+the repository root. Test discovery under a parent module stops at a nested
+`go.mod` unless the root `go.work` lists that module. To keep the nested module’s
+tests, add the module to `tests.go.modules` or to a `use` directive in the root
+`go.work`. A module in a subfolder gets `go -C <module> test ./<package>`,
 which needs Go 1.20 or later. When the root `go.work` lists the module, the
 command is `go test ./<module>/<package>`, with or without `workspace`. In JSON,
 run `base_command` and `runner_args` from the root too, not from the folder in

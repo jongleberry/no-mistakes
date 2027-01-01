@@ -69,8 +69,11 @@ fn graph_candidates(
         let php_support = framework == no_mistakes_core::tests::args::TestFramework::Php
             && context.support.contains(changed);
         let reachable_tests = if barrels.is_empty() || php_support {
+            let scope = context.dotnet
+                .filter(|_| framework == no_mistakes_core::tests::args::TestFramework::Dotnet)
+                .and_then(|(facts, _)| dotnet_links::Scope::new(facts, changed));
             let (hits, parents) = search_from(
-                graph, std::slice::from_ref(&start_node), all_test_set, php_support,
+                graph, std::slice::from_ref(&start_node), all_test_set, php_support, scope.as_ref(),
             );
             hits.into_iter()
                 .map(|(test, kinds)| {
@@ -114,8 +117,8 @@ fn graph_candidates(
                 continue;
             }
             if selected.len() > context.reason_limit {
-                crate::plan::trace_changed::collect_path_warnings(
-                    graph, root, &test_node, path.iter(), warnings, warnings_seen,
+                crate::plan::trace_changed::collect_path_warnings_for_framework(
+                    graph, root, Some(framework), &test_node, path.iter(), warnings, warnings_seen,
                 );
                 selected.entry(rel_test.clone()).or_insert_with(|| SelectedTest::without_reasons(rel_test));
                 continue;
@@ -125,6 +128,7 @@ fn graph_candidates(
                 &test_node,
                 &path,
                 &mut ReasonContext {
+                    framework,
                     root,
                     graph,
                     warnings,

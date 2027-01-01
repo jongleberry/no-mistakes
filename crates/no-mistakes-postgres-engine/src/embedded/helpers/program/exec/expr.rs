@@ -60,6 +60,7 @@ impl Machine<'_> {
                         .collect()
                 })
             }
+            Expr::Typeof(inner) => self.eval_typeof(inner, path),
             Expr::ReadOnly(..)
             | Expr::Await(..)
             | Expr::Callback(..)

@@ -1,0 +1,60 @@
+//! Handler and action-invocation fact types.
+
+use super::{RowKey, Target, ValueSource};
+
+#[derive(Clone, Debug)]
+pub(crate) struct StateSet {
+    pub(crate) state_id: usize,
+    pub(crate) await_count: usize,
+    pub(crate) line: usize,
+    pub(crate) param_path: Option<(usize, Vec<String>)>,
+    pub(crate) row_key: Option<RowKey>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Release {
+    pub(crate) line: usize,
+    pub(crate) await_count: usize,
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct HandlerRowGuard {
+    pub(crate) line: usize,
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct HandlerFact {
+    pub(crate) line: usize,
+    pub(crate) sets: Vec<StateSet>,
+    pub(crate) clear_by_state: Vec<(usize, Release)>,
+    pub(crate) global_guard_states: Vec<usize>,
+    pub(crate) global_guard_transitions: Vec<usize>,
+    pub(crate) row_guards: Vec<HandlerRowGuard>,
+    pub(crate) awaited_helpers: Vec<(Option<Target>, Option<usize>)>,
+}
+
+impl HandlerFact {
+    pub(crate) fn empty(start: u32) -> Self {
+        Self {
+            line: start as usize,
+            sets: Vec::new(),
+            clear_by_state: Vec::new(),
+            global_guard_states: Vec::new(),
+            global_guard_transitions: Vec::new(),
+            row_guards: Vec::new(),
+            awaited_helpers: Vec::new(),
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub(crate) enum ActionCall {
+    Unknown,
+    Ref {
+        source: ValueSource,
+        args: Vec<Option<RowKey>>,
+    },
+    Inline {
+        handler: HandlerFact,
+    },
+}

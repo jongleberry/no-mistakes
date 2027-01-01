@@ -4,9 +4,13 @@ use crate::embedded::walk::resolve::functions::provenance::RecoveredSql;
 
 pub mod exec;
 pub mod lower;
+mod param;
 mod projection;
 mod scalar_record;
+mod scalar_type;
 mod silent;
+pub use param::{Field, Param};
+pub use scalar_type::ScalarType;
 pub use silent::CallArg;
 
 /// Physical position of an expression in the helper's own module.
@@ -80,34 +84,6 @@ impl Program {
             exec::Callee::Failed
         }
     }
-}
-
-#[derive(Clone, PartialEq, Eq)]
-pub struct Param {
-    pub name: String,
-    /// `SQLStatement`-typed: the only parameter that may receive a builder.
-    pub builder: bool,
-    /// Annotated as a primitive value, so it cannot be or hold a builder.
-    pub scalar: bool,
-    /// Array-of-primitives annotated: binds as one value, stays a container.
-    pub array: bool,
-    pub default: Option<Expr>,
-    /// The names an object pattern binds; `name` is then empty.
-    pub fields: Option<Vec<Field>>,
-}
-
-/// One `key: name = default` of a destructured parameter.
-#[derive(Clone, PartialEq, Eq)]
-pub struct Field {
-    pub key: String,
-    pub name: String,
-    /// May hold SQL (including in a union or SQL-building default).
-    pub builder: bool,
-    /// Like [`Param::scalar`].
-    pub scalar: bool,
-    /// Like [`Param::array`].
-    pub array: bool,
-    pub default: Option<Expr>,
 }
 
 #[derive(Clone, PartialEq, Eq)]
@@ -185,7 +161,9 @@ pub enum Expr {
     Method(Box<Expr>, Vec<Expr>),
     /// Pure global read (`JSON.stringify` with no replacer, `null`/`undefined`, or literal keys).
     Pure(Vec<Expr>),
-    /// Read-only syntax (`RegExp`, `typeof`, arithmetic/comparisons); `exec` fails.
+    /// `typeof value`: a string, exact when the value is.
+    Typeof(Box<Expr>),
+    /// Read-only syntax (`RegExp`, arithmetic/comparisons); `exec` fails.
     ReadOnly(Vec<Expr>),
     /// `await expr`; `exec` fails, `keeps_builders` checks the inner value.
     Await(Box<Expr>),

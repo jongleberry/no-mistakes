@@ -21,7 +21,7 @@ use sqlparser::ast::{
     TableWithJoins,
 };
 pub(super) fn select_relations_projected(
-    _sql: &str,
+    ranked: &[(&Select, &Expr)],
     select: &Select,
     ctes: &[String],
     positions: super::value::PlaceholderPositions<'_>,
@@ -30,7 +30,7 @@ pub(super) fn select_relations_projected(
     relations_for(
         scan_filters(select, positions),
         &select.from,
-        select.selection.as_ref(),
+        constrain::Selection::new(select, ranked),
         ctes,
         positions,
         projection,
@@ -44,7 +44,7 @@ pub(super) fn write_relations(
     positions: super::value::PlaceholderPositions<'_>,
 ) -> Vec<SqlRelationPredicateFact> {
     let having = Filters::default();
-    relations_for(having, tables, selection, ctes, positions, &Identity)
+    relations_for(having, tables, selection.into(), ctes, positions, &Identity)
 }
 /// Base table name when `name` is not an in-scope CTE. Schema-qualified
 /// references stay tables even if a CTE reuses the unqualified name.
@@ -58,7 +58,7 @@ pub(super) fn base_table(name: &ObjectName, ctes: &[String]) -> Option<String> {
     if table.is_empty() {
         return None;
     }
-    if idents <= 1 && is_cte(&table, ctes) {
+    if idents <= 1 && ctes.contains(&table) {
         None
     } else {
         Some(table)
@@ -67,7 +67,7 @@ pub(super) fn base_table(name: &ObjectName, ctes: &[String]) -> Option<String> {
 fn relations_for(
     having: Filters<'_>,
     tables: &[TableWithJoins],
-    selection: Option<&Expr>,
+    selection: constrain::Selection<'_>,
     ctes: &[String],
     positions: super::value::PlaceholderPositions<'_>,
     projection: &impl Projection,
@@ -123,7 +123,7 @@ fn relations_for(
         }
     }
     let index_filter = having
-        .index_filter(selection, tables, positions)
+        .index_filter(selection.predicate, tables, positions)
         .map(std::sync::Arc::new);
     let constrained = constrain::constrain_projected(
         &gathered.instances,
@@ -193,7 +193,3 @@ pub(super) fn non_full_using_columns(op: &JoinOperator) -> Vec<String> {
 
 mod gather;
 use gather::{join_changes_layout, walk_relation, Gather, WalkScope};
-
-fn is_cte(table: &str, ctes: &[String]) -> bool {
-    ctes.iter().any(|cte| cte == table)
-}

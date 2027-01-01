@@ -6,7 +6,9 @@ pub mod nextjs_no_caching;
 pub mod nextjs_no_interrupt_below_loading;
 pub mod nextjs_redirect_destinations;
 pub mod playwright_rules;
+mod react_rule_driver;
 pub mod require_storybook_stories;
+pub mod shared_pending_id;
 pub mod vite_optimize_deps_nested_imports;
 
 use no_mistakes_core::codebase::rules::rule_set::WebRules;
@@ -15,6 +17,8 @@ use no_mistakes_core::codebase::rules::rule_set::WebRules;
 pub static RULES: WebRules = WebRules {
     nested_controls_collect_program: nested_controls::collect_program_opaque,
     nested_controls_diagnostics_with_graph: nested_controls::diagnostics_with_graph,
+    shared_pending_id_collect_program: shared_pending_id::collect_program_opaque,
+    shared_pending_id_diagnostics_with_graph: shared_pending_id::diagnostics_with_graph,
     storybook_validate_options: require_storybook_stories::validate_options,
     storybook_configured_story_files: require_storybook_stories::configured_story_files,
     storybook_authorize_configured_sources: require_storybook_stories::authorize_configured_sources,

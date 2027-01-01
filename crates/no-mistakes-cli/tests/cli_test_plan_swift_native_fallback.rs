@@ -330,6 +330,18 @@ fn swift_configured_packages_skip_unconfigured_xcodegen_tests_in_fallback() {
         "{plan}"
     );
     assert_unconfigured_warning(&plan, "apps/mobile/Tests/MobileAppTests.swift");
+    let unlisted = plan["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|w| {
+            w["type"] == "unconfigured-swift-test"
+                && w["file"] == "packages/core/Extra/Tests/UnlistedTests/UnlistedTests.swift"
+        })
+        .unwrap_or_else(|| panic!("missing warning for unlisted package test: {plan}"));
+    let unlisted_msg = unlisted["message"].as_str().unwrap();
+    assert!(unlisted_msg.contains("Swift package `packages/core`"), "{unlisted_msg}");
+    assert!(unlisted_msg.contains("belongs to no test target"), "{unlisted_msg}");
     let targets = plan["execution_targets"].as_array().unwrap();
     assert_eq!(targets.len(), 1, "{plan}");
     assert_eq!(targets[0]["config"], "packages/core");
@@ -406,6 +418,19 @@ fn swift_incomplete_package_manifest_keeps_fallback_inside_that_package_only() {
         "{plan}"
     );
     assert_unconfigured_warning(&plan, "apps/mobile/Tests/MobileAppTests.swift");
+    let nested_unlisted = plan["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|w| {
+            w["type"] == "unconfigured-swift-test"
+                && w["file"]
+                    == "packages/dynamic/Nested/Extra/Tests/NestedUnlisted/NestedUnlistedTests.swift"
+        })
+        .unwrap_or_else(|| panic!("missing warning for nested unlisted test: {plan}"));
+    let nested_msg = nested_unlisted["message"].as_str().unwrap();
+    assert!(nested_msg.contains("Swift package `packages/dynamic/Nested`"), "{nested_msg}");
+    assert!(nested_msg.contains("belongs to no test target"), "{nested_msg}");
 }
 
 #[test]

@@ -102,6 +102,7 @@ pub(super) const IDS: &[&str] = &[
     "queue-no-enqueue-in-transaction",
     "queue-rate-limit-error-delay",
     "react-no-nested-buttons-and-links",
+    "react-no-shared-pending-id",
     "require-files-in-subdirs",
     "require-storybook-stories",
     "require-test-per-subdir",

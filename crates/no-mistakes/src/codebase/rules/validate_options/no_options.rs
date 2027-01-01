@@ -16,6 +16,7 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         rules::REACT_NO_NESTED_BUTTONS_AND_LINKS,
         decode::<NoOptions>,
     ),
+    (rules::REACT_NO_SHARED_PENDING_ID, decode::<NoOptions>),
     (
         rules::TERRAFORM_IAM_NO_UNDOCUMENTED_WILDCARDS,
         decode::<NoOptions>,

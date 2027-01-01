@@ -1,5 +1,6 @@
 mod conditions;
 mod declared;
+mod inheritance;
 mod pending;
 mod resolve;
 mod scenarios;
@@ -26,6 +27,7 @@ pub(super) fn collect_attribute_flags_from_tree(
     let mut filter_blocker = (!is_support).then_some("Incomplete C# syntax tree");
     let mut has_assembly = false;
     let mut imports = AttributeFacts::default();
+    let mut required_owners = crate::fx::fx_set();
     let mut stack = vec![tree.root_node()];
     while let Some(node) = stack.pop() {
         if node.kind() == "base_list"
@@ -40,12 +42,7 @@ pub(super) fn collect_attribute_flags_from_tree(
         match node.kind() {
             "preproc_define" | "preproc_undef" => local_symbols = true,
             "class_declaration" => {
-                let mut cursor = node.walk();
-                if node.named_children(&mut cursor).any(|child| {
-                    child.kind() == "base_list"
-                        || (child.kind() == "modifier"
-                            && matches!(&source[child.byte_range()], "abstract" | "partial"))
-                }) {
+                if !inheritance::covered(node, source, &mut required_owners) {
                     filter_blocker = Some("Inherited tests may run under another class");
                 }
                 imports
@@ -102,6 +99,20 @@ pub(super) fn collect_attribute_flags_from_tree(
         }
         let mut cursor = node.walk();
         stack.extend(node.named_children(&mut cursor));
+    }
+    // resolve_pending includes every attributed method owner in a runnable
+    // file. Another sealed partial class may have tests in a different part.
+    if !required_owners.is_empty() {
+        for name in imports
+            .methods
+            .iter()
+            .filter_map(|usage| usage.owner.as_deref())
+        {
+            required_owners.remove(name);
+        }
+        if !required_owners.is_empty() {
+            filter_blocker.get_or_insert("Inherited tests may run under another class");
+        }
     }
     // Project symbols alone cannot decide a file with local directives.
     if local_symbols {

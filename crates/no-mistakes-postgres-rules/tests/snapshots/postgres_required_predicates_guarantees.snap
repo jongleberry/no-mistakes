@@ -1,5 +1,5 @@
 ---
-source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
   "embedded": {
@@ -21,10 +21,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "queries.ts",
-          "line": 7,
-          "message": "queries.ts:7: queries against items must include `deleted_at IS NULL`",
+          "line": 9,
+          "message": "queries.ts:9: queries against items must include `deleted_at IS NULL`",
           "rule": "postgres-required-predicates",
-          "sourceLine": "FROM records r",
+          "sourceLine": "JOIN items i ON i.id = COALESCE(p.item_id, r.item_id)",
           "target": "items"
         }
       ],

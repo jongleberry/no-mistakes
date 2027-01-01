@@ -27,6 +27,7 @@ pub(super) fn lower(
             name,
             builder: false,
             scalar: false,
+            scalar_type: None,
             array: false,
             default,
             fields: None,

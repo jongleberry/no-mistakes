@@ -22,6 +22,12 @@ The check follows a test-ID key from the caller's spread through the
 component's props. The finding points to the component opening tag and
 names the intrinsic element that receives the attribute.
 
+A direct call such as `<Button {...styles({ "data-testid": "save" })} />`
+can carry the same key. The rule follows a local function declaration that
+returns a single object literal, including a parameter spread supplied by
+an object literal or its default. Runtime overrides and helpers that reuse
+the parameter remain uncertain.
+
 ## Counterexample
 
 ```tsx

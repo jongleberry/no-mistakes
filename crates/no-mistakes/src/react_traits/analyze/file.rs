@@ -22,6 +22,8 @@ macro_rules! allow_empty_component_return {
 #[cfg(test)]
 #[macro_use]
 mod tests;
+mod timing;
+use timing::{Timing, When};
 
 pub(crate) fn analyze_file(
     abs_path: &Path,
@@ -92,6 +94,11 @@ pub(crate) fn analyze_program(
         );
         let fetches = traits::fetch::collect_fetch_calls_in_file(program, source, &rel_path);
 
+        let timing = if fetches.is_empty() {
+            Timing::default()
+        } else {
+            Timing::collect(program)
+        };
         let mut components = Vec::new();
         for (i, def) in defs.into_iter().enumerate() {
             let has_state = hits.has_state[i];
@@ -100,10 +107,13 @@ pub(crate) fn analyze_program(
             let uses_memo = hits.uses_memo[i];
             let uses_context_provider = hits.uses_context_provider[i];
             let uses_suspense = hits.uses_suspense_jsx[i];
+            let mut unknown = false;
             let component_fetches = fetches
                 .iter()
                 .filter(|(span, _)| {
-                    def.span.contains_inclusive(*span)
+                    let when = timing.when(def.span, *span);
+                    unknown |= when == When::Unknown;
+                    when == When::Render
                         || hits.helpers[i]
                             .iter()
                             .any(|helper| helper.contains_inclusive(*span) && hits.direct(*span))
@@ -133,13 +143,15 @@ pub(crate) fn analyze_program(
                 locals: Default::default(),
                 import_specifiers: Arc::clone(&import_specifiers),
                 returns_only_null: hits.null_only.contains(&def.span),
-                inherited_from_children: hits.uncertain[i].iter().any(|helper| {
+                inherited_from_children: (unknown || hits.uncertain[i].iter().any(|helper| {
                     fetches.iter().any(|(span, _)| helper.contains_inclusive(*span) && hits.direct(*span))
-                }).then(|| crate::react_traits::report::types::AggregatedFacts {
+                })).then(|| crate::react_traits::report::types::AggregatedFacts {
                     incomplete_files: vec![no_mistakes_ts_facts::unread::IncompleteFile {
                         file: rel_path.clone(),
                         reason: "missing-facts".into(),
-                        message: format!("{} calls a helper that may fetch. Use a stable binding and explicit arguments.", def.name),
+                        message: if unknown {
+                            format!("{} may invoke a fetch callback during render. Call it explicitly or move it into an event handler.", def.name)
+                        } else { format!("{} calls a helper that may fetch. Use a stable binding and explicit arguments.", def.name) },
                     }],
                     ..Default::default()
                 }),

@@ -3,6 +3,7 @@ use no_mistakes::codebase::check_facts::CheckFactPlan;
 use no_mistakes::config::v2::NoMistakesConfig;
 use std::path::{Path, PathBuf};
 
+#[derive(Default)]
 pub struct PreparedFactDemand {
     test_import_files: Vec<PathBuf>,
     pub companion_import_files: Vec<PathBuf>,
@@ -15,6 +16,7 @@ pub struct PreparedFactDemand {
     complexity_files: Vec<PathBuf>,
     test_body_files: Vec<PathBuf>,
     nested_control_files: Vec<PathBuf>,
+    shared_pending_id_files: Vec<PathBuf>,
     test_reliability_files: Vec<PathBuf>,
     postgres_explain_write_files: Vec<PathBuf>,
     runner_config_files: Vec<PathBuf>,
@@ -65,6 +67,8 @@ impl PreparedFactDemand {
         plan.complexity_paths = r::complexity::required_files(root, config, files, session)?;
         plan.nested_control_paths = r::nested_controls::required_files(config, files)?;
         self.nested_control_files = plan.nested_control_paths.iter().cloned().collect();
+        plan.shared_pending_id_paths = r::shared_pending_id::required_files(config, files)?;
+        self.shared_pending_id_files = plan.shared_pending_id_paths.iter().cloned().collect();
         plan.test_reliability_paths =
             r::test_reliability::required_files(root, config, files, sources)?;
         plan.playwright_fixture_support = plan
@@ -93,6 +97,7 @@ impl PreparedFactDemand {
             || !self.complexity_files.is_empty()
             || !self.test_body_files.is_empty()
             || !self.nested_control_files.is_empty()
+            || !self.shared_pending_id_files.is_empty()
             || !self.test_reliability_files.is_empty()
             || !self.postgres_explain_write_files.is_empty()
             || !self.runner_config_files.is_empty()
@@ -119,6 +124,7 @@ impl PreparedFactDemand {
         requested.extend(self.complexity_files.iter().cloned());
         requested.extend(self.test_body_files.iter().cloned());
         requested.extend(self.nested_control_files.iter().cloned());
+        requested.extend(self.shared_pending_id_files.iter().cloned());
         requested.extend(self.test_reliability_files.iter().cloned());
         requested.extend(self.postgres_explain_write_files.iter().cloned());
         ordered_path_intersection(&requested, &discovered)
@@ -163,25 +169,17 @@ pub fn prepare(
     plan.csp_allowed_origins_paths =
         no_mistakes::codebase::rules::csp_allowed_origins::required_files(root, config, &[])?;
     let mut demand = PreparedFactDemand {
-        test_import_files: Vec::new(),
-        companion_import_files: Vec::new(),
-        has_companion_plan: false,
         call_site_files: files,
         comment_files: plan.lint_suppression_paths.iter().cloned().collect(),
         vitest_default_exclude_files: plan.vitest_default_exclude_paths.iter().cloned().collect(),
         csp_allowed_origins_files: plan.csp_allowed_origins_paths.iter().cloned().collect(),
-        dynamodb_access_safety_files: Vec::new(),
-        complexity_files: Vec::new(),
-        test_body_files: Vec::new(),
-        nested_control_files: Vec::new(),
-        test_reliability_files: Vec::new(),
-        postgres_explain_write_files: Vec::new(),
         runner_config_files: plan
             .integration_runner_configs
             .as_ref()
             .map(|plan| plan.paths().cloned().collect())
             .unwrap_or_default(),
         needs_other_facts,
+        ..Default::default()
     };
     demand.include_companion_plan(plan);
     Ok(demand)

@@ -111,14 +111,12 @@ pub(crate) fn analyze_program(
             let component_fetches = fetches
                 .iter()
                 .filter(|(span, _)| {
-                    if def.span.contains_inclusive(*span) {
-                        let when = timing.when(def.span, *span);
-                        unknown |= when == When::Unknown;
-                        return when == When::Render;
-                    }
-                    hits.helpers[i]
-                        .iter()
-                        .any(|helper| helper.contains_inclusive(*span) && hits.direct(*span))
+                    let when = timing.when(def.span, *span);
+                    unknown |= when == When::Unknown;
+                    when == When::Render
+                        || hits.helpers[i]
+                            .iter()
+                            .any(|helper| helper.contains_inclusive(*span) && hits.direct(*span))
                 })
                 .map(|(_, f)| FetchCall {
                     file: f.file.clone(),

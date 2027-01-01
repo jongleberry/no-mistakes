@@ -9,10 +9,10 @@ Use this check when a frontend tree must keep `fetch` out of components so data 
 A fetch counts when rendering invokes it. That includes a local function
 called by the component, an immediately invoked function, an array callback
 such as `map`, a `useMemo` calculation and a lazy `useState` initializer.
-For example, `items.map(id => fetch(id))` runs during render. So do a
+For example, `[1].map(id => fetch(id))` runs during render. So do a
 Promise executor and a method called directly by a class component's
 `render()`.
-A returned function, an event handler such as `onClick={() => fetch(url)}`,
+A returned function, a built-in element handler such as `onClick={() => fetch(url)}`,
 an effect, a timer and a promise continuation run later. Registering them
 does not count. React compares hook dependencies without invoking them.
 For example, `useEffect(() => go(), [go])` does not call `go` during render.
@@ -24,8 +24,7 @@ component can call props with those names during render, so their timing
 is unknown. If an unknown API receives a callback that fetches, the
 check reports incomplete analysis because the API might invoke it immediately.
 This includes a callback in an options object, a render prop or function
-children. An `onClick` prop registers an event handler, while a `renderItem`
-prop can run as the child renders.
+children. A custom component can invoke even an `onClick` prop as it renders.
 
 A child is followed when it is declared in the same file, exported or not, or imported by a relative path, a tsconfig `paths` or `baseUrl` alias, or a workspace package name. It is followed when it is rendered as an element or by React's `createElement`, and through `const Body = Loader`, `memo`, `forwardRef`, and `lazy` or `dynamic` around `import("./x")`, also with `.then((m) => m.Name)`.
 
@@ -38,7 +37,12 @@ Some children are not followed, so a clean result does not show that the tree ma
 - another loader for `lazy` or `dynamic`, such as a computed `import()` path
 - a helper imported from another file or called indirectly
 - elements rendered by a called helper function
-- helper calls inside a nested function such as an effect or `.map(...)`
+
+The trace follows nested JSX components, class constructors and callbacks
+captured by returned functions or object methods. A same-file helper can
+also run inside an eager callback. Array methods such as `map` and `find`
+need a known array receiver. An unknown receiver or an `onRenderItem` prop
+on a custom component leaves callback timing incomplete.
 
 Named re-exports such as `export { Leaf as Tea } from "./Leaf"` preserve the
 child's fetch facts. A direct call to a module-level function in the same

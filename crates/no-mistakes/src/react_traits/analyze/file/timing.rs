@@ -2,14 +2,16 @@
 //! render effects until a reachable call invokes it.
 use oxc_ast::ast::{
     Argument, ArrowFunctionExpression, AssignmentExpression, AssignmentTarget, CallExpression,
-    Class, Expression, FormalParameters, Function, JSXOpeningElement, MethodDefinition,
-    NewExpression, ObjectExpression, Program, ReturnStatement, VariableDeclarator,
+    Class, Expression, Function, JSXOpeningElement, MethodDefinition, NewExpression,
+    ObjectExpression, Program, ReturnStatement, VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::Span;
 use oxc_syntax::scope::ScopeFlags;
 use std::collections::{HashMap, HashSet};
 
+mod evidence;
+mod reach;
 mod resolve;
 mod trace;
 mod uses;
@@ -23,7 +25,11 @@ pub(super) struct Timing<'a> {
     bindings: HashMap<(Option<Span>, &'a str), Span>,
     params: HashMap<Span, Vec<Option<&'a str>>>,
     calls: HashMap<Span, Vec<&'a CallExpression<'a>>>,
-    renders: Vec<Span>,
+    renders: Vec<(Span, Span)>,
+    tags: HashMap<Span, Vec<&'a JSXOpeningElement<'a>>>,
+    later: HashMap<Span, Vec<&'a Expression<'a>>>,
+    references: HashMap<&'a str, Vec<Span>>,
+    arrays: HashSet<Span>,
     blocks: Vec<Span>,
     locals: Vec<(Span, &'a str, Span)>,
     defaults: HashMap<(Span, usize), &'a Expression<'a>>,
@@ -44,30 +50,6 @@ impl<'a> Timing<'a> {
         let mut index = Self::default();
         index.visit_program(program);
         index
-    }
-
-    fn enter(&mut self, span: Span, params: &'a FormalParameters<'a>) -> Option<Span> {
-        for (i, param) in params.items.iter().enumerate() {
-            if let Some(init) = param.initializer.as_deref() {
-                self.handled(init);
-                self.defaults.insert((span, i), init);
-            }
-        }
-        self.functions.push(span);
-        self.parents.insert(span, self.owner);
-        self.params.insert(
-            span,
-            params
-                .items
-                .iter()
-                .map(|p| {
-                    p.pattern
-                        .get_binding_identifier()
-                        .map(|id| id.name.as_str())
-                })
-                .collect(),
-        );
-        self.owner.replace(span)
     }
 }
 
@@ -108,8 +90,13 @@ impl<'a> Visit<'a> for Timing<'a> {
                     .push((class, name.to_owned(), method.value.span));
             }
         }
-        if method.key.is_specific_static_name("render") {
-            self.renders.push(method.value.span);
+        if let Some(class) = self.class {
+            if !method.r#static
+                && (method.key.is_specific_static_name("render")
+                    || method.key.is_specific_static_name("constructor"))
+            {
+                self.renders.push((class, method.value.span));
+            }
         }
         walk::walk_method_definition(self, method);
     }
@@ -131,7 +118,18 @@ impl<'a> Visit<'a> for Timing<'a> {
         walk::walk_variable_declarator(self, decl);
     }
 
+    fn visit_identifier_reference(&mut self, id: &oxc_ast::ast::IdentifierReference<'a>) {
+        let id = self.alloc(id);
+        self.references
+            .entry(id.name.as_str())
+            .or_default()
+            .push(id.span);
+    }
+
     fn visit_expression(&mut self, expr: &Expression<'a>) {
+        if let Expression::ArrayExpression(array) = expr {
+            self.arrays.insert(array.span);
+        }
         self.usage(self.alloc(expr));
         walk::walk_expression(self, expr);
     }
@@ -144,7 +142,11 @@ impl<'a> Visit<'a> for Timing<'a> {
     }
 
     fn visit_jsx_opening_element(&mut self, elem: &JSXOpeningElement<'a>) {
-        self.deferred_props(elem);
+        if let Some(owner) = self.owner {
+            let tag = self.alloc(elem);
+            self.tags.entry(owner).or_default().push(tag);
+        }
+        self.deferred_props(self.alloc(elem));
         walk::walk_jsx_opening_element(self, elem);
     }
 

@@ -1,0 +1,115 @@
+//! Follow values at their use sites. A failed lookup can still have local
+//! candidates, such as the different return values of a factory.
+use super::{resolve::Arguments, Timing, When};
+use crate::react_traits::analyze::jsx_resolve::element_root_and_suffix;
+use oxc_ast::ast::{Expression, JSXOpeningElement};
+use oxc_span::Span;
+
+type Pending = Vec<(Span, Arguments, When)>;
+
+impl Timing<'_> {
+    pub(super) fn enqueue(
+        &self,
+        expr: &Expression<'_>,
+        owner: Span,
+        args: &Arguments,
+        when: When,
+        pending: &mut Pending,
+    ) {
+        let mut captured = args.clone();
+        if let Some(span) = self.resolve(expr, owner, &mut captured) {
+            pending.push((span, captured, when));
+        } else if when != When::Deferred {
+            self.lost(expr, owner, args, pending);
+        }
+    }
+
+    pub(super) fn lost(
+        &self,
+        expr: &Expression<'_>,
+        owner: Span,
+        args: &Arguments,
+        pending: &mut Pending,
+    ) {
+        let mut captured = args.clone();
+        // A stored result has the same possible origins as an immediate call.
+        let mut expr = expr.get_inner_expression();
+        let mut seen = std::collections::HashSet::new();
+        while let Expression::Identifier(id) = expr {
+            let Some(span) = self.binding(id.name.as_str(), id.span, owner, args) else {
+                return;
+            };
+            if !seen.insert(span) {
+                return;
+            }
+            let Some(init) = self.initializers.get(&span) else {
+                return;
+            };
+            expr = init.get_inner_expression();
+        }
+        match expr {
+            Expression::CallExpression(call) => {
+                if let Some(factory) = self.resolve(&call.callee, owner, &mut captured) {
+                    if let Some(returns) = self.returns.get(&factory) {
+                        let values = call
+                            .arguments
+                            .iter()
+                            .map(|a| {
+                                a.as_expression()
+                                    .and_then(|e| self.resolve(e, owner, &mut captured))
+                            })
+                            .collect();
+                        let mut bound = self.arguments(factory, call, &captured, values, 0);
+                        for result in returns {
+                            if let Some(span) = self.resolve(result, factory, &mut bound) {
+                                pending.push((span, bound.clone(), When::Unknown));
+                            }
+                        }
+                    }
+                }
+            }
+            Expression::StaticMemberExpression(m) => {
+                if let Some(object) = self.resolve(&m.object, owner, &mut captured) {
+                    if self.members.contains_key(&object)
+                        && !self.members[&object].contains_key(m.property.name.as_str())
+                    {
+                        pending.push((object, captured, When::Unknown));
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
+    pub(super) fn jsx(
+        &self,
+        tag: &JSXOpeningElement<'_>,
+        owner: Span,
+        args: &Arguments,
+        when: When,
+        pending: &mut Pending,
+    ) {
+        let (Some(name), suffix) = element_root_and_suffix(&tag.name) else {
+            return;
+        };
+        let mut captured = args.clone();
+        let Some(mut span) = self.lookup(&name, tag.span, owner, &mut captured, 0) else {
+            return;
+        };
+        // File-level components have their own report and child edges.
+        if let Some(key) = suffix {
+            let Some(member) = self.members.get(&span).and_then(|m| m.get(&key)) else {
+                pending.push((span, captured, When::Unknown));
+                return;
+            };
+            let Some(value) = self.resolve(member, owner, &mut captured) else {
+                self.lost(member, owner, args, pending);
+                return;
+            };
+            span = value;
+        }
+        if self.parents.get(&span).is_some_and(Option::is_some) {
+            pending.push((span, captured, when));
+        }
+    }
+}

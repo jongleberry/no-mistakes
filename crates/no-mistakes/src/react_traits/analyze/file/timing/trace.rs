@@ -4,14 +4,20 @@ use oxc_ast::ast::Expression;
 use oxc_span::Span;
 use std::collections::HashSet;
 
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(in super::super) enum When {
     Deferred,
     Unknown,
     Render,
 }
 
-fn callback(callee: &Expression<'_>, index: usize, event: bool, promise: bool) -> When {
+fn callback(
+    callee: &Expression<'_>,
+    index: usize,
+    event: bool,
+    promise: bool,
+    array: bool,
+) -> When {
     use When::{Deferred, Render, Unknown};
     match react_callee_name(callee) {
         Some("useMemo" | "useState") if index == 0 => Render,
@@ -32,7 +38,7 @@ fn callback(callee: &Expression<'_>, index: usize, event: bool, promise: bool) -
         {
             Some(
                 "map" | "filter" | "forEach" | "reduce" | "some" | "every" | "find" | "flatMap",
-            ) if index == 0 => Render,
+            ) if index == 0 && array => Render,
             Some("handleSubmit") if event => Deferred,
             Some("then" | "catch" | "finally") if promise => Deferred,
             Some("addEventListener" | "setTimeout" | "setInterval") => Deferred,
@@ -51,99 +57,137 @@ impl Timing<'_> {
     }
 
     /// Track the actual callback arguments separately for each helper invocation.
-    /// A deferred caller never starts a traversal of its body.
+    /// A deferred path explains a use but cannot override an eager or uncertain one.
     pub(in super::super) fn when(&self, component: Span, fetch: Span) -> When {
         use When::{Deferred, Render, Unknown};
         let Some(target) = self.owner(fetch) else {
-            return Render;
+            return if component.contains_inclusive(fetch) {
+                Render
+            } else {
+                Deferred
+            };
         };
-        let Some(root) = self
-            .functions
-            .iter()
-            .copied()
-            .find(|f| component.contains_inclusive(*f) && f.contains_inclusive(fetch))
-        else {
-            return Render;
-        };
-        let root = self
+        let mut pending: Vec<_> = self
             .renders
             .iter()
-            .find(|r| component.contains_inclusive(**r))
-            .copied()
-            .unwrap_or(root);
-        if root == target {
-            return Render;
+            .filter(|(class, _)| component.contains_inclusive(*class))
+            .map(|(_, method)| (*method, vec![], Render))
+            .collect();
+        if pending.is_empty() {
+            if let Some(root) = self
+                .functions
+                .iter()
+                .find(|f| component.contains_inclusive(**f))
+            {
+                pending.push((*root, vec![], Render));
+            } else {
+                return if component.contains_inclusive(fetch) {
+                    Unknown
+                } else {
+                    Deferred
+                };
+            }
         }
-        let mut pending = vec![(root, super::resolve::Arguments::default(), Render)];
         let mut visited = HashSet::new();
-        // All uses outside a known binding, return, event or call are queued
-        // below as unknown. Only an unreachable body can finish without a use.
         let mut reached = None;
         while let Some((owner, args, when)) = pending.pop() {
-            if !visited.insert((owner, args.clone(), when == Render)) {
-                continue;
-            }
-            if let Some(members) = self.members.get(&owner) {
-                for member in members.values() {
-                    if let Some(value) = self.resolve(member, root, &args) {
-                        pending.push((value, args.clone(), Unknown));
-                    }
-                }
+            if !visited.insert((owner, args.clone(), when)) {
                 continue;
             }
             if owner == target {
                 if when == Render {
                     return Render;
                 }
-                reached = Some(Unknown);
+                reached = Some(when.max(reached.unwrap_or(Deferred)));
             }
-            for (uses, timing) in [(&self.executors, when), (&self.unknown, Unknown)] {
+            if let Some(members) = self.members.get(&owner) {
+                let scope = self.owner(owner).unwrap_or(owner);
+                for member in members.values() {
+                    self.enqueue(member, scope, &args, when.min(Unknown), &mut pending);
+                }
+                continue;
+            }
+            for tag in self.tags.get(&owner).into_iter().flatten() {
+                self.jsx(tag, owner, &args, when, &mut pending);
+            }
+            for (uses, timing) in [
+                (&self.executors, when),
+                (&self.unknown, when.min(Unknown)),
+                (&self.later, Deferred),
+                (&self.returns, Deferred),
+            ] {
                 for expr in uses.get(&owner).into_iter().flatten() {
-                    if let Some(value) = self.resolve(expr, owner, &args) {
-                        pending.push((value, args.clone(), timing));
-                    }
+                    self.enqueue(expr, owner, &args, timing, &mut pending);
                 }
             }
             for call in self.calls.get(&owner).into_iter().flatten() {
                 let callee = call.callee.get_inner_expression();
-                let values: Vec<_> = call
-                    .arguments
-                    .iter()
-                    .map(|arg| {
-                        arg.as_expression()
-                            .and_then(|expr| self.resolve(expr, owner, &args))
-                    })
-                    .collect();
+                let mut captured = args.clone();
                 if let Some(local) = self
-                    .resolve(callee, owner, &args)
+                    .resolve(callee, owner, &mut captured)
                     .filter(|s| self.params.contains_key(s))
                 {
-                    let bound = self.arguments(local, call, &args, values);
+                    // The file visitor already resolves direct module calls with
+                    // semantic scope, defaults, generator and mutation checks.
+                    if !component.contains_inclusive(target)
+                        && self.parents[&owner].is_none()
+                        && component.contains_inclusive(owner)
+                        && matches!(callee, Expression::Identifier(id) if self.bindings.get(&(None,id.name.as_str()))==Some(&local))
+                    {
+                        continue;
+                    }
+                    let values = call
+                        .arguments
+                        .iter()
+                        .enumerate()
+                        .map(|(i, arg)| {
+                            let expr = arg.as_expression()?;
+                            if !matches!(self.params[&local].get(i), Some(Some(_))) {
+                                self.enqueue(expr, owner, &args, when.min(Unknown), &mut pending);
+                            }
+                            self.resolve(expr, owner, &mut captured)
+                        })
+                        .collect();
+                    let bound = self.arguments(local, call, &captured, values, 0);
                     if let Some(previous) = self.ambiguous.get(&local) {
                         for old in previous {
-                            pending.push((*old, bound.clone(), Unknown));
+                            pending.push((*old, bound.clone(), when.min(Unknown)));
                         }
-                        pending.push((local, bound, Unknown));
+                        pending.push((local, bound, when.min(Unknown)));
                     } else {
                         pending.push((local, bound, when));
                     }
                     continue;
                 }
+                if when != Deferred {
+                    self.lost(callee, owner, &args, &mut pending);
+                }
                 let promise = matches!(callee, Expression::StaticMemberExpression(m)
                     if self.promise(&m.object, owner));
-                for (i, value) in values.into_iter().enumerate() {
+                let array = callee.as_member_expression().is_some_and(|m| {
+                    self.resolve(m.object(), owner, &mut args.clone())
+                        .is_some_and(|v| self.arrays.contains(&v))
+                });
+                for (i, arg) in call.arguments.iter().enumerate() {
                     let timing = when.min(callback(
                         callee,
                         i,
                         self.events.contains(&call.span),
                         promise,
+                        array,
                     ));
-                    if let Some(span) = value.filter(|_| timing != Deferred) {
-                        pending.push((span, args.clone(), timing));
+                    if let Some(expr) = arg.as_expression() {
+                        self.enqueue(expr, owner, &args, timing, &mut pending);
                     }
                 }
             }
         }
-        reached.unwrap_or(Deferred)
+        reached.unwrap_or_else(|| {
+            if !component.contains_inclusive(target) || self.inactive(target) {
+                Deferred
+            } else {
+                Unknown
+            }
+        })
     }
 }

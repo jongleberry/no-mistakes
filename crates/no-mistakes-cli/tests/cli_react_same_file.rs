@@ -165,6 +165,11 @@ fn render_fetch_timing() {
     let output = run(&["analyze", "Timing.tsx"]);
     assert!(output.status.success());
     let rows: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout).unwrap();
+    assert!(
+        rows.iter()
+            .all(|row| row.get("inheritedFromChildren").is_none()),
+        "{rows:?}"
+    );
     let shapes: Vec<_> = rows
         .iter()
         .flat_map(|row| row["fetches"].as_array().unwrap())
@@ -223,6 +228,12 @@ fn render_fetch_value_uses() {
         ("Options.tsx", None),
         ("Rebound.tsx", None),
         ("UnknownMethod.tsx", None),
+        ("CustomEvent.tsx", None),
+        ("Adapter.tsx", None),
+        ("AdapterFind.tsx", None),
+        ("StoredChoice.tsx", None),
+        ("Element.tsx", None),
+        ("Unresolved.tsx", None),
         ("UnknownThen.tsx", None),
     ] {
         let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
@@ -264,6 +275,7 @@ fn render_fetch_helper_bindings() {
         .output()
         .unwrap();
     let rows: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout).unwrap();
+    assert!(rows[0].get("inheritedFromChildren").is_none(), "{rows:?}");
     let shapes: Vec<_> = rows[0]["fetches"]
         .as_array()
         .unwrap()
@@ -313,5 +325,41 @@ fn render_fetch_hook_dependencies_and_dom_callbacks() {
             name.starts_with("Custom") || name == "OtherArray",
             "{row}"
         );
+    }
+}
+
+#[test]
+fn render_fetch_invocations() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/react-traits-components/render-fetch/fixture");
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args([
+            "react",
+            "analyze",
+            "Invocations.tsx",
+            "--format",
+            "json",
+            "--root",
+        ])
+        .arg(root)
+        .output()
+        .unwrap();
+    let rows: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(rows.len(), 9, "{rows:?}");
+    for row in rows {
+        let expected = match row["name"].as_str().unwrap() {
+            "Nested" => vec!["GET /arrow", "GET /function", "GET /member"],
+            "Factories" => vec!["GET /direct", "GET /stored", "GET /object"],
+            "Mounted" => vec!["GET /constructor"],
+            _ => vec!["GET /module"],
+        };
+        let shapes: Vec<_> = row["fetches"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|f| f["shape"].as_str().unwrap())
+            .collect();
+        assert_eq!(shapes, expected, "{row}");
+        assert!(row.get("inheritedFromChildren").is_none(), "{row}");
     }
 }

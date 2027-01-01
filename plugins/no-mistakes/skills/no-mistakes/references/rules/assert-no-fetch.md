@@ -2,7 +2,7 @@
 
 Reports a React component whose render path fetches, including a fetch inherited from a rendered child.
 
-Event handlers, effects, timers and promise continuations are deferred.
+Built-in element event handlers, effects, timers and promise continuations are deferred.
 The second argument of `useEffect`, `useLayoutEffect`, `useInsertionEffect`,
 `useCallback` and `useMemo` compares dependencies. Keep the dependencies
 React requires. A callback reference in the array is safe, but a call in
@@ -30,7 +30,12 @@ Not followed, so check these by hand or rewrite them as an imported element:
 - another loader for `lazy` or `dynamic`, such as a computed `import()` path or `dynamic({ loader })`
 - a helper imported from another file or called indirectly
 - elements rendered by a called helper function
-- helper calls inside a nested function such as an effect or `.map(...)`
+
+The trace follows nested JSX components, class constructors and callbacks
+captured by returned functions or object methods. A same-file helper can
+also run inside an eager callback. Array methods such as `map` and `find`
+need a known array receiver. An unknown receiver or an `onRenderItem` prop
+on a custom component leaves callback timing incomplete.
 
 Named re-exports such as `export { Leaf as Tea } from "./Leaf"` preserve the
 child's fetch facts. A direct call to a module-level function in the same

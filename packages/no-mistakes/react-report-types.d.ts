@@ -81,8 +81,8 @@ export interface ReactUsagesReport {
   /** Exported prop type/interface names declared in the target file. */
   propTypes?: string[];
   /**
-   * Files that could not be read or parsed, so their callsites are missing.
-   * Omitted when every file was read.
+   * Files that could not be read or parsed, so their callsites are missing,
+   * and gaps in the target’s fetch facts (`missing-facts`). Omitted when empty.
    */
   incompleteFiles?: QueryIncompleteFile[];
 }

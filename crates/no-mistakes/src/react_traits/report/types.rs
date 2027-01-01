@@ -66,8 +66,8 @@ pub struct UsagesReport {
     pub tests: Option<Vec<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub prop_types: Option<Vec<String>>,
-    /// Files whose callsites are unknown, because they could not be read or
-    /// parsed. Left out when there are none.
+    /// Unreadable or unparseable files have missing callsites. Unknown target
+    /// fetch timing produces `missing-facts`. Omitted when empty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub incomplete_files: Vec<IncompleteFile>,
 }

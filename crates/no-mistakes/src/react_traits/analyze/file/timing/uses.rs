@@ -13,7 +13,7 @@ impl<'a> Timing<'a> {
         self.handled.insert(value.get_inner_expression().span());
     }
 
-    pub(super) fn deferred_props(&mut self, elem: &JSXOpeningElement<'_>) {
+    pub(super) fn deferred_props(&mut self, elem: &'a JSXOpeningElement<'a>) {
         let tag = match &elem.name {
             JSXElementName::Identifier(id) => Some(id.name.as_str()),
             _ => None,
@@ -29,23 +29,26 @@ impl<'a> Timing<'a> {
                 continue;
             };
             let name = attr.name.get_identifier().name.as_str();
-            if name.starts_with("on") {
+            if tag.is_some() && name.starts_with("on") {
                 self.events.insert(value.get_inner_expression().span());
-                self.handled(value);
+                self.defer(value);
             } else if matches!(
                 (tag, name),
                 (Some(_), "ref")
                     | (Some("form"), "action")
                     | (Some("button" | "input"), "formAction")
             ) {
+                self.defer(value);
+            } else if let Some(owner) = self.owner {
                 self.handled(value);
+                self.unknown.entry(owner).or_default().push(value);
             }
         }
     }
 
     // Dependency values are compared by identity. Still walk every expression
     // because constructing the array can itself invoke a function.
-    pub(super) fn hook_dependencies(&mut self, call: &CallExpression<'_>) {
+    pub(super) fn hook_dependencies(&mut self, call: &'a CallExpression<'a>) {
         let Some(Expression::ArrayExpression(deps)) = call
             .arguments
             .get(1)
@@ -62,7 +65,7 @@ impl<'a> Timing<'a> {
         ) {
             for element in &deps.elements {
                 if let Some(value) = element.as_expression() {
-                    self.handled(value);
+                    self.defer(value);
                 }
             }
         }
@@ -87,6 +90,10 @@ impl<'a> Timing<'a> {
     pub(super) fn usage(&mut self, value: &'a Expression<'a>) {
         let Some(owner) = self.owner else { return };
         if let Expression::StaticMemberExpression(member) = value {
+            self.references
+                .entry(member.property.name.as_str())
+                .or_default()
+                .push(member.span);
             self.handled(&member.object);
         }
         if matches!(

@@ -1,8 +1,9 @@
 //! A migration replay that declares no table turns table-dependent checks off.
 //! The decision and the message live here; each rule says what it would have judged.
+use crate::postgres::{SchemaCatalog, SqlSchemaFileFacts};
+use crate::CheckFactMapPostgresExt as _;
 use anyhow::Result;
 use no_mistakes_core::codebase::check_facts::CheckFactMap;
-use no_mistakes_core::codebase::postgres::{SchemaCatalog, SqlSchemaFileFacts};
 use no_mistakes_core::codebase::rules::config_diagnostic::ConfigAnchor;
 use no_mistakes_core::codebase::rules::RuleFinding;
 

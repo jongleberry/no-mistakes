@@ -1,5 +1,6 @@
 use super::*;
-use no_mistakes_core::codebase::postgres::{EmbeddedSqlCall, SqlVerdictStatus};
+use crate::postgres::{EmbeddedSqlCall, SqlVerdictStatus};
+use no_mistakes_core::codebase::check_facts::SqlFactContext as _;
 
 fn root() -> PathBuf {
     no_mistakes_core::codebase::ts_resolver::normalize_path(
@@ -45,7 +46,7 @@ fn closed_record_prefix_matches_main_or_resolves() {
         &sources,
     )
     .unwrap();
-    let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+    let facts = crate::postgres::prepare_rule_sql_facts(
         &root,
         &files,
         Arc::clone(&sources),

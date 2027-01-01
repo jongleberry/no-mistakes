@@ -1,3 +1,4 @@
+use crate::CheckFactMapPostgresExt as _;
 use no_mistakes_core::codebase::check_facts::SqlFactContext;
 use no_mistakes_postgres_rules::required_predicates as evaluator;
 mod verdicts;
@@ -26,7 +27,7 @@ pub(super) fn scan(
         .as_deref()
         .map(|path| prepared.postgres_schema_catalog(path))
         .transpose()?;
-    let sql_paths = no_mistakes_core::codebase::postgres::postgres_sql_paths(root, files, schema)?;
+    let sql_paths = crate::postgres::postgres_sql_paths(root, files, schema)?;
     let mut statements = Vec::new();
     let mut embedded = Vec::new();
     for path in &sql_paths {
@@ -129,7 +130,7 @@ pub(super) fn scan(
 
 fn append_unrecoverable_embedded(
     root: &Path,
-    embedded: &[&no_mistakes_core::codebase::postgres::EmbeddedSqlFileFacts],
+    embedded: &[&crate::postgres::EmbeddedSqlFileFacts],
     context: &dyn SqlFactContext,
     findings: &mut no_mistakes_core::codebase::rules::PostgresFindings,
 ) {

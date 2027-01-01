@@ -1,8 +1,10 @@
 //! Rust SQLx identifier-origin findings. Extraction has already separated
 //! visible text fragments from `.bind` and `push_bind` values.
 use super::{finding, CheckFactMap, RuleFinding, RULE_ID};
+use crate::CheckFactMapPostgresExt as _;
 use anyhow::Result;
 use no_mistakes_core::codebase::analysis_session::AnalysisSession;
+use no_mistakes_core::codebase::check_facts::SqlFactContext as _;
 use no_mistakes_core::codebase::check_outcome::CheckFailure;
 use std::path::Path;
 

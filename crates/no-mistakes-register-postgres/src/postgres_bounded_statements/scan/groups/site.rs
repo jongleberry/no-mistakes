@@ -1,5 +1,5 @@
-use no_mistakes_core::codebase::postgres::statements::{SqlBoundFact, SqlFactSite};
-use no_mistakes_core::codebase::postgres::SqlStatementFileFacts;
+use crate::postgres::statements::{SqlBoundFact, SqlFactSite};
+use crate::postgres::SqlStatementFileFacts;
 use no_mistakes_core::codebase::rules::postgres_findings::site_identity::{Colors, SiteIdentities};
 use no_mistakes_core::fx::FxHashMap;
 use std::path::PathBuf;

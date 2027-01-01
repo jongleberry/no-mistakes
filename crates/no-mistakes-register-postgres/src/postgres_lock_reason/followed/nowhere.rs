@@ -1,10 +1,11 @@
 use super::super::options::CompiledOptions;
+use crate::postgres::embedded::walk::inventory_helpers::InventoryHelperCall;
+use crate::postgres::statement_facts::SqlLocationDemand;
+use crate::postgres::statements::StatementPolicySources;
+use crate::postgres::EmbeddedSqlFileFacts;
 use crate::postgres_lock_inventory::scan::gaps::helper_call_statements;
+use crate::CheckFileFactsPostgresExt as _;
 use no_mistakes_core::codebase::check_facts::SqlFactContext;
-use no_mistakes_core::codebase::postgres::embedded::walk::inventory_helpers::InventoryHelperCall;
-use no_mistakes_core::codebase::postgres::statement_facts::SqlLocationDemand;
-use no_mistakes_core::codebase::postgres::statements::StatementPolicySources;
-use no_mistakes_core::codebase::postgres::EmbeddedSqlFileFacts;
 use no_mistakes_core::codebase::ts_source::SourceStore;
 use no_mistakes_core::fx::FxHashSet;
 use no_mistakes_postgres_rules::lock_reason::{statement_is_judged, TypeScriptFile};

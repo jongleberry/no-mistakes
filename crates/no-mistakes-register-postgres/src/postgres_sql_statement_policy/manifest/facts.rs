@@ -1,7 +1,7 @@
 use super::derive_support::{const_init, ConstInit};
 use super::object_values::ObjectValuesCall;
 use super::object_values_spans::safe_object_values_spans;
-use no_mistakes_core::codebase::postgres::manifest_mutation::propagated_names;
+use crate::postgres::manifest_mutation::propagated_names;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     BindingPattern, Declaration, Expression, ImportDeclarationSpecifier, Program, Statement,

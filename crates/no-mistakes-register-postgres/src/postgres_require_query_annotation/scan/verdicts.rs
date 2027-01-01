@@ -1,6 +1,7 @@
 use super::{literal_helpers, CompiledOptions, RULE_ID};
+use crate::postgres::{EmbeddedSqlFileFacts, SqlObligationVerdict};
+use crate::CheckFactMapPostgresExt as _;
 use no_mistakes_core::codebase::check_facts::{CheckFactMap, SqlFactContext};
-use no_mistakes_core::codebase::postgres::{EmbeddedSqlFileFacts, SqlObligationVerdict};
 use no_mistakes_postgres_rules::require_query_annotation::evaluate;
 use std::path::Path;
 

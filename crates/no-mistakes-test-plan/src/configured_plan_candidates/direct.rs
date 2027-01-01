@@ -1,5 +1,6 @@
 // no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
 fn direct_candidates(
+    framework: no_mistakes_core::tests::args::TestFramework,
     context: CandidateContext<'_>,
     warnings: &mut Vec<Warning>,
     warnings_seen: &mut HashSet<WarningKey>,
@@ -52,7 +53,7 @@ fn direct_candidates(
             if used.contains(&rel_test) {
                 continue;
             }
-            push_resource_diagnostics(graph, root, test_path.as_ref(), warnings, warnings_seen);
+            push_resource_diagnostics_for_framework(graph, root, test_path.as_ref(), Some(framework), warnings, warnings_seen);
             no_mistakes_core::tests::push_edge_warning(
                 root,
                 dependent,

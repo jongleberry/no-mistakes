@@ -42,10 +42,7 @@ impl CompiledOptions {
     pub(crate) fn includes_relative(&self, path: &Path, rel: &str, allow_rust: bool) -> bool {
         (no_mistakes_core::codebase::dependencies::extract::is_indexable(path)
             || (allow_rust
-                && no_mistakes_core::codebase::postgres::prepared::rust_sql::supports(
-                    path,
-                    &self.policy.embedded,
-                )))
+                && crate::postgres::prepared::rust_sql::supports(path, &self.policy.embedded)))
             && (self.tests.is_match(rel) || self.helpers.is_match(rel))
     }
 }
@@ -70,7 +67,7 @@ pub(crate) fn check_with_files_and_sources(
             root, RULE_ID, config, files, sources,
         )?;
     let config = prepared_config.as_ref().unwrap_or(config);
-    let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+    let facts = crate::postgres::prepare_rule_sql_facts(
         root,
         files,
         Arc::clone(sources),

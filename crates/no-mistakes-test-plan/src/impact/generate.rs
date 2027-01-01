@@ -7,8 +7,7 @@ use super::{
 use crate::storage_dependents;
 use crate::{setup_candidates::Trace, storage_candidates};
 
-/// Project an impact plan from a request-scoped graph prepared by the caller.
-/// The caller owns the graph's discovery snapshot, facts, and canonical graph.
+/// Project an impact plan from a caller-owned prepared graph.
 pub(crate) fn generate_impact_plan_with_prepared(
     args: &ImpactArgs,
     root: &Path,
@@ -51,6 +50,7 @@ pub(crate) fn generate_impact_plan_with_prepared(
         let in_scope = inputs.record(root, config, &impact_graph, &normalized, symbol.is_none());
         let start_nodes =
             symbol_aware_start_nodes(graph, &normalized, symbol.as_ref(), args.include_symbols);
+        inputs.start_nodes.extend(start_nodes.iter().cloned());
         let rel_changed = symbol
             .as_ref()
             .filter(|_| args.include_symbols)

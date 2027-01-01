@@ -158,7 +158,8 @@ impl Selector<'_> {
                 };
                 let excludes = patterns(rule, "exclude")?.unwrap_or_default();
                 let options = RuleGlobFilter::new(id, includes, &excludes)?;
-                let supports = postgres::source_matcher(config, rule)?;
+                let supports =
+                    (crate::codebase::postgres_analysis::hooks().source_matcher)(config, rule)?;
                 Ok(files.iter().filter(|path| admitted(path)).any(|path| {
                     let relative = relative_slash_path(root, path);
                     options.includes(&relative) && supports(path, &relative)

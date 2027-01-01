@@ -7,11 +7,14 @@ use no_mistakes_rule_kernel::config_entries::ConfigEntries;
 use std::path::Path;
 
 mod offline;
-pub(crate) mod specs;
-pub(crate) use offline::{OfflineOutcome, LOCK_ORDERING_EVIDENCE_WARNING};
-pub(crate) use specs::{
+#[doc(hidden)]
+pub mod specs;
+#[doc(hidden)]
+pub use offline::{OfflineOutcome, LOCK_ORDERING_EVIDENCE_WARNING};
+#[doc(hidden)]
+pub use specs::{
     catalog_rule_spec, requests_replay, scans_migrations_directly, uses_migration_objects,
-    CatalogCoverageRequirement,
+    CatalogCoverageRequirement, CATALOG_RULE_SPECS,
 };
 
 /// Compile each application before path filtering, then read its prepared catalog.
@@ -30,7 +33,7 @@ pub fn run_catalog_rule<C>(
         else {
             return Ok(Vec::new());
         };
-        let path = facts.catalog_report_path(&path);
+        let path = (crate::codebase::postgres_analysis::hooks().catalog_report_path)(facts, &path);
         let findings = scan(compiled, catalog, path);
         locate_catalog_rule_findings(root, config, rule, catalog, path, findings)
     })

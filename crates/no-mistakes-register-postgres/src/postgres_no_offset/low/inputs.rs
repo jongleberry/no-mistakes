@@ -1,6 +1,6 @@
 //! Input projection keeps parsing uncertainty independent of definite findings.
 use super::{relative_slash_path, Path, PostgresFindings, SqlCall, RULE_ID};
-use no_mistakes_core::codebase::postgres::{
+use crate::postgres::{
     sql_identifier_syntax::{
         helper_recovery::{ApplicationKey, Recovered},
         literal_projection::ProjectedLiteral,

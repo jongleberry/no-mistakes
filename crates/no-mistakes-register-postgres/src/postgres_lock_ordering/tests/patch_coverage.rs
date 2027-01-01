@@ -1,8 +1,10 @@
+use crate::CheckFactMapPostgresExt as _;
+use crate::CheckFileFactsPostgresExt as _;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use crate::postgres::{EmbeddedSqlCall, EmbeddedSqlOptions};
 use no_mistakes_core::codebase::check_facts::{CheckFactMap, CheckFileFacts};
-use no_mistakes_core::codebase::postgres::{EmbeddedSqlCall, EmbeddedSqlOptions};
 use no_mistakes_core::codebase::ts_source::{FileInventory, SourceStore};
 
 fn compiled() -> super::super::CompiledOptions {
@@ -24,12 +26,11 @@ fn facts(path: &Path, profile: &EmbeddedSqlOptions, calls: Vec<EmbeddedSqlCall>)
         .embedded_sql
         .push((Arc::new(profile.clone()), {
             let source = std::fs::read_to_string(path).unwrap();
-            let mut embedded =
-                no_mistakes_core::codebase::postgres::extract_embedded_sql_from_source(
-                    path,
-                    &source,
-                    &EmbeddedSqlOptions::configured("@example/db", &[]),
-                );
+            let mut embedded = crate::postgres::extract_embedded_sql_from_source(
+                path,
+                &source,
+                &EmbeddedSqlOptions::configured("@example/db", &[]),
+            );
             assert_eq!(embedded.calls.len(), calls.len());
             embedded.calls = calls;
             embedded.into()

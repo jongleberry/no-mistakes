@@ -20,7 +20,7 @@ pub fn prepare_sql_rule_facts(
     sources: &Arc<SourceStore>,
     rule_id: &str,
 ) -> Result<CheckFactMap> {
-    crate::codebase::postgres::prepare_rule_sql_facts(
+    (crate::codebase::postgres_analysis::hooks().prepare_rule_sql_facts)(
         root,
         all_files,
         Arc::clone(sources),
@@ -118,10 +118,11 @@ pub fn selected_schema_catalog<'a>(
     path: &str,
 ) -> Result<Option<&'a crate::codebase::postgres::SchemaCatalog>> {
     let filter = super::path_filter::RulePathFilter::new(root, config, rule)?;
-    if path.is_empty() || !facts.catalog_matches_path(path, |path| filter.is_match(path)) {
+    let pg = crate::codebase::postgres_analysis::hooks();
+    if path.is_empty() || !(pg.catalog_matches_path)(facts, path, &|path| filter.is_match(path)) {
         return Ok(None);
     }
-    facts.postgres_schema_catalog(path).map(Some)
+    (pg.postgres_schema_catalog)(facts, path).map(Some)
 }
 
 pub fn run_rule_applications(

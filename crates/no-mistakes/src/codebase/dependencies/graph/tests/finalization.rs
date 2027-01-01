@@ -67,7 +67,7 @@ fn remaining_path_keyed_maps_use_fx_hash() {
             || types.contains("universe: &FxHashSet<PathBuf>"),
         "NodeId::is_in_file_universe must use rustc-hash PathSet/FxHashSet"
     );
-    let facts = include_str!("../../../ts_source/facts.rs");
+    let facts = include_str!("../../../ts_source/facts/map_type.rs");
     assert!(
         facts.contains("facts: crate::codebase::ts_source::FileIdMap<TsFactSlot>"),
         "TsFactMap must intern facts in a FileIdMap"
@@ -81,7 +81,7 @@ fn remaining_path_keyed_maps_use_fx_hash() {
 
 #[test]
 fn leftover_path_keyed_maps_use_fx_hash() {
-    let facts = include_str!("../../../ts_source/facts.rs");
+    let facts = include_str!("../../../ts_source/facts/map_type.rs");
     assert!(
         facts.contains("facts: crate::codebase::ts_source::FileIdMap<TsFactSlot>"),
         "TsFactMap must intern facts in a FileIdMap"

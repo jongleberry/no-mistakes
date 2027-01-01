@@ -1,7 +1,9 @@
+use crate::postgres::statements::SqlFactSite;
+use crate::postgres::{AllowList, SchemaCatalog};
+use crate::CheckFactMapPostgresExt as _;
 use anyhow::Result;
 use no_mistakes_core::codebase::check_facts::CheckFactMap;
-use no_mistakes_core::codebase::postgres::statements::SqlFactSite;
-use no_mistakes_core::codebase::postgres::{AllowList, SchemaCatalog};
+use no_mistakes_core::codebase::check_facts::SqlFactContext as _;
 use no_mistakes_core::codebase::rules::{PostgresFindings, VariantFindingDedup};
 use no_mistakes_core::codebase::ts_source::{relative_slash_path, SourceStore};
 use no_mistakes_core::config::v2::{NoMistakesConfig, Unanalyzable};
@@ -40,11 +42,7 @@ pub(crate) fn check_with_files_sources_and_facts(
             let allow_rust = config.requested_rule_analysis(rule)?.effort
                 != no_mistakes_core::config::v2::Effort::Low;
             let scope = super::allow_audit::CheckedScope::new(root, Some(sources), &files);
-            let sql_paths = no_mistakes_core::codebase::postgres::postgres_sql_paths(
-                root,
-                &files,
-                &compiled.schema,
-            )?;
+            let sql_paths = crate::postgres::postgres_sql_paths(root, &files, &compiled.schema)?;
             let sql = no_mistakes_core::codebase::check_facts::PathMembership::new(&sql_paths);
             let files = files
                 .into_iter()
@@ -53,10 +51,7 @@ pub(crate) fn check_with_files_sources_and_facts(
                     let indexable = no_mistakes_core::codebase::dependencies::extract::is_indexable(
                         Path::new(&rel),
                     ) || (allow_rust
-                        && no_mistakes_core::codebase::postgres::prepared::rust_sql::supports(
-                            path,
-                            &compiled.embedded,
-                        ));
+                        && crate::postgres::prepared::rust_sql::supports(path, &compiled.embedded));
                     compiled.includes(&rel, sql.contains(path), indexable)
                 })
                 .collect::<Vec<_>>();

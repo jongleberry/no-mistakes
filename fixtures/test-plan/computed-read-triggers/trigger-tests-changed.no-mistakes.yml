@@ -1,0 +1,7 @@
+testPlan:
+  vitest:
+    fullSuiteTriggers:
+      - name: palette-on-test-edit
+        paths: [qa/*.test.mts]
+        tests: [qa/parallel.test.mts]
+        includeChangedTests: true

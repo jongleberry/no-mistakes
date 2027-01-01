@@ -1,5 +1,5 @@
 use super::{check_with_files, config, fixture_root};
-use no_mistakes_core::codebase::postgres::extract_sql_statement_facts;
+use crate::postgres::extract_sql_statement_facts;
 
 struct Case {
     name: String,
@@ -66,7 +66,7 @@ fn candidate_capped(sql: &str) -> bool {
     extracted.bounds.iter().any(|fact| {
         fact.query.capped
             || fact.query.items.iter().any(|item| {
-                matches!(&item.kind, no_mistakes_core::codebase::postgres::SqlBoundItemKind::Query(query) if query.capped)
+                matches!(&item.kind, crate::postgres::SqlBoundItemKind::Query(query) if query.capped)
             })
     })
 }

@@ -1,9 +1,7 @@
 use super::RuleFinding;
+use crate::postgres::{collect_prepared_schema_facts, PostgresSchemaOptions, SqlSchemaFileFacts};
 use anyhow::{Context, Result};
 use no_mistakes_core::codebase::check_facts::CheckFactMap;
-use no_mistakes_core::codebase::postgres::{
-    collect_prepared_schema_facts, PostgresSchemaOptions, SqlSchemaFileFacts,
-};
 use no_mistakes_core::codebase::ts_source::SourceStore;
 use no_mistakes_core::config::v2::NoMistakesConfig;
 use no_mistakes_postgres_rules::simple_schema_rule::compile_options;

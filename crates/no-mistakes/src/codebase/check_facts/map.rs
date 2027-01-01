@@ -37,12 +37,10 @@ use types::{
     AppSelectorOccurrencesCache, AppTextTargetsCache, PlaywrightRoutesCache,
     RouteReachableFilesCache,
 };
-
 pub(crate) type PlaywrightTestFilesByProject =
     Arc<Vec<(Option<String>, Arc<Vec<DiscoveredTestFile>>)>>;
 pub(crate) type PlaywrightTestFilesBySettings =
     Arc<HashMap<PlaywrightSettingsKey, PreparedPlaywrightTests>>;
-
 pub type PreparedPlaywrightTests = (Arc<Vec<DiscoveredTestFile>>, Arc<Vec<String>>);
 
 #[derive(Default)]
@@ -73,7 +71,8 @@ pub struct CheckFactMap {
     pub graph_files_complete: bool,
     pub queue_paths: Option<super::family_scope::FamilyPathScope>,
     pub ts: FileIdMap<Arc<CheckFileFacts>>,
-    pub(crate) vitest_exclude_imports: ResolvedSpreads,
+    #[doc(hidden)]
+    pub vitest_exclude_imports: ResolvedSpreads,
     pub call_site_paths: Arc<std::collections::BTreeSet<PathBuf>>,
     pub graph_plan: crate::codebase::ts_source::facts::TsFactPlan,
     pub bun_configs: Arc<super::runner::bun::PreparedBunConfigs>,
@@ -167,7 +166,8 @@ pub struct CheckFileFacts {
     pub dynamodb_access_safety: Option<Box<dyn Any + Send + Sync>>,
     #[doc(hidden)]
     pub complexity: crate::codebase::rules::complexity::CollectedComplexity,
-    pub(crate) sql_source_prerequisites: super::SqlSourcePrerequisites,
+    #[doc(hidden)]
+    pub sql_source_prerequisites: super::SqlSourcePrerequisites,
     pub ts: Arc<TsFileFacts>,
     pub lint_suppressions: Option<Box<dyn Any + Send + Sync>>,
     pub production_imports: Option<Arc<Vec<ExtractedImport>>>,

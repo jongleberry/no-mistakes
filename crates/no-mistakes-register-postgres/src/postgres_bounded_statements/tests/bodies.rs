@@ -1,9 +1,9 @@
 use super::{catalog, fixture_root};
+use crate::postgres::statements::extract_sql_statement_facts_with_json_writes;
+use crate::postgres::statements::SqlLocationDemand;
 use crate::postgres_bounded_statements::{
     column_bounds::ColumnBounds, evaluate, view_bounds::ViewBounds, Options,
 };
-use no_mistakes_core::codebase::postgres::statements::extract_sql_statement_facts_with_json_writes;
-use no_mistakes_core::codebase::postgres::statements::SqlLocationDemand;
 
 #[test]
 fn independent_bodies_do_not_borrow_outer_caps_or_predicates() {
@@ -77,7 +77,7 @@ fn standalone_rule_entrypoint_requests_body_facts() {
 
 #[test]
 fn table_bodies_keep_distinct_sites_and_quoted_relation_identity() {
-    use no_mistakes_core::codebase::postgres::SqlBoundItemKind;
+    use crate::postgres::SqlBoundItemKind;
     let sql =
         std::fs::read_to_string(fixture_root().join("../materialized-bodies/fixture/table.sql"))
             .unwrap();
@@ -167,7 +167,7 @@ fn project_deeply_nested_derived_bodies() {
 
 #[test]
 fn body_statement_filters_follow_the_owning_execution() {
-    use no_mistakes_core::codebase::postgres::SqlBoundKind;
+    use crate::postgres::SqlBoundKind;
     let sql =
         std::fs::read_to_string(fixture_root().join("../materialized-bodies/owners/query.sql"))
             .unwrap();

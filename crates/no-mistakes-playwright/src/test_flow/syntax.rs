@@ -118,20 +118,24 @@ impl Syntax<'_, '_> {
         self.expression(expression.get_inner_expression(), false)
     }
 
+    fn identifier_value(&self, id: &IdentifierReference<'_>) -> Value {
+        match self.symbol(id) {
+            Some(symbol) => self
+                .imports
+                .get(&symbol)
+                .map_or(Value::Binding(symbol), |import| {
+                    Value::Import(import.clone())
+                }),
+            None if self.is_hook_object(id) => Value::OpaqueFixture,
+            None => self
+                .loop_head_symbol(id)
+                .map_or(Value::Other, Value::Binding),
+        }
+    }
+
     fn expression(&self, expression: &Expression<'_>, awaited: bool) -> Result<Value, LowerError> {
         Ok(match expression {
-            Expression::Identifier(id) => match self.symbol(id) {
-                Some(symbol) => self
-                    .imports
-                    .get(&symbol)
-                    .map_or(Value::Binding(symbol), |import| {
-                        Value::Import(import.clone())
-                    }),
-                None if self.is_hook_object(id) => Value::OpaqueFixture,
-                None => self
-                    .loop_head_symbol(id)
-                    .map_or(Value::Other, Value::Binding),
-            },
+            Expression::Identifier(id) => self.identifier_value(id),
             Expression::ComputedMemberExpression(member) if !member.optional => self
                 .rest_item(member)
                 .ok_or_else(|| self.lower_err_for_expr(expression))?,

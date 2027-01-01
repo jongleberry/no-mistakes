@@ -54,6 +54,17 @@ impl<'a> NavPass<'a, '_, '_> {
                     .map_or(NavValue::Other, NavValue::Object),
                 NavCount::Exact(0),
             )),
+            _ => self.eval_operation(frame, value, line),
+        }
+    }
+
+    fn eval_operation(
+        &mut self,
+        frame: &NavFrame<'a>,
+        value: &Value,
+        line: u32,
+    ) -> Result<(NavValue<'a>, NavCount), &'static str> {
+        match value {
             Value::Container(container) => self.eval_container(frame, container, line),
             Value::Callback(references, param_use) => {
                 self.eval_callback(frame, references, *param_use)

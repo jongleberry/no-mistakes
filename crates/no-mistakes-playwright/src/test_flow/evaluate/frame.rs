@@ -8,14 +8,6 @@ mod control_flow;
 mod member;
 mod refs;
 
-impl Effects {
-    pub(super) fn new_page<'a>(&mut self) -> Runtime<'a> {
-        let id = self.next_page;
-        self.next_page += 1;
-        Runtime::Page(id)
-    }
-}
-
 impl<'a> Frame<'a> {
     pub(super) fn run(
         &mut self,
@@ -68,6 +60,18 @@ impl<'a> Frame<'a> {
             Value::Binding(id) => self.bindings.get(id).cloned().unwrap_or(Runtime::Other),
             Value::Import(import) => self.import_value(import, modules),
             Value::This => self.object.clone().map_or(Runtime::Other, Runtime::Object),
+            _ => self.eval_operation(value, line, modules, effects)?,
+        })
+    }
+
+    fn eval_operation(
+        &self,
+        value: &Value,
+        line: Option<u32>,
+        modules: &dyn Modules<'a>,
+        effects: &mut Effects,
+    ) -> Result<Runtime<'a>, &'static str> {
+        Ok(match value {
             Value::Container(container) => {
                 self.eval_container(container, line, modules, effects)?
             }

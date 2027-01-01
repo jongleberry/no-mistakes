@@ -4,13 +4,14 @@ fn detect_recursive_capped_cursor(
     reassigned: &FxHashSet<String>,
     out: &mut FxHashMap<u32, u32>,
 ) {
-    let mut counter_info: Option<(usize, String, bool)> = None;
+    let mut counter_info = None;
     let mut page_reads: Vec<(String, u32, String)> = Vec::new();
     for stmt in stmts {
         if let Statement::IfStatement(if_stmt) = stmt {
-            if stmt_always_exits(&if_stmt.consequent) {
+            if matches!(if_stmt.consequent, Statement::ReturnStatement(ref ret) if ret.argument.is_none())
+            {
                 if let Some(info) = cursor_exit_counter(&if_stmt.test, params, reassigned) {
-                    counter_info = Some(info);
+                    counter_info = Some((info, stmt.span().end));
                 }
             }
         }
@@ -42,66 +43,58 @@ fn detect_recursive_capped_cursor(
             }
         }
     }
-    let (Some((counter_idx, counter_name, increasing)), false) =
-        (counter_info, page_reads.is_empty())
-    else {
+    let (Some((counter, exit_end)), false) = (counter_info, page_reads.is_empty()) else {
         return;
     };
-    struct CallFinder<'a> {
-        counter_idx: usize,
-        counter_name: &'a str,
-        increasing: bool,
-        params: &'a FxHashMap<String, usize>,
-        page_reads: &'a [(String, u32, String)],
-        out: &'a mut FxHashMap<u32, u32>,
-    }
-    impl<'a> Visit<'a> for CallFinder<'_> {
-        fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-            if let Some(counter_arg) = call
-                .arguments
-                .get(self.counter_idx)
-                .and_then(Argument::as_expression)
-            {
-                if steps_counter(counter_arg, self.counter_name, self.increasing) {
-                    for (res_name, read_offset, cursor_param) in self.page_reads {
-                        if let Some(&cursor_idx) = self.params.get(cursor_param.as_str()) {
-                            if let Some(cursor_arg) = call
-                                .arguments
-                                .get(cursor_idx)
-                                .and_then(Argument::as_expression)
-                            {
-                                if cursor_result_member(cursor_arg, res_name) {
-                                    self.out.insert(call.span.start, *read_offset);
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            walk::walk_call_expression(self, call);
-        }
-        fn visit_function(&mut self, _: &Function<'a>, _: oxc_syntax::scope::ScopeFlags) {}
-        fn visit_arrow_function_expression(&mut self, _: &ArrowFunctionExpression<'a>) {}
-    }
-    let mut finder = CallFinder {
-        counter_idx,
-        counter_name: &counter_name,
-        increasing,
-        params,
-        page_reads: &page_reads,
-        out,
+    // Only a direct tail call after the cap and read can inherit their bindings.
+    let Some(Statement::ReturnStatement(ret)) = stmts.last() else {
+        return;
     };
-    for stmt in stmts {
-        finder.visit_statement(stmt);
+    let Some(Expression::CallExpression(call)) = ret.argument.as_ref() else {
+        return;
+    };
+    if call.span.start < exit_end
+        || call
+            .arguments
+            .iter()
+            .any(|a| matches!(a, Argument::SpreadElement(_)))
+    {
+        return;
     }
+    let arg = |i: usize| call.arguments.get(i).and_then(Argument::as_expression);
+    if !arg(counter.index).is_some_and(|a| steps_counter(a, &counter.name, counter.increasing)) {
+        return;
+    }
+    if let Some((index, name)) = counter.limit {
+        if !matches!(arg(index), Some(Expression::Identifier(id)) if id.name == name.as_str()) {
+            return;
+        }
+    }
+    for (result, offset, cursor) in page_reads {
+        if !reassigned.contains(&cursor)
+            && arg(params[&cursor]).is_some_and(|a| cursor_result_member(a, &result))
+        {
+            out.insert(call.span.start, offset);
+            break;
+        }
+    }
+}
+
+struct CursorCounter {
+    index: usize,
+    name: String,
+    increasing: bool,
+    limit: Option<(usize, String)>,
 }
 
 fn cursor_exit_counter(
     test: &Expression<'_>,
     params: &FxHashMap<String, usize>,
     reassigned: &FxHashSet<String>,
-) -> Option<(usize, String, bool)> {
+) -> Option<CursorCounter> {
+    let Expression::BinaryExpression(bin) = crate::syntax_helpers::unwrap_ts_wrappers(test) else {
+        return None;
+    };
     let mut guards = Vec::new();
     extract_guards_from_expr(test, params, reassigned, false, &mut guards);
     for g in guards {
@@ -111,19 +104,22 @@ fn cursor_exit_counter(
             _ => continue,
         };
         if let Some((name, _)) = params.iter().find(|(_, &idx)| idx == g.param_index) {
-            return Some((g.param_index, name.clone(), increasing));
+            return Some(CursorCounter {
+                index: g.param_index,
+                name: name.clone(),
+                increasing,
+                limit: None,
+            });
         }
     }
-    let Expression::BinaryExpression(bin) = crate::syntax_helpers::unwrap_ts_wrappers(test) else {
-        return None;
-    };
+
     let (idx, None) = param_ref(&bin.left, params, reassigned)? else {
         return None;
     };
     let Expression::Identifier(rhs) = crate::syntax_helpers::unwrap_ts_wrappers(&bin.right) else {
         return None;
     };
-    if !params.contains_key(rhs.name.as_str()) {
+    if reassigned.contains(rhs.name.as_str()) {
         return None;
     }
     let increasing = match bin.operator {
@@ -132,7 +128,12 @@ fn cursor_exit_counter(
         _ => return None,
     };
     let (name, _) = params.iter().find(|(_, &i)| i == idx)?;
-    Some((idx, name.clone(), increasing))
+    Some(CursorCounter {
+        index: idx,
+        name: name.clone(),
+        increasing,
+        limit: Some((*params.get(rhs.name.as_str())?, rhs.name.to_string())),
+    })
 }
 
 fn recursive_cursor_arg_reads(expr: &Expression<'_>, cursor: &str) -> bool {

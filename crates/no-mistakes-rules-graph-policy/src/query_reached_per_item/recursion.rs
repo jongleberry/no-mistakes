@@ -11,6 +11,7 @@ use no_mistakes_core::fx::FxHashSet;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
+#[derive(Clone)]
 pub(super) enum RecursionVerdict {
     Repeating,
     OnceOnly,
@@ -37,9 +38,7 @@ pub(super) fn check_recursion(
     let mut cyclic_sites: Vec<(&ResolvedCallSite, NodeId, usize)> = Vec::new();
     let mut cycle_nodes: Vec<NodeId> = Vec::new();
     for site in ctx.graph.resolved_call_sites() {
-        if !ctx.filter.is_match(&site.file)
-            || site.caller_id.is_none()
-            || reported_offsets.contains(&(site.file.to_path_buf(), site.offset))
+        if site.caller_id.is_none()
             || ctx.graph.skips_all_binding_calls(site)
             || exempt(effect, &site.source_callee)
         {
@@ -85,13 +84,29 @@ pub(super) fn check_recursion(
             .to_owned(),
     );
 
+    // Include every back edge, even when reporting is restricted to one file.
+    let mut groups = BTreeMap::new();
+    for (site, _, id) in &cyclic_sites {
+        let facts = ctx
+            .facts
+            .get_ts_facts(&site.file)
+            .and_then(|f| f.recursion_facts.call_facts.get(&site.offset))
+            .filter(|cf| classify::self_target(&pass, site, *id, cf).is_some());
+        for target in site.target_nodes().filter(|t| sccs.get(*t) == Some(id)) {
+            groups
+                .entry(target.clone())
+                .or_insert_with(Vec::new)
+                .push(facts);
+        }
+    }
+
+    let mut verdicts = BTreeMap::new();
     // First pass: classify each cyclic site and discard edges that are provably once-only.
-    let mut surviving: Vec<(&ResolvedCallSite, NodeId, usize, Reach, RecursionVerdict)> =
-        Vec::new();
+    let mut surviving = Vec::new();
     let mut live_edges: BTreeMap<NodeId, Vec<NodeId>> = BTreeMap::new();
     for (site, caller, caller_scc) in cyclic_sites {
         let Some(reach) =
-            select_reach_for_site(site, &caller, caller_scc, &sccs, excluded, &reachable)
+            reach::select_reach_for_site(site, &caller, caller_scc, &sccs, excluded, &reachable)
         else {
             continue;
         };
@@ -102,16 +117,39 @@ pub(super) fn check_recursion(
         let call_facts = rec_facts.and_then(|rf| rf.call_facts.get(&site.offset));
         let capped_offset =
             rec_facts.and_then(|rf| rf.recursive_capped_cursor_calls.get(&site.offset).copied());
-        let self_call =
-            call_facts.is_some_and(|cf| classify::is_self_call(&pass, site, caller_scc, cf));
-        let verdict = classify::classify(ctx, call_facts, self_call, capped_offset, sinks, &caller);
+        let mut verdict = RecursionVerdict::Repeating;
+        if let Some((cf, owner)) = call_facts.and_then(|cf| {
+            classify::self_target(&pass, site, caller_scc, cf).map(|owner| (cf, owner))
+        }) {
+            let group = &groups[owner];
+            if group.len() == 1
+                && !classify::sink_runs_on_pass(&pass, site, cf, rec_facts, owner, sinks)
+            {
+                continue;
+            }
+            if !cf.guards.is_empty() {
+                verdict = verdicts
+                    .entry(owner.clone())
+                    .or_insert_with(|| classify::classify(group))
+                    .clone();
+            }
+            if group.len() == 1
+                && ctx.options.exempt_capped_cursor_page_reads
+                && capped_offset.is_some_and(|offset| {
+                    classify::only_page_read(&pass, site, cf, sinks, &caller, offset)
+                })
+            {
+                verdict = RecursionVerdict::CappedCursorPageRead;
+            }
+        }
         if matches!(verdict, RecursionVerdict::OnceOnly) {
             continue;
         }
-        if let Some(cf) = call_facts {
-            if !classify::sink_runs_on_pass(&pass, site, &caller, caller_scc, cf, rec_facts) {
-                continue;
-            }
+        // A wrapper cannot prove repetition through an uncertain back edge.
+        // Keep the uncertain site itself for reporting through its policy.
+        if matches!(verdict, RecursionVerdict::Unanalyzable(_)) {
+            surviving.push((site, caller, caller_scc, reach, verdict));
+            continue;
         }
         for target in site.target_nodes() {
             if excluded.binary_search(target).is_err() && sccs.get(target) == Some(&caller_scc) {
@@ -125,6 +163,11 @@ pub(super) fn check_recursion(
     }
 
     for (site, caller, caller_scc, reach, verdict) in surviving {
+        if !ctx.filter.is_match(&site.file)
+            || reported_offsets.contains(&(site.file.to_path_buf(), site.offset))
+        {
+            continue;
+        }
         let still_cyclic = site.target_nodes().any(|target| {
             excluded.binary_search(target).is_err()
                 && sccs.get(target) == Some(&caller_scc)
@@ -151,22 +194,4 @@ pub(super) fn check_recursion(
             }
         }
     }
-}
-
-fn select_reach_for_site(
-    site: &ResolvedCallSite,
-    caller: &NodeId,
-    caller_scc: usize,
-    sccs: &no_mistakes_core::fx::FxHashMap<NodeId, usize>,
-    excluded: &[NodeId],
-    reachable: &BTreeMap<NodeId, Option<Reach>>,
-) -> Option<Reach> {
-    let target_reach = select_transitive_reach(
-        &site.file,
-        site.target_nodes()
-            .filter(|t| sccs.get(*t) == Some(&caller_scc)),
-        excluded,
-        reachable,
-    );
-    target_reach.or_else(|| reachable.get(caller).cloned().flatten())
 }

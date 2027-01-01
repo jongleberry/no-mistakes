@@ -113,12 +113,16 @@ page reads. Queries made for individual rows on each page still count.
 When `options.checkRecursion` is enabled (off by default), the rule also
 reports a function that reaches a configured effect sink and calls itself
 directly or through other functions, when the sink runs on each pass.
-Self-calls that can happen at most once (such as opening a transaction and
-calling again with its client, or a single retry), functions that recurse
-without reaching a sink, and proven recursive capped cursor paging under
-`exemptCappedCursorPageReads` stay quiet. When the analyzer cannot tell
-whether a guarded self-call repeats, it reports the call through
-`options.unanalyzable` instead of emitting an ordinary finding.
+A single retry such as `if (!done) return visit(true)` stays quiet. Adding
+`return visit(false)` after it makes the two calls alternate, so a query
+before the guard repeats. Restricting findings to one file still follows
+the rest of a cycle through other files.
+
+Recursion stays quiet when no sink runs on the recursive pass. For example,
+a transaction wrapper can return before the write on its first invocation.
+With `exemptCappedCursorPageReads`, a fixed cap can exempt a recursive page
+read. A helper that writes on each page or a limit that grows on each call
+prevents that exemption. Uncertain guards follow `options.unanalyzable`.
 
 A table of functions hides the round trip. `loaders[kind](id)` in a loop can run
 any function in `loaders`, so the rule reads the table. It says that it cannot

@@ -1,7 +1,7 @@
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct RecursionFacts {
     pub call_facts: FxHashMap<u32, RecursiveCallFacts>,
-    /// Maps a recursive call offset to its proven awaiting page-read call offset.
+    /// Maps candidate call offsets to potential awaited page reads.
     pub recursive_capped_cursor_calls: FxHashMap<u32, u32>,
     /// Early-returning `if (cond) { return/throw; }` body spans per enclosing callable.
     pub early_return_spans: FxHashMap<CallableId, Vec<(u32, u32)>>,
@@ -46,6 +46,7 @@ pub struct ParamGuard {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ParamGuardKind {
+    Unknown,
     Falsy,
     Truthy,
     Nullish,
@@ -110,6 +111,7 @@ impl ParamGuardKind {
             return None;
         }
         match self {
+            Self::Unknown => None,
             Self::Truthy | Self::Falsy => {
                 let truthy = match proof {
                     RecursiveArgProof::TruthyNonNullish | RecursiveArgProof::ObjectWithProp(_) => {
@@ -168,13 +170,6 @@ impl ParamGuardKind {
 
     pub fn is_satisfied_by(&self, proof: &RecursiveArgProof) -> bool {
         self.evaluate(proof) == Some(true)
-    }
-
-    pub fn is_once_only_shaped(&self) -> bool {
-        matches!(
-            self,
-            Self::Falsy | Self::Truthy | Self::Nullish | Self::NonNullish | Self::EqLiteral(_)
-        )
     }
 }
 

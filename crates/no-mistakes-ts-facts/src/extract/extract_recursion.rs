@@ -17,22 +17,28 @@ struct OwnerFrame {
     params: FxHashMap<String, usize>,
     param_defaults: Vec<Option<RecursiveArgProof>>,
     reassigned: FxHashSet<String>,
-    const_proofs: FxHashMap<String, RecursiveArgProof>,
 }
 
 #[derive(Default)]
 struct RecursionCollector {
     facts: RecursionFacts,
     owner: Option<OwnerFrame>,
-    callback_params: FxHashSet<String>,
     guards: Vec<ParamGuard>,
     exclusive: Option<ExclusiveBranch>,
 }
 
+include!("extract_recursion_conditions.rs");
+
 impl<'a> Visit<'a> for RecursionCollector {
     fn visit_function(&mut self, func: &Function<'a>, _: oxc_syntax::scope::ScopeFlags) {
         if let Some(body) = &func.body {
-            self.enter_owner(CallableId(func.span.start), body.span, &func.params, &body.statements, true);
+            self.enter_owner(
+                CallableId(func.span.start),
+                body.span,
+                &func.params,
+                &body.statements,
+                true,
+            );
         }
     }
 
@@ -56,30 +62,41 @@ impl<'a> Visit<'a> for RecursionCollector {
                 params: param_map,
                 param_defaults,
                 reassigned: fx_set(),
-                const_proofs: fx_map(),
             });
             let saved_guards = std::mem::take(&mut self.guards);
             let saved_exclusive = self.exclusive.take();
-            let saved_cb = std::mem::take(&mut self.callback_params);
             if let Some(expr) = arrow.body.as_expression() {
                 self.visit_expression(expr);
             }
             self.owner = saved_owner;
             self.guards = saved_guards;
             self.exclusive = saved_exclusive;
-            self.callback_params = saved_cb;
             return;
         }
-        // Inline callback inside an owner keeps the enclosing owner so patterns like
-        // `withTransaction((client) => fn(id, client))` can prove the guard on `fn`.
-        let saved_cb = self.callback_params.clone();
-        for param in &arrow.params.items {
-            if let Some(name) = binding_identifier_name(&param.pattern) {
-                self.callback_params.insert(name.to_string());
-            }
-        }
         walk::walk_arrow_function_expression(self, arrow);
-        self.callback_params = saved_cb;
+    }
+
+    fn visit_conditional_expression(&mut self, expr: &oxc_ast::ast::ConditionalExpression<'a>) {
+        self.visit_expression(&expr.test);
+        self.visit_guarded_expr(&expr.test, false, &expr.consequent);
+        self.visit_guarded_expr(&expr.test, true, &expr.alternate);
+    }
+
+    fn visit_logical_expression(&mut self, expr: &oxc_ast::ast::LogicalExpression<'a>) {
+        use oxc_ast::ast::LogicalOperator;
+        self.visit_expression(&expr.left);
+        match expr.operator {
+            LogicalOperator::And => self.visit_guarded_expr(&expr.left, false, &expr.right),
+            LogicalOperator::Or => self.visit_guarded_expr(&expr.left, true, &expr.right),
+            _ => self.visit_expression(&expr.right),
+        }
+    }
+
+    fn visit_switch_statement(&mut self, stmt: &oxc_ast::ast::SwitchStatement<'a>) {
+        // Case fallthrough makes the controlling predicate ambiguous.
+        self.guards.push(ParamGuard::unknown());
+        walk::walk_switch_statement(self, stmt);
+        self.guards.pop();
     }
 
     fn visit_block_statement(&mut self, block: &BlockStatement<'a>) {
@@ -141,9 +158,7 @@ impl<'a> Visit<'a> for RecursionCollector {
                     .map(|index| {
                         let raw = if let Some(arg) = call.arguments.get(index) {
                             match arg.as_expression() {
-                                Some(expr) => {
-                                    eval_arg_proof(expr, &self.callback_params, &owner.const_proofs)
-                                }
+                                Some(expr) => eval_arg_proof(expr),
                                 None => RecursiveArgProof::Opaque,
                             }
                         } else if has_spread_arg {

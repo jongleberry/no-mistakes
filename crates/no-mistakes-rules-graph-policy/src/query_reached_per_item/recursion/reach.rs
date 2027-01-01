@@ -1,4 +1,5 @@
 use super::super::{EffectCheck, NodeId, ResolvedCallSite, TsFactLookup};
+use super::{select_transitive_reach, Reach};
 use no_mistakes_core::fx::FxHashSet;
 use std::collections::BTreeMap;
 
@@ -28,7 +29,10 @@ pub(super) fn collect_reach_roots(
                 .get(&id)
                 .is_some_and(|v| !v.is_empty())
         });
-        if cf.exclusive_branch.is_none() && !has_early {
+        if cf.exclusive_branch.is_none()
+            && !has_early
+            && !rf.recursive_capped_cursor_calls.contains_key(&site.offset)
+        {
             continue;
         }
         let Some((owner_start, owner_end)) = cf.owner_span else {
@@ -74,4 +78,22 @@ pub(super) fn can_reach(
         }
     }
     false
+}
+
+pub(super) fn select_reach_for_site(
+    site: &ResolvedCallSite,
+    caller: &NodeId,
+    caller_scc: usize,
+    sccs: &no_mistakes_core::fx::FxHashMap<NodeId, usize>,
+    excluded: &[NodeId],
+    reachable: &BTreeMap<NodeId, Option<Reach>>,
+) -> Option<Reach> {
+    let target_reach = select_transitive_reach(
+        &site.file,
+        site.target_nodes()
+            .filter(|t| sccs.get(*t) == Some(&caller_scc)),
+        excluded,
+        reachable,
+    );
+    target_reach.or_else(|| reachable.get(caller).cloned().flatten())
 }

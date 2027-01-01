@@ -1,5 +1,6 @@
 fn negate_guard_kind(kind: ParamGuardKind) -> ParamGuardKind {
     match kind {
+        ParamGuardKind::Unknown => ParamGuardKind::Unknown,
         ParamGuardKind::Falsy => ParamGuardKind::Truthy,
         ParamGuardKind::Truthy => ParamGuardKind::Falsy,
         ParamGuardKind::Nullish => ParamGuardKind::NonNullish,
@@ -21,6 +22,7 @@ fn extract_guards_from_expr(
     out: &mut Vec<ParamGuard>,
 ) {
     let expr = crate::syntax_helpers::unwrap_ts_wrappers(expr);
+
     match expr {
         Expression::UnaryExpression(unary)
             if unary.operator == oxc_ast::ast::UnaryOperator::LogicalNot =>
@@ -33,26 +35,10 @@ fn extract_guards_from_expr(
                 extract_guards_from_expr(&logical.left, params, reassigned, negated, out);
                 extract_guards_from_expr(&logical.right, params, reassigned, negated, out);
             }
-            _ => {}
+            _ => out.push(ParamGuard::unknown()),
         },
-        Expression::Identifier(id) => {
-            if !reassigned.contains(id.name.as_str()) {
-                if let Some(&param_index) = params.get(id.name.as_str()) {
-                    let kind = if negated {
-                        ParamGuardKind::Falsy
-                    } else {
-                        ParamGuardKind::Truthy
-                    };
-                    out.push(ParamGuard {
-                        param_index,
-                        prop: None,
-                        kind,
-                    });
-                }
-            }
-        }
-        Expression::StaticMemberExpression(member) => {
-            if let Some((param_index, prop)) = param_member_ref(member, params, reassigned) {
+        Expression::Identifier(_) | Expression::StaticMemberExpression(_) => {
+            if let Some((param_index, prop)) = param_ref(expr, params, reassigned) {
                 let kind = if negated {
                     ParamGuardKind::Falsy
                 } else {
@@ -60,9 +46,14 @@ fn extract_guards_from_expr(
                 };
                 out.push(ParamGuard {
                     param_index,
-                    prop: Some(prop),
+                    prop,
                     kind,
                 });
+            } else if cursor_plain_references(expr, true)
+                .iter()
+                .any(|id| reassigned.contains(id))
+            {
+                out.push(ParamGuard::unknown());
             }
         }
         Expression::BinaryExpression(binary) => {
@@ -109,28 +100,6 @@ fn param_member_ref(
     Some((param_index, member.property.name.to_string()))
 }
 
-fn literal_val(expr: &Expression<'_>) -> Option<LiteralVal> {
-    match crate::syntax_helpers::unwrap_ts_wrappers(expr) {
-        Expression::BooleanLiteral(lit) => Some(LiteralVal::Bool(lit.value)),
-        Expression::NumericLiteral(lit) if lit.value.is_finite() => {
-            Some(LiteralVal::num(lit.value))
-        }
-        Expression::StringLiteral(lit) => lit.value.as_str().map(|s| LiteralVal::Str(s.to_owned())),
-        Expression::NullLiteral(_) => Some(LiteralVal::Null),
-        Expression::Identifier(id) if id.name == "undefined" => Some(LiteralVal::Undefined),
-        Expression::UnaryExpression(u) if u.operator == oxc_ast::ast::UnaryOperator::UnaryNegation => {
-            if let Expression::NumericLiteral(lit) =
-                crate::syntax_helpers::unwrap_ts_wrappers(&u.argument)
-            {
-                lit.value.is_finite().then(|| LiteralVal::num(-lit.value))
-            } else {
-                None
-            }
-        }
-        _ => None,
-    }
-}
-
 fn extract_binary_guard(
     binary: &BinaryExpression<'_>,
     params: &FxHashMap<String, usize>,
@@ -154,31 +123,63 @@ fn extract_binary_guard(
         BinaryOperator::StrictInequality => ParamGuardKind::NeqLiteral(lit),
         BinaryOperator::Equality => match lit {
             LiteralVal::Null | LiteralVal::Undefined => ParamGuardKind::Nullish,
-            other => ParamGuardKind::EqLiteral(other),
+            _ => ParamGuardKind::Unknown,
         },
         BinaryOperator::Inequality => match lit {
             LiteralVal::Null | LiteralVal::Undefined => ParamGuardKind::NonNullish,
-            other => ParamGuardKind::NeqLiteral(other),
+            _ => ParamGuardKind::Unknown,
         },
         BinaryOperator::LessThan => {
             let n = lit.as_num()?;
-            let bits = if n == 0.0 { 0.0f64.to_bits() } else { n.to_bits() };
-            if swapped { ParamGuardKind::Gt(bits) } else { ParamGuardKind::Lt(bits) }
+            let bits = if n == 0.0 {
+                0.0f64.to_bits()
+            } else {
+                n.to_bits()
+            };
+            if swapped {
+                ParamGuardKind::Gt(bits)
+            } else {
+                ParamGuardKind::Lt(bits)
+            }
         }
         BinaryOperator::LessEqualThan => {
             let n = lit.as_num()?;
-            let bits = if n == 0.0 { 0.0f64.to_bits() } else { n.to_bits() };
-            if swapped { ParamGuardKind::Gte(bits) } else { ParamGuardKind::Lte(bits) }
+            let bits = if n == 0.0 {
+                0.0f64.to_bits()
+            } else {
+                n.to_bits()
+            };
+            if swapped {
+                ParamGuardKind::Gte(bits)
+            } else {
+                ParamGuardKind::Lte(bits)
+            }
         }
         BinaryOperator::GreaterThan => {
             let n = lit.as_num()?;
-            let bits = if n == 0.0 { 0.0f64.to_bits() } else { n.to_bits() };
-            if swapped { ParamGuardKind::Lt(bits) } else { ParamGuardKind::Gt(bits) }
+            let bits = if n == 0.0 {
+                0.0f64.to_bits()
+            } else {
+                n.to_bits()
+            };
+            if swapped {
+                ParamGuardKind::Lt(bits)
+            } else {
+                ParamGuardKind::Gt(bits)
+            }
         }
         BinaryOperator::GreaterEqualThan => {
             let n = lit.as_num()?;
-            let bits = if n == 0.0 { 0.0f64.to_bits() } else { n.to_bits() };
-            if swapped { ParamGuardKind::Lte(bits) } else { ParamGuardKind::Gte(bits) }
+            let bits = if n == 0.0 {
+                0.0f64.to_bits()
+            } else {
+                n.to_bits()
+            };
+            if swapped {
+                ParamGuardKind::Lte(bits)
+            } else {
+                ParamGuardKind::Gte(bits)
+            }
         }
         _ => return None,
     };

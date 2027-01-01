@@ -283,18 +283,26 @@ Set `options.checkRecursion: true` to report direct or mutual recursion whose
 resolved call cycle reaches a configured effect sink on each pass. It defaults
 to `false` so existing configurations do not gain new findings without opting in.
 
-- **Quiet cases**: a self-call guarded so it can run at most once (such as
-  opening a transaction and calling again with its client, or a single retry
-  with `retried: true` / `attempt: 1`); recursion that does not reach a
-  configured sink; a self-call inside an exclusive branch where no sink runs
-  on that pass; and proven recursive capped cursor paging when
-  `exemptCappedCursorPageReads: true`.
-- **Unanalyzable cases**: when a guarded self-call uses spread arguments or an
-  opaque argument so the rule cannot prove whether it repeats, it routes through
-  `options.unanalyzable` (`report`, `advise` with `unresolved-dispatch`, or
-  `ignore`) rather than emitting an ordinary finding.
-- Calls are followed by the resolved declaration in the shared call graph, not
-  by name.
+The rule follows resolved calls across files. Path filters and previously
+reported offsets restrict output only. Configured exclusions cut the cycle.
+
+| Proof | What must hold across the cycle |
+| --- | --- |
+| Single retry | Every self-call must pass arguments that falsify at least one required guard of **every** possible next site. Two calls that reset each other's flag can repeat. Mutual calls cannot use the enclosing function's parameter positions. |
+| No repeated sink | The cycle reaches no configured sink, or its sole self-call excludes every direct and indirect sink by an opposite branch or early return. |
+| Capped paging | With `exemptCappedCursorPageReads: true`, the sole recursive site must be a direct tail call after a counter exit. It steps toward a literal bound or forwards the bound parameter unchanged. The next cursor comes from the awaited page read, which must be the only sink, including helpers. |
+
+The rule reads parameter tests in `if` and `else`, negated early returns,
+ternaries, and the right side of `&&` and `||`. It checks all required
+conjuncts. Switch fallthrough and disjunctive alternatives are uncertain.
+Use literal arguments or inline object properties for retry flags. Omitted
+arguments and `undefined` use parameter defaults. Callback values, templates,
+properties of named objects, spread arguments and loose comparisons other
+than nullish checks can leave a guard unknown.
+
+If no guard rules out a transition and another is unknown, the rule uses
+`options.unanalyzable` (`report`, `advise` with `unresolved-dispatch`, or
+`ignore`). Batch repeated work or use a justified `allow` entry.
 
 Effect `targets` match resolved module/export bindings, including aliased
 imports, namespace members, static lexical aliases, and named callbacks. The

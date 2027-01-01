@@ -1,0 +1,263 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "checked": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/guards.mts",
+          "import": "allKnown",
+          "line": 73,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `allKnown` reaches `postgres` via allKnown → allKnown → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return allKnown(true, true);",
+          "target": "postgres: allKnown → allKnown → write"
+        },
+        {
+          "file": "src/guards.mts",
+          "import": "alternate",
+          "line": 5,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `alternate` reaches `postgres` via alternate → alternate → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "if (!flag) return alternate(true);",
+          "target": "postgres: alternate → alternate → write"
+        },
+        {
+          "file": "src/guards.mts",
+          "import": "alternate",
+          "line": 6,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `alternate` reaches `postgres` via alternate → alternate → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return alternate(false);",
+          "target": "postgres: alternate → alternate → write"
+        },
+        {
+          "file": "src/guards.mts",
+          "import": "callback",
+          "line": 43,
+          "message": "recursive call is unanalyzable: `callback` reaches a configured effect sink, and guarded recursive call has an opaque argument so repetition cannot be proven; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "if (!value) await invoke((v) => callback(v));"
+        },
+        {
+          "file": "src/guards.mts",
+          "import": "cases",
+          "line": 28,
+          "message": "recursive call is unanalyzable: `cases` reaches a configured effect sink, and guarded recursive call has an opaque argument so repetition cannot be proven; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return cases(true);"
+        },
+        {
+          "file": "src/guards.mts",
+          "import": "coerced",
+          "line": 53,
+          "message": "recursive call is unanalyzable: `coerced` reaches a configured effect sink, and guarded recursive call has an opaque argument so repetition cannot be proven; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "if (value == 1) return coerced('1');"
+        },
+        {
+          "file": "src/guards.mts",
+          "import": "mixed",
+          "line": 35,
+          "message": "recursive call is unanalyzable: `mixed` reaches a configured effect sink, and guarded recursive call has an opaque argument so repetition cannot be proven; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return mixed(true, Math.random() > 0.5);"
+        },
+        {
+          "file": "src/guards.mts",
+          "import": "mutated",
+          "line": 60,
+          "message": "recursive call is unanalyzable: `mutated` reaches a configured effect sink, and guarded recursive call has an opaque argument so repetition cannot be proven; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "if (!opts.done) return mutated(next);"
+        },
+        {
+          "file": "src/guards.mts",
+          "import": "template",
+          "line": 48,
+          "message": "recursive call is unanalyzable: `template` reaches a configured effect sink, and guarded recursive call has an opaque argument so repetition cannot be proven; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "if (!value) return template(`${value}`);"
+        },
+        {
+          "file": "src/mutual-a.mts",
+          "import": "stepB",
+          "line": 7,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `stepB` reaches `postgres` via stepA → stepB → stepA → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await stepB(ids, depth - 1);",
+          "target": "postgres: stepA → stepB → stepA → read"
+        },
+        {
+          "file": "src/mutual-b.mts",
+          "import": "stepA",
+          "line": 5,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `stepA` reaches `postgres` via stepB → stepA → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await stepA(ids, depth - 1);",
+          "target": "postgres: stepB → stepA → read"
+        },
+        {
+          "file": "src/pages.mts",
+          "import": "extra",
+          "line": 12,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `extra` reaches `postgres` via extra → extra → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return extra(rows.next, page + 1, limit);",
+          "target": "postgres: extra → extra → read"
+        },
+        {
+          "file": "src/pages.mts",
+          "import": "indirect",
+          "line": 30,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `indirect` reaches `postgres` via indirect → indirect → fetchPage → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return indirect(rows.next, page + 1, limit);",
+          "target": "postgres: indirect → indirect → fetchPage → read"
+        },
+        {
+          "file": "src/pages.mts",
+          "import": "missing",
+          "line": 37,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `missing` reaches `postgres` via missing → missing → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return missing(rows.next, page + 1);",
+          "target": "postgres: missing → missing → read"
+        },
+        {
+          "file": "src/pages.mts",
+          "import": "moving",
+          "line": 19,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `moving` reaches `postgres` via moving → moving → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return moving(rows.next, page + 1, limit + 1);",
+          "target": "postgres: moving → moving → read"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "filtered": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/mutual-a.mts",
+          "import": "stepB",
+          "line": 7,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `stepB` reaches `postgres` via stepA → stepB → stepA → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await stepB(ids, depth - 1);",
+          "target": "postgres: stepA → stepB → stepA → read"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/guards.mts",
+          "import": "allKnown",
+          "line": 73,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `allKnown` reaches `postgres` via allKnown → allKnown → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return allKnown(true, true);",
+          "target": "postgres: allKnown → allKnown → write"
+        },
+        {
+          "file": "src/guards.mts",
+          "import": "alternate",
+          "line": 5,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `alternate` reaches `postgres` via alternate → alternate → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "if (!flag) return alternate(true);",
+          "target": "postgres: alternate → alternate → write"
+        },
+        {
+          "file": "src/guards.mts",
+          "import": "alternate",
+          "line": 6,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `alternate` reaches `postgres` via alternate → alternate → write",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return alternate(false);",
+          "target": "postgres: alternate → alternate → write"
+        },
+        {
+          "file": "src/mutual-a.mts",
+          "import": "stepB",
+          "line": 7,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `stepB` reaches `postgres` via stepA → stepB → stepA → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await stepB(ids, depth - 1);",
+          "target": "postgres: stepA → stepB → stepA → read"
+        },
+        {
+          "file": "src/mutual-b.mts",
+          "import": "stepA",
+          "line": 5,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `stepA` reaches `postgres` via stepB → stepA → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await stepA(ids, depth - 1);",
+          "target": "postgres: stepB → stepA → read"
+        },
+        {
+          "file": "src/pages.mts",
+          "import": "extra",
+          "line": 12,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `extra` reaches `postgres` via extra → extra → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return extra(rows.next, page + 1, limit);",
+          "target": "postgres: extra → extra → read"
+        },
+        {
+          "file": "src/pages.mts",
+          "import": "indirect",
+          "line": 30,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `indirect` reaches `postgres` via indirect → indirect → fetchPage → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return indirect(rows.next, page + 1, limit);",
+          "target": "postgres: indirect → indirect → fetchPage → read"
+        },
+        {
+          "file": "src/pages.mts",
+          "import": "missing",
+          "line": 37,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `missing` reaches `postgres` via missing → missing → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return missing(rows.next, page + 1);",
+          "target": "postgres: missing → missing → read"
+        },
+        {
+          "file": "src/pages.mts",
+          "import": "moving",
+          "line": 19,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `moving` reaches `postgres` via moving → moving → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return moving(rows.next, page + 1, limit + 1);",
+          "target": "postgres: moving → moving → read"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

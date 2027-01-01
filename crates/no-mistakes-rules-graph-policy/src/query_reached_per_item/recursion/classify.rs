@@ -1,7 +1,7 @@
 use super::super::{traces::Reach, traces::SinkMap, EffectCheck, NodeId, ResolvedCallSite, Sinks};
 use super::RecursionVerdict;
 use no_mistakes_core::codebase::dependencies::extract::{
-    ExclusiveBranch, RecursionFacts, RecursiveArgProof, RecursiveCallFacts,
+    ExclusiveBranch, RecursionFacts, RecursiveCallFacts,
 };
 use no_mistakes_core::fx::FxHashMap;
 use std::collections::BTreeMap;
@@ -14,41 +14,32 @@ pub(super) struct PassCheck<'a> {
     pub reachable: &'a BTreeMap<NodeId, Option<Reach>>,
 }
 
-pub(super) fn is_self_call(
+pub(super) fn self_target<'a>(
     pass: &PassCheck<'_>,
-    site: &ResolvedCallSite,
+    site: &'a ResolvedCallSite,
     caller_scc: usize,
     cf: &RecursiveCallFacts,
-) -> bool {
-    let Some(owner_id) = cf.enclosing_owner else {
-        return false;
-    };
-    let mut targets = site
-        .target_nodes()
-        .filter(|t| {
-            pass.excluded.binary_search(t).is_err() && pass.sccs.get(*t) == Some(&caller_scc)
-        })
-        .peekable();
-    targets.peek().is_some()
-        && targets.all(|t| {
-            matches!(
-                t,
-                NodeId::Symbol {
-                    file,
-                    callable_id: Some(id),
-                    ..
-                } if file.as_ref() == site.file.as_ref() && *id == owner_id
-            )
-        })
+) -> Option<&'a NodeId> {
+    let owner_id = cf.enclosing_owner?;
+    let mut targets = site.target_nodes().filter(|t| {
+        pass.excluded.binary_search(t).is_err() && pass.sccs.get(*t) == Some(&caller_scc)
+    });
+    let target = targets.next()?;
+    if targets.next().is_some() {
+        return None;
+    }
+    matches!(target, NodeId::Symbol {file, callable_id: Some(id), ..}
+        if file.as_ref() == site.file.as_ref() && *id == owner_id)
+    .then_some(target)
 }
 
 pub(super) fn sink_runs_on_pass(
     pass: &PassCheck<'_>,
     site: &ResolvedCallSite,
-    caller: &NodeId,
-    caller_scc: usize,
     cf: &RecursiveCallFacts,
     rec_facts: Option<&RecursionFacts>,
+    owner: &NodeId,
+    sinks: &SinkMap<'_>,
 ) -> bool {
     let early_returns = rec_facts
         .and_then(|rf| {
@@ -63,18 +54,10 @@ pub(super) fn sink_runs_on_pass(
     let Some((owner_start, owner_end)) = cf.owner_span else {
         return true;
     };
-    // If another node in the same SCC (other than `caller`) reaches a sink, the
-    // cycle executes a sink on that other function's pass.
-    let other_scc_node_reaches_sink = site.target_nodes().any(|t| {
-        t != caller
-            && pass.sccs.get(t) == Some(&caller_scc)
-            && pass.reachable.get(t).and_then(|r| r.as_ref()).is_some()
-    });
-    if other_scc_node_reaches_sink {
-        return true;
-    }
-    // Otherwise check whether any sink-reaching call in the enclosing owner can
-    // execute on the same pass as this call.
+    // Stop helper traces at re-entry. A transaction wrapper may reach the
+    // write only by returning through its callback on the next pass.
+    let mut excluded = pass.excluded.to_vec();
+    excluded.push(owner.clone());
     pass.ctx
         .graph
         .call_sites_in_file(&site.file)
@@ -101,88 +84,105 @@ pub(super) fn sink_runs_on_pass(
             }
             let in_other_early_return = early_returns.iter().any(|(er_start, er_end)| {
                 let other_inside = *er_start <= other.offset && other.offset < *er_end;
-                let site_inside = *er_start <= site.offset && site.offset < *er_end;
-                other_inside && !site_inside
+                other_inside && *er_end <= site.offset
             });
             if in_other_early_return {
                 return false;
             }
             pass.configured_sinks.match_site(other).is_some()
-                || other
-                    .target_nodes()
-                    .any(|t| pass.reachable.get(t).and_then(|r| r.as_ref()).is_some())
+                || other.target_nodes().any(|t| {
+                    if !pass.reachable.get(t).is_some_and(Option::is_some) {
+                        return false;
+                    }
+                    if pass.sccs.get(t) != pass.sccs.get(owner) {
+                        return true;
+                    }
+                    super::traces::reachable(
+                        pass.ctx.graph,
+                        std::slice::from_ref(t),
+                        sinks,
+                        &excluded,
+                    )
+                    .get(t)
+                    .is_some_and(Option::is_some)
+                })
         })
 }
 
-pub(super) fn classify(
-    ctx: &EffectCheck<'_>,
-    call_facts: Option<&RecursiveCallFacts>,
-    self_call: bool,
-    capped_read_offset: Option<u32>,
+pub(super) fn only_page_read(
+    pass: &PassCheck<'_>,
+    site: &ResolvedCallSite,
+    cf: &RecursiveCallFacts,
     sinks: &SinkMap<'_>,
     caller: &NodeId,
-) -> RecursionVerdict {
-    if self_call {
-        if let Some(cf) = call_facts {
-            if cf.has_spread_arg && !cf.guards.is_empty() {
-                return RecursionVerdict::Unanalyzable(
-                    "spread arguments prevent proving whether the guarded self-call repeats"
-                        .to_owned(),
-                );
-            }
-            // If any active guard is provably falsified by the recursive call's argument,
-            // this self-call cannot re-enter the same guard and happens at most once.
-            for guard in &cf.guards {
-                if let Some(arg) = cf.arg_proofs.get(guard.param_index) {
-                    let target_proof = match &guard.prop {
-                        Some(prop) => arg.prop(prop),
-                        None => arg,
-                    };
-                    if guard.kind.is_falsified_by(target_proof) {
-                        return RecursionVerdict::OnceOnly;
-                    }
-                }
-            }
-            // If a once-only-shaped guard is active and its argument is opaque, we cannot
-            // prove whether the self-call repeats; report as unanalyzable.
-            if !cf.guards.is_empty() {
-                let has_opaque_once_guard = cf.guards.iter().any(|guard| {
-                    guard.kind.is_once_only_shaped()
-                        && cf.arg_proofs.get(guard.param_index).is_none_or(|arg| {
-                            let target_proof = match &guard.prop {
-                                Some(prop) => arg.prop(prop),
-                                None => arg,
-                            };
-                            matches!(target_proof, RecursiveArgProof::Opaque)
-                        })
-                });
-                let any_satisfied = cf.guards.iter().any(|guard| {
-                    cf.arg_proofs.get(guard.param_index).is_some_and(|arg| {
-                        let target_proof = match &guard.prop {
-                            Some(prop) => arg.prop(prop),
-                            None => arg,
-                        };
-                        guard.kind.is_satisfied_by(target_proof)
-                    })
-                });
-                if has_opaque_once_guard && !any_satisfied {
-                    return RecursionVerdict::Unanalyzable(
-                        "guarded recursive call has an opaque argument so repetition cannot be proven"
-                            .to_owned(),
-                    );
-                }
-            }
+    read: u32,
+) -> bool {
+    let Some((start, end)) = cf.owner_span else {
+        return false;
+    };
+    sinks
+        .get(caller)
+        .is_some_and(|list| !list.is_empty() && list.iter().all(|(s, _)| s.offset == read))
+        && !pass
+            .ctx
+            .graph
+            .call_sites_in_file(&site.file)
+            .iter()
+            .any(|other| {
+                (start..end).contains(&other.offset)
+                    && other.offset != read
+                    && other.offset != site.offset
+                    && (pass.configured_sinks.match_site(other).is_some()
+                        || other
+                            .target_nodes()
+                            .any(|t| pass.reachable.get(t).is_some_and(Option::is_some)))
+            })
+}
+
+// Each row tests an incoming argument list against every possible next site.
+// A false conjunct rules out that destination. Unknowns never establish a transition.
+fn enables(from: &RecursiveCallFacts, to: &RecursiveCallFacts) -> Option<bool> {
+    let mut result = Some(true);
+    for guard in &to.guards {
+        let evaluation = from.arg_proofs.get(guard.param_index).and_then(|arg| {
+            guard
+                .kind
+                .evaluate(guard.prop.as_ref().map_or(arg, |key| arg.prop(key)))
+        });
+        match evaluation {
+            Some(false) => return Some(false),
+            None => result = None,
+            Some(true) => {}
         }
     }
-    if ctx.options.exempt_capped_cursor_page_reads {
-        if let Some(read_offset) = capped_read_offset {
-            let all_sinks_are_page_read = sinks
-                .get(caller)
-                .is_none_or(|list| list.iter().all(|(s, _)| s.offset == read_offset));
-            if all_sinks_are_page_read {
-                return RecursionVerdict::CappedCursorPageRead;
-            }
-        }
+    result
+}
+
+pub(super) fn classify(group: &[Option<&RecursiveCallFacts>]) -> RecursionVerdict {
+    if group.iter().flatten().any(|cf| cf.has_spread_arg) {
+        return RecursionVerdict::Unanalyzable(
+            "spread arguments prevent proving whether the guarded self-call repeats".to_owned(),
+        );
     }
-    RecursionVerdict::Repeating
+    let mut disabled = true;
+    let mut repeats = true;
+    for from in group {
+        let mut next = false;
+        for to in group {
+            let transition = from.zip(*to).and_then(|(a, b)| enables(a, b));
+            disabled &= transition == Some(false);
+            next |= transition == Some(true);
+        }
+        repeats &= next;
+    }
+    if disabled {
+        RecursionVerdict::OnceOnly
+    } else if repeats {
+        RecursionVerdict::Repeating
+    } else {
+        RecursionVerdict::Unanalyzable(
+            "guarded recursive call has an opaque argument so repetition cannot be proven"
+                .to_owned(),
+        )
+    }
 }

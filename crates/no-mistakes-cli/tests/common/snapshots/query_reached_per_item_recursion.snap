@@ -77,6 +77,24 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "recursive call is unanalyzable: `spreadOverwrite` reaches a configured effect sink, and guarded recursive call has an opaque argument so repetition cannot be proven; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return spreadOverwrite(id, { retried: true, ...opts });"
+        },
+        {
+          "causes": [
+            {
+              "callee": "viaRecursion",
+              "detail": "guarded recursive call has an opaque argument so repetition cannot be proven",
+              "file": "src/direct.mts",
+              "kind": "unresolved-dispatch",
+              "line": 10,
+              "sourceLine": "return viaRecursion(result.items.map((r) => r.id), depth - 1);"
+            }
+          ],
+          "file": "src/direct.mts",
+          "import": "viaRecursion",
+          "line": 10,
+          "message": "recursive call is unanalyzable: `viaRecursion` reaches a configured effect sink, and guarded recursive call has an opaque argument so repetition cannot be proven; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return viaRecursion(result.items.map((r) => r.id), depth - 1);"
         }
       ],
       "codebase": [],
@@ -92,15 +110,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "for (const id of ids) await read('SELECT 1 WHERE $1 = 1', [id]);",
           "target": "postgres: viaLoop → read"
-        },
-        {
-          "file": "src/direct.mts",
-          "import": "viaRecursion",
-          "line": 10,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `viaRecursion` reaches `postgres` via viaRecursion → viaRecursion → read",
-          "rule": "query-reached-per-item",
-          "sourceLine": "return viaRecursion(result.items.map((r) => r.id), depth - 1);",
-          "target": "postgres: viaRecursion → viaRecursion → read"
         },
         {
           "file": "src/mutual-a.mts",
@@ -191,10 +200,9 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/direct.mts",
           "import": "viaRecursion",
           "line": 10,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `viaRecursion` reaches `postgres` via viaRecursion → viaRecursion → read",
+          "message": "recursive call is unanalyzable: `viaRecursion` reaches a configured effect sink, and guarded recursive call has an opaque argument so repetition cannot be proven; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
-          "sourceLine": "return viaRecursion(result.items.map((r) => r.id), depth - 1);",
-          "target": "postgres: viaRecursion → viaRecursion → read"
+          "sourceLine": "return viaRecursion(result.items.map((r) => r.id), depth - 1);"
         },
         {
           "file": "src/mutual-a.mts",
@@ -303,15 +311,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "for (const id of ids) await read('SELECT 1 WHERE $1 = 1', [id]);",
           "target": "postgres: viaLoop → read"
-        },
-        {
-          "file": "src/direct.mts",
-          "import": "viaRecursion",
-          "line": 10,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `viaRecursion` reaches `postgres` via viaRecursion → viaRecursion → read",
-          "rule": "query-reached-per-item",
-          "sourceLine": "return viaRecursion(result.items.map((r) => r.id), depth - 1);",
-          "target": "postgres: viaRecursion → viaRecursion → read"
         },
         {
           "file": "src/mutual-a.mts",
@@ -424,10 +423,9 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/direct.mts",
           "import": "viaRecursion",
           "line": 10,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `viaRecursion` reaches `postgres` via viaRecursion → viaRecursion → read",
+          "message": "recursive call is unanalyzable: `viaRecursion` reaches a configured effect sink, and guarded recursive call has an opaque argument so repetition cannot be proven; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
-          "sourceLine": "return viaRecursion(result.items.map((r) => r.id), depth - 1);",
-          "target": "postgres: viaRecursion → viaRecursion → read"
+          "sourceLine": "return viaRecursion(result.items.map((r) => r.id), depth - 1);"
         },
         {
           "file": "src/mutual-a.mts",

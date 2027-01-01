@@ -145,9 +145,7 @@ impl Names<'_> {
             let source = no_mistakes_ts_facts::ast::js_literal(&import.source);
             let queue_package = is_queue_package(source.as_ref());
             for specifier in import.specifiers.iter().flatten() {
-                if source == "glide-mq" {
-                    self.broadcast.import(specifier);
-                }
+                self.broadcast.import(specifier, &source);
                 let ImportDeclarationSpecifier::ImportSpecifier(specifier) = specifier else {
                     // A default or namespace import may hold a queue.
                     self.imports.insert(specifier.local().name.to_string());

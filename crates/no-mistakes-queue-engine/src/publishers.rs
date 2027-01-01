@@ -1,6 +1,6 @@
 //! Trace only dependencies reachable from a publish receiver.
 use crate::extract_model::{FileFacts, LocalQueue, QueueLibrary};
-use crate::{ExportEnd, FollowKind, PathRemapper};
+use crate::{FollowKind, PathRemapper};
 use no_mistakes_ts_analysis::ts_resolver::ImportResolverFacade;
 use std::{
     collections::HashMap,
@@ -9,11 +9,12 @@ use std::{
 
 #[path = "publisher_constructor.rs"]
 mod constructor;
+use constructor::Constructor;
 
 pub(crate) type Import = (String, String);
 #[path = "publisher_evidence.rs"]
 mod evidence;
-pub(crate) use evidence::{Evidence, Source, Stream};
+pub(crate) use evidence::{Evidence, Factory, PendingWorker, Source, Stream};
 
 struct Project<'a, R> {
     files: &'a HashMap<PathBuf, FileFacts>,
@@ -58,7 +59,10 @@ pub(crate) fn possible<R: ImportResolverFacade>(
             }
             Source::Factory(name) => file.publishers.returns.get(&name),
             Source::Constructor(import) => {
-                if project.constructor(&path, &import, "Broadcast") != Some(false) {
+                if matches!(
+                    project.constructor(&path, &import),
+                    Constructor::Stream | Constructor::Unknown
+                ) {
                     return true;
                 }
                 continue;
@@ -78,10 +82,7 @@ pub(crate) fn possible<R: ImportResolverFacade>(
                     &name,
                     FollowKind::Value,
                 );
-                if result.unresolved
-                    || !result.unread.is_empty()
-                    || matches!(result.followed.end, Some(ExportEnd::NoFacts { .. }))
-                {
+                if result.candidates.is_empty() || result.unresolved || !result.unread.is_empty() {
                     return true;
                 }
                 for origin in result.candidates {
@@ -108,17 +109,6 @@ pub(crate) fn resolve<R: ImportResolverFacade>(
     resolver: &R,
     remapper: &dyn PathRemapper,
 ) {
-    // Only a package re-export can make a local constructor a Glide class.
-    if !facts.values().any(|file| {
-        let glide = |source: &str, name: &str| {
-            source == "glide-mq" && matches!(name, "Broadcast" | "BroadcastWorker")
-        };
-        file.export_from.values().any(|(s, n)| glide(s, n))
-            || file.star_exports.iter().any(|s| s == "glide-mq")
-            || file.imports.iter().any(|i| glide(&i.source, &i.imported))
-    }) {
-        return;
-    }
     let project = Project {
         files: facts,
         resolver,
@@ -128,7 +118,7 @@ pub(crate) fn resolve<R: ImportResolverFacade>(
     let mut workers = Vec::new();
     for (path, file) in facts.iter() {
         for stream in &file.publishers.streams {
-            if project.constructor(path, &stream.import, "Broadcast") == Some(true) {
+            if project.constructor(path, &stream.import) == Constructor::Stream {
                 streams.push((
                     path.clone(),
                     stream.id,
@@ -137,10 +127,12 @@ pub(crate) fn resolve<R: ImportResolverFacade>(
                 ));
             }
         }
-        for (_, import, worker) in &file.publishers.workers {
-            if project.constructor(path, import, "BroadcastWorker") == Some(true) {
-                workers.push((path.clone(), worker.clone()));
-            }
+        for pending in &file.publishers.workers {
+            let kind = project.constructor(path, &pending.import);
+            let Some(site) = kind.worker(&pending.worker) else {
+                continue;
+            };
+            workers.push((path.clone(), site, pending.factory.clone()));
         }
     }
     for (path, id, binding, stream) in streams {
@@ -162,7 +154,12 @@ pub(crate) fn resolve<R: ImportResolverFacade>(
                 .insert(id, LocalQueue::Known(stream));
         }
     }
-    for (path, worker) in workers {
-        facts.get_mut(&path).unwrap().workers.push(worker);
+    for (path, worker, factory) in workers {
+        let file = facts.get_mut(&path).unwrap();
+        let index = file.workers.len();
+        file.workers.push(worker);
+        if let Some(factory) = factory {
+            factory.record(file, index);
+        }
     }
 }

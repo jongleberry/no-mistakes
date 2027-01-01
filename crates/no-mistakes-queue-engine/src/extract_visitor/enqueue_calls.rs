@@ -111,6 +111,13 @@ impl<'a> QueueVisitor<'a> {
             return self.required_receiver(value, load, None);
         }
         if let Expression::Identifier(id) = value {
+            if method == "publish" {
+                if let Some(crate::extract_model::LocalQueue::ImportedQueue(key)) =
+                    self.import_reference(value)
+                {
+                    return Some(ProducerBinding::Named(key));
+                }
+            }
             let binding = self.producer_binding(&id.name, at);
             if method == "publish" {
                 if let Some(local) = self.lexical_binding(&id.name, id.span.start) {
@@ -123,6 +130,13 @@ impl<'a> QueueVisitor<'a> {
                         self.fields.broadcast_types.insert(declaration);
                     } else if let Some(init) = local.init {
                         self.note_publish_result(declaration, init);
+                    }
+                    if let Some(imports) = self.fields.imported_types.get(&id.span.start).cloned() {
+                        self.fields
+                            .imported_types
+                            .entry(declaration)
+                            .or_default()
+                            .extend(imports);
                     }
                 }
             }

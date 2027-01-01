@@ -7,23 +7,85 @@ use oxc_syntax::symbol::SymbolId;
 
 #[derive(Default)]
 pub(super) struct BroadcastTypes {
-    named: FxHashMap<String, Option<SymbolId>>,
-    namespaces: FxHashMap<String, Option<SymbolId>>,
+    imports: FxHashMap<String, (Option<SymbolId>, String, String)>,
 }
 
 impl BroadcastTypes {
-    pub(super) fn import(&mut self, specifier: &ImportDeclarationSpecifier<'_>) {
-        let names = match specifier {
-            ImportDeclarationSpecifier::ImportNamespaceSpecifier(_) => &mut self.namespaces,
-            ImportDeclarationSpecifier::ImportSpecifier(spec)
-                if export_name(&spec.imported) == "Broadcast" =>
-            {
-                &mut self.named
+    pub(super) fn import(&mut self, specifier: &ImportDeclarationSpecifier<'_>, source: &str) {
+        let imported = match specifier {
+            ImportDeclarationSpecifier::ImportSpecifier(spec) => export_name(&spec.imported),
+            ImportDeclarationSpecifier::ImportNamespaceSpecifier(_) => "*".to_owned(),
+            ImportDeclarationSpecifier::ImportDefaultSpecifier(_) => "default".to_owned(),
+        };
+        let id = specifier.local();
+        self.imports.insert(
+            id.name.to_string(),
+            (id.symbol_id.get(), source.to_owned(), imported),
+        );
+    }
+
+    fn binding(
+        &self,
+        id: &oxc_ast::ast::IdentifierReference<'_>,
+        scope: Option<&Scoping>,
+    ) -> Option<(&str, &str)> {
+        let (symbol, source, imported) = self.imports.get(id.name.as_str())?;
+        if scope
+            .zip(id.reference_id.get())
+            .is_some_and(|(scope, reference)| scope.get_reference(reference).symbol_id() != *symbol)
+        {
+            return None;
+        }
+        Some((source, imported))
+    }
+
+    pub(super) fn record(
+        &self,
+        ty: &TSType<'_>,
+        scope: Option<&Scoping>,
+        at: u32,
+        out: &mut super::FieldQueues<'_>,
+    ) {
+        let reference = match ty {
+            TSType::TSParenthesizedType(inner) => {
+                return self.record(&inner.type_annotation, scope, at, out)
+            }
+            TSType::TSUnionType(union) => {
+                for member in &union.types {
+                    self.record(member, scope, at, out);
+                }
+                return;
+            }
+            TSType::TSTypeReference(reference) => reference,
+            _ => return,
+        };
+        let (id, member) = match &reference.type_name {
+            TSTypeName::IdentifierReference(id) => (id, None),
+            TSTypeName::QualifiedName(name) => {
+                let TSTypeName::IdentifierReference(ns) = &name.left else {
+                    return;
+                };
+                (ns, Some(name.right.name.as_str()))
             }
             _ => return,
         };
-        let local = specifier.local();
-        names.insert(local.name.to_string(), local.symbol_id.get());
+        let Some((source, imported)) = self.binding(id, scope) else {
+            return;
+        };
+        let name = member.map_or_else(
+            || imported.to_owned(),
+            |member| no_mistakes_ts_facts::ast::namespace_path::through(imported, member),
+        );
+        if source == "glide-mq" {
+            if name == "Broadcast" {
+                out.broadcast_types.insert(at);
+            }
+        } else {
+            out.imported_types
+                .entry(at)
+                .or_default()
+                .push((source.to_owned(), name));
+        }
     }
 
     pub(super) fn namespace_constructor(
@@ -36,42 +98,6 @@ impl BroadcastTypes {
         };
         member.property.name == "Broadcast"
             && matches!(member.object.get_inner_expression(), Expression::Identifier(id)
-                if Self::matches_name(&self.namespaces, id, scope))
-    }
-
-    pub(super) fn matches(&self, ty: &TSType<'_>, scope: Option<&Scoping>) -> bool {
-        if let TSType::TSParenthesizedType(inner) = ty {
-            return self.matches(&inner.type_annotation, scope);
-        }
-        if let TSType::TSUnionType(union) = ty {
-            return union.types.iter().any(|member| self.matches(member, scope));
-        }
-        let TSType::TSTypeReference(reference) = ty else {
-            return false;
-        };
-        let (id, names) = match &reference.type_name {
-            TSTypeName::IdentifierReference(id) => (id, &self.named),
-            TSTypeName::QualifiedName(name) if name.right.name == "Broadcast" => {
-                let TSTypeName::IdentifierReference(ns) = &name.left else {
-                    return false;
-                };
-                (ns, &self.namespaces)
-            }
-            _ => return false,
-        };
-        Self::matches_name(names, id, scope)
-    }
-
-    fn matches_name(
-        names: &FxHashMap<String, Option<SymbolId>>,
-        id: &oxc_ast::ast::IdentifierReference<'_>,
-        scope: Option<&Scoping>,
-    ) -> bool {
-        let Some(symbol) = names.get(id.name.as_str()) else {
-            return false;
-        };
-        scope
-            .zip(id.reference_id.get())
-            .is_none_or(|(scope, reference)| scope.get_reference(reference).symbol_id() == *symbol)
+                if self.binding(id, scope) == Some(("glide-mq", "*")))
     }
 }

@@ -25,7 +25,41 @@ pub(crate) fn follow_export_candidates<R: ImportResolverFacade>(
     export: &str,
     kind: FollowKind,
 ) -> FollowedExportCandidates {
+    follow(facts, resolver, remapper, path, export, kind, None)
+}
+
+/// A package constructor is a terminal binding even without installed sources.
+pub(crate) fn package_exports<R: ImportResolverFacade>(
+    facts: &HashMap<PathBuf, FileFacts>,
+    resolver: &R,
+    remapper: &dyn PathRemapper,
+    path: &Path,
+    export: &str,
+) -> (FollowedExportCandidates, BTreeSet<(String, String)>) {
+    let mut leaves = BTreeSet::new();
+    let candidates = follow(
+        facts,
+        resolver,
+        remapper,
+        path,
+        export,
+        FollowKind::Value,
+        Some(&mut leaves),
+    );
+    (candidates, leaves)
+}
+
+fn follow<R: ImportResolverFacade>(
+    facts: &HashMap<PathBuf, FileFacts>,
+    resolver: &R,
+    remapper: &dyn PathRemapper,
+    path: &Path,
+    export: &str,
+    kind: FollowKind,
+    packages: Option<&mut BTreeSet<(String, String)>>,
+) -> FollowedExportCandidates {
     let mut walk = Walk {
+        packages,
         facts,
         resolver,
         remapper,
@@ -38,50 +72,14 @@ pub(crate) fn follow_export_candidates<R: ImportResolverFacade>(
         seen: BTreeSet::new(),
     };
     walk.visit(path, export, false);
-    let candidates = walk
-        .origins
-        .iter()
-        .map(|(origin, _, _)| origin.clone())
-        .collect();
-    let unread: Vec<_> = walk.no_facts.iter().cloned().collect();
-    let unresolved = walk.unresolved;
-    let (end, origin_requested, via_bound_default) =
-        if walk.origins.len() == 1 && walk.no_facts.is_empty() {
-            let (origin, requested, via_bound_default) = walk.origins.remove(0);
-            (
-                Some(ExportEnd::Origin(origin)),
-                Some(requested),
-                via_bound_default,
-            )
-        } else if walk.origins.is_empty() {
-            let end = unread
-                .first()
-                .cloned()
-                .map(|file| ExportEnd::NoFacts { file });
-            (end, None, false)
-        } else {
-            (None, None, false)
-        };
-    let public_unread = if walk.origins.is_empty() {
-        unread.clone()
-    } else {
-        Vec::new()
-    };
-    FollowedExportCandidates {
-        followed: FollowedExport {
-            end,
-            origin_requested,
-            via_bound_default,
-            seen: walk.seen.into_iter().collect(),
-            unread: public_unread,
-        },
-        candidates,
-        unread,
-        unresolved,
-    }
+    walk.finish()
 }
 
+#[path = "export_origin_results.rs"]
+mod results;
+
 struct Walk<'a, R> {
+    packages: Option<&'a mut BTreeSet<(String, String)>>,
     facts: &'a HashMap<PathBuf, FileFacts>,
     resolver: &'a R,
     remapper: &'a dyn PathRemapper,
@@ -165,12 +163,22 @@ impl<R: ImportResolverFacade> Walk<'_, R> {
 
     fn follow(&mut self, path: &Path, specifier: &str, export: &str, bound_default: bool) {
         self.seen.insert(export.to_string());
+        if let Some(packages) = &mut self.packages {
+            if crate::extract_helpers::is_queue_package(specifier) {
+                packages.insert((specifier.to_owned(), export.to_owned()));
+                return;
+            }
+        }
         if let Some(next) = self
             .resolver
             .resolve(specifier, path)
             .and_then(|next| self.remapper.remap(&next))
         {
             self.visit(&next, export, bound_default);
+        } else if let Some(packages) = self.packages.as_mut().filter(|_| {
+            !specifier.starts_with('.') && !self.resolver.matches_paths_alias(specifier, path)
+        }) {
+            packages.insert((specifier.to_owned(), export.to_owned()));
         } else {
             self.unresolved = true;
         }

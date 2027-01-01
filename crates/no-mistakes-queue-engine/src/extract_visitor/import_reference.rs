@@ -101,8 +101,20 @@ impl<'a> QueueVisitor<'a> {
         let Expression::NewExpression(queue) = value else {
             return;
         };
+        let at = queue.span.start;
         if !self.is_queue_constructor(&queue.callee) {
+            self.pending_stream(binding, at, queue);
+            self.publisher_value(at, value);
+            if self.facts.publishers.values.contains_key(&at) {
+                self.facts.publishers.exports.insert(binding.to_owned(), at);
+            }
             return;
+        }
+        if self.is_broadcast_constructor(&queue.callee, "Broadcast") {
+            self.facts.broadcast_declarations.insert(at);
+            self.facts
+                .queue_declaration_libraries
+                .insert(at, crate::extract_model::QueueLibrary::GlideMq);
         }
         let name = queue.arguments.first().and_then(Argument::as_expression);
         if let Some(name) = name.and_then(|name| self.string_name(name).0) {

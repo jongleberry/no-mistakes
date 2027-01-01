@@ -8,7 +8,7 @@ pub(super) fn plausible<R: ImportResolverFacade>(
     path: &Path,
     binding: &ProducerBinding,
 ) -> bool {
-    use crate::export_origin::{follow_export_candidates, ExportEnd, FollowKind};
+    use crate::export_origin::{follow_export_candidates, FollowKind};
     let file = &facts[path];
     let name = match binding {
         ProducerBinding::Named(name) => name,
@@ -34,7 +34,7 @@ pub(super) fn plausible<R: ImportResolverFacade>(
         .resolve(source, path)
         .and_then(|file| remapper.remap(&file))
     else {
-        return source.starts_with("./") || source.starts_with("../");
+        return source.starts_with('.') || resolver.matches_paths_alias(source, path);
     };
     let followed = follow_export_candidates(
         facts,
@@ -44,8 +44,10 @@ pub(super) fn plausible<R: ImportResolverFacade>(
         imported,
         FollowKind::Value,
     );
-    match followed.followed.end {
-        Some(ExportEnd::Origin(origin)) => {
+    followed.candidates.is_empty()
+        || followed.unresolved
+        || !followed.unread.is_empty()
+        || followed.candidates.iter().any(|origin| {
             let file = &facts[&origin.file];
             file.publishers
                 .exports
@@ -68,10 +70,7 @@ pub(super) fn plausible<R: ImportResolverFacade>(
                     .is_some_and(|&(at, part)| {
                         possible_result(facts, resolver, remapper, &origin.file, at, part)
                     })
-        }
-        Some(ExportEnd::NoFacts { .. }) => true,
-        None => followed.unresolved,
-    }
+        })
 }
 
 fn possible_result<R: ImportResolverFacade>(

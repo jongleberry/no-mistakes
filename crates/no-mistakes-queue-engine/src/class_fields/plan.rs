@@ -32,8 +32,10 @@ pub(crate) struct KnownField<'a> {
 pub(crate) struct FieldQueues<'a> {
     this_classes: FxHashMap<u32, (usize, bool)>,
     ids: Vec<FxHashMap<String, u32>>,
+    pub imported_types: FxHashMap<u32, Vec<crate::publishers::Import>>,
+    pub publish_only: FxHashSet<u32>,
     pub broadcast_types: FxHashSet<u32>,
-    /// Call initializers are candidates only for publish, never ordinary enqueue.
+    /// Calls and constructors are candidates only for publish, never ordinary enqueue.
     pub publish_calls: FxHashMap<u32, &'a Expression<'a>>,
     pub known: Vec<KnownField<'a>>,
     pub unresolved: Vec<u32>,
@@ -67,9 +69,7 @@ impl<'a> FieldQueues<'a> {
         };
         names.collect(program, roles, factory_names);
         for (id, ty) in fields.annotations {
-            if names.broadcast.matches(ty, scope) {
-                planned.broadcast_types.insert(id);
-            }
+            names.broadcast.record(ty, scope, id, &mut planned);
         }
         for (index, class) in fields.classes.into_iter().enumerate() {
             let mut ids = FxHashMap::default();
@@ -83,13 +83,13 @@ impl<'a> FieldQueues<'a> {
                         direct: false,
                     });
                 }
-                let broadcast = field
-                    .annotation
-                    .is_some_and(|ty| names.broadcast.matches(ty, scope));
-                if broadcast {
-                    planned.broadcast_types.insert(id);
+                if let Some(ty) = field.annotation {
+                    names.broadcast.record(ty, scope, id, &mut planned);
                 }
                 if planned.add(&names, bindings, &name, id, field) {
+                    ids.insert(name, id);
+                } else if planned.imported_types.contains_key(&id) {
+                    planned.publish_only.insert(id);
                     ids.insert(name, id);
                 }
             }
@@ -112,7 +112,13 @@ impl<'a> FieldQueues<'a> {
             if let (true, Some(value)) = (source.direct, source.value) {
                 let value = value.get_inner_expression();
                 let kind = names.kind(value, bindings, 0);
-                if kind == Kind::Other && !typed && matches!(value, Expression::CallExpression(_)) {
+                if kind == Kind::Other
+                    && !typed
+                    && matches!(
+                        value,
+                        Expression::NewExpression(_) | Expression::CallExpression(_)
+                    )
+                {
                     self.publish_calls.insert(id, value);
                     return true;
                 }
@@ -150,7 +156,7 @@ impl<'a> FieldQueues<'a> {
     /// The field id behind `this.<field>`, when that field is a queue.
     pub fn receiver(&self, expr: &Expression<'_>) -> Option<u32> {
         self.field_id(expr)
-            .filter(|id| !self.publish_calls.contains_key(id))
+            .filter(|id| !self.publish_calls.contains_key(id) && !self.publish_only.contains(id))
     }
 
     pub fn field_id(&self, expr: &Expression<'_>) -> Option<u32> {

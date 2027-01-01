@@ -16,11 +16,31 @@ use super::exports::extract_export_facts;
 use super::imports::extract_swift_imports;
 use super::SwiftFileFacts;
 
+#[derive(Clone, Copy)]
+pub(super) struct SwiftDemand {
+    exports: bool,
+    pub(super) invocations: bool,
+}
+
+impl SwiftDemand {
+    pub(super) const PLAN: Self = Self {
+        exports: false,
+        invocations: false,
+    };
+
+    pub(super) fn analysis(invocations: bool) -> Self {
+        Self {
+            exports: true,
+            invocations,
+        }
+    }
+}
+
 pub(super) fn parse_swift_file_with_sources(
     path: &Path,
     target: Option<(String, bool)>,
     sources: Option<&SourceStore>,
-    include_invocations: bool,
+    demand: SwiftDemand,
 ) -> Option<SwiftFileFacts> {
     // Swift rejects a file that is not UTF-8. The caller records it as unread.
     // ast-grep-ignore: no-discarded-source-read
@@ -47,15 +67,18 @@ pub(super) fn parse_swift_file_with_sources(
     if http::may_have_facts(&code_mask) || http::may_have_facts(&declaration_mask) {
         http::collect(&tree, &source, &mut file);
     }
-    if include_invocations {
+    if demand.invocations {
         file.invocations =
             invocations::extract_swift_invocations(&tree, &source, file.target.as_deref());
     }
     if test_target || source.contains("typealias") {
         file.is_support = test_declarations::collect(&tree, &source, &mut file, test_target);
     }
-    let is_main_file = path.file_name().and_then(|n| n.to_str()) == Some("main.swift");
-    file.exports = extract_export_facts(&tree, &source, is_main_file);
+    // Only production-exports-only-used-by-tests needs the export visibility walk.
+    if demand.exports {
+        let is_main_file = path.file_name().and_then(|n| n.to_str()) == Some("main.swift");
+        file.exports = extract_export_facts(&tree, &source, is_main_file);
+    }
     Some(file)
 }
 

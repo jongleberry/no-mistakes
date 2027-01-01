@@ -41,7 +41,7 @@ pub use resolved::{diff_resolved_pins, parse_resolved_pins, SwiftResolvedDiagnos
 #[doc(hidden)]
 pub use source::http::{extract_routes_from_tree, labeled_args, trailing_closure};
 pub(crate) use source::invocations::resolve_swift_invocations;
-use source::parse_swift_file_with_sources;
+use source::{parse_swift_file_with_sources, SwiftDemand};
 
 pub fn collect_swift_facts_with_toolchain(
     root: &Path,
@@ -96,7 +96,7 @@ pub(crate) fn collect_swift_facts_with_options(
         toolchain_version,
         xcode,
         sources,
-        include_invocations,
+        SwiftDemand::analysis(include_invocations),
         |_, _, _| {},
     )
 }
@@ -119,7 +119,7 @@ pub(crate) fn collect_projected_swift_facts_with_config(
         toolchain_version,
         xcode,
         sources,
-        false,
+        SwiftDemand::PLAN,
         project,
     )
 }
@@ -135,14 +135,14 @@ fn collect_projected_swift_facts_inner(
     toolchain_version: Option<&str>,
     xcode: &XcodeConfig,
     sources: Option<&SourceStore>,
-    include_invocations: bool,
+    demand: SwiftDemand,
     project: impl FnOnce(&mut [SwiftPackageFacts], &[PathBuf], &mut SwiftOwners),
 ) -> SwiftFactMap {
     #[cfg(any(test, feature = "test-support", feature = "test-instrumentation"))]
     test_support::record_fact_collection(root);
     if packages.is_empty() && xcode.is_empty() {
         return SwiftFactMap {
-            invocations_collected: include_invocations,
+            invocations_collected: demand.invocations,
             ..Default::default()
         };
     }
@@ -156,7 +156,7 @@ fn collect_projected_swift_facts_inner(
         return SwiftFactMap {
             unread_files: unread_manifests,
             missing_package_roots,
-            invocations_collected: include_invocations,
+            invocations_collected: demand.invocations,
             xcode_diagnostics,
             ..Default::default()
         };
@@ -172,7 +172,7 @@ fn collect_projected_swift_facts_inner(
                 path,
                 target_by_file.get(path).cloned(),
                 sources,
-                include_invocations,
+                demand,
             );
             Some((path.clone(), file))
         })
@@ -184,7 +184,7 @@ fn collect_projected_swift_facts_inner(
         packages: package_facts,
         unread_files: unread_manifests,
         missing_package_roots,
-        invocations_collected: include_invocations,
+        invocations_collected: demand.invocations,
         xcode_diagnostics,
         ..Default::default()
     };

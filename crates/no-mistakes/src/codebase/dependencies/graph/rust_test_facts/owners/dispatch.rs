@@ -3,16 +3,49 @@ use super::super::{syntax, Package, WorkspaceDepGraph};
 use super::{find_owner, FxHashMap, Path, PathBuf, TargetOwners};
 use crate::fx::{fx_map, PathSet};
 
+pub(super) fn bench_only_set(
+    enabled: bool,
+    bench_reached: PathSet,
+    non_bench_reached: &PathSet,
+) -> PathSet {
+    if !enabled {
+        return PathSet::default();
+    }
+    bench_reached
+        .into_iter()
+        .filter(|path| !non_bench_reached.contains(path))
+        .collect()
+}
+
+pub(super) fn is_non_test_bench_target(
+    target: &Path,
+    owner: &Path,
+    packages: &FxHashMap<PathBuf, Package>,
+    graph: &WorkspaceDepGraph,
+    failed_manifests_empty: bool,
+) -> bool {
+    failed_manifests_empty
+        && packages
+            .get(owner)
+            .is_some_and(|pkg| pkg.is_non_test_bench_root(target, owner))
+        && !graph.packages.get(owner).is_some_and(|meta| {
+            meta.targets.iter().any(|entry| entry.entry == target)
+                || meta.build_script.as_deref() == Some(target)
+        })
+}
+
 pub(super) fn check<'a>(
     files: &FxHashMap<&'a Path, Option<syntax::Parsed>>,
     owners: &TargetOwners,
     packages: &FxHashMap<PathBuf, Package>,
     graph: &WorkspaceDepGraph,
+    bench_only: &PathSet,
     shadowed: &mut FxHashMap<&'a Path, usize>,
 ) {
     // Visit every attachment before files without a unique owner are set aside.
     let attached = files
         .iter()
+        .filter(|(file, _)| !bench_only.contains(**file))
         .filter_map(|(&file, parsed)| {
             let source = parsed.as_ref()?;
             let dirs = owners.files.get(file);

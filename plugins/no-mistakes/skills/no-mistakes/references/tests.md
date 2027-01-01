@@ -1074,7 +1074,16 @@ Other unaccounted changes still select all eligible tests.
 
 For Cargo plans, inspect `cargo-target-unresolved` warnings before executing
 commands: ambiguous helpers or disabled/missing manifest targets intentionally
-have empty `targets`. Package-wide fallback requires `tests.rust.packages`.
+have empty `targets`. Inspect `cargo-bench-skipped` warnings for changed or
+deleted files that belong only to a benchmark target (`[[bench]]` or
+Cargo-discovered `benches/` without `test = true`): Cargo test and nextest do
+not run those targets, so they stop forcing a full-suite fallback (including
+when they hold macros or file reads that cannot be judged), while remaining listed in
+`changed_files`. Shared modules also included by a test, library, or binary
+target (`mod`, `#[path]`, `include!`), `[[bench]]` targets with `test = true`,
+configurations that run all targets (`all: true`, matching `fullSuiteTriggers`,
+or matching `checks.commands` in `impacted-checks`), and workspaces with an
+unreadable `Cargo.toml` keep their existing behavior. Package-wide fallback requires `tests.rust.packages`.
 Visible exact external Cargo target entries retain their selected declaring
 packages; shared entries can return several deterministic target selectors.
 This does not assign neighboring helper files to those packages.

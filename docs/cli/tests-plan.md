@@ -827,6 +827,18 @@ condition and, where one place is at fault, the line, so the cause of a wide
 selection can be found. A file that several packages compile counts for each of
 them.
 
+Benchmark targets do not run under `cargo test` or `cargo nextest`. A file
+that belongs only to a `[[bench]]` target without `test = true` or to a
+Cargo-discovered `benches/` entry (including modules and `include!` fragments
+reached only from it) does not force a fallback when it changes or when its
+macros or file reads cannot be judged. The plan still lists the changed file
+and emits `cargo-bench-skipped` explaining why it selects no test. Four cases
+keep the existing behavior: a module that a test, library, or binary target
+also includes (`mod`, `#[path]`, `include!`), a `[[bench]]` target with
+`test = true` in `Cargo.toml`, a configuration that runs all targets
+(`all: true` or a matching `fullSuiteTriggers` entry), and a workspace with a
+manifest that cannot be read.
+
 A workspace can list only some of its packages in `tests.rust.packages`. A file
 that Cargo cannot judge in an unlisted package, changed or not, counts for the
 listed packages that depend on it. With no listed dependent it adds nothing

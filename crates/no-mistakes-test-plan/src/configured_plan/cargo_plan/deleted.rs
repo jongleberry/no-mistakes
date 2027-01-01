@@ -63,6 +63,7 @@ pub fn classify_deleted_include(
         .filter(|(_, kind)| matches!(kind, EdgeKind::Resource | EdgeKind::RustUse))
         .filter_map(|(neighbor, _)| neighbor.as_file())
         .filter(|reader| reader.extension().is_some_and(|ext| ext == "rs"))
+        .filter(|reader| !ctx.facts.is_bench_only(reader))
         .collect();
     for reader in readers {
         let reader_rel = relative_path(ctx.root, reader);

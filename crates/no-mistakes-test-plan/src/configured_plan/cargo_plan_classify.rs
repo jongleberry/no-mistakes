@@ -57,6 +57,9 @@ pub fn classify_cargo_trigger(
     if deleted {
         classify_deleted_include(ctx, path, &rel, full_suite_reasons, pkg_triggers);
     }
+    if facts.is_bench_only(path) {
+        return false;
+    }
     let reason = if requires_crate_rebuild(facts, owner.as_deref(), path) {
         if !deleted && ctx.changed_unlisted_source(path, owner.as_deref()) {
             let before = full_suite_reasons.len();

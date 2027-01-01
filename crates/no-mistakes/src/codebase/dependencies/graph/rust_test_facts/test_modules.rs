@@ -5,6 +5,7 @@ use super::{Edge, PathInterner, RustTestFacts};
 use crate::fx::{fx_set, FxHashMap, PathSet};
 mod walk;
 use std::path::{Path, PathBuf};
+mod benches;
 pub(super) mod compiled;
 mod fixture_suffixes;
 mod fixtures;
@@ -61,7 +62,7 @@ pub(super) fn populate(
     let Some(inventory) = inventory else { return };
     collect_test_module_targets(facts, packages, modules);
     facts.record_stand_ins(modules);
-    record_file_flags(facts, modules);
+    benches::collect(facts, packages, modules);
     for (file, _) in inventory.fragments {
         if !facts.compiled.product.contains(file) {
             facts.test_only_files.insert(file.clone());
@@ -76,6 +77,8 @@ pub(super) fn populate(
         interner,
         defer_fixtures,
     );
+    benches::prune_non_bench_readers(facts, edges);
+    record_file_flags(facts, modules);
 }
 
 fn collect_test_module_targets(
@@ -130,6 +133,9 @@ fn collect_test_module_targets(
 
 fn record_file_flags(facts: &mut RustTestFacts, modules: &Modules<'_>) {
     for (&file, (_, parsed)) in &modules.inventory {
+        if facts.bench_only_files.contains(file) {
+            continue;
+        }
         if parsed.has_macro_def {
             facts.macro_def_files.insert(file.to_path_buf());
         }

@@ -38,6 +38,7 @@ pub(super) fn owned_files<'a>(
         raw,
         graph,
         links,
+        failed_manifests_empty,
     } = input;
     let module_files = ModuleFiles { inventory, links };
     let mut parsed: FxHashMap<&'a Path, Option<syntax::Parsed>> = files
@@ -56,9 +57,22 @@ pub(super) fn owned_files<'a>(
     // A shared module can inherit a macro from any target that reaches it.
     // Private definitions in disjoint targets cannot shadow its calls.
     let mut shadowed = FxHashMap::default();
+    let (mut bench_reached, mut non_bench_reached) = (PathSet::default(), PathSet::default());
     for (target, owner) in &targets {
         let Some(target) = inventory.get(target) else {
             continue;
+        };
+        let is_bench = dispatch::is_non_test_bench_target(
+            target,
+            owner,
+            packages,
+            graph,
+            failed_manifests_empty,
+        );
+        let reached = if is_bench {
+            &mut bench_reached
+        } else {
+            &mut non_bench_reached
         };
         let mut visited = FxHashSet::default();
         let mut origins = origins::Target::default();
@@ -68,6 +82,7 @@ pub(super) fn owned_files<'a>(
             if !visited.insert((file, directory_owned)) {
                 continue;
             }
+            reached.insert(file.to_path_buf());
             record_owner(owners, file.to_path_buf(), owner);
             let Some(source) = parsed.entry(file).or_insert_with(|| parse(file, sources)) else {
                 origins.missing();
@@ -130,7 +145,10 @@ pub(super) fn owned_files<'a>(
                 owners.builds.insert(dir.clone(), build);
             }
         }
-        dispatch::check(&parsed, owners, packages, graph, &mut shadowed);
+        let bench_only =
+            dispatch::bench_only_set(failed_manifests_empty, bench_reached, &non_bench_reached);
+        dispatch::check(&parsed, owners, packages, graph, &bench_only, &mut shadowed);
+        owners.bench_only_shared = bench_only;
     }
     origins::unattached(&parsed, owners, &mut shadowed);
     for (file, line) in shadowed {

@@ -24,6 +24,7 @@ impl Warning {
         matches!(
             self.r#type.as_str(),
             "dotnet-msbuild-fallback"
+                | "cargo-bench-skipped"
                 | "cargo-doctest-path"
                 | "source-parse-error"
                 | crate::tests::plan_config::UNTRACED_DELETED_FILE_WARNING

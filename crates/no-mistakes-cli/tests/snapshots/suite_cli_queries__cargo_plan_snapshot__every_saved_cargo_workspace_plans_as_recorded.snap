@@ -2136,8 +2136,6 @@ legacy-bench Cargo.toml
 legacy-bench src/bench.rs
   --manifest-path Cargo.toml -p subject --bench bench
 legacy-bench src/disabled.rs
-  --manifest-path Cargo.toml -p subject --bench bench
-  reason: `src/disabled.rs` did not trace to any specific Cargo test
 legacy-bench src/lib.rs
   --manifest-path Cargo.toml -p subject --bench bench
   reason: `src/lib.rs` did not trace to any specific Cargo test
@@ -3542,12 +3540,6 @@ patched consumer/Cargo.toml
   --manifest-path consumer/Cargo.toml -p consumer --lib
   reason: `consumer/Cargo.toml` manifest changed
 patched consumer/benches/default.rs
-  --manifest-path consumer/Cargo.toml -p consumer --bench custom
-  --manifest-path consumer/Cargo.toml -p consumer --bench fast
-  --manifest-path consumer/Cargo.toml -p consumer --example explicit
-  --manifest-path consumer/Cargo.toml -p consumer --example nested
-  --manifest-path consumer/Cargo.toml -p consumer --lib
-  reason: `consumer/benches/default.rs` did not trace to any specific Cargo test
 patched consumer/benches/fast.rs
   --manifest-path consumer/Cargo.toml -p consumer --bench fast
 patched consumer/benches/gated.rs

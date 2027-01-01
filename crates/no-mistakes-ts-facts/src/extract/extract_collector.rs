@@ -79,6 +79,7 @@ struct ImportCollector {
     collect_identifier_provenance: bool,
     collect_per_item_calls: bool,
     collect_query_chunk_proofs: bool,
+    collect_recursion_facts: bool,
     per_item_calls: Vec<PerItemCall>,
     table_calls: TableCallState,
     bounded_domains: BoundedDomains,

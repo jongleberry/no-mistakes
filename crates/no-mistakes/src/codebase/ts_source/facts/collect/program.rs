@@ -130,6 +130,7 @@ pub fn collect_file_facts_from_program_with_semantic(
         callable_aliases: import_facts.callable_aliases,
         star_reexport_specifiers: import_facts.star_reexport_specifiers,
         per_item_calls: import_facts.per_item_calls,
+        recursion_facts: import_facts.recursion_facts,
         table_calls: import_facts.table_calls,
         effect_calls,
         function_calls: import_facts.function_calls.into(),

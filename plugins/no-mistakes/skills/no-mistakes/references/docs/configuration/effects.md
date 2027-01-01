@@ -182,3 +182,8 @@ from that same call's result. It defaults to `false` and belongs under the rule'
 `options`, alongside `effects` and `allow`, rather than under the effect family.
 Other calls that reach effects in that loop remain reportable. See the
 [cursor dependency requirements](../../rules/query-reached-per-item.md#capped-sequential-page-reads).
+
+Set `options.checkRecursion: true` (default `false`) to also report direct or
+mutual recursion whose resolved call cycle reaches a configured effect sink on
+each pass. See
+[recursive queries](../../rules/query-reached-per-item.md#recursive-queries-optionscheckrecursion).

@@ -26,6 +26,15 @@ pub(crate) fn graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {
     })
 }
 
+pub(crate) fn needs_recursion_facts(config: &NoMistakesConfig) -> bool {
+    config.rule_applications(RULE_ID).into_iter().any(|application| {
+        application
+            .try_rule_options::<no_mistakes_rule_kernel::effect_policy::QueryReachedPerItemOptions>(
+            )
+            .is_ok_and(|options| options.check_recursion)
+    })
+}
+
 pub(crate) fn validate_rule(rule: &RuleDef, config: &NoMistakesConfig) -> Result<()> {
     (rule_set::graph_policy().query_reached_per_item_validate)(rule, config)
 }

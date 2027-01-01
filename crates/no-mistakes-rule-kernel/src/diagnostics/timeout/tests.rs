@@ -26,6 +26,21 @@ fn partial_snapshot_preserves_published_counts_and_completed_timings() {
 }
 
 #[test]
+fn partial_snapshot_preserves_work_counts_when_timings_lock_is_held() {
+    let observer = InvocationObserver::new(true);
+    observer.increment("source.reads", 7);
+    let _timings = observer.lock_timings_for_test();
+    let text = partial_snapshot(&observer);
+    assert!(text.contains("[PARTIAL] timeout snapshot:"), "{text}");
+    assert!(
+        text.contains("[PARTIAL] completed timings unavailable: timing ledger busy or poisoned\n"),
+        "{text}"
+    );
+    assert!(text.contains("[PARTIAL work] source.reads: 7\n"), "{text}");
+    assert!(text.contains("[PARTIAL timing] elapsed:"), "{text}");
+}
+
+#[test]
 fn basic_timings_do_not_create_work_counts() {
     let observer = InvocationObserver::new(false);
     observer.increment("source.reads", 7);

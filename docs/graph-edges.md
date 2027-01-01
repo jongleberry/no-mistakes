@@ -567,6 +567,16 @@ file, because losing edges to a typo would hide affected files.
 Commands that read the edges also name a glob that matches no file. See the
 [saved example](../test-cases/queue-ast-hop/file-scope/fixture).
 
+When neither project queue globs nor a queue policy configures queue
+analysis, `tests plan` still follows TypeScript and JavaScript queue edges
+whose queue or worker constructor resolves to glide-mq, provided the project
+imports glide-mq or declares it in a package manifest. Projects without that
+evidence do not collect project queue facts. This projection is limited to
+`tests plan` and the test part of `impacted-checks`: dependency queries and
+checks do not gain these edges.
+BullMQ, Asynq, Kafka, and other queue projections keep their existing
+test-selection behavior.
+
 For TypeScript and JavaScript Kafka, proven non-Kafka positional `.send("...")`
 receivers (HTTP replies, sockets, local non-Kafka classes, `ClientTCP`, and
 `Transport.TCP` factories) produce no edge.

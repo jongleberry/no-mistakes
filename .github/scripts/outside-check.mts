@@ -19,12 +19,16 @@ import projects from "./outside-projects.json" with { type: "json" };
 const budget = 270000;
 const remaining = (deadline) => Math.floor(deadline - performance.now());
 
-export function download(url, path, timeout = 40000) {
+export function download(url, path, timeout = 40000, { retry = false, token = undefined } = {}) {
+  // Pass the API header over stdin and reject redirects on authenticated requests.
+  const auth = token ? ["--header", "@-", "--max-redirs", "0"] : [];
+  const retries = retry ? ["--retry", "2", "--retry-all-errors"] : [];
   const result = spawnSync(
     "curl",
-    ["-fsSL", "--max-time", String(timeout / 1000), "-o", path, url],
+    ["-fsSL", ...auth, ...retries, "--max-time", String(timeout / 1000), "-o", path, url],
     {
-      timeout,
+      input: token ? `Authorization: Bearer ${token}\n` : undefined,
+      timeout: retry ? timeout * 3 + 5000 : timeout,
       killSignal: "SIGKILL",
     },
   );
@@ -33,9 +37,9 @@ export function download(url, path, timeout = 40000) {
   if (result.status !== 0) throw new Error(result.stderr?.toString() || String(result.error));
 }
 
-function release(dir, fetchFile, output) {
+export function release(dir, fetchFile, output, fetchMetadata = fetchFile) {
   const metadata = join(dir, "release.json");
-  fetchFile("https://api.github.com/repos/jongleberry/no-mistakes/releases/latest", metadata);
+  fetchMetadata("https://api.github.com/repos/jongleberry/no-mistakes/releases/latest", metadata);
   const { tag_name, assets } = JSON.parse(readFileSync(metadata, "utf8"));
   const asset = assets.find((a) => a.name === `no-mistakes-${tag_name}-x86_64-unknown-linux-gnu`);
   if (!asset) throw new Error(`missing Linux CLI for ${tag_name}`);

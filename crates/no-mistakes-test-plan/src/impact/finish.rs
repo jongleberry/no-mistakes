@@ -129,7 +129,10 @@ pub(super) fn finish(
     crate::unresolved_config::apply_project_warnings(
         root,
         impact_graph.graph.unresolved_playwright_projects(),
-        changed_files.iter().chain(deleted_files),
+        changed_files.iter(),
+        deleted_files,
+        &[],
+        &impact_graph.sources,
         &mut plan,
     );
     crate::unresolved_config::apply_vitest_project_warnings(

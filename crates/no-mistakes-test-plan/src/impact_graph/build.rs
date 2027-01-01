@@ -155,6 +155,7 @@ pub(super) fn finish(
     )?;
     Ok(PreparedImpactGraph {
         impact: ImpactGraph {
+            sources: Arc::clone(sources),
             config_warnings: projects
                 .dotnet_facts()
                 .map(|facts| {

@@ -10,6 +10,7 @@ fn path() -> PathBuf {
 fn worker(queue_name: Option<&str>) -> WorkerSite {
     WorkerSite {
         file: path(),
+        library: None,
         line: 1,
         queue_name: queue_name.map(str::to_string),
         queue_name_import: None,

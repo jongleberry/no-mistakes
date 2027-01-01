@@ -6,7 +6,10 @@ use oxc_ast::ast::{AssignmentExpression, AssignmentTarget, Expression, NewExpres
 use oxc_span::GetSpan;
 
 impl<'a> QueueVisitor<'a> {
-    fn project_import(&self, expr: &Expression<'_>) -> Option<Import> {
+    pub(super) fn project_import(&self, expr: &Expression<'_>) -> Option<Import> {
+        if let Some(import) = self.requires.resolve(expr) {
+            return Some(import);
+        }
         if let Expression::Identifier(id) = expr.get_inner_expression() {
             let i = self
                 .facts
@@ -85,6 +88,20 @@ impl<'a> QueueVisitor<'a> {
         }
     }
 
+    pub(super) fn bind_publisher_types(&mut self) {
+        if !self.track_publishers {
+            return;
+        }
+        for (at, imports) in std::mem::take(&mut self.fields.imported_types) {
+            self.facts
+                .publishers
+                .values
+                .entry(at)
+                .or_default()
+                .extend(imports.into_iter().map(Source::Constructor));
+        }
+    }
+
     pub(super) fn publisher_assignment(&mut self, expr: &AssignmentExpression<'_>) {
         let AssignmentTarget::AssignmentTargetIdentifier(id) = &expr.left else {
             return;
@@ -102,9 +119,11 @@ impl<'a> QueueVisitor<'a> {
             .arguments
             .first()
             .and_then(|arg| self.resolve_queue_name_arg(arg).0);
-        let module = self
-            .lexical_binding(name, new.span.start)
-            .is_some_and(|b| b.scope_depth == 0 && b.resolve_at == at);
+        // An inline export has a synthetic binding at the constructor itself.
+        let module = new.span.start == at && !name.is_empty()
+            || self
+                .lexical_binding(name, new.span.start)
+                .is_some_and(|b| b.scope_depth == 0 && b.resolve_at == at);
         self.facts
             .publishers
             .streams
@@ -116,8 +135,14 @@ impl<'a> QueueVisitor<'a> {
             });
     }
 
-    pub(super) fn pending_subscriber(&mut self, new: &NewExpression<'a>) {
-        let Some(processor) = new.arguments.get(1) else {
+    pub(super) fn pending_subscriber(
+        &mut self,
+        callee: &Expression<'a>,
+        arguments: &[oxc_ast::ast::Argument<'a>],
+        start: u32,
+        class: bool,
+    ) {
+        let Some(processor) = arguments.get(1) else {
             return;
         };
         if matches!(
@@ -132,32 +157,38 @@ impl<'a> QueueVisitor<'a> {
         ) {
             return;
         }
-        let Some(import) = self.project_import(&new.callee) else {
+        let Some(import) = self.project_import(callee) else {
             return;
         };
-        let name = self.resolve_queue_name_arg(&new.arguments[0]);
+        let name = self.resolve_queue_name_arg(&arguments[0]);
         let span = processor.span();
-        self.processor_spans
-            .push((span.start, span.end, new.span.start));
+        self.processor_spans.push((span.start, span.end, start));
+        self.workers.pending.insert(start);
         let before = self.facts.unresolved_processor_paths.len();
-        let (specifier, local) = self.processor_module(processor, new.span.start);
+        let (specifier, local) = self.processor_module(processor, start);
         self.facts.unresolved_processor_paths.truncate(before);
         let mut worker = self.worker_site(
-            new.span.start,
+            start,
             name,
             specifier,
             local,
-            false,
+            class,
             Some(QueueLibrary::GlideMq),
         );
-        let filter = self.broadcast_subject_filter(&new.arguments);
+        let filter = self.broadcast_subject_filter(arguments);
         worker.broadcast = true;
         worker.subjects = filter.subjects;
         worker.subject_imports = filter.imports;
         worker.subjects_unreadable = filter.unreadable;
+        let factory = self.worker_factory(arguments);
         self.facts
             .publishers
             .workers
-            .push((new.span.start, import, worker));
+            .push(crate::publishers::PendingWorker {
+                start,
+                import,
+                worker,
+                factory,
+            });
     }
 }

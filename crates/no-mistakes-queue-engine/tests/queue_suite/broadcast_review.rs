@@ -271,3 +271,174 @@ fn publisher_matrix() {
         );
     }
 }
+
+#[test]
+fn review_imports_two_star_subscriber() {
+    let report = analyze_project(&fixture("glide-review-stars"), None, &[]).unwrap();
+    assert!(report.check.is_empty(), "{:?}", report.check);
+    assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
+    assert_eq!(report.workers[0].jobs, ["created"]);
+    assert!(report
+        .edges
+        .iter()
+        .any(|edge| edge.from.ends_with("#created") && edge.to == "src/subscriber.ts"));
+}
+
+fn imports() -> no_mistakes_queue_engine::graph_model::ProjectReport {
+    analyze_project(&fixture("glide-constructor-imports"), None, &[]).unwrap()
+}
+
+#[test]
+fn review_imports_streams_and_workers() {
+    let report = imports();
+    let workers = report
+        .workers
+        .iter()
+        .filter(|w| w.queue_name.as_deref() == Some("orders"))
+        .collect::<Vec<_>>();
+    assert_eq!(workers.len(), 2, "{workers:?}");
+    assert!(workers.iter().all(|w| w.jobs == ["sent"]));
+    assert!(report
+        .edges
+        .iter()
+        .any(|edge| edge.from.ends_with("#sent") && edge.to == "src/streams.ts"));
+}
+
+#[test]
+fn review_imports_class_constructor_and_subclass() {
+    let report = imports();
+    assert!(
+        report
+            .edges
+            .iter()
+            .any(|edge| edge.from.ends_with("#updated") && edge.to == "src/fields.ts"),
+        "{:?}",
+        report.edges
+    );
+}
+
+#[test]
+fn review_imports_commonjs() {
+    let report = imports();
+    assert!(
+        report
+            .edges
+            .iter()
+            .any(|edge| edge.from.ends_with("#called") && edge.to == "src/common.ts"),
+        "{:?}",
+        report.edges
+    );
+}
+
+#[test]
+fn review_imports_mixed_options() {
+    let report = imports();
+    assert!(!report
+        .edges
+        .iter()
+        .any(|edge| edge.from.ends_with("#first")));
+    assert!(report.diagnostics.iter().any(|d| d.file == "src/mixed.ts"
+        && d.line == 4
+        && d.message == "dynamic or unresolved queue worker"));
+}
+
+#[test]
+fn review_imports_nested_callback() {
+    let project =
+        crate::common::prepare_test_project(&fixture("glide-constructor-imports"), None, &[])
+            .unwrap();
+    let file = &project.facts[&project.root.join("src/nested.ts")];
+    assert_eq!(file.producers[0].worker_index, Some(0));
+    assert_eq!(file.workers[0].sweep_calls.len(), 1);
+    assert!(file.workers[0].jobs.is_empty());
+}
+
+#[test]
+fn review_imports_ambiguous_and_unreadable_workers() {
+    let report = imports();
+    let mut lines = report
+        .workers
+        .iter()
+        .filter(|w| w.file == "src/unknown.ts" && w.jobs == ["handled"])
+        .map(|w| w.line)
+        .collect::<Vec<_>>();
+    lines.sort();
+    assert_eq!(lines, [7, 8, 9]);
+    for line in lines {
+        assert!(report.diagnostics.iter().any(|d| d.file == "src/unknown.ts"
+            && d.line == line
+            && d.message == "dynamic or unresolved queue worker"));
+    }
+    assert!(
+        !report.check.iter().any(|f| f.file == "src/unknown.ts"),
+        "{:?}",
+        report.check
+    );
+    assert!(!report.edges.iter().any(|e| e.to == "src/unknown.ts"));
+}
+
+#[test]
+fn review_imports_ambiguous_values_and_missing_alias() {
+    let report = imports();
+    let lines = report
+        .diagnostics
+        .iter()
+        .filter(|d| {
+            d.file == "src/unknown.ts" && d.message == "dynamic or unresolved queue producer"
+        })
+        .map(|d| d.line)
+        .collect::<Vec<_>>();
+    assert_eq!(lines, [10, 11, 12, 15]);
+}
+
+#[test]
+fn review_imports_typed_receivers() {
+    let report = imports();
+    let lines = report
+        .diagnostics
+        .iter()
+        .filter(|d| d.file == "src/typed.ts" && d.message == "dynamic or unresolved queue producer")
+        .map(|d| d.line)
+        .collect::<Vec<_>>();
+    assert_eq!(lines, [5, 10, 13]);
+    assert!(!report
+        .producers
+        .iter()
+        .any(|p| p.job.as_deref() == Some("unrelated")));
+}
+
+#[test]
+fn review_imports_inline_default_stream() {
+    let report = imports();
+    assert!(
+        report
+            .edges
+            .iter()
+            .any(|edge| edge.from.ends_with("#defaulted") && edge.to == "src/receiver.ts"),
+        "{:?}",
+        report.edges
+    );
+}
+
+#[test]
+fn review_imports_forwarded_barrel_constructor() {
+    let report = imports();
+    assert!(report
+        .edges
+        .iter()
+        .any(|edge| edge.from.ends_with("#accepted") && edge.to == "src/call.ts"));
+}
+
+#[test]
+fn review_imports_cyclic_barrel() {
+    let report = imports();
+    let lines = report
+        .diagnostics
+        .iter()
+        .filter(|d| {
+            d.file == "src/unresolved.ts" && d.message.starts_with("dynamic or unresolved queue")
+        })
+        .map(|d| d.line)
+        .collect::<Vec<_>>();
+    assert_eq!(lines, [2, 3, 4]);
+}

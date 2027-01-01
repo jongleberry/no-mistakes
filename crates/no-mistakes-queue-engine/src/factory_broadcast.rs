@@ -94,52 +94,39 @@ fn implementation_shape(
     exported: &str,
 ) -> Option<Shape> {
     let file = facts.get(owner)?;
-    let sites: Vec<_> = file
+    let mut sites = file
         .forwarding
         .constructors
         .iter()
         .filter(|(_, name)| *name == exported)
-        .map(|(index, _)| &file.workers[*index])
-        .collect();
-    let Some(first) = sites.first() else {
+        .map(|(index, _)| {
+            let worker = &file.workers[*index];
+            if !worker.broadcast {
+                return None;
+            }
+            Some(if file.publishers.default_options.contains(index) {
+                Shape::Defaulted
+            } else if let Some(parameter) = worker.broadcast_options_parameter {
+                Shape::Forwarded(parameter)
+            } else if worker.subjects_unreadable {
+                Shape::Unreadable
+            } else {
+                Shape::Fixed(worker.subjects.clone())
+            })
+        });
+    let Some(mut shape) = sites.next() else {
         // A delegated construction gives no proof of an ordinary worker.
         return Some(Shape::Uncertain);
     };
-    if sites.iter().all(|worker| !worker.broadcast) {
-        return None;
-    }
-    if sites.iter().any(|worker| !worker.broadcast) {
-        return Some(Shape::Uncertain);
-    }
-    if file.publishers.default_options.iter().any(|index| {
-        file.forwarding
-            .constructors
-            .get(index)
-            .is_some_and(|name| name == exported)
-    }) {
-        return Some(Shape::Defaulted);
-    }
-    if sites.len() == 1 {
-        if let Some(parameter) = first.broadcast_options_parameter {
-            return Some(Shape::Forwarded(parameter));
+    for sibling in sites {
+        if sibling.is_some() != shape.is_some() {
+            return Some(Shape::Uncertain);
         }
-        return fixed_shape(first).or(Some(Shape::Unreadable));
+        if sibling != shape {
+            shape = Some(Shape::Unreadable);
+        }
     }
-    let shapes: Vec<_> = sites
-        .iter()
-        .filter_map(|worker| fixed_shape(worker))
-        .collect();
-    if shapes.len() == sites.len() && shapes.iter().all(|shape| *shape == shapes[0]) {
-        return shapes.into_iter().next();
-    }
-    Some(Shape::Unreadable)
-}
-
-fn fixed_shape(worker: &crate::extract_model::WorkerSite) -> Option<Shape> {
-    if let Some(parameter) = worker.broadcast_options_parameter {
-        return Some(Shape::Forwarded(parameter));
-    }
-    (!worker.subjects_unreadable).then(|| Shape::Fixed(worker.subjects.clone()))
+    shape
 }
 
 #[cfg(test)]

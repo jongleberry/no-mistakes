@@ -12,42 +12,50 @@ type Name = (Option<String>, Option<String>);
 impl<'a> QueueVisitor<'a> {
     pub(super) fn note_constructed_worker(&mut self, new_expr: &NewExpression<'a>) {
         if !self.is_worker_constructor(&new_expr.callee) {
-            self.pending_subscriber(new_expr);
+            self.pending_subscriber(
+                &new_expr.callee,
+                &new_expr.arguments,
+                new_expr.span.start,
+                false,
+            );
             return;
         }
-        let start = new_expr.span.start;
-        if let Some(factory) = self
-            .current_factory()
-            .filter(|_| self.forwards_worker(&new_expr.arguments))
-            .map(|factory| factory.name.clone())
-        {
-            self.facts
-                .forwarding
-                .workers
-                .insert(line_number(self.source, start), factory);
+        let index = self.note_worker(
+            &new_expr.callee,
+            &new_expr.arguments,
+            new_expr.span.start,
+            false,
+        );
+        if let Some(factory) = self.worker_factory(&new_expr.arguments) {
+            factory.record(&mut self.facts, index);
         }
-        let index = self.note_worker(&new_expr.callee, &new_expr.arguments, start, false);
-        if let Some(owner) = self.current_factory().map(|factory| factory.name.clone()) {
-            self.facts.forwarding.constructors.insert(index, owner);
-        }
-        if self.facts.workers[index].broadcast
-            && !super::broadcast::spread_before_options(&new_expr.arguments)
-        {
-            let options = new_expr.arguments.get(2).and_then(Argument::as_expression);
-            if let Some(parameter) = self.forwarded_parameter_index(options) {
-                if parameter == 2 && self.current_factory().is_some_and(|f| f.options_default) {
-                    self.facts.publishers.default_options.push(index);
-                }
-                self.facts.workers[index].broadcast_options_parameter = Some(parameter);
-            }
-        }
+    }
+
+    pub(super) fn worker_factory(
+        &self,
+        arguments: &[Argument<'_>],
+    ) -> Option<crate::publishers::Factory> {
+        let owner = self.current_factory()?;
+        let parameter = if super::broadcast::spread_before_options(arguments) {
+            None
+        } else {
+            self.forwarded_parameter_index(arguments.get(2).and_then(Argument::as_expression))
+        };
+        Some(crate::publishers::Factory {
+            name: owner.name.clone(),
+            forwards: self.forwards_worker(arguments),
+            parameter,
+            defaulted: parameter == Some(2) && owner.options_default,
+        })
     }
 
     /// Records a class that declares a worker, before its body is walked.
     pub(crate) fn note_class_worker(&mut self, class: &Class<'a>) {
         let shape = class_worker(
             class,
-            |heritage| self.is_worker_constructor(heritage),
+            |heritage| {
+                self.is_worker_constructor(heritage) || self.project_import(heritage).is_some()
+            },
             |callee| self.is_nest_processor(callee),
         );
         match shape {
@@ -55,10 +63,16 @@ impl<'a> QueueVisitor<'a> {
                 heritage,
                 super_call: Some(call),
             }) => {
-                self.note_worker(heritage, &call.arguments, call.span.start, true);
+                if self.is_worker_constructor(heritage) {
+                    self.note_worker(heritage, &call.arguments, call.span.start, true);
+                } else {
+                    self.pending_subscriber(heritage, &call.arguments, call.span.start, true);
+                }
             }
             Some(ClassWorker::Extends { heritage, .. }) => {
-                self.note_worker(heritage, &[], class.span.start, true);
+                if self.is_worker_constructor(heritage) {
+                    self.note_worker(heritage, &[], class.span.start, true);
+                }
             }
             Some(ClassWorker::Processor {
                 decorator,
@@ -104,21 +118,7 @@ impl<'a> QueueVisitor<'a> {
         let library = self.worker_constructor_library(callee);
         let broadcast = self.is_broadcast_constructor(callee, "BroadcastWorker");
         let index = self.push_worker(start, name, specifier, local_processor, class, library);
-        if let Some(Expression::StaticMemberExpression(member)) = arguments
-            .first()
-            .and_then(Argument::as_expression)
-            .map(Expression::get_inner_expression)
-        {
-            if member.property.name == "name" {
-                if let Some(id) = self
-                    .fields
-                    .receiver(&member.object)
-                    .or_else(|| self.member_field(&member.object))
-                {
-                    self.facts.class_fields.members.workers.push((index, id));
-                }
-            }
-        }
+        self.note_worker_member(index, arguments);
         if broadcast {
             let filter = self.broadcast_subject_filter(arguments);
             let worker = &mut self.facts.workers[index];

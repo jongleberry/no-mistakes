@@ -59,7 +59,7 @@ pub fn follow_export<R: ImportResolverFacade>(
     follow_export_candidates(facts, resolver, remapper, path, export, kind).followed
 }
 
-pub(crate) use walk::follow_export_candidates;
+pub(crate) use walk::{follow_export_candidates, package_exports};
 
 #[path = "export_origin_decide.rs"]
 mod decide;

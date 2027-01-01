@@ -3,7 +3,8 @@
 use super::QueueVisitor;
 use crate::facts::class_fields::{Member, Owner};
 use oxc_ast::ast::{
-    Class, Declaration, ExportDefaultDeclarationKind, Program, Statement, VariableDeclarationKind,
+    Argument, Class, Declaration, ExportDefaultDeclarationKind, Expression, Program, Statement,
+    VariableDeclarationKind,
 };
 
 impl<'a> QueueVisitor<'a> {
@@ -24,7 +25,9 @@ impl<'a> QueueVisitor<'a> {
         members.flows.extend(&self.fields.flows);
         for (index, fields) in self.fields.ids.iter().enumerate() {
             for (name, &id) in fields {
-                if !self.fields.publish_calls.contains_key(&id) {
+                if !self.fields.publish_calls.contains_key(&id)
+                    && !self.fields.publish_only.contains(&id)
+                {
                     members
                         .fields
                         .insert((index, name.clone()), Member::Candidate(id));
@@ -133,6 +136,45 @@ impl<'a> QueueVisitor<'a> {
                         .values
                         .insert(id.name.to_string(), owner);
                 }
+            }
+        }
+    }
+
+    pub(super) fn note_worker_member(&mut self, index: usize, arguments: &[Argument<'_>]) {
+        if let Some(Expression::StaticMemberExpression(member)) = arguments
+            .first()
+            .and_then(Argument::as_expression)
+            .map(Expression::get_inner_expression)
+        {
+            if member.property.name == "name" {
+                if let Some(id) = self
+                    .fields
+                    .receiver(&member.object)
+                    .or_else(|| self.member_field(&member.object))
+                {
+                    self.facts.class_fields.members.workers.push((index, id));
+                }
+            }
+        }
+    }
+
+    pub(super) fn note_namespace_fields(&mut self, class: &oxc_ast::ast::Class<'_>) {
+        for element in &class.body.body {
+            let oxc_ast::ast::ClassElement::PropertyDefinition(field) = element else {
+                continue;
+            };
+            let Some(Expression::Identifier(id)) = &field.value else {
+                continue;
+            };
+            if let (Some(name), Some(source)) = (
+                field.key.static_name(),
+                self.namespace_imports.get(id.name.as_str()),
+            ) {
+                self.facts.forwarding.namespace_aliases.push((
+                    class.span,
+                    format!("this.{}", name.as_str().unwrap_or_default()),
+                    source.clone(),
+                ));
             }
         }
     }

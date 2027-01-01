@@ -117,8 +117,20 @@ impl<'a> QueueVisitor<'a> {
         let Expression::NewExpression(queue) = value else {
             return;
         };
+        let at = queue.span.start;
         if !self.is_queue_constructor(&queue.callee) {
+            self.pending_stream(binding, at, queue);
+            self.publisher_value(at, value);
+            if self.facts.publishers.values.contains_key(&at) {
+                self.facts.publishers.exports.insert(binding.to_owned(), at);
+            }
             return;
+        }
+        if self.is_broadcast_constructor(&queue.callee, "Broadcast") {
+            self.facts.broadcast_declarations.insert(at);
+            self.facts
+                .queue_declaration_libraries
+                .insert(at, crate::extract_model::QueueLibrary::GlideMq);
         }
         let name = queue.arguments.first().and_then(Argument::as_expression);
         if let Some(name) = name.and_then(|name| self.string_name(name).0) {
@@ -163,27 +175,6 @@ impl QueueVisitor<'_> {
                 self.facts.forwarding.namespace_aliases.push((
                     span,
                     binding.name.to_string(),
-                    source.clone(),
-                ));
-            }
-        }
-    }
-
-    pub(super) fn note_namespace_fields(&mut self, class: &oxc_ast::ast::Class<'_>) {
-        for element in &class.body.body {
-            let oxc_ast::ast::ClassElement::PropertyDefinition(field) = element else {
-                continue;
-            };
-            let Some(Expression::Identifier(id)) = &field.value else {
-                continue;
-            };
-            if let (Some(name), Some(source)) = (
-                field.key.static_name(),
-                self.namespace_imports.get(id.name.as_str()),
-            ) {
-                self.facts.forwarding.namespace_aliases.push((
-                    class.span,
-                    format!("this.{}", name.as_str().unwrap_or_default()),
                     source.clone(),
                 ));
             }

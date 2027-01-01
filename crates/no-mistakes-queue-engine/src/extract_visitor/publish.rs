@@ -7,6 +7,13 @@ use oxc_span::GetSpan;
 
 impl<'a> QueueVisitor<'a> {
     pub(super) fn publish_result(&mut self, value: &Expression<'a>) -> Option<ProducerBinding> {
+        if let Some(id) = self
+            .fields
+            .field_id(value)
+            .filter(|id| self.fields.publish_only.contains(id))
+        {
+            return Some(ProducerBinding::Local(id));
+        }
         let value = self
             .fields
             .field_id(value)
@@ -44,6 +51,7 @@ impl<'a> QueueVisitor<'a> {
     // statements, leaving the lexical index lazy for ordinary exports.
     pub(crate) fn publish_exports(&mut self, program: &oxc_ast::ast::Program<'_>) {
         use oxc_ast::ast::{Declaration, Statement};
+        self.bind_publisher_types();
         let aliases = self.facts.default_export_alias.is_some() || !self.facts.reexports.is_empty();
         for statement in &program.body {
             let vars = match statement {

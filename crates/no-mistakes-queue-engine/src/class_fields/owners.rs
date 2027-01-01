@@ -128,3 +128,12 @@ impl<'a> ClassFields<'a> {
         self.classes.push(fields);
     }
 }
+
+impl<'a> Field<'a> {
+    pub(super) fn direct_value(&self) -> Option<&'a Expression<'a>> {
+        let [source] = self.sources.as_slice() else {
+            return None;
+        };
+        source.direct.then_some(source.value).flatten()
+    }
+}

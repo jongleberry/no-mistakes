@@ -66,22 +66,28 @@ pub(super) fn extract_row_key(expr: &Expression<'_>, scoping: &Scoping) -> Optio
             let sym = scoping.get_reference(id.reference_id()).symbol_id()?;
             Some(RowKey::Path(format!("sym:{}", sym.index()), Vec::new()))
         }
-        Expression::StaticMemberExpression(m) => {
-            let mut props = vec![m.property.name.to_string()];
-            let mut cur = unwrap_expr(&m.object);
+        Expression::StaticMemberExpression(_) | Expression::ComputedMemberExpression(_) => {
+            let mut props = Vec::new();
+            let mut cur = unwrap_expr(expr);
             loop {
-                match cur {
-                    Expression::StaticMemberExpression(inner) => {
-                        props.push(inner.property.name.to_string());
-                        cur = unwrap_expr(&inner.object);
+                cur = match cur {
+                    Expression::StaticMemberExpression(m) => {
+                        props.push(m.property.name.to_string());
+                        unwrap_expr(&m.object)
                     }
-                    Expression::Identifier(id) => {
-                        let sym = scoping.get_reference(id.reference_id()).symbol_id()?;
+                    Expression::ComputedMemberExpression(m) => {
+                        let Expression::StringLiteral(key) = unwrap_expr(&m.expression) else {
+                            return None;
+                        };
+                        props.push(no_mistakes_core::ast::js_literal(key).to_string());
+                        unwrap_expr(&m.object)
+                    }
+                    _ => {
+                        let sym = symbol_of(cur, scoping)?;
                         props.reverse();
                         return Some(RowKey::Path(format!("sym:{}", sym.index()), props));
                     }
-                    _ => return None,
-                }
+                };
             }
         }
         _ => None,

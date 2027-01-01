@@ -35,6 +35,16 @@ identifier name):
 - An unconditional clear (`null`, `undefined`, `""`, or `() => null`) of that
   state that runs afterwards (for example in `finally`).
 
+Check destructured parameters, local ID aliases and named map callbacks as
+you would an inline `row.id` comparison. A string property access such as
+`row["id"]` is equivalent. Review dynamic properties, conversions, template
+keys and opaque table cell renderers under `options.unanalyzable`.
+
+When checking a busy flag, follow every operand of `||` through object and
+array hook returns and child props. Only a lock covering the same write
+serializes the rows. Use `disabled` to block activation. A row comparison
+on `aria-disabled` can signal intent but cannot block a click.
+
 Unresolved wiring (such as a hook from an external package or a setter escaping
 to an unresolved callee in a list component) routes through `options.unanalyzable`
 instead of producing an ordinary finding.

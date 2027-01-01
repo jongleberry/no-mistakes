@@ -1,17 +1,13 @@
 //! Helper methods for JSX guard props, action callbacks, and component targets.
 
 use super::super::super::facts::{ActionCall, RowKey, Target, ValueSource};
-use super::super::expr::{eq_operands, extract_row_key, resolve_source, symbol_of, unwrap_expr};
+use super::super::expr::{eq_operands, resolve_source, symbol_of, unwrap_expr};
 use super::super::handler::analyze_handler;
 use super::JsxWalker;
 use oxc_ast::ast::{
     ArrowFunctionBody, CallExpression, Expression, JSXElementName, JSXMemberExpressionObject,
     Statement, UnaryOperator,
 };
-
-pub(super) fn is_guard_prop(name: &str) -> bool {
-    matches!(name, "disabled" | "aria-disabled")
-}
 
 pub(super) fn is_action_prop(name: &str) -> bool {
     matches!(
@@ -39,13 +35,12 @@ impl JsxWalker<'_> {
             }
         }
         if let Some((l, r, true)) = eq_operands(expr) {
-            if let Some(src) = resolve_source(l, self.scope, self.scoping) {
-                if let Some(key) = extract_row_key(r, self.scoping) {
-                    return Some((src, key));
+            for (state, key) in [(l, r), (r, l)] {
+                if super::super::expr::is_clear_literal(key) {
+                    continue;
                 }
-            }
-            if let Some(src) = resolve_source(r, self.scope, self.scoping) {
-                if let Some(key) = extract_row_key(l, self.scoping) {
+                if let Some(src) = resolve_source(state, self.scope, self.scoping) {
+                    let key = self.row_key(key).unwrap_or(RowKey::Unknown);
                     return Some((src, key));
                 }
             }
@@ -80,16 +75,13 @@ impl JsxWalker<'_> {
                         let args = call
                             .arguments
                             .iter()
-                            .map(|a| {
-                                a.as_expression()
-                                    .and_then(|e| extract_row_key(e, self.scoping))
-                            })
+                            .map(|a| a.as_expression().and_then(|e| self.row_key(e)))
                             .collect();
                         return Some(ActionCall::Ref { source: src, args });
                     }
                 }
                 if let ArrowFunctionBody::FunctionBody(body) = &arrow.body {
-                    let handler = analyze_handler(
+                    let mut handler = analyze_handler(
                         &arrow.params.items,
                         &body.statements,
                         arrow.span.start as usize,
@@ -98,13 +90,14 @@ impl JsxWalker<'_> {
                         self.file_facts,
                         self.unit,
                     );
+                    self.resolve_inline_keys(&mut handler);
                     return Some(inline_action(handler, &body.statements));
                 }
                 None
             }
             Expression::FunctionExpression(func) => {
                 let stmts = func.body.as_ref()?.statements.as_slice();
-                let handler = analyze_handler(
+                let mut handler = analyze_handler(
                     &func.params.items,
                     stmts,
                     func.span.start as usize,
@@ -113,6 +106,7 @@ impl JsxWalker<'_> {
                     self.file_facts,
                     self.unit,
                 );
+                self.resolve_inline_keys(&mut handler);
                 Some(inline_action(handler, stmts))
             }
             _ => None,
@@ -155,18 +149,6 @@ fn unwrap_call<'a>(expr: &'a Expression<'a>) -> Option<&'a CallExpression<'a>> {
         }
         _ => None,
     }
-}
-
-pub(super) fn map_binding(call: &CallExpression<'_>) -> Option<String> {
-    let params = match unwrap_expr(call.arguments.first()?.as_expression()?) {
-        Expression::ArrowFunctionExpression(a) => &a.params,
-        Expression::FunctionExpression(f) => &f.params,
-        _ => return None,
-    };
-    let oxc_ast::ast::BindingPattern::BindingIdentifier(id) = &params.items.first()?.pattern else {
-        return None;
-    };
-    Some(format!("sym:{}", id.symbol_id().index()))
 }
 
 fn inline_action(

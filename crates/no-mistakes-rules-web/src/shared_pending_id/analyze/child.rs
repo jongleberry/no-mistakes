@@ -78,7 +78,7 @@ fn analyze_child_env(ctx: &ChildCtx<'_, '_>, child: &ChildUse, issues: &mut Vec<
                 release_line,
                 same_file: owner == file,
             },
-            (_, Some(hook_name)) => IssueKind::UnanalyzableHook { hook_name },
+            (_, Some(kind)) => kind,
             _ => continue,
         };
         issues.push(Issue { file, line, kind });
@@ -92,7 +92,7 @@ fn analyze_child_env(ctx: &ChildCtx<'_, '_>, child: &ChildUse, issues: &mut Vec<
 fn check_child_guard(
     ctx: &ChildCtx<'_, '_>,
     cguard: &RowGuard,
-    unknown: &mut Option<String>,
+    unknown: &mut Option<IssueKind>,
 ) -> Option<(PathBuf, usize)> {
     cguard.action.as_ref()?;
     match &cguard.kind {
@@ -109,7 +109,7 @@ fn check_child_eq_row(
     cguard: &RowGuard,
     source: &ValueSource,
     row_key: &crate::shared_pending_id::facts::RowKey,
-    unknown: &mut Option<String>,
+    unknown: &mut Option<IssueKind>,
 ) -> Option<(PathBuf, usize)> {
     if !matches!(source, ValueSource::Prop(_) | ValueSource::PropSlot { .. }) {
         return None;
@@ -119,12 +119,8 @@ fn check_child_eq_row(
     }
     let (s_file, s_unit, s_src) =
         resolve_prop_source(source, ctx.caller_path, ctx.caller_unit, ctx.caller_env)?;
-    let st = resolve_state(ctx.link, &s_file, s_unit, &s_src).or_else(|| {
-        *unknown = super::unresolved_hook_name(ctx.link, &s_file, s_unit, &s_src);
-        None
-    })?;
-    let transitions = transition_locks(ctx, &st, cguard)?;
-    *unknown = Some("child action".into());
+    let (st, transitions) =
+        unresolved::guard_state(ctx, cguard, &s_file, s_unit, &s_src, row_key, unknown)?;
     let Some(ActionCall::Ref {
         source: act_src,
         args,
@@ -143,7 +139,7 @@ fn check_child_eq_row(
 fn check_child_prop_bool(
     ctx: &ChildCtx<'_, '_>,
     cguard: &RowGuard,
-    unknown: &mut Option<String>,
+    unknown: &mut Option<IssueKind>,
 ) -> Option<(PathBuf, usize)> {
     let link = ctx.link;
     let env = ctx.caller_env;
@@ -158,16 +154,20 @@ fn check_child_prop_bool(
         owner_unit,
         source,
         row_key,
+        ..
     } = row.clone()
     else {
         return None;
     };
-    let st = resolve_state(link, &owner_file, owner_unit, &source).or_else(|| {
-        *unknown = super::unresolved_hook_name(link, &owner_file, owner_unit, &source);
-        None
-    })?;
-    let transitions = transition_locks(ctx, &st, cguard)?;
-    *unknown = Some("child action".into());
+    let (st, transitions) = unresolved::guard_state(
+        ctx,
+        cguard,
+        &owner_file,
+        owner_unit,
+        &source,
+        &row_key,
+        unknown,
+    )?;
     let Some(ActionCall::Ref {
         source: ValueSource::Prop(act_prop),
         ..

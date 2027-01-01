@@ -107,29 +107,48 @@ pub(super) fn is_globally_locked(
     guard
         .global_locked_sources
         .iter()
-        .any(|lock| resolve_state(link, file, unit, lock).is_some_and(|ls| ls.same_binding(st)))
+        .any(|lock| collect_lock(link, file, unit, lock, st, &mut Vec::new()))
 }
 
-// A paired handler necessarily belongs to the same unit and hook invocation as the state.
-pub(super) fn transition_for_state(
+// Only the sequence of hook calls owning the guarded state can lock its writes.
+pub(super) fn collect_lock(
     link: &Link<'_>,
     file: &Path,
     unit: &UnitFacts,
     source: &ValueSource,
     st: &ResolvedState<'_>,
-) -> Option<usize> {
-    let (_, owner, calls, ValueSource::TransitionPending(id)) =
-        keys::binding(link, file, unit, source)?
-    else {
-        return None;
-    };
-    (std::ptr::eq(owner, st.owner_unit) && calls == st.calls).then_some(id)
-}
-
-impl ResolvedState<'_> {
-    pub(super) fn same_binding(&self, other: &Self) -> bool {
-        std::ptr::eq(self.state, other.state) && self.calls == other.calls
+    transitions: &mut Vec<usize>,
+) -> bool {
+    let mut pending = vec![(file.to_path_buf(), unit, source, 0)];
+    while let Some((path, owner, value, depth)) = pending.pop() {
+        match value {
+            ValueSource::GlobalBusyOf(locks) => {
+                pending.extend(locks.iter().map(|v| (path.clone(), owner, v, depth)));
+            }
+            ValueSource::HookSlot { call_id, slot } => {
+                let Some((expected, name, id)) = st.calls.get(depth) else {
+                    continue;
+                };
+                if expected != &path || name != &owner.name || id != call_id {
+                    continue;
+                }
+                let Some(call) = owner.hook_calls.get(*call_id) else {
+                    continue;
+                };
+                let Some(((next, _), hook)) = link.resolve_unit(&path, &call.target) else {
+                    continue;
+                };
+                if let Some(ret) = hook.returns.iter().find(|r| &r.key == slot) {
+                    pending.push((next, hook, &ret.value, depth + 1));
+                }
+            }
+            _ if depth != st.calls.len() || !std::ptr::eq(owner, st.owner_unit) => {}
+            ValueSource::LocalState(id) if *id == st.state.id => return true,
+            ValueSource::TransitionPending(id) => transitions.push(*id),
+            _ => {}
+        }
     }
+    false
 }
 
 pub(super) fn check_pair_with_args(

@@ -415,3 +415,48 @@ fn follow_up_guard_binding_and_write_order() {
     );
     assert_eq!(release, Some(true));
 }
+
+#[test]
+fn row_bindings_and_forwarded_locks() {
+    let diagnostics = run_dir("bindings", "check.yml");
+    let findings: Vec<_> = diagnostics
+        .findings
+        .iter()
+        .map(|x| x.file.as_str())
+        .collect();
+    let unknown: Vec<_> = diagnostics
+        .advisories
+        .iter()
+        .map(|x| x.file.as_str())
+        .collect();
+    assert_eq!(
+        (findings, unknown),
+        (
+            vec![
+                "alias.tsx",
+                "aria.tsx",
+                "array-rest.tsx",
+                "array.tsx",
+                "body.tsx",
+                "child.tsx",
+                "computed.tsx",
+                "entries.tsx",
+                "named-arrow.tsx",
+                "named.tsx",
+                "object.tsx",
+                "prop-body.tsx",
+                "prop.tsx",
+                "rest.tsx",
+                "unrelated.tsx"
+            ],
+            vec![
+                "cell.tsx",
+                "child-dynamic.tsx",
+                "dynamic.tsx",
+                "opaque.tsx",
+                "string.tsx",
+                "template.tsx"
+            ]
+        )
+    );
+}

@@ -34,6 +34,17 @@ A definite finding requires all of these resolved through bindings:
 - An unconditional clear (`null`, `undefined`, `""`, or `() => null`) of that
   state that runs afterwards (for example in `finally`).
 
+A row can come from an inline or named map callback, including destructured
+parameters and local row bindings. A string property such as `row["id"]`
+matches `row.id`. Dynamic keys, string conversions, template keys and table
+`cell` renderers whose repetition cannot be verified get an `unanalyzable`
+advisory. A fragment or keyed wrapper leaves the guard unchanged.
+
+A combined busy flag can serialize the list through a hook object, tuple or
+child prop. Any operand of `||` that locks the same pending state suffices.
+An unrelated flag cannot establish that lock. The `aria-disabled` attribute
+communicates state to assistive technology but leaves click handlers active.
+
 The following patterns stay outside this finding:
 
 - Per-key pending collections (`Set`, `ReadonlySet`, `Map`, `Record`, or array

@@ -26,7 +26,6 @@ pub(super) fn binding<'a>(
                 path = hook_file;
                 unit = hook;
             }
-            ValueSource::GlobalBusyOf(inner) => value = *inner,
             _ => return Some((path, unit, calls, value)),
         }
     }

@@ -21,6 +21,7 @@ pub(super) enum IssueKind {
         same_file: bool,
     },
     UnanalyzableAction,
+    UnanalyzableKey,
     UnanalyzableHook {
         hook_name: String,
     },
@@ -103,7 +104,8 @@ fn check_unit_guard(
         return;
     };
     let Some(st) = resolve_state(link, path, unit, source) else {
-        if guard.in_list && guard.action.is_some() && guard.global_locked_sources.is_empty() {
+        if guard.in_list && guard.action.is_some() && !guard.global_locked_sources.contains(source)
+        {
             if let Some(hook_name) = unresolved_hook_name(link, path, unit, source) {
                 issues.push(Issue {
                     file: path.to_path_buf(),
@@ -131,6 +133,7 @@ fn check_unit_guard(
         return;
     }
     let unresolved = match action {
+        _ if matches!(row_key, super::facts::RowKey::Unknown) => Some(IssueKind::UnanalyzableKey),
         ActionCall::Unknown => Some(IssueKind::UnanalyzableAction),
         ActionCall::Ref { source, .. }
             if match_pair::resolve_handler_source(link, path, unit, source).is_none() =>
@@ -152,11 +155,10 @@ fn check_unit_guard(
         });
         return;
     }
-    let transitions: Vec<_> = guard
-        .global_locked_sources
-        .iter()
-        .filter_map(|src| match_pair::transition_for_state(link, path, unit, src, &st))
-        .collect();
+    let mut transitions = Vec::new();
+    for src in &guard.global_locked_sources {
+        match_pair::collect_lock(link, path, unit, src, &st, &mut transitions);
+    }
     let Some((owner_file, release_line)) =
         check_action_pair(link, path, unit, &st, row_key, action, &transitions)
     else {

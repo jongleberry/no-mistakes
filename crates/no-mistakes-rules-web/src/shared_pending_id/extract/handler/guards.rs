@@ -50,11 +50,6 @@ impl HandlerWalker<'_> {
         match lock {
             ValueSource::LocalState(id) => self.global_guard_states.push(id),
             ValueSource::TransitionPending(id) => self.global_guard_transitions.push(id),
-            ValueSource::GlobalBusyOf(inner) => match *inner {
-                ValueSource::LocalState(id) => self.global_guard_states.push(id),
-                ValueSource::TransitionPending(id) => self.global_guard_transitions.push(id),
-                _ => {}
-            },
             _ => {}
         }
     }

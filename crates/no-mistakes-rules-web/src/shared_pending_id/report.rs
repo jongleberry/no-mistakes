@@ -62,6 +62,11 @@ pub(super) fn check_file(
                     ),
                 )
             }
+            IssueKind::UnanalyzableKey => (
+                true,
+                Some("unanalyzable".into()),
+                "Cannot verify how the renderer repeats this pending-state comparison. Use a direct row property or local ID in the guard and action, and check that concurrent rows have independent locks.".into(),
+            ),
             IssueKind::UnanalyzableAction => (
                 true,
                 Some("unanalyzable".into()),

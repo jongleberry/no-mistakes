@@ -1,6 +1,7 @@
 //! JSX traversal for row guards, child component uses, and list iteration.
 
 mod props;
+mod rows;
 
 use super::super::facts::{
     ActionCall, ChildUse, FilePendingFacts, GuardKind, PropVal, RowGuard, RowKey, SetterEscape,
@@ -12,8 +13,7 @@ use super::expr::{
 use super::state::UnitScope;
 use no_mistakes_core::fx::FxHashMap;
 use oxc_ast::ast::{
-    BindingPattern, Expression, JSXAttributeItem, JSXAttributeValue, JSXElementName,
-    JSXOpeningElement, Statement, VariableDeclarator,
+    Expression, JSXAttributeItem, JSXAttributeValue, JSXElementName, JSXOpeningElement, Statement,
 };
 use oxc_ast_visit::Visit;
 use oxc_semantic::{Scoping, SymbolId};
@@ -32,6 +32,9 @@ pub(super) fn scan_jsx(
         file_facts,
         unit,
         rows: Vec::new(),
+        named: rows::named_callbacks(stmts, scoping),
+        cell: false,
+        key_aliases: FxHashMap::default(),
         row_eq_aliases: FxHashMap::default(),
     };
     if let Some(expr) = expression {
@@ -48,7 +51,10 @@ pub(super) struct JsxWalker<'a> {
     pub(super) file_facts: &'a FilePendingFacts,
     pub(super) unit: &'a mut UnitFacts,
     rows: Vec<String>,
-    pub(super) row_eq_aliases: FxHashMap<SymbolId, (ValueSource, RowKey)>,
+    named: no_mistakes_core::fx::FxHashSet<SymbolId>,
+    cell: bool,
+    key_aliases: FxHashMap<String, RowKey>,
+    row_eq_aliases: FxHashMap<SymbolId, (ValueSource, RowKey)>,
 }
 
 impl JsxWalker<'_> {
@@ -82,7 +88,13 @@ impl JsxWalker<'_> {
                     });
                 }
             }
-            if props::is_guard_prop(pname) {
+            if pname == "aria-disabled" && guard_eq.is_none() {
+                // ARIA can express row intent, but cannot prevent activation.
+                guard_eq = self
+                    .extract_eq_row(expr)
+                    .map(|(src, key)| (src, key, a.span.start));
+            }
+            if pname == "disabled" {
                 collect_bare_global_locks(expr, self.scope, self.scoping, &mut global_locks);
                 if let Some((src, key)) = self.extract_eq_row(expr) {
                     guard_eq = Some((src, key, a.span.start));
@@ -104,8 +116,11 @@ impl JsxWalker<'_> {
         if let Some((source, row_key, start)) = guard_eq {
             self.unit.guards.push(RowGuard {
                 line: start as usize,
-                in_list: matches!(&row_key,RowKey::Path(root,_) if self.rows.contains(root)),
-                kind: GuardKind::EqRow { source, row_key },
+                in_list: self.repeated(&row_key),
+                kind: GuardKind::EqRow {
+                    source,
+                    row_key: if self.cell { RowKey::Unknown } else { row_key },
+                },
                 global_locked_sources: global_locks,
                 action,
             });
@@ -136,20 +151,21 @@ impl JsxWalker<'_> {
         if let Some((src, key)) = self.extract_eq_row(expr) {
             collect_bare_global_locks(expr, self.scope, self.scoping, &mut prop_locks);
             if prop_locks.contains(&src) {
-                return PropVal::GlobalBusy(src);
+                return PropVal::GlobalBusy(prop_locks);
             }
-            if !matches!(&key,RowKey::Path(root,_) if self.rows.contains(root)) {
+            if !self.repeated(&key) {
                 return PropVal::Unknown;
             }
             PropVal::EqRow {
                 source: src,
-                row_key: key,
+                row_key: if self.cell { RowKey::Unknown } else { key },
+                locks: prop_locks,
                 line: start as usize,
             }
         } else if is_global_lock_expr(expr, self.scope, self.scoping, &mut prop_locks)
             && !prop_locks.is_empty()
         {
-            PropVal::GlobalBusy(prop_locks.remove(0))
+            PropVal::GlobalBusy(prop_locks)
         } else if matches!(
             unwrap_expr(expr),
             Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_)
@@ -162,36 +178,5 @@ impl JsxWalker<'_> {
         } else {
             PropVal::Unknown
         }
-    }
-}
-
-impl<'a> Visit<'a> for JsxWalker<'_> {
-    fn visit_call_expression(&mut self, call: &oxc_ast::ast::CallExpression<'a>) {
-        let is_map = matches!(
-            unwrap_expr(&call.callee),
-            Expression::StaticMemberExpression(m)
-                if matches!(m.property.name.as_str(), "map" | "flatMap")
-        );
-        if let Some(root) = is_map.then(|| props::map_binding(call)).flatten() {
-            self.rows.push(root);
-            oxc_ast_visit::walk::walk_call_expression(self, call);
-            self.rows.pop();
-            return;
-        }
-        oxc_ast_visit::walk::walk_call_expression(self, call);
-    }
-
-    fn visit_variable_declarator(&mut self, decl: &VariableDeclarator<'a>) {
-        if let (BindingPattern::BindingIdentifier(id), Some(init)) = (&decl.id, &decl.init) {
-            if let Some(eq_row) = self.extract_eq_row(init) {
-                self.row_eq_aliases.insert(id.symbol_id(), eq_row);
-            }
-        }
-        oxc_ast_visit::walk::walk_variable_declarator(self, decl);
-    }
-
-    fn visit_jsx_opening_element(&mut self, opening: &JSXOpeningElement<'a>) {
-        self.inspect_opening(opening);
-        oxc_ast_visit::walk::walk_jsx_opening_element(self, opening);
     }
 }

@@ -76,9 +76,9 @@ fn return_value_for(
     if let Some(val) = expr::resolve_source(value_expr, scope, scoping) {
         return Some(val);
     }
-    let sym = expr::symbol_of(value_expr, scoping)?;
-    let first = scope.global_lock_aliases.get(&sym)?.first()?;
-    Some(ValueSource::GlobalBusyOf(Box::new(first.clone())))
+    let mut locks = Vec::new();
+    expr::collect_bare_global_locks(value_expr, scope, scoping, &mut locks);
+    (!locks.is_empty()).then_some(ValueSource::GlobalBusyOf(locks))
 }
 
 fn collect_array_return(
@@ -90,7 +90,7 @@ fn collect_array_return(
     for (idx, elem) in arr.elements.iter().enumerate() {
         if let Some(value) = elem
             .as_expression()
-            .and_then(|e| expr::resolve_source(e, scope, scoping))
+            .and_then(|e| return_value_for(e, scope, scoping))
         {
             unit.returns.push(ReturnSlot {
                 key: SlotKey::Index(idx),

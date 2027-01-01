@@ -1,11 +1,12 @@
 //! Prop binding environment for recursive child component matching.
 
-use super::super::match_pair::{resolve_state, transition_for_state, ResolvedState};
+use super::super::match_pair::{collect_lock, ResolvedState};
 use crate::shared_pending_id::facts::{
     ActionCall, ChildUse, PropVal, RowGuard, RowKey, UnitFacts, ValueSource,
 };
 use std::path::{Path, PathBuf};
 
+type Locks<'a> = Vec<(PathBuf, &'a UnitFacts, ValueSource)>;
 type PropEnv<'a> = [(String, ResolvedProp<'a>)];
 
 pub(super) fn env_get<'a, 'b>(env: &'b PropEnv<'a>, name: &str) -> Option<&'b ResolvedProp<'a>> {
@@ -24,12 +25,9 @@ pub(super) enum ResolvedProp<'a> {
         owner_unit: &'a UnitFacts,
         source: ValueSource,
         row_key: RowKey,
+        locks: Locks<'a>,
     },
-    GlobalBusy {
-        owner_file: PathBuf,
-        owner_unit: &'a UnitFacts,
-        source: ValueSource,
-    },
+    GlobalBusy(Locks<'a>),
     Action {
         owner_file: PathBuf,
         owner_unit: &'a UnitFacts,
@@ -43,6 +41,24 @@ pub(super) fn build_env<'a>(
     caller_env: &[(String, ResolvedProp<'a>)],
     child: &ChildUse,
 ) -> Vec<(String, ResolvedProp<'a>)> {
+    let bind_locks = |sources: &[ValueSource]| {
+        let mut locks = Vec::new();
+        for src in sources {
+            if let ValueSource::Prop(name) = src {
+                if let Some(ResolvedProp::GlobalBusy(inner)) = env_get(caller_env, name) {
+                    locks.extend(inner.iter().cloned());
+                    continue;
+                }
+            }
+            locks.extend(resolve_prop_source(
+                src,
+                caller_path,
+                caller_unit,
+                caller_env,
+            ));
+        }
+        locks
+    };
     let mut env = Vec::new();
     for (name, pval) in &child.props {
         let resolved = match pval {
@@ -54,23 +70,22 @@ pub(super) fn build_env<'a>(
                     source: s,
                 }),
             PropVal::EqRow {
-                source, row_key, ..
+                source,
+                row_key,
+                locks,
+                ..
             } => resolve_prop_source(source, caller_path, caller_unit, caller_env).map(
                 |(f, u, s)| ResolvedProp::EqRow {
                     owner_file: f,
                     owner_unit: u,
                     source: s,
                     row_key: row_key.clone(),
+                    locks: bind_locks(locks),
                 },
             ),
-            PropVal::GlobalBusy(src) => {
-                resolve_prop_source(src, caller_path, caller_unit, caller_env).map(|(f, u, s)| {
-                    ResolvedProp::GlobalBusy {
-                        owner_file: f,
-                        owner_unit: u,
-                        source: s,
-                    }
-                })
+            PropVal::GlobalBusy(sources) => {
+                let locks = bind_locks(sources);
+                Some(ResolvedProp::GlobalBusy(locks))
             }
             PropVal::Action(action) => Some(ResolvedProp::Action {
                 owner_file: caller_path.to_path_buf(),
@@ -137,29 +152,24 @@ pub(super) fn transition_locks(
 ) -> Option<Vec<usize>> {
     let mut transitions = Vec::new();
     for lock in &guard.global_locked_sources {
-        let (file, unit, source) = match lock {
-            ValueSource::Prop(prop) => match env_get(ctx.caller_env, prop) {
-                Some(
-                    ResolvedProp::Source {
-                        owner_file,
-                        owner_unit,
-                        source,
+        if let ValueSource::Prop(name) = lock {
+            if let Some(ResolvedProp::GlobalBusy(locks) | ResolvedProp::EqRow { locks, .. }) =
+                env_get(ctx.caller_env, name)
+            {
+                for (file, unit, source) in locks {
+                    if collect_lock(ctx.link, file, unit, source, st, &mut transitions) {
+                        return None;
                     }
-                    | ResolvedProp::GlobalBusy {
-                        owner_file,
-                        owner_unit,
-                        source,
-                    },
-                ) => (owner_file.as_path(), *owner_unit, source),
-                _ => continue,
-            },
-            _ => (ctx.caller_path, ctx.caller_unit, lock),
-        };
-        if resolve_state(ctx.link, file, unit, source).is_some_and(|ls| ls.same_binding(st)) {
-            return None;
+                }
+                continue;
+            }
         }
-        if let Some(id) = transition_for_state(ctx.link, file, unit, source, st) {
-            transitions.push(id);
+        if let Some((file, unit, source)) =
+            resolve_prop_source(lock, ctx.caller_path, ctx.caller_unit, ctx.caller_env)
+        {
+            if collect_lock(ctx.link, &file, unit, &source, st, &mut transitions) {
+                return None;
+            }
         }
     }
     Some(transitions)

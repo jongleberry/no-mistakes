@@ -1,7 +1,12 @@
 //! An opaque row receiving plain props needs evidence that the same state
 //! and a matching pending action actually cross the component boundary.
-use super::super::match_pair::keys::release_line;
-use super::{env, resolve_handler_source, resolve_state, ChildCtx, ChildUse, ResolvedProp};
+use super::super::match_pair::{keys::release_line, ResolvedState};
+use super::{
+    env, resolve_handler_source, resolve_state, ChildCtx, ChildUse, IssueKind, ResolvedProp,
+    RowGuard, UnitFacts, ValueSource,
+};
+use crate::shared_pending_id::facts::RowKey;
+use std::path::Path;
 
 pub(super) fn passes_pending_action(ctx: &ChildCtx<'_, '_>, child: &ChildUse) -> bool {
     let env = env::build_env(ctx.caller_path, ctx.caller_unit, ctx.caller_env, child);
@@ -47,4 +52,29 @@ pub(super) fn passes_pending_action(ctx: &ChildCtx<'_, '_>, child: &ChildUse) ->
                 .is_some()
         })
     })
+}
+
+pub(super) fn guard_state<'a>(
+    ctx: &ChildCtx<'a, '_>,
+    guard: &RowGuard,
+    file: &Path,
+    unit: &'a UnitFacts,
+    source: &ValueSource,
+    key: &RowKey,
+    unknown: &mut Option<IssueKind>,
+) -> Option<(ResolvedState<'a>, Vec<usize>)> {
+    let Some(st) = super::resolve_state(ctx.link, file, unit, source) else {
+        *unknown = super::super::unresolved_hook_name(ctx.link, file, unit, source)
+            .map(|hook_name| IssueKind::UnanalyzableHook { hook_name });
+        return None;
+    };
+    let transitions = super::transition_locks(ctx, &st, guard)?;
+    if matches!(key, RowKey::Unknown) {
+        *unknown = Some(IssueKind::UnanalyzableKey);
+        return None;
+    }
+    *unknown = Some(IssueKind::UnanalyzableHook {
+        hook_name: "child action".into(),
+    });
+    Some((st, transitions))
 }

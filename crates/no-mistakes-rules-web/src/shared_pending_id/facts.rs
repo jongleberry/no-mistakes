@@ -72,7 +72,7 @@ pub(crate) enum ValueSource {
     WholeHook(usize),
     Prop(String),
     PropSlot { prop: String, slot: SlotKey },
-    GlobalBusyOf(Box<ValueSource>),
+    GlobalBusyOf(Vec<ValueSource>),
     TransitionPending(usize),
 }
 
@@ -87,6 +87,7 @@ pub(crate) enum SlotKey {
 pub(crate) enum RowKey {
     Path(String, Vec<String>),
     Literal(String),
+    Unknown,
 }
 
 impl RowKey {
@@ -94,6 +95,7 @@ impl RowKey {
         match self {
             Self::Path(root, props) if props.is_empty() => root.clone(),
             Self::Path(root, props) => format!("{root}.{}", props.join(".")),
+            Self::Unknown => "unknown".into(),
             Self::Literal(v) => format!("lit:{v}"),
         }
     }
@@ -137,9 +139,10 @@ pub(crate) enum PropVal {
     EqRow {
         source: ValueSource,
         row_key: RowKey,
+        locks: Vec<ValueSource>,
         line: usize,
     },
-    GlobalBusy(ValueSource),
+    GlobalBusy(Vec<ValueSource>),
     Action(ActionCall),
     Unknown,
 }

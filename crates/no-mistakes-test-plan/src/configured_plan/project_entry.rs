@@ -11,6 +11,7 @@ pub(super) fn roots<'a>(
     prepared: &PreparedTestPlanRequest,
     graph: &DepGraph,
     framework: TestFramework,
+    discovered: &super::DiscoveredTests,
     changed: &'a [PathBuf],
 ) -> Cow<'a, [PathBuf]> {
     let policies = &prepared.config.tests.playwright.projects;
@@ -31,6 +32,26 @@ pub(super) fn roots<'a>(
     for config in configs {
         let path = resolve_config_path(&prepared.root, config);
         if !roots.contains(&path) || !only_setup_edges(graph, &path) {
+            continue;
+        }
+        // Policies replace same-name projects only. Even an unlisted project
+        // can contribute unique specs. Require a listed execution target in
+        // this config for every planned path, independent of the diff endpoint.
+        if discovered.used_fallback
+            || !discovered.failed_projects.is_empty()
+            || !discovered.matcher_fallback_projects_by_path.is_empty()
+            || !discovered.tests.iter().all(|test| {
+                discovered.targets_by_path.get(test).is_some_and(|targets| {
+                    targets.iter().any(|target| {
+                        target.config.as_deref() == Some(config)
+                            && target
+                                .project
+                                .as_ref()
+                                .is_some_and(|name| policies.contains_key(name))
+                    })
+                })
+            })
+        {
             continue;
         }
         let Ok((before, after)) = crate::json_assets::diff::endpoints(

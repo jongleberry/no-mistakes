@@ -5,6 +5,23 @@ fn playwright_project_entry() {
 
     let fixture = fixture_dir("project-entry");
     for case in [
+        "shapes/partial",
+        "shapes/mutable-export",
+        "call",
+        "call-removed",
+        "assignment",
+        "update",
+        "constructor",
+        "delete",
+        "directory-new",
+        "directory-new-removed",
+        "shapes/local",
+        "shapes/foreign",
+        "shapes/alias",
+        "shapes/consumer-dependencies",
+        "shapes/consumer-teardown",
+        "api",
+        "removed",
         "other",
         "covered",
         "use",
@@ -37,7 +54,20 @@ fn playwright_project_entry() {
         let patch = fixture.join(format!("{case}.patch"));
         // Keep the ambiguous shape identical at both endpoints. Only
         // Firefox workers change, just as in the targeted control.
-        let patch = if case.starts_with("shapes/") {
+        if case == "api" {
+            let base = fixture.join("api-base.patch");
+            assert!(git(&["apply", base.to_str().unwrap()], root)
+                .status
+                .success());
+            git_commit_all(root, "unlisted project spec");
+        }
+        let patch = if case.ends_with("-removed") {
+            assert!(git(&["apply", "-R", patch.to_str().unwrap()], root)
+                .status
+                .success());
+            git_commit_all(root, "old entry");
+            patch
+        } else if case.starts_with("shapes/") {
             let shape = git(&["apply", patch.to_str().unwrap()], root);
             assert!(shape.status.success(), "{case}: {shape:?}");
             git_commit_all(root, "config shape");
@@ -79,17 +109,21 @@ fn playwright_project_entry() {
             );
             assert_eq!(
                 plan["fallback_triggered"],
-                !matches!(case, "other" | "comment"),
+                !matches!(case, "other" | "comment" | "shapes/alias"),
                 "{case}: {plan}"
             );
-            if matches!(case, "other" | "comment") {
+            if matches!(case, "other" | "comment" | "shapes/alias") {
                 assert!(selected_test_names(&plan).is_empty(), "{plan}");
             } else {
                 assert!(
                     plan["fallback_reason"]
                         .as_str()
                         .unwrap()
-                        .contains("Selected 4 of 4"),
+                        .contains(if case == "api" {
+                            "Selected 5 of 5"
+                        } else {
+                            "Selected 4 of 4"
+                        }),
                     "{case}: {plan}"
                 );
             }

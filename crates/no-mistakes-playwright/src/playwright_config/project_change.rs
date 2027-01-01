@@ -1,5 +1,6 @@
-use super::ast_nav::{export_expression, lookup, Property};
-use oxc_ast::ast::{ArrayExpressionElement, Expression, ObjectExpression, Program};
+mod isolation;
+use super::ast_nav::{lookup, Property};
+use oxc_ast::ast::{ArrayExpressionElement, Expression, ObjectExpression, Program, Statement};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -46,9 +47,19 @@ struct Entry {
 }
 
 fn entries<'a>(program: &'a Program<'a>, covered: &BTreeSet<&str>) -> Option<Vec<Entry>> {
-    let mut value = export_expression(program)?.get_inner_expression();
+    // A CommonJS module can read back the exported object and copy settings
+    // between projects after the assignment.
+    let mut value = program
+        .body
+        .iter()
+        .find_map(|statement| match statement {
+            Statement::ExportDefaultDeclaration(export) => export.declaration.as_expression(),
+            _ => None,
+        })?
+        .get_inner_expression();
     if let Expression::CallExpression(call) = value {
-        if !call.callee.is_specific_id("defineConfig") || call.arguments.len() != 1 {
+        if !isolation::imported(program, &call.callee, "defineConfig") || call.arguments.len() != 1
+        {
             return None;
         }
         value = call
@@ -87,19 +98,22 @@ fn entries<'a>(program: &'a Program<'a>, covered: &BTreeSet<&str>) -> Option<Vec
             name: name.to_owned(),
             start,
             end,
-            independent: false,
+            independent: isolation::passive(program, object),
         });
         start = end;
     }
-    let mut pending: Vec<_> = covered.iter().copied().collect();
-    let mut required = BTreeSet::new();
-    while let Some(name) = pending.pop() {
-        if required.insert(name) {
-            prerequisites(objects.get(name)?, &mut pending)?;
-        }
+    // Any incoming edge makes an edit unsafe, including a setup used
+    // exclusively by unlisted projects. Check all consumers at both ends.
+    let mut required = covered.iter().copied().collect::<Vec<_>>();
+    for object in objects.values() {
+        prerequisites(object, &mut required)?;
+    }
+    let required = required.into_iter().collect::<BTreeSet<_>>();
+    if !required.iter().all(|name| objects.contains_key(name)) {
+        return None;
     }
     for entry in &mut entries {
-        entry.independent = !required.contains(entry.name.as_str());
+        entry.independent &= !required.contains(entry.name.as_str());
     }
     Some(entries)
 }

@@ -57,7 +57,7 @@ pub fn generate_configured_plan_with_prepared(
         }
     }
     let (graph, json_assets) = graph::prepared_graph(prepared, timing)?;
-    let roots = project_entry::roots(prepared, graph, framework, changed_files);
+    let roots = project_entry::roots(prepared, graph, framework, discovered_tests, changed_files);
     let discovered_tests = cargo_view.as_ref()
         .map_or(discovered_tests, |view| &view.filtered_discovered);
     let all_tests = discovered_tests.tests.clone();

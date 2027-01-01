@@ -72,7 +72,8 @@ fn reusable_reference(value: &str) -> bool {
             || (!value.contains('@') && canonical_local_or_repo_call_target(value)))
 }
 
-// Without an allowlist, preserve the standalone check for an unresolved matrix.
+// A dynamic axis cannot change a fixed label. Only an expected assignment
+// needs evidence that a row survives, even without an allowlist.
 pub(super) fn requires_membership(
     opts: &CompiledOptions,
     job: &WorkflowJob,
@@ -82,10 +83,9 @@ pub(super) fn requires_membership(
         && opts.exact_label_jobs.is_empty()
         && opts.restricted_labels.is_empty()
     {
-        return opts.allowed_labels.is_none();
+        return !dynamic && opts.allowed_labels.is_none();
     }
     !dynamic
-        || opts.allowed_labels.is_none()
         || opts
             .required_jobs
             .contains_key(&RequiredJobKey::WorkflowJob(job.clone()))
@@ -119,4 +119,12 @@ pub(super) fn dynamic_matrix(job: &serde_yaml::Mapping) -> bool {
                     .values()
                     .all(|axis| axis.is_sequence() || expression(axis))
         })
+}
+
+pub(super) fn uncertainty(job: &str, reason: &str, fixed_label: bool) -> String {
+    if fixed_label {
+        format!("job `{job}` has a fixed runner label, but cannot verify that any matrix row survives ({reason}). Provide a static matrix to verify the expected assignment.")
+    } else {
+        format!("cannot verify runner label for job `{job}` ({reason}).")
+    }
 }

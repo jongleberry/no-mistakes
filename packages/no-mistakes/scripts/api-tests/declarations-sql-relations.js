@@ -47,7 +47,7 @@ test("the reason union holds exactly the reasons the query emits", () => {
       /Self::\w+ => "([^"]+)"/g,
     ),
     ...source("crates/no-mistakes/src/codebase/queries/sql_relations/read.rs").matchAll(
-      /\("([^"]+)", (?:None|message)\)/g,
+      /(?:\("([^"]+)", (?:None|message)\)|reason: "([^"]+)")/g,
     ),
   ].map((match) => match[1] ?? match[2]);
 

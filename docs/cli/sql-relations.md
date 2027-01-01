@@ -30,9 +30,15 @@ guessing the table name. The append stays unresolved. A value in a WHERE
 condition or a fragment of unknown role gives no such evidence.
 
 A configured identifier helper can preserve a member path through a call
-and an immutable alias. For example, appending `pick(settings.table)` after
-`UPDATE` identifies a write through `settings.table` when the imported
-`pick` preserves argument zero. A local function with the same name supplies
-no such evidence. The runtime table name remains unresolved.
+and an immutable alias of its result. For example, appending
+`pick(settings.table)` after `UPDATE` identifies a write through
+`settings.table` when the imported `pick` preserves argument zero. A local
+function with the same name supplies no such evidence. An alias of the
+builder can hide earlier changes to the statement, so a named builder must
+receive the append directly. The runtime table name remains unresolved.
+
+If automatic configuration fails to load, the query keeps available rows
+and reports `config-error` in `unresolved` because helper-based rows may
+be missing.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/sql-relations.md)

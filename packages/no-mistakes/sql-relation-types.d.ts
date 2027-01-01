@@ -86,6 +86,7 @@ export interface SqlRelationQualifier {
 }
 
 export type SqlRelationsUnresolvedReason =
+  | "config-error"
   | "unreadable-file"
   | "unsupported-file"
   | "parse-error"
@@ -101,7 +102,7 @@ export interface SqlRelationsUnresolved {
   file: string;
   line: number;
   reason: SqlRelationsUnresolvedReason;
-  /** Filesystem setting and skip reason for an excluded source. */
+  /** Configuration load failure or filesystem skip reason. */
   message?: string;
 }
 

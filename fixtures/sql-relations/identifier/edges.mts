@@ -27,3 +27,12 @@ function shadow(config, allowed) {
 }
 function pick(x, y) { return y }
 sql`DELETE FROM `.append(pick(null, config.local))
+function builders(config) {
+  const query = sql`SELECT * FROM `
+  addItems(query)
+  const alias = query
+  alias.append(allowed(null, config.falsePositive))
+  const direct = sql`SELECT * FROM `
+  direct.append(allowed(null, config.direct))
+}
+function addItems(query) { query.append('items WHERE id = ') }

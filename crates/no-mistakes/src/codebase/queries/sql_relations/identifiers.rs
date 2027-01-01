@@ -1,5 +1,6 @@
 use super::PreparedSqlRelations;
-use crate::config::v2::{schema::SqlIdentifierHelper, NoMistakesConfig};
+use crate::codebase::analysis_session::AnalysisSession;
+use crate::config::v2::schema::SqlIdentifierHelper;
 use anyhow::{ensure, Result};
 use no_mistakes_postgres_engine::TrustedSqlTag;
 
@@ -15,8 +16,22 @@ pub(super) fn parse(selector: &str) -> Result<SqlIdentifierHelper, String> {
 }
 
 impl PreparedSqlRelations {
-    pub fn configure_identifiers(&mut self, config: &NoMistakesConfig) -> Result<()> {
-        self.add_identifiers(&config.sql_identifier_helpers)
+    pub fn configure_identifiers(
+        &mut self,
+        session: &AnalysisSession,
+        path: Option<&std::path::Path>,
+    ) -> Result<()> {
+        // Reuse the source policy's cached load, including any discovery failure.
+        match session.dataset(&self.root).source_config(path) {
+            Ok(config) => self.add_identifiers(&config.sql_identifier_helpers),
+            Err(error) if path.is_none() => {
+                self.config_error = Some(format!(
+                    "Configured SQL identifier helpers unavailable. Relations may be missing. {error:#}"
+                ));
+                Ok(())
+            }
+            Err(error) => Err(error),
+        }
     }
 
     pub(super) fn add_identifiers(&mut self, helpers: &[SqlIdentifierHelper]) -> Result<()> {

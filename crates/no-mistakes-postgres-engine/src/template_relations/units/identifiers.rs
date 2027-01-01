@@ -33,6 +33,13 @@ impl<'a> Bindings<'_, 'a> {
         let Some(symbol) = self.symbol(name) else {
             return false;
         };
+        // References to an alias cannot tell us how the original builder was used.
+        if !matches!(
+            self.initializer(symbol).map(unwrap_ts_wrappers),
+            Some(Expression::TaggedTemplateExpression(_))
+        ) {
+            return false;
+        }
         let nodes = self.semantic.nodes();
         let scoping = self.semantic.scoping();
         let declaration = scoping.symbol_declaration(symbol);

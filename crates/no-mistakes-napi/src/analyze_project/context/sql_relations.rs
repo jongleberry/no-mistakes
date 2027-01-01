@@ -11,7 +11,7 @@ fn prepared_sql_relations(
 
 /// The files the batch's `sqlRelations` reports name, for the fact pass.
 fn sql_relation_targets(
-    config: Option<&no_mistakes::config::v2::NoMistakesConfig>,
+    traversal: Option<&SharedTraversalContext>,
     options: &AnalyzeProjectOptions,
 ) -> Result<(
     no_mistakes::codebase::ts_source::facts::SqlRelationTargets,
@@ -22,8 +22,11 @@ fn sql_relation_targets(
     for request in &options.reports {
         if request.report_type == "sqlRelations" {
             let mut prepared = prepared_sql_relations(request, options)?;
-            if let Some(config) = config {
-                prepared.configure_identifiers(config)?;
+            if let Some(traversal) = traversal {
+                prepared.configure_identifiers(
+                    &traversal.session_arc(),
+                    options.config.as_deref().map(Path::new),
+                )?;
             }
             files.extend(prepared.add_targets(&mut targets));
         }
@@ -34,7 +37,10 @@ fn sql_relation_targets(
 impl PreparedScope {
     fn sql_relations_report(&self, request: &AnalyzeReportRequest) -> Result<Box<RawValue>> {
         let mut prepared = prepared_sql_relations(request, &self.options)?;
-        prepared.configure_identifiers(self.traversal.config())?;
+        prepared.configure_identifiers(
+            &self.traversal.session_arc(),
+            self.options.config.as_deref().map(Path::new),
+        )?;
         let report = no_mistakes::codebase::queries::sql_relations::json_with_facts(
             &prepared,
             &self.traversal.session_arc(),

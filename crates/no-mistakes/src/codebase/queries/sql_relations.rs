@@ -155,8 +155,7 @@ fn compute(args: &SqlRelationsArgs, missing_source: &str) -> Result<SqlRelations
     let mut prepared = PreparedSqlRelations::with_source_error(args, &cwd, missing_source)?;
     let session = AnalysisSession::new(crate::diagnostics::current());
     session.prepare_source_config(&prepared.root, None)?;
-    let config = session.config(&prepared.root, None)?;
-    prepared.configure_identifiers(&config)?;
+    prepared.configure_identifiers(&session, None)?;
     prepared.report(&session, None)
 }
 
@@ -167,7 +166,9 @@ pub fn run(args: SqlRelationsArgs) -> Result<ExitCode> {
     )?;
     for row in &report.unresolved {
         if let Some(message) = &row.message {
-            if crate::codebase::ts_source::SourceStore::automatic_skip_reason(message) {
+            if row.reason == "config-error"
+                || crate::codebase::ts_source::SourceStore::automatic_skip_reason(message)
+            {
                 crate::diagnostics::print_stderr(format_args!("warning: {}: {message}", row.file));
             }
         }

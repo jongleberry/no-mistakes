@@ -164,6 +164,7 @@ test(
     assert.deepEqual(result.dynamicRelations, [
       { file: "edges.mts", line: 7, memberPath: "config.source", access: "read" },
       { file: "edges.mts", line: 8, memberPath: "config.target", access: "write" },
+      { file: "edges.mts", line: 36, memberPath: "config.direct", access: "read" },
     ]);
     assert.deepEqual(result.unresolved, baseline.unresolved);
     assert.ok(result.unresolved.some((r) => r.file === "missing.mts"));
@@ -184,3 +185,52 @@ test(
     assert.deepEqual(fromBatch.reports[0].result, fromConfig);
   },
 );
+
+for (const [fixture, failure] of [
+  ["unknown-key", /unknownSetting/],
+  ["invalid-yaml", /failed to parse/],
+]) {
+  test(
+    `SQL relations retain rows and diagnose automatic config errors in ${fixture}`,
+    { skip: !compiled },
+    async () => {
+      const { sqlRelations, analyzeProject } = require("../../index.js");
+      const root = join(repositoryRoot, "fixtures/sql-relations", fixture);
+      const file = "query.ts";
+      const options = { files: [file], sqlTags };
+      const reports = [{ type: "sqlRelations", ...options }];
+      const report = await sqlRelations({ root, ...options });
+      assert.deepEqual(report.relations, [
+        { file, line: 2, relation: "inventory", access: "read" },
+      ]);
+      assert.equal(report.unresolved.length, 1);
+      const [gap] = report.unresolved;
+      assert.equal(gap.reason, "config-error");
+      assert.match(gap.message, failure);
+      const batch = await analyzeProject({ root, reports });
+      assert.deepEqual(batch.reports[0].result, report);
+      const cli =
+        process.env.NO_MISTAKES_TEST_CLI_PATH ||
+        join(
+          dirname(process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH),
+          process.platform === "win32" ? "no-mistakes.exe" : "no-mistakes",
+        );
+      const args = [
+        "sql-relations",
+        "--root",
+        root,
+        "--sql-tag",
+        "sql-template-strings#default",
+        "--json",
+        file,
+      ];
+      const run = (...extra) =>
+        execFileSync(cli, [...args, ...extra], { encoding: "utf8", stdio: "pipe" });
+      assert.deepEqual(JSON.parse(run()), report);
+      const config = join(root, ".no-mistakes.yml");
+      assert.throws(() => run("--config", config), /unexpected argument '--config'/);
+      await assert.rejects(sqlRelations({ root, ...options, config }), /unknown field `config`/);
+      await assert.rejects(analyzeProject({ root, reports, config }), failure);
+    },
+  );
+}

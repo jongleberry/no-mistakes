@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 pub struct PreparedSqlRelations {
     pub(super) root: PathBuf,
     pub(super) files: Vec<PathBuf>,
+    pub(super) config_error: Option<String>,
     pub(super) target: TemplateRelationOptions,
     /// Requested relations as an optional schema and a name.
     relations: Vec<(Option<String>, String)>,
@@ -85,6 +86,7 @@ impl PreparedSqlRelations {
         let mut prepared = Self {
             root,
             files,
+            config_error: None,
             target: TemplateRelationOptions {
                 identifier_helpers: Default::default(),
                 tags,

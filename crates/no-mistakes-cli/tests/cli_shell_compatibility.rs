@@ -298,3 +298,13 @@ fn shell_compatibility_shebang_env_options_match_snapshot() {
     assert_eq!(report["shebang_env_options"]["exitCode"], 1);
     assert_eq!(report["shebang_env_options_clean"]["exitCode"], 0);
 }
+
+#[test]
+fn proof_cases_condition_loops() {
+    let cases = [case(
+        "conditions",
+        "test-cases/rules/shell-compatibility/condition-loops",
+        ".no-mistakes.yml",
+    )];
+    assert_saved_fixture_report("bash_condition_loops", &cases, &[], &[]);
+}

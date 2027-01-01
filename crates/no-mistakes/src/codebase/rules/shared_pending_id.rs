@@ -13,8 +13,9 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+pub const RULE_ID: &str = "react-no-shared-pending-id";
+
 facade::react_rule_facade! {
-    rule_id: "react-no-shared-pending-id",
     paths_field: shared_pending_id_paths,
     collect_hook: shared_pending_id_collect_program,
     diagnostics_hook: shared_pending_id_diagnostics_with_graph,

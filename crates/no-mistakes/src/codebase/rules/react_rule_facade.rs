@@ -97,7 +97,6 @@ pub(super) fn check_prepared(
 
 macro_rules! react_rule_facade {
     (
-        rule_id: $rule_id:literal,
         paths_field: $paths_field:ident,
         collect_hook: $collect_hook:ident,
         diagnostics_hook: $diagnostics_hook:ident,
@@ -105,8 +104,6 @@ macro_rules! react_rule_facade {
         graph_doc: $graph_doc:literal,
         required_doc: $required_doc:literal $(,)?
     ) => {
-        pub const RULE_ID: &str = $rule_id;
-
         #[doc = $graph_doc]
         pub(crate) fn graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {
             facade::graph_plan(config, RULE_ID)

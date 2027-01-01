@@ -165,3 +165,55 @@ fn note_export_default_records_values_and_identifier_aliases_but_skips_interface
         );
     }
 }
+
+#[test]
+fn broadcast_publish_and_worker_are_recorded_through_namespace_and_commonjs() {
+    let namespace = r#"
+import * as glide from "glide-mq";
+const events = new glide.Broadcast("events");
+events.publish("orders.placed", {});
+new glide.BroadcastWorker("events", async (job) => job.data, {
+  subscription: "reader",
+  subjects: ["orders.*"],
+});
+"#;
+    let commonjs = r#"
+const { Broadcast, BroadcastWorker } = require("glide-mq");
+const events = new Broadcast("events");
+events.publish("orders.placed", {});
+new BroadcastWorker("events", async (job) => job.data, {
+  subscription: "reader",
+  subjects: ["orders.*"],
+});
+"#;
+    let roles = Default::default();
+    for (source, source_type) in [
+        (namespace, SourceType::mjs()),
+        (commonjs, SourceType::cjs()),
+    ] {
+        let allocator = Allocator::default();
+        let parsed = Parser::new(&allocator, source, source_type).parse();
+        assert!(parsed.diagnostics.is_empty(), "{source}");
+        let semantic = oxc_semantic::SemanticBuilder::new().build(&parsed.program);
+        let visitor = extract_queue_facts(
+            Path::new("broadcast.js"),
+            source,
+            &parsed.program,
+            &[],
+            &roles,
+            false,
+            Some(semantic.semantic.scoping()),
+        );
+        assert_eq!(visitor.facts.producers.len(), 1, "{source}");
+        assert_eq!(
+            visitor.facts.producers[0].job.as_deref(),
+            Some("orders.placed"),
+            "{source}"
+        );
+        assert_eq!(visitor.facts.workers.len(), 1, "{source}");
+        let worker = &visitor.facts.workers[0];
+        assert!(worker.broadcast, "{source}");
+        assert_eq!(worker.subjects, ["orders.*"], "{source}");
+        assert!(!worker.subjects_unreadable, "{source}");
+    }
+}

@@ -1,4 +1,4 @@
-use super::options::{validate, Options, ProducerTarget};
+use super::{validate, Options, ProducerTarget};
 
 fn parse(yaml: &str) -> Options {
     serde_yaml::from_str(yaml).unwrap()

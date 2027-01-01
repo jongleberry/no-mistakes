@@ -1,5 +1,7 @@
 //! Options schema for `no-fresh-idempotency-key-in-retry`.
 
+#[cfg(test)]
+mod tests;
 mod validate;
 
 use no_mistakes_core::fx::FxHashSet;

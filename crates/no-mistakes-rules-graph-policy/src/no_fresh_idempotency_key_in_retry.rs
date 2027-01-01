@@ -6,8 +6,6 @@ mod facts;
 mod link;
 mod options;
 mod report;
-#[cfg(test)]
-mod tests;
 
 use anyhow::Result;
 use no_mistakes_core::codebase::analysis_session::AnalysisSession;

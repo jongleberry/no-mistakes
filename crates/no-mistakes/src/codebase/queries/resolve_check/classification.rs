@@ -66,6 +66,8 @@ pub(super) fn classify(
     let target_path = selected_target(&classification, imp.kind, erased);
     let ambiguous_export = importer.ambiguous_export(imp, erased, ambient)
         && target_path.is_some_and(is_declaration_file);
+    let require_load = matches!(imp.kind, ImportKind::Require | ImportKind::RequireResolve)
+        || matches!(operation, ImportKind::Require | ImportKind::RequireResolve);
     let mut warnings = Vec::new();
     let status = if ambiguous_export {
         Status::UnknownAlias
@@ -93,11 +95,22 @@ pub(super) fn classify(
         } else {
             Status::Unresolved
         }
-    } else if resolver.rejects_installed_subpath(specifier, erased, importer.file, importer.sources)
-    {
+    } else if resolver.rejects_installed_subpath(
+        specifier,
+        erased,
+        require_load,
+        importer.file,
+        importer.sources,
+    ) {
         classify_missing_subpath(specifier, importer, workspace, &mut warnings)
     } else if resolver.matches_alias(specifier)
-        && !is_provided_without_alias(specifier, importer.file, workspace, importer.sources)
+        && !is_provided_without_alias(
+            specifier,
+            importer.file,
+            workspace,
+            importer.sources,
+            resolver.disk_probe_options(require_load),
+        )
     {
         Status::Unresolved
     } else {

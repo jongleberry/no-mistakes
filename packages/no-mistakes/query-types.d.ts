@@ -241,12 +241,12 @@ export interface ResolveCheckImport {
 }
 
 /**
- * Structured warning emitted when ambient module discovery could not read or
- * parse part of a tsconfig's scope.
+ * Structured warning emitted when ambient module discovery could not fully
+ * inspect part of a tsconfig's scope.
  */
 export interface ResolveCheckWarning {
   type: "ambient-declaration-incomplete";
-  /** Root-relative path of the file, directory, or tsconfig that could not be read or parsed. */
+  /** Root-relative path of the file, directory, or tsconfig that left ambient discovery incomplete. */
   file: string;
   message: string;
 }

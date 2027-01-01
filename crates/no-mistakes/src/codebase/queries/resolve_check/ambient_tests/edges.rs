@@ -122,3 +122,42 @@ fn non_directory_parents_report_incomplete_warnings() {
         }
     }
 }
+
+#[test]
+fn custom_type_roots_reference_types_falls_back_to_at_types() {
+    for declared in ["canvas-kit/from-ref-at-types", "canvas-kit/from-dual-ref"] {
+        assert!(
+            matches!(
+                check_cfg("tsconfig.custom-roots-ref-fallback.json", declared),
+                AmbientCheck::Declared
+            ),
+            "expected Declared for {declared}"
+        );
+    }
+}
+
+#[test]
+fn forced_modules_ignore_declare_module_outside_declarations() {
+    for ignored in [
+        "canvas-kit/from-mts",
+        "canvas-kit/from-cts",
+        "canvas-kit/from-force-ts",
+    ] {
+        assert!(
+            matches!(
+                check_cfg("tsconfig.forced-modules.json", ignored),
+                AmbientCheck::NotDeclared
+            ),
+            "expected NotDeclared for {ignored}"
+        );
+    }
+    for declared in ["canvas-kit/from-dmts", "canvas-kit/from-force-dts"] {
+        assert!(
+            matches!(
+                check_cfg("tsconfig.forced-modules.json", declared),
+                AmbientCheck::Declared
+            ),
+            "expected Declared for {declared}"
+        );
+    }
+}

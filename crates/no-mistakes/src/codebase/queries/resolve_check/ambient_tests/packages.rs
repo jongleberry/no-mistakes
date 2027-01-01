@@ -93,6 +93,10 @@ fn invalid_manifests_exports_and_types_versions_only_warn() {
             "tsconfig.types-versions-only.json",
             "types-versions-only/package.json",
         ),
+        (
+            "tsconfig.bad-nested-manifest.json",
+            "subpath-pkg/bad-nested/package.json",
+        ),
     ] {
         match check_in_cfg(cfg, "canvas-kit/missing") {
             AmbientCheck::Incomplete(warnings) => {

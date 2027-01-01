@@ -147,3 +147,44 @@ fn concurrent_lookup_loads_each_tsconfig_scope_once() {
     assert_eq!(counting.tsconfig_reads(), 1);
     assert_eq!(counting.ambient_script_reads(), 1);
 }
+
+#[test]
+fn shared_ambient_files_are_parsed_once_across_tsconfigs() {
+    let root = ambient_fixture();
+    let target = crate::codebase::queries::shared::resolve_target(
+        &PathBuf::from("app/index.ts"),
+        Some(&root),
+        None,
+    )
+    .unwrap();
+    let workspace = target.session.workspace(&root);
+    let cache = AmbientModulesCache::default();
+    let files_only = RepoPath::resolve_os_path(&root, "tsconfig.files-only.json");
+    let full = RepoPath::resolve_os_path(&root, "tsconfig.json");
+    assert!(matches!(
+        cache.check(
+            "canvas-kit/root-params",
+            &target.abs_file,
+            &root,
+            Some(&files_only),
+            &target.sources,
+            &workspace,
+        ),
+        AmbientCheck::Declared
+    ));
+    let after_first = cache.file_cache.parse_count();
+    assert_eq!(after_first, 1);
+    assert!(matches!(
+        cache.check(
+            "canvas-kit/doc.gql",
+            &target.abs_file,
+            &root,
+            Some(&full),
+            &target.sources,
+            &workspace,
+        ),
+        AmbientCheck::Declared
+    ));
+    // Full config adds 3 declaration files in `types/` while reusing root-params.d.ts.
+    assert_eq!(cache.file_cache.parse_count() - after_first, 3);
+}

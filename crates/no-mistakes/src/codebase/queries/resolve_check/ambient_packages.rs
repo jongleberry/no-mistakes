@@ -28,7 +28,11 @@ pub(super) fn resolve_package_type_files(
             return Vec::new();
         }
     };
-    if let Some(exports) = manifest.as_ref().and_then(|m| m.get("exports")) {
+    if let Some(exports) = manifest
+        .as_ref()
+        .and_then(|m| m.get("exports"))
+        .filter(|v| !v.is_null())
+    {
         let Some(targets) = declarations_package::exports_subpath_files(exports, subpath) else {
             warnings.push(make_warning(
                 root,
@@ -45,7 +49,7 @@ pub(super) fn resolve_package_type_files(
     let found = if subpath.is_empty() {
         resolve_root_type_entry(pkg_dir, manifest.as_deref())
     } else {
-        resolve_subpath_type_entry(pkg_dir, subpath, sources)
+        resolve_subpath_type_entry(root, pkg_dir, subpath, sources, warnings)
     };
     if found.is_empty()
         && manifest
@@ -75,31 +79,54 @@ fn resolve_root_type_entry(pkg_dir: &Path, manifest: Option<&Value>) -> Vec<Path
 }
 
 fn resolve_subpath_type_entry(
+    root: &Path,
     pkg_dir: &Path,
     subpath: &str,
     sources: &dyn SourceAccess,
+    warnings: &mut Vec<AmbientWarning>,
 ) -> Vec<PathBuf> {
     let target = normalize_path(&pkg_dir.join(subpath));
     if let Some(path) = resolve_decl_candidate(&target) {
         return vec![path];
     }
-    let nested_manifest = normalize_path(&target.join("package.json"));
-    if let Ok(manifest) = sources.parse_json_path(&nested_manifest) {
-        for field in ["types", "typings", "main"] {
-            if let Some(entry) = manifest.get(field).and_then(Value::as_str) {
-                if let Some(path) = resolve_decl_candidate(&target.join(entry)) {
-                    return vec![path];
-                }
-            }
+    let nested = normalize_path(&target.join("package.json"));
+    let manifest = match sources.parse_json_path(&nested) {
+        Ok(value) => value,
+        Err(JsonLoadError::Io(e)) if e.kind() == ErrorKind::NotFound => return Vec::new(),
+        Err(e) => {
+            warnings.push(make_warning(
+                root,
+                &nested,
+                &format!("could not read package manifest ({e})"),
+            ));
+            return Vec::new();
         }
+    };
+    if let Some(path) = ["types", "typings", "main"].into_iter().find_map(|f| {
+        manifest
+            .get(f)
+            .and_then(Value::as_str)
+            .and_then(|e| resolve_decl_candidate(&target.join(e)))
+    }) {
+        return vec![path];
+    }
+    if manifest.get("typesVersions").is_some() {
+        warnings.push(make_warning(
+            root,
+            &nested,
+            "package uses typesVersions without a fallback type entry",
+        ));
     }
     Vec::new()
 }
 
 fn resolve_decl_candidate(path: &Path) -> Option<PathBuf> {
     let path = normalize_path(path);
+    if let Some(sibling) = js_decl_sibling(&path) {
+        return Some(sibling);
+    }
     if path.is_file() {
-        return decl_or_ts_sibling(&path);
+        return is_ts_source_ext(&path).then_some(path);
     }
     if path.is_dir() {
         return resolve_index_decl(&path);
@@ -116,15 +143,21 @@ fn resolve_decl_candidate(path: &Path) -> Option<PathBuf> {
     None
 }
 
-fn decl_or_ts_sibling(path: &Path) -> Option<PathBuf> {
+fn js_decl_sibling(path: &Path) -> Option<PathBuf> {
     let decl = match path.extension().and_then(|ext| ext.to_str()) {
         Some("mjs") => "d.mts",
         Some("cjs") => "d.cts",
         Some("js") => "d.ts",
-        _ => return Some(path.to_path_buf()),
+        _ => return None,
     };
     let sibling = path.with_extension(decl);
     sibling.is_file().then_some(sibling)
+}
+
+fn is_ts_source_ext(path: &Path) -> bool {
+    path.extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| matches!(ext, "ts" | "tsx" | "mts" | "cts"))
 }
 
 fn resolve_index_decl(dir: &Path) -> Option<PathBuf> {
@@ -135,41 +168,4 @@ fn resolve_index_decl(dir: &Path) -> Option<PathBuf> {
         }
     }
     None
-}
-
-pub(super) fn default_type_roots(start_dir: &Path, root: &Path) -> Vec<PathBuf> {
-    bounded_ancestors(start_dir, root)
-        .into_iter()
-        .map(|ancestor| ancestor.join("node_modules").join("@types"))
-        .filter(|candidate| candidate.is_dir())
-        .collect()
-}
-
-pub(super) fn bounded_ancestors(start_dir: &Path, root: &Path) -> Vec<PathBuf> {
-    let root = normalize_path(root);
-    start_dir
-        .ancestors()
-        .map(normalize_path)
-        .take_while(|ancestor| ancestor.starts_with(&root))
-        .collect()
-}
-
-pub(super) fn split_package_and_subpath(raw: &str) -> (String, String, String) {
-    let (pkg, sub) =
-        if let Some((scope, tail)) = raw.strip_prefix('@').and_then(|r| r.split_once('/')) {
-            match tail.split_once('/') {
-                Some((name, sub)) => (format!("@{scope}/{name}"), sub.to_owned()),
-                None => (format!("@{scope}/{tail}"), String::new()),
-            }
-        } else {
-            match raw.split_once('/') {
-                Some((name, sub)) => (name.to_owned(), sub.to_owned()),
-                None => (raw.to_owned(), String::new()),
-            }
-        };
-    let types_name = pkg
-        .strip_prefix('@')
-        .and_then(|rest| rest.split_once('/'))
-        .map_or_else(|| pkg.clone(), |(scope, name)| format!("{scope}__{name}"));
-    (pkg, sub, types_name)
 }

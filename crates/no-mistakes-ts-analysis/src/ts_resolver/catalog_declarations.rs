@@ -7,8 +7,9 @@ pub struct TsConfigDeclarationScope {
     explicit_files: Vec<PathBuf>,
     walk_roots: Vec<PathBuf>,
     include_node_modules: bool,
-    types: Option<(Vec<String>, PathBuf)>,
+    types: Option<Vec<String>>,
     type_roots: Option<Vec<PathBuf>>,
+    module_detection_force: bool,
     solution_references: Vec<PathBuf>,
 }
 
@@ -22,36 +23,19 @@ pub struct TsConfigScopeError {
 
 impl TsConfigDeclarationScope {
     #[doc(hidden)]
-    pub fn config_dir(&self) -> &Path {
-        &self.config_dir
-    }
-
+    pub fn config_dir(&self) -> &Path { &self.config_dir }
     #[doc(hidden)]
-    pub fn explicit_files(&self) -> &[PathBuf] {
-        &self.explicit_files
-    }
-
+    pub fn explicit_files(&self) -> &[PathBuf] { &self.explicit_files }
     #[doc(hidden)]
-    pub fn walk_roots(&self) -> &[PathBuf] {
-        &self.walk_roots
-    }
-
+    pub fn walk_roots(&self) -> &[PathBuf] { &self.walk_roots }
     #[doc(hidden)]
-    pub fn types(&self) -> Option<(&[String], &Path)> {
-        self.types
-            .as_ref()
-            .map(|(names, dir)| (names.as_slice(), dir.as_path()))
-    }
-
+    pub fn types(&self) -> Option<&[String]> { self.types.as_deref() }
     #[doc(hidden)]
-    pub fn type_roots(&self) -> Option<&[PathBuf]> {
-        self.type_roots.as_deref()
-    }
-
+    pub fn module_detection_force(&self) -> bool { self.module_detection_force }
     #[doc(hidden)]
-    pub fn solution_references(&self) -> &[PathBuf] {
-        &self.solution_references
-    }
+    pub fn type_roots(&self) -> Option<&[PathBuf]> { self.type_roots.as_deref() }
+    #[doc(hidden)]
+    pub fn solution_references(&self) -> &[PathBuf] { &self.solution_references }
 
     #[doc(hidden)]
     pub fn owns_ts_source(&self, path: &Path) -> bool {
@@ -154,6 +138,7 @@ pub fn load_tsconfig_declaration_scope(
         include_node_modules,
         types: effective.type_options.types.flatten(),
         type_roots: effective.type_options.type_roots.flatten(),
+        module_detection_force: effective.type_options.module_detection_force.unwrap_or(false),
         solution_references,
     })
 }
@@ -179,7 +164,7 @@ fn collect_include_targets(
             if matcher.owns_source(&full) {
                 explicit_files.push(full);
             }
-        } else if full.extension().is_none() {
+        } else if full.extension().is_none() || full.is_dir() {
             walk_roots.push(full);
         }
     }

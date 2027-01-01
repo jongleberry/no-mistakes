@@ -57,6 +57,7 @@ impl AmbientScope {
 #[derive(Default)]
 pub(in super::super) struct AmbientModulesCache {
     scopes: DashMap<PathBuf, Arc<OnceLock<AmbientScope>>>,
+    file_cache: load::AmbientFileCache,
 }
 
 impl AmbientModulesCache {
@@ -152,7 +153,9 @@ impl AmbientModulesCache {
                 .or_insert_with(|| Arc::new(OnceLock::new()))
                 .value(),
         );
-        let _ = slot.get_or_init(|| load_ambient_scope(root, tsconfig_path, sources, workspace));
+        let _ = slot.get_or_init(|| {
+            load_ambient_scope(root, tsconfig_path, sources, workspace, &self.file_cache)
+        });
         slot
     }
 }

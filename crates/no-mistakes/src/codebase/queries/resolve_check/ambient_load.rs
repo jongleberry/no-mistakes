@@ -17,13 +17,14 @@ use std::sync::Arc;
 
 #[path = "ambient_ast.rs"]
 mod ast;
-use ast::collect_file_ambient_info;
+pub(super) use ast::AmbientFileCache;
 
 pub(super) fn load_ambient_scope(
     root: &Path,
     tsconfig_path: &Path,
     sources: &dyn SourceAccess,
     workspace: &IndexedWorkspaceMap,
+    file_cache: &AmbientFileCache,
 ) -> AmbientScope {
     let mut warnings = Vec::new();
     let scope = match load_tsconfig_declaration_scope(root, tsconfig_path, sources, workspace) {
@@ -77,11 +78,7 @@ pub(super) fn load_ambient_scope(
         {
             continue;
         }
-        let Ok((names, triple_refs)) =
-            no_mistakes_ts_facts::ast::with_program(&path, &source, |program, _| {
-                collect_file_ambient_info(program)
-            })
-        else {
+        let Some(info) = file_cache.parse_once(&path, &source) else {
             warnings.push(make_warning(
                 root,
                 &path,
@@ -89,8 +86,12 @@ pub(super) fn load_ambient_scope(
             ));
             continue;
         };
-        record_names(names, &mut exact, &mut patterns);
-        for triple_ref in triple_refs {
+        record_names(
+            info.ambient_names(&path, scope.module_detection_force()),
+            &mut exact,
+            &mut patterns,
+        );
+        for triple_ref in info.triple_refs {
             match triple_ref {
                 TripleSlashRef::Path(raw) => {
                     if let Some(target) = resolve_reference_path(&path, &raw) {
@@ -131,14 +132,14 @@ fn enqueue(queue: &mut VecDeque<PathBuf>, visited: &mut FxHashSet<PathBuf>, path
 }
 
 fn record_names(
-    names: Vec<String>,
+    names: &[String],
     exact: &mut FxHashSet<String>,
     patterns: &mut Vec<(String, String)>,
 ) {
     for name in names {
         match name.split_once('*') {
             None => {
-                exact.insert(name);
+                exact.insert(name.clone());
             }
             Some((prefix, suffix)) if !suffix.contains('*') => {
                 patterns.push((prefix.to_owned(), suffix.to_owned()));
@@ -155,7 +156,7 @@ fn collect_initial_files(
 ) -> BTreeSet<PathBuf> {
     let mut candidates: BTreeSet<PathBuf> = scope.explicit_files().iter().cloned().collect();
     for walk_root in scope.walk_roots() {
-        match std::fs::symlink_metadata(walk_root) {
+        match std::fs::metadata(walk_root) {
             Err(error) if error.kind() == ErrorKind::NotFound => continue,
             Err(error) => {
                 warnings.push(make_warning(
@@ -170,6 +171,7 @@ fn collect_initial_files(
         let filter_scope = Arc::clone(scope);
         let walker = WalkBuilder::new(walk_root)
             .standard_filters(false)
+            .follow_links(true)
             .filter_entry(move |entry| {
                 !entry.file_type().is_some_and(|ft| ft.is_dir())
                     || !filter_scope.skips_dir(entry.path(), entry.depth() == 0)

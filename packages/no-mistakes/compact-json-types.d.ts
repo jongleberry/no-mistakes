@@ -66,7 +66,7 @@ export interface CompactResolveCheckWarning {
   type: "ambient-declaration-incomplete";
   /** Omitted when `messages[type]` supplies the template for this warning. */
   message?: string;
-  /** Root-relative path of the file, directory, or tsconfig that could not be read or parsed. */
+  /** Root-relative path of the file, directory, or tsconfig that left ambient discovery incomplete. */
   file: string;
 }
 

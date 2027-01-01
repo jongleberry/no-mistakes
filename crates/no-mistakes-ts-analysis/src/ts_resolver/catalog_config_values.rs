@@ -89,8 +89,9 @@ fn expand_config_dir(value: &str, config_dir: &Path) -> String {
 
 #[derive(Clone, Default)]
 struct TypeOptions {
-    types: Option<Option<(Vec<String>, PathBuf)>>,
+    types: Option<Option<Vec<String>>>,
     type_roots: Option<Option<Vec<PathBuf>>>,
+    module_detection_force: Option<bool>,
 }
 
 impl TypeOptions {
@@ -101,23 +102,30 @@ impl TypeOptions {
         if base.type_roots.is_some() {
             self.type_roots = base.type_roots;
         }
+        if base.module_detection_force.is_some() {
+            self.module_detection_force = base.module_detection_force;
+        }
     }
 }
 
-fn parse_types_option(
-    value: &serde_json::Value,
-    dir: &Path,
-) -> Option<Option<(Vec<String>, PathBuf)>> {
+fn parse_types_option(value: &serde_json::Value) -> Option<Option<Vec<String>>> {
     match value {
         serde_json::Value::Null => Some(None),
-        serde_json::Value::Array(entries) => Some(Some((
+        serde_json::Value::Array(entries) => Some(Some(
             entries
                 .iter()
                 .filter_map(serde_json::Value::as_str)
                 .map(str::to_owned)
                 .collect(),
-            dir.to_path_buf(),
-        ))),
+        )),
+        _ => None,
+    }
+}
+
+fn parse_module_detection_force(value: &serde_json::Value) -> Option<bool> {
+    match value {
+        serde_json::Value::Null => Some(false),
+        serde_json::Value::String(s) => Some(s.eq_ignore_ascii_case("force")),
         _ => None,
     }
 }

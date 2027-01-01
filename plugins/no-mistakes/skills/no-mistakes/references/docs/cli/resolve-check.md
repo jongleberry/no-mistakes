@@ -153,22 +153,29 @@ scans script `.ts`/`.tsx`/`.mts`/`.cts` and declaration files
 (`.d.ts`/`.d.mts`/`.d.cts`) included by the importing file’s `tsconfig.json`
 (including generated files such as `.next/types`, with `files` bypassing
 `exclude` and literal `include` respecting `exclude`), files reached through
-`/// <reference path>` and `/// <reference types>`, `compilerOptions.types` and
-automatic `@types` / `typeRoots` packages, and owning referenced projects when
-the nearest config has `files: []` with `references` for a matching exact or
-single-`*` ambient `declare module` declaration (module augmentations with
-top-level `import`/`export` do not qualify). Ambient declarations that live only
-in un-included files reached via ordinary `import` edges are not walked. If a
-declaration matches, the import stays `external`. If the tsconfig, an extended
-base, a directory, a package manifest, a declaration/script file, or a
-`typesVersions`-only type package without a fallback entry cannot be read or
-parsed, the import stays `external` and the report emits a structured warning in
-`warnings` (`{ type: "ambient-declaration-incomplete", file, message }`) naming
-the failing path in both CLI and Node output. Ordinary runs do not read those
-files. For a mapped
-subpath the check looks for the target named by `exports`. Without an export
-map the file at the path itself can satisfy the check, walking outer
-`node_modules` copies if the nearer one lacks it. A wildcard key such as
+`/// <reference path>` and `/// <reference types>`, `compilerOptions.types` (resolved from the child project’s tsconfig folder
+even when inherited through `extends`, while `typeRoots` stays relative to the
+config that declares it) and automatic `@types` / `typeRoots` packages
+(following symlinks, including pnpm layouts and `/// <reference types>`
+resolved from a file’s real path and `node_modules/@types`), and owning
+referenced projects when the nearest config has `files: []` with `references`
+for a matching exact or single-`*` ambient `declare module` declaration (module
+augmentations with top-level `import`/`export`, `.mts`/`.cts`, and
+`moduleDetection: "force"` non-declaration files do not qualify). Ambient
+declarations that live only in un-included files reached via ordinary `import`
+edges are not walked. If a declaration matches, the import stays `external`. If
+the tsconfig, an extended base, a directory, a package manifest (including
+nested subpath manifests), a declaration/script file, or a `typesVersions`-only
+type package without a fallback entry cannot be read or parsed, the import stays
+`external` and the report emits a structured warning in `warnings`
+(`{ type: "ambient-declaration-incomplete", file, message }`) naming the failing
+path in both CLI and Node output. Ordinary runs do not read those files. For a
+mapped subpath the check looks for the target named by `exports` (honoring the
+project’s `moduleSuffixes`). Without an export map (or with `"exports": null`)
+the file at the path itself can satisfy the check, honoring `moduleSuffixes` and
+probing `.json` (for `require` and `bundler` mode) and `.node` (for `require`,
+with plain fallback on `require`), walking outer `node_modules` copies if
+the nearer one lacks it. A wildcard key such as
 `"./*": "./src/*.ts"` is filled in first. An `exports` target that cannot be
 read, such as an array, is not judged, and neither is a package with
 `typesVersions` (without `exports`) or with a `package.json` that cannot be
@@ -178,8 +185,7 @@ current folder, so a `package.json` above it is not read. A deleted
 `src/events.ts` behind `"*": ["./src/*"]` is not reported, because the import
 loads the builtin `events`.
 
-A module that only `declare module` or a bundler plugin provides is still `unresolved`
-under a catch-all mapping. Without a matching alias, the modern modes still check
+A module that is not a subpath of an installed package and that only `declare module` or a bundler plugin provides is still `unresolved` under a catch-all mapping. Without a matching alias, the modern modes still check
 installed package subpaths against `exports`. Legacy `node` mode keeps treating bare
 names outside the workspace as `external` in this case.
 

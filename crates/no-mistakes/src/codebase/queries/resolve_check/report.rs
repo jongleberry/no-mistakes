@@ -40,8 +40,8 @@ pub(super) struct ImportRow {
     pub(super) candidates: Vec<PathBuf>,
 }
 
-/// Structured warning emitted when ambient module discovery could not read or
-/// parse part of a tsconfig's scope.
+/// Structured warning emitted when ambient module discovery could not fully
+/// inspect part of a tsconfig's scope.
 #[derive(Serialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(rename_all = "camelCase")]
 pub struct ResolveCheckWarning {

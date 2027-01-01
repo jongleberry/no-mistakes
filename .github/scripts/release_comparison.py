@@ -23,17 +23,31 @@ CLI = Path("bin/no-mistakes.js")
 
 def findings(report):
     # Require a check report even when exit 1 indicates ordinary findings.
-    if not isinstance(report["rules"], list):
+    categories = ("rules", "queues", "react", "codebase", "integration", "advisories")
+    if not isinstance(report, dict) or "rules" not in report or any(
+        not isinstance(report.get(key, []), list)
+        or any(not isinstance(item, dict) for item in report.get(key, []))
+        for key in categories
+    ):
         raise ValueError("Invalid check report")
+    # Mirrors CheckFailure::is_blocking, including the advisory .NET filter.
+    if any(item.get("consumer") != "dotnet-test-filter" for item in report.get("incomplete", [])):
+        raise ValueError("Incomplete check analysis")
     return Counter(
         f"{category} {json.dumps(item, sort_keys=True)}"
-        for category in ("rules", "queues", "react", "codebase", "integration", "advisories")
+        for category in categories
         for item in report.get(category, [])
     )
 
 
 def selected(report):
-    return Counter({item["test_file"]: 1 for item in report["selected_tests"]})
+    tests = report.get("selected_tests") if isinstance(report, dict) else None
+    if not isinstance(tests, list) or any(
+        not isinstance(item, dict) or not isinstance(item.get("test_file"), str)
+        for item in tests
+    ):
+        raise ValueError("Invalid plan report")
+    return Counter({item["test_file"]: 1 for item in tests})
 
 
 def compare(command, reports, times):
@@ -59,7 +73,9 @@ def run(binary, fixture, command):
     if command != "check" or result.returncode != 1:
         result.check_returncode()
     report = json.loads(result.stdout)
-    if result.returncode and not findings(report):
+    # Validate measured runs as well as warmups, outside the timed interval.
+    projected = findings(report) if command == "check" else selected(report)
+    if result.returncode and not projected:
         raise ValueError(f"check failed without findings on {fixture}")
     return report, elapsed
 

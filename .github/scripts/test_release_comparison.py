@@ -47,6 +47,25 @@ class Comparison(unittest.TestCase):
         with self.assertRaises(json.JSONDecodeError):
             run("cli", "core-analysis", "check")
 
+    @patch("release_comparison.subprocess.run")
+    def test_measured_reports_must_be_valid(self, execute):
+        for command in ("check", "plan"):
+            valid = CompletedProcess([], 0, json.dumps(SAMPLE[command][0]))
+            execute.side_effect = [valid, valid] + [CompletedProcess([], 0, "{}")] * 10
+            with self.assertRaises(ValueError):
+                measure(("old", "new"), "core-analysis", command)
+
+    @patch("release_comparison.subprocess.run")
+    def test_blocking_incomplete_with_findings(self, execute):
+        for consumer in ("rules", "dotnet-test-filter"):
+            report = dict(SAMPLE["check"][0], incomplete=[{"consumer": consumer}])
+            execute.return_value = CompletedProcess([], 1, json.dumps(report))
+            if consumer == "rules":
+                with self.assertRaisesRegex(ValueError, "Incomplete"):
+                    run("cli", "core-analysis", "check")
+            else:
+                self.assertEqual(run("cli", "core-analysis", "check")[0], report)
+
 
 if __name__ == "__main__":
     unittest.main()

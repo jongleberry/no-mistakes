@@ -33,7 +33,10 @@ fn to_project(
             "Storybook stories",
         );
     }
-    let storybook = options.storybook.is_some();
+    let storybook = options
+        .storybook
+        .as_ref()
+        .is_some_and(|plugins| !plugins.optional);
     let mut include_base = discovery;
     if let Some(plugins) = options.storybook.take() {
         // Without a narrower inventory, keep Storybook's repository-relative globs.
@@ -43,18 +46,16 @@ fn to_project(
         include_base = scoped.unwrap_or(root);
         let mut stories = Vec::new();
         let mut incomplete = options.unread_storybook.is_some();
-        for plugin in plugins {
+        for plugin in plugins.calls {
             let (patterns, gap) =
                 plugin.apply(&mut options, config_dir, cwd, root, scoped, resolver);
             stories.extend(patterns);
             incomplete |= gap;
         }
-        // Explicit Vitest includes remain candidates for unread branches. They
-        // start at the project's discovery directory, unlike main's globs.
-        if incomplete {
-            if let Some(include) = &options.include {
-                stories.extend(patterns::prefix_globs(include_base, discovery, include));
-            }
+        // A branch without the addon uses Vitest discovery, relative to test.dir.
+        if plugins.optional || (incomplete && options.include.is_some()) {
+            let include = options.include.take().unwrap_or_else(default_include);
+            stories.extend(patterns::prefix_globs(include_base, discovery, &include));
         }
         options.include = Some(stories);
     }

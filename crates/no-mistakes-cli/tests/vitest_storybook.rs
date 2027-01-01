@@ -491,3 +491,6 @@ fn storybook_plan_strict_rejects_even_a_targeted_warning() {
     assert_eq!(output.status.code(), Some(2), "{output:?}");
     assert!(String::from_utf8_lossy(&output.stderr).contains("Storybook stories"));
 }
+
+#[path = "vitest_storybook_optional.rs"]
+mod optional;

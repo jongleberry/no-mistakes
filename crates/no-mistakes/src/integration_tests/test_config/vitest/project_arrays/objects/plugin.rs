@@ -13,47 +13,10 @@ use super::{
 };
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use crate::integration_tests::test_config::vitest::storybook::{Directory, Plugin};
-use oxc_ast::ast::{ArrayExpressionElement, Expression};
-use oxc_span::GetSpan;
+use oxc_ast::ast::Expression;
 
-pub(super) fn read(value: &Expression<'_>, ctx: &Ctx<'_, '_>) -> (Option<Vec<Plugin>>, bool) {
-    let mut plugins = Vec::new();
-    let mut unread = false;
-    let mut pending = vec![value];
-    // Shared bindings and cycles need only one visit per expression.
-    let mut seen = BTreeSet::new();
-    while let Some(item) = pending.pop() {
-        let item = unwrap_ts_wrappers(shared::expression_value(item, &ctx.bindings));
-        if !seen.insert((item.span().start, item.span().end)) {
-            continue;
-        }
-        match item {
-            Expression::ArrayExpression(list) => {
-                for element in list.elements.iter().rev() {
-                    if let ArrayExpressionElement::SpreadElement(spread) = element {
-                        pending.push(&spread.argument);
-                    } else if let Some(expr) = element.as_expression() {
-                        pending.push(expr);
-                    }
-                }
-            }
-            Expression::ConditionalExpression(choice) => {
-                pending.extend([&choice.alternate, &choice.consequent]);
-            }
-            Expression::LogicalExpression(logical) => {
-                pending.extend([&logical.right, &logical.left]);
-            }
-            _ => {
-                if let Some(plugin) = direct(item, ctx) {
-                    plugins.push(plugin);
-                } else if !unread {
-                    unread = references_addon(item, ctx);
-                }
-            }
-        }
-    }
-    ((!plugins.is_empty()).then_some(plugins), unread)
-}
+mod branches;
+pub(super) use branches::read;
 
 fn direct(item: &Expression<'_>, ctx: &Ctx<'_, '_>) -> Option<Plugin> {
     let Expression::CallExpression(call) = item else {

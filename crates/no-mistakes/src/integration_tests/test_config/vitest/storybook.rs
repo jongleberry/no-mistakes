@@ -16,6 +16,12 @@ pub(super) enum Directory {
 }
 
 #[derive(Clone)]
+pub(super) struct Plugins {
+    pub(super) calls: Vec<Plugin>,
+    pub(super) optional: bool,
+}
+
+#[derive(Clone)]
 pub(super) struct Plugin {
     pub(super) config: PathBuf,
     pub(super) directory: Option<Directory>,

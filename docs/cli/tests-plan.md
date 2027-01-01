@@ -93,7 +93,10 @@ A component's `args.tags` or `argTypes.tags` does not trigger fallback.
 
 If a story list changes after declaration, the plan keeps candidates from
 its initializer and warns that later changes are unknown. A conditional plugin
-list contributes stories from every branch. A plugin's `process.cwd()` refers
+list contributes stories from every branch. If a branch can omit the addon,
+the plan also keeps tests matching the project's `include` or Vitest's default
+patterns when no include is set. An untraceable branch triggers a warning.
+A plugin's `process.cwd()` refers
 to the planned command's working directory. If a story list is incomplete,
 the project's explicit `include` patterns supply additional candidates.
 An unrelated unit test keeps its targeted plan and the warning. Glob characters in the config

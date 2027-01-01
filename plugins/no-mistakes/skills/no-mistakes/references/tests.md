@@ -63,7 +63,9 @@ When the plan warns about Storybook patterns or tags, run the browser project
 without file filters. Keep patterns literal to make the list readable. A
 file with a skipped story can still contain runnable stories. Declare the
 addon call directly or in conditional arrays, logical expressions or spreads.
-The planner considers every branch. In `configDir`, use `process.cwd()` alone,
+If any branch can omit the addon, the planner also keeps ordinary `include`
+matches or Vitest's defaults when omitted. A branch the planner cannot trace
+also produces a warning. In `configDir`, use `process.cwd()` alone,
 in a template string or with Node's `resolve` or `join` for paths relative to
 the planned command. A namespace call or wrapper can hide the options.
 Declare stories in the initial list. If a list is incomplete, the plan warns

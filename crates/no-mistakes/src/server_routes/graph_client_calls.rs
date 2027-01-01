@@ -6,10 +6,20 @@ fn client_call_relationships(
     routes: &[ServerRoute],
     diagnostics: &mut Vec<Diagnostic>,
 ) -> Vec<RelationshipEdge> {
+    use crate::codebase::lang_frontends::call_method_matches_route;
+    use crate::codebase::ts_routes::matcher;
+
     let patterns: Vec<_> = routes
         .iter()
         .flat_map(|route| {
-            route.client_matching_patterns().map(move |pattern| (&route.route, pattern))
+            route.client_matching_patterns().map(move |pattern| {
+                (
+                    &route.route,
+                    route.method.as_str(),
+                    pattern,
+                    route.serves_head_for_get(),
+                )
+            })
         })
         .collect();
     let has_pw_requests = inputs.source_paths.iter().any(|source| {
@@ -34,21 +44,30 @@ fn client_call_relationships(
         let Some(file_facts) = inputs.analysis.facts.get(path) else {
             continue;
         };
-        let mut references = Vec::new();
+        let mut references: Vec<(String, Option<String>)> = Vec::new();
         if *playwright_only {
-            references.extend(file_facts.playwright_routes.direct_patterns.iter().cloned());
-        } else {
-            references.extend(file_facts.route_refs.iter().map(|r| r.pattern.clone()));
             references.extend(
-                crate::codebase::dependencies::graph::route_helper_ref_patterns_with_lines(
+                file_facts
+                    .playwright_routes
+                    .direct_refs
+                    .iter()
+                    .map(|r| (r.pattern.clone(), r.method.clone())),
+            );
+        } else {
+            references.extend(
+                file_facts
+                    .route_refs
+                    .iter()
+                    .map(|r| (r.pattern.clone(), r.method.clone())),
+            );
+            references.extend(
+                crate::codebase::dependencies::graph::route_helper_ref_patterns_with_methods(
                     path,
                     file_facts,
                     &inputs.analysis.facts,
                     &inputs.analysis.client_relationships.resolver,
                     &inputs.analysis.client_relationships.graph_files,
-                )
-                .into_iter()
-                .map(|(_, pattern)| pattern),
+                ),
             );
         }
         if !file_facts.playwright_routes.requests.is_empty() {
@@ -72,14 +91,25 @@ fn client_call_relationships(
                 ).into(),
             }));
         }
-        for reference in references {
+        for (reference, method) in references {
+            let explicit_head = method
+                .as_deref()
+                .is_some_and(|m| m.eq_ignore_ascii_case("HEAD"))
+                && patterns.iter().any(|(_, rm, pattern, _)| {
+                    rm.eq_ignore_ascii_case("HEAD") && matcher::matches(&reference, pattern)
+                });
             relationships.extend(
                 patterns
                     .iter()
-                    .filter(|(_, pattern)| {
-                        crate::codebase::ts_routes::matcher::matches(&reference, pattern)
+                    .filter(|(_, route_method, pattern, implicit_head)| {
+                        call_method_matches_route(
+                            method.as_deref(),
+                            route_method,
+                            *implicit_head,
+                            explicit_head,
+                        ) && matcher::matches(&reference, pattern)
                     })
-                    .map(|(route, _)| RelationshipEdge {
+                    .map(|(route, _, _, _)| RelationshipEdge {
                         from: RelationshipNode::File(path.clone()),
                         to: RelationshipNode::Route((*route).clone()),
                         kind: EdgeKind::ClientCall,
@@ -95,7 +125,7 @@ fn stored_client_call_relationships(
     native_calls: &HashMap<PathBuf, Vec<crate::codebase::lang_frontends::NativeHttpCallFact>>,
     routes: &[ServerRoute],
 ) -> Vec<RelationshipEdge> {
-    use crate::codebase::lang_frontends::{methods_compatible, normalize_route_pattern};
+    use crate::codebase::lang_frontends::{call_method_matches_route, normalize_route_pattern};
     use crate::codebase::ts_routes::matcher;
 
     let has_legacy = facts.values().any(|file| !file.client_calls.is_empty());
@@ -138,12 +168,20 @@ fn stored_client_call_relationships(
     }
     for (path, calls) in native_calls {
         for call in calls {
+            let explicit_head = call.method.eq_ignore_ascii_case("HEAD")
+                && patterns.iter().any(|(_, method, pattern, _)| {
+                    method.eq_ignore_ascii_case("HEAD") && matcher::matches(&call.path, pattern)
+                });
             relationships.extend(
                 patterns
                     .iter()
                     .filter(|(_, method, pattern, implicit_head)| {
-                        methods_compatible(&call.method, method, *implicit_head)
-                            && matcher::matches(&call.path, pattern)
+                        call_method_matches_route(
+                            Some(&call.method),
+                            method,
+                            *implicit_head,
+                            explicit_head,
+                        ) && matcher::matches(&call.path, pattern)
                     })
                     .map(|(route, _, _, _)| RelationshipEdge {
                         from: RelationshipNode::File(path.clone()),

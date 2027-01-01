@@ -167,6 +167,8 @@ export interface CallSite {
   args: ArgShape[];
   /** A name reference with empty argument fields gives no evidence about call arity. */
   referenceOnly?: boolean;
+  /** The receiver may resolve to this member. */
+  possible?: boolean;
 }
 
 export interface CallSitesResult extends QueryDiagnostics {

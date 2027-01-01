@@ -71,7 +71,9 @@ impl<'a> ScopeVisitor<'a> {
             // calls in the RHS until the assignment actually stores its result.
             let path = self.walk_write_reference(member);
             self.visit_expression(&assign.right);
-            self.apply_member_write(member, path);
+            let replacement =
+                (assign.operator == ast::AssignmentOperator::Assign).then_some(&assign.right);
+            self.apply_member_write(member, path, replacement);
         } else {
             walk::walk_assignment_expression(self, assign);
         }

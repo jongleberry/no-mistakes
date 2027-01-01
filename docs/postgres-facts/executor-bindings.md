@@ -76,7 +76,7 @@ a direct `.query` call on a proven local executor when the receiver is passed
 to a helper or exposed through a returned object. This includes a local factory
 whose relative import resolves inside the configured package. A visible write
 to `.query`, including through a local options object field, still makes
-subsequent calls uncertain. Detached methods, module namespace calls,
+subsequent direct calls uncertain. Detached methods, module namespace calls,
 and transaction lock analysis still require their respective receiver proofs.
 
 Receiver values used as proven SQL bind data or direct executor metadata do not
@@ -122,6 +122,21 @@ the SQL at each call is still checked. A single `const alias = query` or
 `const guarded = options.query` stays unanalyzable. An options bag passed as
 `{ query }` to a configured executor is not a separate escape. An options-bag
 parameter is an escape only where `.query` is read or the parameter is forwarded.
+A conditional or fallback arm may be a property read such as `options.query` or
+`options.borrowedQuery` when the parameter's declared type proves that exact
+property is a configured executor type. A nullish fallback may use an optional
+property, a property read through an optional chain on an optional parameter,
+or a property whose type includes `null` or `undefined`, because the fallback
+covers the absent case; in a chained fallback, the final fallback covers every
+earlier property. A
+conditional may use such a property only when its own truthiness test guards
+that branch. A direct member call uses the non-absent type because an absent
+receiver cannot execute the call. Every
+other arm must also prove; reads through copied or spread objects, opaque or
+unrelated types, destructured bindings, and properties replaced by an unproven
+write do not. A later write keeps the proof only when the replacement is a
+proven executor or its declared type proves the replaced path; assertions and
+opaque replacements do not.
 The four SQL structure low rules also support
 [bounded helper and builder recovery](low-helper-recovery.md): a helper transport
 is cleared only after its executor uses are analyzed. Opaque helpers and

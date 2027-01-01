@@ -73,7 +73,7 @@ struct SymbolFileEdgeInputs<'a> {
     workspace: &'a crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     visible_files: &'a dyn crate::codebase::ts_resolver::VisiblePathLookup,
     graph_files: &'a GraphFiles,
-    http_route_defs: &'a [(PathBuf, String)],
+    http_route_defs: &'a [RouteDef],
     jsdoc_imports: bool,
     interner: &'a PathInterner,
 }

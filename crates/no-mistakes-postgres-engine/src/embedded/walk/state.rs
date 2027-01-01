@@ -71,6 +71,7 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(super) with_depth: u32,
     /// Parameters never written again: their tests must agree.
     pub(super) stable_tests: FxHashSet<u32>,
+    pub(super) choice_truthy_guards: Vec<(u32, String)>,
     pub(super) const_bind_origins: FxHashMap<NonZeroU32, super::stable_binds::BindOrigins>,
     pub(super) scalar_literals: FxHashMap<NonZeroU32, String>,
     pub(crate) head_calls_only: bool,

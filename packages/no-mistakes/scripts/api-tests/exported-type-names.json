@@ -718,6 +718,7 @@
   "ServerContractUnjudged",
   "ServerContractsOptions",
   "ServerContractsReport",
+  "ServerHttpCallSite",
   "ServerRoute",
   "ServerRouteContract",
   "ServerRouteDiagnostic",

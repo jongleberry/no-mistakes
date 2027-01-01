@@ -188,3 +188,40 @@ fn inventory_slots_wait_for_the_first_inventoried_value() {
     assert_eq!(mapped.get(&source), Some(&3));
     assert_eq!(mapped.get(&overflow), Some(&1));
 }
+
+#[test]
+fn single_file_slots_follow_the_inventory_key_until_a_second_key_arrives() {
+    let first = path("a.ts");
+    let last = path("z.ts");
+    let inventory = Arc::new(FileInventory::from_lookup_paths([
+        first.clone(),
+        path("b.ts"),
+        last.clone(),
+    ]));
+    let mut map = FileIdMap::with_inventory(inventory);
+    map.insert(last.clone(), [1usize; 64]);
+    assert_eq!(map.slots.len(), 1);
+    assert_eq!(map.keys().collect::<Vec<_>>(), [&last]);
+    assert_eq!(map.iter().next().unwrap().0, &last);
+    assert_eq!(map.get(&first), None);
+    assert_eq!(map.get_mut(&first), None);
+    assert_eq!(map.remove(&first), None);
+    assert_eq!(map.insert(last.clone(), [2; 64]), Some([1; 64]));
+    for (key, value) in &mut map {
+        assert_eq!(key, &last);
+        value[0] += 1;
+    }
+    let mut mapped = map.map_values(|value| value[0]);
+    assert_eq!(
+        mapped.clone().into_entries().collect::<Vec<_>>(),
+        [(last.clone(), 3)]
+    );
+    assert_eq!(mapped.remove(&last), Some(3));
+    mapped.insert(last.clone(), 4);
+    mapped.insert(first.clone(), 5);
+    assert_eq!(mapped.get(&last), Some(&4));
+    assert_eq!(
+        mapped.into_entries().collect::<Vec<_>>(),
+        [(first, 5), (last, 4)]
+    );
+}

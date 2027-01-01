@@ -1,5 +1,11 @@
+mod siblings;
+pub use siblings::{prefer_plain_siblings, variant as dynamic_route_variant};
+mod converter;
+mod segment;
+mod segment_parse;
 mod uuid;
 use rustc_hash::FxHashSet;
+pub use segment::is_dynamic_definition_segment;
 
 /// Returns `true` if `reference` matches `defined_pattern`.
 /// Preprocessing for `reference`:
@@ -9,6 +15,8 @@ use rustc_hash::FxHashSet;
 /// Segment comparison:
 /// - If `defined_pattern` segment starts with `:` → matches any single non-empty segment
 ///   (including `:param` substituted references)
+/// - Affixed dynamic segments (such as `:name.md`, `v-:id`, `{name}.json`) match
+///   non-empty values and require fixed prefixes and suffixes to agree
 /// - `:param?` matches zero or one non-empty segment
 /// - Final `:param*` and `:param+` segments match zero or more and one or more
 ///   non-empty segments, respectively
@@ -19,6 +27,16 @@ use rustc_hash::FxHashSet;
 ///   converter may consume more than one segment.
 /// - Otherwise: exact string equality (case-sensitive)
 pub fn matches(reference: &str, defined_pattern: &str) -> bool {
+    matches_with_mode(reference, defined_pattern, false)
+}
+
+/// A router may decode a request segment before matching it. Plans keep
+/// both spellings and reject a path only if neither spelling can match.
+pub fn matches_for_test_plan(reference: &str, defined_pattern: &str) -> bool {
+    matches_with_mode(reference, defined_pattern, true)
+}
+
+fn matches_with_mode(reference: &str, defined_pattern: &str, test_plan: bool) -> bool {
     // Strip query and fragment from reference
     let ref_path = reference
         .split('?')
@@ -42,7 +60,11 @@ pub fn matches(reference: &str, defined_pattern: &str) -> bool {
     if at_root && def_segs.first() == Some(&"") && can_omit(&def_segs[1..]) {
         return true;
     }
-    matches_segments(&ref_segs, &def_segs)
+    SegmentMatcher {
+        test_plan,
+        ..SegmentMatcher::default()
+    }
+    .matches(&ref_segs, &def_segs)
 }
 
 /// Returns `true` if `reference` matches any pattern in `defined_patterns`.
@@ -50,13 +72,10 @@ pub fn matches_any(reference: &str, defined_patterns: &[String]) -> bool {
     defined_patterns.iter().any(|p| matches(reference, p))
 }
 
-fn matches_segments(reference: &[&str], defined: &[&str]) -> bool {
-    SegmentMatcher::default().matches(reference, defined)
-}
-
 #[derive(Default)]
 struct SegmentMatcher {
     failed_states: FxHashSet<(usize, usize)>,
+    test_plan: bool,
 }
 
 impl SegmentMatcher {
@@ -89,7 +108,7 @@ impl SegmentMatcher {
                 reference.iter().all(|part| !part.is_empty())
             }
             ([ref_head, ref_rest @ ..], [def_head, def_rest @ ..])
-                if single_segment_matches(ref_head, def_head) =>
+                if self.single_segment_matches(ref_head, def_head) =>
             {
                 self.matches(ref_rest, def_rest)
             }
@@ -101,58 +120,6 @@ impl SegmentMatcher {
             }
             _ => false,
         }
-    }
-
-    fn converter(&mut self, reference: &[&str], segment: &str, rest: &[&str]) -> bool {
-        let Some((prefix, capture)) = segment.split_once('<') else {
-            return false;
-        };
-        let Some((parameter, suffix)) = capture.split_once('>') else {
-            return false;
-        };
-        let kind = parameter.split_once(':').map_or("str", |(kind, _)| kind);
-        if matches!(kind, "uuid" | "uuid-ci") && matches!(reference[0], "*" | ":param") {
-            return self.matches(&reference[1..], rest);
-        }
-        let Some(first) = reference[0].strip_prefix(prefix) else {
-            return false;
-        };
-        if kind == "path" {
-            // A path can stop at any segment boundary before a literal tail.
-            // Memoize failed suffixes when several converters share a route.
-            let state = (reference.len(), rest.len() + 1);
-            if self.failed_states.contains(&state) {
-                return false;
-            }
-            for (i, part) in reference.iter().enumerate() {
-                if part.is_empty() {
-                    break;
-                }
-                let last = if i == 0 { first } else { part };
-                if last
-                    .strip_suffix(suffix)
-                    .is_some_and(|s| i > 0 || !s.is_empty())
-                    && self.matches(&reference[i + 1..], rest)
-                {
-                    return true;
-                }
-            }
-            self.failed_states.insert(state);
-            return false;
-        }
-        let Some(value) = first.strip_suffix(suffix).filter(|s| !s.is_empty()) else {
-            return false;
-        };
-        let valid = match kind {
-            "int" => value.bytes().all(|b| b.is_ascii_digit()),
-            "slug" => value
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_')),
-            "uuid" | "uuid-ci" => uuid::valid(value, kind),
-            "str" => true,
-            _ => false,
-        };
-        valid && self.matches(&reference[1..], rest)
     }
 
     fn matches_optional(&mut self, reference: &[&str], rest: &[&str]) -> bool {
@@ -167,12 +134,27 @@ impl SegmentMatcher {
         }
         matched
     }
-}
 
-fn single_segment_matches(reference: &str, defined: &str) -> bool {
-    reference == defined
-        || (defined.starts_with(':') && !reference.is_empty())
-        || (reference == "*" && is_dynamic_definition_segment(defined))
+    fn single_segment_matches(&self, reference: &str, defined: &str) -> bool {
+        if reference == defined {
+            return true;
+        }
+        if defined.contains('<') && defined.contains('>') {
+            return false;
+        }
+        let Some(parts) = segment::parse_defined_segment(defined) else {
+            return false;
+        };
+        if segment::matches_dynamic_segment(reference, &parts) {
+            return true;
+        }
+        self.test_plan
+            && reference.contains('%')
+            && segment::matches_dynamic_segment(
+                &percent_encoding::percent_decode_str(reference).decode_utf8_lossy(),
+                &parts,
+            )
+    }
 }
 
 fn is_optional(segment: &str) -> bool {
@@ -185,10 +167,6 @@ fn can_omit(segments: &[&str]) -> bool {
             || is_optional(segment)
             || (index + 1 == segments.len() && segment.starts_with(':') && segment.ends_with('*'))
     })
-}
-
-fn is_dynamic_definition_segment(segment: &str) -> bool {
-    segment.starts_with(':') || segment == "*" || segment == "**"
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

@@ -15,8 +15,21 @@ pub(super) fn unproven_queries(
         let mut evidence = choice.evidence;
         let mut gap = choice.gap;
         // Type proof discharges only the property arms, never a sibling factory.
-        if !choice.reads.is_empty() && !pending.typed.proven.remove(&call.seq) {
-            continue;
+        if !choice.reads.is_empty() {
+            let coarse_proven = pending.typed.proven.remove(&call.seq);
+            let Some(flags) = pending.typed.read_proofs.remove(&call.seq) else {
+                if coarse_proven {
+                    pending.typed.proven.insert(call.seq);
+                }
+                continue;
+            };
+            for (index, (_, request)) in choice.reads.iter().enumerate() {
+                let proven = flags.get(index).copied().unwrap_or(false);
+                evidence |= proven || request.configured_executor_key;
+                if !proven {
+                    gap.get_or_insert(request.reason.unwrap_or("unproven executor property"));
+                }
+            }
         }
         for (owners, reason) in choice.groups {
             if kept_owner(kept, &owners)

@@ -107,8 +107,18 @@ fn push_text_branch(
 pub(super) fn record_choice(
     visitor: &mut ScopeVisitor<'_>,
     call: &CallExpression<'_>,
-    choice: crate::embedded::receiver_types::Choice,
+    mut choice: crate::embedded::receiver_types::Choice,
 ) {
+    if call.optional
+        || visitor.choice_truthy_guarded(&call.callee)
+        || unwrap_ts_wrappers(&call.callee)
+            .as_member_expression()
+            .is_some_and(|member| member.optional())
+    {
+        for request in choice.reads.values_mut() {
+            request.absent_ok = true;
+        }
+    }
     let span = call.callee.span();
     let name = visitor.source[span.start as usize..span.end as usize].to_owned();
     // Source-only extraction consumes confirmed calls without a project resolver.
@@ -154,6 +164,9 @@ pub(super) fn record_choice(
         super::push_confirmed(visitor, call, name);
         return;
     };
+    if !choice.evidence {
+        return;
+    }
     if visitor.executor_options.read_namespace_executors {
         super::namespace::record_unread_call(visitor, call);
     }

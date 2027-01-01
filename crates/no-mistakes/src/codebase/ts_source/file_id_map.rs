@@ -10,19 +10,16 @@ use std::sync::Arc;
 #[derive(Clone)]
 pub struct FileIdMap<T> {
     inventory: Arc<FileInventory>,
+    first: usize,
     slots: Vec<Option<T>>,
     overflow: FxHashMap<PathBuf, T>,
 }
 
 impl<T> Default for FileIdMap<T> {
     fn default() -> Self {
-        Self {
-            inventory: Arc::new(FileInventory::from_lookup_paths(
-                std::iter::empty::<PathBuf>(),
-            )),
-            slots: Vec::new(),
-            overflow: fx_map(),
-        }
+        Self::with_inventory(Arc::new(FileInventory::from_lookup_paths(
+            std::iter::empty::<PathBuf>(),
+        )))
     }
 }
 
@@ -31,6 +28,7 @@ impl<T> FileIdMap<T> {
     pub fn with_inventory(inventory: Arc<FileInventory>) -> Self {
         Self {
             inventory,
+            first: 0,
             slots: Vec::new(),
             overflow: fx_map(),
         }
@@ -57,6 +55,10 @@ impl<T> FileIdMap<T> {
         Self::from_iter_with_inventory(entries, inventory)
     }
 
+    fn relative_index(&self, path: &Path) -> Option<usize> {
+        self.slot_index(path)?.checked_sub(self.first)
+    }
+
     fn slot_index(&self, path: &Path) -> Option<usize> {
         let id = self.inventory.id_for_path(path)?;
         // Inventory lookup may collapse equivalent spellings. Map keys stay
@@ -65,7 +67,7 @@ impl<T> FileIdMap<T> {
     }
 
     pub fn get(&self, path: &Path) -> Option<&T> {
-        if let Some(index) = self.slot_index(path) {
+        if let Some(index) = self.relative_index(path) {
             if let Some(value) = self.slots.get(index).and_then(Option::as_ref) {
                 return Some(value);
             }
@@ -75,7 +77,7 @@ impl<T> FileIdMap<T> {
 
     #[doc(hidden)]
     pub fn get_mut(&mut self, path: &Path) -> Option<&mut T> {
-        if let Some(index) = self.slot_index(path) {
+        if let Some(index) = self.relative_index(path) {
             if let Some(value) = self.slots.get_mut(index).and_then(Option::as_mut) {
                 return Some(value);
             }
@@ -83,13 +85,6 @@ impl<T> FileIdMap<T> {
         self.overflow.get_mut(path)
     }
 
-    #[cfg(any(test, feature = "test-support"))]
-    #[doc(hidden)]
-    pub fn insert(&mut self, path: PathBuf, value: T) -> Option<T> {
-        self.insert_inner(path, value)
-    }
-
-    #[cfg(not(any(test, feature = "test-support")))]
     #[doc(hidden)]
     pub fn insert(&mut self, path: PathBuf, value: T) -> Option<T> {
         self.insert_inner(path, value)
@@ -97,12 +92,17 @@ impl<T> FileIdMap<T> {
 
     fn insert_inner(&mut self, path: PathBuf, value: T) -> Option<T> {
         if let Some(index) = self.slot_index(&path) {
-            // A scoped check can leave entire fact maps empty. Avoid initializing
-            // a wide slot for every repository file until we store a fact.
+            // One-file checks share the repository inventory. Only pay for
+            // dense slots when a second distinct inventory key arrives.
             if self.slots.is_empty() {
+                self.first = index;
+                self.slots.push(None);
+            } else if self.slots.len() == 1 && self.first != index {
                 self.slots.resize_with(self.inventory.len(), || None);
+                self.slots.swap(0, self.first);
+                self.first = 0;
             }
-            let previous = self.slots[index].replace(value);
+            let previous = self.slots[index - self.first].replace(value);
             return previous.or_else(|| self.overflow.remove(&path));
         }
         self.overflow.insert(path, value)
@@ -114,7 +114,7 @@ impl<T> FileIdMap<T> {
     }
 
     fn remove_inner(&mut self, path: &Path) -> Option<T> {
-        if let Some(index) = self.slot_index(path) {
+        if let Some(index) = self.relative_index(path) {
             let previous = self.slots.get_mut(index).and_then(Option::take);
             return previous.or_else(|| self.overflow.remove(path));
         }
@@ -137,8 +137,7 @@ impl<T> FileIdMap<T> {
     }
 
     pub fn keys(&self) -> impl Iterator<Item = &PathBuf> {
-        self.inventory
-            .as_paths()
+        self.inventory.as_paths()[self.first..]
             .iter()
             .zip(self.slots.iter())
             .filter_map(|(path, slot)| slot.as_ref().map(|_| path))
@@ -177,6 +176,7 @@ impl<T> FileIdMap<T> {
         slots.extend(self.slots.into_iter().map(|slot| slot.map(&mut map)));
         FileIdMap {
             inventory: self.inventory,
+            first: self.first,
             slots,
             overflow: self
                 .overflow

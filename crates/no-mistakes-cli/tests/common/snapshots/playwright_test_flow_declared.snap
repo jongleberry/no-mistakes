@@ -45,11 +45,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "consumer": "playwright-test-flow",
-          "file": "cases/local-action.spec.ts",
-          "message": "test on line 4: could not establish whether the navigation helper confirms the destination or performs a user action at the statement on line 5, in the call to `visitClick`"
-        },
-        {
-          "consumer": "playwright-test-flow",
           "file": "cases/local-forward.spec.ts",
           "message": "test on line 4: could not establish the full navigation count after a partial helper at the statement on line 5, in the call to `visitForward`"
         },
@@ -57,16 +52,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "consumer": "playwright-test-flow",
           "file": "cases/local-forward.spec.ts",
           "message": "test on line 4: could not establish whether the navigation helper confirms the destination or performs a user action at the statement on line 5, in the call to `visitForward`"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "cases/local-opaque.spec.ts",
-          "message": "test on line 4: could not establish whether the navigation helper confirms the destination at the statement on line 5, in the call to `visitOpaque`"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "cases/local-return.spec.ts",
-          "message": "test on line 4: could not establish whether the navigation helper performs a user action at the statement on line 5, in the call to `visitOpaque`"
         },
         {
           "consumer": "playwright-test-flow",
@@ -351,28 +336,8 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "consumer": "playwright-test-flow",
-          "file": "cases/local-action.spec.ts",
-          "message": "test on line 4: the helper has a statement the check cannot follow at the statement on line 5, in the call to `visitClick`"
-        },
-        {
-          "consumer": "playwright-test-flow",
           "file": "cases/local-forward.spec.ts",
           "message": "test on line 4: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 5, in the call to `delegate`"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "cases/local-opaque.spec.ts",
-          "message": "test on line 4: the helper has a statement the check cannot follow at the statement on line 5, in the call to `visitOpaque`"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "cases/local-policy.spec.ts",
-          "message": "test on line 4: the helper has a statement the check cannot follow at the statement on line 5, in the call to `visitClick`"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "cases/local-return.spec.ts",
-          "message": "test on line 4: the helper has a statement the check cannot follow at the statement on line 5, in the call to `visitOpaque`"
         },
         {
           "consumer": "playwright-test-flow",
@@ -489,6 +454,20 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "Navigation target `/private` matches disallowed pattern `^/private`. Navigated by helper `visitForward`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await visitForward(page, \"/private\");"
+        },
+        {
+          "file": "cases/local-policy.spec.ts",
+          "line": 4,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `visitClick`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"local-policy\", async ({ page }) => {"
+        },
+        {
+          "file": "cases/local-policy.spec.ts",
+          "line": 7,
+          "message": "Navigation target `/private` matches disallowed pattern `^/private`. Navigated by helper `visitClick`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await visitClick(page, \"/private\");"
         },
         {
           "file": "cases/local-twice.spec.ts",

@@ -89,7 +89,7 @@ fn edge_without_queue_labels((from, to, kind): &Edge) -> Edge {
     (
         without_queue_label(from),
         without_queue_label(to),
-        kind.clone(),
+        *kind,
     )
 }
 

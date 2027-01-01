@@ -116,20 +116,24 @@ fn matching_targets(
         .collect()
 }
 
+pub(crate) struct ConfiguredSelection<'a> {
+    pub(crate) used: &'a mut HashSet<String>,
+    pub(crate) selected_map: &'a mut BTreeMap<PathBuf, SelectedTest>,
+    pub(crate) group_results: &'a mut Vec<TestPlanGroupResult>,
+    pub(crate) fallback_reasons: &'a mut Vec<String>,
+}
+
 pub(crate) fn apply_configured(
     root: &Path,
     all_tests: &[PathBuf],
     limit: Option<usize>,
     fallback: AliasFallback,
-    used: &mut HashSet<String>,
-    selected_map: &mut BTreeMap<PathBuf, SelectedTest>,
-    group_results: &mut Vec<TestPlanGroupResult>,
-    fallback_reasons: &mut Vec<String>,
+    out: ConfiguredSelection<'_>,
 ) {
     let mut new_candidates = Vec::new();
     for test in fallback.candidates {
         let path = no_mistakes_core::config::resolve(root, Path::new(&test.test_file));
-        if let Some(existing) = selected_map.get_mut(&path) {
+        if let Some(existing) = out.selected_map.get_mut(&path) {
             merge_selected(existing, &test);
         } else {
             new_candidates.push(test);
@@ -138,20 +142,20 @@ pub(crate) fn apply_configured(
     let count = new_candidates.len();
     let picked = stable_take(new_candidates, limit.unwrap_or(count));
     for test in &picked {
-        used.insert(test.test_file.clone());
+        out.used.insert(test.test_file.clone());
         let path = no_mistakes_core::config::resolve(root, Path::new(&test.test_file));
-        selected_map.insert(path, test.clone());
+        out.selected_map.insert(path, test.clone());
     }
     if count > 0 {
-        group_results.push(TestPlanGroupResult {
+        out.group_results.push(TestPlanGroupResult {
             r#type: "dependencies".to_string(),
             truncation: GroupTruncation::new(picked.len(), count),
             selected: picked.iter().map(|test| test.test_file.clone()).collect(),
-            remaining: all_tests.len().saturating_sub(used.len()),
+            remaining: all_tests.len().saturating_sub(out.used.len()),
             limit,
         });
     }
-    if !fallback_reasons.contains(&fallback.reason) {
-        fallback_reasons.push(fallback.reason);
+    if !out.fallback_reasons.contains(&fallback.reason) {
+        out.fallback_reasons.push(fallback.reason);
     }
 }

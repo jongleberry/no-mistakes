@@ -174,7 +174,7 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
             );
             if let Some(fallback) = alias {
                 let limit = has_global_limit.then(|| global_limit.saturating_sub(used.len()));
-                vitest_alias_fallback::apply_configured(root, all_tests, limit, fallback, &mut used, &mut selected_map, &mut group_results, &mut fallback_reasons);
+                vitest_alias_fallback::apply_configured(root, all_tests, limit, fallback, vitest_alias_fallback::ConfiguredSelection { used: &mut used, selected_map: &mut selected_map, group_results: &mut group_results, fallback_reasons: &mut fallback_reasons });
             }
         }
         Ok(Err((selected_map, group_results, warnings, fallback_reasons, vitest_setup_fallback.diagnostics)))

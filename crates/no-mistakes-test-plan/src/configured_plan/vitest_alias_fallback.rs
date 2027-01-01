@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 mod scope;
-pub(crate) use scope::{apply_configured, is_vite_aliasable_module};
+pub(crate) use scope::{apply_configured, is_vite_aliasable_module, ConfiguredSelection};
 
 pub(crate) struct AliasFallback {
     pub(crate) reason: String,
@@ -135,8 +135,7 @@ pub(crate) fn apply_union(
     root: &Path,
     (changed_files, deleted_files): (&[PathBuf], &[PathBuf]),
     projects: &[ConfigProject],
-    discovered: &DiscoveredTests,
-    test_filter: Option<&TestFileFilter>,
+    (discovered, test_filter): (&DiscoveredTests, Option<&TestFileFilter>),
     selected_map: &mut HashMap<PathBuf, SelectedTest>,
     (warnings_out, warnings_seen): (&mut Vec<Warning>, &mut HashSet<WarningKey>),
     reasons: &mut Vec<String>,

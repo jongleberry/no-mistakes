@@ -13,6 +13,13 @@ use std::path::PathBuf;
 
 mod entries;
 
+#[derive(Default)]
+struct ResolveOut {
+    readable: Vec<(String, String)>,
+    unread: Vec<UnreadVitestAlias>,
+    site: Option<(PathBuf, u32)>,
+}
+
 pub(super) type AliasRead = (VitestAliases, Option<(PathBuf, u32)>);
 
 pub(super) fn read(
@@ -36,18 +43,10 @@ pub(super) fn read(
             None,
         );
     };
-    let mut readable = Vec::new();
-    let mut unread = Vec::new();
-    let mut site = None;
+    let mut out = ResolveOut::default();
     let mut seen = BTreeSet::new();
-    read_resolve(
-        resolve,
-        ctx,
-        sources,
-        &mut seen,
-        (&mut readable, &mut unread, &mut site),
-    );
-    (VitestAliases::from_read(readable, unread), site)
+    read_resolve(resolve, ctx, sources, &mut seen, &mut out);
+    (VitestAliases::from_read(out.readable, out.unread), out.site)
 }
 
 fn read_resolve<'a>(
@@ -55,46 +54,41 @@ fn read_resolve<'a>(
     ctx: &Ctx<'a, '_>,
     sources: &mut Vec<ListSource>,
     seen: &mut BTreeSet<u32>,
-    out: (
-        &mut Vec<(String, String)>,
-        &mut Vec<UnreadVitestAlias>,
-        &mut Option<(PathBuf, u32)>,
-    ),
+    out: &mut ResolveOut,
 ) {
     if !seen.insert(resolve.span.start) {
-        push_unread(out.1, ctx, resolve.span.start, "resolve");
+        push_unread(&mut out.unread, ctx, resolve.span.start, "resolve");
         return;
     }
-    let (readable, unread, site) = out;
     for field in &resolve.properties {
         match field {
             ObjectPropertyKind::ObjectProperty(field) => match field.key.static_name() {
                 Some(name) if name == "alias" => {
                     let (aliases, alias_site) =
                         read_map(&field.value, "resolve.alias", ctx, sources);
-                    *readable = aliases.readable;
-                    *unread = aliases.unread;
-                    *site = alias_site;
+                    out.readable = aliases.readable;
+                    out.unread = aliases.unread;
+                    out.site = alias_site;
                 }
                 Some(_) => {}
-                None => push_unread(unread, ctx, field.span.start, "resolve"),
+                None => push_unread(&mut out.unread, ctx, field.span.start, "resolve"),
             },
             ObjectPropertyKind::SpreadProperty(spread) => {
                 match resolve_same_file_binding(&spread.argument, ctx, sources) {
                     Some(Expression::ObjectExpression(nested)) => {
-                        read_resolve(nested, ctx, sources, seen, (readable, unread, site));
+                        read_resolve(nested, ctx, sources, seen, out);
                     }
                     _ if spread_keys::may_set(&spread.argument, &["alias"], &ctx.bindings) => {
-                        push_unread(unread, ctx, spread.span.start, "resolve");
+                        push_unread(&mut out.unread, ctx, spread.span.start, "resolve");
                     }
                     _ => {}
                 }
             }
             ObjectPropertyKind::MethodProperty(method) => match method.key.static_name() {
                 Some(name) if name == "alias" => {
-                    push_unread(unread, ctx, method.span.start, "resolve.alias");
+                    push_unread(&mut out.unread, ctx, method.span.start, "resolve.alias");
                 }
-                None => push_unread(unread, ctx, method.span.start, "resolve"),
+                None => push_unread(&mut out.unread, ctx, method.span.start, "resolve"),
                 Some(_) => {}
             },
         }

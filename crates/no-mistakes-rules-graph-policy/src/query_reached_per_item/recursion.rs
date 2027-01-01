@@ -20,27 +20,45 @@ pub(super) fn check_recursion(
     excluded: &[NodeId],
     reported_offsets: &mut BTreeSet<(PathBuf, u32)>,
     findings: &mut Vec<Pending>,
-) {
+) -> anyhow::Result<()> {
     let excluded_set: FxHashSet<&NodeId> = excluded.iter().collect();
     let sccs = ctx.graph.call_sccs_excluding(&excluded_set);
     if sccs.is_empty() {
-        return;
+        return Ok(());
     }
 
     let (cyclic_sites, cycle_nodes) = reach::cycle_sites(ctx, kind, excluded, &sccs);
     if cyclic_sites.is_empty() {
-        return;
+        return Ok(());
     }
+    super::prerequisites::require_reachable(
+        ctx.graph,
+        cyclic_sites
+            .iter()
+            .filter(|(site, _, _)| ctx.filter.is_match(&site.file))
+            .map(|(site, _, _)| (*site, None)),
+        excluded,
+        ctx.session,
+    )?;
     let reach_roots = reach::collect_reach_roots(ctx, &cyclic_sites, &cycle_nodes, excluded);
-    let reachable = traces::map_sink_paths(ctx.graph, &reach_roots, sinks, excluded, |paths| {
-        let proven = traces::best_reach(paths, sinks, |path, sink| {
-            reach::unconditional_path(ctx.graph, ctx.facts, path, sink)
-        });
-        classify::SinkEvidence {
-            possible: !paths.is_empty(),
-            proven,
-        }
-    });
+    let reachable = traces::map_sink_paths(
+        ctx.graph,
+        &reach_roots,
+        sinks,
+        excluded,
+        |_, _| true,
+        |paths| !paths.is_empty(),
+    );
+    // Filter before choosing a predecessor so a conditional route cannot
+    // hide another route to the same query owner.
+    let proven = traces::map_sink_paths(
+        ctx.graph,
+        &cycle_nodes,
+        sinks,
+        excluded,
+        |from, to| reach::proven_edge(ctx, from, to),
+        |paths| traces::best_reach(paths, sinks, |owner, site| reach::runs(ctx, owner, site)),
+    );
     let pass = classify::PassCheck {
         ctx,
         configured_sinks,
@@ -133,7 +151,7 @@ pub(super) fn check_recursion(
         }
         if let Some(reach) = proven_target
             .filter(|target| reach::can_reach(&proven_edges, target, &caller))
-            .and_then(|target| reachable.get(target)?.proven.as_ref())
+            .and_then(|target| proven.get(target)?.as_ref())
         {
             emit::emit_repeating(ctx, site, kind, &message, reach, reported_offsets, findings);
         } else {
@@ -145,4 +163,5 @@ pub(super) fn check_recursion(
             );
         }
     }
+    Ok(())
 }

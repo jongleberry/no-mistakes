@@ -188,7 +188,7 @@ pub(super) fn check_effect(
             &excluded,
             &mut reported_offsets,
             findings,
-        );
+        )?;
     }
     Ok(())
 }

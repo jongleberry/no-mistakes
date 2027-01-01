@@ -1,0 +1,11 @@
+effects:
+  postgres:
+    targets:
+      - { module: '@db', export: query }
+rules:
+  - rule: query-reached-per-item
+    scope: repository
+    include: [query-cycle.ts]
+    options:
+      effects: [postgres]
+      checkRecursion: true

@@ -167,3 +167,33 @@ fn recursion_requires_unconditional_calls_and_queries() {
     }
     assert!(calls("ignore", true).is_empty());
 }
+
+#[test]
+fn recursion_searches_unconditional_routes_before_selecting_a_trace() {
+    let dir = "query-reached-per-item/recursion-routes";
+    let result = assert_saved_fixture_report(
+        "query_reached_per_item_recursion_routes",
+        &[
+            rule("report", dir, "report.yml"),
+            rule("ignore", dir, "ignore.yml"),
+        ],
+        &[],
+        &[],
+    );
+    for label in ["report", "ignore"] {
+        let targets: Vec<_> = result[label]["report"]["rules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| r["target"].as_str().unwrap())
+            .collect();
+        assert_eq!(
+            targets,
+            [
+                "postgres: parallel → parallel → helper → read",
+                "postgres: shortcut → shortcut → wrapper → helper → read",
+                "postgres: tie → tie → wrapper → helper → read",
+            ]
+        );
+    }
+}

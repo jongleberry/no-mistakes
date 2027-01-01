@@ -112,6 +112,9 @@ page reads. Queries made for individual rows on each page still count.
 
 With `options.checkRecursion` enabled (off by default), the rule follows resolved calls across files.
 Exclusions can break a cycle. A path filter limits where findings appear.
+If a cycle in scope can call a file that failed to parse, the check reports
+the source failure even when the file is outside the filter. Partial checks
+also mark the affected caller as incomplete.
 
 The rule stays quiet when there is no cycle or no reachable configured sink.
 For a single self-call it also recognizes these cases.
@@ -135,6 +138,8 @@ run on every pass. Each call in the cycle and each helper on the way to the
 query must have a known owner and one resolved target. The same test applies
 to the query itself. Each must run unconditionally, except that a direct
 self-call can re-enable its own plain parameter test.
+A conditional shortcut cannot hide an unconditional route to the same
+query. The finding shows the shortest proven route, even under `ignore`.
 
 For example, `if (first) await read(); await visit(false)` is uncertain. The
 call to `visit` repeats, but the query is guarded. A conditional expression,

@@ -1,18 +1,13 @@
-use super::super::{traces::Reach, traces::SinkMap, EffectCheck, NodeId, ResolvedCallSite, Sinks};
+use super::super::{traces::SinkMap, EffectCheck, NodeId, ResolvedCallSite, Sinks};
 use no_mistakes_core::codebase::dependencies::extract::{
     RecursionFacts, RecursiveCallFacts, Retry,
 };
 use no_mistakes_core::fx::FxHashMap;
 use std::collections::BTreeMap;
 
-pub(super) struct SinkEvidence {
-    pub possible: bool,
-    pub proven: Option<Reach>,
-}
-
 impl PassCheck<'_> {
     pub fn may_reach(&self, node: &NodeId) -> bool {
-        self.reachable.get(node).is_some_and(|e| e.possible)
+        self.reachable.get(node).copied().unwrap_or(false)
     }
 }
 
@@ -21,7 +16,7 @@ pub(super) struct PassCheck<'a> {
     pub configured_sinks: &'a Sinks<'a>,
     pub sccs: &'a FxHashMap<NodeId, usize>,
     pub excluded: &'a [NodeId],
-    pub reachable: &'a BTreeMap<NodeId, SinkEvidence>,
+    pub reachable: &'a BTreeMap<NodeId, bool>,
 }
 
 // A single graph node can still have an unresolved alternative.

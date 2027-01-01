@@ -29,6 +29,21 @@ impl DepGraph {
         excluded: &FxHashSet<&NodeId>,
         excluded_edges: Option<&CallEdgeExclusions>,
     ) -> CallSinkSearch {
+        self.call_sink_search_where(root, sinks, excluded, |from, to| {
+            !excluded_edges
+                .is_some_and(|edges| edges.get(from).is_some_and(|targets| targets.contains(to)))
+        })
+    }
+
+    /// Apply the edge policy before marking a neighbor seen. A rejected
+    /// shortcut must leave the node available to a longer accepted path.
+    pub fn call_sink_search_where(
+        &self,
+        root: &NodeId,
+        sinks: &FxHashSet<&NodeId>,
+        excluded: &FxHashSet<&NodeId>,
+        accepts: impl Fn(&NodeId, &NodeId) -> bool,
+    ) -> CallSinkSearch {
         let edges = self.traversal_edges();
         let mut out = Vec::new();
         let mut reached = fx_set();
@@ -48,11 +63,7 @@ impl DepGraph {
                     for (neighbor, kind) in neighbors {
                         if *kind != EdgeKind::Call
                             || excluded.contains(neighbor)
-                            || excluded_edges.is_some_and(|excluded| {
-                                excluded
-                                    .get(node)
-                                    .is_some_and(|targets| targets.contains(neighbor))
-                            })
+                            || !accepts(node, neighbor)
                             || !seen.insert(neighbor)
                         {
                             continue;
@@ -80,6 +91,9 @@ impl DepGraph {
             }
             reached.extend(seen.iter().map(|node| (*node).clone()));
         }
-        CallSinkSearch { traces: out, reached }
+        CallSinkSearch {
+            traces: out,
+            reached,
+        }
     }
 }

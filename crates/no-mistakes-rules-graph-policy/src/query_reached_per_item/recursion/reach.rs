@@ -118,30 +118,23 @@ pub(super) fn cycle_sites<'a>(
     (cyclic_sites, cycle_nodes)
 }
 
-/// Verify both the final sink and every intermediate call in this particular
-/// trace. A conditional shortcut must not supply evidence for another path.
-pub(super) fn unconditional_path(
-    graph: &super::super::DepGraph,
-    facts: &super::super::CheckFactMap,
-    path: &[NodeId],
-    sink: &ResolvedCallSite,
-) -> bool {
-    let runs = |owner: &NodeId, site: &ResolvedCallSite| {
-        let cf = facts
-            .get_ts_facts(&site.file)
-            .and_then(|f| f.recursion_facts.call_facts.get(&site.offset));
-        super::classify::runs_unconditionally(site, owner, cf)
-    };
-    path.last().is_some_and(|owner| runs(owner, sink))
-        && path.windows(2).all(|pair| {
-            let (from, to) = (&pair[0], &pair[1]);
-            from.as_file().is_some_and(|file| {
-                graph.call_sites_in_file(file).iter().any(|site| {
-                    site.caller_id.is_some()
-                        && super::classify::known_target(site) == Some(to)
-                        && super::super::source_node(site) == *from
-                        && runs(from, site)
-                })
-            })
+pub(super) fn runs(ctx: &EffectCheck<'_>, owner: &NodeId, site: &ResolvedCallSite) -> bool {
+    let cf = ctx
+        .facts
+        .get_ts_facts(&site.file)
+        .and_then(|f| f.recursion_facts.call_facts.get(&site.offset));
+    super::classify::runs_unconditionally(site, owner, cf)
+}
+
+// A canonical edge may represent several call sites. One unconditional
+// site is sufficient even if the same caller also has a guarded shortcut.
+pub(super) fn proven_edge(ctx: &EffectCheck<'_>, from: &NodeId, to: &NodeId) -> bool {
+    from.as_file().is_some_and(|file| {
+        ctx.graph.call_sites_in_file(file).iter().any(|site| {
+            site.caller_id.is_some()
+                && super::classify::known_target(site) == Some(to)
+                && super::source_node(site) == *from
+                && runs(ctx, from, site)
         })
+    })
 }

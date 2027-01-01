@@ -60,7 +60,7 @@ fn metadata_route(
     }
     let filename = metadata_filename(metadata, metadata_hash(parent).as_deref());
     let path = join_route(&parent_pattern, &filename);
-    let omitted_generated_export = omitted_generated_export(metadata, &file, has_export);
+    let omitted_generated_export = omitted_generated_export(metadata, file, has_export);
     Some(MetadataRoute {
         file: file.to_path_buf(),
         path,

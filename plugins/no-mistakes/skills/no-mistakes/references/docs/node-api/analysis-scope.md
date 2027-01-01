@@ -125,11 +125,11 @@ visible `tsconfig.json` shares its directory, project references add their
 configs. When no config covers a file, the nearest valid ancestor config is
 used.
 
-Without an explicit `tsconfig`, `importers()`, `exportsOf()`, `deadExports()` and
-`callSites()` consider rooted configs, nested configs with an effective
-`baseUrl`, and configs below those nested projects. Each importing file uses
-its nearest covering config, so a child project can supply its own aliases
-even when it has no `baseUrl` of its own.
+Without an explicit `tsconfig`, `importers()`, `exportsOf()` and `deadExports()`
+consider rooted configs, nested configs with an effective `baseUrl`, and
+configs below those nested projects. `callSites()` also considers nested
+projects that define only `paths` without a `baseUrl`. Each importing file
+uses its nearest covering config.
 
 An explicit `tsconfig` forces one config for the entire request.
 

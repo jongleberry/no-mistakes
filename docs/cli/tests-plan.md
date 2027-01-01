@@ -833,7 +833,8 @@ listed packages that depend on it. With no listed dependent it adds nothing
 unless the planner selects the whole configured suite. Apart from an untraced
 fixture, a file does not use this unlisted-package fallback only when a test
 target or a `#[cfg(test)]` module positively reaches it and no product target
-or build script statically reads or embeds it. Absence from the product module
+or build script statically reads or embeds it. An incomplete build script
+disables this test-only exception. Absence from the product module
 tree is not enough: a `.rs` file that no target or module declares still uses
 the fallback.
 

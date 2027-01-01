@@ -74,3 +74,52 @@ fn a_list_past_the_item_limit_stays_unread() {
     assert_eq!(join(MAX_ITEMS), Some(vec![longest]));
     assert_eq!(join(MAX_ITEMS + 1), None);
 }
+
+#[test]
+fn known_strings_reach_formatters_and_guards_without_certifying_dynamic_inputs() {
+    let programs = load("format-items.ts");
+    let one = |sql: &str| Some(vec![format!("str:{sql}")]);
+    assert_eq!(
+        exec(&programs, "columns", &[]),
+        one("i.title, count(*) AS total")
+    );
+    assert_eq!(
+        exec(&programs, "literalPrefix", &[]),
+        one("p.title, count(*) AS total")
+    );
+    let names = SiteArg::Array(vec![lit("title")].into());
+    assert_eq!(exec(&programs, "render", &[names, SiteArg::Scalar]), None);
+    assert_eq!(exec(&programs, "guarded", &[lit("items")]), one("items"));
+    for name in ["guarded", "validated"] {
+        assert_eq!(exec(&programs, name, &[SiteArg::Scalar]), None);
+    }
+    for name in ["supplied", "optional"] {
+        assert_eq!(
+            exec(&programs, name, &[SiteArg::Scalar, lit("items")]),
+            None
+        );
+    }
+    assert_eq!(exec(&programs, "mutable", &[]), None);
+    for name in ["forwarded", "otherTest", "computed"] {
+        assert_eq!(exec(&programs, name, &[lit("abc")]), None, "{name}");
+    }
+    assert_eq!(exec(&programs, "leaked", &[]), None);
+    assert_eq!(
+        exec(&programs, "partial", &[SiteArg::Scalar, SiteArg::Scalar]),
+        None
+    );
+    assert_eq!(
+        exec(&programs, "multilineClause", &[lit("id")]),
+        one("SELECT id FROM items ORDER BY\n  id LIMIT 3")
+    );
+    for unknown in [SiteArg::Scalar, lit("id\nFROM other"), lit("\u{10fffe}")] {
+        assert_eq!(exec(&programs, "multilineClause", &[unknown]), None);
+    }
+    let shadowed = load("shadow-date.ts");
+    assert_eq!(exec(&shadowed, "columns", &[]), None);
+    assert_eq!(exec(&load("changed-keys.ts"), "columns", &[]), None);
+    assert_eq!(
+        exec(&shadowed, "check", &[lit("items"), SiteArg::Scalar]),
+        None
+    );
+}

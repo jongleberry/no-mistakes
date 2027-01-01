@@ -61,7 +61,12 @@ fn callback(scope: &mut Scope<'_, '_>, call: &CallExpression<'_>) -> Option<(Str
     scope.declared.push(name.name.to_string());
     let value = expr::lower(scope, body);
     scope.declared.truncate(mark);
-    builds_a_value(&value).then(|| (name.name.to_string(), value))
+    // A formatter is evaluated by the ordinary helper interpreter, with
+    // only known strings. It cannot receive the list or a builder.
+    let formatter = matches!(&value, Expr::Call(_, args, _) if args.iter().all(|arg| {
+        matches!(arg, Expr::Ident(_) | Expr::Lit(_))
+    }));
+    (formatter || builds_a_value(&value)).then(|| (name.name.to_string(), value))
 }
 
 /// Literals, names, templates and choices between them. A call may do anything.

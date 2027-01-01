@@ -176,6 +176,10 @@ pub enum Expr {
     Pure(Vec<Expr>),
     /// `typeof value`: a string, exact when the value is.
     Typeof(Box<Expr>),
+    /// Literal regular expression guarding an immediate throw.
+    RegexRejection(String),
+    /// Only decided on a primitive argument to the global Date check.
+    DateInstance(String),
     /// Read-only syntax (`RegExp`, arithmetic/comparisons); `exec` fails.
     ReadOnly(Vec<Expr>),
     /// `await expr`; `exec` fails, `keeps_builders` checks the inner value.

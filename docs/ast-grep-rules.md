@@ -29,6 +29,12 @@ time, rather than as a new native Rust-source `no-mistakes` rule.
 - `.ast-grep/rule-tests/*.yml` — `valid`/`invalid` snippets per rule, run via
   `ast-grep test --skip-snapshot-tests` (no `fix:` is used by either rule, so
   there is nothing to snapshot).
+- `.ast-grep/check-included-rust.py` — finds literal Rust `include!` targets
+  outside `fixtures/` and `test-cases/` and runs rustfmt on each. The check
+  lists missing files and fragments that cannot be parsed on their own.
+- `.ast-grep/included-rust-baseline.txt` — lists existing formatting differences.
+  Format new files before pushing. When you format an existing file, remove
+  its path from this list. The baseline can only shrink.
 - `.ast-grep/inline-fixture-write-allowlist.txt` — justified runtime exceptions.
 - `.ast-grep/inline-fixture-write-baseline.txt` — the completed migration's empty
   baseline. Keep the file empty; it cannot grow again.
@@ -42,6 +48,7 @@ Run locally:
 ```sh
 ast-grep test --skip-snapshot-tests
 ast-grep scan --off=no-inline-test-fixture-write --off=no-inline-test-fixture-write-cfg --off=no-raw-path-string-outside-platform-crate --off=no-discarded-source-read
+python3 .ast-grep/check-included-rust.py --base "$(git merge-base HEAD origin/main)"
 python3 .ast-grep/check-inline-fixture-writes.py --base "$(git merge-base HEAD origin/main)"
 python3 .ast-grep/check-raw-path-strings.py --base "$(git merge-base HEAD origin/main)"
 ```

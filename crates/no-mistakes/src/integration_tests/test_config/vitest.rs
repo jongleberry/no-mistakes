@@ -51,6 +51,7 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
                 .into_iter()
                 .map(|options| {
                     to_project(
+                        path,
                         config_dir,
                         root,
                         mapped.unwrap_or(root),
@@ -89,6 +90,7 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
         .into_iter()
         .map(|options| {
             to_project(
+                path,
                 config_dir,
                 root,
                 mapped.unwrap_or(root),
@@ -103,6 +105,7 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
 pub(in crate::integration_tests) fn unread_project(input: ConfigProjectInput<'_>) -> ConfigProject {
     let options = project_arrays::unread_config();
     let mut project = to_project(
+        input.path,
         input.config_dir,
         input.root,
         input.root,

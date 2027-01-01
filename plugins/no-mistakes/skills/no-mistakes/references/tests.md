@@ -43,7 +43,9 @@ limits this diagnostic to setup fallbacks that contribute a matching test.
 
 For a Vitest `exclude` or `includeSource` warning, check `fallback_triggered`
 before expanding the run. A test already selected by the same config with
-no importers can stay targeted. Keep the warning for strict config checks.
+no project filter and no possible importers can stay targeted. If the test
+runs only under a named project, the planner still recommends the full suite.
+Keep the warning for strict config checks.
 
 When `jest-callback-scope` appears, compare the returned settings with
 `jest --listTests --config <config>`. A readable callback can narrow the
@@ -70,8 +72,9 @@ addon call directly or in conditional arrays, logical expressions or spreads.
 If any branch can omit the addon, the planner also keeps ordinary `include`
 matches or Vitest's defaults when omitted. Other plugin calls such as `react()`
 can appear alongside the addon or in the other branch. The planner warns
-about an unreadable imported plugin list in a branch or spread only when
-it appears beside a visible `storybookTest()` call. Inline the list to expose
+about an unreadable imported plugin list in a branch or spread when the
+import traces to the Storybook addon or the list appears beside a visible
+`storybookTest()` call. Inline the list to expose
 the addon calls. In `configDir`, use `process.cwd()` alone,
 in a template string or with Node's `resolve` or `join` for paths relative to
 the planned command. A namespace call or wrapper can hide the options.

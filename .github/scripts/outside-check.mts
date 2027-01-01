@@ -33,7 +33,7 @@ export function download(url, path, timeout = 40000) {
   if (result.status !== 0) throw new Error(result.stderr?.toString() || String(result.error));
 }
 
-function release(dir, fetchFile, output) {
+export function release(dir, fetchFile, output) {
   const metadata = join(dir, "release.json");
   fetchFile("https://api.github.com/repos/jongleberry/no-mistakes/releases/latest", metadata);
   const { tag_name, assets } = JSON.parse(readFileSync(metadata, "utf8"));

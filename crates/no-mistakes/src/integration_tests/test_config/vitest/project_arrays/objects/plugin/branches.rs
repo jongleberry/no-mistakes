@@ -4,39 +4,12 @@ use oxc_ast::ast::{ArrayExpressionElement, Expression, LogicalOperator};
 use oxc_span::GetSpan;
 use std::collections::BTreeMap;
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Presence {
-    Always,
-    Optional,
-    Unknown,
-}
-
-impl Presence {
-    // Array entries coexist. One guaranteed call is sufficient.
-    fn alongside(self, other: Self) -> Self {
-        match (self, other) {
-            (Self::Always, _) | (_, Self::Always) => Self::Always,
-            (Self::Unknown, _) | (_, Self::Unknown) => Self::Unknown,
-            _ => Self::Optional,
-        }
-    }
-
-    // Alternatives are exclusive. Both must supply the addon.
-    fn either(self, other: Self) -> Self {
-        match (self, other) {
-            (Self::Always, Self::Always) => Self::Always,
-            (Self::Unknown, _) | (_, Self::Unknown) => Self::Unknown,
-            _ => Self::Optional,
-        }
-    }
-}
-
 fn entries<'a>(
     list: &'a oxc_ast::ast::ArrayExpression<'a>,
-) -> impl DoubleEndedIterator<Item = &'a Expression<'a>> {
+) -> impl DoubleEndedIterator<Item = (&'a Expression<'a>, bool)> {
     list.elements.iter().filter_map(|element| match element {
-        ArrayExpressionElement::SpreadElement(spread) => Some(&spread.argument),
-        _ => element.as_expression(),
+        ArrayExpressionElement::SpreadElement(spread) => Some((&spread.argument, true)),
+        _ => element.as_expression().map(|expr| (expr, false)),
     })
 }
 
@@ -44,26 +17,36 @@ pub(in super::super) fn read(value: &Expression<'_>, ctx: &Ctx<'_, '_>) -> (Opti
     let mut plugins = Vec::new();
     let mut unread = false;
     let resolve = |item| unwrap_ts_wrappers(shared::expression_value(item, &ctx.bindings));
+    let mut imported_list = false;
     let mut pending = vec![(resolve(value), false)];
     let mut states = BTreeMap::new();
-    // Evaluate children first. A back edge sees Unknown until its binding is complete.
+    // Evaluate children first. A cycle cannot prove that the addon is present.
     while let Some((item, finish)) = pending.pop() {
         let key = (item.span().start, item.span().end);
         if !finish {
             if states.contains_key(&key) {
                 continue;
             }
-            states.insert(key, Presence::Unknown);
+            states.insert(key, false);
             pending.push((item, true));
-            let child = |expr| (resolve(expr), false);
+            // Only a branch or spread can supply an opaque list here. An ordinary
+            // plugin call is handled by references_addon like any other entry.
+            let mut child = |(expr, list_position)| {
+                let resolved = resolve(expr);
+                imported_list |= list_position
+                    && matches!(resolved, Expression::Identifier(id) if ctx.imports.contains_key(id.name.as_str()));
+                (resolved, false)
+            };
             match item {
                 Expression::ArrayExpression(list) => pending.extend(entries(list).rev().map(child)),
-                Expression::ConditionalExpression(choice) => {
-                    pending.extend([child(&choice.alternate), child(&choice.consequent)])
-                }
-                Expression::LogicalExpression(logical) => {
-                    pending.extend([child(&logical.right), child(&logical.left)])
-                }
+                Expression::ConditionalExpression(choice) => pending.extend([
+                    child((&choice.alternate, true)),
+                    child((&choice.consequent, true)),
+                ]),
+                Expression::LogicalExpression(logical) => pending.extend([
+                    child((&logical.right, true)),
+                    child((&logical.left, logical.operator != LogicalOperator::And)),
+                ]),
                 _ => {}
             }
             continue;
@@ -72,47 +55,35 @@ pub(in super::super) fn read(value: &Expression<'_>, ctx: &Ctx<'_, '_>) -> (Opti
             let span = resolve(expr).span();
             states[&(span.start, span.end)]
         };
-        let presence = match item {
-            Expression::ArrayExpression(list) => entries(list)
-                .map(state)
-                .fold(Presence::Optional, Presence::alongside),
+        // Array entries coexist, but alternatives must each supply the addon.
+        let guaranteed = match item {
+            Expression::ArrayExpression(list) => entries(list).any(|(expr, _)| state(expr)),
             Expression::ConditionalExpression(choice) => {
-                state(&choice.consequent).either(state(&choice.alternate))
+                state(&choice.consequent) && state(&choice.alternate)
             }
             Expression::LogicalExpression(logical) => {
-                // A short-circuited && returns a falsy value, never a plugin.
-                let left = if logical.operator == LogicalOperator::And {
-                    Presence::Optional
-                } else {
-                    state(&logical.left)
-                };
-                left.either(state(&logical.right))
+                logical.operator != LogicalOperator::And
+                    && state(&logical.left)
+                    && state(&logical.right)
             }
             _ => {
                 if let Some(plugin) = direct(item, ctx) {
                     plugins.push(plugin);
-                    Presence::Always
+                    true
                 } else {
                     unread = unread || references_addon(item, ctx);
-                    match item {
-                        Expression::BooleanLiteral(_)
-                        | Expression::NullLiteral(_)
-                        | Expression::ObjectExpression(_)
-                        | Expression::BinaryExpression(_)
-                        | Expression::UnaryExpression(_) => Presence::Optional,
-                        _ => Presence::Unknown,
-                    }
+                    false
                 }
             }
         };
-        states.insert(key, presence);
+        states.insert(key, guaranteed);
     }
     let span = resolve(value).span();
-    let presence = states[&(span.start, span.end)];
-    unread |= !plugins.is_empty() && presence == Presence::Unknown;
+    let guaranteed = states[&(span.start, span.end)];
+    unread |= !plugins.is_empty() && imported_list;
     let result = (!plugins.is_empty()).then_some(Plugins {
         calls: plugins,
-        optional: presence != Presence::Always,
+        optional: !guaranteed,
     });
     (result, unread)
 }

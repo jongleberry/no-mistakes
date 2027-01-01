@@ -77,7 +77,9 @@ impl Machine<'_> {
                 Val::Free if self.strict && !silent::expr(right) => return None,
                 // Free is not a bound value, so the fallback is not published.
                 Val::Free => out.push((path, value)),
-                Val::Str(_) | Val::Bool(_) | Val::Num(_) => out.push((path, value)),
+                Val::Str(_) | Val::Bool(_) | Val::Num(_) | Val::TypeName | Val::Typed(_) => {
+                    out.push((path, value));
+                }
                 Val::Obj(_) | Val::Arr(_) | Val::Sql(_) | Val::ScalarArray => {
                     out.push((path, value));
                 }
@@ -150,7 +152,7 @@ impl Machine<'_> {
                         object.open |= inner.open;
                     }
                     (Entry::Spread(_), Val::Null | Val::Undef) => {}
-                    (Entry::Spread(_), Val::Unknown | Val::Scalar | Val::Plain) => {
+                    (Entry::Spread(_), Val::Unknown | Val::Scalar | Val::Typed(_) | Val::Plain) => {
                         self.unknown_props(&mut object);
                     }
                     (Entry::Spread(_), value @ Val::Hidden(_)) => {
@@ -158,7 +160,10 @@ impl Machine<'_> {
                         std::sync::Arc::make_mut(&mut object.props)
                             .push((SPREAD.to_string(), value));
                     }
-                    (Entry::Spread(_), Val::Str(_) | Val::Bool(_) | Val::Num(_)) => return None,
+                    (
+                        Entry::Spread(_),
+                        Val::Str(_) | Val::Bool(_) | Val::Num(_) | Val::TypeName,
+                    ) => return None,
                     (
                         Entry::Spread(_),
                         Val::Free | Val::Arr(_) | Val::Sql(_) | Val::ScalarArray,

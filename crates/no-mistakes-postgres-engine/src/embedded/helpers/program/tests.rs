@@ -13,6 +13,8 @@ use std::sync::Arc;
 
 #[path = "tests/lowering.rs"]
 mod lowering;
+#[path = "tests/nested_append.rs"]
+mod nested_append;
 #[path = "tests/raw_sql.rs"]
 mod raw_sql;
 #[path = "tests/recovery.rs"]
@@ -168,3 +170,6 @@ mod part1;
 
 #[path = "tests_cases/part2.rs"]
 mod part2;
+
+#[path = "tests_cases/part3.rs"]
+mod part3;

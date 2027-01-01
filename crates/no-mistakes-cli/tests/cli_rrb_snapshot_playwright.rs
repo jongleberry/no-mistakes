@@ -454,3 +454,15 @@ fn playwright_computed_accessors_json_matches_snapshot() {
         ],
     );
 }
+
+#[test]
+fn declared_navigation_blocks() {
+    assert_saved_fixture(
+        "playwright_test_flow_blocks",
+        &[c(
+            "blocks",
+            "playwright-test-flow/blocks",
+            ".no-mistakes.yml",
+        )],
+    );
+}

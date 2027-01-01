@@ -51,6 +51,11 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "cases/local-forward.spec.ts",
+          "message": "test on line 4: could not establish the full navigation count after a partial helper at the statement on line 5, in the call to `visitForward`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/local-forward.spec.ts",
           "message": "test on line 4: could not establish whether the navigation helper confirms the destination or performs a user action at the statement on line 5, in the call to `visitForward`"
         },
         {
@@ -62,6 +67,11 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "consumer": "playwright-test-flow",
           "file": "cases/local-return.spec.ts",
           "message": "test on line 4: could not establish whether the navigation helper performs a user action at the statement on line 5, in the call to `visitOpaque`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/local-unknown-action.spec.ts",
+          "message": "test on line 4: could not establish the full navigation count after a partial helper at the statement on line 5, in the call to `visitForward`"
         },
         {
           "consumer": "playwright-test-flow",
@@ -97,6 +107,11 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "consumer": "playwright-test-flow",
           "file": "cases/parameter.spec.ts",
           "message": "test on line 4: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 5"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/partial-proof.spec.ts",
+          "message": "test on line 4: could not establish the full navigation count after a partial helper at the statement on line 5, in the call to `prefix`"
         },
         {
           "consumer": "playwright-test-flow",

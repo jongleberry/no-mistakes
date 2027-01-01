@@ -20,8 +20,10 @@ navigates still needs a destination assertion and an interaction in the test.
 Native `page.goto()` and `page.reload()` calls and page-object methods keep
 their ordinary behavior. A readable helper can take extra fixtures or locators.
 If analysis stops partway through, the check keeps earlier navigations,
-unchecked destinations and disallowed targets. It treats the remaining
-confirmation and interaction as uncertain.
+unchecked destinations and disallowed targets. It adds sequential blocks
+and takes the largest count across alternatives. If the completed part
+already exceeds the limit, the check reports it. If the remaining code
+could change the answer, the count stays incomplete.
 
 When the implementation cannot be followed, a declaration such as
 `navigationHelpers: ['visit[1]']` establishes one programmatic navigation

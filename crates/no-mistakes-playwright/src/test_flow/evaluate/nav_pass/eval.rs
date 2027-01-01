@@ -9,7 +9,7 @@ impl<'a> NavPass<'a, '_, '_> {
         frame: &mut NavFrame<'a>,
         statements: &[Statement],
     ) -> Result<BlockOutcome<'a>, (u32, &'static str)> {
-        let start = self.prefix;
+        let start = self.progress.prefix;
         let mut outcome = BlockOutcome::empty();
         for statement in statements {
             if outcome.counts.continuing.is_none() {
@@ -78,14 +78,9 @@ impl<'a> NavPass<'a, '_, '_> {
                 } => self.eval_try(frame, block, handler.as_deref(), finalizer.as_deref())?,
             };
             outcome = outcome.then(step);
-            self.prefix = start.add(
-                outcome
-                    .counts
-                    .continuing
-                    .unwrap_or_else(|| outcome.counts.max_any()),
-            );
+            self.progress.record(start, outcome.counts);
         }
-        self.prefix = start;
+        self.progress.prefix = start;
         Ok(outcome)
     }
 
@@ -159,12 +154,15 @@ impl<'a> NavPass<'a, '_, '_> {
             },
             returned_value: ReturnValue::None,
         };
+        let prefix = self.progress.prefix;
         for start in 0..cases.len() {
+            self.progress.prefix = prefix;
             let mut branch_frame = frame.clone();
             let mut branch_o = BlockOutcome::empty();
             for case in &cases[start..] {
                 let step = self.run_block(&mut branch_frame, &case.body)?;
                 branch_o = branch_o.then(step);
+                self.progress.record(prefix, branch_o.counts);
                 if !case.falls_through || branch_o.counts.continuing.is_none() {
                     break;
                 }

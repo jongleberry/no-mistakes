@@ -8,9 +8,11 @@ impl<'a> NavPass<'a, '_, '_> {
         handler: Option<&[Statement]>,
         finalizer: Option<&[Statement]>,
     ) -> Result<BlockOutcome<'a>, (u32, &'static str)> {
+        let start = self.progress.prefix;
         let try_o = self.run_block(&mut frame.clone(), block)?;
         let tc = if let Some(handler) = handler {
             let try_max = try_o.counts.max_any();
+            self.progress.prefix = start.add(try_max);
             let catch_o = self.run_block(&mut frame.clone(), handler)?;
             let shifted = BlockOutcome {
                 counts: PathCounts {
@@ -26,6 +28,7 @@ impl<'a> NavPass<'a, '_, '_> {
         let Some(finalizer) = finalizer else {
             return Ok(tc);
         };
+        self.progress.prefix = start.add(tc.counts.max_any());
         let fin_o = self.run_block(&mut frame.clone(), finalizer)?;
         Ok(tc.with_finally(fin_o))
     }

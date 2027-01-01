@@ -15,10 +15,10 @@ impl<'a> NavPass<'a, '_, '_> {
         dispatch: impl FnOnce(&mut Self) -> Result<(NavValue<'a>, NavCount), &'static str>,
     ) -> Result<(NavValue<'a>, NavCount), &'static str> {
         let outer = self.call.take();
-        let prefix = self.prefix;
-        self.prefix = NavCount::Exact(0);
+        let outer_progress =
+            std::mem::replace(&mut self.progress, super::counts::Progress::empty());
         let result = dispatch(self);
-        let count = std::mem::replace(&mut self.prefix, prefix);
+        let count = std::mem::replace(&mut self.progress, outer_progress).maximum;
         self.call = outer;
         if let Ok(answer) = result {
             return Ok(answer);
@@ -28,6 +28,20 @@ impl<'a> NavPass<'a, '_, '_> {
             _ => None,
         })
         .inspect_err(|_| self.note_call(Some(&call.name)))?;
+        // A completed prefix establishes a lower bound. A limit above
+        // that bound still needs the part of the helper we could not read.
+        if count != NavCount::Exact(0)
+            && self
+                .policy
+                .max_navigations_per_test
+                .is_some_and(|limit| !count.exceeds(limit))
+        {
+            self.incomplete.get_or_insert((
+                line,
+                "could not establish the full navigation count after a partial helper",
+                Some(call.name.clone()),
+            ));
+        }
         args.escape_records();
         self.helpers.insert(call.name.clone());
         if count == NavCount::Exact(0) && !self.policy.disallowed_navigation_targets.is_empty() {

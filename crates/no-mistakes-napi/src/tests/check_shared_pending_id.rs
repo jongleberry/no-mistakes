@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: N-API parity test for react-no-shared-pending-id under src/tests/
 use super::*;
 use serde_json::{json, Value};
 

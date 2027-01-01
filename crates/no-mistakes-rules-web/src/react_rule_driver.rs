@@ -92,3 +92,48 @@ pub(crate) fn finish_runs(
     }
     Ok(diagnostics)
 }
+
+macro_rules! react_rule_entry {
+    (
+        extensions: $exts:expr,
+        dedup: $dedup:expr,
+        build_link: |$facts:ident, $graph:ident, $root:ident, $session:ident, $selected:ident| $link_expr:expr $(,)?
+    ) => {
+        pub fn collect_program_opaque(
+            source: &str,
+            program: &oxc_ast::ast::Program<'_>,
+            semantic: Option<&oxc_semantic::Semantic<'_>>,
+        ) -> Box<dyn std::any::Any + Send + Sync> {
+            Box::new(extract::collect(source, program, semantic))
+        }
+
+        /// Entry point of the aggregate check, which holds the canonical graph.
+        pub fn diagnostics_with_graph(
+            $root: &Path,
+            config: &NoMistakesConfig,
+            files: &[PathBuf],
+            (facts, $graph): (Option<&CheckFactMap>, Option<&DepGraph>),
+            sources: &SourceStore,
+            $session: Option<&AnalysisSession>,
+            defer_suppression: bool,
+        ) -> Result<AnalysisDiagnostics> {
+            let (runs, $selected) = $crate::react_rule_driver::prepare_runs(
+                RULE_ID, $exts, $root, config, files, sources,
+            )?;
+            let link = facts.map(|$facts| $link_expr);
+            let ctx = $crate::react_rule_driver::RunContext {
+                rule_id: RULE_ID,
+                root: $root,
+                sources,
+                session: $session,
+                defer_suppression,
+                dedup: $dedup,
+            };
+            $crate::react_rule_driver::finish_runs(&ctx, runs, |path, msg, policy| {
+                check_file($root, path, link.as_ref(), sources, msg, policy)
+            })
+        }
+    };
+}
+
+pub(crate) use react_rule_entry;

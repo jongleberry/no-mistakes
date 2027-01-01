@@ -114,6 +114,7 @@ impl JobOptionEvidence {
 
 #[derive(Debug, Clone)]
 pub struct JobOptionSite {
+    pub source: super::wrapper::OptionSource,
     pub line: usize,
     pub binding: Option<ProducerBinding>,
     pub queue_name: Option<String>,

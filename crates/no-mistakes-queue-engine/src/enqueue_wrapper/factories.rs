@@ -8,9 +8,10 @@ use oxc_syntax::symbol::SymbolId;
 pub(crate) type Factories<'a> = FxHashMap<SymbolId, &'a EnqueueFactory>;
 
 pub fn needs_scoping(source: &str, roles: &QueueFactoryRoles) -> bool {
-    roles.enqueue.iter().any(|role| {
-        role.positional().is_none() && (source.contains(&role.callee) || source.contains('\\'))
-    })
+    super::returned::demand::body(source)
+        || roles.enqueue.iter().any(|role| {
+            role.positional().is_none() && (source.contains(&role.callee) || source.contains('\\'))
+        })
 }
 
 pub(crate) fn factories<'a>(

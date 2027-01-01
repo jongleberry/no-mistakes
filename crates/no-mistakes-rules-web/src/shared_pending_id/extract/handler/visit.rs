@@ -75,7 +75,7 @@ impl HandlerWalker<'_> {
         let previous = self.wrapped_transition.replace(tid);
         match unwrap_expr(callback) {
             Expression::ArrowFunctionExpression(arrow) => {
-                self.visit_arrow_function_body(&arrow.body)
+                self.visit_arrow_function_body(&arrow.body);
             }
             Expression::FunctionExpression(f) => {
                 if let Some(body) = &f.body {

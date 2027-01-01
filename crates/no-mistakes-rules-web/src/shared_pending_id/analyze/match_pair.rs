@@ -147,7 +147,7 @@ pub(super) fn check_pair_with_args(
         return None;
     }
     let h = handler.handler;
-    let line = keys::release_line(link, &handler.owner_file, h, st.state.id, transitions)?;
+    let release = keys::release_line(link, &handler.owner_file, h, st.state.id, transitions)?;
     let sets_this_row = h.sets.iter().any(|s| {
         if s.state_id != st.state.id {
             return false;
@@ -160,5 +160,5 @@ pub(super) fn check_pair_with_args(
         }
         s.row_key.as_ref().is_some_and(|rk| rk == row_key)
     });
-    sets_this_row.then_some(line)
+    sets_this_row.then_some(release)
 }

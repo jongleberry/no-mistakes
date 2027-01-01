@@ -10,6 +10,7 @@ mod loader;
 mod prepared;
 mod read;
 mod report;
+mod selection;
 
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::import_lookup::ImportSources;

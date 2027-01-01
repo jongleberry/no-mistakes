@@ -72,6 +72,7 @@ impl<'a> Timing<'a> {
     }
 
     pub(super) fn object(&mut self, object: &'a ObjectExpression<'a>) {
+        self.parents.insert(object.span, self.owner);
         for property in &object.properties {
             if let ObjectPropertyKind::ObjectProperty(property) = property {
                 if let Some(key) = property.key.static_name() {
@@ -112,6 +113,50 @@ impl<'a> Timing<'a> {
     pub(super) fn returned(&mut self, owner: Span, value: &'a Expression<'a>) {
         self.handled(value);
         self.returns.entry(owner).or_default().push(value);
+    }
+
+    pub(super) fn register_method(&mut self, method: &oxc_ast::ast::MethodDefinition<'_>) {
+        if method.r#static {
+            return;
+        }
+        if let (Some(class), Some(key)) = (self.class, method.key.static_name()) {
+            if let Some(name) = key.as_str() {
+                self.methods
+                    .push((class, name.to_owned(), method.value.span));
+            }
+        }
+        if let Some(class) = self.class {
+            if method.key.is_specific_static_name("constructor") {
+                self.constructor_entry(class, method.value.span);
+            } else if method.key.is_specific_static_name("render") {
+                self.renders
+                    .entry(class)
+                    .or_default()
+                    .push(method.value.span);
+            }
+        }
+    }
+
+    pub(super) fn register_class(&mut self, class: &'a oxc_ast::ast::Class<'a>) {
+        self.instances.classes.insert(class.span, class);
+        if let Some(base) = &class.heritage {
+            self.handled(&base.expression);
+        }
+        self.parents.insert(class.span, self.owner);
+        if !class.is_expression() {
+            if let Some(id) = &class.id {
+                if let Some(&block) = self
+                    .blocks
+                    .last()
+                    .filter(|block| self.owner.is_some_and(|o| o.contains_inclusive(**block)))
+                {
+                    self.locals.push((block, id.name.as_str(), class.span));
+                } else {
+                    self.bindings
+                        .insert((self.owner, id.name.as_str()), class.span);
+                }
+            }
+        }
     }
 
     pub(super) fn declare(&mut self, name: &'a str, init: &'a Expression<'a>) {

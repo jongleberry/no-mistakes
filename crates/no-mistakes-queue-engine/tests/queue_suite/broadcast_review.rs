@@ -285,7 +285,7 @@ fn review_imports_two_star_subscriber() {
 }
 
 fn imports() -> no_mistakes_queue_engine::graph_model::ProjectReport {
-    analyze_project(&fixture("glide-review-imports"), None, &[]).unwrap()
+    analyze_project(&fixture("glide-constructor-imports"), None, &[]).unwrap()
 }
 
 #[test]
@@ -345,7 +345,8 @@ fn review_imports_mixed_options() {
 #[test]
 fn review_imports_nested_callback() {
     let project =
-        crate::common::prepare_test_project(&fixture("glide-review-imports"), None, &[]).unwrap();
+        crate::common::prepare_test_project(&fixture("glide-constructor-imports"), None, &[])
+            .unwrap();
     let file = &project.facts[&project.root.join("src/nested.ts")];
     assert_eq!(file.producers[0].worker_index, Some(0));
     assert_eq!(file.workers[0].sweep_calls.len(), 1);

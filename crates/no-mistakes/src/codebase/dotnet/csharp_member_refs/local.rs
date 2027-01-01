@@ -29,7 +29,7 @@ impl<'a> Factories<'a> {
                         visibility.inferred.insert((ty.clone(), member.into()));
                     }
                     Candidate::Factory(method, awaited) => {
-                        self.record_return(*method, *awaited, owner, source, member, visibility)
+                        self.record_return(*method, *awaited, owner, source, member, visibility);
                     }
                     Candidate::Local(node, awaited) => {
                         for (binding, ty) in self

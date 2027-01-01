@@ -12,14 +12,17 @@ use std::io::Write as _;
 
 mod counts;
 mod parse_gaps;
+mod queries;
 mod unique_exports;
 
 pub(super) fn print_check_human(results: &CheckResults) -> std::io::Result<()> {
     if results.partial {
         diagnostic_line!("Partial check of named files only. Run the full check before merging.");
     }
-    let blocking = counts::blocking_count(results);
-    let advisories = results.advisories.len();
+    let queries = queries::Groups::new(results);
+    let blocking =
+        counts::blocking_count(results) - results.rules.len() + queries.count(&results.rules, true);
+    let advisories = queries.count(&results.advisories, false);
     let failed = blocking > 0
         || results.has_blocking_incomplete()
         || results.warnings.len() > results.analysis_warning_count;
@@ -32,8 +35,9 @@ pub(super) fn print_check_human(results: &CheckResults) -> std::io::Result<()> {
     }
     print_queue_human(&results.queues)?;
     let mut gaps = parse_gaps::Groups::new(results);
+    queries.print(true)?;
     for finding in &results.rules {
-        if !gaps.render(finding)? {
+        if !queries.contains(finding) && !gaps.render(finding)? {
             print_rule(finding, false)?;
         }
     }
@@ -44,6 +48,7 @@ pub(super) fn print_check_human(results: &CheckResults) -> std::io::Result<()> {
     }
     if advisories > 0 {
         diagnostic_line!("advisories ({advisories}):");
+        queries.print(false)?;
         if gaps.mixed > 0 {
             diagnostic_line!("  {} shown with blocking SQL statements above", gaps.mixed);
         }
@@ -51,6 +56,7 @@ pub(super) fn print_check_human(results: &CheckResults) -> std::io::Result<()> {
     print_advisories_human(
         &results.advisories,
         &mut gaps,
+        &queries,
         results.postgres_lock_inventory_configured_once,
     )?;
     if results.partial {
@@ -144,12 +150,13 @@ fn print_integration_human(findings: &[IntegrationFinding]) -> std::io::Result<(
 fn print_advisories_human<'a>(
     findings: &'a [RuleFinding],
     gaps: &mut parse_gaps::Groups<'a>,
+    queries: &queries::Groups<'a>,
     postgres_lock_inventory_configured_once: bool,
 ) -> std::io::Result<()> {
     for entries in group_by(findings, |f| (f.rule.as_str(), message_text(f))) {
         let mut group = Vec::new();
         for finding in entries {
-            if !gaps.render(finding)? {
+            if !queries.contains(finding) && !gaps.render(finding)? {
                 group.push(finding);
             }
         }

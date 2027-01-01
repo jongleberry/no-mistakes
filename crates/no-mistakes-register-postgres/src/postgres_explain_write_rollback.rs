@@ -92,6 +92,16 @@ fn diagnostics(
                 &|offset| factory_at(&path, offset),
                 &mut findings,
                 &mut unanalyzable,
+                |span, finding| {
+                    if policy != Unanalyzable::Ignore {
+                        facts.record_query_gap(
+                            finding,
+                            span,
+                            crate::postgres::SqlResidualReason::OpaqueSqlTail,
+                            String::new(),
+                        );
+                    }
+                },
             );
         }
         if let Some(prefix) = &rule.message {

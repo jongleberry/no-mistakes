@@ -83,7 +83,15 @@ pub(crate) fn check_with_files_sources_and_facts(
                         &rel,
                     )) {
                         let embedded = facts.embedded_sql(path, &compiled.embedded)?;
-                        findings.extend(unread_findings(&rel, embedded, &columns));
+                        for (span, finding) in unread_findings(&rel, embedded, &columns) {
+                            facts.record_query_gap(
+                                &finding,
+                                span,
+                                crate::postgres::SqlResidualReason::OpaqueSqlTail,
+                                String::new(),
+                            );
+                            findings.push(finding);
+                        }
                     }
                 }
                 findings.sort();

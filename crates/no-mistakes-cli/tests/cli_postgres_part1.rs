@@ -1,3 +1,5 @@
+#[path = "cli_postgres_query_groups.rs"]
+mod cli_postgres_query_groups;
 #[path = "common/check_json_clean.rs"]
 mod check_json_clean;
 #[path = "common/check_json_snapshot.rs"]

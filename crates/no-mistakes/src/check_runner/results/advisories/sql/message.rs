@@ -33,7 +33,7 @@ pub(super) fn format_advisory(
     )
 }
 
-fn application_prefix(verdict: &SqlObligationVerdict, multiple: bool) -> String {
+pub(super) fn application_prefix(verdict: &SqlObligationVerdict, multiple: bool) -> String {
     let Some(app) = verdict.application.as_ref() else {
         return String::new();
     };

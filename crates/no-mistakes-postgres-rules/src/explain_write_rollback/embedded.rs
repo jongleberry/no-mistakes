@@ -57,7 +57,8 @@ impl EmitSink<'_> {
             EmbeddedSqlExplainOutcome::Unanalyzable(reason) => {
                 if !self.reported_unanalyzable {
                     self.reported_unanalyzable = true;
-                    push_unanalyzable(self.file, self.line, reason, self.unanalyzable);
+                    self.unanalyzable
+                        .push(unanalyzable_finding(self.file, self.line, reason));
                 }
             }
         }
@@ -71,6 +72,7 @@ pub fn evaluate_embedded(
     factory_at: &dyn Fn((u32, u32)) -> Option<CompiledTransactionFactory>,
     findings: &mut Vec<RuleFinding>,
     unanalyzable: &mut Vec<RuleFinding>,
+    mut record_gap: impl FnMut((u32, u32), &RuleFinding),
 ) {
     for (call, &span) in embedded.calls.iter().zip(&embedded.call_spans) {
         let ctx = embedded
@@ -116,8 +118,13 @@ pub fn evaluate_embedded(
             continue;
         }
         let prefix = ctx.and_then(|c| c.dynamic_prefix.as_deref());
+        if sink.reported_unanalyzable {
+            continue;
+        }
         if let Some(reason) = unread_reason(call, prefix, embedded, span) {
-            sink.emit(EmbeddedSqlExplainOutcome::Unanalyzable(reason));
+            let finding = unanalyzable_finding(file, line, reason);
+            record_gap(span, &finding);
+            sink.unanalyzable.push(finding);
         }
     }
 }
@@ -150,8 +157,8 @@ fn unread_reason(
         .then_some("executor SQL could not be resolved")
 }
 
-fn push_unanalyzable(file: &str, line: usize, reason: &str, out: &mut Vec<RuleFinding>) {
-    out.push(RuleFinding {
+fn unanalyzable_finding(file: &str, line: usize, reason: &str) -> RuleFinding {
+    RuleFinding {
         rule: RULE_ID.to_owned(),
         file: file.to_owned(),
         line,
@@ -162,5 +169,5 @@ fn push_unanalyzable(file: &str, line: usize, reason: &str, out: &mut Vec<RuleFi
         target: Some("unanalyzable".to_owned()),
         causes: Vec::new(),
         uncovered_lines: Vec::new(),
-    });
+    }
 }

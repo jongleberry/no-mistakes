@@ -1,7 +1,7 @@
 use super::Timing;
 use crate::react_traits::analyze::components::react_callee_name;
 use oxc_ast::ast::Expression;
-use oxc_span::{GetSpan, Span};
+use oxc_span::Span;
 use std::collections::HashSet;
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -11,7 +11,7 @@ pub(in super::super) enum When {
     Render,
 }
 
-fn callback(callee: &Expression<'_>, index: usize) -> When {
+fn callback(callee: &Expression<'_>, index: usize, event: bool, promise: bool) -> When {
     use When::{Deferred, Render, Unknown};
     match react_callee_name(callee) {
         Some("useMemo" | "useState") if index == 0 => Render,
@@ -33,10 +33,9 @@ fn callback(callee: &Expression<'_>, index: usize) -> When {
             Some(
                 "map" | "filter" | "forEach" | "reduce" | "some" | "every" | "find" | "flatMap",
             ) if index == 0 => Render,
-            Some(
-                "then" | "catch" | "finally" | "handleSubmit" | "addEventListener" | "setTimeout"
-                | "setInterval",
-            ) => Deferred,
+            Some("handleSubmit") if event => Deferred,
+            Some("then" | "catch" | "finally") if promise => Deferred,
+            Some("addEventListener" | "setTimeout" | "setInterval") => Deferred,
             _ => Unknown,
         },
     }
@@ -49,38 +48,6 @@ impl Timing<'_> {
             .rev()
             .copied()
             .find(|f| f.contains_inclusive(span))
-    }
-
-    fn resolve(&self, expr: &Expression<'_>, owner: Span, args: &[Option<Span>]) -> Option<Span> {
-        match expr.get_inner_expression() {
-            Expression::Identifier(id) => {
-                let mut name = id.name.as_str();
-                let mut scope = Some(owner);
-                // Each step leaves a function or follows an alias. Bound alias cycles.
-                for _ in 0..=self.parents.len() + self.aliases.len() {
-                    if let Some(span) = scope {
-                        if let Some(i) = self.params[&span].iter().position(|p| *p == Some(name)) {
-                            return (span == owner)
-                                .then(|| args.get(i).copied().flatten())
-                                .flatten();
-                        }
-                    }
-                    if let Some(value) = self.bindings.get(&(scope, name)) {
-                        match self.aliases.get(value) {
-                            Some(alias) => name = alias,
-                            None => return Some(*value),
-                        }
-                    } else {
-                        scope = self.parents[&scope?];
-                    }
-                }
-                None
-            }
-            Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_) => {
-                Some(expr.get_inner_expression().span())
-            }
-            _ => None,
-        }
     }
 
     /// Track the actual callback arguments separately for each helper invocation.
@@ -98,29 +65,44 @@ impl Timing<'_> {
         else {
             return Render;
         };
-        if self
+        let root = self
             .renders
             .iter()
-            .any(|r| component.contains_inclusive(*r))
-            && !self.renders.contains(&root)
-        {
-            return Deferred;
-        }
+            .find(|r| component.contains_inclusive(**r))
+            .copied()
+            .unwrap_or(root);
         if root == target {
             return Render;
         }
-        let mut pending = vec![(root, Vec::new(), Render)];
+        let mut pending = vec![(root, super::resolve::Arguments::default(), Render)];
         let mut visited = HashSet::new();
-        let mut reached = Deferred;
+        // All uses outside a known binding, return, event or call are queued
+        // below as unknown. Only an unreachable body can finish without a use.
+        let mut reached = None;
         while let Some((owner, args, when)) = pending.pop() {
             if !visited.insert((owner, args.clone(), when == Render)) {
+                continue;
+            }
+            if let Some(members) = self.members.get(&owner) {
+                for member in members.values() {
+                    if let Some(value) = self.resolve(member, root, &args) {
+                        pending.push((value, args.clone(), Unknown));
+                    }
+                }
                 continue;
             }
             if owner == target {
                 if when == Render {
                     return Render;
                 }
-                reached = Unknown;
+                reached = Some(Unknown);
+            }
+            for (uses, timing) in [(&self.executors, when), (&self.unknown, Unknown)] {
+                for expr in uses.get(&owner).into_iter().flatten() {
+                    if let Some(value) = self.resolve(expr, owner, &args) {
+                        pending.push((value, args.clone(), timing));
+                    }
+                }
             }
             for call in self.calls.get(&owner).into_iter().flatten() {
                 let callee = call.callee.get_inner_expression();
@@ -136,17 +118,32 @@ impl Timing<'_> {
                     .resolve(callee, owner, &args)
                     .filter(|s| self.params.contains_key(s))
                 {
-                    pending.push((local, values, when));
+                    let bound = self.arguments(local, call, &args, values);
+                    if let Some(previous) = self.ambiguous.get(&local) {
+                        for old in previous {
+                            pending.push((*old, bound.clone(), Unknown));
+                        }
+                        pending.push((local, bound, Unknown));
+                    } else {
+                        pending.push((local, bound, when));
+                    }
                     continue;
                 }
+                let promise = matches!(callee, Expression::StaticMemberExpression(m)
+                    if self.promise(&m.object, owner));
                 for (i, value) in values.into_iter().enumerate() {
-                    let timing = when.min(callback(callee, i));
+                    let timing = when.min(callback(
+                        callee,
+                        i,
+                        self.events.contains(&call.span),
+                        promise,
+                    ));
                     if let Some(span) = value.filter(|_| timing != Deferred) {
-                        pending.push((span, Vec::new(), timing));
+                        pending.push((span, args.clone(), timing));
                     }
                 }
             }
         }
-        reached
+        reached.unwrap_or(Deferred)
     }
 }

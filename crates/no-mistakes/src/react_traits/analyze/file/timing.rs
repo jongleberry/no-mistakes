@@ -1,15 +1,18 @@
 //! Index invocation sites only in files with fetches. A function value has no
 //! render effects until a reachable call invokes it.
 use oxc_ast::ast::{
-    Argument, ArrowFunctionExpression, CallExpression, Expression, FormalParameters, Function,
-    MethodDefinition, Program, VariableDeclarator,
+    Argument, ArrowFunctionExpression, AssignmentExpression, AssignmentTarget, CallExpression,
+    Class, Expression, FormalParameters, Function, JSXAttribute, MethodDefinition, NewExpression,
+    ObjectExpression, Program, ReturnStatement, VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
-use oxc_span::{GetSpan, Span};
+use oxc_span::Span;
 use oxc_syntax::scope::ScopeFlags;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
+mod resolve;
 mod trace;
+mod uses;
 pub(super) use trace::When;
 
 #[derive(Default)]
@@ -17,11 +20,23 @@ pub(super) struct Timing<'a> {
     owner: Option<Span>,
     functions: Vec<Span>,
     parents: HashMap<Span, Option<Span>>,
-    aliases: HashMap<Span, &'a str>,
     bindings: HashMap<(Option<Span>, &'a str), Span>,
     params: HashMap<Span, Vec<Option<&'a str>>>,
     calls: HashMap<Span, Vec<&'a CallExpression<'a>>>,
     renders: Vec<Span>,
+    blocks: Vec<Span>,
+    locals: Vec<(Span, &'a str, Span)>,
+    defaults: HashMap<(Span, usize), &'a Expression<'a>>,
+    returns: HashMap<Span, Vec<&'a Expression<'a>>>,
+    initializers: HashMap<Span, &'a Expression<'a>>,
+    class: Option<Span>,
+    methods: Vec<(Span, String, Span)>,
+    members: HashMap<Span, HashMap<String, &'a Expression<'a>>>,
+    handled: HashSet<Span>,
+    events: HashSet<Span>,
+    unknown: HashMap<Span, Vec<&'a Expression<'a>>>,
+    executors: HashMap<Span, Vec<&'a Expression<'a>>>,
+    ambiguous: HashMap<Span, Vec<Span>>,
 }
 
 impl<'a> Timing<'a> {
@@ -32,6 +47,12 @@ impl<'a> Timing<'a> {
     }
 
     fn enter(&mut self, span: Span, params: &'a FormalParameters<'a>) -> Option<Span> {
+        for (i, param) in params.items.iter().enumerate() {
+            if let Some(init) = param.initializer.as_deref() {
+                self.handled(init);
+                self.defaults.insert((span, i), init);
+            }
+        }
         self.functions.push(span);
         self.parents.insert(span, self.owner);
         self.params.insert(
@@ -54,7 +75,12 @@ impl<'a> Visit<'a> for Timing<'a> {
     fn visit_function(&mut self, f: &Function<'a>, flags: ScopeFlags) {
         let f = self.alloc(f);
         if let Some(id) = &f.id {
-            self.bindings.insert((self.owner, id.name.as_str()), f.span);
+            let scope = if f.is_expression() {
+                Some(f.span)
+            } else {
+                self.owner
+            };
+            self.bindings.insert((scope, id.name.as_str()), f.span);
         }
         let outer = self.enter(f.span, &f.params);
         if !f.generator {
@@ -63,7 +89,25 @@ impl<'a> Visit<'a> for Timing<'a> {
         self.owner = outer;
     }
 
+    fn visit_block_statement(&mut self, block: &oxc_ast::ast::BlockStatement<'a>) {
+        self.blocks.push(block.span);
+        walk::walk_block_statement(self, block);
+        self.blocks.pop();
+    }
+
+    fn visit_class(&mut self, class: &Class<'a>) {
+        let outer = self.class.replace(class.span);
+        walk::walk_class(self, class);
+        self.class = outer;
+    }
+
     fn visit_method_definition(&mut self, method: &MethodDefinition<'a>) {
+        if let (Some(class), Some(key)) = (self.class, method.key.static_name()) {
+            if let Some(name) = key.as_str() {
+                self.methods
+                    .push((class, name.to_owned(), method.value.span));
+            }
+        }
         if method.key.is_specific_static_name("render") {
             self.renders.push(method.value.span);
         }
@@ -71,6 +115,9 @@ impl<'a> Visit<'a> for Timing<'a> {
     }
 
     fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {
+        if let Some(value) = self.alloc(arrow).get_expression() {
+            self.returned(arrow.span, value);
+        }
         let outer = self.enter(arrow.span, &self.alloc(arrow).params);
         walk::walk_arrow_function_expression(self, arrow);
         self.owner = outer;
@@ -79,33 +126,62 @@ impl<'a> Visit<'a> for Timing<'a> {
     fn visit_variable_declarator(&mut self, decl: &VariableDeclarator<'a>) {
         let decl = self.alloc(decl);
         if let (Some(id), Some(init)) = (decl.id.get_binding_identifier(), &decl.init) {
-            let init = init.get_inner_expression();
-            let value = match init {
-                Expression::CallExpression(call)
-                    if crate::react_traits::analyze::components::react_callee_name(
-                        &call.callee,
-                    ) == Some("useCallback") =>
-                {
-                    call.arguments
-                        .first()
-                        .and_then(Argument::as_expression)
-                        .map(Expression::get_inner_expression)
-                        .unwrap_or(init)
-                }
-                _ => init,
-            };
-            if let Expression::Identifier(alias) = value {
-                self.aliases.insert(value.span(), alias.name.as_str());
-            }
-            self.bindings
-                .insert((self.owner, id.name.as_str()), value.span());
+            self.declare(id.name.as_str(), init);
         }
         walk::walk_variable_declarator(self, decl);
+    }
+
+    fn visit_expression(&mut self, expr: &Expression<'a>) {
+        self.usage(self.alloc(expr));
+        walk::walk_expression(self, expr);
+    }
+
+    fn visit_return_statement(&mut self, stmt: &ReturnStatement<'a>) {
+        if let (Some(owner), Some(arg)) = (self.owner, &self.alloc(stmt).argument) {
+            self.returned(owner, arg);
+        }
+        walk::walk_return_statement(self, stmt);
+    }
+
+    fn visit_jsx_attribute(&mut self, attr: &JSXAttribute<'a>) {
+        self.event(attr);
+        walk::walk_jsx_attribute(self, attr);
+    }
+
+    fn visit_object_expression(&mut self, obj: &ObjectExpression<'a>) {
+        self.object(self.alloc(obj));
+        walk::walk_object_expression(self, obj);
+    }
+
+    fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {
+        let assignment = self.alloc(assignment);
+        if let AssignmentTarget::AssignmentTargetIdentifier(id) = &assignment.left {
+            self.bind(id.name.as_str(), &assignment.right);
+        }
+        walk::walk_assignment_expression(self, assignment);
+    }
+
+    fn visit_new_expression(&mut self, expr: &NewExpression<'a>) {
+        let expr = self.alloc(expr);
+        if matches!(&expr.callee, Expression::Identifier(id) if id.name == "Promise") {
+            if let (Some(owner), Some(executor)) = (
+                self.owner,
+                expr.arguments.first().and_then(Argument::as_expression),
+            ) {
+                self.handled(executor);
+                self.executors.entry(owner).or_default().push(executor);
+            }
+        }
+        walk::walk_new_expression(self, expr);
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         if let Some(owner) = self.owner {
             let call = self.alloc(call);
+            self.handled(&call.callee);
+            for arg in call.arguments.iter().filter_map(Argument::as_expression) {
+                self.handled(arg);
+            }
             self.calls.entry(owner).or_default().push(call);
         }
         walk::walk_call_expression(self, call);

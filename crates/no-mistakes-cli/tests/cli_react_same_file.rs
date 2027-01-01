@@ -207,3 +207,71 @@ fn render_fetch_timing() {
     assert_eq!(unknown.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&unknown.stderr).contains("Unknown"));
 }
+
+#[test]
+fn render_fetch_value_uses() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/react-traits-components/render-fetch/fixture");
+    for (file, shape) in [
+        ("Class.tsx", Some("GET /class")),
+        ("Object.tsx", Some("GET /object")),
+        ("Promise.tsx", Some("GET /executor")),
+        ("Assignment.tsx", Some("GET /assigned")),
+        ("Choice.tsx", None),
+        ("Prop.tsx", None),
+        ("Children.tsx", None),
+        ("Options.tsx", None),
+        ("Rebound.tsx", None),
+        ("UnknownMethod.tsx", None),
+        ("UnknownThen.tsx", None),
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(["react", "analyze", file, "--format", "json", "--root"])
+            .arg(&root)
+            .output()
+            .unwrap();
+        let rows: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout).unwrap();
+        let row = &rows[0];
+        let fetches = row["fetches"].as_array().unwrap();
+        if let Some(expected) = shape {
+            assert_eq!(fetches.len(), 1, "{file}: {row}");
+            assert_eq!(fetches[0]["shape"], expected, "{file}");
+            assert!(row.get("inheritedFromChildren").is_none(), "{file}: {row}");
+        } else {
+            assert!(fetches.is_empty(), "{file}: {row}");
+            assert_eq!(
+                row["inheritedFromChildren"]["incompleteFiles"][0]["reason"], "missing-facts",
+                "{file}: {row}"
+            );
+        }
+    }
+}
+
+#[test]
+fn render_fetch_helper_bindings() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/react-traits-components/render-fetch/fixture");
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args([
+            "react",
+            "analyze",
+            "Helpers.tsx",
+            "--format",
+            "json",
+            "--root",
+        ])
+        .arg(root)
+        .output()
+        .unwrap();
+    let rows: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout).unwrap();
+    let shapes: Vec<_> = rows[0]["fetches"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| f["shape"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        shapes,
+        ["GET /default", "GET /captured", "GET /outer", "GET /result"]
+    );
+}

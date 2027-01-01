@@ -152,7 +152,7 @@ pub(crate) fn analyze_program(
                         file: rel_path.clone(),
                         reason: "missing-facts".into(),
                         message: if unknown {
-                            format!("{} passes a fetch callback whose invocation during render is unknown. Call it explicitly or move it into an event handler.", def.name)
+                            format!("{} may invoke a fetch callback during render. Call it explicitly or move it into an event handler.", def.name)
                         } else { format!("{} calls a helper that may fetch. Use a stable binding and explicit arguments.", def.name) },
                     }],
                     ..Default::default()

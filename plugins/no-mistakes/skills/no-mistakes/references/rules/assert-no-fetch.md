@@ -4,7 +4,9 @@ Reports a React component whose render path fetches, including a fetch inherited
 
 Event handlers, effects, timers and promise continuations are deferred.
 Array iteration, memo calculations and lazy state initializers run during render.
-For an unknown callback API, check the incomplete analysis message. Make the
+Promise executors run immediately. A render prop, function child or callback
+inside options for an unknown API can run during render. Inspect the incomplete
+analysis message for these uses. Make the
 invocation explicit or put the request inside the event handler that needs it.
 
 ## Why and when

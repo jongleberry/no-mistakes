@@ -9,11 +9,16 @@ Use this check when a frontend tree must keep `fetch` out of components so data 
 A fetch counts when rendering invokes it. That includes a local function
 called by the component, an immediately invoked function, an array callback
 such as `map`, a `useMemo` calculation and a lazy `useState` initializer.
-For example, `items.map(id => fetch(id))` runs during render.
+For example, `items.map(id => fetch(id))` runs during render. So do a
+Promise executor and a method called directly by a class component's
+`render()`.
 A returned function, an event handler such as `onClick={() => fetch(url)}`,
 an effect, a timer and a promise continuation run later. Registering them
 does not count. If an unknown API receives a callback that fetches, the
 check reports incomplete analysis because the API might invoke it immediately.
+This includes a callback in an options object, a render prop or function
+children. An `onClick` prop registers an event handler, while a `renderItem`
+prop can run as the child renders.
 
 A child is followed when it is declared in the same file, exported or not, or imported by a relative path, a tsconfig `paths` or `baseUrl` alias, or a workspace package name. It is followed when it is rendered as an element or by React's `createElement`, and through `const Body = Loader`, `memo`, `forwardRef`, and `lazy` or `dynamic` around `import("./x")`, also with `.then((m) => m.Name)`.
 

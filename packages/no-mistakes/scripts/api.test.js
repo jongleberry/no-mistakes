@@ -442,6 +442,7 @@ test("check rule options compile from the package root", () => {
       join(repositoryRoot, "fixtures/node-api/gh-api-argument-safety/public.mts"),
       join(repositoryRoot, "fixtures/node-api/github-actions-step-timeouts/public.mts"),
       join(repositoryRoot, "fixtures/node-api/github-actions-workflow-script-paths/public.mts"),
+      join(repositoryRoot, "fixtures/node-api/no-fresh-idempotency-key-in-retry/public.mts"),
       join(repositoryRoot, "fixtures/node-api/postgres-idempotent-insert/public.mts"),
       join(repositoryRoot, "fixtures/node-api/postgres-lock-inventory/public.mts"),
       join(repositoryRoot, "fixtures/node-api/postgres-sql-statement-policy/public.mts"),
@@ -648,6 +649,31 @@ test("per-item query configuration exports optional capped cursor exemption", ()
     readFileSync(join(packageRoot, "types.d.ts"), "utf8").includes(
       'export type * from "./query-reached-per-item-types";',
     ),
+  );
+});
+
+test("retry idempotency options expose helpers, producers, and keys", () => {
+  const declarations = readFileSync(
+    join(packageRoot, "no-fresh-idempotency-key-in-retry-types.d.ts"),
+    "utf8",
+  );
+  for (const name of [
+    "RetryIdempotencyHelperTarget",
+    "RetryIdempotencyModuleProducer",
+    "RetryIdempotencyGlobalProducer",
+    "NoFreshIdempotencyKeyInRetryOptions",
+  ]) {
+    assert.match(declarations, new RegExp(`export interface ${name}`));
+  }
+  assert.match(declarations, /export type RetryIdempotencyProducerTarget =/);
+  assert.match(declarations, /retries: RetryIdempotencyHelperTarget\[\];/);
+  assert.match(declarations, /producers: RetryIdempotencyProducerTarget\[\];/);
+  assert.match(declarations, /keyFields\?: string\[\];/);
+  assert.match(declarations, /keyHeaders\?: string\[\];/);
+  assert.match(declarations, /unanalyzable\?: Unanalyzable;/);
+  assert.match(
+    readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
+    /export type \* from "\.\/no-fresh-idempotency-key-in-retry-types";/,
   );
 });
 

@@ -23,6 +23,7 @@ pub mod nextjs_no_caching;
 pub mod nextjs_no_interrupt_below_loading;
 pub mod nextjs_redirect_destinations;
 pub mod no_empty_or_comments_only_files;
+pub mod no_fresh_idempotency_key_in_retry;
 pub mod no_git_identity_mutation;
 pub mod no_raw_ephemeral_port;
 pub mod no_single_enqueue_in_loop;

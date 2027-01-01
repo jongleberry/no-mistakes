@@ -1,0 +1,107 @@
+//! Object-literal and `Headers` key-write extraction.
+
+use super::super::facts::{ExprFact, FnId, KeyWrite, KeyWriteKind};
+use super::body::ExtractCtx;
+use super::callee::unwrap_expr;
+use oxc_ast::ast::{
+    Argument, ArrayExpressionElement, Expression, ObjectExpression, ObjectPropertyKind,
+};
+
+impl ExtractCtx<'_, '_> {
+    pub(super) fn scan_object_keys(
+        &mut self,
+        fn_id: FnId,
+        obj: &ObjectExpression<'_>,
+        sink: Option<&str>,
+        in_headers: bool,
+    ) {
+        for prop in &obj.properties {
+            match prop {
+                ObjectPropertyKind::ObjectProperty(pair) => {
+                    let value = self.expr_fact(fn_id, &pair.value);
+                    let line = pair.span.start as usize;
+                    let key_name = pair
+                        .key
+                        .static_name()
+                        .and_then(|name| name.as_str().map(str::to_owned));
+                    let nested_headers = key_name
+                        .as_deref()
+                        .is_some_and(|name| !in_headers && name.eq_ignore_ascii_case("headers"));
+                    let kind = match key_name {
+                        Some(name) if in_headers => KeyWriteKind::Header(name),
+                        Some(name) => KeyWriteKind::Field(name),
+                        None if in_headers => KeyWriteKind::DynamicHeader,
+                        None => KeyWriteKind::DynamicField,
+                    };
+                    self.facts.functions[fn_id].key_writes.push(KeyWrite {
+                        kind,
+                        value,
+                        line,
+                        sink: sink.map(str::to_owned),
+                        guarded: false,
+                    });
+                    if let Expression::ObjectExpression(nested) = unwrap_expr(&pair.value) {
+                        self.scan_object_keys(fn_id, nested, sink, nested_headers || in_headers);
+                    } else if !matches!(
+                        unwrap_expr(&pair.value),
+                        Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_)
+                    ) {
+                        self.walk_expr(fn_id, &pair.value, false, false, sink);
+                    }
+                }
+                ObjectPropertyKind::SpreadProperty(spread) => {
+                    let value = self.expr_fact(fn_id, &spread.argument);
+                    self.facts.functions[fn_id].key_writes.push(KeyWrite {
+                        kind: KeyWriteKind::Spread(value),
+                        value: ExprFact::Unknown,
+                        line: spread.span.start as usize,
+                        sink: sink.map(str::to_owned),
+                        guarded: false,
+                    });
+                    self.walk_expr(fn_id, &spread.argument, false, false, sink);
+                }
+                ObjectPropertyKind::MethodProperty(_) => {}
+            }
+        }
+    }
+
+    pub(super) fn scan_new_headers(&mut self, fn_id: FnId, args: &[Argument<'_>], line: usize) {
+        let Some(first) = args.first().and_then(Argument::as_expression) else {
+            return;
+        };
+        match unwrap_expr(first) {
+            Expression::ObjectExpression(obj) => {
+                self.scan_object_keys(fn_id, obj, Some("Headers"), true);
+            }
+            Expression::ArrayExpression(arr) => {
+                for elem in &arr.elements {
+                    let ArrayExpressionElement::ArrayExpression(pair) = elem else {
+                        continue;
+                    };
+                    let (Some(key_expr), Some(val_expr)) = (
+                        pair.elements.first().and_then(|item| item.as_expression()),
+                        pair.elements.get(1).and_then(|item| item.as_expression()),
+                    ) else {
+                        continue;
+                    };
+                    let kind = match unwrap_expr(key_expr) {
+                        Expression::StringLiteral(lit) => KeyWriteKind::Header(
+                            no_mistakes_core::ast::js_literal(lit).into_owned(),
+                        ),
+                        _ => KeyWriteKind::DynamicHeader,
+                    };
+                    let value = self.expr_fact(fn_id, val_expr);
+                    self.facts.functions[fn_id].key_writes.push(KeyWrite {
+                        kind,
+                        value,
+                        line,
+                        sink: Some("Headers".into()),
+                        guarded: false,
+                    });
+                    self.walk_expr(fn_id, val_expr, false, false, Some("Headers"));
+                }
+            }
+            _ => {}
+        }
+    }
+}

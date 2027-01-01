@@ -7,32 +7,20 @@ pub struct ConfiguredChecks {
     pub nextjs_caching: bool,
     pub storybook_stories: bool,
     pub embedded_sql: bool,
+    pub retry_idempotency: bool,
 }
 
 impl ConfiguredChecks {
     pub fn from_config(config: &no_mistakes::config::v2::NoMistakesConfig) -> Self {
+        use no_mistakes::codebase::rules as r;
         Self {
-            dynamic_import_rules: rule_configured(
-                config,
-                no_mistakes::codebase::rules::TEST_NO_UNMOCKED_DYNAMIC_IMPORTS,
-            ),
-            boundary_rules: rule_configured(
-                config,
-                no_mistakes::codebase::rules::SERVER_ROUTE_CLIENT_BOUNDARY,
-            ),
-            nextjs_api_routes: rule_configured(
-                config,
-                no_mistakes::codebase::rules::NEXTJS_NO_API_ROUTES,
-            ),
-            nextjs_caching: rule_configured(
-                config,
-                no_mistakes::codebase::rules::NEXTJS_NO_CACHING,
-            ),
-            storybook_stories: rule_configured(
-                config,
-                no_mistakes::codebase::rules::REQUIRE_STORYBOOK_STORIES,
-            ),
+            dynamic_import_rules: rule_configured(config, r::TEST_NO_UNMOCKED_DYNAMIC_IMPORTS),
+            boundary_rules: rule_configured(config, r::SERVER_ROUTE_CLIENT_BOUNDARY),
+            nextjs_api_routes: rule_configured(config, r::NEXTJS_NO_API_ROUTES),
+            nextjs_caching: rule_configured(config, r::NEXTJS_NO_CACHING),
+            storybook_stories: rule_configured(config, r::REQUIRE_STORYBOOK_STORIES),
             embedded_sql: postgres_embedded_sql_configured(config),
+            retry_idempotency: rule_configured(config, r::NO_FRESH_IDEMPOTENCY_KEY_IN_RETRY),
         }
     }
 }
@@ -50,6 +38,7 @@ pub struct EnabledChecks {
     pub integration: bool,
     pub unique_exports: bool,
     pub embedded_sql: bool,
+    pub retry_idempotency: bool,
 }
 
 pub fn fact_plan(enabled: EnabledChecks) -> CheckFactPlan {
@@ -63,6 +52,7 @@ pub fn fact_plan(enabled: EnabledChecks) -> CheckFactPlan {
         production_import_paths: Default::default(),
         nested_control_paths: Default::default(),
         shared_pending_id_paths: Default::default(),
+        retry_idempotency: enabled.retry_idempotency,
         vitest_default_exclude_paths: Default::default(),
         csp_allowed_origins_paths: Default::default(),
         dynamodb_access_safety_scans: Default::default(),
@@ -164,6 +154,7 @@ pub fn plan_requests_facts(plan: &CheckFactPlan) -> bool {
         || plan.raw_source
         || plan.source
         || plan.embedded_sql
+        || plan.retry_idempotency
         || plan.query_annotation
         || !plan.embedded_sql_options.is_empty()
         || !plan.postgres_schema_catalog_paths.is_empty()

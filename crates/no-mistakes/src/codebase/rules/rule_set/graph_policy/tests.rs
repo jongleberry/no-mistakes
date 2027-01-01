@@ -60,6 +60,19 @@ fn core_fallback_stubs_return_empty_diagnostics_and_safe_defaults() {
             .is_empty()
     );
 
+    assert!((CORE_FALLBACK.retry_idempotency_validate)(&rule).is_ok());
+    let alloc = oxc_allocator::Allocator::default();
+    let parsed = oxc_parser::Parser::new(&alloc, "", oxc_span::SourceType::tsx()).parse();
+    assert!(
+        (CORE_FALLBACK.retry_idempotency_collect_program)("", &parsed.program, None)
+            .downcast_ref::<()>()
+            .is_some()
+    );
+    let req = crate::codebase::rules::host::GraphRuleRequest::for_test(root, &config, &facts, None);
+    let retry_out = (CORE_FALLBACK.retry_idempotency_check)(&req, None).unwrap();
+    assert!(retry_out.findings.is_empty());
+    assert!(retry_out.advisories.is_empty());
+
     assert!((CORE_FALLBACK.unconstructed_error_class_validate)(&rule).is_ok());
     let unconstructed =
         (CORE_FALLBACK.unconstructed_error_class_check)(root, &config, &graph).unwrap();

@@ -43,6 +43,7 @@ pub(crate) const SELF_PREFIXED_RULES: &[&str] = &[
     "nextjs-no-interrupt-below-loading",
     "no-cross-package-relative-imports",
     "no-empty-or-comments-only-files",
+    "no-fresh-idempotency-key-in-retry",
     "no-placeholder-never-type-reexports",
     "no-raw-ephemeral-port",
     "no-single-enqueue-in-loop",

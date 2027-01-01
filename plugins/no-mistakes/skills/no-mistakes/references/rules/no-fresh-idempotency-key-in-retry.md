@@ -1,0 +1,135 @@
+# `no-fresh-idempotency-key-in-retry`
+
+Reports fresh idempotency keys generated inside a configured retry callback, so
+sequential retries after a lost response do not send distinct keys for the same
+logical operation.
+
+```yaml
+version: 2
+rules:
+  - rule: no-fresh-idempotency-key-in-retry
+    scope: repository
+    options:
+      retries:
+        - module: ./src/retry
+          export: retry
+          callbackArgument: 0
+      producers:
+        - global: crypto.randomUUID
+        - module: node:crypto
+          export: randomUUID
+      keyFields:
+        - idempotencyKey
+      keyHeaders:
+        - Idempotency-Key
+      unanalyzable: advise
+```
+
+## Why and when
+
+Enable this check in TypeScript or JavaScript code that retries write requests
+using a retry helper. If attempt 1 commits and its response is lost, a retry
+callback that calls a fresh-value producer sends a new idempotency key on
+attempt 2, defeating server-side deduplication.
+
+## What it catches
+
+Only configured `options.retries`, `options.producers`, and `options.keyFields`
+/ `options.keyHeaders` participate. Bindings, barrel re-exports, renamed
+imports, namespace imports, local `const` aliases, and helper calls are resolved
+through OXC semantic bindings and the shared import graph — never by identifier
+spelling alone.
+
+- Definite findings report the producer site, sink field or header (plus the
+  enclosing call when known), retry call line, and a suggestion to retain one
+  key per logical operation before the retry or initialize it once on the draft.
+- Quiet patterns: keys captured outside retry, drafts initialized once outside
+  retry, lazy `??=`/`||=`/`if (!key)` initialization, unconfigured tracing IDs,
+  deliberate separate creates after success, unconfigured retry helpers, and
+  shadowed globals.
+- Ambiguous wiring (opaque callbacks, dynamic keys, conditional/nullish
+  fallbacks mixing fresh and stable values, spreads carrying a fresh value,
+  producer references passed uncalled, or call depth beyond 4) routes through
+  `options.unanalyzable`.
+
+## Options and defaults
+
+This rule is off by default. Unknown options fail config load with exit status
+`2`.
+
+- `retries` (required, non-empty): configured retry helpers.
+  - `module`: non-empty import specifier or repository module path.
+  - `export`: non-empty exported symbol or dotted static member path.
+  - `callbackArgument`: optional zero-based argument index (default `0`, must be
+    `< 32`).
+  - `callbackProperty`: optional non-empty property name when the callback lives
+    inside an options object at `callbackArgument`.
+- `producers` (required, non-empty): each entry sets **either** `global`
+  (unshadowed dotted call path such as `crypto.randomUUID`) **or** both
+  `module` and `export` (such as `{ module: node:crypto, export: randomUUID }`).
+- `keyFields`: case-sensitive object property names carrying an idempotency key.
+- `keyHeaders`: case-insensitive HTTP header names carrying an idempotency key.
+- At least one entry must be present in `keyFields` or `keyHeaders`.
+- `unanalyzable`: `advise` (default, inherits top-level `unanalyzable`),
+  `report`, or `ignore`.
+
+Standard filters (`projects`, `scope`, `include`, `exclude`, `message`) also
+apply. Both CLI `check` and async Node `check()` / `analyzeProject()` share the
+same prepared fact pass and report.
+
+## Valid example
+
+```ts
+import { retry } from "./retry";
+
+declare function createItem(input: Record<string, unknown>): Promise<void>;
+
+export async function submit(draft: Record<string, unknown>) {
+  const idempotencyKey = crypto.randomUUID();
+  await retry(() => createItem({ ...draft, idempotencyKey }));
+}
+```
+
+## Counterexample
+
+```ts
+import { retry } from "./retry";
+
+declare function createItem(input: Record<string, unknown>): Promise<void>;
+
+export async function submit(draft: Record<string, unknown>) {
+  await retry(() => createItem({ ...draft, idempotencyKey: crypto.randomUUID() }));
+}
+```
+
+## Fix
+
+Generate and retain the idempotency key once for the logical operation before
+calling the retry helper, initialize it once on the draft object outside the
+retry callback, or guard initialization with `??=` so retries reuse the same
+key.
+
+## Suppression
+
+Use `no-mistakes-disable-next-line`, `no-mistakes-disable-line`, or
+`no-mistakes-disable-file` with `no-fresh-idempotency-key-in-retry`:
+
+```ts
+// no-mistakes-disable-next-line no-fresh-idempotency-key-in-retry -- backend deduplicates by payload hash
+await retry(() => createItem({ ...draft, idempotencyKey: crypto.randomUUID() }));
+```
+
+## Limits
+
+Follows bindings, immutable local aliases, barrel re-exports, immediate
+callbacks (IIFEs and `.then`/`.catch`/`.finally`/`.map`/`.forEach`/`.flatMap`/
+`.reduce`), and resolved helper calls up to depth 4. Does not guess retry
+intent from function names or ban UUID producers outside configured retry
+helpers and key sinks.
+
+## Analysis
+
+### Effort
+
+Runs at `max` only. Configuring `effort: low` is accepted and emits an analysis
+warning stating the effective effort is `max`.

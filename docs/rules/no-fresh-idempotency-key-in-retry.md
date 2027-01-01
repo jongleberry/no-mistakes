@@ -1,0 +1,103 @@
+# `no-fresh-idempotency-key-in-retry`
+
+Reports fresh idempotency keys generated inside a configured retry callback, so
+sequential retries after a lost response do not send distinct keys for the same
+logical operation.
+
+## Why and when
+
+Enable this check in TypeScript or JavaScript code that retries write requests
+using a retry helper. When a response is lost after the server commits the first
+attempt:
+
+1. Attempt 1 calls the retry callback, generates key `A`, and commits on the
+   server.
+2. The response is dropped, so the retry helper invokes the callback again.
+3. Attempt 2 generates a fresh key `B` for the same logical operation.
+4. Key-based deduplication treats `B` as a new request and creates a duplicate.
+
+Whereas `react-no-shared-pending-id` addresses overlapping concurrent actions in
+UI state, this check addresses sequential retries of one operation.
+
+The rule resolves imports, barrel re-exports, local aliases, and helper calls
+through semantic bindings and the shared import graph. It never bans UUID calls
+globally and never guesses intent from a function or variable name.
+
+## What it catches
+
+Only explicitly configured retry helpers (`options.retries`), fresh-value
+producers (`options.producers`), and key names (`options.keyFields` or
+`options.keyHeaders`) participate.
+
+A definite finding requires all of these resolved through bindings:
+
+- A call to a configured retry helper whose callback is an inline function or
+  arrow, a conditional choice of inline callbacks, or a locally resolved
+  function (including via barrel re-exports and local `const` aliases).
+- A call to a configured global producer (not shadowed, with optional
+  `globalThis`/`window`/`self` prefix stripped) or module-export producer inside
+  that retry callback or a resolved helper it calls.
+- The fresh value flowing (directly, through immutable local aliases, template
+  literals, string concatenation/transforms, or helper returns) into a
+  configured case-sensitive object field or case-insensitive HTTP header.
+
+Header sinks cover `headers: { ... }` object literals, `new Headers(...)`
+(object or tuple-array form), and `.set(...)` / `.append(...)` / `.setHeader(...)`.
+Configured retry helpers may receive the callback positionally via
+`callbackArgument` (default `0`) or on an options object via `callbackProperty`.
+
+The following patterns stay quiet:
+
+- Stable keys captured outside the retry callback.
+- Draft objects whose key is initialized once outside the retry callback.
+- Lazy initialization guards (`key ??= ...`, `draft.idempotencyKey ??= ...`,
+  `if (!key) key = ...`).
+- Fresh values assigned to unconfigured fields such as `traceId` or `requestId`.
+- Separate logical creates that each capture their own key outside their own
+  retry call.
+- Unconfigured retry helpers that happen to be named `retry`, or shadowed local
+  bindings that hide a configured global.
+
+Ambiguous or untraceable wiring — opaque callbacks, dynamic property/header
+names receiving a fresh value, conditional/nullish fallbacks that mix a fresh
+producer with an existing value, object spreads carrying a fresh value,
+producer references passed without calling them, or helper nesting beyond the
+depth limit — routes through `options.unanalyzable` (`advise` by default, or
+`report` / `ignore`) rather than producing an ordinary finding.
+
+## Valid example
+
+```ts
+import { retry } from "./retry";
+
+declare function createItem(input: Record<string, unknown>): Promise<void>;
+
+export async function submit(draft: Record<string, unknown>) {
+  const idempotencyKey = crypto.randomUUID();
+  await retry(() => createItem({ ...draft, idempotencyKey }));
+}
+```
+
+## Counterexample
+
+```ts
+import { retry } from "./retry";
+
+declare function createItem(input: Record<string, unknown>): Promise<void>;
+
+export async function submit(draft: Record<string, unknown>) {
+  await retry(() => createItem({ ...draft, idempotencyKey: crypto.randomUUID() }));
+}
+```
+
+## Limits
+
+The rule traces bindings, local `const` aliases, destructured aliases, barrel
+re-exports, namespace imports, immediate callbacks (IIFEs and `.then`/`.catch`/
+`.finally`/`.map`/`.forEach`/`.flatMap`/`.reduce`), and resolved helper calls
+up to depth 4. It does not execute arbitrary runtime dispatch or infer retry
+semantics from unconfigured function names. Parse failures in selected files
+report an incomplete check unless suppressed for the file.
+
+Configuration, options, fix steps, suppression syntax, and effort behavior live
+in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/no-fresh-idempotency-key-in-retry.md).

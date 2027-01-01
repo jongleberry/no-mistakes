@@ -488,6 +488,8 @@ Use rule scope and path filters to select the type re-export statements or JSX c
 
 [`react-no-shared-pending-id`](../../rules/react-no-shared-pending-id.md) checks React lists for a single shared scalar `useState` pending ID across concurrent row writes. Use common scope and path filters. Its `options.unanalyzable` inherits repository `unanalyzable` when set and otherwise defaults to `advise`.
 
+[`no-fresh-idempotency-key-in-retry`](../../rules/no-fresh-idempotency-key-in-retry.md) checks configured `options.retries` callbacks for fresh values from `options.producers` flowing into `options.keyFields` or `options.keyHeaders`. Its `options.unanalyzable` inherits repository `unanalyzable` when set and otherwise defaults to `advise`.
+
 Use the opt-in [`swift-max-lines-per-file`](../../rules/swift-max-lines-per-file.md)
 rule to cap Swift source and test files by code lines (`srcMax`, `testMax`,
 `roots`, `excludes`, `allow`, `testRoots`).

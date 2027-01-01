@@ -1828,6 +1828,8 @@ The CLI and async Node check APIs also share TypeScript type re-export and JSX c
 
 The CLI and async Node check APIs share the opt-in [`react-no-nested-buttons-and-links`](rules/react-no-nested-buttons-and-links.md) rule for native buttons and links in selected JSX and TSX files.
 The CLI and async Node check APIs share the opt-in [`react-no-shared-pending-id`](rules/react-no-shared-pending-id.md) rule for single scalar pending IDs shared across concurrent React row mutations.
+
+The CLI and async Node check APIs share the opt-in [`no-fresh-idempotency-key-in-retry`](rules/no-fresh-idempotency-key-in-retry.md) rule for fresh idempotency keys generated inside configured retry callbacks.
 The CLI and async Node check APIs share the opt-in
 [`swift-max-lines-per-file`](rules/swift-max-lines-per-file.md),
 [`swift-no-unguarded-darwin-import`](rules/swift-no-unguarded-darwin-import.md),

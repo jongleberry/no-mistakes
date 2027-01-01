@@ -67,6 +67,7 @@ fn collect_check_facts_inner(
         graph_context: plan.graph_context.clone(),
         nested_control_paths: Arc::clone(&plan.nested_control_paths),
         shared_pending_id_paths: Arc::clone(&plan.shared_pending_id_paths),
+        retry_idempotency: plan.retry_idempotency,
         vitest_default_exclude_paths: Arc::clone(&plan.vitest_default_exclude_paths),
         csp_allowed_origins_paths: Arc::clone(&plan.csp_allowed_origins_paths),
         dynamodb_access_safety_scans: Arc::clone(&plan.dynamodb_access_safety_scans),

@@ -1,6 +1,7 @@
 use super::super::{
-    entrypoint_effect_barrier, no_single_enqueue_in_loop, postgres_sql_cross_file,
-    query_reached_per_item, queue_no_enqueue_in_transaction, queue_rate_limit_error_delay,
+    entrypoint_effect_barrier, no_fresh_idempotency_key_in_retry, no_single_enqueue_in_loop,
+    postgres_sql_cross_file, query_reached_per_item, queue_no_enqueue_in_transaction,
+    queue_rate_limit_error_delay,
 };
 use super::{
     any_codebase_rule_enabled, forbidden_calls, forbidden_dependencies, nextjs_no_api_routes,
@@ -110,11 +111,9 @@ fn graph_plan_with_forbidden(
         plan.assertion_owners = true;
         needed = true;
     }
-    if rule_enabled(config, TEST_NO_UNMOCKED_DYNAMIC_IMPORTS) {
-        plan.include(GraphBuildPlan::imports_and_workspace());
-        needed = true;
-    }
-    if config.rule_configured(super::super::NO_CROSS_PACKAGE_RELATIVE_IMPORTS) {
+    if rule_enabled(config, TEST_NO_UNMOCKED_DYNAMIC_IMPORTS)
+        || config.rule_configured(super::super::NO_CROSS_PACKAGE_RELATIVE_IMPORTS)
+    {
         plan.include(GraphBuildPlan::imports_and_workspace());
         needed = true;
     }
@@ -128,6 +127,7 @@ fn graph_plan_with_forbidden(
         query_reached_per_item::graph_plan(config),
         entrypoint_effect_barrier::graph_plan(config),
         no_single_enqueue_in_loop::graph_plan(config),
+        no_fresh_idempotency_key_in_retry::graph_plan(config),
         queue_rate_limit_error_delay::graph_plan(config),
         postgres_sql_cross_file::graph_plan(config),
         super::super::postgres_explain_write_rollback::graph_plan(config),
@@ -167,6 +167,7 @@ pub fn canonical_graph_requires_full_file_universe(
         || config.rule_configured(UNCONSTRUCTED_ERROR_CLASS)
         || config.rule_configured(super::super::production_exports_test_only::RULE_ID)
         || no_single_enqueue_in_loop::demands_analysis(config)
+        || no_fresh_idempotency_key_in_retry::demands_analysis(config)
         || queue_rate_limit_error_delay::demands_analysis(config)
         || config.rule_configured(super::super::nested_controls::RULE_ID)
         || config.rule_configured(super::super::shared_pending_id::RULE_ID)

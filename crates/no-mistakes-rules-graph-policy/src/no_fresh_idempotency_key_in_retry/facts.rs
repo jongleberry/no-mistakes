@@ -1,0 +1,159 @@
+//! Compact per-file AST and semantic facts for `no-fresh-idempotency-key-in-retry`.
+
+use no_mistakes_core::fx::FxHashMap;
+
+pub(super) type FnId = usize;
+pub(super) type SymId = u32;
+
+#[derive(Default)]
+pub(super) struct FileFacts {
+    pub(super) imports: FxHashMap<String, (String, String)>,
+    pub(super) exports: FxHashMap<String, Export>,
+    pub(super) stars: Vec<String>,
+    pub(super) module_aliases: FxHashMap<String, Target>,
+    pub(super) module_fns: FxHashMap<String, FnId>,
+    pub(super) functions: Vec<FnFacts>,
+}
+
+#[derive(Clone, Debug)]
+pub(super) enum Export {
+    Local(String),
+    From(String, String),
+    Namespace,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) enum Target {
+    Global(String),
+    Import {
+        specifier: String,
+        imported: String,
+        member_path: Vec<String>,
+    },
+    ModuleLocal {
+        name: String,
+        member_path: Vec<String>,
+    },
+}
+
+#[derive(Clone, Debug)]
+pub(super) struct FnFacts {
+    pub(super) parent: Option<FnId>,
+    pub(super) name: Option<String>,
+    pub(super) line: usize,
+    pub(super) params: Vec<Option<SymId>>,
+    pub(super) locals: FxHashMap<SymId, LocalBinding>,
+    pub(super) outer_writes: Vec<OuterWrite>,
+    pub(super) calls: Vec<CallFact>,
+    pub(super) key_writes: Vec<KeyWrite>,
+    pub(super) returns: Vec<ExprFact>,
+    pub(super) producer_escapes: Vec<EscapeFact>,
+}
+
+impl Default for FnFacts {
+    fn default() -> Self {
+        Self {
+            parent: None,
+            name: None,
+            line: 1,
+            params: Vec::new(),
+            locals: FxHashMap::default(),
+            outer_writes: Vec::new(),
+            calls: Vec::new(),
+            key_writes: Vec::new(),
+            returns: Vec::new(),
+            producer_escapes: Vec::new(),
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub(super) enum LocalBinding {
+    Expr {
+        expr: ExprFact,
+        reassigned: bool,
+        line: usize,
+    },
+    Fn(FnId),
+    Reassigned,
+}
+
+#[derive(Clone, Debug)]
+pub(super) struct OuterWrite {
+    pub(super) symbol: SymId,
+    pub(super) value: ExprFact,
+    pub(super) kind: WriteKind,
+    pub(super) line: usize,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum WriteKind {
+    Unconditional,
+    GuardedLazy,
+    Conditional,
+}
+
+#[derive(Clone, Debug)]
+pub(super) struct CallFact {
+    pub(super) callee: Target,
+    pub(super) args: Vec<ArgFact>,
+    pub(super) line: usize,
+    pub(super) immediate_callbacks: Vec<FnId>,
+}
+
+#[derive(Clone, Debug)]
+pub(super) enum ArgFact {
+    Expr(ExprFact),
+    Spread(ExprFact),
+    Object(Vec<(String, ArgFact)>),
+    OpaqueObject,
+    Callback(FnId),
+    ConditionalCallbacks(Vec<FnId>),
+    Missing,
+}
+
+#[derive(Clone, Debug)]
+pub(super) struct KeyWrite {
+    pub(super) kind: KeyWriteKind,
+    pub(super) value: ExprFact,
+    pub(super) line: usize,
+    pub(super) sink: Option<String>,
+    pub(super) guarded: bool,
+}
+
+#[derive(Clone, Debug)]
+pub(super) enum KeyWriteKind {
+    Field(String),
+    Header(String),
+    DynamicField,
+    DynamicHeader,
+    Spread(ExprFact),
+}
+
+#[derive(Clone, Debug)]
+pub(super) struct EscapeFact {
+    pub(super) target: Target,
+    pub(super) line: usize,
+}
+
+#[derive(Clone, Debug)]
+pub(super) enum ExprFact {
+    Call {
+        callee: Target,
+        args: Vec<ExprFact>,
+        line: usize,
+    },
+    Binding {
+        symbol: SymId,
+        prop: Option<String>,
+    },
+    TargetRef(Target),
+    Derived(Vec<ExprFact>),
+    Conditional(Vec<ExprFact>),
+    NullishFallback {
+        primary: Box<ExprFact>,
+        fallback: Box<ExprFact>,
+    },
+    FnRef(FnId),
+    Unknown,
+}

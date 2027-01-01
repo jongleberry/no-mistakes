@@ -7,7 +7,6 @@ use crate::codebase::playwright_facts::{
     integration::RouteOccurrence, selectors::AppSelector, text::AppTextTarget, DiscoveredTestFile,
     StaticExportValues,
 };
-use crate::codebase::postgres_analysis as pg;
 use crate::codebase::testing_analysis::{
     dynamic_imports::TestFacts,
     integration::{FileAnalysis as IntegrationFileAnalysis, RunnerConfigFileFacts},
@@ -25,19 +24,13 @@ use crate::codebase::ts_source::{
     FileIdMap,
 };
 use crate::codebase::{
-    dependencies::extract::ExtractedImport, rules::nextjs_no_caching::NextjsCachingFinding,
-    storybook::StorybookFileFacts, ts_symbols::FileSymbols,
+    dependencies::extract::ExtractedImport, postgres_analysis as pg,
+    rules::nextjs_no_caching::NextjsCachingFinding, storybook::StorybookFileFacts,
+    ts_symbols::FileSymbols,
 };
-use std::{
-    any::Any,
-    collections::{BTreeMap, HashMap},
-    path::PathBuf,
-    sync::{Arc, Mutex, OnceLock},
-};
-use types::{
-    AppSelectorOccurrencesCache, AppTextTargetsCache, PlaywrightRoutesCache,
-    RouteReachableFilesCache,
-};
+use std::collections::{BTreeMap, HashMap};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::{any::Any, path::PathBuf};
 pub(crate) type PlaywrightTestFilesByProject =
     Arc<Vec<(Option<String>, Arc<Vec<DiscoveredTestFile>>)>>;
 pub(crate) type PlaywrightTestFilesBySettings =
@@ -83,10 +76,10 @@ pub struct CheckFactMap {
     /// Deduped SQL-looking member `.query` calls that were not proven executors.
     /// Printed by the CLI; it is not a finding and does not fail the run.
     pub unproven_member_query_sql: u32,
-    pub app_selector_occurrences_cache: AppSelectorOccurrencesCache,
-    pub playwright_routes_cache: PlaywrightRoutesCache,
-    pub(crate) app_text_targets_cache: AppTextTargetsCache,
-    pub route_reachable_files_cache: RouteReachableFilesCache,
+    pub app_selector_occurrences_cache: types::AppSelectorOccurrencesCache,
+    pub playwright_routes_cache: types::PlaywrightRoutesCache,
+    pub(crate) app_text_targets_cache: types::AppTextTargetsCache,
+    pub route_reachable_files_cache: types::RouteReachableFilesCache,
 }
 
 impl CheckFactMap {
@@ -153,6 +146,7 @@ pub struct CheckFileFacts {
     pub fact_extraction_panicked: bool,
     pub nested_controls: ErasedFact,
     pub shared_pending_id: ErasedFact,
+    pub retry_idempotency: ErasedFact,
     #[doc(hidden)]
     pub test_reliability: Vec<crate::codebase::testing_analysis::reliability::Location>,
     pub(crate) duplicate_body_directives: Option<Arc<[crate::codebase::ts_source::HostDirective]>>,

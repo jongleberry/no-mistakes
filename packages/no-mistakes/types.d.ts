@@ -95,6 +95,7 @@ export type * from "./github-actions-workflow-script-paths-types";
 export type * from "./workflow-topology-policy-types";
 
 export type * from "./no-single-enqueue-in-loop-types";
+export type * from "./no-fresh-idempotency-key-in-retry-types";
 export type * from "./queue-rate-limit-error-delay-types";
 export type * from "./queue-no-enqueue-in-transaction-types";
 

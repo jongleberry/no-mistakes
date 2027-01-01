@@ -1,0 +1,105 @@
+//! Cross-file export and local alias resolution for `Link`.
+
+use super::super::facts::Export;
+use super::match_target::append_members;
+use super::{CanonicalTarget, Link};
+use no_mistakes_core::codebase::dependencies::graph::ImportTarget;
+use no_mistakes_core::fx::FxHashSet;
+use std::path::{Path, PathBuf};
+
+impl Link<'_> {
+    pub(super) fn resolve_import_target(
+        &self,
+        file: &Path,
+        specifier: &str,
+        imported: &str,
+        member_path: &[String],
+    ) -> Option<CanonicalTarget> {
+        match self.resolve_module(file, specifier)? {
+            ImportTarget::File(target_file) => {
+                let mut seen = FxHashSet::default();
+                let base = self.resolve_export(&target_file, imported, &mut seen)?;
+                Some(append_members(base, member_path))
+            }
+            ImportTarget::External => Some(CanonicalTarget::External {
+                module: specifier.to_owned(),
+                export: imported.to_owned(),
+                member_path: member_path.to_vec(),
+            }),
+            ImportTarget::Unresolved | ImportTarget::Ambiguous => None,
+        }
+    }
+
+    pub(super) fn resolve_local(
+        &self,
+        file: &Path,
+        name: &str,
+        member_path: &[String],
+        seen: &mut FxHashSet<(PathBuf, String)>,
+    ) -> Option<CanonicalTarget> {
+        if !seen.insert((file.to_path_buf(), format!("local:{name}"))) {
+            return None;
+        }
+        let facts = self.file(file)?;
+        if facts.module_fns.contains_key(name) {
+            return Some(CanonicalTarget::RepoExport {
+                file: file.to_path_buf(),
+                export: name.to_owned(),
+                member_path: member_path.to_vec(),
+            });
+        }
+        if let Some((specifier, imported)) = facts.imports.get(name) {
+            return self.resolve_import_target(file, specifier, imported, member_path);
+        }
+        let alias = facts.module_aliases.get(name)?;
+        let base = self.canonical_target(file, alias)?;
+        Some(append_members(base, member_path))
+    }
+
+    pub(super) fn resolve_export(
+        &self,
+        file: &Path,
+        name: &str,
+        seen: &mut FxHashSet<(PathBuf, String)>,
+    ) -> Option<CanonicalTarget> {
+        let key = (file.to_path_buf(), name.to_owned());
+        if let Some(cached) = self.export_cache.borrow().get(&key) {
+            return cached.clone();
+        }
+        if !seen.insert(key.clone()) {
+            return None;
+        }
+        let found = self.resolve_export_uncached(file, name, seen);
+        self.export_cache.borrow_mut().insert(key, found.clone());
+        found
+    }
+
+    fn resolve_export_uncached(
+        &self,
+        file: &Path,
+        name: &str,
+        seen: &mut FxHashSet<(PathBuf, String)>,
+    ) -> Option<CanonicalTarget> {
+        let facts = self.file(file)?;
+        match facts.exports.get(name) {
+            Some(Export::Local(local)) => self.resolve_local(file, local, &[], seen),
+            Some(Export::From(spec, imported)) => {
+                self.resolve_import_target(file, spec, imported, &[])
+            }
+            Some(Export::Namespace) => None,
+            None if name == "default" => None,
+            None => {
+                let mut hits = facts.stars.iter().filter_map(|spec| {
+                    match self.resolve_module(file, spec)? {
+                        ImportTarget::File(target_file) => {
+                            self.resolve_export(&target_file, name, seen)
+                        }
+                        _ => None,
+                    }
+                });
+                let first = hits.next()?;
+                hits.all(|other| other == first).then_some(first)
+            }
+        }
+    }
+}

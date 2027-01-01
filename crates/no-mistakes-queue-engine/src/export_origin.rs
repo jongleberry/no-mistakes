@@ -63,6 +63,7 @@ pub fn follow_export<R: ImportResolverFacade>(
         remapper,
         kind,
         visited: HashSet::new(),
+        active: Vec::new(),
         origins: Vec::new(),
         no_facts: BTreeSet::new(),
         seen: BTreeSet::new(),
@@ -102,6 +103,7 @@ struct Walk<'a, R> {
     remapper: &'a dyn PathRemapper,
     kind: FollowKind,
     visited: HashSet<(PathBuf, String, bool)>,
+    active: Vec<(PathBuf, String, usize)>,
     origins: Vec<(ExportOrigin, String, bool)>,
     no_facts: BTreeSet<PathBuf>,
     seen: BTreeSet<String>,
@@ -115,10 +117,20 @@ impl<R: ImportResolverFacade> Walk<'_, R> {
             other => other,
         };
         self.seen.insert(export.to_string());
-        if !self
-            .visited
-            .insert((path.to_path_buf(), export.to_string(), bound_default))
-        {
+        let mut segments = export.split(no_mistakes_ts_facts::ast::namespace_path::SEPARATOR);
+        let head = segments.next().unwrap_or_default();
+        let depth = segments.count();
+        // Each step rewrites only the head. The earlier tail is untouched
+        // exactly when no intervening step dipped below its segment count.
+        let mut minimum = depth;
+        for (file, name, prior) in self.active.iter().rev() {
+            if *prior < depth && *prior <= minimum && file == path && name == head {
+                return;
+            }
+            minimum = minimum.min(*prior);
+        }
+        let key = (path.to_path_buf(), export.to_string(), bound_default);
+        if !self.visited.insert(key) {
             return;
         }
         let Some(file) = self.facts.get(path) else {
@@ -131,6 +143,7 @@ impl<R: ImportResolverFacade> Walk<'_, R> {
         if self.kind == FollowKind::Stable && file.blocked_enqueue_exports.contains(export) {
             return;
         }
+        self.active.push((path.to_owned(), head.to_owned(), depth));
         match decide(file, export, self.kind == FollowKind::Stable) {
             Step::Follow(specifier, imported) => {
                 self.follow(path, &specifier, &imported, bound_default);
@@ -162,6 +175,7 @@ impl<R: ImportResolverFacade> Walk<'_, R> {
             }
             Step::Done => {}
         }
+        self.active.pop();
     }
 
     fn follow(&mut self, path: &Path, specifier: &str, export: &str, bound_default: bool) {

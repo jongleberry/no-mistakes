@@ -422,6 +422,9 @@ it. When a source of the planned language cannot be read, the plan warns with
 its path, because a test connected through that file can be missing. Vitest,
 Playwright, Jest, Bun, Node, Swift, and .NET plans also warn when an unreadable
 backend or queue source could connect a changed file to an unselected test.
+When the plan cannot read the removed side of a possible queue worker, it
+names the file and warns that tests that enqueue its jobs may be missing.
+Jobs recovered from a partially parsed diff still select their tests.
 
 A literal `Bun.file("data.txt")` read selects the consuming test when the file
 changes. A page imported as a Bun route also depends on local module scripts

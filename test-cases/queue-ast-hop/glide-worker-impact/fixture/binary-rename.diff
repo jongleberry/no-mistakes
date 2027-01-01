@@ -1,0 +1,6 @@
+diff --git a/src/rename-worker.ts b/src/renamed-worker.ts
+similarity index 85%
+rename from src/rename-worker.ts
+rename to src/renamed-worker.ts
+index bbb1111..ccc2222 100644
+Binary files a/src/rename-worker.ts and b/src/renamed-worker.ts differ

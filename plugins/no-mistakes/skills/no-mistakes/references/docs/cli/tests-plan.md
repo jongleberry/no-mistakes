@@ -832,6 +832,11 @@ source or manifest in `file`, then plan again. A test connected through that
 file can be missing from the selection. See
 [source encodings](../../limits-and-fallbacks.md#source-encodings).
 
+When `unreadable-source` names the removed side of a queue worker, regenerate
+the patch without `git diff -D` and pass the complete diff to `--diff-stdin`.
+If the old source has syntax errors, run the affected enqueue tests separately.
+The plan keeps jobs it could recover but may miss others.
+
 For `unreadable-markdown` in `warnings`, the Markdown page in `file` could not be
 read, so its links are unknown and could lead to a changed file. Every test that
 depends on the page is selected, with the page as `changed_file` in the reason. Fix

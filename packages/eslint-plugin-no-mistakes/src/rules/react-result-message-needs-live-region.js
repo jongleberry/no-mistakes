@@ -49,7 +49,7 @@ module.exports = rule(
           return;
         let conditional = false;
         let named = false;
-        for (const { element, condition } of parents(node)) {
+        for (const { element, condition } of parents(node, { result: true })) {
           if (element) {
             if (announced(element, alerts)) return;
           } else {

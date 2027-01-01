@@ -3,15 +3,24 @@
 const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { names, tag, prop, spread, literal, parents, mentions } = require("./react-feedback");
+const { unwrapExpression } = require("./async-ast");
 
 const defaults = ["busy", "saving", "pending", "submitting", "loading"];
 const buttons = new Set(["button", "submit", "image"]);
 const nonText = new Set(["checkbox", "radio", "file", "range", "color"]);
 
+function lockedBy(element, key) {
+  const attr = prop(element, key);
+  const value = unwrapExpression(attr?.value?.expression);
+  return attr && !(value?.type === "Literal" && value.value === false);
+}
+
 function editable(element, name, type, fields) {
-  if (!fields.has(name) || spread(element) || prop(element, "disabled")) return false;
+  if (!fields.has(name) || spread(element) || lockedBy(element, "disabled")) return false;
   if (name === "input" && (type === null || type === "hidden" || type === "reset")) return false;
-  return name === "select" || (name === "input" && nonText.has(type)) || !prop(element, "readOnly");
+  return (
+    name === "select" || (name === "input" && nonText.has(type)) || !lockedBy(element, "readOnly")
+  );
 }
 
 module.exports = rule(
@@ -61,7 +70,11 @@ module.exports = rule(
         for (const { element } of parents(node)) {
           if (!element) continue;
           const ancestor = tag(element);
-          if (!button && ancestor === "fieldset" && (spread(element) || prop(element, "disabled")))
+          if (
+            !button &&
+            ancestor === "fieldset" &&
+            (spread(element) || lockedBy(element, "disabled"))
+          )
             return;
           if (ancestor === "form") {
             if (form || !forms.has(element)) return;

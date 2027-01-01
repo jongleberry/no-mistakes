@@ -44,3 +44,13 @@ it("recognizes qualified components and a loading button inside a locked fieldse
   const options = { fieldComponents: ["UI.Input"], buttonComponents: ["UI.Button"], busyWords: [] };
   expect(findings("forms.tsx", form, options).map((hit) => hit.line)).toEqual([31]);
 });
+
+it("follows announcements and conditions through rendered expressions", () => {
+  expect(findings("wrappers.tsx", result, classes).map((hit) => hit.line)).toEqual([
+    9, 10, 11, 12, 13,
+  ]);
+});
+
+it("ignores literal false locks while respecting other locks and spreads", () => {
+  expect(findings("locks.tsx", form, components).map((hit) => hit.line)).toEqual([2, 3, 4]);
+});

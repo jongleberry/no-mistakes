@@ -32,7 +32,8 @@ and a button that signals a running request.
 A validation check such as `disabled={!isValid}` alone gives no evidence
 of a request. A field or fieldset spread can supply a lock. The rule skips
 hidden inputs, unknown input types supplied by expressions and unconfigured
-components. It checks for a lock without proving its value at runtime.
+components. Literal `disabled={false}` and `readOnly={false}` leave fields
+editable. Other expressions can supply a lock at runtime.
 
 ## Related rules
 

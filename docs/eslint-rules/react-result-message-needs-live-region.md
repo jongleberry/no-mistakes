@@ -21,7 +21,9 @@ does not announce text. These examples use `text-destructive` as a result class.
 
 ## Limits
 
-The rule recognizes `&&`, ternaries and conditional returns. It skips class
+The rule recognizes `&&`, `||`, `??`, ternaries and conditional returns.
+It follows conditions and announcing ancestors through child expressions,
+including arrays and inline `map` and `flatMap` callbacks. It skips class
 variables and unfamiliar result names such as `problem`. A role, `aria-live`,
 an `output`, a configured alert or a spread on the element or an ancestor
 can provide an announcement. The rule cannot verify what a screen reader says.

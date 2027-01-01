@@ -1,7 +1,7 @@
 "use strict";
 
 const { attributeName, selectorLiteral } = require("../helpers");
-const { isTransparentExpression, unwrapExpression } = require("./async-ast");
+const { isFunction, isTransparentExpression, unwrapExpression } = require("./async-ast");
 
 const names = { type: "array", items: { type: "string", minLength: 1 }, uniqueItems: true };
 
@@ -28,8 +28,24 @@ function literal(element, key) {
   return attr ? selectorLiteral(attr) : undefined;
 }
 
-// Only follow rendered children. JSX in a callback or a prop may render elsewhere.
-function* parents(element) {
+// A child expression can wrap a result in a call, array or other expression.
+// Stop at JSX props and separately defined functions, which may render elsewhere.
+function resultWrapper(node) {
+  if (isFunction(node)) {
+    let parent = node.parent;
+    while (isTransparentExpression(parent)) parent = parent.parent;
+    return parent?.type === "CallExpression";
+  }
+  return (
+    node.type.endsWith("Expression") ||
+    node.type === "Property" ||
+    node.type === "TemplateLiteral" ||
+    node.type === "SpreadElement" ||
+    node.type === "JSXSpreadChild"
+  );
+}
+
+function* parents(element, { result = false } = {}) {
   for (let child = element, node = child.parent; node; child = node, node = node.parent) {
     if (
       isTransparentExpression(node) ||
@@ -40,14 +56,18 @@ function* parents(element) {
     )
       continue;
     if (node.type === "JSXElement") yield { element: node };
-    else if (node.type === "LogicalExpression" && node.operator === "&&" && node.right === child)
+    else if (
+      node.type === "LogicalExpression" &&
+      (result || node.operator === "&&") &&
+      node.right === child
+    )
       yield { condition: node.left };
     else if (
       (node.type === "ConditionalExpression" || node.type === "IfStatement") &&
       node.test !== child
     )
       yield { condition: node.test };
-    else break;
+    else if (!result || !resultWrapper(node)) break;
   }
 }
 

@@ -1,5 +1,9 @@
 # Node/N-API Guide
 
+`check()` accepts `generatedModules` in `ProductionExportsOnlyUsedByTestsOptions`.
+An unresolved declared specifier gets generation advice under the same
+uncertainty policy as the CLI.
+
 For Cargo, `testsPlan()` keeps one `selectedTests` entry per file. When a
 library root has both library tests and doctests, that entry carries both
 reasons and both targets. The doctest execution target is a separate

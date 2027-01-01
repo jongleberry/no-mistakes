@@ -19,20 +19,19 @@ fn report(config: &str) -> Value {
 }
 
 #[test]
-fn platform_consumed_exports_are_exact_and_keep_sibling_uncertainty() {
+fn platform_consumed_exports_are_exact_and_keep_test_only_siblings() {
     let baseline = report(".no-mistakes.yml");
     assert_eq!(baseline, report("empty.yml"));
     let enabled = report("enabled.yml");
     let findings = enabled["rules"].as_array().unwrap();
-    assert_eq!(findings.len(), 2, "{enabled}");
+    assert_eq!(findings.len(), 3, "{enabled}");
     assert_eq!(findings[0]["target"], "stillTestOnly");
     assert_eq!(findings[1]["file"], "src/other.mts");
     assert_eq!(findings[1]["target"], "Worker");
-    assert_eq!(baseline["rules"].as_array().unwrap().len(), 4);
-    let advisories = enabled["advisories"].as_array().unwrap();
-    assert_eq!(advisories.len(), 1, "{enabled}");
-    assert_eq!(advisories[0]["file"], "tests/helper.mts");
-    assert!(!baseline["advisories"].as_array().unwrap().is_empty());
+    assert_eq!(findings[2]["target"], "testOnly");
+    assert_eq!(baseline["rules"].as_array().unwrap().len(), 7);
+    assert!(enabled["advisories"].as_array().unwrap().is_empty());
+    assert!(baseline["advisories"].as_array().unwrap().is_empty());
 }
 
 #[test]

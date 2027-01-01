@@ -2,6 +2,7 @@ use super::postgres_held_client::project::ProjectedGraph;
 use crate::CheckFactMapPostgresExt as _;
 use anyhow::Result;
 use no_mistakes_core::codebase::check_facts::CheckFactMap;
+use no_mistakes_core::codebase::check_facts::QueryApplication;
 use no_mistakes_core::codebase::check_facts::SqlFactContext as _;
 use no_mistakes_core::codebase::dependencies::graph::DepGraph;
 use no_mistakes_core::codebase::ts_source::{relative_slash_path, SourceStore};
@@ -63,8 +64,9 @@ fn diagnostics(
     defer_suppression: bool,
 ) -> Result<AnalysisDiagnostics> {
     let mut diagnostics = AnalysisDiagnostics::default();
-    for rule in config.rule_applications(RULE_ID) {
+    for (index, rule) in config.rule_applications(RULE_ID).into_iter().enumerate() {
         let policy = resolve_unanalyzable(config, rule)?;
+        let application = QueryApplication::direct(config, rule, index, policy);
         let options: Options = rule.try_rule_options()?;
         let compiled = validate_options(&options)?;
         let mut findings = Vec::new();
@@ -92,15 +94,9 @@ fn diagnostics(
                 &|offset| factory_at(&path, offset),
                 &mut findings,
                 &mut unanalyzable,
-                |span, finding| {
+                |span, finding, reason| {
                     if policy != Unanalyzable::Ignore {
-                        facts.record_query_gap(
-                            finding,
-                            span,
-                            crate::postgres::SqlResidualReason::OpaqueSqlTail,
-                            String::new(),
-                            String::new(),
-                        );
+                        facts.record_query_gap(finding, span, reason, &application, String::new());
                     }
                 },
             );

@@ -62,7 +62,9 @@ pub fn merge_sql(
                 &finding,
                 rows[0].span,
                 reason,
-                message::application_prefix(rows[0], multiple),
+                &crate::codebase::check_facts::QueryApplication::verdict(
+                    message::application_prefix(rows[0], multiple),
+                ),
                 message::format_known_prefix(&rows, true) + &message::format_helpers(&rows),
             );
         }

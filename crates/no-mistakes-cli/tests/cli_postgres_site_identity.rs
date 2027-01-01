@@ -263,3 +263,11 @@ fn postgres_query_groups_keep_blockers_and_same_line_calls() {
         .iter()
         .any(|f| f["line"] == 12 && f["rule"] == "postgres-lock-reason"));
 }
+
+#[test]
+fn postgres_query_groups_match_direct_rule_applications_and_parse_failures() {
+    let human = check_query_groups("applications", "human", &[], 1);
+    assert_eq!(human.matches("query.ts:4").count(), 2, "{human}");
+    assert_eq!(human.matches("query.ts:5").count(), 1, "{human}");
+    insta::assert_snapshot!("query_gap_applications", human);
+}

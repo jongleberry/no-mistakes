@@ -37,12 +37,7 @@ pub(super) fn application_prefix(verdict: &SqlObligationVerdict, multiple: bool)
     let Some(app) = verdict.application.as_ref() else {
         return String::new();
     };
-    match (multiple, app.name.as_ref()) {
-        (true, Some(name)) => format!("application {name:?} (#{}): ", app.index + 1),
-        (true, None) => format!("application #{}: ", app.index + 1),
-        (false, Some(name)) => format!("application {name:?}: "),
-        (false, None) => String::new(),
-    }
+    crate::codebase::check_facts::QueryApplication::label(app.index, app.name.as_deref(), multiple)
 }
 
 fn format_reasons(rule: &str, file: &str, rows: &[&SqlObligationVerdict]) -> String {

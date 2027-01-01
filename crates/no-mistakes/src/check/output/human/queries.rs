@@ -48,6 +48,9 @@ impl<'a> Groups<'a> {
                     let Some(prefix) = row.message.strip_suffix(&gap.finding.message) else {
                         continue;
                     };
+                    if !gap.application.matches(blocking, prefix) {
+                        continue;
+                    }
                     let group = groups.sites.entry((&row.file, gap.span)).or_default();
                     group.add(row, gap, prefix, blocking);
                     lines
@@ -58,7 +61,10 @@ impl<'a> Groups<'a> {
             }
         }
         // A report with no shared sites keeps the usual repeated-message preview.
-        if groups.sites.values().all(|group| group.members.len() == 1)
+        if groups
+            .sites
+            .values()
+            .all(|group| group.blocking.len() + group.advising.len() == 1)
             && lines.values().all(|spans| spans.len() == 1)
         {
             return Self::default();
@@ -121,7 +127,7 @@ impl<'a> Group<'a> {
         } else {
             &mut self.advising
         };
-        labels.insert(format!("{prefix}{}{}", gap.application, row.rule));
+        labels.insert(format!("{prefix}{}{}", gap.application.label, row.rule));
     }
 
     fn labels(&self) -> String {

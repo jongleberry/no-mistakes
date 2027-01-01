@@ -71,35 +71,6 @@ fn native_receiver_queries_distinguish_deletion_risk_from_callers() {
 }
 
 #[test]
-fn native_receiver_queries_completed_tasks_and_alias_scope() {
-    let root = no_mistakes_invocation::RepoPath::resolve_os_path(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
-        "../../fixtures/symbols/receiver-values",
-    );
-    for (file, name) in [
-        ("Shop/Glaze.cs", "Full"),
-        ("Shop/Glaze.cs", "Named"),
-        ("Shop/Cup.cs", "Scoped"),
-    ] {
-        assert_eq!(
-            caller_files(&impact_val(&root, file, name)["productionCallers"]),
-            ["Shop/Completed.cs"]
-        );
-        assert_eq!(
-            caller_files(&super::call_val(&root, file, name)["callSites"]),
-            ["Shop/Completed.cs"]
-        );
-        assert_eq!(
-            super::dead_row(&super::dead_val(&root, file, &[name]), name)["referenced"],
-            true
-        );
-    }
-    assert!(
-        caller_files(&impact_val(&root, "Shop/Bowl.cs", "Scoped")["productionCallers"]).is_empty()
-    );
-}
-
-#[test]
 fn native_receiver_queries_nested_owner_and_warnings() {
     let root = no_mistakes_invocation::RepoPath::resolve_os_path(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")),

@@ -57,7 +57,7 @@ fn arg_tag(arg: &Argument<'_>) -> &'static str {
 
 pub fn record_call_site(
     source: &str,
-    caller: Option<&str>,
+    enclosing_function: Option<&str>,
     callee: &Expression<'_>,
     arguments: &[Argument<'_>],
     span: oxc_span::Span,
@@ -79,7 +79,7 @@ pub fn record_call_site(
         callee_reference_offset: callee_reference_offset(callee),
         is_optional,
         line: byte_offset_to_line(source, span.start as usize),
-        caller: caller.map(str::to_string),
+        caller: enclosing_function.map(str::to_string),
         static_string_arg: static_first_string_arg(arguments),
         arg_count: arguments.len(),
         has_spread: arguments

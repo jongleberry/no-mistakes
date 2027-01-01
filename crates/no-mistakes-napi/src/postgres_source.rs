@@ -1,4 +1,7 @@
+mod batches;
+mod sql_outputs;
 use super::{async_task, AsyncTask};
+use batches::{postgres_require_matches_json_impl, postgres_table_inventory_json_impl};
 #[cfg(not(test))]
 use napi_derive::napi;
 use no_mistakes::codebase::analysis_session::AnalysisSession;
@@ -37,31 +40,12 @@ json_binding!(
     pure
 );
 
-fn postgres_table_inventory_json_impl(value: serde_json::Value) -> napi::Result<String> {
-    let sources = super::options::parse_options_value::<Vec<PostgresSqlSource>>(value)?;
-    let files = try_parse_postgres_sources(&sources).map_err(super::async_task::to_napi_error)?;
-    let inventories: Vec<_> = files
-        .into_iter()
-        .map(|file| file.into_table_inventory())
-        .collect();
-    serde_json::to_string(&inventories).map_err(super::async_task::to_napi_error)
-}
-
 json_binding!(
     postgres_table_inventory_json,
     "postgresTableInventoryJson",
     postgres_table_inventory_json_impl,
     pure
 );
-
-mod sql_outputs;
-
-pub(crate) fn postgres_require_matches_json_impl(value: serde_json::Value) -> napi::Result<String> {
-    let request = super::options::parse_options_value(value)?;
-    let report = no_mistakes::postgres_required_predicates::evaluate_matches(request)
-        .map_err(super::async_task::to_napi_error)?;
-    serde_json::to_string(&report).map_err(|err| napi::Error::from_reason(err.to_string()))
-}
 
 json_binding!(
     postgres_require_matches_json,

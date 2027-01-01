@@ -11,6 +11,41 @@ const fixture = (name) => ({
 const parts = (name) => name.parts.map(({ value, quoted }) => [value, quoted]);
 
 test(
+  "one check reports both original table shapes and unmatched reads",
+  { skip: !compiled },
+  async () => {
+    const api = require("../index.js");
+    const root = join(__dirname, "../../../fixtures/napi/postgres-source-policies");
+    const report = await api.check({ root });
+    assert.deepEqual(report.rules.map(({ rule, file, line }) => [rule, file, line]).sort(), [
+      ["postgres-required-predicates", "posts.sql", 4],
+      ["postgres-table-shape", "posts.sql", 1],
+    ]);
+
+    const inputs = [{ fileName: "posts.sql", sql: readFileSync(join(root, "posts.sql"), "utf8") }];
+    const {
+      requireMatches,
+    } = require("../../../fixtures/napi/postgres-require-matches/matches.json");
+    const [[inventory], [matches]] = await Promise.all([
+      api.postgresTableInventory(inputs),
+      api.postgresRequireMatches({ inputs, requireMatches }),
+    ]);
+    assert.deepEqual(
+      inventory.tables[0].columns.map((column) => column.name.identity),
+      ["id", "paused"],
+    );
+    assert.deepEqual(
+      [matches.status, matches.protectedReads, matches.matchedReads],
+      ["violation", 2, 1],
+    );
+    assert.deepEqual(
+      matches.violations.map(({ line }) => line),
+      [4],
+    );
+  },
+);
+
+test(
   "compiled CJS and ESM retain structured replay-safety syntax without interpreting values",
   { skip: !compiled },
   async () => {

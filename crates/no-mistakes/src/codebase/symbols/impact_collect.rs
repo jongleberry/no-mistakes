@@ -75,7 +75,7 @@ fn build_report_from_prepared(
     // Callers can depend on the imported type via parameters or an inferred
     // return. Use the same traversal as for any other function.
     note_uncertain_readers(&imports, &split_paths, &mut unanalyzed);
-    let mut entries = graph.dependents_of_symbol_nodes(&targets, None, Some(&signature_impact_edges()));
+    let mut entries = graph.signature_callers(&targets, &signature_impact_edges());
     let target_symbols =
         signature_target_symbols(target_file, symbol, &export_nodes, &visible_files, facts);
     let file_entry_target_symbols = add_file_imports(

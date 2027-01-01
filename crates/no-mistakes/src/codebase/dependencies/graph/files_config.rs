@@ -81,7 +81,6 @@ fn graph_config_options_from_loaded_with_test_filter(
     let next_metadata_active =
         crate::server_routes::next_metadata::metadata_scan(&next_metadata_apps, visible_paths);
     GraphConfigOptions {
-        signature_impact: false,
         python_lock: false,
         composer_lock: false,
         route: config.rule_options("route-consistency"),

@@ -71,7 +71,7 @@ pub fn collect_report(args: &SymbolsArgs) -> Result<SignatureImpactReport> {
             &visible_paths,
             test_filter.clone(),
             workspace,
-        )?.for_signature_impact();
+        )?;
     let (mut fact_plan, mut fact_context) =
         crate::codebase::dependencies::graph::ts_fact_plan_and_context_for_plan_with_prepared(
             &root,

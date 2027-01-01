@@ -1,5 +1,6 @@
 fn collect_symbol_edges_for_file(
     input: SymbolFileEdgeInputs<'_>,
+    bare: &mut Vec<Edge>,
 ) -> (Vec<Edge>, NamespaceMembers) {
     let SymbolFileEdgeInputs {
         path,
@@ -10,7 +11,6 @@ fn collect_symbol_edges_for_file(
         graph_files,
         http_route_defs,
         jsdoc_imports: _,
-        signature_impact,
         interner,
     } = input;
     let mut edges = Vec::new();
@@ -99,7 +99,7 @@ fn collect_symbol_edges_for_file(
     let call_records_by_caller = local_call_records(file_facts.function_calls());
     let refs_by_caller = local_call_graph(file_facts.symbol_references());
     let ordered_refs_by_caller = local_ordered_call_graph(file_facts.symbol_references());
-    let mut scoped_imports = scoped_import_map_with_graph_files(
+    let scoped_imports = scoped_import_map_with_graph_files(
         &file_facts.imports,
         path,
         resolver,
@@ -107,11 +107,6 @@ fn collect_symbol_edges_for_file(
         graph_files,
         interner,
     );
-    // A bare import runs the module but does not make each export a caller.
-    // Keep the file edge and any separate calls through named bindings.
-    if signature_impact {
-        scoped_imports.remove("");
-    }
     let local_scopes = local_scope_names(&calls_by_caller, &refs_by_caller, &scoped_imports);
     exported_values.sort();
     exported_values.dedup();
@@ -152,6 +147,7 @@ fn collect_symbol_edges_for_file(
         },
         &mut edges,
         &mut members,
+        bare,
     );
     (edges, members)
 }

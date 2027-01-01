@@ -1,6 +1,5 @@
 #[derive(Clone, Default)]
 struct GraphConfigOptions {
-    signature_impact: bool,
     python_lock: bool,
     composer_lock: bool,
     route: crate::codebase::config::RouteOptions,
@@ -49,11 +48,4 @@ struct GraphConfigOptions {
     ci: crate::config::v2::schema::CiConfig,
     generated_sources: Vec<crate::config::v2::schema::GeneratedSourceConfig>,
     assertion_owners: Vec<crate::config::v2::schema::RuleDef>,
-}
-
-impl PreparedGraphConfig {
-    pub(crate) fn for_signature_impact(mut self) -> Self {
-        self.options.get_or_insert_with(Default::default).signature_impact = true;
-        self
-    }
 }

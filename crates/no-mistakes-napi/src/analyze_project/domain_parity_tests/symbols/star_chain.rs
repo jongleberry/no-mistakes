@@ -1,7 +1,23 @@
 #[test]
 fn signature_impact_follows_intermediate_star_barrels_in_both_paths() {
     let root = analysis_fixture("tests-impact-symbol").join("star-chain");
-    for file in ["inner.mts", "middle.mts", "outer.mts"] {
+    let outer = &["namespace.test.mts", "outer.test.mts", "renamed.test.mts"][..];
+    let middle = [&["middle.test.mts"][..], outer].concat();
+    let inner = [&["inner.test.mts"][..], &middle].concat();
+    for (file, expected) in [
+        ("outer.mts", outer),
+        ("middle.mts", &middle),
+        ("inner.mts", &inner),
+        ("second.mts", &["second.test.mts"]),
+        ("third.mts", &["second.test.mts", "third.test.mts"]),
+        (
+            "first.mts",
+            &["first.test.mts", "second.test.mts", "third.test.mts"],
+        ),
+        ("self.mts", &["self.test.mts"]),
+        ("fork.mts", &["diamond.test.mts", "fork.test.mts"]),
+        ("right.mts", &["diamond.test.mts", "fork.test.mts"]),
+    ] {
         let standalone = parse_json(
             crate::symbols_json_impl(json!({
                 "root": root, "files": [file], "mode": "signature-impact", "symbol": "read"
@@ -17,10 +33,6 @@ fn signature_impact_follows_intermediate_star_barrels_in_both_paths() {
         })))
         .unwrap();
         assert_eq!(report_results(&batch)[0], standalone);
-        let mut expected = vec!["namespace.test.mts", "outer.test.mts", "renamed.test.mts"];
-        if file == "inner.mts" {
-            expected.insert(0, "inner.test.mts");
-        }
         for field in ["testCallers", "suggestedTests"] {
             let mut files: Vec<_> = standalone[field]
                 .as_array()

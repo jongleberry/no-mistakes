@@ -84,5 +84,5 @@ fn signature_impact_names_each_intermediate_star_export_once() {
         "star-chain/public.mts",
         "star-chain/renamed.mts",
     ], "{out}");
-    assert_eq!(report["testCallers"].as_array().unwrap().len(), 4, "{out}");
+    assert_eq!(report["testCallers"].as_array().unwrap().len(), 5, "{out}");
 }

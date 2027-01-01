@@ -62,14 +62,11 @@ impl<'a> Catalog<'a> {
                 if key != part.identity && pieces.iter().all(|(p, _)| p.extension) {
                     unknown = true;
                 }
-                if key != part.identity && pieces.iter().any(|(p, _)| p.contract) {
-                    required.extend(
-                        pieces
-                            .iter()
-                            .flat_map(|(p, _)| p.members.iter().map(String::as_str)),
-                    );
-                }
                 for (piece, imports) in pieces {
+                    // Extensions can add conformances, but their helpers impose no requirements.
+                    if key != part.identity && piece.contract {
+                        required.extend(piece.members.iter().map(String::as_str));
+                    }
                     for base in &piece.bases {
                         if let Some(parent) = self.resolve(key, base, imports) {
                             pending.push(parent);

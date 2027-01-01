@@ -9,8 +9,8 @@ mod scope;
 use crate::codebase::dotnet::csharp_exports::first_tree_error_line;
 pub use calls::{SwiftCall, SwiftLiteral, SwiftParam};
 use helpers::{
-    decl_name, extract_vis, is_entrypoint, is_extension, property_name, record_import, text,
-    typealias_target,
+    decl_name, extract_vis, is_entrypoint, is_extension, property_name, record_import,
+    record_typealias_target, text,
 };
 use scope::{collect_binders, is_label, is_scope, Scope};
 use std::collections::{BTreeSet, HashSet};
@@ -111,7 +111,7 @@ impl Collector<'_> {
         };
         self.push_decl(node, is_main_file, name.clone(), line);
         if node.kind() == "typealias_declaration" {
-            if let Some(target) = typealias_target(node, src) {
+            if let Some(target) = record_typealias_target(node, src, self.out) {
                 return self
                     .out
                     .typealiases

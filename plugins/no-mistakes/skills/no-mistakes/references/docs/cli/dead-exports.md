@@ -167,7 +167,11 @@ or contributes a name to paths output.
   (`csharp-override`, `swift-override`), or Swift encoding and decoding
   (`swift-codable`). Look for conformances in other files of the same target.
   For `swift-protocol` and `csharp-interface`, check inherited requirements,
-  extensions and partial declarations. For `unresolved-base`, inspect the
+  conformances added by Swift extensions and C# partial declarations.
+  Only Swift protocol declarations supply requirements. A helper added
+  solely by a protocol extension does not require a matching member.
+  For `same-file`, check Swift type alias targets and their generic arguments.
+  For `unresolved-base`, inspect the
   missing base declaration or framework contract before deleting a member.
   Check custom coding keys and implementations before removing a field.
 - A bound C# extension call counts its file (`importerCount`) once for the

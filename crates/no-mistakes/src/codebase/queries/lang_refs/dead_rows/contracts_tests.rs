@@ -61,16 +61,27 @@ fn swift_coding_conformances_follow_extensions_in_the_target() {
 }
 
 #[test]
+fn swift_typealias_targets_are_same_file_uses() {
+    let aliases = report("Sources/Harbor/Aliases.swift");
+    check(
+        &aliases,
+        &["Original", "Envelope", "Payload"],
+        Some("same-file"),
+    );
+    check(&aliases, &["Alias", "Message"], None);
+}
+
+#[test]
 fn swift_overrides_and_protocol_requirements_stay_with_their_owner() {
     let meter = report("Sources/Harbor/Meter.swift");
     check(&meter, &["restart", "scale"], Some("swift-override"));
     check(
         &meter,
-        &["calibrate", "level", "resetDial", "displayDial"],
+        &["calibrate", "level", "resetDial"],
         Some("swift-protocol"),
     );
     check(&meter, &["description"], Some("unresolved-base"));
-    check(&meter, &["untouched"], None);
+    check(&meter, &["untouched", "displayDial"], None);
 
     let auxiliary = report("Sources/Harbor/Auxiliary.swift");
     check(&auxiliary, &["calibrate", "level"], Some("swift-protocol"));

@@ -53,11 +53,25 @@ pub(super) fn pattern_name(pat: Node<'_>, src: &str) -> Option<(String, usize, u
     None
 }
 
-pub(super) fn typealias_target(node: Node<'_>, src: &str) -> Option<String> {
+pub(super) fn record_typealias_target(
+    node: Node<'_>,
+    src: &str,
+    out: &mut SwiftExportFacts,
+) -> Option<String> {
     let val = node.child_by_field_name("value")?;
     let raw = text(val, src).trim();
     let base = raw.split('<').next().unwrap_or(raw).trim();
-    (!base.is_empty() && base.split('.').all(is_ident)).then(|| base.to_owned())
+    if base.is_empty() || !base.split('.').all(is_ident) {
+        return None;
+    }
+    // Alias resolution owns cross-file references. Keep local evidence for the
+    // complete target, including generic arguments, without adding bare refs.
+    let mut pending = vec![val];
+    while let Some(part) = pending.pop() {
+        out.record_possible_use(part, src);
+        pending.extend(part.named_children(&mut part.walk()));
+    }
+    Some(base.to_owned())
 }
 
 pub(super) fn extract_vis(node: Node<'_>, src: &str) -> Option<SwiftVis> {

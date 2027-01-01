@@ -42,7 +42,7 @@ pub(super) fn scan(
             findings.push(match index {
                 Some(index) => crate::query_gap::unread(facts, file, index, finding),
                 None => finding,
-            })
+            });
         };
         unknown::record(&rel, emit, file, opts);
         let text = read_language_source(sources, path);

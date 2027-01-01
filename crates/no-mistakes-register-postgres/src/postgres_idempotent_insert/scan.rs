@@ -85,7 +85,7 @@ fn collect_findings<'a>(
                 findings.push(match facts {
                     Some(facts) => crate::query_gap::unread(facts, file, index, finding),
                     None => finding,
-                })
+                });
             });
         }
     }

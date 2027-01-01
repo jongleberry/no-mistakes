@@ -117,7 +117,7 @@ pub(super) fn scan(
             {
                 extend_unanalyzable(
                     &mut |index, finding| {
-                        findings.push(crate::query_gap::unread(facts, embedded, index, finding))
+                        findings.push(crate::query_gap::unread(facts, embedded, index, finding));
                     },
                     &rel,
                     embedded,

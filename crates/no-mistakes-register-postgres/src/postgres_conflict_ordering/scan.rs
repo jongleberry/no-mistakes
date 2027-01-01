@@ -102,7 +102,7 @@ pub(super) fn scan_with_sources(
                 ));
             }
             let Some(sql) = checkable_sql(&call, opts, &rel, |finding| {
-                findings.push(crate::query_gap::unread(facts, file, call_index, finding))
+                findings.push(crate::query_gap::unread(facts, file, call_index, finding));
             }) else {
                 continue;
             };

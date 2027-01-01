@@ -13,7 +13,9 @@ use std::path::{Path, PathBuf};
 
 fn complete_pkg(root: &Path, target_name: &str, is_test: bool) -> (PathBuf, PackageCoverage) {
     let mut coverage = PackageCoverage::default();
-    let target_root = root.join(if is_test { "Tests" } else { "Sources" }).join(target_name);
+    let target_root = root
+        .join(if is_test { "Tests" } else { "Sources" })
+        .join(target_name);
     coverage.covered_roots.push(target_root);
     (root.to_path_buf(), coverage)
 }

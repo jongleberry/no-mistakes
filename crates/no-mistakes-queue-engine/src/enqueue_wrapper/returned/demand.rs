@@ -1,6 +1,5 @@
 use super::QueueVisitor;
 use crate::extract_prefilter::contains_bytes;
-use no_mistakes_ts_analysis::ts_queues::object_bindings::ObjectBinding;
 use oxc_ast::ast::Expression;
 
 // Only the body needs OXC reference counts. An import and its caller already
@@ -40,6 +39,6 @@ pub(super) fn imported(v: &QueueVisitor<'_>, expr: &Expression<'_>) -> bool {
     };
     let name = id.name.as_str();
     v.facts.string_imports.contains_key(name)
-        && ObjectBinding::in_scope(v.object_bindings.named(name), name, id.span.start).is_none()
+        && !v.object_bindings.shadows_import(name, id.span.start)
         && !v.facts.returned.type_only.contains(name)
 }

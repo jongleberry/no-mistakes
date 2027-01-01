@@ -74,6 +74,11 @@ when the caller uses `Promise.all`.
 
 ## What it catches/requires
 
+A local function can return a callback that only updates a private number
+and computes a numeric result. Repeating that arithmetic cannot reach a
+query. An unknown factory or a callback that reads another object still
+needs analysis.
+
 Calls inside open-ended `for`, `for...of`, `for...in`, `while`, and `do` bodies are per-item.
 Callbacks to `map`, `flatMap`, `forEach`, `filter`, `some`, `every`, `reduce`, and
 `find` are also per-item. Promise combiners (`all`, `allSettled`, `any`, `race`)
@@ -285,7 +290,10 @@ If a cycle in scope can call a file that failed to parse, the check reports
 the source failure even when the file is outside the filter. Partial checks
 also mark the affected caller as incomplete.
 
-The rule stays quiet when there is no cycle or no reachable configured sink.
+A parse failure can also hide the return call that would complete a cycle.
+When an in-scope function reaches a configured query and calls into a
+failed source, that call follows `options.unanalyzable` even if the graph
+shows no cycle. An unused import or a caller without a query stays quiet.
 For a single self-call it also recognizes these cases.
 
 - A top-level `if` without an `else` returns from the function itself. The
@@ -307,6 +315,25 @@ run on every pass. Each call in the cycle and each helper on the way to the
 query must have a known owner and one resolved target. The same test applies
 to the query itself. Each must run unconditionally, except that a direct
 self-call can re-enable its own plain parameter test.
+
+Only resolved direct calls inside the repository can prove a starting value.
+A default parameter value counts only when one of those calls omits the
+argument. An exported function that nothing in the repository calls has an
+unknown starting value, even with a default.
+Passing the function to another call or a JSX prop, storing it in an object
+or array, assigning it to another binding, or calling it from a file that
+failed to parse leaves the starting value unknown. These cases follow
+`options.unanalyzable` even if a direct call passes a literal. A re-export
+alone does not count as a use.
+
+For a direct tail call that steps an unchanged counter by a positive integer
+literal, the rule checks the guard at entry and after one step. For example,
+after an unconditional query, `if (depth === 0) return` followed by
+`return visit(depth - 1)` repeats with `visit(3)`. Both `visit(0)` and
+`visit(1)` stay quiet because they make at most one self-call. With no known
+starting depth, the same body follows `options.unanalyzable`. A retry that
+starts at zero and increments under `attempt < 1` stops after one retry.
+
 A conditional shortcut cannot hide an unconditional route to the same
 query. The finding shows the shortest proven route, even under `ignore`.
 

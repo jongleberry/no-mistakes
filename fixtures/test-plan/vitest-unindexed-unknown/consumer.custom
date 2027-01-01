@@ -1,0 +1,5 @@
+import './ordinary.test'
+if (import.meta.vitest) {
+  const { test, expect } = import.meta.vitest
+  test('custom', () => expect(true).toBe(true))
+}

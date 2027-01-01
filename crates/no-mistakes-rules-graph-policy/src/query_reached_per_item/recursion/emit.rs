@@ -49,6 +49,19 @@ pub(super) fn emit_unanalyzable(
     detail: &str,
     findings: &mut Vec<Pending>,
 ) {
+    emit_uncertain(ctx, site, format!(
+            "recursive call is unanalyzable: `{}` reaches a configured effect sink, and {detail}; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+            site.source_callee
+        ), detail, findings);
+}
+
+pub(super) fn emit_uncertain(
+    ctx: &EffectCheck<'_>,
+    site: &ResolvedCallSite,
+    message: String,
+    detail: &str,
+    findings: &mut Vec<Pending>,
+) {
     let file = relative_slash_path(ctx.root, &site.file);
     // An allow entry counts as used under every policy, `ignore` included.
     if ctx.audit.usage.suppress(
@@ -72,10 +85,7 @@ pub(super) fn emit_unanalyzable(
         .collect();
     let msg = no_mistakes_rule_kernel::config::rules::entry_message::with_message(
         ctx.application.message.as_deref(),
-        format!(
-            "recursive call is unanalyzable: `{}` reaches a configured effect sink, and {detail}; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
-            site.source_callee
-        ),
+        message,
     );
     findings.push(Pending::new(
         site.offset,

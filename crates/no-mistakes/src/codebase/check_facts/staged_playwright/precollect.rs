@@ -35,6 +35,7 @@ pub(super) fn cached_config_file_facts(
                     || plan.dynamodb_access_safety_scans.contains_key(path)
                     || plan.complexity_paths.contains_key(path)
                     || plan.nested_control_paths.contains(path)
+                    || plan.shared_pending_id_paths.contains(path)
                     || plan.test_reliability_paths.contains_key(path)
                     || plan.test_body_paths.contains(path);
                 if !demanded && !universe.contains(path) && !plan.legacy_symbol_paths.contains(path)

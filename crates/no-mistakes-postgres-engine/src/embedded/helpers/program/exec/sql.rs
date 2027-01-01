@@ -21,6 +21,8 @@ fn plain_value(value: &Val) -> bool {
         Val::Arr(_) => None,
         Val::Obj(object) if !object.open => None,
         Val::Scalar
+        | Val::TypeName
+        | Val::Typed(_)
         | Val::Str(_)
         | Val::Bool(_)
         | Val::Num(_)
@@ -79,7 +81,13 @@ impl Machine<'_> {
                 let heap = &path.heap[*id];
                 (heap.param.is_none() && !heap.lost).then(|| heap.text.clone())
             }
-            Val::Unknown | Val::Scalar | Val::Plain | Val::Hidden(_) | Val::Free => None,
+            Val::Unknown
+            | Val::Scalar
+            | Val::TypeName
+            | Val::Typed(_)
+            | Val::Plain
+            | Val::Hidden(_)
+            | Val::Free => None,
             Val::Bool(_) | Val::Num(_) | Val::Null | Val::Undef => None,
             Val::Obj(_) | Val::Arr(_) | Val::ScalarArray => None,
         }
@@ -112,6 +120,8 @@ impl Machine<'_> {
             Val::Unknown | Val::Plain if self.strict && !proven => return None,
             Val::Unknown
             | Val::Scalar
+            | Val::TypeName
+            | Val::Typed(_)
             | Val::Plain
             | Val::Arr(_)
             | Val::Obj(_)

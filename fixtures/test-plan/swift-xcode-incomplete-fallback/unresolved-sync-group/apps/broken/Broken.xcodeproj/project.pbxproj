@@ -1,0 +1,64 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		S10000010000000000000001 /* Tests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Tests;
+			sourceTree = CUSTOM_SYNC_ROOT;
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXGroup section */
+		G10000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				S10000010000000000000001 /* Tests */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		T10000010000000000000001 /* BrokenTests */ = {
+			isa = PBXNativeTarget;
+			buildPhases = (
+				P10000010000000000000001 /* Sources */,
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				S10000010000000000000001 /* Tests */,
+			);
+			name = BrokenTests;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		R10000010000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			mainGroup = G10000000000000000000001;
+			projectDirPath = "";
+			targets = (
+				T10000010000000000000001 /* BrokenTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		P10000010000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+/* End PBXSourcesBuildPhase section */
+
+	};
+	rootObject = R10000010000000000000001 /* Project object */;
+}

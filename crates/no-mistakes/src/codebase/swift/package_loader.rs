@@ -115,7 +115,12 @@ fn parse_package_at_root(
         return None;
     };
     let expanded = expand_manifest(&source);
-    let (source, tree, gaps) = (expanded.text, expanded.tree, expanded.gaps);
+    let (source, tree, gaps, has_parse_error) = (
+        expanded.text,
+        expanded.tree,
+        expanded.gaps,
+        expanded.has_parse_error,
+    );
     let gaps = gaps
         .into_iter()
         .map(|gap| (manifest.clone(), gap))
@@ -142,7 +147,32 @@ fn parse_package_at_root(
         products: products.targets,
         partial_products: products.partial,
         manifest_gaps: gaps,
+        has_parse_error,
         targets,
         xcode: None,
     })
+}
+
+/// SwiftPM defines test membership in the manifest and the source inventory.
+/// Stop after assigning target members when no per-file facts are requested.
+pub(crate) fn swiftpm_test_membership(
+    root: &Path,
+    all_files: &[PathBuf],
+    swift: &crate::config::v2::schema::SwiftConfig,
+) -> super::SwiftFactMap {
+    let mut packages = collect_all_packages(
+        root,
+        all_files,
+        &swift.packages,
+        swift.toolchain_version.as_deref(),
+        &swift.xcode,
+        None,
+    )
+    .packages;
+    let files = super::collect_swift_source_files(all_files, &packages);
+    super::target_index(&mut packages, &files);
+    super::SwiftFactMap {
+        packages,
+        ..Default::default()
+    }
 }

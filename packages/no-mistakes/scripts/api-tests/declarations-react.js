@@ -14,6 +14,7 @@ test("react usages names the files it could not read", () => {
     declarations,
     /export interface ReactUsagesReport \{[\s\S]*?incompleteFiles\?: QueryIncompleteFile\[\];/,
   );
+  assert.match(declarations, /target: \{[^}]*fetches\?: ReactFetchCall\[\] /);
   const projectDeclarations = readFileSync(join(packageRoot, "project-option-types.d.ts"), "utf8");
   assert.match(
     projectDeclarations,

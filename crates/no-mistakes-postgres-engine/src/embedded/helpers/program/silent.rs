@@ -96,7 +96,9 @@ impl<'a> Reader<'a> {
             | Expr::Number(_)
             | Expr::Ident(_) => true,
             Expr::Template(_, holes) => holes.iter().all(|(hole, _)| self.harmless(hole)),
-            Expr::Member(object, _) | Expr::Not(object) => self.harmless(object),
+            Expr::Member(object, _) | Expr::Not(object) | Expr::Typeof(object) => {
+                self.harmless(object)
+            }
             Expr::ComputedMember(left, right)
             | Expr::And(left, right)
             | Expr::Or(left, right)

@@ -57,10 +57,10 @@ impl<'a> ResourceVisitor<'a> {
                 && (require_module_or_promises(init).is_some()
                     || require_member_binding(init).is_some())
         });
-        // A predeclared const reader is visible in its own closure.
+        // Keep predeclared constant paths and readers visible to closures.
         let reader = matches!(&declarator.id, BindingPattern::BindingIdentifier(id)
-            if !self.file_helpers.is_empty()
-                && matches!(self.binding(id.name.as_str()), Some(Binding::FileHelper(_))));
+            if (!self.file_helpers.is_empty() || !self.file_literals.is_empty())
+                && matches!(self.binding(id.name.as_str()), Some(Binding::FileHelper(_) | Binding::FileLiteral(_))));
         if !is_require_binding && !reader {
             self.shadow_pattern(&declarator.id);
         }

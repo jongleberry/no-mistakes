@@ -9,11 +9,11 @@ use crate::idents::unwrap_expr;
 use hits::{absorb, column_hit, from_hit};
 use sqlparser::ast::{BinaryOperator, Expr, InTarget};
 use types::{collect_pending, Cols, Ctx, MAX_DEFERRED_CLAUSES};
-pub(super) use types::{ExtraOn, Instance, ProjectedColumns};
+pub(super) use types::{ExtraOn, Instance, ProjectedColumns, Selection};
 
 pub(super) fn constrain_projected(
     instances: &[Instance<'_>],
-    selection: Option<&Expr>,
+    selection: Selection<'_>,
     from_items: usize,
     all_base: bool,
     outputs: &super::outputs::FromOutputs,
@@ -61,7 +61,7 @@ pub(super) fn constrain_projected(
             if instance.outer_join_column_aliases.is_some() {
                 let mut local = std::mem::take(&mut cols);
                 cols.null_columns = std::mem::take(&mut local.null_columns);
-                inner_scope = build_inner_scope(local);
+                inner_scope = types::build_inner_scope(local);
             }
             for extra in instance.visible_clauses() {
                 let extra_ctx = Ctx {
@@ -75,7 +75,10 @@ pub(super) fn constrain_projected(
                 };
                 cols = sets::union(cols, columns_from_expr(extra.expr, &extra_ctx));
             }
-            if let Some(selection) = selection {
+            for column in &selection.ranked_nulls {
+                cols = sets::union(cols, nulls::test(column, &outer_ctx));
+            }
+            if let Some(selection) = selection.predicate {
                 cols = sets::union(cols, columns_from_expr(selection, &outer_ctx));
             }
             let join_scoped_columns = cols
@@ -98,22 +101,6 @@ pub(super) fn constrain_projected(
             }
         })
         .collect()
-}
-
-fn build_inner_scope(cols: Cols) -> Option<Box<crate::SqlInnerScopePredicateFact>> {
-    if cols.proven.is_empty()
-        && cols.pending.is_empty()
-        && cols.deferred.is_empty()
-        && cols.uncertain_unqualified.is_empty()
-    {
-        return None;
-    }
-    Some(Box::new(crate::SqlInnerScopePredicateFact {
-        constrained_columns: cols.proven.into_iter().collect(),
-        unqualified_columns: cols.pending.into_iter().collect(),
-        pending_comparisons: collect_pending(cols.deferred),
-        uncertain_unqualified_columns: cols.uncertain_unqualified.into_iter().collect(),
-    }))
 }
 
 fn columns_from_expr(predicate: &Expr, ctx: &Ctx<'_, impl super::Projection>) -> Cols {

@@ -36,13 +36,18 @@ pub(super) fn configure(
                 project.exclude.push(literal_path_glob(&rel));
             }
         }
-        if target.guessed_root {
-            for (file, source) in &facts.files {
-                if source.target.is_none() && belongs(file, package, &facts.packages) {
-                    let rel = relative_slash_path(root, file);
-                    if filter.excludes(&rel) {
-                        project.exclude.push(literal_path_glob(&rel));
-                    }
+        let covers_file = |file: &Path| {
+            if target.guessed_root {
+                belongs(file, package, &facts.packages)
+            } else {
+                target.roots.iter().any(|dir| file.starts_with(dir))
+            }
+        };
+        for (file, source) in &facts.files {
+            if source.target.is_none() && covers_file(file) {
+                let rel = relative_slash_path(root, file);
+                if filter.excludes(&rel) {
+                    project.exclude.push(literal_path_glob(&rel));
                 }
             }
         }

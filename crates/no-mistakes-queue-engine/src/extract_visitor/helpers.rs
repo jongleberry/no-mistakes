@@ -34,22 +34,25 @@ impl<'a> QueueVisitor<'a> {
         crate::extract_processor::note_log(self, call);
     }
 
-    pub(super) fn register_import(&mut self, import: &ImportDeclaration<'_>) {
+    pub(super) fn register_import(&mut self, import: &ImportDeclaration<'a>) {
         let source = js_literal(&import.source).into_owned();
         let queue_pkg = is_queue_package(&source);
         self.facts.has_queue_package_import |= queue_pkg;
         self.note_rate_limit_import(import, queue_pkg);
-        let Some(specifiers) = &import.specifiers else {
-            return;
-        };
-        for specifier in specifiers {
+        for specifier in import.specifiers.iter().flatten() {
+            self.sender_imports
+                .note(specifier, self.facts.imports.len());
             match specifier {
                 ImportDeclarationSpecifier::ImportSpecifier(spec) => {
                     let imported = export_name(&spec.imported);
+                    let local = spec.local.name.to_string();
                     if !import.import_kind.is_type() && !spec.import_kind.is_type() {
                         self.note_wait_import(&spec.local, &imported, import.span.end);
+                    } else if self.scoping.is_none() {
+                        self.sender_imports
+                            .type_only
+                            .insert(spec.local.name.as_str());
                     }
-                    let local = spec.local.name.as_str().to_string();
                     if queue_pkg {
                         if let Some(target) = match imported.as_str() {
                             name if crate::extract_helpers::is_queue_class(&source, name) => {

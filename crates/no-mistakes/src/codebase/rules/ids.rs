@@ -135,6 +135,7 @@ pub use super::rust_max_lines_per_file::RULE_ID as RUST_MAX_LINES_PER_FILE;
 pub use super::rust_no_inline_allows::RULE_ID as RUST_NO_INLINE_ALLOWS;
 pub use super::rust_no_inline_tests::RULE_ID as RUST_NO_INLINE_TESTS;
 pub use super::server_route_client_boundary::RULE_ID as SERVER_ROUTE_CLIENT_BOUNDARY;
+pub use super::shared_pending_id::RULE_ID as REACT_NO_SHARED_PENDING_ID;
 pub use super::shell_compatibility::{BASH_EMPTY_ARRAY_NOUNSET, ZSH_READONLY_PARAMETER};
 pub use super::shellcheck_runner::RULE_ID as SHELLCHECK_RUNNER;
 pub use super::strict_package_layout::RULE_ID as STRICT_PACKAGE_LAYOUT;

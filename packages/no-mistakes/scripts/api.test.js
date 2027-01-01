@@ -1695,6 +1695,7 @@ test("effects and RSC expose optional source gaps", () => {
 
 test("incomplete edits have typed graph and symbol diagnostics", () => {
   const symbols = readFileSync(join(packageRoot, "symbol-traversal-types.d.ts"), "utf8");
+  assert.match(symbols, /namesNotListed\?: true;/);
   assert.match(symbols, /unanalyzed\?: .*UnanalyzedFile\[\];/);
   const diagnostics = readFileSync(join(packageRoot, "traversal-diagnostics.d.ts"), "utf8");
   assert.match(diagnostics, /"source-parse-error"/);

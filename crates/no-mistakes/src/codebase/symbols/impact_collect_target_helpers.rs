@@ -20,6 +20,7 @@ fn namespace_reexport_target_symbol(
     symbol: &str,
     target_symbol: &str,
     visible_files: &dyn crate::codebase::ts_resolver::VisiblePathLookup,
+    export_nodes: &BTreeSet<NodeId>,
 ) -> Option<String> {
     let symbols = facts.get(file)?.symbols.as_ref()?;
     if target_symbol
@@ -48,17 +49,14 @@ fn namespace_reexport_target_symbol(
     symbols.exports.iter().find_map(|export| match &export.kind {
         ExportKind::ReExport {
             source, imported, ..
-        } if imported == "*"
-            && export.name == symbol
-            && source_exports_symbol(
-                facts,
-                file,
-                source,
-                namespace_tail_root(target_symbol),
-                visible_files,
-            ) =>
-        {
-            Some(format!("{symbol}.{target_symbol}"))
+        } if imported == "*" && export.name == symbol => {
+            let path = resolve_relative_source_file(file.parent()?, source, visible_files)?;
+            let member = namespace_tail_root(target_symbol);
+            // A star barrel declares only "*". Its resolved symbol node proves
+            // the member belongs to this export path, even across a cycle.
+            (export_nodes.contains(&NodeId::symbol(&path, member))
+                || declares_symbol(facts, &path, member))
+                .then(|| format!("{symbol}.{target_symbol}"))
         }
         _ => None,
     })
@@ -115,8 +113,12 @@ fn source_exports_symbol(
     let Some(source_file) = resolve_relative_source_file(parent, source, visible_files) else {
         return false;
     };
+    declares_symbol(facts, &source_file, symbol)
+}
+
+fn declares_symbol(facts: &TsFactMap, source_file: &Path, symbol: &str) -> bool {
     facts
-        .get(&source_file)
+        .get(source_file)
         .and_then(|facts| facts.symbols.as_ref())
         .is_some_and(|symbols| {
             symbols

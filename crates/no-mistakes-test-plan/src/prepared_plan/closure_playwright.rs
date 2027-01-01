@@ -44,6 +44,23 @@ pub(super) fn collect_playwright_closure(
         wave_plan.graph.imports = true;
     }
     let mut precollected = seed_precollected_check_facts(request, &discovery_playwright);
+    let senders = &request.seed_inventory.senders;
+    let bodies = senders.missing(|p| precollected.contains_key(p));
+    if !bodies.is_empty() {
+        collect_wave_check_file_facts(
+            &request.root,
+            &bodies,
+            &wave_plan,
+            &discovery_playwright,
+            &request.sources,
+            &mut precollected,
+        );
+    }
+    senders.admit(request, files, &mut frontier, |p| {
+        precollected
+            .get(p)
+            .is_some_and(|f| f.ts.defines_queue_sender_factory())
+    });
     if request.graph_plan.playwright_routes
         && !request
             .prepared_graph_config
@@ -155,32 +172,7 @@ fn remove_selectorless_precollected_sources(
     }
 }
 
-fn seed_precollected_check_facts(
-    request: &PreparedTestPlanRequest,
-    discovery_playwright: &PlaywrightFactPlan,
-) -> FileIdMap<CheckFileFacts> {
-    let routes = request.prepared_test_projects.graph_route_occurrences();
-    FileIdMap::from_iter_with_inventory(
-        request
-            .prepared_test_projects
-            .graph_facts()
-            .iter()
-            .filter(|(path, _)| {
-                !discovery_playwright.contains_source(path)
-                    && discovery_playwright.file(path).is_none()
-            })
-            .map(|(path, ts)| {
-                let mut fact = CheckFileFacts::default();
-                fact.ts = Arc::new(ts.clone());
-                fact.source = ts.source.clone();
-                fact.parse_error = ts.parse_error.clone();
-                fact.parsed = true;
-                fact.integration_route_occurrences = routes.get(path).cloned().unwrap_or_default();
-                (path.clone(), fact)
-            }),
-        Arc::clone(request.sources.inventory()),
-    )
-}
+include!("closure_playwright_seed.rs");
 
 pub(super) fn config_independent_files(
     graph_files: &no_mistakes_core::codebase::dependencies::graph::GraphFiles,

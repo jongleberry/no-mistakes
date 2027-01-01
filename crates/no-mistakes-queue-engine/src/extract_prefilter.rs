@@ -80,6 +80,18 @@ pub fn source_may_have_queue_facts(
             .any(|name| contains_bytes(haystack, name.as_bytes()))
 }
 
+/// The same necessary condition used when indexing factory definitions.
+pub fn may_define_sender(source: &str) -> bool {
+    crate::enqueue_wrapper::returned::demand::body(source)
+}
+
+/// Deferred until there is a possible factory. Neither the name of the
+/// imported binding nor the number or shape of arguments is constrained.
+pub fn may_call_sender(source: &str) -> bool {
+    let bytes = source.as_bytes();
+    contains_bytes(bytes, b"import") && bytes.contains(&b'(')
+}
+
 pub(crate) fn commonjs_barrel_candidate(source: &str) -> bool {
     source.contains("exports") && no_mistakes_ts_facts::commonjs::may_need_scoping(source)
 }

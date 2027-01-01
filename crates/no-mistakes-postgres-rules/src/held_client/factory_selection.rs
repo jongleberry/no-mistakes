@@ -60,20 +60,35 @@ impl Selection {
         arg: &ArgExpr,
         caller: Option<(FileId, &CallSite)>,
     ) -> Self {
-        if let Some((outer_file, outer)) = caller {
-            if let ExprResolution::Param(i) = pools.resolve_expr(file, site.caller_id, arg) {
-                if outer.spread_at.is_some_and(|spread| spread <= i) {
-                    return Self::Unknown;
+        let (Some((outer_file, outer)), Some(owner)) = (caller, site.caller_id) else {
+            return Self::explicit(pools.held_pool(file, site.caller_id, arg));
+        };
+        let ExprResolution::Param(mut index) = pools.resolve_expr(file, Some(owner), arg) else {
+            return Self::explicit(pools.held_pool(file, Some(owner), arg));
+        };
+        let defaults = &pools.project.file(file).parameter_defaults;
+        loop {
+            if outer.spread_at.is_some_and(|spread| spread <= index) {
+                return Self::Unknown;
+            }
+            if let Some(value) = outer.arguments.get(index) {
+                if !matches!(value, ArgExpr::Undefined) {
+                    return Self::explicit(pools.held_pool(outer_file, outer.caller_id, value));
                 }
-                return match outer.arguments.get(i) {
-                    Some(ArgExpr::Undefined) => Self::Default,
-                    Some(value) => {
-                        Self::explicit(pools.held_pool(outer_file, outer.caller_id, value))
-                    }
-                    None => Self::Unknown,
-                };
+            }
+            let Some(default) = defaults.get(&(owner, index)) else {
+                return Self::Default;
+            };
+            if matches!(default, ArgExpr::Undefined) {
+                return Self::Default;
+            }
+            // A default can read an earlier parameter. Its identity comes from
+            // the caller, even when the helper declares it as a typed Pool.
+            match pools.resolve_expr(file, Some(owner), default) {
+                ExprResolution::Param(earlier) if earlier < index => index = earlier,
+                ExprResolution::Pool(pool) => return Self::Explicit(pool),
+                _ => return Self::Unknown,
             }
         }
-        Self::explicit(pools.held_pool(file, site.caller_id, arg))
     }
 }

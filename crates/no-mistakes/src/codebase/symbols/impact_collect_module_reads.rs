@@ -95,7 +95,6 @@ fn jsdoc_read_caller_kind(
 /// `symbol` is `ns.name` when the module re-exports the target as `ns`.
 fn may_read(read: &crate::codebase::ts_source::module_facts::ModuleRead, symbol: &str) -> bool {
     let exported = symbol.split('.').next().unwrap_or(symbol);
-    read.names
-        .as_ref()
+    read.signature_names.as_ref().or(read.names.as_ref())
         .is_none_or(|names| names.iter().any(|name| name == exported))
 }

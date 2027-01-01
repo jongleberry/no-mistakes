@@ -5,18 +5,9 @@ use oxc_ast_visit::Visit;
 use oxc_semantic::Scoping;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
-pub fn needs_wait_scoping(
-    source: &str,
-    roles: &no_mistakes_rule_kernel::config::queues::QueueFactoryRoles,
-) -> bool {
-    !roles.enqueue_and_wait.is_empty()
-        || !roles.enqueue_and_wait_patterns.is_empty()
-        || source.contains("const")
-            && (source.contains("addAndWait")
-                || source.contains("waitUntilFinished")
-                || source.contains('\\'))
-}
+
 pub use super::enqueue_wrapper::needs_scoping as needs_enqueue_scoping;
+
 pub fn needs_dispatch_scoping(source: &str) -> bool {
     no_mistakes_ts_facts::commonjs::may_need_scoping(source)
         || source.contains("Broadcast")
@@ -77,7 +68,6 @@ fn extract_queue_facts<'a>(
     record_waits: bool,
     scoping: Option<&'a Scoping>,
 ) -> QueueVisitor<'a> {
-    let scoped_scheduler = scoping.is_some() && needs_scheduler_scoping(source, roles);
     let index = super::extract_factory::queue_index(program, roles);
     let fields = super::class_fields::FieldQueues::plan(
         index.class_fields,
@@ -87,7 +77,7 @@ fn extract_queue_facts<'a>(
         &index.object_bindings,
         scoping,
     );
-    let scheduler_factories = if scoped_scheduler {
+    let scheduler_factories = if scoping.is_some() && needs_scheduler_scoping(source, roles) {
         super::extract_factory::scheduler_factories(program, roles)
     } else {
         Default::default()
@@ -104,6 +94,7 @@ fn extract_queue_facts<'a>(
         queue_require: index.queue_require,
         requires: no_mistakes_ts_facts::commonjs::Requires::new(scoping),
         facts: Default::default(),
+        sender_imports: Default::default(),
         processor_consts: index.processor_consts,
         const_strings: HashMap::new(),
         dispatch_strings: Default::default(),
@@ -130,7 +121,7 @@ fn extract_queue_facts<'a>(
         object_bindings: index.object_bindings,
         fields,
         job_frames: Vec::new(),
-        record_waits,
+        record_waits: record_waits && wait_scope::may_have_waits(source, roles),
         scoping,
         wait_aliases: Default::default(),
         claimed_processors: Vec::new(),
@@ -153,9 +144,11 @@ fn extract_queue_facts<'a>(
     super::number_scope::seed_program(&mut visitor, program);
     super::extract_processor::exports::index(&mut visitor, program);
     visitor.note_wrapper_replacements(program);
+    super::enqueue_wrapper::returned::index(&mut visitor, program);
     visitor.visit_program(program);
     visitor.publish_commonjs(program);
     visitor.publish_exports(program);
+    super::enqueue_wrapper::returned::finish(&mut visitor, program);
     super::extract_factory::resolve_default_function(&mut visitor.facts, program);
     visitor.workers.settle(
         &mut visitor.facts,
@@ -164,6 +157,7 @@ fn extract_queue_facts<'a>(
     visitor.bind_class_fields();
     super::extract_factory::publish_reexported_queues(&mut visitor.facts, program);
     super::single_flight::finish(&mut visitor);
+    super::enqueue_wrapper::returned::settle_bodies(&mut visitor);
     if !visitor.non_queue_declarations.is_empty() {
         // Job options and producer edges must agree on proven non-queue receivers.
         visitor.facts.job_option_sites.retain(|site| {
@@ -185,6 +179,10 @@ fn extract_queue_facts<'a>(
     super::extract_job_id::finish(&mut visitor);
     super::extract_worker_rate_limit::finish(&mut visitor, program);
     visitor.collect_rate_limit_exports(program);
+    // Retained for every module through graph resolution. Drop spare slots
+    // once all imports and sender constructions have been collected.
+    visitor.facts.compact_imports(&visitor.sender_imports.slots);
+    visitor.facts.returned.calls.shrink_to_fit();
     visitor.finish_shared_rate_limits();
     super::number_scope::finish_opaque(&mut visitor.facts);
     super::extract_processor::finish(&mut visitor);
@@ -192,9 +190,8 @@ fn extract_queue_facts<'a>(
     super::job_state::collect(&mut visitor, program);
     visitor
 }
-
 #[cfg(test)]
 mod tests;
 #[path = "wait_scope.rs"]
 mod wait_scope;
-pub use wait_scope::{waits_in_scope, WaitScopes};
+pub use wait_scope::{needs_wait_scoping, waits_in_scope, WaitScopes};

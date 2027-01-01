@@ -41,6 +41,7 @@ fn seeded_swift_edges_preserve_xcode_multi_owner_and_visibility_boundaries() {
         xcode: Some(crate::codebase::swift::xcode::SwiftXcodeOrigin {
             project_path: root.join("App.xcodeproj"),
             bindings: Vec::new(),
+            has_unresolved_members: false,
         }),
         targets: BTreeMap::from([
             ("SharedLib".to_string(), crate::codebase::swift::SwiftTargetFacts {

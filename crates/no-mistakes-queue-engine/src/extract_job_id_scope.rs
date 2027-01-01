@@ -64,3 +64,23 @@ pub(crate) fn is_imported_callee(visitor: &QueueVisitor<'_>, callee: &Expression
     matches!(callee.get_inner_expression(), Expression::Identifier(id)
         if referenced_symbol(visitor, id).is_some_and(|symbol| imported(visitor, symbol)))
 }
+
+pub(super) fn field_receiver(field: u32) -> super::Receiver {
+    super::Receiver::Queue {
+        binding: super::JobIdQueue::Named(super::ProducerBinding::Local(field)),
+        owner: super::Owner::Field(field),
+    }
+}
+
+pub(super) fn note_sender(visitor: &mut QueueVisitor<'_>, call: &oxc_ast::ast::CallExpression<'_>) {
+    if let Some(options) = call
+        .arguments
+        .get(2)
+        .and_then(oxc_ast::ast::Argument::as_expression)
+    {
+        let mut reader = super::Reader::new(visitor);
+        reader.options(None, options);
+        let evidence = reader.evidence;
+        super::publish(visitor, super::Receiver::Sender(call.span.start), evidence);
+    }
+}

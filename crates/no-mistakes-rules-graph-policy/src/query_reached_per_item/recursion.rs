@@ -1,5 +1,7 @@
 mod classify;
 mod emit;
+mod entries;
+mod gaps;
 mod reach;
 
 use super::{
@@ -23,6 +25,7 @@ pub(super) fn check_recursion(
 ) -> anyhow::Result<()> {
     let excluded_set: FxHashSet<&NodeId> = excluded.iter().collect();
     let sccs = ctx.graph.call_sccs_excluding(&excluded_set);
+    gaps::report(ctx, kind, sinks, excluded, &sccs, findings);
     if sccs.is_empty() {
         return Ok(());
     }
@@ -98,11 +101,14 @@ pub(super) fn check_recursion(
         let capped_offset =
             rec_facts.and_then(|rf| rf.recursive_capped_cursor_calls.get(&site.offset).copied());
         let known = classify::known_target(site);
+        let mut counter = None;
         if let Some((cf, owner)) = call_facts
             .zip(known)
             .filter(|(cf, owner)| groups[*owner] == 1 && classify::owns(site, cf, owner))
         {
-            if !classify::sink_may_run_on_pass(&pass, site, cf, rec_facts, owner, sinks)
+            counter = rec_facts.and_then(|facts| entries::counter_retry(ctx, owner, site, facts));
+            if counter == Some(Retry::Disabled)
+                || !classify::sink_may_run_on_pass(&pass, site, cf, rec_facts, owner, sinks)
                 || cf.retry == Retry::Disabled
                 || (ctx.options.exempt_capped_cursor_page_reads
                     && capped_offset.is_some_and(|offset| {
@@ -114,8 +120,10 @@ pub(super) fn check_recursion(
         }
         // Keep uncertain edges in the possible cycle, but never use them to
         // prove that another site repeats. A parallel edge may have a different guard.
-        let proven_target =
-            known.filter(|_| classify::runs_unconditionally(site, &caller, call_facts));
+        let proven_target = known.filter(|_| {
+            counter == Some(Retry::Enabled)
+                || classify::runs_unconditionally(site, &caller, call_facts)
+        });
         if let Some(target) = proven_target {
             proven_edges
                 .entry(caller.clone())

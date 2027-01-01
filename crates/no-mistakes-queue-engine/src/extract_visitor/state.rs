@@ -14,6 +14,7 @@ pub(crate) struct QueueVisitor<'a> {
     pub path: &'a Path,
     pub source: &'a str,
     pub facts: FileData,
+    pub sender_imports: crate::enqueue_wrapper::returned::imports::Pending<'a>,
     pub processor_consts: ProcessorBindings<'a>,
     pub const_strings: HashMap<String, String>,
     pub dispatch_strings: FxHashMap<SymbolId, String>,

@@ -3,6 +3,7 @@
 mod alias;
 mod assigned;
 mod assigned_value;
+mod builders;
 mod call_result;
 mod capture_guard;
 mod choice_merge;
@@ -22,7 +23,8 @@ mod var_pattern;
 use super::super::resolve::compose::static_fragment;
 use super::super::ScopeVisitor;
 use crate::embedded::helpers::{LiteralArg, SiteArg};
-use crate::embedded::EmbeddedSqlKind;
+pub(in crate::embedded::walk) use builders::is_builder;
+use builders::possible_builder;
 use fragment::fragment;
 pub(in crate::embedded::walk) use fragment::named_fragment;
 use no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line;
@@ -35,7 +37,7 @@ use oxc_ast::ast::{BinaryOperator, CallExpression, Expression};
 /// passed on its own (see [`ImportedSite::base`]).
 ///
 /// [`ImportedSite::base`]: crate::embedded::helpers::ImportedSite::base
-pub(super) fn classify<'a>(
+pub(in crate::embedded::walk) fn classify<'a>(
     visitor: &ScopeVisitor<'_>,
     call: &'a CallExpression<'a>,
 ) -> Option<(Vec<SiteArg>, Option<&'a Expression<'a>>)> {
@@ -71,7 +73,7 @@ pub(super) fn classify<'a>(
         }
         let expression = argument.as_expression()?;
         let arg = match unwrap_ts_wrappers(expression) {
-            Expression::Identifier(ident) if is_builder(visitor, ident.name.as_str()) => {
+            Expression::Identifier(ident) if possible_builder(visitor, ident.name.as_str()) => {
                 SiteArg::Builder
             }
             // A fresh global Date binds as data. A shadowing constructor
@@ -128,15 +130,6 @@ pub(super) fn classify<'a>(
 /// A value held by an object or array argument.
 fn held(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>) -> Option<SiteArg> {
     fragment(visitor, expression).or_else(|| value(visitor, expression, false))
-}
-
-pub(in crate::embedded::walk) fn is_builder(visitor: &ScopeVisitor<'_>, name: &str) -> bool {
-    visitor.lookup(name).is_some_and(|binding| {
-        // A builder with finite alternatives still has a known value.
-        binding.sql_builder
-            && (binding.sql.is_some() && binding.kind != EmbeddedSqlKind::Dynamic
-                || binding.variants.is_some())
-    })
 }
 
 /// A non-builder value. Object and array literals nest only through `nested`,

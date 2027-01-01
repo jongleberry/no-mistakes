@@ -36,12 +36,14 @@ struct DeclSink {
 }
 
 pub(super) fn extract_csharp_declarations(tree: &Tree, source: &str) -> CSharpDeclarations {
+    let mut uses = visibility::LocalUses::default();
     let mut sink = DeclSink::default();
     let mut has_extension = false;
     let mut stack = vec![(tree.root_node(), None)];
 
     while let Some((node, mut hidden)) = stack.pop() {
         let syntax = node.kind();
+        uses.record(node, source);
         if !has_extension
             && matches!(
                 syntax,
@@ -79,6 +81,7 @@ pub(super) fn extract_csharp_declarations(tree: &Tree, source: &str) -> CSharpDe
         }
     }
 
+    sink.visibility.retain_local_uses(&sink.records, &uses);
     CSharpDeclarations {
         has_extension,
         visibility: sink.visibility,
@@ -156,6 +159,9 @@ fn record_named(
         .and_modify(|old| *old = (*old).min(line))
         .or_insert(line);
     if priority == 1 {
+        if has_modifier(node, source, "override") {
+            sink.visibility.overrides.insert(name.to_owned());
+        }
         if let Some(owner) = enclosing_type_name(node, source) {
             sink.member_owners
                 .entry(name.to_string())

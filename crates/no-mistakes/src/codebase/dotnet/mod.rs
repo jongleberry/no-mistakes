@@ -39,7 +39,6 @@ pub use config::is_dotnet_lockfile;
 pub use config::MALFORMED_SLNX_PREFIX;
 #[doc(hidden)]
 pub use config::{is_solution_path, parse_solution_projects_for_path};
-use csharp::parse_csharp_file_with_sources;
 #[doc(hidden)]
 pub use dependency_diff::{
     dependency_only_central_packages_change, dependency_only_lockfile_change,
@@ -83,9 +82,44 @@ pub(crate) fn collect_dotnet_facts_with_options<'a>(
     sources: Option<&crate::codebase::ts_source::SourceStore>,
     include_invocations: impl Into<InvocationDemand<'a>>,
 ) -> DotnetFactMap {
+    collect_facts(
+        root,
+        all_files,
+        projects,
+        sources,
+        include_invocations.into(),
+        true,
+    )
+}
+
+/// Discovery and graph construction use declarations and references, but
+/// only the production export check needs the separate visibility walk.
+pub(crate) fn collect_dotnet_discovery_facts(
+    root: &Path,
+    all_files: &[PathBuf],
+    projects: &[DotnetConfigProject],
+    sources: Option<&crate::codebase::ts_source::SourceStore>,
+) -> DotnetFactMap {
+    collect_facts(
+        root,
+        all_files,
+        projects,
+        sources,
+        InvocationDemand::None,
+        false,
+    )
+}
+
+fn collect_facts(
+    root: &Path,
+    all_files: &[PathBuf],
+    projects: &[DotnetConfigProject],
+    sources: Option<&crate::codebase::ts_source::SourceStore>,
+    demand: InvocationDemand<'_>,
+    include_exports: bool,
+) -> DotnetFactMap {
     #[cfg(any(test, feature = "test-support", feature = "test-instrumentation"))]
     test_support::record_fact_collection(root);
-    let demand = include_invocations.into();
     if projects.is_empty() {
         return DotnetFactMap {
             invocations_collected: matches!(demand, InvocationDemand::All),
@@ -101,7 +135,13 @@ pub(crate) fn collect_dotnet_facts_with_options<'a>(
     } = route_scan::evaluate_configured_projects(root, all_files, projects, sources);
 
     let mut parsed = demand.parse_files(&cs_files, &mut facts, |path, calls| {
-        parse_csharp_file_with_sources(path, project_by_file.get(path).cloned(), sources, calls)
+        csharp::parse_csharp_file_with_sources(
+            path,
+            project_by_file.get(path).cloned(),
+            sources,
+            calls,
+            include_exports,
+        )
     });
     parsed.sort_by(|a, b| a.0.cmp(&b.0));
 
@@ -134,5 +174,7 @@ pub(super) fn normalize_path(path: &Path) -> PathBuf {
 pub mod inventory_counter;
 #[cfg(any(test, feature = "test-support", feature = "test-instrumentation"))]
 pub mod test_support;
+#[cfg(any(test, feature = "test-support", feature = "test-instrumentation"))]
+pub use test_support::parse_csharp_file_with_sources;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;

@@ -42,3 +42,32 @@ test('unknown page', async ({ page }) => {
   const reply = await tab.goto('/garden');
   expect(reply?.status()).toBe(200);
 });
+
+test('aliased result', async ({ page }) => {
+  const original = await page.goto('/garden');
+  const reply = original;
+  expect(reply?.status()).toBe(200);
+});
+
+test('fixture response', async ({ page, reply }) => {
+  expect(reply?.status()).toBe(200);
+});
+
+test('nested receiver', async ({ page }) => {
+  const reply = await panel.page.goto('/garden');
+  expect(reply?.status()).toBe(200);
+});
+
+test('other page method', async ({ page }) => {
+  const reply = await page.evaluate(read);
+  expect(reply?.status()).toBe(200);
+});
+
+test('unknown promise', async ({ page }) => {
+  const reply = await pending;
+  expect(reply?.status()).toBe(200);
+});
+
+test('property read', async ({ page }) => {
+  expect(panel.reply?.status()).toBe(200);
+});

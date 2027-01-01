@@ -37,3 +37,35 @@ test('shadowed matcher', async ({ page, verify }) => {
   await page.goto('/garden');
   await verify(page).toHaveURL(url => url.searchParams.get('color') === 'red');
 });
+
+test('destructured query', async ({ page }) => {
+  await verify(page).toHaveURL(({ searchParams }) => searchParams.get('color') === change(page));
+});
+
+test('no URL parameter', async ({ page }) => {
+  await verify(page).toHaveURL(() => change(page));
+});
+
+test('default URL parameter', async ({ page }) => {
+  await verify(page).toHaveURL((url = change(page)) => url.searchParams.get('color') === 'red');
+});
+
+test('optional read', async ({ page }) => {
+  await verify(page).toHaveURL(url => url.searchParams?.get('color') === change(page));
+});
+
+test('different receiver', async ({ page }) => {
+  await verify(page).toHaveURL(url => change(page).searchParams.get('color') === 'red');
+});
+
+test('indirect read', async ({ page }) => {
+  await verify(page).toHaveURL(url => change(page) === 'red');
+});
+
+test('direct method', async ({ page }) => {
+  await verify(page).toHaveURL(url => url.get('color') === 'red');
+});
+
+test('conditional result', async ({ page }) => {
+  await verify(page).toHaveURL(url => choice ? change(page) : false);
+});

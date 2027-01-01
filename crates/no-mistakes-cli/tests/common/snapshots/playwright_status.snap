@@ -35,6 +35,46 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "consumer": "playwright-test-flow",
+          "file": "tests/query.spec.mts",
+          "message": "test on line 41: could not analyze Playwright operations inside an inline callback at the statement on line 42"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/query.spec.mts",
+          "message": "test on line 45: could not analyze Playwright operations inside an inline callback at the statement on line 46"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/query.spec.mts",
+          "message": "test on line 49: could not analyze Playwright operations inside an inline callback at the statement on line 50"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/query.spec.mts",
+          "message": "test on line 53: could not analyze Playwright operations inside an inline callback at the statement on line 54"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/query.spec.mts",
+          "message": "test on line 57: could not analyze Playwright operations inside an inline callback at the statement on line 58"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/query.spec.mts",
+          "message": "test on line 61: could not analyze Playwright operations inside an inline callback at the statement on line 62"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/query.spec.mts",
+          "message": "test on line 65: could not analyze Playwright operations inside an inline callback at the statement on line 66"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/query.spec.mts",
+          "message": "test on line 69: could not analyze Playwright operations inside an inline callback at the statement on line 70"
+        },
+        {
+          "consumer": "playwright-test-flow",
           "file": "tests/uncertain.spec.mts",
           "message": "test on line 17: could not lower an optional chaining expression at the statement on line 21"
         },
@@ -61,7 +101,37 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "tests/uncertain.spec.mts",
+          "message": "test on line 46: could not lower an optional chaining expression at the statement on line 49"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/uncertain.spec.mts",
           "message": "test on line 4: could not lower an optional chaining expression at the statement on line 6"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/uncertain.spec.mts",
+          "message": "test on line 52: could not lower an optional chaining expression at the statement on line 53"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/uncertain.spec.mts",
+          "message": "test on line 56: could not lower an optional chaining expression at the statement on line 58"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/uncertain.spec.mts",
+          "message": "test on line 61: could not lower an optional chaining expression at the statement on line 63"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/uncertain.spec.mts",
+          "message": "test on line 66: could not lower an optional chaining expression at the statement on line 68"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/uncertain.spec.mts",
+          "message": "test on line 71: could not lower an optional chaining expression at the statement on line 72"
         },
         {
           "consumer": "playwright-test-flow",

@@ -97,8 +97,9 @@ list contributes stories from every branch. If a branch can omit the addon,
 the plan also keeps tests matching the project's `include` or Vitest's default
 patterns when no include is set. Other plugin calls such as `react()` can sit
 beside the addon or replace it on a branch without causing a warning. The
-planner warns about an untraceable imported plugin list in a branch or spread
-only when it appears beside a visible `storybookTest()` call.
+planner warns about an unreadable imported plugin list in a branch or spread
+when the import traces to the Storybook addon or the list appears beside a
+visible `storybookTest()` call.
 A plugin's `process.cwd()` refers to the planned command's working directory.
 When Vite combines plugin arrays, a guaranteed addon in either array keeps
 Storybook active. Storybook ignores MDX documentation. An ordinary Vitest
@@ -198,8 +199,9 @@ that import Vitest or call a global test API, respecting exclusions. A readable
 list keeps its exact scope.
 
 An unreadable Vitest `exclude` or `includeSource` pattern still produces a
-warning. If the same config already runs every changed test and the graph
-shows no importers, those tests cover the change. A shared helper can also
+warning. A test selected only under a named project still warrants a full
+run. A targeted run suffices when the same config runs every changed test
+without a project filter and the graph rules out importers. A shared helper can also
 affect an undiscovered test, so the plan keeps the full-suite recommendation
 when a helper changes or the graph lacks evidence.
 

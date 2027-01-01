@@ -41,10 +41,8 @@ pub(super) fn analyze_handler(
         file_facts,
         param_syms,
         unit,
-        in_finally: false,
+
         expected_keys: FxHashMap::default(),
-        has_abort_or_seq: false,
-        has_awaited_write: false,
         current_if_line: 0,
         sets: Vec::new(),
         clears: FxHashMap::default(),
@@ -61,8 +59,6 @@ pub(super) fn analyze_handler(
         line,
         sets: walker.sets,
         clear_by_state: walker.clears.into_iter().collect(),
-        has_awaited_write: walker.has_awaited_write,
-        is_latest_only_read: walker.has_abort_or_seq,
         global_guard_states: walker.global_guard_states,
         global_guard_transitions: walker.global_guard_transitions,
         row_guards: walker.row_guards,
@@ -77,10 +73,8 @@ pub(super) struct HandlerWalker<'a> {
     pub(super) file_facts: &'a FilePendingFacts,
     pub(super) param_syms: FxHashMap<SymbolId, usize>,
     pub(super) unit: &'a mut UnitFacts,
-    pub(super) in_finally: bool,
+
     pub(super) expected_keys: FxHashMap<usize, Vec<(SymbolId, Vec<String>)>>,
-    pub(super) has_abort_or_seq: bool,
-    pub(super) has_awaited_write: bool,
     pub(super) current_if_line: usize,
     pub(super) sets: Vec<StateSet>,
     pub(super) clears: FxHashMap<usize, ClearKind>,
@@ -88,7 +82,7 @@ pub(super) struct HandlerWalker<'a> {
     pub(super) global_guard_transitions: Vec<usize>,
     pub(super) row_guards: Vec<HandlerRowGuard>,
     pub(super) wrapped_transition: Option<usize>,
-    pub(super) awaited_helpers: Vec<Target>,
+    pub(super) awaited_helpers: Vec<Option<Target>>,
 }
 
 impl HandlerWalker<'_> {
@@ -127,26 +121,17 @@ impl HandlerWalker<'_> {
             return;
         }
         if is_clear || calls::is_updater_returning_clear(arg) {
-            if self.in_finally || self.has_awaited_write {
-                self.clears
-                    .entry(state_id)
-                    .or_insert(ClearKind::Unconditional {
-                        line: call.span.start as usize,
-                    });
-            }
-            if is_clear {
-                self.sets.push(StateSet {
-                    state_id,
+            self.clears
+                .entry(state_id)
+                .or_insert(ClearKind::Unconditional {
                     line: call.span.start as usize,
-                    param_path: None,
-                    row_key: None,
-                    is_clear: true,
-                    is_bool: false,
+                    await_count: self.awaited_helpers.len(),
                 });
-            }
             return;
         }
-        if !is_bool {
+        // A later assignment supersedes the previous key, even when it is opaque.
+        self.sets.retain(|set| set.state_id != state_id);
+        if !is_bool && self.awaited_helpers.is_empty() {
             if let Some(sp) = calls::sym_path_of(arg, self.scoping) {
                 self.expected_keys.entry(state_id).or_default().push(sp);
             }
@@ -155,8 +140,6 @@ impl HandlerWalker<'_> {
                 line: call.span.start as usize,
                 param_path: self.param_path_of(arg),
                 row_key: extract_row_key(arg, self.scoping),
-                is_clear: false,
-                is_bool: false,
             });
         }
     }

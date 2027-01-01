@@ -8,13 +8,11 @@ pub(crate) struct StateSet {
     pub(crate) line: usize,
     pub(crate) param_path: Option<(usize, Vec<String>)>,
     pub(crate) row_key: Option<RowKey>,
-    pub(crate) is_clear: bool,
-    pub(crate) is_bool: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum ClearKind {
-    Unconditional { line: usize },
+    Unconditional { line: usize, await_count: usize },
     ConditionalOnOwnId,
 }
 
@@ -28,13 +26,11 @@ pub(crate) struct HandlerFact {
     pub(crate) line: usize,
     pub(crate) sets: Vec<StateSet>,
     pub(crate) clear_by_state: Vec<(usize, ClearKind)>,
-    pub(crate) has_awaited_write: bool,
-    pub(crate) is_latest_only_read: bool,
     pub(crate) global_guard_states: Vec<usize>,
     pub(crate) global_guard_transitions: Vec<usize>,
     pub(crate) row_guards: Vec<HandlerRowGuard>,
     pub(crate) wrapped_transition: Option<usize>,
-    pub(crate) awaited_helpers: Vec<Target>,
+    pub(crate) awaited_helpers: Vec<Option<Target>>,
 }
 
 impl HandlerFact {
@@ -43,8 +39,6 @@ impl HandlerFact {
             line: start as usize,
             sets: Vec::new(),
             clear_by_state: Vec::new(),
-            has_awaited_write: false,
-            is_latest_only_read: false,
             global_guard_states: Vec::new(),
             global_guard_transitions: Vec::new(),
             row_guards: Vec::new(),

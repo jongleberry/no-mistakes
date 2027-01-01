@@ -4,7 +4,7 @@ mod child;
 mod escapes;
 mod match_pair;
 
-use super::facts::{GuardKind, RowGuard, UnitFacts, ValueSource};
+use super::facts::{ActionCall, GuardKind, RowGuard, UnitFacts, ValueSource};
 use super::link::{Link, TargetResolution};
 use escapes::{collect_child_guarded, report_setter_escapes};
 use match_pair::{check_action_pair, is_globally_locked, resolve_state};
@@ -50,8 +50,10 @@ pub(super) fn analyze_file(link: &Link<'_>, path: &Path) -> Vec<Issue> {
     issues
 }
 
+type GuardKeys =
+    BTreeMap<(PathBuf, String, usize, Vec<(PathBuf, String, usize)>), FxHashSet<String>>;
 fn analyze_unit<'a>(link: &Link<'a>, path: &Path, unit: &'a UnitFacts, issues: &mut Vec<Issue>) {
-    let mut distinct_keys: BTreeMap<(PathBuf, String, usize), FxHashSet<String>> = BTreeMap::new();
+    let mut distinct_keys: GuardKeys = BTreeMap::new();
     let mut row_guarded = FxHashSet::default();
     for guard in &unit.guards {
         let GuardKind::EqRow { source, row_key } = &guard.kind else {
@@ -65,10 +67,12 @@ fn analyze_unit<'a>(link: &Link<'a>, path: &Path, unit: &'a UnitFacts, issues: &
                 st.owner_file.clone(),
                 st.owner_unit.name.clone(),
                 st.state.id,
+                st.calls.clone(),
             ))
             .or_default()
             .insert(row_key.fingerprint());
-        if st.owner_file == path
+        if guard.in_list
+            && st.owner_file == path
             && st.owner_unit.name == unit.name
             && !is_globally_locked(link, path, unit, guard, &st)
         {
@@ -91,7 +95,7 @@ fn check_unit_guard(
     path: &Path,
     unit: &UnitFacts,
     guard: &RowGuard,
-    distinct_keys: &BTreeMap<(PathBuf, String, usize), FxHashSet<String>>,
+    distinct_keys: &GuardKeys,
     issues: &mut Vec<Issue>,
 ) {
     let GuardKind::EqRow { source, row_key } = &guard.kind else {
@@ -113,16 +117,27 @@ fn check_unit_guard(
         st.owner_file.clone(),
         st.owner_unit.name.clone(),
         st.state.id,
+        st.calls.clone(),
     );
-    let multi_row = guard.in_list
-        || unit.has_list_iteration
-        || distinct_keys.get(&key).is_some_and(|ks| ks.len() >= 2);
+    let multi_row = guard.in_list || distinct_keys.get(&key).is_some_and(|ks| ks.len() >= 2);
     if !multi_row || is_globally_locked(link, path, unit, guard, &st) {
         return;
     }
     let Some(action) = &guard.action else {
         return;
     };
+    if let ActionCall::Ref { source, .. } = action {
+        if let Some(hook_name) = unresolved_hook_name(link, path, unit, source) {
+            if match_pair::resolve_handler_source(link, path, unit, source).is_none() {
+                issues.push(Issue {
+                    file: path.to_path_buf(),
+                    line: guard.line,
+                    kind: IssueKind::UnanalyzableHook { hook_name },
+                });
+                return;
+            }
+        }
+    }
     let Some((owner_file, release_line)) =
         check_action_pair(link, path, unit, &st, row_key, action)
     else {
@@ -151,9 +166,6 @@ fn unresolved_hook_name(
     let call = unit.hook_calls.get(*call_id)?;
     match link.resolve_target(file, &call.target) {
         TargetResolution::Unresolved { name, .. } => Some(name),
-        TargetResolution::Resolved(key) => {
-            let hook_unit = link.unit(&key)?;
-            hook_unit.has_opaque_return.then(|| hook_unit.name.clone())
-        }
+        TargetResolution::Resolved(key) => Some(key.1),
     }
 }

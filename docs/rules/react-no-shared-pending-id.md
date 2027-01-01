@@ -34,7 +34,7 @@ A definite finding requires all of these resolved through bindings:
 - An unconditional clear (`null`, `undefined`, `""`, or `() => null`) of that
   state that runs afterwards (for example in `finally`).
 
-Safe patterns stay quiet:
+The following patterns stay outside this finding:
 
 - Per-key pending collections (`Set`, `ReadonlySet`, `Map`, `Record`, or array
   state, or state queried via `.has`, `.get`, `.includes`, or `[key]`).
@@ -42,8 +42,8 @@ Safe patterns stay quiet:
   `Boolean(pendingId)`, `!!pendingId`, a local alias holding one of those, a
   handler early return, or `useTransition`'s `isPending`).
 - State that lives inside each mounted row component.
-- Latest-only reads such as search requests using `AbortController`, `.aborted`
-  guards, GET/HEAD/OPTIONS `fetch`, or helpers proven to perform only reads.
+- Reads through the global `fetch` with a static read method or default GET,
+  including latest-only searches, and simple helpers returning such a read.
 - Conditional clears that check the state still holds the row's own ID (such as
   `prev => (prev === id ? null : prev)` or `if (ref.current === id) set(null)`).
 
@@ -125,6 +125,25 @@ export function RowList({ rows }: { rows: { id: string; label: string }[] }) {
 ```
 
 ## Limits
+
+The rule follows direct statements and try/finally blocks. It requires the
+row assignment before the first potentially mutating await and the clear
+after that await. It skips nested callbacks, conditional cleanup and complex
+control flow. A conditional clear alone still lets B overwrite A.
+
+For this check, an awaited operation inside that interval counts as a
+potential write unless its binding and body establish a read. The check
+cannot determine remote effects. A method called `get` or `resolve` can
+mutate data. The helper exemption is limited to a single returned await of
+global fetch with a simple URL and no options. A read mixed with another
+operation does not exempt the handler.
+
+A map guard must compare a key rooted in the callback parameter. Mapping
+other data in a mounted card does not make its state shared. A disjunction
+such as `busy || pending === row.id` locks all rows when `busy` proves the
+global lock. A conjunction with the row comparison does not. Each hook call
+owns separate state, even for two calls to the same hook. Opaque hook
+returns and unresolved child actions go through `unanalyzable`.
 
 This check tracks scalar `useState` values declared locally, returned by
 in-repo custom hooks, or passed as props into child list/row components. It does

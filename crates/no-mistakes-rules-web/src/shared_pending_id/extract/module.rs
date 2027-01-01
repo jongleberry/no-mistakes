@@ -23,18 +23,19 @@ pub(super) enum TopUnit<'a> {
 pub(super) fn read_module<'a>(
     stmt: &'a Statement<'a>,
     facts: &mut FilePendingFacts,
-) -> Option<TopUnit<'a>> {
-    match stmt {
+) -> Vec<TopUnit<'a>> {
+    let single = match stmt {
         Statement::ImportDeclaration(import) => read_import(import, facts),
         Statement::ExportAllDeclaration(all) => read_export_all(all, facts),
         Statement::ExportNamedDeclaration(named) => read_export_named(named, facts),
         Statement::ExportFromDeclaration(from) => read_export_from(from, facts),
-        Statement::ExportDeclaration(e) => decls::read_decl(&e.declaration, true, facts),
+        Statement::ExportDeclaration(e) => return decls::read_decl(&e.declaration, true, facts),
         Statement::FunctionDeclaration(f) => decls::read_fn(f, false, facts),
-        Statement::VariableDeclaration(v) => decls::read_var(v, false, facts),
+        Statement::VariableDeclaration(v) => return decls::read_var(v, false, facts),
         Statement::ExportDefaultDeclaration(e) => decls::read_default(e, facts),
         _ => None,
-    }
+    };
+    single.into_iter().collect()
 }
 
 fn read_import<'a>(
@@ -130,9 +131,14 @@ pub(super) fn unwrap_wrapper<'a>(mut expr: &'a Expression<'a>) -> &'a Expression
     expr
 }
 
-pub(super) fn target_for_expr(expr: &Expression<'_>, facts: &FilePendingFacts) -> Option<Target> {
+pub(super) fn target_for_expr(
+    expr: &Expression<'_>,
+    facts: &FilePendingFacts,
+    scoping: &oxc_semantic::Scoping,
+) -> Option<Target> {
     match expr.without_parentheses() {
         Expression::Identifier(id) => {
+            module_binding(id, scoping)?;
             let name = id.name.as_str();
             if let Some((spec, imported)) = facts.imports.get(name) {
                 Some(Target::Import(spec.clone(), imported.clone()))
@@ -144,6 +150,7 @@ pub(super) fn target_for_expr(expr: &Expression<'_>, facts: &FilePendingFacts) -
             let Expression::Identifier(obj) = member.object.without_parentheses() else {
                 return None;
             };
+            module_binding(obj, scoping)?;
             let prop = member.property.name.to_string();
             let (spec, imported) = facts.imports.get(obj.name.as_str())?;
             if imported == "*" {
@@ -154,4 +161,12 @@ pub(super) fn target_for_expr(expr: &Expression<'_>, facts: &FilePendingFacts) -
         }
         _ => None,
     }
+}
+
+pub(super) fn module_binding(
+    id: &oxc_ast::ast::IdentifierReference<'_>,
+    scoping: &oxc_semantic::Scoping,
+) -> Option<()> {
+    let sym = scoping.get_reference(id.reference_id()).symbol_id()?;
+    (scoping.symbol_scope_id(sym) == scoping.root_scope_id()).then_some(())
 }

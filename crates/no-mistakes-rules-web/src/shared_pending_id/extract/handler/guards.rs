@@ -105,15 +105,6 @@ fn stmt_returns_only(stmt: &Statement<'_>) -> bool {
     }
 }
 
-pub(super) fn is_abort_check(expr: &Expression<'_>) -> bool {
-    match unwrap_expr(expr) {
-        Expression::StaticMemberExpression(m) => m.property.name == "aborted",
-        Expression::UnaryExpression(u) => is_abort_check(&u.argument),
-        Expression::LogicalExpression(l) => is_abort_check(&l.left) || is_abort_check(&l.right),
-        _ => false,
-    }
-}
-
 fn is_member_current(expr: &Expression<'_>) -> bool {
     matches!(unwrap_expr(expr), Expression::StaticMemberExpression(m) if m.property.name == "current")
 }

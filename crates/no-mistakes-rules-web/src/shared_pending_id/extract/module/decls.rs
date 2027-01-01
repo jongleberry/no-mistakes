@@ -56,11 +56,11 @@ pub(super) fn read_decl<'a>(
     decl: &'a Declaration<'a>,
     exported: bool,
     facts: &mut FilePendingFacts,
-) -> Option<TopUnit<'a>> {
+) -> Vec<TopUnit<'a>> {
     match decl {
-        Declaration::FunctionDeclaration(f) => read_fn(f, exported, facts),
+        Declaration::FunctionDeclaration(f) => read_fn(f, exported, facts).into_iter().collect(),
         Declaration::VariableDeclaration(v) => read_var(v, exported, facts),
-        _ => None,
+        _ => Vec::new(),
     }
 }
 
@@ -82,26 +82,28 @@ pub(super) fn read_var<'a>(
     decl: &'a VariableDeclaration<'a>,
     exported: bool,
     facts: &mut FilePendingFacts,
-) -> Option<TopUnit<'a>> {
-    let [declarator] = decl.declarations.as_slice() else {
-        return None;
-    };
-    let BindingPattern::BindingIdentifier(id) = &declarator.id else {
-        return None;
-    };
-    let name = id.name.to_string();
-    if exported {
-        facts
-            .exports
-            .insert(name.clone(), Export::Local(name.clone()));
-    }
-    match unwrap_wrapper(declarator.init.as_ref()?) {
-        Expression::ArrowFunctionExpression(arrow) => Some(TopUnit::Arrow { name, arrow }),
-        Expression::FunctionExpression(func) => Some(TopUnit::Function { name, func }),
-        Expression::Identifier(alias) => {
-            facts.aliases.insert(name, alias.name.to_string());
-            None
-        }
-        _ => None,
-    }
+) -> Vec<TopUnit<'a>> {
+    decl.declarations
+        .iter()
+        .filter_map(|declarator| {
+            let BindingPattern::BindingIdentifier(id) = &declarator.id else {
+                return None;
+            };
+            let name = id.name.to_string();
+            if exported {
+                facts
+                    .exports
+                    .insert(name.clone(), Export::Local(name.clone()));
+            }
+            match unwrap_wrapper(declarator.init.as_ref()?) {
+                Expression::ArrowFunctionExpression(arrow) => Some(TopUnit::Arrow { name, arrow }),
+                Expression::FunctionExpression(func) => Some(TopUnit::Function { name, func }),
+                Expression::Identifier(alias) => {
+                    facts.aliases.insert(name, alias.name.to_string());
+                    None
+                }
+                _ => None,
+            }
+        })
+        .collect()
 }

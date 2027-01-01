@@ -161,8 +161,8 @@ fn read_declarator(
             }
             return;
         }
-        if is_custom_hook_call(&call.callee, file_facts) {
-            register_hook_call(decl, call, file_facts, unit, scope);
+        if is_custom_hook_call(&call.callee, file_facts, scoping) {
+            register_hook_call(decl, call, file_facts, scoping, unit, scope);
             return;
         }
     }

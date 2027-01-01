@@ -50,7 +50,6 @@ fn collect_object_return(
                     .static_name()
                     .and_then(|v| v.as_str().map(str::to_owned))
                 else {
-                    unit.has_opaque_return = true;
                     continue;
                 };
                 if let Some(value) = return_value_for(&p.value, scope, scoping) {
@@ -60,7 +59,10 @@ fn collect_object_return(
                     });
                 }
             }
-            ObjectPropertyKind::SpreadProperty(_) => unit.has_opaque_return = true,
+            ObjectPropertyKind::SpreadProperty(_) => {
+                unit.returns.clear();
+                return;
+            }
             ObjectPropertyKind::MethodProperty(_) => {}
         }
     }
@@ -98,25 +100,17 @@ fn collect_array_return(
     }
 }
 
-pub(super) fn is_read_only_async_body(stmts: &[Statement<'_>]) -> bool {
-    let mut saw_write = false;
-    let mut saw_read = false;
-    for stmt in stmts {
-        if let Statement::ReturnStatement(ret) = stmt {
-            if let Some(arg) = &ret.argument {
-                if let Expression::AwaitExpression(a) = expr::unwrap_expr(arg) {
-                    if let Expression::CallExpression(call) = expr::unwrap_expr(&a.argument) {
-                        if super::handler::is_read_only_call(call) {
-                            saw_read = true;
-                        } else {
-                            saw_write = true;
-                        }
-                    }
-                }
-            }
-        }
-    }
-    saw_read && !saw_write
+pub(super) fn is_read_only_async_body(stmts: &[Statement<'_>], scoping: &Scoping) -> bool {
+    let [Statement::ReturnStatement(ret)] = stmts else {
+        return false;
+    };
+    let Some(Expression::AwaitExpression(a)) = ret.argument.as_ref().map(expr::unwrap_expr) else {
+        return false;
+    };
+    let Expression::CallExpression(call) = expr::unwrap_expr(&a.argument) else {
+        return false;
+    };
+    call.arguments.len() == 1 && super::handler::is_read_only_call(call, scoping)
 }
 
 pub(super) fn finish_lines(source: &str, facts: &mut FilePendingFacts) {
@@ -146,6 +140,10 @@ pub(super) fn finish_lines(source: &str, facts: &mut FilePendingFacts) {
             for (_, val) in &mut cu.props {
                 if let super::super::facts::PropVal::EqRow { line: pl, .. } = val {
                     *pl = line(*pl);
+                } else if let super::super::facts::PropVal::Action(ActionCall::Inline { handler }) =
+                    val
+                {
+                    convert_handler_lines(handler, &line);
                 }
             }
         }
@@ -161,7 +159,7 @@ fn convert_handler_lines(h: &mut super::super::facts::HandlerFact, line: &impl F
         set.line = line(set.line);
     }
     for (_, clear) in &mut h.clear_by_state {
-        if let ClearKind::Unconditional { line: cl } = clear {
+        if let ClearKind::Unconditional { line: cl, .. } = clear {
             *cl = line(*cl);
         }
     }

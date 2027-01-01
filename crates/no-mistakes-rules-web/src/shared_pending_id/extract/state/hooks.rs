@@ -39,7 +39,6 @@ pub(super) fn register_use_state(
         is_bool_only: is_bool_init(call),
         used_as_collection: false,
         has_non_bool_write: false,
-        has_global_lock_in_ui: false,
     });
 }
 
@@ -67,8 +66,12 @@ pub(super) fn register_use_transition(
     });
 }
 
-pub(super) fn is_custom_hook_call(callee: &Expression<'_>, file_facts: &FilePendingFacts) -> bool {
-    match target_for_expr(callee, file_facts) {
+pub(super) fn is_custom_hook_call(
+    callee: &Expression<'_>,
+    file_facts: &FilePendingFacts,
+    scoping: &Scoping,
+) -> bool {
+    match target_for_expr(callee, file_facts, scoping) {
         Some(Target::Local(name)) => !is_js_builtin_callee(&name),
         Some(Target::Import(spec, _)) | Some(Target::Member(spec, _, _)) => spec != "react",
         None => false,
@@ -103,10 +106,11 @@ pub(super) fn register_hook_call(
     decl: &VariableDeclarator<'_>,
     call: &CallExpression<'_>,
     file_facts: &FilePendingFacts,
+    scoping: &Scoping,
     unit: &mut UnitFacts,
     scope: &mut UnitScope,
 ) {
-    let Some(target) = target_for_expr(&call.callee, file_facts) else {
+    let Some(target) = target_for_expr(&call.callee, file_facts, scoping) else {
         return;
     };
     let call_id = unit.hook_calls.len();

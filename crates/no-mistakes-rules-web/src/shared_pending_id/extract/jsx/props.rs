@@ -112,6 +112,7 @@ impl JsxWalker<'_> {
     pub(super) fn opening_target(&self, name: &JSXElementName<'_>) -> Option<Target> {
         match name {
             JSXElementName::IdentifierReference(id) => {
+                super::super::module::module_binding(id, self.scoping)?;
                 let name = id.name.as_str();
                 Some(match self.file_facts.imports.get(name) {
                     Some((spec, imported)) => Target::Import(spec.clone(), imported.clone()),
@@ -122,6 +123,7 @@ impl JsxWalker<'_> {
                 let JSXMemberExpressionObject::IdentifierReference(obj) = &m.object else {
                     return None;
                 };
+                super::super::module::module_binding(obj, self.scoping)?;
                 let (spec, imported) = self.file_facts.imports.get(obj.name.as_str())?;
                 let prop = m.property.name.to_string();
                 Some(if imported == "*" {
@@ -143,4 +145,16 @@ fn unwrap_call<'a>(expr: &'a Expression<'a>) -> Option<&'a CallExpression<'a>> {
         }
         _ => None,
     }
+}
+
+pub(super) fn map_binding(call: &CallExpression<'_>) -> Option<String> {
+    let params = match unwrap_expr(call.arguments.first()?.as_expression()?) {
+        Expression::ArrowFunctionExpression(a) => &a.params,
+        Expression::FunctionExpression(f) => &f.params,
+        _ => return None,
+    };
+    let oxc_ast::ast::BindingPattern::BindingIdentifier(id) = &params.items.first()?.pattern else {
+        return None;
+    };
+    Some(format!("sym:{}", id.symbol_id().index()))
 }

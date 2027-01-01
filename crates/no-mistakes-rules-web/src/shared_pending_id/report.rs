@@ -58,7 +58,7 @@ pub(super) fn check_file(
                     false,
                     None,
                     format!(
-                        "Row action is guarded by a single shared state compared to this row's ID, while the awaited write unconditionally clears it at {release_site}. Clicking another row overwrites the ID and unlocks the first row, and the first write finishing clears the second row's lock, allowing duplicate writes. Track pending IDs in a Set/Record, disable every row while any write is pending, move the state into each mounted row, or clear conditionally with `prev => (prev === id ? null : prev)`."
+                        "Row action is guarded by a single shared state compared to this row's ID, while the awaited write unconditionally clears it at {release_site}. Clicking another row overwrites the ID and unlocks the first row, and the first write finishing clears the second row's lock, allowing duplicate writes. Track pending IDs in a Set/Record, disable every row while any write is pending, or move the state into each mounted row."
                     ),
                 )
             }

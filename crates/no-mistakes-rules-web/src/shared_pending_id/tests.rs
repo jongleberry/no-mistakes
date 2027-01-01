@@ -199,6 +199,15 @@ fn run_dir(
 #[test]
 fn coverage_fixture_exercises_cross_module_locks_clears_and_escapes() {
     let diagnostics = run_dir("coverage", "check.yml");
+    // Both inline forms report the release statement, just like a child action.
+    for (guard, release) in [(69, 75), (83, 89)] {
+        assert!(diagnostics
+            .findings
+            .iter()
+            .any(|finding| finding.file == "inline-and-prop-bool.tsx"
+                && finding.line == guard
+                && finding.message.contains(&format!("line {release}."))));
+    }
     let findings: Vec<(&str, usize)> = diagnostics
         .findings
         .iter()
@@ -256,6 +265,15 @@ fn coverage_fixture_exercises_cross_module_locks_clears_and_escapes() {
 #[test]
 fn namespace_imports_reach_binding_and_reexport_helpers() {
     let diagnostics = run_dir("coverage", "check.yml");
+    // Both inline forms report the release statement, just like a child action.
+    for (guard, release) in [(69, 75), (83, 89)] {
+        assert!(diagnostics
+            .findings
+            .iter()
+            .any(|finding| finding.file == "inline-and-prop-bool.tsx"
+                && finding.line == guard
+                && finding.message.contains(&format!("line {release}."))));
+    }
     let has_finding = |file: &str, line: usize, cite: &str| {
         diagnostics
             .findings
@@ -288,5 +306,62 @@ fn namespace_imports_reach_binding_and_reexport_helpers() {
         !has_finding_in_range("barrel-and-namespace.tsx", 31, 50),
         "expected direct Export::Namespace hook with isBusy to stay quiet: {:#?}",
         diagnostics.findings
+    );
+}
+
+#[test]
+fn review_regressions() {
+    let result = run_dir("review", "check.yml");
+    let findings: Vec<_> = result.findings.iter().map(|x| x.file.as_str()).collect();
+    let advisories: Vec<_> = result.advisories.iter().map(|x| x.file.as_str()).collect();
+    let inline = result
+        .findings
+        .iter()
+        .find(|x| x.file == "inline.tsx")
+        .map(|x| x.message.contains("line 15."));
+    let safe_advice = result
+        .findings
+        .iter()
+        .all(|x| !x.message.contains("clear conditionally"));
+    assert_eq!(
+        (findings, advisories, inline, safe_advice),
+        (
+            vec![
+                "alias.tsx",
+                "and.tsx",
+                "arrow.tsx",
+                "block.tsx",
+                "callback.tsx",
+                "chain.tsx",
+                "child-and.tsx",
+                "child-lock.tsx",
+                "declarators.tsx",
+                "early.tsx",
+                "expression.tsx",
+                "get.tsx",
+                "hook-lock.tsx",
+                "imported.tsx",
+                "inline.tsx",
+                "local.tsx",
+                "member.tsx",
+                "namespace.tsx",
+                "promise.tsx",
+                "resolve.tsx",
+                "shadow-helper.tsx",
+                "shadow.tsx"
+            ],
+            vec![
+                "unknown-action.tsx",
+                "unknown-array.tsx",
+                "unknown-bool.tsx",
+                "unknown-child.tsx",
+                "unknown-component.tsx",
+                "unknown-direct.tsx",
+                "unknown-object.tsx",
+                "unknown-whole.tsx"
+            ],
+            Some(true),
+            true
+        )
     );
 }

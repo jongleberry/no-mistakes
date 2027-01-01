@@ -1,5 +1,6 @@
 //! Per-file extractor orchestrator for `react-no-shared-pending-id`.
 
+mod bodies;
 mod expr;
 mod finish;
 mod handler;
@@ -9,9 +10,7 @@ mod state;
 
 use super::facts::{FilePendingFacts, UnitFacts};
 use module::{collect_react_hooks, read_module, TopUnit};
-use oxc_ast::ast::{
-    ArrowFunctionBody, Declaration, Expression, FormalParameter, Program, Statement,
-};
+use oxc_ast::ast::{ArrowFunctionBody, FormalParameter, Program, Statement};
 use oxc_semantic::{Semantic, SemanticBuilder};
 use state::{collect_props, collect_unit_bindings, UnitScope};
 
@@ -24,7 +23,7 @@ pub(super) fn collect(
     let units: Vec<TopUnit<'_>> = program
         .body
         .iter()
-        .filter_map(|stmt| read_module(stmt, &mut facts))
+        .flat_map(|stmt| read_module(stmt, &mut facts))
         .collect();
     if units.is_empty() {
         return facts;
@@ -73,7 +72,7 @@ pub(super) fn collect(
         if is_async {
             facts
                 .read_only_fns
-                .insert(name, finish::is_read_only_async_body(stmts));
+                .insert(name, finish::is_read_only_async_body(stmts, scoping));
             continue;
         }
         let unit = extract_unit(&name, params, stmts, &react, scoping, &facts);
@@ -99,15 +98,15 @@ fn extract_unit(
     collect_props(params, &mut scope);
     collect_unit_bindings(stmts, react, scoping, file_facts, &mut unit, &mut scope);
 
-    let mut h_idx = 0usize;
     for stmt in stmts {
-        for (h_params, h_stmts, h_start) in top_handler_bodies(stmt, react, scoping) {
-            if h_idx < unit.handlers.len() {
+        for (binding, h_params, h_stmts, h_start) in
+            bodies::top_handler_bodies(stmt, react, scoping)
+        {
+            if let Some(&h_idx) = scope.handler_syms.get(&binding) {
                 let h = handler::analyze_handler(
                     h_params, h_stmts, h_start, &scope, scoping, file_facts, &mut unit,
                 );
                 unit.handlers[h_idx] = h;
-                h_idx += 1;
             }
         }
     }
@@ -118,81 +117,8 @@ fn extract_unit(
         }
     }
 
-    if !unit.states.is_empty() || !unit.hook_calls.is_empty() {
-        finish::collect_hook_returns(stmts, &scope, scoping, &mut unit);
-        unit.is_hook = !unit.returns.is_empty();
-    }
+    finish::collect_hook_returns(stmts, &scope, scoping, &mut unit);
 
     jsx::scan_jsx(stmts, &scope, scoping, file_facts, &mut unit);
     unit
-}
-
-type HandlerSlice<'a> = (&'a [FormalParameter<'a>], &'a [Statement<'a>], usize);
-
-fn top_handler_bodies<'a>(
-    stmt: &'a Statement<'a>,
-    react: &module::ReactHooks,
-    scoping: &oxc_semantic::Scoping,
-) -> Vec<HandlerSlice<'a>> {
-    match stmt {
-        Statement::FunctionDeclaration(f) => fn_body(f),
-        Statement::VariableDeclaration(v) => var_handler_bodies(v, react, scoping),
-        Statement::ExportDeclaration(e) => match &e.declaration {
-            Declaration::VariableDeclaration(v) => var_handler_bodies(v, react, scoping),
-            Declaration::FunctionDeclaration(f) => fn_body(f),
-            _ => Vec::new(),
-        },
-        _ => Vec::new(),
-    }
-}
-
-fn fn_body<'a>(f: &'a oxc_ast::ast::Function<'a>) -> Vec<HandlerSlice<'a>> {
-    let Some(b) = &f.body else { return Vec::new() };
-    vec![(
-        f.params.items.as_slice(),
-        b.statements.as_slice(),
-        f.span.start as usize,
-    )]
-}
-
-fn var_handler_bodies<'a>(
-    v: &'a oxc_ast::ast::VariableDeclaration<'a>,
-    react: &module::ReactHooks,
-    scoping: &oxc_semantic::Scoping,
-) -> Vec<HandlerSlice<'a>> {
-    let mut out = Vec::new();
-    for d in &v.declarations {
-        let Some(mut init) = d.init.as_ref().map(expr::unwrap_expr) else {
-            continue;
-        };
-        if let Expression::CallExpression(call) = init {
-            if react.is_hook_call(&call.callee, scoping, "useCallback") {
-                if let Some(cb) = call.arguments.first().and_then(|a| a.as_expression()) {
-                    init = expr::unwrap_expr(cb);
-                }
-            }
-        }
-        match init {
-            Expression::ArrowFunctionExpression(a) => {
-                if let ArrowFunctionBody::FunctionBody(body) = &a.body {
-                    out.push((
-                        a.params.items.as_slice(),
-                        body.statements.as_slice(),
-                        a.span.start as usize,
-                    ));
-                }
-            }
-            Expression::FunctionExpression(f) => {
-                if let Some(b) = &f.body {
-                    out.push((
-                        f.params.items.as_slice(),
-                        b.statements.as_slice(),
-                        f.span.start as usize,
-                    ));
-                }
-            }
-            _ => {}
-        }
-    }
-    out
 }

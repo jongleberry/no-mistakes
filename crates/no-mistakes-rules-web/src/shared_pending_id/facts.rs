@@ -13,7 +13,7 @@ pub(crate) struct FilePendingFacts {
     pub(crate) exports: FxHashMap<String, Export>,
     pub(crate) aliases: FxHashMap<String, String>,
     pub(crate) stars: Vec<String>,
-    /// Top-level/exported async helpers proven to perform only reads.
+    /// Whether a module binding consists solely of a supported read.
     pub(crate) read_only_fns: FxHashMap<String, bool>,
 }
 
@@ -33,7 +33,6 @@ pub(crate) enum Target {
 #[derive(Clone, Debug, Default)]
 pub(crate) struct UnitFacts {
     pub(crate) name: String,
-    pub(crate) is_hook: bool,
     pub(crate) states: Vec<StateFact>,
     pub(crate) transitions: Vec<TransitionFact>,
     pub(crate) handlers: Vec<HandlerFact>,
@@ -42,8 +41,6 @@ pub(crate) struct UnitFacts {
     pub(crate) child_uses: Vec<ChildUse>,
     pub(crate) returns: Vec<ReturnSlot>,
     pub(crate) setter_escapes: Vec<SetterEscape>,
-    pub(crate) has_opaque_return: bool,
-    pub(crate) has_list_iteration: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -60,7 +57,6 @@ pub(crate) struct StateFact {
     pub(crate) is_bool_only: bool,
     pub(crate) used_as_collection: bool,
     pub(crate) has_non_bool_write: bool,
-    pub(crate) has_global_lock_in_ui: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -68,7 +64,7 @@ pub(crate) struct TransitionFact {
     pub(crate) line: usize,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum ValueSource {
     LocalState(usize),
     LocalHandler(usize),

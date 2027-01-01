@@ -30,7 +30,7 @@ pub(super) fn scan_jsx(
         scoping,
         file_facts,
         unit,
-        list_depth: 0,
+        rows: Vec::new(),
         row_eq_aliases: FxHashMap::default(),
     };
     for stmt in stmts {
@@ -43,7 +43,7 @@ pub(super) struct JsxWalker<'a> {
     pub(super) scoping: &'a Scoping,
     pub(super) file_facts: &'a FilePendingFacts,
     pub(super) unit: &'a mut UnitFacts,
-    list_depth: usize,
+    rows: Vec<String>,
     pub(super) row_eq_aliases: FxHashMap<SymbolId, (ValueSource, RowKey)>,
 }
 
@@ -82,17 +82,11 @@ impl JsxWalker<'_> {
                 collect_bare_global_locks(expr, self.scope, self.scoping, &mut global_locks);
                 if let Some((src, key)) = self.extract_eq_row(expr) {
                     guard_eq = Some((src, key, a.span.start));
-                } else if let Some(ValueSource::Prop(prop)) =
-                    resolve_source(expr, self.scope, self.scoping)
-                {
-                    guard_prop = Some((prop, a.span.start));
-                }
-                for lock in &global_locks {
-                    if let ValueSource::LocalState(id) = lock {
-                        if let Some(st) = self.unit.states.get_mut(*id) {
-                            st.has_global_lock_in_ui = true;
-                        }
-                    }
+                } else {
+                    guard_prop = global_locks.iter().rev().find_map(|lock| match lock {
+                        ValueSource::Prop(p) => Some((p.clone(), a.span.start)),
+                        _ => None,
+                    });
                 }
             }
             if props::is_action_prop(pname) {
@@ -111,7 +105,7 @@ impl JsxWalker<'_> {
         if let Some((source, row_key, start)) = guard_eq {
             self.unit.guards.push(RowGuard {
                 line: start as usize,
-                in_list: self.list_depth > 0,
+                in_list: matches!(&row_key,RowKey::Path(root,_) if self.rows.contains(root)),
                 kind: GuardKind::EqRow { source, row_key },
                 global_locked_sources: global_locks,
                 action,
@@ -119,7 +113,7 @@ impl JsxWalker<'_> {
         } else if let Some((prop, start)) = guard_prop {
             self.unit.guards.push(RowGuard {
                 line: start as usize,
-                in_list: self.list_depth > 0,
+                in_list: !self.rows.is_empty(),
                 kind: GuardKind::PropBool { prop },
                 global_locked_sources: global_locks,
                 action,
@@ -131,7 +125,7 @@ impl JsxWalker<'_> {
                 self.unit.child_uses.push(ChildUse {
                     target,
                     line: opening.span.start as usize,
-                    in_list: self.list_depth > 0,
+                    in_list: !self.rows.is_empty(),
                     props: child_props,
                 });
             }
@@ -141,6 +135,13 @@ impl JsxWalker<'_> {
     fn classify_child_prop(&mut self, start: u32, expr: &Expression<'_>) -> PropVal {
         let mut prop_locks = Vec::new();
         if let Some((src, key)) = self.extract_eq_row(expr) {
+            collect_bare_global_locks(expr, self.scope, self.scoping, &mut prop_locks);
+            if prop_locks.contains(&src) {
+                return PropVal::GlobalBusy(src);
+            }
+            if !matches!(&key,RowKey::Path(root,_) if self.rows.contains(root)) {
+                return PropVal::Unknown;
+            }
             PropVal::EqRow {
                 source: src,
                 row_key: key,
@@ -172,11 +173,10 @@ impl<'a> Visit<'a> for JsxWalker<'_> {
             Expression::StaticMemberExpression(m)
                 if matches!(m.property.name.as_str(), "map" | "flatMap")
         );
-        if is_map {
-            self.list_depth += 1;
-            self.unit.has_list_iteration = true;
+        if let Some(root) = is_map.then(|| props::map_binding(call)).flatten() {
+            self.rows.push(root);
             oxc_ast_visit::walk::walk_call_expression(self, call);
-            self.list_depth -= 1;
+            self.rows.pop();
             return;
         }
         oxc_ast_visit::walk::walk_call_expression(self, call);

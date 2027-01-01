@@ -50,42 +50,52 @@ pub(super) fn is_updater_returning_clear(expr: &Expression<'_>) -> bool {
     }
 }
 
-pub(in super::super) fn is_read_only_call(call: &CallExpression<'_>) -> bool {
-    match unwrap_expr(&call.callee) {
-        Expression::Identifier(id) if id.name == "fetch" => {
-            let Some(opts) = call.arguments.get(1).and_then(|a| a.as_expression()) else {
-                return true;
-            };
-            let Expression::ObjectExpression(obj) = unwrap_expr(opts) else {
-                return false;
-            };
-            for prop in &obj.properties {
-                let ObjectPropertyKind::ObjectProperty(p) = prop else {
-                    continue;
-                };
-                if p.key
-                    .static_name()
-                    .is_some_and(|k| k.as_str() == Some("method"))
-                {
-                    return match unwrap_expr(&p.value) {
-                        Expression::StringLiteral(s) => matches!(
-                            no_mistakes_core::ast::js_literal(s)
-                                .to_ascii_uppercase()
-                                .as_str(),
-                            "GET" | "HEAD" | "OPTIONS"
-                        ),
-                        _ => false,
-                    };
-                }
-            }
-            true
-        }
-        Expression::StaticMemberExpression(m) => matches!(
-            m.property.name.as_str(),
-            "get" | "head" | "options" | "json" | "text" | "blob" | "arrayBuffer" | "resolve"
-        ),
-        _ => false,
+pub(in super::super) fn is_read_only_call(call: &CallExpression<'_>, scoping: &Scoping) -> bool {
+    let Expression::Identifier(id) = unwrap_expr(&call.callee) else {
+        return false;
+    };
+    if id.name != "fetch" || symbol_of(&call.callee, scoping).is_some() {
+        return false;
     }
+    let Some(url) = call.arguments.first().and_then(|a| a.as_expression()) else {
+        return false;
+    };
+    let simple_url = match unwrap_expr(url) {
+        Expression::StringLiteral(_) => true,
+        Expression::TemplateLiteral(t) => t
+            .expressions
+            .iter()
+            .all(|v| matches!(v, Expression::Identifier(_))),
+        _ => false,
+    };
+    if !simple_url || call.arguments.len() != 2 {
+        return simple_url && call.arguments.len() == 1;
+    }
+    let Some(Expression::ObjectExpression(opts)) =
+        call.arguments[1].as_expression().map(unwrap_expr)
+    else {
+        return false;
+    };
+    opts.properties.iter().all(|prop| {
+        let ObjectPropertyKind::ObjectProperty(p) = prop else {
+            return false;
+        };
+        let Some(key) = p.key.static_name() else {
+            return false;
+        };
+        match (key.as_str(), unwrap_expr(&p.value)) {
+            (Some("method"), Expression::StringLiteral(s)) => matches!(
+                no_mistakes_core::ast::js_literal(s)
+                    .to_ascii_uppercase()
+                    .as_str(),
+                "GET" | "HEAD" | "OPTIONS"
+            ),
+            (Some("signal"), Expression::StaticMemberExpression(m)) => {
+                matches!(unwrap_expr(&m.object), Expression::Identifier(_))
+            }
+            _ => false,
+        }
+    })
 }
 
 pub(in super::super) fn is_collection_usage(

@@ -97,18 +97,11 @@ impl<'a> Link<'a> {
     }
 
     pub(super) fn is_read_only_helper(&self, file: &Path, target: &Target) -> bool {
-        let (mod_path, name) = match target {
-            Target::Local(name) => (Some(file.to_path_buf()), name),
-            Target::Import(spec, name) => (self.resolve_module(file, spec), name),
-            Target::Member(spec, ns, name) => (
-                self.resolve_module(file, spec)
-                    .and_then(|m| self.namespace(&m, ns, &mut FxHashSet::default())),
-                name,
-            ),
+        let TargetResolution::Resolved((path, name)) = self.resolve_target(file, target) else {
+            return false;
         };
-        mod_path
-            .and_then(|p| self.file(&p)?.read_only_fns.get(name).copied())
-            .unwrap_or(false)
+        self.file(&path)
+            .is_some_and(|f| f.read_only_fns.get(&name) == Some(&true))
     }
 
     fn resolve_module(&self, file: &Path, specifier: &str) -> Option<PathBuf> {
@@ -135,7 +128,7 @@ impl<'a> Link<'a> {
 
     fn local(&self, file: &Path, name: &str, seen: &mut FxHashSet<Key>) -> Option<Key> {
         let facts = self.file(file)?;
-        if facts.units.contains_key(name) {
+        if facts.units.contains_key(name) || facts.read_only_fns.contains_key(name) {
             return Some((file.to_path_buf(), name.to_owned()));
         }
         if let Some((spec, imp)) = facts.imports.get(name) {

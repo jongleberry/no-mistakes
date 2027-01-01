@@ -136,8 +136,9 @@ Choose one of:
   a handler early return `if (pendingId !== null) return`, or `useTransition`'s
   `isPending`).
 - Move the `useState` into each mounted row component so rows do not share it.
-- Clear conditionally only when the state still holds the row's own ID:
-  `setPendingId((prev) => (prev === id ? null : prev))`.
+
+A conditional clear alone still lets a second row overwrite the first ID and
+re-enable the first button. Use one of the protections above.
 
 ## Suppression
 

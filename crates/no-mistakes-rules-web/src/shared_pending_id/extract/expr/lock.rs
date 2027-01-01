@@ -14,7 +14,7 @@ pub(in super::super) fn is_global_lock_expr(
 ) -> bool {
     match unwrap_expr(expr) {
         Expression::BinaryExpression(bin) => binary_global_lock(bin, scope, scoping, out),
-        Expression::LogicalExpression(log) => {
+        Expression::LogicalExpression(log) if log.operator == LogicalOperator::Or => {
             let l = is_global_lock_expr(&log.left, scope, scoping, out);
             let r = is_global_lock_expr(&log.right, scope, scoping, out);
             l || r
@@ -50,9 +50,7 @@ fn binary_global_lock(
             return true;
         }
     }
-    let l = is_global_lock_expr(&bin.left, scope, scoping, out);
-    let r = is_global_lock_expr(&bin.right, scope, scoping, out);
-    l || r
+    false
 }
 
 fn call_global_lock(

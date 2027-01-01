@@ -1,13 +1,16 @@
 //! State/handler resolution and global-lock predicates.
 
+mod keys;
 use crate::shared_pending_id::facts::{
     ActionCall, ClearKind, HandlerFact, RowGuard, RowKey, StateFact, UnitFacts, ValueSource,
 };
 use crate::shared_pending_id::link::Link;
+use keys::compose_matches;
 use std::path::{Path, PathBuf};
 
 #[derive(Clone)]
 pub(super) struct ResolvedState<'a> {
+    pub(super) calls: keys::CallPath,
     pub(super) owner_file: PathBuf,
     pub(super) owner_unit: &'a UnitFacts,
     pub(super) state: &'a StateFact,
@@ -15,7 +18,9 @@ pub(super) struct ResolvedState<'a> {
 
 #[derive(Clone)]
 pub(super) struct ResolvedHandler<'a> {
+    pub(super) calls: keys::CallPath,
     pub(super) owner_file: PathBuf,
+    pub(super) owner_unit: &'a UnitFacts,
     pub(super) handler: &'a HandlerFact,
 }
 
@@ -31,20 +36,17 @@ pub(super) fn resolve_state<'a>(
     unit: &'a UnitFacts,
     source: &ValueSource,
 ) -> Option<ResolvedState<'a>> {
-    match source {
-        ValueSource::LocalState(id) => Some(ResolvedState {
-            owner_file: file.to_path_buf(),
-            owner_unit: unit,
-            state: unit.states.get(*id)?,
-        }),
-        ValueSource::HookSlot { call_id, slot } => {
-            let call = unit.hook_calls.get(*call_id)?;
-            let ((hook_file, _), hook_unit) = link.resolve_unit(file, &call.target)?;
-            let ret = hook_unit.returns.iter().find(|r| &r.key == slot)?;
-            resolve_state(link, &hook_file, hook_unit, &ret.value)
-        }
-        _ => None,
-    }
+    let (owner_file, owner_unit, calls, ValueSource::LocalState(id)) =
+        keys::binding(link, file, unit, source)?
+    else {
+        return None;
+    };
+    Some(ResolvedState {
+        owner_file,
+        owner_unit,
+        calls,
+        state: owner_unit.states.get(id)?,
+    })
 }
 
 pub(super) fn resolve_handler_source<'a>(
@@ -53,19 +55,17 @@ pub(super) fn resolve_handler_source<'a>(
     unit: &'a UnitFacts,
     source: &ValueSource,
 ) -> Option<ResolvedHandler<'a>> {
-    match source {
-        ValueSource::LocalHandler(id) => Some(ResolvedHandler {
-            owner_file: file.to_path_buf(),
-            handler: unit.handlers.get(*id)?,
-        }),
-        ValueSource::HookSlot { call_id, slot } => {
-            let call = unit.hook_calls.get(*call_id)?;
-            let ((hook_file, _), hook_unit) = link.resolve_unit(file, &call.target)?;
-            let ret = hook_unit.returns.iter().find(|r| &r.key == slot)?;
-            resolve_handler_source(link, &hook_file, hook_unit, &ret.value)
-        }
-        _ => None,
-    }
+    let (owner_file, owner_unit, calls, ValueSource::LocalHandler(id)) =
+        keys::binding(link, file, unit, source)?
+    else {
+        return None;
+    };
+    Some(ResolvedHandler {
+        owner_file,
+        owner_unit,
+        calls,
+        handler: owner_unit.handlers.get(id)?,
+    })
 }
 
 pub(super) fn check_action_pair(
@@ -79,7 +79,9 @@ pub(super) fn check_action_pair(
     match action {
         ActionCall::Inline { handler } => {
             let resolved = ResolvedHandler {
+                calls: vec![],
                 owner_file: file.to_path_buf(),
+                owner_unit: unit,
                 handler,
             };
             check_pair_with_args(link, st, &resolved, row_key, &[])
@@ -115,22 +117,13 @@ fn lock_matches_state(
 ) -> bool {
     match lock {
         ValueSource::TransitionPending(_) => true,
-        ValueSource::GlobalBusyOf(inner) => resolve_state(link, file, unit, inner)
-            .is_some_and(|ls| ls.owner_file == st.owner_file && ls.state.id == st.state.id),
-        ValueSource::HookSlot { call_id, slot } => {
-            let Some(call) = unit.hook_calls.get(*call_id) else {
-                return false;
-            };
-            let Some(((hook_file, _), hook_unit)) = link.resolve_unit(file, &call.target) else {
-                return false;
-            };
-            let Some(ret) = hook_unit.returns.iter().find(|r| &r.key == slot) else {
-                return false;
-            };
-            lock_matches_state(link, &hook_file, hook_unit, &ret.value, st)
-        }
-        other => resolve_state(link, file, unit, other)
-            .is_some_and(|ls| ls.owner_file == st.owner_file && ls.state.id == st.state.id),
+        _ => resolve_state(link, file, unit, lock).is_some_and(|ls| ls.same_binding(st)),
+    }
+}
+
+impl ResolvedState<'_> {
+    pub(super) fn same_binding(&self, other: &Self) -> bool {
+        std::ptr::eq(self.state, other.state) && self.calls == other.calls
     }
 }
 
@@ -141,18 +134,25 @@ pub(super) fn check_pair_with_args(
     row_key: &RowKey,
     args: &[Option<RowKey>],
 ) -> Option<usize> {
-    if is_quiet_state(st.state) || handler.owner_file != st.owner_file {
+    if is_quiet_state(st.state)
+        || !std::ptr::eq(handler.owner_unit, st.owner_unit)
+        || handler.calls != st.calls
+    {
         return None;
     }
     let h = handler.handler;
-    if !h.has_awaited_write || h.is_latest_only_read {
+    let (_, ClearKind::Unconditional { line, await_count }) = h
+        .clear_by_state
+        .iter()
+        .find(|(sid, _)| *sid == st.state.id)?
+    else {
         return None;
-    }
-    if !h.awaited_helpers.is_empty()
-        && h.awaited_helpers
-            .iter()
-            .all(|target| link.is_read_only_helper(&handler.owner_file, target))
-    {
+    };
+    if h.awaited_helpers.iter().take(*await_count).all(|target| {
+        target
+            .as_ref()
+            .is_some_and(|t| link.is_read_only_helper(&handler.owner_file, t))
+    }) {
         return None;
     }
     if h.global_guard_states.contains(&st.state.id) {
@@ -164,36 +164,16 @@ pub(super) fn check_pair_with_args(
         }
     }
     let sets_this_row = h.sets.iter().any(|s| {
-        if s.state_id != st.state.id || s.is_clear || s.is_bool {
+        if s.state_id != st.state.id {
             return false;
         }
         if let Some((param_idx, prop_path)) = &s.param_path {
-            if let Some(Some(arg_key)) = args.get(*param_idx) {
-                return compose_matches(arg_key, prop_path, row_key);
-            }
+            return args
+                .get(*param_idx)
+                .and_then(Option::as_ref)
+                .is_some_and(|arg| compose_matches(arg, prop_path, row_key));
         }
         s.row_key.as_ref().is_some_and(|rk| rk == row_key)
     });
-    if !sets_this_row {
-        return None;
-    }
-    match h.clear_by_state.iter().find(|(sid, _)| *sid == st.state.id) {
-        Some((_, ClearKind::Unconditional { line })) => Some(*line),
-        _ => None,
-    }
-}
-
-fn compose_matches(arg_key: &RowKey, prop_path: &[String], guard_key: &RowKey) -> bool {
-    match (arg_key, guard_key) {
-        (RowKey::Path(a_root, a_props), RowKey::Path(g_root, g_props)) => {
-            if a_root != g_root {
-                return false;
-            }
-            let mut combined = a_props.clone();
-            combined.extend(prop_path.iter().cloned());
-            &combined == g_props
-        }
-        (RowKey::Literal(a), RowKey::Literal(g)) => prop_path.is_empty() && a == g,
-        _ => false,
-    }
+    sets_this_row.then_some(*line)
 }

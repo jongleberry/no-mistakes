@@ -16,7 +16,7 @@ pub(super) fn collect_child_guarded(
     for child_use in &unit.child_uses {
         for (pname, pval) in &child_use.props {
             match pval {
-                PropVal::EqRow { source, .. } => {
+                PropVal::EqRow { source, .. } if child_use.in_list => {
                     if let Some(st) = resolve_state(link, path, unit, source) {
                         if st.owner_file == path && st.owner_unit.name == unit.name {
                             out.insert(st.state.id);
@@ -28,13 +28,14 @@ pub(super) fn collect_child_guarded(
                         continue;
                     };
                     let guarded = child_unit.guards.iter().any(|g| {
-                        matches!(
-                            &g.kind,
-                            GuardKind::EqRow {
-                                source: ValueSource::Prop(p),
-                                ..
-                            } if p == pname
-                        )
+                        (child_use.in_list || g.in_list)
+                            && matches!(
+                                &g.kind,
+                                GuardKind::EqRow {
+                                    source: ValueSource::Prop(p),
+                                    ..
+                                } if p == pname
+                            )
                     });
                     if guarded {
                         out.insert(*state_id);
@@ -52,15 +53,12 @@ pub(super) fn report_setter_escapes(
     row_guarded: &FxHashSet<usize>,
     issues: &mut Vec<Issue>,
 ) {
-    if unit.setter_escapes.is_empty() || !unit.has_list_iteration {
-        return;
-    }
     for esc in &unit.setter_escapes {
         if !row_guarded.contains(&esc.state_id) {
             continue;
         }
         if let Some(st) = unit.states.get(esc.state_id) {
-            if !is_quiet_state(st) && !st.has_global_lock_in_ui {
+            if !is_quiet_state(st) {
                 issues.push(Issue {
                     file: path.to_path_buf(),
                     line: esc.line,

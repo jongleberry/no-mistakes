@@ -2,7 +2,7 @@
 
 use super::super::expr::{symbol_of, unwrap_expr};
 use super::super::module::target_for_expr;
-use super::{guards, is_read_only_call, HandlerWalker};
+use super::{is_read_only_call, HandlerWalker};
 use oxc_ast::ast::{Expression, Statement};
 use oxc_ast_visit::Visit;
 
@@ -11,53 +11,42 @@ impl<'a> Visit<'a> for HandlerWalker<'_> {
         match stmt {
             Statement::TryStatement(t) => {
                 self.visit_block_statement(&t.block);
-                if let Some(h) = &t.handler {
-                    self.visit_catch_clause(h);
-                }
                 if let Some(f) = &t.finalizer {
-                    let prev = self.in_finally;
-                    self.in_finally = true;
                     self.visit_block_statement(f);
-                    self.in_finally = prev;
+                }
+            }
+            Statement::ExpressionStatement(e) => self.visit_expression(&e.expression),
+            Statement::BlockStatement(b) => self.visit_block_statement(b),
+            Statement::VariableDeclaration(v) => {
+                for decl in &v.declarations {
+                    if let Some(init) = &decl.init {
+                        self.visit_expression(init);
+                    }
                 }
             }
             Statement::IfStatement(if_stmt) => {
                 self.current_if_line = if_stmt.span.start as usize;
                 self.check_early_return_guard(&if_stmt.test, &if_stmt.consequent);
-                if self.is_conditional_clear_if(&if_stmt.test, &if_stmt.consequent) {
-                    if let Some(alt) = &if_stmt.alternate {
-                        self.visit_statement(alt);
-                    }
-                    return;
-                }
-                if guards::is_abort_check(&if_stmt.test) {
-                    self.has_abort_or_seq = true;
-                }
-                oxc_ast_visit::walk::walk_if_statement(self, if_stmt);
+                self.is_conditional_clear_if(&if_stmt.test, &if_stmt.consequent);
+                self.sets.clear();
             }
-            _ => oxc_ast_visit::walk::walk_statement(self, stmt),
+            _ => self.sets.clear(),
         }
     }
 
+    // Only direct operations on the same straight-line path can prove ordering.
     fn visit_expression(&mut self, expr: &Expression<'a>) {
-        match expr {
+        match unwrap_expr(expr) {
             Expression::AwaitExpression(a) => {
-                if let Expression::CallExpression(call) = unwrap_expr(&a.argument) {
-                    if !is_read_only_call(call) {
-                        if let Some(target) = target_for_expr(&call.callee, self.file_facts) {
-                            self.awaited_helpers.push(target);
-                        }
-                        self.has_awaited_write = true;
+                let target = if let Expression::CallExpression(call) = unwrap_expr(&a.argument) {
+                    if is_read_only_call(call, self.scoping) {
+                        return;
                     }
-                }
-                oxc_ast_visit::walk::walk_await_expression(self, a);
-            }
-            Expression::NewExpression(n) => {
-                if matches!(unwrap_expr(&n.callee), Expression::Identifier(id) if id.name == "AbortController")
-                {
-                    self.has_abort_or_seq = true;
-                }
-                oxc_ast_visit::walk::walk_new_expression(self, n);
+                    target_for_expr(&call.callee, self.file_facts, self.scoping)
+                } else {
+                    None
+                };
+                self.awaited_helpers.push(target);
             }
             Expression::CallExpression(call) => {
                 if let Some(sym) = symbol_of(&call.callee, self.scoping) {
@@ -70,21 +59,8 @@ impl<'a> Visit<'a> for HandlerWalker<'_> {
                     }
                 }
                 self.record_setter_escapes(call);
-                if let Expression::StaticMemberExpression(m) = unwrap_expr(&call.callee) {
-                    if m.property.name == "finally" {
-                        let prev = self.in_finally;
-                        self.in_finally = true;
-                        for arg in &call.arguments {
-                            self.visit_argument(arg);
-                        }
-                        self.in_finally = prev;
-                        self.visit_expression(&m.object);
-                        return;
-                    }
-                }
-                oxc_ast_visit::walk::walk_call_expression(self, call);
             }
-            _ => oxc_ast_visit::walk::walk_expression(self, expr),
+            _ => {}
         }
     }
 }

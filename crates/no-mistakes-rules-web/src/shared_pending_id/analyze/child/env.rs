@@ -146,14 +146,40 @@ pub(super) fn env_globally_locks(
                 source: ValueSource::TransitionPending(_),
                 ..
             }) => true,
-            Some(ResolvedProp::GlobalBusy {
+            Some(ResolvedProp::Source {
+                owner_file,
+                owner_unit,
+                source,
+            })
+            | Some(ResolvedProp::GlobalBusy {
                 owner_file,
                 owner_unit,
                 source,
             }) => resolve_state(link, owner_file, owner_unit, source)
-                .is_some_and(|ls| ls.owner_file == st.owner_file && ls.state.id == st.state.id),
+                .is_some_and(|ls| ls.same_binding(st)),
             _ => false,
         },
         _ => false,
     })
+}
+
+pub(super) fn report_unresolved_child(
+    path: &Path,
+    child: &ChildUse,
+    issues: &mut Vec<super::Issue>,
+) {
+    if child.in_list
+        && child
+            .props
+            .iter()
+            .any(|(_, v)| matches!(v, PropVal::EqRow { .. }))
+    {
+        issues.push(super::Issue {
+            file: path.to_path_buf(),
+            line: child.line,
+            kind: super::IssueKind::UnanalyzableHook {
+                hook_name: "child component".into(),
+            },
+        });
+    }
 }

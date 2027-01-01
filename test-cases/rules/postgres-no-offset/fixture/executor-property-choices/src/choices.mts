@@ -167,3 +167,29 @@ export async function negatedSelfTestedConditionalProperty(options?: NullableQue
   const run = !options?.query ? write : options?.query
   await run('SELECT id FROM negated_self_tested_conditional_property OFFSET 1')
 }
+
+type BorrowedQueryOptions = { borrowedQuery: QueryExecutor }
+
+export async function unguardedOptionalObjectConditionalProperty(
+  flag: boolean,
+  options?: BorrowedQueryOptions,
+) {
+  const run = flag ? options?.borrowedQuery : write
+  await run('SELECT id FROM unguarded_optional_object_conditional_property OFFSET 1')
+}
+
+export async function selfTestedOptionalObjectConditionalProperty(options?: BorrowedQueryOptions) {
+  const run = options?.borrowedQuery ? options?.borrowedQuery : write
+  await run('SELECT id FROM self_tested_optional_object_conditional_property OFFSET 1')
+}
+
+type NestedExecutorOptions = { nested: { borrowedQuery?: QueryExecutor } }
+
+export async function reassignedNestedProperty(
+  options: NestedExecutorOptions,
+  replacement: QueryExecutor,
+) {
+  options.nested.borrowedQuery = replacement
+  const run = options.nested.borrowedQuery ?? write
+  await run('SELECT id FROM reassigned_nested_property OFFSET 1')
+}

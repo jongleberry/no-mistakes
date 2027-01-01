@@ -7,14 +7,20 @@ use oxc_ast::ast::{
 };
 
 impl Parameters {
-    pub(crate) fn parameter(&mut self, start: u32, ty: &TSType<'_>) {
-        self.annotations.insert(start, annotation(ty));
-    }
-
     /// A parameter other bindings can derive a type from by its name.
-    pub(crate) fn named_parameter(&mut self, name: &str, start: u32, ty: &TSType<'_>) {
-        self.parameter(start, ty);
-        self.derived.declare(name, annotation(ty));
+    pub(crate) fn named_parameter(
+        &mut self,
+        name: &str,
+        start: u32,
+        ty: &TSType<'_>,
+        optional: bool,
+    ) {
+        let mut ty = annotation(ty);
+        if optional {
+            ty = Type::Optional(Box::new(ty));
+        }
+        self.annotations.insert(start, ty.clone());
+        self.derived.declare(name, ty);
     }
 
     pub(crate) fn finish(&mut self, program: &Program<'_>, options: &EmbeddedSqlOptions) {

@@ -125,11 +125,13 @@ parameter is an escape only where `.query` is read or the parameter is forwarded
 A conditional or fallback arm may be a property read such as `options.query` or
 `options.borrowedQuery` when the parameter's declared type proves that exact
 property is a configured executor type. A nullish fallback may use an optional
-property, or a property whose type includes `null` or `undefined`, because the
-fallback covers the absent case; in a chained fallback, the final fallback
-covers every earlier property. A conditional may use such a property only when
-its own truthiness test guards that branch. A direct member call uses the
-non-absent type because an absent receiver cannot execute the call. Every
+property, a property read through an optional chain on an optional parameter,
+or a property whose type includes `null` or `undefined`, because the fallback
+covers the absent case; in a chained fallback, the final fallback covers every
+earlier property. A
+conditional may use such a property only when its own truthiness test guards
+that branch. A direct member call uses the non-absent type because an absent
+receiver cannot execute the call. Every
 other arm must also prove; reads through copied or spread objects, opaque or
 unrelated types, destructured bindings, and properties replaced by a write do
 not.

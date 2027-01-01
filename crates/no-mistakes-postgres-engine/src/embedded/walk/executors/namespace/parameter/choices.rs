@@ -123,15 +123,23 @@ impl ScopeVisitor<'_> {
             event: proof.next_event,
             retain_literal_on_escape: true,
         };
-        proof.reads.lookups.insert(
-            start_offset,
-            Lookup {
-                start,
-                path,
-                context,
-                member,
-            },
-        );
+        let lookup = Lookup {
+            start,
+            path,
+            context,
+            member,
+        };
+        match proof.reads.lookups.entry(start_offset) {
+            std::collections::hash_map::Entry::Occupied(mut existing)
+                if lookup.path.len() > existing.get().path.len() =>
+            {
+                existing.insert(lookup);
+            }
+            std::collections::hash_map::Entry::Vacant(entry) => {
+                entry.insert(lookup);
+            }
+            _ => {}
+        }
         proof.next_event += 1;
     }
 

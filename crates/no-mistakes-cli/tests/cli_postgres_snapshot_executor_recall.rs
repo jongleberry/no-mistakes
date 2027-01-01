@@ -216,7 +216,7 @@ fn executor_property_choices_check_json_snapshot() {
     };
     for line in [
         8, 13, 18, 24, 74, 81, 85, 89, 101, 108, 118, 123, 127, 131, 136, 142, 147, 151,
-        158, 168,
+        158, 168, 183,
     ] {
         assert!(finding_at(line, "offset"), "line {line} must analyze the literal OFFSET");
         assert_eq!(gaps_at(line), 0, "line {line} must not be a gap");
@@ -225,7 +225,7 @@ fn executor_property_choices_check_json_snapshot() {
         assert!(finding_at(line, "unanalyzable"), "line {line} must keep the SQL dynamic");
         assert_eq!(gaps_at(line), 0, "line {line} must not be a gap");
     }
-    for line in [48, 53, 58, 113, 163] {
+    for line in [48, 53, 58, 113, 163, 178, 194] {
         assert!(!finding_at(line, ""), "line {line} must not be analyzed");
         assert_eq!(gaps_at(line), 1, "line {line} must stay unproven");
     }

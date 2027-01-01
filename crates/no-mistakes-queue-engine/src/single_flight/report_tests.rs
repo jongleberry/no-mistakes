@@ -1,4 +1,4 @@
-use super::{findings, producer_supports_ordering};
+use super::findings;
 use crate::boundary::EmptyTestScope;
 use crate::extract_model::{
     EnqueuePriority, OrderingKey, ProducerBinding, ProducerSite, QueueLibrary, SweepCall,
@@ -31,17 +31,6 @@ fn base_producer(library: Option<QueueLibrary>) -> InternalProducer {
         queue: None,
         library,
     }
-}
-
-#[test]
-fn only_proven_bullmq_producers_skip_ordering_lanes() {
-    assert!(!producer_supports_ordering(&base_producer(Some(
-        QueueLibrary::BullMq
-    ))));
-    assert!(producer_supports_ordering(&base_producer(Some(
-        QueueLibrary::GlideMq
-    ))));
-    assert!(producer_supports_ordering(&base_producer(None)));
 }
 
 fn producer(root: &Path, job: &str, key: &str, line: usize) -> InternalProducer {

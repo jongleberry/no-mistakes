@@ -1,52 +1,6 @@
-fn eval_arg_proof(expr: &Expression<'_>) -> RecursiveArgProof {
-    let expr = crate::syntax_helpers::unwrap_ts_wrappers(expr);
-    if let Some(lit) = literal_val(expr) {
-        return RecursiveArgProof::Literal(lit);
-    }
-    match expr {
-        Expression::ObjectExpression(obj) => {
-            let mut props: Vec<(String, RecursiveArgProof)> = Vec::new();
-            let mut closed = true;
-            for prop in &obj.properties {
-                match prop {
-                    ObjectPropertyKind::SpreadProperty(_)
-                    | ObjectPropertyKind::MethodProperty(_) => {
-                        closed = false;
-                        props.clear();
-                    }
-                    ObjectPropertyKind::ObjectProperty(p) => {
-                        if p.key.is_computed() {
-                            closed = false;
-                            props.clear();
-                        } else if let Some(key) = p
-                            .key
-                            .static_name()
-                            .and_then(|k| k.as_str().map(str::to_owned))
-                        {
-                            closed &= key != "__proto__";
-                            props.retain(|(k, _)| k != &key);
-                            props.push((key, eval_arg_proof(&p.value)));
-                        }
-                    }
-                }
-            }
-            if closed {
-                RecursiveArgProof::PlainObject(props)
-            } else {
-                RecursiveArgProof::ObjectWithProp(props)
-            }
-        }
-        Expression::ArrayExpression(_)
-        | Expression::NewExpression(_)
-        | Expression::ArrowFunctionExpression(_) => RecursiveArgProof::TruthyNonNullish,
-        Expression::FunctionExpression(_) => RecursiveArgProof::TruthyNonNullish,
-        _ => RecursiveArgProof::Opaque,
-    }
-}
-
 fn stmt_always_exits(stmt: &Statement<'_>) -> bool {
     match stmt {
-        Statement::ReturnStatement(_) | Statement::ThrowStatement(_) => true,
+        Statement::ReturnStatement(_) => true,
         Statement::BlockStatement(block) => block.body.last().is_some_and(stmt_always_exits),
         _ => false,
     }

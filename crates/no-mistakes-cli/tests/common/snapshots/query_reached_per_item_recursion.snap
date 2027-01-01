@@ -10,7 +10,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "causes": [
             {
               "callee": "computedOverwrite",
-              "detail": "guarded recursive call has an opaque argument so repetition cannot be proven",
+              "detail": "the guard or other recursive calls leave repetition uncertain",
               "file": "src/proofs.mts",
               "kind": "unresolved-dispatch",
               "line": 20,
@@ -20,15 +20,51 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/proofs.mts",
           "import": "computedOverwrite",
           "line": 20,
-          "message": "recursive call is unanalyzable: `computedOverwrite` reaches a configured effect sink, and guarded recursive call has an opaque argument so repetition cannot be proven; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `computedOverwrite` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return computedOverwrite(id, { retried: true, [key]: false });"
         },
         {
           "causes": [
             {
+              "callee": "defaultRetry",
+              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "file": "src/proofs.mts",
+              "kind": "unresolved-dispatch",
+              "line": 27,
+              "sourceLine": "return defaultRetry(id, undefined);"
+            }
+          ],
+          "file": "src/proofs.mts",
+          "import": "defaultRetry",
+          "line": 27,
+          "message": "recursive call is unanalyzable: `defaultRetry` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return defaultRetry(id, undefined);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "ensureOptions",
+              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "file": "src/once.mts",
+              "kind": "unresolved-dispatch",
+              "line": 43,
+              "sourceLine": "return ensureOptions(id, { client: 'c' });"
+            }
+          ],
+          "file": "src/once.mts",
+          "import": "ensureOptions",
+          "line": 43,
+          "message": "recursive call is unanalyzable: `ensureOptions` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return ensureOptions(id, { client: 'c' });"
+        },
+        {
+          "causes": [
+            {
               "callee": "guardedOpaque",
-              "detail": "guarded recursive call has an opaque argument so repetition cannot be proven",
+              "detail": "the guard or other recursive calls leave repetition uncertain",
               "file": "src/unanalyzable.mts",
               "kind": "unresolved-dispatch",
               "line": 6,
@@ -38,15 +74,69 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/unanalyzable.mts",
           "import": "guardedOpaque",
           "line": 6,
-          "message": "recursive call is unanalyzable: `guardedOpaque` reaches a configured effect sink, and guarded recursive call has an opaque argument so repetition cannot be proven; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `guardedOpaque` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return guardedOpaque(id, nextFlag, nextFlag);"
         },
         {
           "causes": [
             {
+              "callee": "nonNullZero",
+              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "file": "src/proofs.mts",
+              "kind": "unresolved-dispatch",
+              "line": 34,
+              "sourceLine": "return nonNullZero(id, 0);"
+            }
+          ],
+          "file": "src/proofs.mts",
+          "import": "nonNullZero",
+          "line": 34,
+          "message": "recursive call is unanalyzable: `nonNullZero` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return nonNullZero(id, 0);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "omitRefresh",
+              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "file": "src/once.mts",
+              "kind": "unresolved-dispatch",
+              "line": 57,
+              "sourceLine": "return omitRefresh(id);"
+            }
+          ],
+          "file": "src/once.mts",
+          "import": "omitRefresh",
+          "line": 57,
+          "message": "recursive call is unanalyzable: `omitRefresh` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return omitRefresh(id);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "readPages",
+              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "file": "src/paging.mts",
+              "kind": "unresolved-dispatch",
+              "line": 11,
+              "sourceLine": "return readPages(result.next, page + 1, maxPages);"
+            }
+          ],
+          "file": "src/paging.mts",
+          "import": "readPages",
+          "line": 11,
+          "message": "recursive call is unanalyzable: `readPages` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return readPages(result.next, page + 1, maxPages);"
+        },
+        {
+          "causes": [
+            {
               "callee": "readPagesCountdown",
-              "detail": "guarded recursive call has an opaque argument so repetition cannot be proven",
+              "detail": "the guard or other recursive calls leave repetition uncertain",
               "file": "src/paging.mts",
               "kind": "unresolved-dispatch",
               "line": 21,
@@ -56,7 +146,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/paging.mts",
           "import": "readPagesCountdown",
           "line": 21,
-          "message": "recursive call is unanalyzable: `readPagesCountdown` reaches a configured effect sink, and guarded recursive call has an opaque argument so repetition cannot be proven; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `readPagesCountdown` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return readPagesCountdown(result.next, remaining - 1);"
         },
@@ -64,7 +154,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "causes": [
             {
               "callee": "readPagesLiteralCap",
-              "detail": "guarded recursive call has an opaque argument so repetition cannot be proven",
+              "detail": "the guard or other recursive calls leave repetition uncertain",
               "file": "src/paging.mts",
               "kind": "unresolved-dispatch",
               "line": 31,
@@ -74,15 +164,231 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/paging.mts",
           "import": "readPagesLiteralCap",
           "line": 31,
-          "message": "recursive call is unanalyzable: `readPagesLiteralCap` reaches a configured effect sink, and guarded recursive call has an opaque argument so repetition cannot be proven; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `readPagesLiteralCap` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return readPagesLiteralCap(result.next, page + 1);"
         },
         {
           "causes": [
             {
+              "callee": "reassignedOptsMember",
+              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "file": "src/proofs.mts",
+              "kind": "unresolved-dispatch",
+              "line": 61,
+              "sourceLine": "return reassignedOptsMember(id, { retried: true });"
+            }
+          ],
+          "file": "src/proofs.mts",
+          "import": "reassignedOptsMember",
+          "line": 61,
+          "message": "recursive call is unanalyzable: `reassignedOptsMember` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return reassignedOptsMember(id, { retried: true });"
+        },
+        {
+          "causes": [
+            {
+              "callee": "reassignedRetry",
+              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "file": "src/proofs.mts",
+              "kind": "unresolved-dispatch",
+              "line": 42,
+              "sourceLine": "return reassignedRetry(id, true);"
+            }
+          ],
+          "file": "src/proofs.mts",
+          "import": "reassignedRetry",
+          "line": 42,
+          "message": "recursive call is unanalyzable: `reassignedRetry` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return reassignedRetry(id, true);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "retryAndGuard",
+              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "file": "src/once.mts",
+              "kind": "unresolved-dispatch",
+              "line": 87,
+              "sourceLine": "return retryAndGuard(id, ok, true);"
+            }
+          ],
+          "file": "src/once.mts",
+          "import": "retryAndGuard",
+          "line": 87,
+          "message": "recursive call is unanalyzable: `retryAndGuard` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return retryAndGuard(id, ok, true);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "retryMemberGuards",
+              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "file": "src/once.mts",
+              "kind": "unresolved-dispatch",
+              "line": 124,
+              "sourceLine": "return retryMemberGuards(id, { stage: 'done' });"
+            }
+          ],
+          "file": "src/once.mts",
+          "import": "retryMemberGuards",
+          "line": 124,
+          "message": "recursive call is unanalyzable: `retryMemberGuards` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return retryMemberGuards(id, { stage: 'done' });"
+        },
+        {
+          "causes": [
+            {
+              "callee": "retryMemberGuards",
+              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "file": "src/once.mts",
+              "kind": "unresolved-dispatch",
+              "line": 127,
+              "sourceLine": "return retryMemberGuards(id, { refresh: false });"
+            }
+          ],
+          "file": "src/once.mts",
+          "import": "retryMemberGuards",
+          "line": 127,
+          "message": "recursive call is unanalyzable: `retryMemberGuards` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return retryMemberGuards(id, { refresh: false });"
+        },
+        {
+          "causes": [
+            {
+              "callee": "retryNegativeBound",
+              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "file": "src/once.mts",
+              "kind": "unresolved-dispatch",
+              "line": 134,
+              "sourceLine": "return retryNegativeBound(id, 0);"
+            }
+          ],
+          "file": "src/once.mts",
+          "import": "retryNegativeBound",
+          "line": 134,
+          "message": "recursive call is unanalyzable: `retryNegativeBound` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return retryNegativeBound(id, 0);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "retryNullish",
+              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "file": "src/once.mts",
+              "kind": "unresolved-dispatch",
+              "line": 114,
+              "sourceLine": "return retryNullish(id, { run: async () => {} });"
+            }
+          ],
+          "file": "src/once.mts",
+          "import": "retryNullish",
+          "line": 114,
+          "message": "recursive call is unanalyzable: `retryNullish` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return retryNullish(id, { run: async () => {} });"
+        },
+        {
+          "causes": [
+            {
+              "callee": "retryOrEarlyReturn",
+              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "file": "src/once.mts",
+              "kind": "unresolved-dispatch",
+              "line": 98,
+              "sourceLine": "return retryOrEarlyReturn(id, done, 'done');"
+            }
+          ],
+          "file": "src/once.mts",
+          "import": "retryOrEarlyReturn",
+          "line": 98,
+          "message": "recursive call is unanalyzable: `retryOrEarlyReturn` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return retryOrEarlyReturn(id, done, 'done');"
+        },
+        {
+          "causes": [
+            {
+              "callee": "retrySpreadBefore",
+              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "file": "src/once.mts",
+              "kind": "unresolved-dispatch",
+              "line": 33,
+              "sourceLine": "return retrySpreadBefore(id, { ...opts, retried: true });"
+            }
+          ],
+          "file": "src/once.mts",
+          "import": "retrySpreadBefore",
+          "line": 33,
+          "message": "recursive call is unanalyzable: `retrySpreadBefore` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return retrySpreadBefore(id, { ...opts, retried: true });"
+        },
+        {
+          "causes": [
+            {
+              "callee": "retrySwapped",
+              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "file": "src/once.mts",
+              "kind": "unresolved-dispatch",
+              "line": 104,
+              "sourceLine": "return retrySwapped(id, 'done');"
+            }
+          ],
+          "file": "src/once.mts",
+          "import": "retrySwapped",
+          "line": 104,
+          "message": "recursive call is unanalyzable: `retrySwapped` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return retrySwapped(id, 'done');"
+        },
+        {
+          "causes": [
+            {
+              "callee": "retryViaConst",
+              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "file": "src/once.mts",
+              "kind": "unresolved-dispatch",
+              "line": 76,
+              "sourceLine": "return retryViaConst(id, nextOpts);"
+            }
+          ],
+          "file": "src/once.mts",
+          "import": "retryViaConst",
+          "line": 76,
+          "message": "recursive call is unanalyzable: `retryViaConst` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return retryViaConst(id, nextOpts);"
+        },
+        {
+          "causes": [
+            {
+              "callee": "sinkInElseBranch",
+              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "file": "src/once.mts",
+              "kind": "unresolved-dispatch",
+              "line": 63,
+              "sourceLine": "return sinkInElseBranch(id, next.slice(1));"
+            }
+          ],
+          "file": "src/once.mts",
+          "import": "sinkInElseBranch",
+          "line": 63,
+          "message": "recursive call is unanalyzable: `sinkInElseBranch` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return sinkInElseBranch(id, next.slice(1));"
+        },
+        {
+          "causes": [
+            {
               "callee": "spreadGuard",
-              "detail": "spread arguments prevent proving whether the guarded self-call repeats",
+              "detail": "the guard or other recursive calls leave repetition uncertain",
               "file": "src/unanalyzable.mts",
               "kind": "unresolved-dispatch",
               "line": 13,
@@ -92,7 +398,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/unanalyzable.mts",
           "import": "spreadGuard",
           "line": 13,
-          "message": "recursive call is unanalyzable: `spreadGuard` reaches a configured effect sink, and spread arguments prevent proving whether the guarded self-call repeats; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `spreadGuard` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return spreadGuard(...args);"
         },
@@ -100,7 +406,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "causes": [
             {
               "callee": "spreadOverwrite",
-              "detail": "guarded recursive call has an opaque argument so repetition cannot be proven",
+              "detail": "the guard or other recursive calls leave repetition uncertain",
               "file": "src/proofs.mts",
               "kind": "unresolved-dispatch",
               "line": 9,
@@ -110,15 +416,33 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/proofs.mts",
           "import": "spreadOverwrite",
           "line": 9,
-          "message": "recursive call is unanalyzable: `spreadOverwrite` reaches a configured effect sink, and guarded recursive call has an opaque argument so repetition cannot be proven; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `spreadOverwrite` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return spreadOverwrite(id, { retried: true, ...opts });"
         },
         {
           "causes": [
             {
+              "callee": "updatedAttempt",
+              "detail": "the guard or other recursive calls leave repetition uncertain",
+              "file": "src/proofs.mts",
+              "kind": "unresolved-dispatch",
+              "line": 50,
+              "sourceLine": "return updatedAttempt(id, 1);"
+            }
+          ],
+          "file": "src/proofs.mts",
+          "import": "updatedAttempt",
+          "line": 50,
+          "message": "recursive call is unanalyzable: `updatedAttempt` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return updatedAttempt(id, 1);"
+        },
+        {
+          "causes": [
+            {
               "callee": "viaRecursion",
-              "detail": "guarded recursive call has an opaque argument so repetition cannot be proven",
+              "detail": "the guard or other recursive calls leave repetition uncertain",
               "file": "src/direct.mts",
               "kind": "unresolved-dispatch",
               "line": 10,
@@ -128,7 +452,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/direct.mts",
           "import": "viaRecursion",
           "line": 10,
-          "message": "recursive call is unanalyzable: `viaRecursion` reaches a configured effect sink, and guarded recursive call has an opaque argument so repetition cannot be proven; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `viaRecursion` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return viaRecursion(result.items.map((r) => r.id), depth - 1);"
         }
@@ -182,60 +506,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "return guardStepA(id);",
           "target": "postgres: guardStepB → guardStepA → write"
-        },
-        {
-          "file": "src/paging.mts",
-          "import": "readPages",
-          "line": 11,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `readPages` reaches `postgres` via readPages → readPages → read",
-          "rule": "query-reached-per-item",
-          "sourceLine": "return readPages(result.next, page + 1, maxPages);",
-          "target": "postgres: readPages → readPages → read"
-        },
-        {
-          "file": "src/proofs.mts",
-          "import": "defaultRetry",
-          "line": 27,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `defaultRetry` reaches `postgres` via defaultRetry → defaultRetry → write",
-          "rule": "query-reached-per-item",
-          "sourceLine": "return defaultRetry(id, undefined);",
-          "target": "postgres: defaultRetry → defaultRetry → write"
-        },
-        {
-          "file": "src/proofs.mts",
-          "import": "nonNullZero",
-          "line": 34,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `nonNullZero` reaches `postgres` via nonNullZero → nonNullZero → write",
-          "rule": "query-reached-per-item",
-          "sourceLine": "return nonNullZero(id, 0);",
-          "target": "postgres: nonNullZero → nonNullZero → write"
-        },
-        {
-          "file": "src/proofs.mts",
-          "import": "reassignedOptsMember",
-          "line": 61,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `reassignedOptsMember` reaches `postgres` via reassignedOptsMember → reassignedOptsMember → write",
-          "rule": "query-reached-per-item",
-          "sourceLine": "return reassignedOptsMember(id, { retried: true });",
-          "target": "postgres: reassignedOptsMember → reassignedOptsMember → write"
-        },
-        {
-          "file": "src/proofs.mts",
-          "import": "reassignedRetry",
-          "line": 42,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `reassignedRetry` reaches `postgres` via reassignedRetry → reassignedRetry → write",
-          "rule": "query-reached-per-item",
-          "sourceLine": "return reassignedRetry(id, true);",
-          "target": "postgres: reassignedRetry → reassignedRetry → write"
-        },
-        {
-          "file": "src/proofs.mts",
-          "import": "updatedAttempt",
-          "line": 50,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `updatedAttempt` reaches `postgres` via updatedAttempt → updatedAttempt → write",
-          "rule": "query-reached-per-item",
-          "sourceLine": "return updatedAttempt(id, 1);",
-          "target": "postgres: updatedAttempt → updatedAttempt → write"
         }
       ],
       "warnings": []
@@ -263,7 +533,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/direct.mts",
           "import": "viaRecursion",
           "line": 10,
-          "message": "recursive call is unanalyzable: `viaRecursion` reaches a configured effect sink, and guarded recursive call has an opaque argument so repetition cannot be proven; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `viaRecursion` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return viaRecursion(result.items.map((r) => r.id), depth - 1);"
         },
@@ -304,10 +574,106 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "postgres: guardStepB → guardStepA → write"
         },
         {
+          "file": "src/once.mts",
+          "import": "ensureOptions",
+          "line": 43,
+          "message": "recursive call is unanalyzable: `ensureOptions` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return ensureOptions(id, { client: 'c' });"
+        },
+        {
+          "file": "src/once.mts",
+          "import": "omitRefresh",
+          "line": 57,
+          "message": "recursive call is unanalyzable: `omitRefresh` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return omitRefresh(id);"
+        },
+        {
+          "file": "src/once.mts",
+          "import": "retryAndGuard",
+          "line": 87,
+          "message": "recursive call is unanalyzable: `retryAndGuard` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return retryAndGuard(id, ok, true);"
+        },
+        {
+          "file": "src/once.mts",
+          "import": "retryMemberGuards",
+          "line": 124,
+          "message": "recursive call is unanalyzable: `retryMemberGuards` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return retryMemberGuards(id, { stage: 'done' });"
+        },
+        {
+          "file": "src/once.mts",
+          "import": "retryMemberGuards",
+          "line": 127,
+          "message": "recursive call is unanalyzable: `retryMemberGuards` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return retryMemberGuards(id, { refresh: false });"
+        },
+        {
+          "file": "src/once.mts",
+          "import": "retryNegativeBound",
+          "line": 134,
+          "message": "recursive call is unanalyzable: `retryNegativeBound` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return retryNegativeBound(id, 0);"
+        },
+        {
+          "file": "src/once.mts",
+          "import": "retryNullish",
+          "line": 114,
+          "message": "recursive call is unanalyzable: `retryNullish` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return retryNullish(id, { run: async () => {} });"
+        },
+        {
+          "file": "src/once.mts",
+          "import": "retryOrEarlyReturn",
+          "line": 98,
+          "message": "recursive call is unanalyzable: `retryOrEarlyReturn` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return retryOrEarlyReturn(id, done, 'done');"
+        },
+        {
+          "file": "src/once.mts",
+          "import": "retrySpreadBefore",
+          "line": 33,
+          "message": "recursive call is unanalyzable: `retrySpreadBefore` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return retrySpreadBefore(id, { ...opts, retried: true });"
+        },
+        {
+          "file": "src/once.mts",
+          "import": "retrySwapped",
+          "line": 104,
+          "message": "recursive call is unanalyzable: `retrySwapped` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return retrySwapped(id, 'done');"
+        },
+        {
+          "file": "src/once.mts",
+          "import": "retryViaConst",
+          "line": 76,
+          "message": "recursive call is unanalyzable: `retryViaConst` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return retryViaConst(id, nextOpts);"
+        },
+        {
+          "file": "src/once.mts",
+          "import": "sinkInElseBranch",
+          "line": 63,
+          "message": "recursive call is unanalyzable: `sinkInElseBranch` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return sinkInElseBranch(id, next.slice(1));"
+        },
+        {
           "file": "src/proofs.mts",
           "import": "computedOverwrite",
           "line": 20,
-          "message": "recursive call is unanalyzable: `computedOverwrite` reaches a configured effect sink, and guarded recursive call has an opaque argument so repetition cannot be proven; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `computedOverwrite` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return computedOverwrite(id, { retried: true, [key]: false });"
         },
@@ -315,43 +681,39 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/proofs.mts",
           "import": "defaultRetry",
           "line": 27,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `defaultRetry` reaches `postgres` via defaultRetry → defaultRetry → write",
+          "message": "recursive call is unanalyzable: `defaultRetry` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
-          "sourceLine": "return defaultRetry(id, undefined);",
-          "target": "postgres: defaultRetry → defaultRetry → write"
+          "sourceLine": "return defaultRetry(id, undefined);"
         },
         {
           "file": "src/proofs.mts",
           "import": "nonNullZero",
           "line": 34,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `nonNullZero` reaches `postgres` via nonNullZero → nonNullZero → write",
+          "message": "recursive call is unanalyzable: `nonNullZero` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
-          "sourceLine": "return nonNullZero(id, 0);",
-          "target": "postgres: nonNullZero → nonNullZero → write"
+          "sourceLine": "return nonNullZero(id, 0);"
         },
         {
           "file": "src/proofs.mts",
           "import": "reassignedOptsMember",
           "line": 61,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `reassignedOptsMember` reaches `postgres` via reassignedOptsMember → reassignedOptsMember → write",
+          "message": "recursive call is unanalyzable: `reassignedOptsMember` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
-          "sourceLine": "return reassignedOptsMember(id, { retried: true });",
-          "target": "postgres: reassignedOptsMember → reassignedOptsMember → write"
+          "sourceLine": "return reassignedOptsMember(id, { retried: true });"
         },
         {
           "file": "src/proofs.mts",
           "import": "reassignedRetry",
           "line": 42,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `reassignedRetry` reaches `postgres` via reassignedRetry → reassignedRetry → write",
+          "message": "recursive call is unanalyzable: `reassignedRetry` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
-          "sourceLine": "return reassignedRetry(id, true);",
-          "target": "postgres: reassignedRetry → reassignedRetry → write"
+          "sourceLine": "return reassignedRetry(id, true);"
         },
         {
           "file": "src/proofs.mts",
           "import": "spreadOverwrite",
           "line": 9,
-          "message": "recursive call is unanalyzable: `spreadOverwrite` reaches a configured effect sink, and guarded recursive call has an opaque argument so repetition cannot be proven; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `spreadOverwrite` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return spreadOverwrite(id, { retried: true, ...opts });"
         },
@@ -359,16 +721,15 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/proofs.mts",
           "import": "updatedAttempt",
           "line": 50,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `updatedAttempt` reaches `postgres` via updatedAttempt → updatedAttempt → write",
+          "message": "recursive call is unanalyzable: `updatedAttempt` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
-          "sourceLine": "return updatedAttempt(id, 1);",
-          "target": "postgres: updatedAttempt → updatedAttempt → write"
+          "sourceLine": "return updatedAttempt(id, 1);"
         },
         {
           "file": "src/unanalyzable.mts",
           "import": "guardedOpaque",
           "line": 6,
-          "message": "recursive call is unanalyzable: `guardedOpaque` reaches a configured effect sink, and guarded recursive call has an opaque argument so repetition cannot be proven; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `guardedOpaque` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return guardedOpaque(id, nextFlag, nextFlag);"
         },
@@ -376,7 +737,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/unanalyzable.mts",
           "import": "spreadGuard",
           "line": 13,
-          "message": "recursive call is unanalyzable: `spreadGuard` reaches a configured effect sink, and spread arguments prevent proving whether the guarded self-call repeats; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `spreadGuard` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return spreadGuard(...args);"
         }
@@ -437,60 +798,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "return guardStepA(id);",
           "target": "postgres: guardStepB → guardStepA → write"
-        },
-        {
-          "file": "src/paging.mts",
-          "import": "readPages",
-          "line": 11,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `readPages` reaches `postgres` via readPages → readPages → read",
-          "rule": "query-reached-per-item",
-          "sourceLine": "return readPages(result.next, page + 1, maxPages);",
-          "target": "postgres: readPages → readPages → read"
-        },
-        {
-          "file": "src/proofs.mts",
-          "import": "defaultRetry",
-          "line": 27,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `defaultRetry` reaches `postgres` via defaultRetry → defaultRetry → write",
-          "rule": "query-reached-per-item",
-          "sourceLine": "return defaultRetry(id, undefined);",
-          "target": "postgres: defaultRetry → defaultRetry → write"
-        },
-        {
-          "file": "src/proofs.mts",
-          "import": "nonNullZero",
-          "line": 34,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `nonNullZero` reaches `postgres` via nonNullZero → nonNullZero → write",
-          "rule": "query-reached-per-item",
-          "sourceLine": "return nonNullZero(id, 0);",
-          "target": "postgres: nonNullZero → nonNullZero → write"
-        },
-        {
-          "file": "src/proofs.mts",
-          "import": "reassignedOptsMember",
-          "line": 61,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `reassignedOptsMember` reaches `postgres` via reassignedOptsMember → reassignedOptsMember → write",
-          "rule": "query-reached-per-item",
-          "sourceLine": "return reassignedOptsMember(id, { retried: true });",
-          "target": "postgres: reassignedOptsMember → reassignedOptsMember → write"
-        },
-        {
-          "file": "src/proofs.mts",
-          "import": "reassignedRetry",
-          "line": 42,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `reassignedRetry` reaches `postgres` via reassignedRetry → reassignedRetry → write",
-          "rule": "query-reached-per-item",
-          "sourceLine": "return reassignedRetry(id, true);",
-          "target": "postgres: reassignedRetry → reassignedRetry → write"
-        },
-        {
-          "file": "src/proofs.mts",
-          "import": "updatedAttempt",
-          "line": 50,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `updatedAttempt` reaches `postgres` via updatedAttempt → updatedAttempt → write",
-          "rule": "query-reached-per-item",
-          "sourceLine": "return updatedAttempt(id, 1);",
-          "target": "postgres: updatedAttempt → updatedAttempt → write"
         }
       ],
       "warnings": []
@@ -540,7 +847,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/direct.mts",
           "import": "viaRecursion",
           "line": 10,
-          "message": "recursive call is unanalyzable: `viaRecursion` reaches a configured effect sink, and guarded recursive call has an opaque argument so repetition cannot be proven; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `viaRecursion` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return viaRecursion(result.items.map((r) => r.id), depth - 1);"
         },
@@ -581,19 +888,114 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "postgres: guardStepB → guardStepA → write"
         },
         {
+          "file": "src/once.mts",
+          "import": "ensureOptions",
+          "line": 43,
+          "message": "recursive call is unanalyzable: `ensureOptions` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return ensureOptions(id, { client: 'c' });"
+        },
+        {
+          "file": "src/once.mts",
+          "import": "omitRefresh",
+          "line": 57,
+          "message": "recursive call is unanalyzable: `omitRefresh` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return omitRefresh(id);"
+        },
+        {
+          "file": "src/once.mts",
+          "import": "retryAndGuard",
+          "line": 87,
+          "message": "recursive call is unanalyzable: `retryAndGuard` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return retryAndGuard(id, ok, true);"
+        },
+        {
+          "file": "src/once.mts",
+          "import": "retryMemberGuards",
+          "line": 124,
+          "message": "recursive call is unanalyzable: `retryMemberGuards` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return retryMemberGuards(id, { stage: 'done' });"
+        },
+        {
+          "file": "src/once.mts",
+          "import": "retryMemberGuards",
+          "line": 127,
+          "message": "recursive call is unanalyzable: `retryMemberGuards` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return retryMemberGuards(id, { refresh: false });"
+        },
+        {
+          "file": "src/once.mts",
+          "import": "retryNegativeBound",
+          "line": 134,
+          "message": "recursive call is unanalyzable: `retryNegativeBound` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return retryNegativeBound(id, 0);"
+        },
+        {
+          "file": "src/once.mts",
+          "import": "retryNullish",
+          "line": 114,
+          "message": "recursive call is unanalyzable: `retryNullish` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return retryNullish(id, { run: async () => {} });"
+        },
+        {
+          "file": "src/once.mts",
+          "import": "retryOrEarlyReturn",
+          "line": 98,
+          "message": "recursive call is unanalyzable: `retryOrEarlyReturn` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return retryOrEarlyReturn(id, done, 'done');"
+        },
+        {
+          "file": "src/once.mts",
+          "import": "retrySpreadBefore",
+          "line": 33,
+          "message": "recursive call is unanalyzable: `retrySpreadBefore` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return retrySpreadBefore(id, { ...opts, retried: true });"
+        },
+        {
+          "file": "src/once.mts",
+          "import": "retrySwapped",
+          "line": 104,
+          "message": "recursive call is unanalyzable: `retrySwapped` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return retrySwapped(id, 'done');"
+        },
+        {
+          "file": "src/once.mts",
+          "import": "retryViaConst",
+          "line": 76,
+          "message": "recursive call is unanalyzable: `retryViaConst` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return retryViaConst(id, nextOpts);"
+        },
+        {
+          "file": "src/once.mts",
+          "import": "sinkInElseBranch",
+          "line": 63,
+          "message": "recursive call is unanalyzable: `sinkInElseBranch` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return sinkInElseBranch(id, next.slice(1));"
+        },
+        {
           "file": "src/paging.mts",
           "import": "readPages",
           "line": 11,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `readPages` reaches `postgres` via readPages → readPages → read",
+          "message": "recursive call is unanalyzable: `readPages` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
-          "sourceLine": "return readPages(result.next, page + 1, maxPages);",
-          "target": "postgres: readPages → readPages → read"
+          "sourceLine": "return readPages(result.next, page + 1, maxPages);"
         },
         {
           "file": "src/paging.mts",
           "import": "readPagesCountdown",
           "line": 21,
-          "message": "recursive call is unanalyzable: `readPagesCountdown` reaches a configured effect sink, and guarded recursive call has an opaque argument so repetition cannot be proven; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `readPagesCountdown` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return readPagesCountdown(result.next, remaining - 1);"
         },
@@ -601,7 +1003,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/paging.mts",
           "import": "readPagesLiteralCap",
           "line": 31,
-          "message": "recursive call is unanalyzable: `readPagesLiteralCap` reaches a configured effect sink, and guarded recursive call has an opaque argument so repetition cannot be proven; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `readPagesLiteralCap` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return readPagesLiteralCap(result.next, page + 1);"
         },
@@ -609,7 +1011,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/proofs.mts",
           "import": "computedOverwrite",
           "line": 20,
-          "message": "recursive call is unanalyzable: `computedOverwrite` reaches a configured effect sink, and guarded recursive call has an opaque argument so repetition cannot be proven; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `computedOverwrite` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return computedOverwrite(id, { retried: true, [key]: false });"
         },
@@ -617,43 +1019,39 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/proofs.mts",
           "import": "defaultRetry",
           "line": 27,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `defaultRetry` reaches `postgres` via defaultRetry → defaultRetry → write",
+          "message": "recursive call is unanalyzable: `defaultRetry` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
-          "sourceLine": "return defaultRetry(id, undefined);",
-          "target": "postgres: defaultRetry → defaultRetry → write"
+          "sourceLine": "return defaultRetry(id, undefined);"
         },
         {
           "file": "src/proofs.mts",
           "import": "nonNullZero",
           "line": 34,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `nonNullZero` reaches `postgres` via nonNullZero → nonNullZero → write",
+          "message": "recursive call is unanalyzable: `nonNullZero` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
-          "sourceLine": "return nonNullZero(id, 0);",
-          "target": "postgres: nonNullZero → nonNullZero → write"
+          "sourceLine": "return nonNullZero(id, 0);"
         },
         {
           "file": "src/proofs.mts",
           "import": "reassignedOptsMember",
           "line": 61,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `reassignedOptsMember` reaches `postgres` via reassignedOptsMember → reassignedOptsMember → write",
+          "message": "recursive call is unanalyzable: `reassignedOptsMember` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
-          "sourceLine": "return reassignedOptsMember(id, { retried: true });",
-          "target": "postgres: reassignedOptsMember → reassignedOptsMember → write"
+          "sourceLine": "return reassignedOptsMember(id, { retried: true });"
         },
         {
           "file": "src/proofs.mts",
           "import": "reassignedRetry",
           "line": 42,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `reassignedRetry` reaches `postgres` via reassignedRetry → reassignedRetry → write",
+          "message": "recursive call is unanalyzable: `reassignedRetry` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
-          "sourceLine": "return reassignedRetry(id, true);",
-          "target": "postgres: reassignedRetry → reassignedRetry → write"
+          "sourceLine": "return reassignedRetry(id, true);"
         },
         {
           "file": "src/proofs.mts",
           "import": "spreadOverwrite",
           "line": 9,
-          "message": "recursive call is unanalyzable: `spreadOverwrite` reaches a configured effect sink, and guarded recursive call has an opaque argument so repetition cannot be proven; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `spreadOverwrite` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return spreadOverwrite(id, { retried: true, ...opts });"
         },
@@ -661,16 +1059,15 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/proofs.mts",
           "import": "updatedAttempt",
           "line": 50,
-          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `updatedAttempt` reaches `postgres` via updatedAttempt → updatedAttempt → write",
+          "message": "recursive call is unanalyzable: `updatedAttempt` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
-          "sourceLine": "return updatedAttempt(id, 1);",
-          "target": "postgres: updatedAttempt → updatedAttempt → write"
+          "sourceLine": "return updatedAttempt(id, 1);"
         },
         {
           "file": "src/unanalyzable.mts",
           "import": "guardedOpaque",
           "line": 6,
-          "message": "recursive call is unanalyzable: `guardedOpaque` reaches a configured effect sink, and guarded recursive call has an opaque argument so repetition cannot be proven; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `guardedOpaque` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return guardedOpaque(id, nextFlag, nextFlag);"
         },
@@ -678,7 +1075,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/unanalyzable.mts",
           "import": "spreadGuard",
           "line": 13,
-          "message": "recursive call is unanalyzable: `spreadGuard` reaches a configured effect sink, and spread arguments prevent proving whether the guarded self-call repeats; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "message": "recursive call is unanalyzable: `spreadGuard` reaches a configured effect sink, and the guard or other recursive calls leave repetition uncertain; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
           "rule": "query-reached-per-item",
           "sourceLine": "return spreadGuard(...args);"
         }

@@ -1,7 +1,7 @@
 use super::super::{traces::Reach, traces::SinkMap, EffectCheck, NodeId, ResolvedCallSite, Sinks};
 use super::RecursionVerdict;
 use no_mistakes_core::codebase::dependencies::extract::{
-    ExclusiveBranch, RecursionFacts, RecursiveCallFacts,
+    RecursionFacts, RecursiveCallFacts, Retry,
 };
 use no_mistakes_core::fx::FxHashMap;
 use std::collections::BTreeMap;
@@ -48,7 +48,7 @@ pub(super) fn sink_runs_on_pass(
         })
         .map(Vec::as_slice)
         .unwrap_or(&[]);
-    if cf.exclusive_branch.is_none() && early_returns.is_empty() {
+    if early_returns.is_empty() {
         return true;
     }
     let Some((owner_start, owner_end)) = cf.owner_span else {
@@ -69,18 +69,11 @@ pub(super) fn sink_runs_on_pass(
             {
                 return false;
             }
-            if let Some(branch) = &cf.exclusive_branch {
-                let excluded_region = match branch {
-                    ExclusiveBranch::EarlyReturn { branch_end, .. } => other.offset >= *branch_end,
-                    ExclusiveBranch::IfElse {
-                        other_start,
-                        other_end,
-                        ..
-                    } => other.offset >= *other_start && other.offset < *other_end,
-                };
-                if excluded_region {
-                    return false;
-                }
+            if early_returns
+                .iter()
+                .any(|&(start, end)| (start..end).contains(&site.offset) && other.offset >= end)
+            {
+                return false;
             }
             let in_other_early_return = early_returns.iter().any(|(er_start, er_end)| {
                 let other_inside = *er_start <= other.offset && other.offset < *er_end;
@@ -139,50 +132,12 @@ pub(super) fn only_page_read(
             })
 }
 
-// Each row tests an incoming argument list against every possible next site.
-// A false conjunct rules out that destination. Unknowns never establish a transition.
-fn enables(from: &RecursiveCallFacts, to: &RecursiveCallFacts) -> Option<bool> {
-    let mut result = Some(true);
-    for guard in &to.guards {
-        let evaluation = from.arg_proofs.get(guard.param_index).and_then(|arg| {
-            guard
-                .kind
-                .evaluate(guard.prop.as_ref().map_or(arg, |key| arg.prop(key)))
-        });
-        match evaluation {
-            Some(false) => return Some(false),
-            None => result = None,
-            Some(true) => {}
-        }
-    }
-    result
-}
-
-pub(super) fn classify(group: &[Option<&RecursiveCallFacts>]) -> RecursionVerdict {
-    if group.iter().flatten().any(|cf| cf.has_spread_arg) {
-        return RecursionVerdict::Unanalyzable(
-            "spread arguments prevent proving whether the guarded self-call repeats".to_owned(),
-        );
-    }
-    let mut disabled = true;
-    let mut repeats = true;
-    for from in group {
-        let mut next = false;
-        for to in group {
-            let transition = from.zip(*to).and_then(|(a, b)| enables(a, b));
-            disabled &= transition == Some(false);
-            next |= transition == Some(true);
-        }
-        repeats &= next;
-    }
-    if disabled {
-        RecursionVerdict::OnceOnly
-    } else if repeats {
-        RecursionVerdict::Repeating
-    } else {
-        RecursionVerdict::Unanalyzable(
-            "guarded recursive call has an opaque argument so repetition cannot be proven"
-                .to_owned(),
-        )
+pub(super) fn classify(cf: &RecursiveCallFacts, single: bool) -> RecursionVerdict {
+    match cf.retry {
+        Retry::Unguarded | Retry::Enabled => RecursionVerdict::Repeating,
+        Retry::Disabled if single => RecursionVerdict::OnceOnly,
+        Retry::Disabled | Retry::Unknown => RecursionVerdict::Unanalyzable(
+            "the guard or other recursive calls leave repetition uncertain".to_owned(),
+        ),
     }
 }

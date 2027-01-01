@@ -4,7 +4,7 @@ use no_mistakes_core::fx::FxHashSet;
 use std::collections::BTreeMap;
 
 /// Collect cycle nodes plus targets of calls inside cyclic owners that have
-/// exclusive branches or early returns, so `sink_runs_on_pass` can tell whether
+/// early returns or capped page reads, so `sink_runs_on_pass` can tell whether
 /// non-cyclic helper calls reach a sink.
 pub(super) fn collect_reach_roots(
     ctx: &EffectCheck<'_>,
@@ -29,10 +29,7 @@ pub(super) fn collect_reach_roots(
                 .get(&id)
                 .is_some_and(|v| !v.is_empty())
         });
-        if cf.exclusive_branch.is_none()
-            && !has_early
-            && !rf.recursive_capped_cursor_calls.contains_key(&site.offset)
-        {
+        if !has_early && !rf.recursive_capped_cursor_calls.contains_key(&site.offset) {
             continue;
         }
         let Some((owner_start, owner_end)) = cf.owner_span else {

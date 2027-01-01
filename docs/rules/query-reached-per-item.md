@@ -110,19 +110,31 @@ A capped cursor loop can require the previous page’s continuation value
 before reading the next page. The optional exemption covers proven sequential
 page reads. Queries made for individual rows on each page still count.
 
-When `options.checkRecursion` is enabled (off by default), the rule also
-reports a function that reaches a configured effect sink and calls itself
-directly or through other functions, when the sink runs on each pass.
-A single retry such as `if (!done) return visit(true)` stays quiet. Adding
-`return visit(false)` after it makes the two calls alternate, so a query
-before the guard repeats. Restricting findings to one file still follows
-the rest of a cycle through other files.
+With `options.checkRecursion` enabled (off by default), the rule follows resolved calls across files.
+Exclusions can break a cycle. A path filter limits where findings appear.
 
-Recursion stays quiet when no sink runs on the recursive pass. For example,
-a transaction wrapper can return before the write on its first invocation.
-With `exemptCappedCursorPageReads`, a fixed cap can exempt a recursive page
-read. A helper that writes on each page or a limit that grows on each call
-prevents that exemption. Uncertain guards follow `options.unanalyzable`.
+The rule stays quiet when there is no cycle or no reachable configured sink.
+For a single self-call it also recognizes these cases.
+
+- A top-level `if` without an `else` returns from the function itself. The
+  recursive call is inside that arm and every sink comes later, or the sinks
+  are in returning arms before the call. A callback's return cannot end the
+  enclosing function.
+- One plain `if` tests an unchanged parameter as `p`, `!p`, `p === literal`
+  or `p !== literal`. The call in the true arm passes a boolean, finite
+  number, string or null literal that makes the test false on re-entry.
+  For example, `if (!done) return visit(true)` retries at most once.
+- With `exemptCappedCursorPageReads`, the body has four statements. A counter
+  comparison returns at the cap, a single `const` awaits the only sink with
+  the cursor, `if (!result.next) return` checks the next cursor, and a direct
+  tail call forwards that same member. The counter moves toward a numeric
+  literal or an unchanged limit parameter by a positive literal step.
+
+Unguarded cycles and calls that re-enable their own plain test are reported.
+Uncertain cases follow `options.unanalyzable`. These include opposite branches,
+nested guards, compound conditions, property tests, reassigned parameters,
+const references, omitted retry arguments and retries that might enable a
+different call. The rule never infers a retry value from object properties.
 
 A table of functions hides the round trip. `loaders[kind](id)` in a loop can run
 any function in `loaders`, so the rule reads the table. It says that it cannot

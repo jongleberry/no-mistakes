@@ -25,7 +25,7 @@ fn query_reached_per_item_recursion_check_json_snapshot() {
         .unwrap();
     assert!(exempt.iter().all(|finding| !matches!(
         finding["file"].as_str(),
-        Some("src/once.mts" | "src/paging.mts" | "src/db.mts")
+        Some("src/paging.mts" | "src/db.mts")
     )));
 }
 
@@ -47,34 +47,48 @@ fn recursion_proofs_cover_every_site_and_sink() {
             .as_array()
             .unwrap()
             .iter()
-            .filter(|r| {
-                r["message"]
-                    .as_str()
-                    .unwrap()
-                    .starts_with("recursive call is unanalyzable")
-                    == uncertain
-            })
+            .filter(|r| r["target"].is_null() == uncertain)
             .map(|r| r["import"].as_str().unwrap())
             .collect::<Vec<_>>()
     };
     assert_eq!(names("filtered", false), ["stepB"]);
     assert_eq!(
         names("checked", false),
+        ["crawl", "sibling", "stepB", "stepA"]
+    );
+    assert_eq!(
+        names("checked", true),
         [
+            "binary",
+            "callbackReturn",
+            "elseIf",
+            "member",
+            "nested",
+            "overwritten",
+            "partial",
+            "property",
+            "reassigned",
+            "sibling",
             "allKnown",
             "alternate",
             "alternate",
-            "stepB",
-            "stepA",
+            "callback",
+            "cases",
+            "coerced",
+            "conditional",
+            "conjunction",
+            "disjunction",
+            "mixed",
+            "mutated",
+            "shared",
+            "shared",
+            "template",
             "extra",
             "indirect",
             "missing",
             "moving"
         ]
     );
-    assert_eq!(
-        names("checked", true),
-        ["callback", "cases", "coerced", "mixed", "mutated", "template"]
-    );
+    assert_eq!(names("ignore", false), names("checked", false));
     assert!(names("ignore", true).is_empty());
 }

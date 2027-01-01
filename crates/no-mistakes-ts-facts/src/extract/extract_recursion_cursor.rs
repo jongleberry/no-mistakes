@@ -4,60 +4,57 @@ fn detect_recursive_capped_cursor(
     reassigned: &FxHashSet<String>,
     out: &mut FxHashMap<u32, u32>,
 ) {
-    let mut counter_info = None;
-    let mut page_reads: Vec<(String, u32, String)> = Vec::new();
-    for stmt in stmts {
-        if let Statement::IfStatement(if_stmt) = stmt {
-            if matches!(if_stmt.consequent, Statement::ReturnStatement(ref ret) if ret.argument.is_none())
-            {
-                if let Some(info) = cursor_exit_counter(&if_stmt.test, params, reassigned) {
-                    counter_info = Some((info, stmt.span().end));
-                }
-            }
-        }
-        if let Statement::VariableDeclaration(decl) = stmt {
-            if decl.kind == VariableDeclarationKind::Const && decl.declarations.len() == 1 {
-                let d = &decl.declarations[0];
-                if let (Some(res_name), Some(Expression::AwaitExpression(aw))) =
-                    (binding_identifier_name(&d.id), &d.init)
-                {
-                    if let Expression::CallExpression(call) =
-                        crate::syntax_helpers::unwrap_ts_wrappers(&aw.argument)
-                    {
-                        for param_name in params.keys() {
-                            if call
-                                .arguments
-                                .iter()
-                                .filter_map(Argument::as_expression)
-                                .any(|arg| recursive_cursor_arg_reads(arg, param_name))
-                            {
-                                page_reads.push((
-                                    res_name.to_string(),
-                                    call.span.start,
-                                    param_name.clone(),
-                                ));
-                            }
-                        }
-                    }
-                }
-            }
-        }
+    // No intervening writes or escapes of the awaited result.
+    let [Statement::IfStatement(cap), Statement::VariableDeclaration(decl), Statement::IfStatement(done), Statement::ReturnStatement(ret)] =
+        stmts
+    else {
+        return;
+    };
+    if done.alternate.is_some()
+        || !matches!(&done.consequent, Statement::ReturnStatement(r) if r.argument.is_none())
+    {
+        return;
     }
-    let (Some((counter, exit_end)), false) = (counter_info, page_reads.is_empty()) else {
+    let Expression::UnaryExpression(test) = &done.test else {
         return;
     };
-    // Only a direct tail call after the cap and read can inherit their bindings.
-    let Some(Statement::ReturnStatement(ret)) = stmts.last() else {
+    if test.operator != oxc_ast::ast::UnaryOperator::LogicalNot {
+        return;
+    }
+    let Expression::StaticMemberExpression(member) = &test.argument else {
         return;
     };
+    if cap.alternate.is_some()
+        || !matches!(&cap.consequent, Statement::ReturnStatement(r) if r.argument.is_none())
+        || decl.kind != VariableDeclarationKind::Const
+    {
+        return;
+    }
+    let Some(counter) = cursor_exit_counter(&cap.test, params, reassigned) else {
+        return;
+    };
+    let [d] = decl.declarations.as_slice() else {
+        return;
+    };
+    let (Some(result), Some(Expression::AwaitExpression(aw))) =
+        (binding_identifier_name(&d.id), &d.init)
+    else {
+        return;
+    };
+    let Expression::CallExpression(read) = crate::syntax_helpers::unwrap_ts_wrappers(&aw.argument)
+    else {
+        return;
+    };
+    if !cursor_result_member(&test.argument, result) {
+        return;
+    }
     let Some(Expression::CallExpression(call)) = ret.argument.as_ref() else {
         return;
     };
-    if call.span.start < exit_end
-        || call
-            .arguments
-            .iter()
-            .any(|a| matches!(a, Argument::SpreadElement(_)))
+    if call
+        .arguments
+        .iter()
+        .any(|a| matches!(a, Argument::SpreadElement(_)))
     {
         return;
     }
@@ -70,11 +67,16 @@ fn detect_recursive_capped_cursor(
             return;
         }
     }
-    for (result, offset, cursor) in page_reads {
-        if !reassigned.contains(&cursor)
-            && arg(params[&cursor]).is_some_and(|a| cursor_result_member(a, &result))
+    for (cursor, &index) in params {
+        if !reassigned.contains(cursor)
+            && read
+                .arguments
+                .iter()
+                .filter_map(Argument::as_expression)
+                .any(|a| recursive_cursor_arg_reads(a, cursor))
+            && matches!(arg(index), Some(Expression::StaticMemberExpression(m)) if m.property.name == member.property.name && matches!(&m.object, Expression::Identifier(id) if id.name.as_str() == result))
         {
-            out.insert(call.span.start, offset);
+            out.insert(call.span.start, read.span.start);
             break;
         }
     }
@@ -95,44 +97,32 @@ fn cursor_exit_counter(
     let Expression::BinaryExpression(bin) = crate::syntax_helpers::unwrap_ts_wrappers(test) else {
         return None;
     };
-    let mut guards = Vec::new();
-    extract_guards_from_expr(test, params, reassigned, false, &mut guards);
-    for g in guards {
-        let increasing = match g.kind {
-            ParamGuardKind::Gte(_) | ParamGuardKind::Gt(_) if g.prop.is_none() => true,
-            ParamGuardKind::Lte(_) | ParamGuardKind::Lt(_) if g.prop.is_none() => false,
-            _ => continue,
-        };
-        if let Some((name, _)) = params.iter().find(|(_, &idx)| idx == g.param_index) {
-            return Some(CursorCounter {
-                index: g.param_index,
-                name: name.clone(),
-                increasing,
-                limit: None,
-            });
+    let Expression::Identifier(lhs) = crate::syntax_helpers::unwrap_ts_wrappers(&bin.left) else {
+        return None;
+    };
+    let name = lhs.name.as_str();
+    if reassigned.contains(name) {
+        return None;
+    }
+    let idx = *params.get(name)?;
+    let limit = match crate::syntax_helpers::unwrap_ts_wrappers(&bin.right) {
+        Expression::NumericLiteral(n) if n.value.is_finite() => None,
+        Expression::Identifier(rhs) if !reassigned.contains(rhs.name.as_str()) => {
+            Some((*params.get(rhs.name.as_str())?, rhs.name.to_string()))
         }
-    }
-
-    let (idx, None) = param_ref(&bin.left, params, reassigned)? else {
-        return None;
+        _ => return None,
     };
-    let Expression::Identifier(rhs) = crate::syntax_helpers::unwrap_ts_wrappers(&bin.right) else {
-        return None;
-    };
-    if reassigned.contains(rhs.name.as_str()) {
-        return None;
-    }
     let increasing = match bin.operator {
         BinaryOperator::GreaterEqualThan | BinaryOperator::GreaterThan => true,
         BinaryOperator::LessEqualThan | BinaryOperator::LessThan => false,
         _ => return None,
     };
-    let (name, _) = params.iter().find(|(_, &i)| i == idx)?;
+
     Some(CursorCounter {
         index: idx,
-        name: name.clone(),
+        name: name.to_owned(),
         increasing,
-        limit: Some((*params.get(rhs.name.as_str())?, rhs.name.to_string())),
+        limit,
     })
 }
 

@@ -279,29 +279,32 @@ rules:
 
 ### Recursive queries (`options.checkRecursion`)
 
-Set `options.checkRecursion: true` to report direct or mutual recursion whose
-resolved call cycle reaches a configured effect sink on each pass. It defaults
-to `false` so existing configurations do not gain new findings without opting in.
+With `checkRecursion` enabled, the rule follows resolved calls across files.
+Exclusions can break a cycle. A path filter limits where findings appear.
 
-The rule follows resolved calls across files. Path filters and previously
-reported offsets restrict output only. Configured exclusions cut the cycle.
+The rule stays quiet when there is no cycle or no reachable configured sink.
+For a single self-call it also recognizes these cases.
 
-| Proof | What must hold across the cycle |
-| --- | --- |
-| Single retry | Every self-call must pass arguments that falsify at least one required guard of **every** possible next site. Two calls that reset each other's flag can repeat. Mutual calls cannot use the enclosing function's parameter positions. |
-| No repeated sink | The cycle reaches no configured sink, or its sole self-call excludes every direct and indirect sink by an opposite branch or early return. |
-| Capped paging | With `exemptCappedCursorPageReads: true`, the sole recursive site must be a direct tail call after a counter exit. It steps toward a literal bound or forwards the bound parameter unchanged. The next cursor comes from the awaited page read, which must be the only sink, including helpers. |
+- A top-level `if` without an `else` returns from the function itself. The
+  recursive call is inside that arm and every sink comes later, or the sinks
+  are in returning arms before the call. A callback's return cannot end the
+  enclosing function.
+- One plain `if` tests an unchanged parameter as `p`, `!p`, `p === literal`
+  or `p !== literal`. The call in the true arm passes a boolean, finite
+  number, string or null literal that makes the test false on re-entry.
+  For example, `if (!done) return visit(true)` retries at most once.
+- With `exemptCappedCursorPageReads`, the body has four statements. A counter
+  comparison returns at the cap, a single `const` awaits the only sink with
+  the cursor, `if (!result.next) return` checks the next cursor, and a direct
+  tail call forwards that same member. The counter moves toward a numeric
+  literal or an unchanged limit parameter by a positive literal step.
 
-The rule reads parameter tests in `if` and `else`, negated early returns,
-ternaries, and the right side of `&&` and `||`. It checks all required
-conjuncts. Switch fallthrough and disjunctive alternatives are uncertain.
-Use literal arguments or inline object properties for retry flags. Omitted
-arguments and `undefined` use parameter defaults. Callback values, templates,
-properties of objects that escape or have multiple uses, spread arguments and loose comparisons other
-than nullish checks can leave a guard unknown.
-
-If no guard rules out a transition and another is unknown, the rule uses
-`options.unanalyzable` (`report`, `advise` with `unresolved-dispatch`, or
+Unguarded cycles and calls that re-enable their own plain test are reported.
+Uncertain cases follow `options.unanalyzable`. These include opposite branches,
+nested guards, compound conditions, property tests, reassigned parameters,
+const references, omitted retry arguments and retries that might enable a
+different call. The rule never infers a retry value from object properties.
+Choose how to handle uncertainty with `options.unanalyzable` (`report`, `advise` with `unresolved-dispatch`, or
 `ignore`). Batch repeated work or use a justified `allow` entry.
 
 Effect `targets` match resolved module/export bindings, including aliased

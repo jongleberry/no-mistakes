@@ -55,20 +55,11 @@ pub(super) fn check_recursion(
     // Include every back edge, even when reporting is restricted to one file.
     let mut groups = BTreeMap::new();
     for (site, _, id) in &cyclic_sites {
-        let facts = ctx
-            .facts
-            .get_ts_facts(&site.file)
-            .and_then(|f| f.recursion_facts.call_facts.get(&site.offset))
-            .filter(|cf| classify::self_target(&pass, site, *id, cf).is_some());
         for target in site.target_nodes().filter(|t| sccs.get(*t) == Some(id)) {
-            groups
-                .entry(target.clone())
-                .or_insert_with(Vec::new)
-                .push(facts);
+            *groups.entry(target.clone()).or_insert(0usize) += 1;
         }
     }
 
-    let mut verdicts = BTreeMap::new();
     // First pass: classify each cyclic site and discard edges that are provably once-only.
     let mut surviving = Vec::new();
     let mut live_edges: BTreeMap<NodeId, Vec<NodeId>> = BTreeMap::new();
@@ -90,18 +81,12 @@ pub(super) fn check_recursion(
             classify::self_target(&pass, site, caller_scc, cf).map(|owner| (cf, owner))
         }) {
             let group = &groups[owner];
-            if group.len() == 1
-                && !classify::sink_runs_on_pass(&pass, site, cf, rec_facts, owner, sinks)
+            if *group == 1 && !classify::sink_runs_on_pass(&pass, site, cf, rec_facts, owner, sinks)
             {
                 continue;
             }
-            if !cf.guards.is_empty() {
-                verdict = verdicts
-                    .entry(owner.clone())
-                    .or_insert_with(|| classify::classify(group))
-                    .clone();
-            }
-            if group.len() == 1
+            verdict = classify::classify(cf, *group == 1);
+            if *group == 1
                 && ctx.options.exempt_capped_cursor_page_reads
                 && capped_offset.is_some_and(|offset| {
                     classify::only_page_read(&pass, site, cf, sinks, &caller, offset)

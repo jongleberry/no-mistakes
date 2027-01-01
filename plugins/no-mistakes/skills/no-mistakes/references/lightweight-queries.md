@@ -174,7 +174,7 @@ status remain unchanged.
 
 ## `call-sites <file> SYMBOL`
 
-Every call site of an exported function or class with coarse argument shapes (`string`,
+Calls to an exported function or class with coarse argument shapes (`string`,
 `number`, `object`, `array`, `arrow`, `spread`, `other`, …) — no type inference.
 Matches the canonical exported callable identity through namespace calls,
 static lexical aliases, and re-export barrels. Query the variable name even
@@ -182,6 +182,7 @@ when an arrow or function expression is wrapped in `as` or `satisfies`.
 Shadowed bindings are excluded.
 Resolved `new` calls are listed; `super(...)`, `Reflect.construct`, and
 `new (await import(...)).Name()` are not, so a short list does not rule those out.
+See [call-sites](docs/cli/call-sites.md) for uncertain `Pick` callers.
 Dynamic selection and aliases invalidated by reassignment can remain unresolved.
 
 ```bash

@@ -35,11 +35,17 @@ pub fn collect_file_facts_from_program_with_semantic(
     let needs_semantic = semantic.is_none();
     let (record_waits, build_queue_semantic) =
         super::queue_semantic_demand(path, context, source, plan.queue_project, needs_semantic);
+    // A contextual Pick needs lexical bindings for both the parameter and its type.
+    let typed_calls = plan.call_sites
+        && program.source_type.is_typescript()
+        && source.contains("typeof")
+        && source.contains("import");
     let (additional_semantic, mapper_bindings_needed) = mapper::prepare(
         program,
         plan.query_chunk_proofs,
         needs_semantic,
-        build_queue_semantic || (needs_semantic && (plan.trpc_calls || plan.trpc_router)),
+        build_queue_semantic
+            || (needs_semantic && (plan.trpc_calls || plan.trpc_router || typed_calls)),
         parsed && context.json_key_uses.is_some(),
     );
     let semantic = semantic.or(additional_semantic.as_ref());

@@ -11,7 +11,7 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-/// `call-sites`: every call site of an exported function, with argument shapes.
+/// `call-sites`: calls to an exported function or class, with argument shapes.
 #[derive(clap::Parser, Debug)]
 pub struct CallSitesArgs {
     /// The source file that defines the export (relative to --root or absolute).
@@ -167,7 +167,8 @@ impl Report for CallSitesReport {
             }
             let caller = site.caller.as_deref().unwrap_or("(top-level)");
             let args = site.args.join(", ");
-            writeln!(w, "  {}:{} {caller}({args})", site.file, site.line)?;
+            let suffix = if site.possible { " (uncertain)" } else { "" };
+            writeln!(w, "  {}:{} {caller}({args}){suffix}", site.file, site.line)?;
         }
         Ok(())
     }

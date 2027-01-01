@@ -173,3 +173,19 @@ fn files_only_and_missing_base_configs_match_typescript_scope() {
         AmbientCheck::NotDeclared
     ));
 }
+
+#[test]
+fn inaccessible_walk_still_marks_ambient_scope_incomplete() {
+    let root = ambient_fixture();
+    let mut warnings = Vec::new();
+    super::push_walk_warning(
+        &mut warnings,
+        &root,
+        &root.join("src"),
+        ignore::Error::Io(io::ErrorKind::PermissionDenied.into()),
+    );
+    let report = super::to_report_warnings(warnings, &root);
+    assert_eq!(report.len(), 1);
+    assert_eq!(report[0].file, "src");
+    assert_eq!(report[0].kind, "ambient-declaration-incomplete");
+}

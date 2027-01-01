@@ -194,3 +194,22 @@ fn prepared_module_export_effects_match_standalone() {
     .unwrap();
     assert_eq!(report_results(&output)[0], standalone);
 }
+
+#[test]
+fn batched_picked_callers_match_standalone_without_duplicate_parses() {
+    let source = repo_fixture(&["fixtures", "queries", "picked-callers"]);
+    let fixture = no_mistakes::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let file = "lib/ink.ts";
+    let dye = ordinary_call_sites(&root, file, "dye");
+    assert_eq!(dye["callSites"][1]["possible"], true);
+    let paint = ordinary_call_sites(&root, file, "Paint");
+    no_mistakes::ast::begin_parse_count(&root);
+    let (results, _) = observed_call_batch(&root, json!([
+        {"type": "callSites", "file": file, "exportName": "dye"},
+        {"type": "callSites", "file": file, "exportName": "Paint"}
+    ]));
+    let counts = no_mistakes::ast::finish_parse_count(&root);
+    assert_eq!(results, [dye, paint]);
+    assert_each_indexable_file_parsed_once(&root, &counts);
+}

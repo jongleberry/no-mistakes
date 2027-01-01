@@ -407,9 +407,55 @@ fn removed_side_widens_live_worker_when_fragment_has_no_registration() {
 }
 
 #[test]
+fn removed_side_keeps_exported_processor_and_widens_live_worker() {
+    let report = diff_plan(&fixture(), "dual-worker-fragment.diff");
+    assert_eq!(
+        removed_side_warnings(&report),
+        ["src/dual-worker.ts"],
+        "{report}"
+    );
+    assert_eq!(
+        planned_tests(&report),
+        [
+            "src/dual-own.test.ts",
+            "src/dual-shared-legacy.test.ts",
+            "src/dual-shared-live.test.ts",
+        ],
+        "{report}"
+    );
+}
+
+#[test]
+fn removed_side_widens_unreadable_workers_that_use_imported_processors() {
+    let binary = diff_plan(&fixture(), "binary-worker.diff");
+    for (diff, path) in [
+        (
+            "binary-imported-worker.diff",
+            "src/legacy-imported-worker.ts",
+        ),
+        ("binary-path-worker.diff", "src/path-worker.ts"),
+    ] {
+        let report = diff_plan(&fixture(), diff);
+        assert_eq!(removed_side_warnings(&report), [path], "{diff}: {report}");
+        assert_eq!(
+            planned_tests(&report),
+            planned_tests(&binary),
+            "{diff}: {report}"
+        );
+    }
+}
+
+#[test]
 fn removed_side_keeps_readable_changes_quiet_and_targeted() {
     for (diff, expected) in [
         ("dispatch-worker.diff", vec!["src/legacy.test.ts"]),
+        (
+            "dual-worker.diff",
+            vec![
+                "src/dual-shared-legacy.test.ts",
+                "src/dual-shared-live.test.ts",
+            ],
+        ),
         ("rename-worker.diff", vec!["src/renamed.test.ts"]),
         ("worker-mode.diff", vec![]),
         ("empty-worker.diff", vec![]),

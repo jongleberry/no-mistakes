@@ -20,6 +20,7 @@ fn base_producer(library: Option<QueueLibrary>) -> InternalProducer {
             dedup_case: None,
             self_dedup: false,
             glide_only: false,
+            broadcast_publish: false,
             priority: EnqueuePriority::Unprioritized,
         },
         queue: None,

@@ -17,6 +17,7 @@ fn worker(
         queue_name: None,
         queue_name_import: None,
         broadcast,
+        broadcast_uncertain: false,
         worker_factory: None,
         broadcast_options_parameter: options_parameter,
         subjects: subjects
@@ -64,13 +65,13 @@ fn plain_worker_forwarding_needs_no_broadcast_shape() {
 }
 
 #[test]
-fn mixed_worker_kinds_are_unreadable() {
+fn mixed_worker_kinds_are_uncertain() {
     assert!(matches!(
         shape_for(vec![
             worker(3, false, &[], false, None),
             worker(5, true, &["orders.*"], false, None),
         ]),
-        Some(Shape::Unreadable)
+        Some(Shape::Uncertain)
     ));
 }
 

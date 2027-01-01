@@ -3,13 +3,16 @@ use crate::graph_model::{
     dedup_sorted, diagnostics, node_name, InternalProducer, InternalWorker, ProjectReport,
 };
 use crate::source::relative_string;
-use crate::types::{Edge, EdgeKind, JobKey, QueueJobNode, RelationshipEdge, RelationshipNode};
+use crate::types::{Edge, JobKey, QueueJobNode, RelationshipEdge};
 use crate::{file_scope, graph_notes::abstentions, QueueSide, TestScopeMatcher};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 #[path = "graph_checks.rs"]
 mod checks;
+#[path = "graph_build_matching.rs"]
+mod matching;
+use matching::add_matched_job;
 pub mod planning;
 #[path = "graph_possible.rs"]
 mod possible;
@@ -68,6 +71,19 @@ pub fn build_report_and_relationships<S: TestScopeMatcher>(
     for (job, producers_for_job) in &producer_index {
         let key = checks::queue_key(job);
         let workers_for_job = worker_index.get(job).cloned().unwrap_or_default();
+        let broadcast_only = producers_for_job
+            .iter()
+            .all(|producer| producer.site.broadcast_publish);
+        let workers_for_job = if broadcast_only {
+            workers_for_job
+                .into_iter()
+                .filter(|worker| {
+                    crate::broadcast::certainly_accepts_publish(&worker.site, &job.job)
+                })
+                .collect()
+        } else {
+            workers_for_job
+        };
         if workers_for_job.is_empty() && !checks::wildcard_covers_job(&wildcards, &key, &job.job) {
             checks::record_unmatched_producers(
                 root,
@@ -160,38 +176,6 @@ pub fn build_report_and_relationships<S: TestScopeMatcher>(
     relationships.sort_unstable();
     relationships.dedup();
     (report, relationships)
-}
-
-fn add_matched_job(
-    root: &Path,
-    job: &JobKey,
-    producers: &[&InternalProducer],
-    workers: &[&InternalWorker],
-    test_scope: &dyn crate::TestScopeMatcher,
-    relationships: &mut Vec<RelationshipEdge>,
-) {
-    let node = RelationshipNode::Job(job.clone());
-    relationships.extend(
-        producers
-            .iter()
-            .filter(|producer| !test_scope.is_match(root, &producer.site.file))
-            .map(|producer| RelationshipEdge {
-                from: RelationshipNode::File(producer.site.file.clone()),
-                to: node.clone(),
-                kind: EdgeKind::QueueEnqueue,
-            }),
-    );
-    relationships.extend(
-        workers
-            .iter()
-            .filter(|worker| !test_scope.is_match(root, &worker.site.file))
-            .flat_map(|worker| worker.processor_targets(&job.job))
-            .map(|file| RelationshipEdge {
-                from: node.clone(),
-                to: RelationshipNode::File(file.clone()),
-                kind: EdgeKind::QueueWorker,
-            }),
-    );
 }
 
 #[path = "graph_projection.rs"]

@@ -60,6 +60,7 @@ pub(super) fn note_enqueue<'a>(
         dedup_case: None,
         self_dedup: false,
         glide_only: false,
+        broadcast_publish: false,
         priority,
     });
     visitor.workers.own_producers(recorded..recorded + 1);
@@ -124,6 +125,7 @@ pub(super) fn note_worker<'a>(
         queue_name,
         queue_name_import,
         broadcast: false,
+        broadcast_uncertain: false,
         worker_factory: worker_factory(call),
         broadcast_options_parameter: None,
         subjects: filter.subjects,

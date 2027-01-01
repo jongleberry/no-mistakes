@@ -555,9 +555,11 @@ one name on the same Redis stream, which `Worker` and `BroadcastWorker` read
 through different consumer groups, so the graph does not separate those two
 producer and worker kinds. An unreadable subject or filter is reported as
 unresolved and receives no certain edge; in particular, an unreadable filter
-never becomes a certain link to every publish. Test plans retain those
-possible routes so a changed subscriber still selects the tests that can
-publish to it.
+never becomes a certain link to every publish. When a configured factory
+implementation cannot be read, that uncertainty does not erase the factory's
+ordinary queue-worker edge for `Queue.add`; it only keeps the broadcast
+subscription uncertain. Test plans retain those possible routes so a changed
+subscriber still selects the tests that can publish to it.
 
 Dynamic queue or job names are not guessed:
 

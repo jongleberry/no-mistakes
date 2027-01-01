@@ -4,7 +4,7 @@ use crate::extract_debounce::DEBOUNCE_TTL_ABSTENTION;
 use crate::graph_model::{dedup_sorted, InternalProducer, InternalWorker};
 use crate::source::relative_string;
 use crate::types::{Diagnostic, DiagnosticKind, Severity};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 pub fn diagnostics<S: crate::TestScopeMatcher>(
@@ -15,6 +15,11 @@ pub fn diagnostics<S: crate::TestScopeMatcher>(
     test_scope: &S,
 ) -> Vec<Diagnostic> {
     let mut out = Vec::new();
+    let broadcast_queues: HashSet<_> = producers
+        .iter()
+        .filter(|producer| producer.site.broadcast_publish)
+        .filter_map(|producer| producer.queue.clone())
+        .collect();
     for (path, facts) in facts {
         if crate::file_scope::file_in_scope(root, path, crate::QueueSide::Workers, test_scope) {
             out.extend(
@@ -89,10 +94,14 @@ pub fn diagnostics<S: crate::TestScopeMatcher>(
                 message: message.to_string(),
             });
         };
-        if (worker.queue.is_none() && crate::factory_coverage::visible_worker(facts, worker))
-            || (worker.site.broadcast
-                && worker.site.subjects_unreadable
-                && crate::factory_coverage::visible_worker(facts, worker))
+        let uncertain_subscription = (worker.site.broadcast && worker.site.subjects_unreadable)
+            || (worker.site.broadcast_uncertain
+                && worker
+                    .queue
+                    .as_ref()
+                    .is_some_and(|queue| broadcast_queues.contains(queue)));
+        if crate::factory_coverage::visible_worker(facts, worker)
+            && (worker.queue.is_none() || uncertain_subscription)
         {
             warn(
                 DiagnosticKind::AnalysisNote,

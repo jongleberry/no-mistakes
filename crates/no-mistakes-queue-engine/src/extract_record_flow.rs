@@ -49,6 +49,7 @@ pub(crate) fn record_flow<'a>(
         dedup_case: None,
         self_dedup: false,
         glide_only: false,
+        broadcast_publish: false,
         priority: crate::extract_model::EnqueuePriority::Dynamic,
     };
     let mut pending = vec![Step::Enter(root, possible)];

@@ -64,6 +64,7 @@ fn publish(
 ) {
     file.producers.push(ProducerSite {
         glide_only: false,
+        broadcast_publish: false,
         file: path.to_path_buf(),
         line: wrapper.options.line,
         binding: binding.clone(),

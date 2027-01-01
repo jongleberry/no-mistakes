@@ -13,6 +13,8 @@ pub(crate) struct FollowedExportCandidates {
     pub candidates: Vec<ExportOrigin>,
     /// Unread branches, including ones hidden by an ambiguous public result.
     pub unread: Vec<PathBuf>,
+    /// A re-export branch whose specifier did not resolve into the project.
+    pub unresolved: bool,
 }
 
 pub(crate) fn follow_export_candidates<R: ImportResolverFacade>(
@@ -32,6 +34,7 @@ pub(crate) fn follow_export_candidates<R: ImportResolverFacade>(
         active: Vec::new(),
         origins: Vec::new(),
         no_facts: BTreeSet::new(),
+        unresolved: false,
         seen: BTreeSet::new(),
     };
     walk.visit(path, export, false);
@@ -41,6 +44,7 @@ pub(crate) fn follow_export_candidates<R: ImportResolverFacade>(
         .map(|(origin, _, _)| origin.clone())
         .collect();
     let unread: Vec<_> = walk.no_facts.iter().cloned().collect();
+    let unresolved = walk.unresolved;
     let (end, origin_requested, via_bound_default) =
         if walk.origins.len() == 1 && walk.no_facts.is_empty() {
             let (origin, requested, via_bound_default) = walk.origins.remove(0);
@@ -73,6 +77,7 @@ pub(crate) fn follow_export_candidates<R: ImportResolverFacade>(
         },
         candidates,
         unread,
+        unresolved,
     }
 }
 
@@ -85,6 +90,7 @@ struct Walk<'a, R> {
     active: Vec<(PathBuf, String, usize)>,
     origins: Vec<(ExportOrigin, String, bool)>,
     no_facts: BTreeSet<PathBuf>,
+    unresolved: bool,
     seen: BTreeSet<String>,
 }
 
@@ -165,6 +171,8 @@ impl<R: ImportResolverFacade> Walk<'_, R> {
             .and_then(|next| self.remapper.remap(&next))
         {
             self.visit(&next, export, bound_default);
+        } else {
+            self.unresolved = true;
         }
     }
 }

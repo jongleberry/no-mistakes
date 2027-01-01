@@ -10,6 +10,7 @@ mod factory_defaults;
 mod job_options;
 mod job_state;
 mod ordering_key;
+mod producer;
 mod queue_library;
 pub use job_state::{JobStatePattern, JobStateSite};
 mod rate_limit;
@@ -26,6 +27,7 @@ pub use job_options::{
     JobOptionEvidence, JobOptionFinding, JobOptionSite, JobOptionSpread, QueueDefaultOptions,
     RequiredJobOptions, RetentionEvidence, RetentionValue, UnboundedRetentionPolicy,
 };
+pub use producer::{JobIdQueue, LocalQueue, ProducerBinding, ProducerSite};
 pub use rate_limit::{RateLimitExport, RateLimitSite, RateLimitSiteKind};
 pub use worker::{ProcessorModule, SweepCall, WorkerFactory, WorkerSite};
 pub use worker_rate_limit::{ExportedWorkerBinding, WorkerRateLimitCall, WorkerRateLimitTarget};
@@ -35,54 +37,6 @@ pub struct ImportBinding {
     pub local: String,
     pub imported: String,
     pub source: String,
-}
-
-#[derive(Debug, Clone)]
-pub struct ProducerSite {
-    pub file: PathBuf,
-    pub line: usize,
-    pub binding: ProducerBinding,
-    pub job: Option<String>,
-    /// Local name of an imported string constant used as the job name.
-    pub job_import: Option<String>,
-    pub raw_job: Option<String>,
-    /// Index of the worker (factory, `new Worker` or class) whose processor enqueues this.
-    pub worker_index: Option<usize>,
-    /// Ordering key for concurrency one. Templates retain their static parts.
-    pub ordering_key: Option<OrderingKey>,
-    /// The add reuses the active job's dedup id or job id. Judged after queue resolution.
-    pub self_dedup: bool,
-    pub dedup_case: Option<crate::dedup_case::DedupCase>,
-    /// Byte offset shared by the alternative templates of one scheduler call.
-    pub scheduler_start: Option<u32>,
-    pub glide_only: bool,
-    pub possible: bool,
-    /// Only the job name is uncertain. The queue stays certain for queue-wide checks.
-    pub job_possible: bool,
-    /// Static `priority` on this enqueue. `Dynamic` makes the queue abstain.
-    pub priority: EnqueuePriority,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum ProducerBinding {
-    Unknown,
-    Named(String),
-    Local(u32),
-    Flow(String),
-    QueueName(String),
-}
-
-#[derive(Debug, Clone)]
-pub enum LocalQueue {
-    Known(String),
-    ImportedName(String),
-    ImportedQueue(String),
-}
-
-#[derive(Debug, Clone)]
-pub enum JobIdQueue {
-    Named(ProducerBinding),
-    Namespace { source: String, exported: String },
 }
 
 #[derive(Debug, Clone)]

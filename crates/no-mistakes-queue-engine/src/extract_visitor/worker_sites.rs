@@ -127,6 +127,7 @@ impl<'a> QueueVisitor<'a> {
             queue_name,
             queue_name_import,
             broadcast: false,
+            broadcast_uncertain: false,
             worker_factory: None,
             broadcast_options_parameter: None,
             subjects: Vec::new(),

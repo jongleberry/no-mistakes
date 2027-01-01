@@ -22,6 +22,7 @@ fn site(worker_index: Option<usize>) -> ProducerSite {
         dedup_case: None,
         self_dedup: false,
         glide_only: false,
+        broadcast_publish: false,
         priority: EnqueuePriority::Unprioritized,
     }
 }
@@ -56,6 +57,7 @@ fn cycle_edges_skip_a_missing_worker_and_an_unresolved_worker_queue() {
             queue_name: None,
             queue_name_import: None,
             broadcast: false,
+            broadcast_uncertain: false,
             worker_factory: None,
             broadcast_options_parameter: None,
             subjects: Vec::new(),
@@ -105,6 +107,7 @@ fn cycle_walk_visits_a_queue_that_does_not_enqueue() {
             dedup_case: None,
             self_dedup: false,
             glide_only: false,
+            broadcast_publish: false,
             priority: EnqueuePriority::Unprioritized,
         },
         queue: Some(QueueKey {
@@ -122,6 +125,7 @@ fn cycle_walk_visits_a_queue_that_does_not_enqueue() {
             queue_name: Some("side".to_string()),
             queue_name_import: None,
             broadcast: false,
+            broadcast_uncertain: false,
             worker_factory: None,
             broadcast_options_parameter: None,
             subjects: Vec::new(),

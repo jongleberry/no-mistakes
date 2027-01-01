@@ -26,8 +26,10 @@ ambiguous implementation, or a spread at or before that options argument,
 makes the filter unreadable. Subscriptions do not become nodes; the subscriber file is the worker endpoint. `Queue` and
 `Broadcast` with one name share the glide-mq stream, so `add` can reach a
 `BroadcastWorker` and `publish` can reach a plain `Worker`. An unreadable
-subject or filter is reported as unresolved and adds no certain edge, while
-test plans retain the possible route.
+subject or filter is reported as unresolved and adds no certain edge. When a
+configured factory implementation cannot be read, that uncertainty does not
+erase the factory's ordinary queue-worker edge for `Queue.add`; it only keeps
+the broadcast subscription uncertain. Test plans retain the possible route.
 
 Each literal child in a
 `FlowProducer.add` tree goes to its own `queueName`, even when its parent runs

@@ -73,6 +73,7 @@ pub struct WorkerSite {
     /// Local identifier of a queue-name argument that is imported, not a literal.
     pub queue_name_import: Option<String>,
     pub broadcast: bool,
+    pub broadcast_uncertain: bool,
     /// The configured worker factory that declared this site.
     pub worker_factory: Option<WorkerFactory>,
     /// Factory parameter forwarded as the broadcast constructor options object.

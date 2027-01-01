@@ -865,8 +865,10 @@ are followed, including factories behind named, renamed, and star re-exports.
 Because glide-mq shares one stream between `Queue` and
 `Broadcast` of the same name, `add`/`Worker` and `publish`/`BroadcastWorker`
 are not separated. Unreadable subjects and filters stay uncertain rather
-than becoming certain links; test plans keep the possible publisher/subscriber
-routes. `queues.requiredJobOptions`
+than becoming certain links. An unreadable configured-factory implementation
+keeps only the broadcast subscription uncertain; it does not erase the
+factory's ordinary `Queue.add` worker edge. Test plans keep the possible
+publisher/subscriber routes. `queues.requiredJobOptions`
 adds `missing-job-option` when a producer omits a configured key;
 `queues.unboundedJobRetention` adds `unbounded-job-retention` when completed or
 failed jobs are kept without a bound; `queues.jobStateAsRecord` adds advisory

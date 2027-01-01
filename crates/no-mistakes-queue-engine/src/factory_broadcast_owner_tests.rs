@@ -60,6 +60,7 @@ fn worker() -> WorkerSite {
         queue_name: None,
         queue_name_import: None,
         broadcast: true,
+        broadcast_uncertain: false,
         worker_factory: None,
         broadcast_options_parameter: Some(2),
         subjects: Vec::new(),
@@ -168,7 +169,7 @@ fn ambiguous_plain_worker_factories_stay_ordinary() {
 }
 
 #[test]
-fn a_missing_implementation_is_unreadable() {
+fn a_missing_implementation_is_uncertain() {
     let mut barrel = FileFacts::default();
     barrel.export_from.insert(
         "createWorker".into(),
@@ -185,25 +186,24 @@ fn a_missing_implementation_is_unreadable() {
             ("/barrel.ts", "./implementation", "/implementation.ts"),
         ],
     );
-    assert!(matches!(shape, Some(Shape::Unreadable)));
+    assert!(matches!(shape, Some(Shape::Uncertain)));
 }
 
 #[test]
-fn an_unread_star_branch_makes_the_shape_unreadable() {
+fn an_unread_star_branch_makes_the_shape_uncertain() {
     let mut barrel = FileFacts::default();
     barrel.star_exports = vec!["./one".into(), "./missing".into()];
     let facts = HashMap::from([
         (PathBuf::from("/consumer.ts"), consumer("createWorker")),
         (PathBuf::from("/barrel.ts"), barrel),
-        (PathBuf::from("/one.ts"), implementation(false)),
+        (PathBuf::from("/one.ts"), implementation(true)),
     ]);
     let shape = shape_for(
         &facts,
         &[
             ("/consumer.ts", "./barrel", "/barrel.ts"),
             ("/barrel.ts", "./one", "/one.ts"),
-            ("/barrel.ts", "./missing", "/missing.ts"),
         ],
     );
-    assert!(matches!(shape, Some(Shape::Unreadable)));
+    assert!(matches!(shape, Some(Shape::Uncertain)));
 }

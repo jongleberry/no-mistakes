@@ -21,6 +21,13 @@ pub(crate) fn possibly_accepts_subject(site: &WorkerSite, subject: &str) -> bool
     accepts_subject(site, subject)
 }
 
+pub(crate) fn certainly_accepts_publish(site: &WorkerSite, subject: &str) -> bool {
+    if site.broadcast_uncertain && !site.broadcast {
+        return false;
+    }
+    accepts_subject(site, subject)
+}
+
 fn match_subject(pattern: &str, subject: &str) -> bool {
     let pattern_parts: Vec<_> = pattern.split('.').collect();
     let subject_parts: Vec<_> = subject.split('.').collect();

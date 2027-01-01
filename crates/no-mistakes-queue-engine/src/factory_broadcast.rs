@@ -13,6 +13,7 @@ pub(super) enum Shape {
     Forwarded(usize),
     Fixed(Vec<String>),
     Unreadable,
+    Uncertain,
 }
 
 pub(crate) fn resolve<R: ImportResolverFacade>(
@@ -45,18 +46,29 @@ pub(crate) fn resolve<R: ImportResolverFacade>(
 }
 
 fn apply_shape(worker: &mut crate::extract_model::WorkerSite, shape: Shape) {
-    worker.broadcast = true;
     match shape {
         Shape::Forwarded(2) => {
+            worker.broadcast = true;
             // Extraction already read the third call argument into the subject fields.
         }
-        Shape::Forwarded(_) => unreadable(worker),
+        Shape::Forwarded(_) => {
+            worker.broadcast = true;
+            unreadable(worker);
+        }
         Shape::Fixed(subjects) => {
+            worker.broadcast = true;
             worker.subjects = subjects;
             worker.subject_imports.clear();
             worker.subjects_unreadable = false;
         }
-        Shape::Unreadable => unreadable(worker),
+        Shape::Unreadable => {
+            worker.broadcast = true;
+            unreadable(worker);
+        }
+        Shape::Uncertain => {
+            worker.broadcast_uncertain = true;
+            unreadable(worker);
+        }
     }
 }
 
@@ -84,7 +96,7 @@ fn implementation_shape(
         return None;
     }
     if sites.iter().any(|worker| !worker.broadcast) {
-        return Some(Shape::Unreadable);
+        return Some(Shape::Uncertain);
     }
     if sites.len() == 1 {
         if let Some(parameter) = first.broadcast_options_parameter {

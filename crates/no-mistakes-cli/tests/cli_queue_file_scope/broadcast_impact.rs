@@ -235,3 +235,78 @@ fn queue_and_broadcast_workers_share_the_stream() {
     expected.sort();
     assert_eq!(edge_strings(&report), expected, "{report}");
 }
+
+#[test]
+fn unreadable_factories_keep_ordinary_queue_edges() {
+    let root = saved("glide-broadcast-unreadable-factories");
+    let report = run(&root, &["queues", "edges"]);
+    let mut expected = [
+        "src/missing-local-publish.ts -> src/missing-local-broadcast.ts#broadcast.only",
+        "src/missing-local-queue.ts -> src/missing-local-broadcast.ts#j",
+        "src/missing-local-broadcast.ts#j -> src/missing-local-worker.ts",
+        "src/plain-package-publish.ts -> src/plain-package-broadcast.ts#broadcast.only",
+        "src/plain-package-queue.ts -> src/plain-package-broadcast.ts#j",
+        "src/plain-package-broadcast.ts#j -> src/plain-package-worker.ts",
+        "src/star-publish.ts -> src/star-broadcast.ts#broadcast.only",
+        "src/star-queue.ts -> src/star-broadcast.ts#j",
+        "src/star-broadcast.ts#j -> src/star-worker.ts",
+    ]
+    .into_iter()
+    .map(str::to_string)
+    .collect::<Vec<_>>();
+    expected.sort();
+    assert_eq!(edge_strings(&report), expected, "{report}");
+}
+
+#[test]
+fn unreadable_factories_are_uncertain_broadcast_subscribers() {
+    let root = saved("glide-broadcast-unreadable-factories");
+    let report = run(&root, &["queues", "check", "--include-diagnostics"]);
+    let diagnostics = report["diagnostics"].as_array().unwrap();
+    for file in [
+        "src/missing-local-worker.ts",
+        "src/plain-package-worker.ts",
+        "src/star-worker.ts",
+    ] {
+        assert!(
+            diagnostics.iter().any(|diagnostic| {
+                diagnostic["file"] == file
+                    && diagnostic["message"] == "dynamic or unresolved queue worker"
+            }),
+            "{file} {report}"
+        );
+    }
+}
+
+#[test]
+fn changed_unreadable_factory_workers_select_queue_and_publish_tests() {
+    let root = saved("glide-broadcast-unreadable-factories");
+    for runner in ["vitest", "jest", "bun"] {
+        for (changed, expected) in [
+            (
+                "src/plain-package-worker.ts",
+                [
+                    "src/plain-package-publish.test.ts",
+                    "src/plain-package-queue.test.ts",
+                ],
+            ),
+            (
+                "src/missing-local-worker.ts",
+                [
+                    "src/missing-local-publish.test.ts",
+                    "src/missing-local-queue.test.ts",
+                ],
+            ),
+            (
+                "src/star-worker.ts",
+                ["src/star-publish.test.ts", "src/star-queue.test.ts"],
+            ),
+        ] {
+            let report = plan(&root, runner, changed);
+            let mut tests = planned_tests(&report);
+            tests.sort_unstable();
+            assert_eq!(report["fallback_triggered"], false, "{runner} {report}");
+            assert_eq!(tests, expected, "{runner} {changed}");
+        }
+    }
+}

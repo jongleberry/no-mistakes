@@ -40,6 +40,7 @@ pub(super) fn record_enqueue(
             dedup_case: None,
             self_dedup: false,
             glide_only: matches!(method, "addAndWait" | "publish"),
+            broadcast_publish: method == "publish",
             priority,
         };
         facts.producers.push(site);
@@ -129,6 +130,7 @@ fn job_object_site(
         dedup_case: None,
         self_dedup: false,
         glide_only: false,
+        broadcast_publish: false,
         priority,
     }
 }

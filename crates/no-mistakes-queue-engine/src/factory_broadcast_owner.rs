@@ -17,7 +17,7 @@ pub(super) fn factory_shape<R: ImportResolverFacade>(
     remapper: &dyn PathRemapper,
 ) -> Option<Shape> {
     let Some((start, export)) = export_start(file, path, factory, resolver, remapper) else {
-        return Some(Shape::Unreadable);
+        return Some(Shape::Uncertain);
     };
     let followed = follow_export_candidates(
         facts,
@@ -27,10 +27,13 @@ pub(super) fn factory_shape<R: ImportResolverFacade>(
         &export,
         FollowKind::Value,
     );
-    if let Some(ExportEnd::Origin(origin)) = &followed.followed.end {
-        return implementation_shape(facts, &origin.file, &origin.binding);
+    if !followed.unresolved {
+        if let Some(ExportEnd::Origin(origin)) = &followed.followed.end {
+            return implementation_shape(facts, &origin.file, &origin.binding);
+        }
     }
-    let mut unreadable = followed.candidates.is_empty()
+    let mut unreadable = followed.unresolved
+        || followed.candidates.is_empty()
         || !followed.unread.is_empty()
         || matches!(followed.followed.end, Some(ExportEnd::NoFacts { .. }));
     for origin in &followed.candidates {
@@ -38,7 +41,7 @@ pub(super) fn factory_shape<R: ImportResolverFacade>(
             unreadable = true;
         }
     }
-    unreadable.then_some(Shape::Unreadable)
+    unreadable.then_some(Shape::Uncertain)
 }
 
 fn export_start<R: ImportResolverFacade>(

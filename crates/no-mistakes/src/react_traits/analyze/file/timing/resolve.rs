@@ -156,6 +156,7 @@ impl Timing<'_> {
                 self.value(value, factory, args, depth + 1)
             }
             Expression::ArrowFunctionExpression(_)
+            | Expression::ClassExpression(_)
             | Expression::FunctionExpression(_)
             | Expression::ArrayExpression(_)
             | Expression::ObjectExpression(_) => Some(expr.span()),

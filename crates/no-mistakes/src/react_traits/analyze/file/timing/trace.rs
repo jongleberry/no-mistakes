@@ -68,31 +68,30 @@ impl Timing<'_> {
                 Deferred
             };
         };
-        let mut pending: Vec<_> = self
-            .renders
+        let root = if self.renders.contains_key(&component) {
+            component
+        } else if let Some(root) = self
+            .functions
             .iter()
-            .filter(|(class, _)| component == *class)
-            .map(|(_, method)| (*method, vec![], Render))
-            .collect();
-        if pending.is_empty() {
-            if let Some(root) = self
-                .functions
-                .iter()
-                .find(|f| component.contains_inclusive(**f))
-            {
-                pending.push((*root, vec![], Render));
+            .find(|f| component.contains_inclusive(**f))
+        {
+            *root
+        } else {
+            return if component.contains_inclusive(fetch) {
+                Unknown
             } else {
-                return if component.contains_inclusive(fetch) {
-                    Unknown
-                } else {
-                    Deferred
-                };
-            }
-        }
+                Deferred
+            };
+        };
+        let mut pending = vec![(root, vec![], Render)];
         let mut visited = HashSet::new();
         let mut reached = None;
         while let Some((owner, args, when)) = pending.pop() {
             if !visited.insert((owner, args.clone(), when)) {
+                continue;
+            }
+            if let Some(methods) = self.renders.get(&owner) {
+                pending.extend(methods.iter().map(|method| (*method, args.clone(), when)));
                 continue;
             }
             if owner == target {
@@ -184,11 +183,11 @@ impl Timing<'_> {
             }
         }
         reached.unwrap_or_else(|| {
-            // A nested class has its own lifecycle, even when returned by a factory.
+            // Reached class values already propagated their timing to both methods.
             let nested = self
                 .renders
-                .iter()
-                .any(|(class, method)| *class != component && *method == target);
+                .values()
+                .any(|methods| methods.contains(&target));
             if !component.contains_inclusive(target) || self.inactive(target) || nested {
                 Deferred
             } else {

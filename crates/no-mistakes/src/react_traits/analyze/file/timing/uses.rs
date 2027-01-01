@@ -114,6 +114,40 @@ impl<'a> Timing<'a> {
         self.returns.entry(owner).or_default().push(value);
     }
 
+    pub(super) fn register_method(&mut self, method: &oxc_ast::ast::MethodDefinition<'_>) {
+        if let (Some(class), Some(key)) = (self.class, method.key.static_name()) {
+            if let Some(name) = key.as_str() {
+                self.methods
+                    .push((class, name.to_owned(), method.value.span));
+            }
+        }
+        if let Some(class) = self.class {
+            if !method.r#static
+                && (method.key.is_specific_static_name("render")
+                    || method.key.is_specific_static_name("constructor"))
+            {
+                self.renders
+                    .entry(class)
+                    .or_default()
+                    .push(method.value.span);
+            }
+        }
+    }
+
+    pub(super) fn register_class(&mut self, class: &'a oxc_ast::ast::Class<'a>) {
+        self.parents.insert(class.span, self.owner);
+        if !class.is_expression() {
+            if let Some(id) = &class.id {
+                if let Some(&block) = self.blocks.last() {
+                    self.locals.push((block, id.name.as_str(), class.span));
+                } else {
+                    self.bindings
+                        .insert((self.owner, id.name.as_str()), class.span);
+                }
+            }
+        }
+    }
+
     pub(super) fn declare(&mut self, name: &'a str, init: &'a Expression<'a>) {
         let init = init.get_inner_expression();
         let value = match init {

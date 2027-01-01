@@ -31,13 +31,15 @@ pub(super) fn resolve(
     let mut pending = vec![(file.to_owned(), name.to_owned())];
     let mut seen = fx_set();
     let mut declaration = None;
+    let mut unresolved = false;
     while let Some((path, export_name)) = pending.pop() {
         if !seen.insert((path.clone(), export_name.clone())) {
             continue;
         }
         let Some(facts) = symbols(&path) else {
             // A read failure on the explicit target already has its own diagnostic.
-            selected.missing |= path != file;
+            unresolved |= path != file;
+            selected.missing |= unresolved;
             continue;
         };
         if let Some(export) = find_runtime_export(&facts, &export_name) {
@@ -46,6 +48,8 @@ pub(super) fn resolve(
                     selected.missing = true;
                     if let Some(next) = declaration_path(lookup, source, &path) {
                         pending.push((next, imported.to_owned()));
+                    } else {
+                        unresolved = true;
                     }
                 }
                 None => {
@@ -66,6 +70,8 @@ pub(super) fn resolve(
             for source in runtime_star_sources(&facts) {
                 if let Some(next) = declaration_path(lookup, source, &path) {
                     pending.push((next, export_name.clone()));
+                } else {
+                    unresolved = true;
                 }
             }
         }
@@ -73,7 +79,7 @@ pub(super) fn resolve(
     if let Some((path, name)) = declaration {
         selected.file = path;
         selected.name = Some(name);
-        selected.missing = false;
+        selected.missing = unresolved;
     }
     selected
 }

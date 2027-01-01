@@ -108,10 +108,11 @@ pub(crate) fn analyze_program(
             let uses_context_provider = hits.uses_context_provider[i];
             let uses_suspense = hits.uses_suspense_jsx[i];
             let mut unknown = false;
+            let root_span = same_file.render_root(def.span);
             let component_fetches = fetches
                 .iter()
                 .filter(|(span, _)| {
-                    let when = timing.when(def.span, *span);
+                    let when = timing.when(root_span, *span);
                     unknown |= when == When::Unknown;
                     when == When::Render
                         || hits.helpers[i]

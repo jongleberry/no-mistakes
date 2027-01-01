@@ -1,0 +1,98 @@
+use super::{Command, PathBuf};
+use serde_json::Value;
+
+fn report(args: &[&str]) -> Value {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/react-traits-usages/selected-fetch/fixture");
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .arg("react")
+        .args(args)
+        .arg("--root")
+        .arg(root)
+        .output()
+        .unwrap();
+    serde_json::from_slice(&output.stdout).unwrap()
+}
+
+#[test]
+fn class_render_and_memo_identity() {
+    for file in ["Local.tsx", "Grouped.tsx", "Observer.tsx"] {
+        let rows = report(&["analyze", file, "--json"]);
+        let rows = rows.as_array().unwrap();
+        assert_eq!(rows.len(), if file == "Local.tsx" { 6 } else { 1 });
+        for row in rows {
+            let name = row["name"].as_str().unwrap();
+            let (expected, memo) = match (file, name) {
+                ("Grouped.tsx", _) => (vec!["GET /grouped"], true),
+                ("Observer.tsx", _) => (vec!["GET /observer"], false),
+                (_, "Declaration" | "Expression") => (vec!["GET /init", "GET /render"], false),
+                (_, "Uncertain") => (vec![], false),
+                (_, "Panel" | "Alias" | "default") => (vec!["GET /local"], true),
+                _ => panic!("unexpected component {row}"),
+            };
+            let shapes: Vec<_> = row["fetches"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|fetch| fetch["shape"].as_str().unwrap())
+                .collect();
+            assert_eq!(shapes, expected, "{row}");
+            assert_eq!(row["usesMemo"], memo, "{row}");
+            assert_eq!(
+                row["inheritedFromChildren"]["incompleteFiles"][0]["reason"].as_str(),
+                (name == "Uncertain").then_some("missing-facts"),
+                "{row}"
+            );
+        }
+    }
+}
+
+#[test]
+fn unresolved_star_preserves_fetch_and_warning() {
+    let result = report(&["usages", "partial.ts#Button", "--format", "json"]);
+    assert_eq!(result["target"]["fetches"][0]["shape"], "GET /button");
+    assert_eq!(result["incompleteFiles"][0]["reason"], "missing-facts");
+}
+
+#[test]
+fn wrapped_class_render_roots() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/react-traits-usages/selected-fetch/fixture");
+    for file in ["Constructor.tsx", "Mount.tsx"] {
+        let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(["react", "analyze", file, "--json", "--root"])
+            .arg(&root)
+            .output()
+            .unwrap();
+        let rows: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(rows.len(), 5, "{file}: {rows:?}");
+        for row in rows {
+            let expected = match row["name"].as_str().unwrap() {
+                "default" => Some("GET /default"),
+                "Named" => {
+                    assert_eq!(row["usesMemo"], true);
+                    Some("GET /named")
+                }
+                "Nested" => Some("GET /nested"),
+                "Parent" => {
+                    assert_eq!(row["inheritedFromChildren"]["usesMemo"], true);
+                    assert_eq!(row["inheritedFromChildren"]["hasFetch"], true, "{row}");
+                    None
+                }
+                "Factory" => None,
+                _ => panic!("unexpected component {row}"),
+            };
+            let fetches = row["fetches"].as_array().unwrap();
+            assert_eq!(fetches.len(), usize::from(expected.is_some()), "{row}");
+            assert_eq!(
+                fetches.first().map(|f| f["shape"].as_str().unwrap()),
+                expected,
+                "{row}"
+            );
+            assert!(
+                row["inheritedFromChildren"]["incompleteFiles"].is_null(),
+                "{row}"
+            );
+        }
+    }
+}

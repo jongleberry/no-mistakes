@@ -78,15 +78,7 @@ where
             let name = id.name.as_ref();
             if is_component_name(name) {
                 if let Some(init) = &declarator.init {
-                    let class = match init.get_inner_expression() {
-                        oxc_ast::ast::Expression::CallExpression(call) => {
-                            super::super::helpers::wrapped_class(call)
-                        }
-                        _ => None,
-                    };
-                    if let Some(span) = class {
-                        f(name, span);
-                    } else if is_component_expr(init) {
+                    if is_component_expr(init) {
                         f(name, declarator.span);
                     }
                 }

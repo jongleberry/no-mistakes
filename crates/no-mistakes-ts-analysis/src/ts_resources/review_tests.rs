@@ -179,8 +179,13 @@ fn reader_arguments_follow_bindings_and_parameter_positions() {
             (4, "assets/published.tf"),
             (5, "assets/second.tf"),
             (6, "assets/constant.tf"),
+            (6, "assets/ignored.tf"),
             (18, "assets/ignored.tf"),
         ]
+    );
+    assert_eq!(
+        result.calls[3].function_scope.as_deref(),
+        Some("unusedCaller")
     );
     let warnings: Vec<_> = result
         .diagnostics

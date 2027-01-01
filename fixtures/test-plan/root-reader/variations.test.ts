@@ -26,3 +26,7 @@ test('reader paths', () => {
   expect(redirected('assets/ignored.tf')).toContain('constant')
   expect(substitute(s => s, 'assets/ignored.tf')).toBe('assets/ignored.tf')
 })
+
+function unusedCaller() {
+  return load('assets/ignored.tf')
+}

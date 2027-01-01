@@ -7,10 +7,16 @@ use oxc_ast::ast::{
     VariableDeclarationKind, VariableDeclarator,
 };
 
+pub(super) struct FileArguments {
+    pub(super) values: Vec<Option<String>>,
+    pub(super) scope: Option<String>,
+    pub(super) id: Option<no_mistakes_ts_facts::extract::CallableId>,
+}
+
 #[derive(Default)]
 pub(super) struct FileHelper {
     pub(super) reads: Vec<(usize, ResourceCall)>,
-    pub(super) arguments: Vec<Vec<Option<String>>>,
+    pub(super) arguments: Vec<FileArguments>,
     pub(super) unknown: bool,
     direct_callee: Option<u32>,
 }
@@ -124,7 +130,7 @@ impl ResourceVisitor<'_> {
             return;
         };
         // A spread can shift every subsequent position.
-        let arguments = call
+        let values = call
             .arguments
             .iter()
             .take_while(|arg| !matches!(arg, Argument::SpreadElement(_)))
@@ -141,6 +147,11 @@ impl ResourceVisitor<'_> {
                 valid_segment(&value).then_some(value)
             })
             .collect();
+        let arguments = FileArguments {
+            values,
+            scope: self.current_scope(),
+            id: self.current_scope_id(),
+        };
         let helper = self.file_helpers.entry(index).or_default();
         helper.direct_callee = Some(id.span.start);
         helper.arguments.push(arguments);

@@ -74,8 +74,8 @@ pub(super) fn effective_arguments(
     (args, spread_at)
 }
 
-// Only argument slots need to distinguish a default from an unreadable value.
-fn project_argument(value: &ValueExpression) -> ArgExpr {
+// Argument slots and parameter defaults must distinguish `undefined` from an unreadable value.
+pub(super) fn project_argument(value: &ValueExpression) -> ArgExpr {
     match value {
         ValueExpression::Undefined => ArgExpr::Undefined,
         _ => project_arg_expr(value),

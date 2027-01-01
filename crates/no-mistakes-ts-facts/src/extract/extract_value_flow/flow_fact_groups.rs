@@ -68,6 +68,8 @@ pub struct CallbackFacts {
     /// Default spans, argument slots and binding paths in source order.
     pub initializer_ranges: FxHashMap<CallableId, Vec<DefaultRange>>,
     pub discarded_calls: FxHashSet<(u32, u32)>,
+    /// Synchronous factories whose closures only calculate with private numeric state.
+    pub arithmetic_factories: FxHashSet<CallableId>,
     pub generators_with_simple_parameters: FxHashSet<CallableId>,
 }
 

@@ -1,5 +1,10 @@
 # `no-mistakes symbols`
 
+A wildcard re-export such as `export * from "./ink"` identifies its source
+without enumerating individual names. The list marks that gap with
+`reExport.namesNotListed`. Named re-exports and `export * as palette`
+already give the exported name and omit the marker.
+
 Signature impact for a JavaScript or TypeScript export includes calls in
 Svelte and Vue scripts, even when no other module imports the component.
 Template expressions alone do not establish a script call.

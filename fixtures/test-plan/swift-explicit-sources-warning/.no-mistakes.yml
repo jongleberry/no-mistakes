@@ -1,0 +1,23 @@
+tests:
+  swift:
+    packages:
+      - .
+    projects:
+      CoreTests:
+        include:
+          - Tests/CoreTests/**/*.swift
+        exclude:
+          - Tests/CoreTests/PolicyExcluded.swift
+          - Tests/CoreTests/PolicyExcludedUnlisted.swift
+testPlan:
+  swift:
+    fullSuiteTriggers:
+      triggers:
+        - name: swift-global
+          paths:
+            - configs/swift-global.yml
+    environments:
+      pre-push:
+        groups:
+          - type: direct
+          - type: dependencies

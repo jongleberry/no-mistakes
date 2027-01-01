@@ -1,3 +1,4 @@
+mod factory;
 mod render;
 mod syntax;
 
@@ -27,7 +28,9 @@ pub struct FileFacts {
 #[derive(Clone, Debug)]
 pub enum Shape {
     Object(Vec<Attribute>),
+    Alternatives(Box<[Shape; 2]>),
     Binding(SymbolId),
+    ImportedCall(SymbolId),
     Unknown,
 }
 

@@ -1,3 +1,4 @@
 export default function Page() {
-  return <a onClick={() => fetch("/api/orders")}>Order</a>;
+  void fetch("/api/orders");
+  return <a>Order</a>;
 }

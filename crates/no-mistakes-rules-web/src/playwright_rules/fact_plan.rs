@@ -126,7 +126,7 @@ pub fn fact_plan_for_consumers(
             plan.add_source_settings(root, settings.clone(), scan_html_ids, snapshot)?;
         }
         if test_flow {
-            super::test_flow::scope_tests(&flow_scopes, &settings, &test_files, &mut plan);
+            super::test_flow::scope_tests(&flow_scopes, config, &settings, &test_files, &mut plan);
         }
         let test_files = Arc::new(test_files);
         plan.add_test_selection(

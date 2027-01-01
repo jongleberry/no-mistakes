@@ -1,4 +1,4 @@
-use super::pbxproj::package_reference_identity;
+use super::pbxproj_deps::collect_dependencies;
 use super::pbxproj_groups::{dict_entry, str_array_field, str_field};
 use super::pbxproj_resources::collect_resources;
 use super::pbxproj_sync::collect_sync_memberships;
@@ -30,11 +30,12 @@ pub(super) fn build_target(
     target_obj: &Dictionary,
     cross_project_deps: &mut Vec<(String, PathBuf, String)>,
     diagnostics: &mut Vec<SwiftXcodeDiagnostic>,
-) -> SwiftTargetFacts {
+) -> (SwiftTargetFacts, bool) {
     let product_type = str_field(target_obj, "productType").unwrap_or_default();
     let is_test = TEST_PRODUCT_TYPES.contains(&product_type);
     let (source_phase_ids, other_phase_ids) = partition_build_phases(ctx.objects, target_obj);
-    let mut members = collect_source_members(ctx, name, &source_phase_ids, diagnostics);
+    let (mut members, unresolved_src) =
+        collect_source_members(ctx, name, &source_phase_ids, diagnostics);
     let sync = collect_sync_memberships(
         ctx,
         target_id,
@@ -49,7 +50,7 @@ pub(super) fn build_target(
     members.dedup();
     let (dependencies, local_dependencies, product_packages) =
         collect_dependencies(ctx, name, target_obj, cross_project_deps, diagnostics);
-    SwiftTargetFacts {
+    let target = SwiftTargetFacts {
         name: name.to_string(),
         is_test,
         dependencies,
@@ -63,7 +64,11 @@ pub(super) fn build_target(
         exclude: Vec::new(),
         root_excludes: sync.root_excludes,
         members,
-    }
+    };
+    (
+        target,
+        is_test && (unresolved_src || sync.has_unresolved_sync),
+    )
 }
 
 fn partition_build_phases<'a>(
@@ -85,13 +90,25 @@ fn partition_build_phases<'a>(
     (sources, others)
 }
 
+fn push_swift(path: &PathBuf, ctx: &TargetBuildContext<'_>, members: &mut Vec<PathBuf>) -> bool {
+    if path.extension().and_then(|e| e.to_str()) != Some("swift") {
+        return false;
+    }
+    if ctx.visible_set.contains(path) {
+        members.push(path.clone());
+        false
+    } else {
+        true
+    }
+}
+
 fn collect_source_members(
     ctx: &TargetBuildContext<'_>,
     name: &str,
     source_phase_ids: &BTreeSet<&str>,
     diagnostics: &mut Vec<SwiftXcodeDiagnostic>,
-) -> Vec<PathBuf> {
-    let mut members = Vec::new();
+) -> (Vec<PathBuf>, bool) {
+    let (mut members, mut unresolved) = (Vec::new(), false);
     for phase_id in source_phase_ids {
         let Some(phase) = dict_entry(ctx.objects, phase_id) else {
             continue;
@@ -103,98 +120,27 @@ fn collect_source_members(
                 continue;
             };
             if let Some(path) = ctx.file_paths.get(file_ref_id) {
-                if path.extension().and_then(|e| e.to_str()) == Some("swift")
-                    && ctx.visible_set.contains(path)
-                {
-                    members.push(path.clone());
-                }
+                unresolved |= push_swift(path, ctx, &mut members);
             } else if let Some(variants) = ctx.variant_groups.get(file_ref_id) {
                 for path in variants {
-                    if path.extension().and_then(|e| e.to_str()) == Some("swift")
-                        && ctx.visible_set.contains(path)
-                    {
-                        members.push(path.clone());
-                    }
+                    unresolved |= push_swift(path, ctx, &mut members);
                 }
             } else if let Some(obj) = dict_entry(ctx.objects, file_ref_id) {
+                let label = str_field(obj, "path").or_else(|| str_field(obj, "name"));
                 if str_field(obj, "isa") == Some("PBXReferenceProxy") {
-                    let label = str_field(obj, "path")
-                        .or_else(|| str_field(obj, "name"))
-                        .unwrap_or(file_ref_id);
+                    unresolved = true;
+                    let label = label.unwrap_or(file_ref_id);
                     diagnostics.push(SwiftXcodeDiagnostic {
                         path: ctx.pbxproj_path.to_path_buf(),
                         message: format!(
                             "PBXSourcesBuildPhase in target `{name}` references cross-project `PBXReferenceProxy` `{label}` which cannot be statically resolved to a local Swift source"
                         ),
                     });
+                } else if label.is_some_and(|l| l.ends_with(".swift")) {
+                    unresolved = true;
                 }
             }
         }
     }
-    members
-}
-
-fn collect_dependencies(
-    ctx: &TargetBuildContext<'_>,
-    name: &str,
-    target_obj: &Dictionary,
-    cross_project_deps: &mut Vec<(String, PathBuf, String)>,
-    diagnostics: &mut Vec<SwiftXcodeDiagnostic>,
-) -> (Vec<String>, BTreeSet<String>, BTreeMap<String, String>) {
-    let mut dependencies = Vec::new();
-    let mut local_dependencies = BTreeSet::new();
-    let mut product_packages = BTreeMap::new();
-    for dep_id in str_array_field(target_obj, "dependencies") {
-        let Some(dep) = dict_entry(ctx.objects, dep_id) else {
-            continue;
-        };
-        if let Some(dep_name) = str_field(dep, "target")
-            .and_then(|tid| dict_entry(ctx.objects, tid))
-            .and_then(|t| str_field(t, "name"))
-        {
-            dependencies.push(dep_name.to_string());
-            local_dependencies.insert(dep_name.to_string());
-        } else if let Some(proxy) =
-            str_field(dep, "targetProxy").and_then(|pid| dict_entry(ctx.objects, pid))
-        {
-            if let (Some(portal_id), Some(remote_info)) = (
-                str_field(proxy, "containerPortal"),
-                str_field(proxy, "remoteInfo"),
-            ) {
-                if let Some(other_proj) = ctx.file_paths.get(portal_id) {
-                    cross_project_deps.push((
-                        name.to_string(),
-                        other_proj.clone(),
-                        remote_info.to_string(),
-                    ));
-                }
-            }
-        }
-    }
-    for pkg_dep_id in str_array_field(target_obj, "packageProductDependencies") {
-        let Some(pkg_dep) = dict_entry(ctx.objects, pkg_dep_id) else {
-            continue;
-        };
-        let Some(product_name) = str_field(pkg_dep, "productName") else {
-            continue;
-        };
-        dependencies.push(product_name.to_string());
-        if let Some(pkg_id) = str_field(pkg_dep, "package") {
-            if let Some(identity) =
-                package_reference_identity(ctx.objects, ctx.local_pkg_by_id, pkg_id)
-            {
-                product_packages.insert(product_name.to_string(), identity);
-            } else {
-                diagnostics.push(SwiftXcodeDiagnostic {
-                    path: ctx.pbxproj_path.to_path_buf(),
-                    message: format!(
-                        "Target `{name}` links package product `{product_name}` from package reference `{pkg_id}`, which is missing or incomplete in the project. In Xcode, remove the product from the target and add it again"
-                    ),
-                });
-            }
-        }
-    }
-    dependencies.sort();
-    dependencies.dedup();
-    (dependencies, local_dependencies, product_packages)
+    (members, unresolved)
 }

@@ -1,4 +1,5 @@
 mod callbacks;
+mod invoke;
 mod values;
 use super::handles::{page_event, untracked, PageEvent, INLINE_CALLBACK, UNTRACKED};
 use super::helpers::{HelperValue, OPAQUE_SPREAD};
@@ -18,58 +19,6 @@ use values::{
 };
 
 impl<'a> Frame<'a> {
-    pub(super) fn call(
-        &self,
-        callee: &Value,
-        args: &[Value],
-        awaited: bool,
-        line: Option<u32>,
-        modules: &dyn Modules<'a>,
-        effects: &mut Effects,
-    ) -> Result<Runtime<'a>, &'static str> {
-        let Value::Member(owner, method) = callee else {
-            let target = self.value(callee, line, modules, effects)?;
-            let expanded = self.expand_args(args, awaited, line, modules, effects)?;
-            let args = &expanded.evaluated;
-            return match target {
-                Runtime::Expect => {
-                    if expanded.opaque_spread {
-                        return Err(OPAQUE_SPREAD);
-                    }
-                    Ok(expect_value(args.first()))
-                }
-                Runtime::OpaqueFixture => {
-                    unknown(args)?;
-                    if awaited {
-                        effects.note_opaque_call(line, self.helper.as_ref());
-                    }
-                    Ok(Runtime::OpaqueFixture)
-                }
-                _ if args.iter().any(carries_fixture) => {
-                    self.call_function(callee, expanded, line, modules, effects)
-                }
-                _ => {
-                    unknown(args)?;
-                    fallback_result(&target, args, (awaited, line), &self.helper, effects)
-                }
-            };
-        };
-        let receiver = self.value(owner, line, modules, effects)?;
-        let mut expanded = self.expand_args(args, false, line, modules, effects)?;
-        expanded.member(&receiver, method, awaited, has_awaited_callback)?;
-        if expanded.opaque_spread && is_tracked(&receiver) {
-            return Err(OPAQUE_SPREAD);
-        }
-        self.call_member(
-            receiver,
-            method,
-            (&expanded.evaluated, awaited),
-            line,
-            modules,
-            effects,
-        )
-    }
-
     fn call_member(
         &self,
         receiver: Runtime<'a>,

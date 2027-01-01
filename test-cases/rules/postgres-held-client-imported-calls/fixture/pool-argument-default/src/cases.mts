@@ -1,5 +1,5 @@
 import { beginTransaction as begin, beginBoundedTransaction as bounded, shared, other } from './db.mts'
-import { omitted, useDefault, same, different, forwarded } from './helpers.mts'
+import { omitted, useDefault, same, different, forwarded, dependent } from './helpers.mts'
 
 export async function defaults(input: unknown) {
   await using tx = await begin()
@@ -46,4 +46,11 @@ export async function forwardedDefaults(args: unknown[]) {
   await forwarded(undefined)
   await forwarded(...args)
   await tx.commit()
+}
+
+export async function dependentDefault() {
+  await using tx = await begin(shared)
+  await dependent(shared)
+  await dependent(other)
+  await dependent(shared, undefined)
 }

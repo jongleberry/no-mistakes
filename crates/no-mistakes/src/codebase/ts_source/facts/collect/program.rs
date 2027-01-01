@@ -43,7 +43,6 @@ pub fn collect_file_facts_from_program_with_semantic(
         parsed && context.json_key_uses.is_some(),
     );
     let semantic = semantic.or(additional_semantic.as_ref());
-    let cross_module = super::super::cross_module::collect(plan, source, program, semantic);
     if parsed {
         context.record_plan_observations(path, source, program, semantic);
     }
@@ -97,6 +96,8 @@ pub fn collect_file_facts_from_program_with_semantic(
     let symbols = plan
         .symbols
         .then(|| Arc::new(extract_planned_symbols(program, source, plan.member_reads)));
+    let cross_module =
+        super::super::cross_module::collect(plan, source, program, semantic, symbols.as_deref());
     let mut facts = TsFileFacts {
         router,
         kafka_ts: kafka_ts::for_plan(plan, context, path, source, program, semantic),
@@ -130,6 +131,7 @@ pub fn collect_file_facts_from_program_with_semantic(
         callable_aliases: import_facts.callable_aliases,
         star_reexport_specifiers: import_facts.star_reexport_specifiers,
         per_item_calls: import_facts.per_item_calls,
+        recursion_facts: import_facts.recursion_facts,
         table_calls: import_facts.table_calls,
         effect_calls,
         function_calls: import_facts.function_calls.into(),

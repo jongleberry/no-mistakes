@@ -23,6 +23,16 @@ impl PreparedGraphConfig {
             .is_some_and(|options| options.plan_project_queues)
     }
 
+    #[doc(hidden)]
+    pub fn diff_defines_queue_sender_factory(&self) -> bool {
+        self.options.as_ref().is_some_and(|options| {
+            options
+                .queue_diff_facts
+                .values()
+                .any(|facts| facts.defines_sender_factory())
+        })
+    }
+
     /// Removed-side queue facts reconstructed from the request's unified diffs.
     /// Test planning uses them to retain enqueue tests for worker dispatch that
     /// no longer exists in the checkout.

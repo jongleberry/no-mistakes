@@ -142,6 +142,8 @@ fn passthrough_findings(diagnostics: AnalysisDiagnostics) -> Vec<RuleFinding> {
 pub(in super::super) static CORE_FALLBACK: WebRules = WebRules {
     nested_controls_collect_program: noop_nested_controls_collect,
     nested_controls_diagnostics_with_graph: noop_nested_controls_diagnostics,
+    shared_pending_id_collect_program: noop_nested_controls_collect,
+    shared_pending_id_diagnostics_with_graph: noop_nested_controls_diagnostics,
     storybook_validate_options: noop_storybook_validate,
     storybook_configured_story_files: noop_storybook_story_files,
     storybook_authorize_configured_sources: noop_storybook_authorize,

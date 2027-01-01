@@ -1,0 +1,138 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "sql": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "rank.sql",
+          "line": 21,
+          "message": "rank.sql:21: queries against badges must include `retired_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT (SELECT b.retired_at IS NULL FROM badges b LIMIT 1);",
+          "target": "badges"
+        },
+        {
+          "file": "rank.sql",
+          "line": 22,
+          "message": "rank.sql:22: queries against badges must include `retired_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT 1 WHERE (SELECT b.retired_at IS NULL FROM badges b LIMIT 1) OR $1;",
+          "target": "badges"
+        },
+        {
+          "file": "rank.sql",
+          "line": 23,
+          "message": "rank.sql:23: queries against badges must include `retired_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT 1 WHERE NOT (SELECT b.retired_at IS NULL FROM badges b LIMIT 1);",
+          "target": "badges"
+        },
+        {
+          "file": "rank.sql",
+          "line": 24,
+          "message": "rank.sql:24: queries against badges must include `retired_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT 1 WHERE (SELECT b.retired_at IS NULL FROM badges b LIMIT 1) IS NOT NULL;",
+          "target": "badges"
+        },
+        {
+          "file": "rank.sql",
+          "line": 25,
+          "message": "rank.sql:25: queries against badges must include `retired_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT 1 WHERE COALESCE((SELECT b.retired_at IS NULL FROM badges b LIMIT 1), true);",
+          "target": "badges"
+        },
+        {
+          "file": "rank.sql",
+          "line": 26,
+          "message": "rank.sql:26: queries against badges must include `retired_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT 1 WHERE EXISTS (SELECT b.retired_at IS NULL FROM badges b LIMIT 1);",
+          "target": "badges"
+        },
+        {
+          "file": "rank.sql",
+          "line": 28,
+          "message": "rank.sql:28: queries against badges must include `retired_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT b.retired_at IS NULL AS live FROM badges b LIMIT 1",
+          "target": "badges"
+        },
+        {
+          "file": "rank.sql",
+          "line": 32,
+          "message": "rank.sql:32: queries against badges must include `retired_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "JOIN badges b ON b.id = a.parent LIMIT 1",
+          "target": "badges"
+        },
+        {
+          "file": "rank.sql",
+          "line": 34,
+          "message": "rank.sql:34: queries against badges must include `retired_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT 1 FROM badges unfiltered",
+          "target": "badges"
+        },
+        {
+          "file": "rank.sql",
+          "line": 37,
+          "message": "rank.sql:37: queries against badges must include `retired_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT b.retired_at IS NULL AS live FROM badges b LIMIT 1",
+          "target": "badges"
+        },
+        {
+          "file": "rank.sql",
+          "line": 57,
+          "message": "rank.sql:57: queries against badges must include `retired_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT b.retired_at FROM badges b LIMIT 1",
+          "target": "badges"
+        },
+        {
+          "file": "rank.sql",
+          "line": 60,
+          "message": "rank.sql:60: queries against badges must include `retired_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT b.retired_at IS NULL AS live FROM badges b LIMIT 1",
+          "target": "badges"
+        },
+        {
+          "file": "rank.sql",
+          "line": 62,
+          "message": "rank.sql:62: queries against badges must include `retired_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT 1 WHERE (SELECT b.retired_at IS NULL FROM badges b LIMIT 2);",
+          "target": "badges"
+        },
+        {
+          "file": "rank.sql",
+          "line": 63,
+          "message": "rank.sql:63: queries against badges must include `retired_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT 1 WHERE (SELECT b.retired_at IS NULL FROM badges b);",
+          "target": "badges"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

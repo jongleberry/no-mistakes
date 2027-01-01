@@ -73,9 +73,10 @@ pub fn collect_with_postgres(
                 components: Arc::clone(&ts.react_components),
             })
         });
+    let semantic = prepared.semantic.as_ref().map(|built| &built.semantic);
     let react_usages = plan
         .react_usages
-        .then(|| (react_analysis::hooks().extract_usages)(path, source, program));
+        .then(|| (react_analysis::hooks().extract_usages)(path, source, program, semantic));
     let integration = (plan.integration
         && crate::codebase::check_facts::family_scope::applies(&plan.integration_paths, path))
     .then(|| {
@@ -91,7 +92,6 @@ pub fn collect_with_postgres(
             runner, path, program, source,
         )
     });
-    let semantic = prepared.semantic.as_ref().map(|built| &built.semantic);
     let fused = program_walk::collect_fused_check_program(path, source, program, plan, semantic);
     let server_route_client_boundary = plan.server_route_client_boundary.then(|| {
         let scoped = super::super::family_scope::applies(&plan.boundary_paths, path);
@@ -115,6 +115,7 @@ pub fn collect_with_postgres(
             (source_facts, test_facts)
         })
         .unwrap_or_default();
+    let flow = variant.playwright;
     let playwright_test_flow = prepared
         .semantic
         .as_ref()
@@ -126,24 +127,26 @@ pub fn collect_with_postgres(
                 &semantic.semantic,
                 &ts.imported_bindings,
                 flow_test,
-                variant
-                    .playwright
-                    .and_then(|plan| plan.flow_packages.get(path)),
+                flow.map_or(&[], |plan| plan.flow_navigation_helpers.as_slice()),
+                flow.and_then(|plan| plan.flow_packages.get(path)),
             )
         })
         .filter(|facts| !facts.is_empty());
     let postgres_file = finish_sql(&ts);
+    let hooks = react_analysis::hooks();
+    let nested = plan.nested_control_paths.contains(path);
+    let shared = plan.shared_pending_id_paths.contains(path);
     let symbols = ts.symbols.clone();
+    let csp = crate::codebase::rule_analysis_hooks::collect_csp_allowed_origins;
+    let cx = crate::codebase::rules::complexity::collect_for_plan;
+    let dups = super::duplicate_body_directives;
     CheckFileFacts {
-        nested_controls: plan
-            .nested_control_paths
-            .contains(path)
-            .then(|| (react_analysis::hooks().extract_nested_controls)(source, program, semantic)),
+        nested_controls: nested.then(|| (hooks.extract_nested_controls)(source, program, semantic)),
+        shared_pending_id: shared
+            .then(|| (hooks.extract_shared_pending_id)(source, program, semantic)),
         fact_extraction_panicked: false,
         test_reliability: prepared.test_reliability,
-        duplicate_body_directives: super::duplicate_body_directives(
-            plan, path, source, program, false,
-        ),
+        duplicate_body_directives: dups(plan, path, source, program, false),
         test_bodies: prepared.semantic.as_ref().and_then(|s| {
             let need = plan.test_body_paths.contains(path);
             let collect = |tokens: &_| {
@@ -160,13 +163,9 @@ pub fn collect_with_postgres(
         exported_project_lists: prepared.exported_project_lists,
         lint_suppressions: plan.collect_lint_suppressions(path, program, source),
         vitest_default_excludes: prepared.vitest_default_excludes,
-        csp_allowed_origins: crate::codebase::rule_analysis_hooks::collect_csp_allowed_origins(
-            path, source, program, plan,
-        ),
+        csp_allowed_origins: csp(path, source, program, plan),
         dynamodb_access_safety: prepared.dynamodb_access_safety,
-        complexity: crate::codebase::rules::complexity::collect_for_plan(
-            root, path, source, program, plan,
-        ),
+        complexity: cx(root, path, source, program, plan),
         ts: ts.into(),
         production_imports: None,
         source: stored_source,

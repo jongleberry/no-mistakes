@@ -68,6 +68,7 @@ mod postgres;
 #[doc(hidden)]
 pub mod redirects;
 mod selected_sources;
+mod shared_pending_id;
 mod terraform;
 mod vitest_project_policy;
 fn run_remaining_filesystem_rules(

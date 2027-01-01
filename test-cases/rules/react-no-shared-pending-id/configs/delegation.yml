@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: react-no-shared-pending-id
+    scope: repository
+    include:
+      - await.tsx
+      - nested.tsx
+      - variable.tsx

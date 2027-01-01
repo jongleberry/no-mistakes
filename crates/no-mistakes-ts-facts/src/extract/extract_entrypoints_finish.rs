@@ -115,6 +115,13 @@ fn finish_import_facts(mut collector: ImportCollector, program: &Program<'_>) ->
         })
         .collect();
     exported_functions.sort();
+    let recursion_facts = if collector.collect_recursion_facts {
+        let mut facts = collect_recursion_facts(program);
+        facts.imported_values = collector.recursion_values;
+        facts
+    } else {
+        RecursionFacts::default()
+    };
     ImportFacts {
         value_flow: collector.value_flow,
         imports: collector.imports,
@@ -128,6 +135,7 @@ fn finish_import_facts(mut collector: ImportCollector, program: &Program<'_>) ->
         callable_aliases,
         star_reexport_specifiers: collector.star_reexport_specifiers,
         per_item_calls: collector.per_item_calls,
+        recursion_facts,
         table_calls: collector.table_calls.facts,
         function_calls: collector.function_calls,
         unreachable_call_ranges: normalize_unreachable_call_ranges(

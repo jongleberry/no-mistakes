@@ -80,7 +80,18 @@ pub(crate) fn loaded(loader: &Expression<'_>) -> Option<(String, String)> {
         return None;
     }
     let specifier = imported(&member.object)?;
-    let picked = returned(then.arguments.first()?.as_expression()?)?;
+    let callback = then
+        .arguments
+        .first()?
+        .as_expression()?
+        .get_inner_expression();
+    let params = match callback {
+        Expression::ArrowFunctionExpression(arrow) => &arrow.params,
+        Expression::FunctionExpression(function) => &function.params,
+        _ => return None,
+    };
+    let parameter = params.items.first()?.pattern.get_binding_identifier()?;
+    let picked = returned(callback)?;
     let picked = match picked {
         Expression::ObjectExpression(object) => match object.properties.as_slice() {
             [ObjectPropertyKind::ObjectProperty(property)]
@@ -98,7 +109,11 @@ pub(crate) fn loaded(loader: &Expression<'_>) -> Option<(String, String)> {
     let Expression::StaticMemberExpression(picked) = picked else {
         return None;
     };
-    Some((specifier, picked.property.name.to_string()))
+    // A selector returning another object does not select this module's export.
+    let Expression::Identifier(receiver) = picked.object.get_inner_expression() else {
+        return None;
+    };
+    (receiver.name == parameter.name).then(|| (specifier, picked.property.name.to_string()))
 }
 
 fn imported(expression: &Expression<'_>) -> Option<String> {

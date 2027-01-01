@@ -68,6 +68,7 @@ pub(super) fn collect_partitions(
             with_nav(with_imports(CheckFactPlan {
                 postgres_importer_evidence: plan.needs_sql_importers(),
                 nested_control_paths: plan.nested_control_paths.clone(),
+                shared_pending_id_paths: plan.shared_pending_id_paths.clone(),
                 vitest_default_exclude_paths: plan.vitest_default_exclude_paths.clone(),
                 csp_allowed_origins_paths: plan.csp_allowed_origins_paths.clone(),
                 dynamodb_access_safety_scans: plan.dynamodb_access_safety_scans.clone(),
@@ -96,6 +97,7 @@ pub(super) fn collect_partitions(
         let mut call_plan = with_imports(CheckFactPlan {
             postgres_importer_evidence: plan.needs_sql_importers(),
             nested_control_paths: plan.nested_control_paths.clone(),
+            shared_pending_id_paths: plan.shared_pending_id_paths.clone(),
             vitest_default_exclude_paths: plan.vitest_default_exclude_paths.clone(),
             csp_allowed_origins_paths: plan.csp_allowed_origins_paths.clone(),
             dynamodb_access_safety_scans: plan.dynamodb_access_safety_scans.clone(),
@@ -166,6 +168,7 @@ pub(super) fn collect_partitions(
     if !plan.graph.is_empty()
         || !plan.call_site_paths.is_empty()
         || !plan.nested_control_paths.is_empty()
+        || !plan.shared_pending_id_paths.is_empty()
         || !plan.vitest_default_exclude_paths.is_empty()
         || !plan.csp_allowed_origins_paths.is_empty()
         || !plan.dynamodb_access_safety_scans.is_empty()

@@ -19,7 +19,7 @@ fn collect_queue_edges_for_plan(
     let (Some(options), Some(facts)) = (inputs.config_options, facts) else {
         return (edges, Default::default());
     };
-    if !options.plan_project_queues {
+    if !options.plan_project_queues && !options.project_queues_configured {
         return (edges, Default::default());
     }
     let (Some(workspace), Some(visible)) = (inputs.workspace, resolver.visible_files()) else {
@@ -44,6 +44,7 @@ fn collect_queue_edges_for_plan(
     let mut seen: crate::fx::FxHashSet<_> = edges.iter().cloned().collect();
     let mut plan_only = crate::fx::FxHashSet::default();
     let interner = &inputs.interner;
+    let scope = |side, path: &Path| options.queue_file_scope.contains_path(side, inputs.root, path);
     let mut project = |files, only_for_tests: bool, resolver: &WorkspaceFallbackResolver| {
         let mut insert = |edge: Edge| {
             if seen.insert(edge.clone()) {
@@ -57,6 +58,7 @@ fn collect_queue_edges_for_plan(
             inputs.root,
             files,
             resolver,
+            (!options.plan_project_queues).then_some(&scope),
             |job, producers, workers, glide_backed| {
                 if options.plan_project_queue_library
                     == Some(no_mistakes_queue_engine::extract_model::QueueLibrary::GlideMq)

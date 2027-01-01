@@ -1,0 +1,85 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/routes.mts",
+          "import": "parallel",
+          "line": 30,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `parallel` reaches `postgres` via parallel → parallel → helper → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await parallel(false);",
+          "target": "postgres: parallel → parallel → helper → read"
+        },
+        {
+          "file": "src/routes.mts",
+          "import": "shortcut",
+          "line": 18,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `shortcut` reaches `postgres` via shortcut → shortcut → wrapper → helper → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await shortcut(false);",
+          "target": "postgres: shortcut → shortcut → wrapper → helper → read"
+        },
+        {
+          "file": "src/routes.mts",
+          "import": "tie",
+          "line": 24,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `tie` reaches `postgres` via tie → tie → wrapper → helper → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await tie(false);",
+          "target": "postgres: tie → tie → wrapper → helper → read"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/routes.mts",
+          "import": "parallel",
+          "line": 30,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `parallel` reaches `postgres` via parallel → parallel → helper → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await parallel(false);",
+          "target": "postgres: parallel → parallel → helper → read"
+        },
+        {
+          "file": "src/routes.mts",
+          "import": "shortcut",
+          "line": 18,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `shortcut` reaches `postgres` via shortcut → shortcut → wrapper → helper → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await shortcut(false);",
+          "target": "postgres: shortcut → shortcut → wrapper → helper → read"
+        },
+        {
+          "file": "src/routes.mts",
+          "import": "tie",
+          "line": 24,
+          "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `tie` reaches `postgres` via tie → tie → wrapper → helper → read",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await tie(false);",
+          "target": "postgres: tie → tie → wrapper → helper → read"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

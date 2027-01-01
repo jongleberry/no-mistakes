@@ -59,7 +59,7 @@ If the second factory uses a separate pool named `replica`, the same calls
 stay quiet. Without a shared name, two different declarations alone give
 no evidence that their hidden pools are the same.
 
-When the pool is hidden, the check stops at that first helper. A deeper
+For hidden pools, confirmed overlaps stop at the first helper. A deeper
 call could be a fallback that a forwarded handle bypasses. The check also
 assumes a helper receiving the handle directly or as an object field can
 join the transaction, so it can miss a helper that ignores the handle.
@@ -70,10 +70,25 @@ With both `pool` and `poolArgument`, the name identifies the default pool.
 Omitting that argument or passing `undefined` uses the default, even if
 other arguments are present. For example, with the pool at index 1,
 `beginBoundedTransaction(5)` and `beginBoundedTransaction(5, undefined)`
-use the same default. An explicit pool overrides the default. Two calls
-that pass the same pool overlap, while calls that pass different pools
-stay quiet. If either pool argument cannot be resolved, a possible
-overlap is `unanalyzable`. The same comparison applies inside one helper.
+use the same default. Two explicit pools overlap when they resolve
+to the same object. Distinct explicit pools stay quiet.
+
+The rule compares a default pool with an explicit pool only for factories
+that set `pool`. If a factory sets `poolArgument` without `pool`, the rule
+skips calls that omit the pool argument when comparing transactions.
+For example, holding `begin()` open while calling `begin(replica)` stays
+quiet, as does the reverse order. Naming the default with `pool` enables
+the comparison. The rule then reports `unanalyzable` in either order because
+`replica` could be the default pool. A name alone cannot identify the
+JavaScript object the factory uses.
+
+When a local or imported helper forwards a parameter, omission and
+`undefined` first apply the helper’s own default. For example, given
+`function forward(pool = other) { return begin(pool) }`, calling `forward()` passes `other`.
+Without a parameter default, the factory default applies. An unresolved
+default or pool expression is `unanalyzable`. The rule also reports
+uncertainty when a second helper forwards its parameter to a named
+factory, since the intermediate call may bypass the checkout.
 
 Without a configured pool position, an argument such as
 `beginTransaction({ client: readPool })` can redirect a hidden pool.

@@ -637,6 +637,7 @@ test("per-item query configuration exports optional capped cursor exemption", ()
   assert.match(declarations, /effects: string\[\];/);
   assert.match(declarations, /allow\?: QueryReachedPerItemAllowEntry\[\];/);
   assert.match(declarations, /exemptCappedCursorPageReads\?: boolean;/);
+  assert.match(declarations, /checkRecursion\?: boolean;/);
   assert.match(declarations, /languages\?: string\[\];/);
   assert.match(declarations, /export interface QueryReachedPerItemAllowEntry/);
   assert.match(declarations, /file: string;/);
@@ -1694,6 +1695,7 @@ test("effects and RSC expose optional source gaps", () => {
 
 test("incomplete edits have typed graph and symbol diagnostics", () => {
   const symbols = readFileSync(join(packageRoot, "symbol-traversal-types.d.ts"), "utf8");
+  assert.match(symbols, /namesNotListed\?: true;/);
   assert.match(symbols, /unanalyzed\?: .*UnanalyzedFile\[\];/);
   const diagnostics = readFileSync(join(packageRoot, "traversal-diagnostics.d.ts"), "utf8");
   assert.match(diagnostics, /"source-parse-error"/);

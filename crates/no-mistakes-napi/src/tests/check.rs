@@ -47,6 +47,8 @@ mod check_nested_controls;
 mod check_react_consumed_directives;
 #[path = "check_redirect_suppression.rs"]
 mod check_redirect_suppression;
+#[path = "check_shared_pending_id.rs"]
+mod check_shared_pending_id;
 #[path = "check_suppression.rs"]
 mod check_suppression;
 #[path = "check_suppression_audit.rs"]

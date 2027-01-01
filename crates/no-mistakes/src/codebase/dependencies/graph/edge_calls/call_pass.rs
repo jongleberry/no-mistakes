@@ -46,3 +46,29 @@ fn merge_call_passes(parts: Vec<CallPass>) -> CallPass {
     }
     all
 }
+
+impl CallSiteResolution<'_, '_> {
+    // Resolve after draining the ordinary call diagnostics. A value read is
+    // neither a call edge nor a reason to mark an unrelated call incomplete.
+    fn collect_recursion_values(&self, file: &TsFileFacts, prerequisites: &mut CallPrerequisites) {
+        for (specifier, name) in file.recursion_facts.failed_imports.as_deref().unwrap_or_default() {
+            let Some(path) = self.resolver.resolve(specifier, self.path) else { continue };
+            if let ExportedCallableResolution::Callable(file, scope, Some(id)) = resolve_exported_callable(
+                self.edge_inputs, self.facts, self.resolver, &path, name, self.indexes,
+                &mut ExportResolutionTrace::default(),
+            ) {
+                prerequisites.escaped_callables.insert(NodeId::callable(file, scope, id));
+            }
+        }
+        for value in &file.recursion_facts.imported_values {
+            let (_, site) = self.resolve(value);
+            prerequisites.escaped_callables.extend(site.target_nodes().cloned());
+        }
+    }
+}
+
+impl DepGraph {
+    pub fn callable_used_as_imported_value(&self, owner: &NodeId) -> bool {
+        self.call_prerequisites.escaped_callables.contains(owner)
+    }
+}

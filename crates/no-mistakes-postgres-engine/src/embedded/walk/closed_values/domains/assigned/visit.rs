@@ -68,7 +68,10 @@ impl<'a> Visit<'a> for Assigned {
     }
 
     fn visit_assignment_expression(&mut self, assign: &AssignmentExpression<'a>) {
-        for_each_assigned_name(&assign.left, &mut |name| self.write(name));
+        for_each_assigned_name(&assign.left, &mut |name| {
+            self.write(name);
+            self.note_capture_mutation_name(name);
+        });
         self.note_assignment_share(assign);
         if let Some(member) = assign
             .left
@@ -164,6 +167,18 @@ impl<'a> Visit<'a> for Assigned {
 
     fn visit_call_expression(&mut self, call: &oxc_ast::ast::CallExpression<'a>) {
         self.note_call_escapes(&call.callee, &call.arguments, call.span.end);
+        if let oxc_ast::ast::Expression::StaticMemberExpression(member) =
+            unwrap_ts_wrappers(&call.callee)
+        {
+            if member.property.name.as_str() == "append" {
+                self.note_capture_mutation_root(&member.object);
+            }
+        }
+        for argument in &call.arguments {
+            if let Some(expression) = argument.as_expression() {
+                self.note_capture_mutation_root(expression);
+            }
+        }
         walk::walk_call_expression(self, call);
     }
 

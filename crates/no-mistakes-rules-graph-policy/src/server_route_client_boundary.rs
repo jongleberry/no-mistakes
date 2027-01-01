@@ -34,7 +34,17 @@ pub fn extract_program(
     source: &str,
     program: &oxc_ast::ast::Program<'_>,
 ) -> FileFacts {
-    extract_scoped_program(path, source, program, None)
+    // The standalone check has no prepared semantic model.
+    let built = (source.contains("fetch") || source.contains(r"\u"))
+        .then(|| oxc_semantic::SemanticBuilder::new().build(program));
+    let scope = built.as_ref().map(|built| {
+        no_mistakes_core::codebase::ts_source::facts::react_analysis::BoundaryScope {
+            scope: built.semantic.scoping(),
+            loaders: &[],
+            non_loaders: &[],
+        }
+    });
+    extract_scoped_program(path, source, program, scope)
 }
 
 pub fn extract_scoped_program(

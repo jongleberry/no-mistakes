@@ -4,6 +4,7 @@ use no_mistakes_core::codebase::check_facts::CheckFactMap;
 use no_mistakes_core::config::v2::NoMistakesConfig;
 use std::path::Path;
 
+mod declarations;
 #[path = "tests/review_fixes.rs"]
 mod review_fixes;
 

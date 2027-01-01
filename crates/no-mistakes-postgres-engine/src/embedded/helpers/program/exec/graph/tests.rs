@@ -3,6 +3,15 @@ use super::{CallArg, Container, Pairs, Val};
 
 #[test]
 fn shared_execution_values_and_call_shapes_compare_by_content() {
+    assert!(Val::TypeName == Val::TypeName);
+    assert!(
+        Val::Typed(crate::embedded::helpers::program::ScalarType::String)
+            == Val::Typed(crate::embedded::helpers::program::ScalarType::String)
+    );
+    assert!(
+        Val::Typed(crate::embedded::helpers::program::ScalarType::String)
+            != Val::Typed(crate::embedded::helpers::program::ScalarType::Number)
+    );
     let chain = |leaf: Val| {
         (0..25).fold(leaf, |child, _| {
             let array = Val::Arr(vec![child.clone(), child].into());

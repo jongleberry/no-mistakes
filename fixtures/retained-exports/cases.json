@@ -1,5 +1,9 @@
 [
   ["next-nested", "site/app/page.tsx", "Home", "next-page", 0, false],
+  ["next-nested", "site/app/page.tsx", "dynamic", "next-page", 0, false],
+  ["next-nested", "site/app/page.tsx", "generateMetadata", "next-page", 0, false],
+  ["next-nested", "site/app/page.tsx", "viewport", null, 0, false],
+  ["next-nested", "site/app/page.tsx", "helper", null, 0, false],
   ["next-nested", "other/app/page.tsx", "Home", null, 0, false],
   ["next-nested", "site/next.config.ts", "default", "next-config", 0, false],
   ["inferred", "src/extension.web.ts", "activate", "vscode-extension", 0, false],

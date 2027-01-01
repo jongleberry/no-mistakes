@@ -3,8 +3,8 @@ use super::navigations::uses_project_page;
 use super::playwright::is_page;
 use super::{Arguments, Evaluator, Site, Value, Values};
 use crate::navigation::ir::{Expr, List};
-use crate::playwright_urls::callee::is_candidate_url;
-use crate::playwright_urls::callee::{navigation_helper, NavigationHelper};
+use crate::playwright_urls::callee::{destination_slot, is_candidate_url, Destination};
+use crate::playwright_urls::callee::{navigation_helper, search_targets, NavigationHelper};
 
 /// Whether a non-URL helper argument can still be an unreadable destination.
 pub(super) fn is_unreadable(slot: &Values, value: Value, texts: &[String]) -> bool {
@@ -42,29 +42,23 @@ impl Evaluator<'_> {
         // A configured index selects the argument. Otherwise, like the literal
         // collector, take the first URL-bearing one, since a label can precede it.
         let page = arguments.given.first().is_some_and(uses_project_page);
-        // A single remaining argument can be relative. With several, a
-        // label must not become a route just because the path is unknown.
-        let remaining = &self.list(site.0, inputs)[usize::from(page)..];
-        let values = if let Some(index) = destination {
-            let all = self.list(site.0, inputs);
-            let absent = all
-                .get(index)
-                .is_none_or(|id| matches!(self.expression(site.0, *id), Expr::Undefined));
-            if absent && !arguments.missing.contains(Value::Unknown) {
-                self.navigations.remove(&site);
-                return;
-            }
-            arguments.get(index)
-        } else {
-            match remaining {
-                [id] if !matches!(self.expression(site.0, *id), Expr::Undefined) => {
-                    arguments.get(usize::from(page))
-                }
-                [_, _, ..] => self.helper_urls(arguments, usize::from(page)),
-                _ => {
+        let all = self.list(site.0, inputs);
+        let values = match destination_slot(destination, page, all.len()) {
+            Destination::Slot(index) => {
+                let absent = all
+                    .get(index)
+                    .is_none_or(|id| matches!(self.expression(site.0, *id), Expr::Undefined));
+                if absent && (destination.is_none() || !arguments.missing.contains(Value::Unknown))
+                {
                     self.navigations.remove(&site);
                     return;
                 }
+                arguments.get(index)
+            }
+            Destination::Search(start) => self.helper_urls(arguments, start),
+            Destination::Missing => {
+                self.navigations.remove(&site);
+                return;
             }
         };
         self.navigations.insert(site, (values, page));
@@ -72,32 +66,26 @@ impl Evaluator<'_> {
 
     fn helper_urls(&self, arguments: &Arguments, start: usize) -> Values {
         let mut urls = Values::default();
-        for slot in arguments
+        let slots = arguments
             .given
             .iter()
             .skip(start)
-            .chain([&arguments.missing])
-        {
-            // A loop can put a path here on one iteration and a label on
-            // another. Only stop if every alternative is a destination.
-            let mut certain = !slot.is_empty();
-            for value in slot.iter() {
-                if matches!(value, Value::Text(id) if is_candidate_url(&self.texts[id as usize])) {
-                    urls.insert(value);
-                } else {
-                    // An unknown or partly unreadable argument may itself be
-                    // the destination. Keep the warning even if a later URL is certain.
-                    if super::helper_argument::is_unreadable(slot, value, &self.texts) {
-                        urls.insert(value);
-                    }
-                    certain = false;
+            .chain([&arguments.missing]);
+        let certain = search_targets(
+            slots.map(|slot| slot.iter().map(move |value| (slot, value))),
+            |(slot, value)| {
+                if is_unreadable(slot, value, &self.texts) {
+                    return None;
                 }
-            }
-            if certain {
-                return urls;
-            }
+                Some(matches!(value, Value::Text(id) if is_candidate_url(&self.texts[id as usize])))
+            },
+            |(_, value)| {
+                urls.insert(value);
+            },
+        );
+        if !certain {
+            urls.insert(Value::Unknown);
         }
-        urls.insert(Value::Unknown);
         urls
     }
 }

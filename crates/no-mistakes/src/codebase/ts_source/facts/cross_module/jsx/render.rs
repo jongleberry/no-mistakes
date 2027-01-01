@@ -132,7 +132,7 @@ impl Collector<'_, '_> {
     }
 }
 
-fn return_expression<'a, 'b>(body: &'b FunctionBody<'a>) -> Option<&'b Expression<'a>> {
+pub(super) fn return_expression<'a, 'b>(body: &'b FunctionBody<'a>) -> Option<&'b Expression<'a>> {
     let [Statement::ReturnStatement(statement)] = body.statements.as_slice() else {
         return None;
     };

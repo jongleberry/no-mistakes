@@ -23,7 +23,7 @@ fn collect_symbol_edges_for_core(
     let graph_files = edge_inputs.graph_files;
     let interner = &edge_inputs.interner;
     let source_files = graph_files.import_sources(Some(facts));
-    let (edges, members) = collect_symbol_edges(
+    let (edges, evidence) = collect_symbol_edges(
         edge_inputs.root,
         SymbolGraphFiles {
             indexable: source_files.as_ref(),
@@ -42,7 +42,7 @@ fn collect_symbol_edges_for_core(
         let reads = collect_module_read_edges(
             source_files.as_ref(),
             &edges,
-            &members,
+            &evidence.members,
             facts,
             edge_inputs.plan.jsdoc_imports,
             |specifier, kind, path| {
@@ -59,6 +59,7 @@ fn collect_symbol_edges_for_core(
         );
         selectors.1.module_read_edges.extend(reads);
     });
+    selectors.1.bare_import_edges = evidence.bare_imports;
     selectors.0.extend(edges);
     selectors
         .0

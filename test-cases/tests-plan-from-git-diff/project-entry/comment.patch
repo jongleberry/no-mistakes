@@ -1,0 +1,9 @@
+diff --git a/playwright.config.ts b/playwright.config.ts
+--- a/playwright.config.ts
++++ b/playwright.config.ts
+@@ -12,3 +12,4 @@
+     { name: 'chromium', dependencies: ['setup'], timeout },
+-    { name: 'firefox', use: devices['Desktop Firefox'] },
++    // Limit concurrency on shared runners.
++    { name: 'firefox', workers: 1, use: devices['Desktop Firefox'] },
+   ],

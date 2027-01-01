@@ -6,6 +6,8 @@ pub mod literals;
 pub mod load;
 pub mod merge;
 pub mod parse;
+mod project_change;
+pub use project_change::outside_projects;
 pub mod selection;
 pub mod types;
 pub mod writes;

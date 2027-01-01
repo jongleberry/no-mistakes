@@ -57,18 +57,18 @@ pub fn generate_configured_plan_with_prepared(
         }
     }
     let (graph, json_assets) = graph::prepared_graph(prepared, timing)?;
-    let discovered_tests = cargo_view
-        .as_ref()
+    let roots = project_entry::roots(prepared, graph, framework, changed_files);
+    let discovered_tests = cargo_view.as_ref()
         .map_or(discovered_tests, |view| &view.filtered_discovered);
     let all_tests = discovered_tests.tests.clone();
     let global_limit = limit_count(effective_limit.as_ref(), all_tests.len()).unwrap_or(all_tests.len());
-    let all_test_set = cargo_view
-        .as_ref()
+    let all_test_set = cargo_view.as_ref()
         .map_or(all_test_set, |view| view.candidate_test_set.clone());
     let (
         native_dependency_candidates, native_semantic_seeds, lockfile_seed_result,
         vitest_setup_fallback, selection,
     ) = no_mistakes_core::perf_trace::trace("tests_plan.select", || -> Result<_> {
+        let changed_files = roots.as_ref();
         let test_filter = prepared.test_filter().clone();
         let coverage_hints = build_coverage_hints_from_prepared(prepared, config, framework, diff_files, &all_tests, graph);
         let json_assets = crate::prepared_plan::javascript_dependency_framework(Some(framework))

@@ -174,7 +174,7 @@ fn bun_reexport_edges_match_snapshot() {
         .iter()
         .map(|value| value.as_u64().unwrap())
         .collect::<Vec<_>>();
-    kinds_lines.sort();
+    kinds_lines.sort_unstable();
     assert_eq!(kinds_lines, vec![8, 9, 10, 11, 12]);
     // DA:14,1 inside the template literal keeps its hit, so the ratio is 1/6 rather than 0/5.
     assert!(

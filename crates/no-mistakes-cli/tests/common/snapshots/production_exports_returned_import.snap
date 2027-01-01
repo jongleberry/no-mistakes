@@ -38,7 +38,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/__tests__/worker.test.mts",
           "line": 3,
-          "message": "cannot analyze production export importers: production export consumers for `main`, `testOnly` include unknown import selectors: src/__tests__/worker.test.mts:3 `../worker.mjs` (dynamic or require selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `main`, `testOnly` include unknown import selectors: src/__tests__/worker.test.mts:3 `../worker.mjs` (dynamic or require selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "return import(\"../worker.mjs\");",
           "target": "unanalyzable"

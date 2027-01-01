@@ -25,6 +25,10 @@ pub use installed_package::{installed_package, InstalledPackage};
 use name::package_name;
 pub use source::{matches_runtime_export, resolve_source};
 
+pub fn exports_subpath_files(exports: &serde_json::Value, subpath: &str) -> Option<Vec<String>> {
+    exports::subpath_files(exports, subpath).ok()
+}
+
 pub fn resolve_in_context(
     specifier: &str,
     importer: &Path,

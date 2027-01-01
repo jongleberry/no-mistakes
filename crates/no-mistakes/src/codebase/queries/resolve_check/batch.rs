@@ -1,6 +1,6 @@
 use super::{
     ignored, import_rows, module_url_rows, unresolved_glob_alias_rows, ImportRow, Importer,
-    ResolveCheckArgs, ResolveCheckReport, Status,
+    ResolveCheckArgs, ResolveCheckReport, ResolveCheckWarning, Status,
 };
 use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::queries::render::Report;
@@ -31,7 +31,7 @@ fn compute_target(
     resolver: &ImportResolver<'_>,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     ambient: &super::classification::AmbientModulesCache,
-) -> Result<(String, Vec<ImportRow>)> {
+) -> Result<(String, Vec<ImportRow>, Vec<ResolveCheckWarning>)> {
     let importer = Importer {
         file: &target.abs_file,
         tsconfig_path: config.tsconfig_path.as_deref(),
@@ -43,7 +43,7 @@ fn compute_target(
         sources: &target.sources,
         ambient,
     };
-    let mut rows = import_rows(importer, resolver, workspace, resolution_visible);
+    let (mut rows, warnings) = import_rows(importer, resolver, workspace, resolution_visible);
     rows.extend(unresolved_glob_alias_rows(
         &facts.namespaces.import_meta_globs,
         resolver,
@@ -56,7 +56,7 @@ fn compute_target(
         |call| module_url_candidates(call, &target.abs_file, resolver, workspace),
     ));
     let file = super::super::shared::rel_str(&target.abs_file, &target.root);
-    Ok((file, rows))
+    Ok((file, rows, warnings))
 }
 
 fn target_imports<'a>(

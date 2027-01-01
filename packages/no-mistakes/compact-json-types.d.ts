@@ -62,16 +62,28 @@ export interface CompactResolveCheckImport {
   ignoredBy?: ResolveCheckIgnoredBy;
 }
 
+export interface CompactResolveCheckWarning {
+  type: "ambient-declaration-incomplete";
+  /** Omitted when `messages[type]` supplies the template for this warning. */
+  message?: string;
+  /** Root-relative path of the file, directory, or tsconfig that could not be read or parsed. */
+  file: string;
+}
+
 export interface CompactResolveCheckRow {
   file: string;
   allResolve: boolean;
   imports: CompactResolveCheckImport[];
   /** Defaults to `[]` when omitted. */
   unresolved?: string[];
+  warnings?: CompactResolveCheckWarning[];
 }
 
 export interface CompactResolveCheckResult extends CompactResolveCheckRow {
   compactVersion: CompactJsonVersion;
+  /** Keep an inline message. Otherwise use messages[type], replacing every
+   * `{file}` with the row's file and `line {line}` with `line <line>` when present. */
+  messages?: Record<string, string>;
 }
 
 export interface CompactResolveCheckBatchResult {

@@ -278,5 +278,7 @@ test(
       tsconfig: "tsconfig.unreadable.json",
     });
     assert.equal(unreadable.allResolve, true);
+    assert.equal(unreadable.warnings?.[0]?.type, "ambient-declaration-incomplete");
+    assert.equal(unreadable.warnings?.[0]?.file, "broken-types/invalid.d.ts");
   },
 );

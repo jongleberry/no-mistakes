@@ -2,174 +2,195 @@
 //!
 //! Files are walked and read through the shared `SourceAccess` only when an
 //! installed-package subpath check is about to report an import `unresolved`.
-use crate::codebase::ts_resolver::{
-    load_tsconfig_declaration_scope, normalize_path, TsConfigDeclarationScope,
-};
+use crate::codebase::queries::shared::rel_str;
+use crate::codebase::ts_resolver::{normalize_path, TsConfigDeclarationScope};
 use crate::codebase::ts_source::SourceAccess;
 use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
 use crate::fx::FxHashSet;
 use dashmap::DashMap;
-use ignore::WalkBuilder;
-use oxc_ast::ast::{Declaration, Program, Statement, TSModuleReference};
-use std::collections::BTreeSet;
-use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+#[cfg(test)]
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, OnceLock};
 
-enum AmbientScope {
-    Incomplete,
-    Loaded {
-        exact: FxHashSet<String>,
-        patterns: Vec<(String, String)>,
-    },
+#[path = "ambient_load.rs"]
+mod load;
+#[path = "ambient_packages.rs"]
+mod packages;
+#[path = "ambient_refs.rs"]
+mod refs;
+use load::load_ambient_scope;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(in super::super) struct AmbientWarning {
+    pub(in super::super) file: PathBuf,
+    pub(in super::super) message: String,
+}
+
+pub(in super::super) enum AmbientCheck {
+    Declared,
+    Incomplete(Vec<AmbientWarning>),
+    NotDeclared,
+}
+
+struct SolutionRef {
+    path: PathBuf,
+    scope: Option<TsConfigDeclarationScope>,
+}
+
+struct AmbientScope {
+    exact: FxHashSet<String>,
+    patterns: Vec<(String, String)>,
+    warnings: Vec<AmbientWarning>,
+    solution_refs: Vec<SolutionRef>,
 }
 
 impl AmbientScope {
     fn matches(&self, specifier: &str) -> bool {
-        match self {
-            Self::Incomplete => true,
-            Self::Loaded { exact, patterns } => {
-                exact.contains(specifier)
-                    || patterns.iter().any(|(prefix, suffix)| {
-                        specifier.len() >= prefix.len() + suffix.len()
-                            && specifier.starts_with(prefix.as_str())
-                            && specifier.ends_with(suffix.as_str())
-                    })
-            }
-        }
+        self.exact.contains(specifier)
+            || self.patterns.iter().any(|(prefix, suffix)| {
+                specifier.len() >= prefix.len() + suffix.len()
+                    && specifier.starts_with(prefix.as_str())
+                    && specifier.ends_with(suffix.as_str())
+            })
     }
 }
 
 #[derive(Default)]
 pub(in super::super) struct AmbientModulesCache {
-    scopes: DashMap<PathBuf, Arc<AmbientScope>>,
+    scopes: DashMap<PathBuf, Arc<OnceLock<AmbientScope>>>,
+    #[cfg(test)]
+    loads: AtomicUsize,
 }
 
 impl AmbientModulesCache {
-    pub(super) fn declares(
+    #[cfg(test)]
+    pub(super) fn load_count(&self) -> usize {
+        self.loads.load(Ordering::SeqCst)
+    }
+
+    pub(super) fn check(
         &self,
         specifier: &str,
+        importer_file: &Path,
         root: &Path,
         tsconfig_path: Option<&Path>,
         sources: &dyn SourceAccess,
         workspace: &IndexedWorkspaceMap,
-    ) -> bool {
+    ) -> AmbientCheck {
         let Some(tsconfig_path) = tsconfig_path else {
-            return false;
+            return AmbientCheck::NotDeclared;
         };
-        if let Some(existing) = self.scopes.get(tsconfig_path) {
-            return existing.matches(specifier);
+        let mut visited = FxHashSet::default();
+        self.check_recursive(
+            specifier,
+            importer_file,
+            root,
+            tsconfig_path,
+            sources,
+            workspace,
+            &mut visited,
+        )
+    }
+
+    #[expect(clippy::too_many_arguments, reason = "recursive lookup inputs")]
+    fn check_recursive(
+        &self,
+        specifier: &str,
+        importer_file: &Path,
+        root: &Path,
+        tsconfig_path: &Path,
+        sources: &dyn SourceAccess,
+        workspace: &IndexedWorkspaceMap,
+        visited: &mut FxHashSet<PathBuf>,
+    ) -> AmbientCheck {
+        let key = normalize_path(tsconfig_path);
+        if !visited.insert(key.clone()) {
+            return AmbientCheck::NotDeclared;
         }
-        let loaded = Arc::new(load_ambient_scope(root, tsconfig_path, sources, workspace));
-        let cached = Arc::clone(
+        let slot = self.scope_for(root, &key, sources, workspace);
+        let scope = slot.get().expect("scope_for initializes OnceLock");
+        if !scope.solution_refs.is_empty() {
+            let mut warnings = scope.warnings.clone();
+            let matching = scope.solution_refs.iter().filter(|entry| {
+                entry
+                    .scope
+                    .as_ref()
+                    .is_some_and(|s| s.owns_importer(importer_file))
+            });
+            for entry in matching {
+                match self.check_recursive(
+                    specifier,
+                    importer_file,
+                    root,
+                    &entry.path,
+                    sources,
+                    workspace,
+                    visited,
+                ) {
+                    AmbientCheck::Declared => return AmbientCheck::Declared,
+                    AmbientCheck::Incomplete(extra) => warnings.extend(extra),
+                    AmbientCheck::NotDeclared => {}
+                }
+            }
+            return if warnings.is_empty() {
+                AmbientCheck::NotDeclared
+            } else {
+                AmbientCheck::Incomplete(warnings)
+            };
+        }
+        if scope.matches(specifier) {
+            AmbientCheck::Declared
+        } else if !scope.warnings.is_empty() {
+            AmbientCheck::Incomplete(scope.warnings.clone())
+        } else {
+            AmbientCheck::NotDeclared
+        }
+    }
+
+    fn scope_for(
+        &self,
+        root: &Path,
+        tsconfig_path: &Path,
+        sources: &dyn SourceAccess,
+        workspace: &IndexedWorkspaceMap,
+    ) -> Arc<OnceLock<AmbientScope>> {
+        let slot = Arc::clone(
             self.scopes
                 .entry(tsconfig_path.to_path_buf())
-                .or_insert(loaded)
+                .or_insert_with(|| Arc::new(OnceLock::new()))
                 .value(),
         );
-        cached.matches(specifier)
+        let _ = slot.get_or_init(|| {
+            #[cfg(test)]
+            self.loads.fetch_add(1, Ordering::SeqCst);
+            load_ambient_scope(root, tsconfig_path, sources, workspace)
+        });
+        slot
     }
 }
 
-fn collect_declaration_files(scope: Arc<TsConfigDeclarationScope>) -> Option<BTreeSet<PathBuf>> {
-    let mut candidates: BTreeSet<PathBuf> = scope.explicit_files().iter().cloned().collect();
-    for walk_root in scope.walk_roots() {
-        match std::fs::symlink_metadata(walk_root) {
-            Err(error) if error.kind() == ErrorKind::NotFound => continue,
-            Err(_) => return None,
-            Ok(_) => {}
-        }
-        let filter_scope = Arc::clone(&scope);
-        let walker = WalkBuilder::new(walk_root)
-            .standard_filters(false)
-            .filter_entry(move |entry| {
-                !entry.file_type().is_some_and(|ft| ft.is_dir())
-                    || !filter_scope.skips_dir(entry.path(), entry.depth() == 0)
-            })
-            .build();
-        for entry in walker {
-            let entry = entry.ok()?;
-            if entry.file_type().is_some_and(|ft| ft.is_file())
-                && scope.owns_declaration(entry.path())
-            {
-                candidates.insert(normalize_path(entry.path()));
-            }
-        }
-    }
-    Some(candidates)
-}
-
-fn load_ambient_scope(
+pub(super) fn to_report_warnings(
+    warnings: Vec<AmbientWarning>,
     root: &Path,
-    tsconfig_path: &Path,
-    sources: &dyn SourceAccess,
-    workspace: &IndexedWorkspaceMap,
-) -> AmbientScope {
-    let Some(scope) = load_tsconfig_declaration_scope(root, tsconfig_path, sources, workspace)
-    else {
-        return AmbientScope::Incomplete;
-    };
-    let Some(candidates) = collect_declaration_files(Arc::new(scope)) else {
-        return AmbientScope::Incomplete;
-    };
-    let mut exact = FxHashSet::default();
-    let mut patterns = Vec::new();
-    for path in candidates {
-        let source = match sources.read_source_path(&path) {
-            Ok(text) => text,
-            Err(error) if error.kind() == ErrorKind::NotFound => continue,
-            Err(_) => return AmbientScope::Incomplete,
-        };
-        let Ok(names) = no_mistakes_ts_facts::ast::with_program(&path, &source, |program, _| {
-            collect_ambient_names(program)
-        }) else {
-            return AmbientScope::Incomplete;
-        };
-        for name in names {
-            match name.split_once('*') {
-                None => {
-                    exact.insert(name);
-                }
-                Some((prefix, suffix)) if !suffix.contains('*') => {
-                    patterns.push((prefix.to_owned(), suffix.to_owned()));
-                }
-                Some(_) => {}
-            }
-        }
-    }
-    AmbientScope::Loaded { exact, patterns }
-}
-
-fn collect_ambient_names(program: &Program<'_>) -> Vec<String> {
-    let is_module = program.body.iter().any(|statement| match statement {
-        Statement::TSImportEqualsDeclaration(import) => matches!(
-            &import.module_reference,
-            TSModuleReference::ExternalModuleReference(_)
-        ),
-        other => matches!(
-            other,
-            Statement::ImportDeclaration(_)
-                | Statement::ExportDeclaration(_)
-                | Statement::ExportNamedDeclaration(_)
-                | Statement::ExportAllDeclaration(_)
-                | Statement::ExportFromDeclaration(_)
-                | Statement::ExportDefaultDeclaration(_)
-                | Statement::TSExportAssignment(_)
-        ),
-    });
-    if is_module {
-        return Vec::new();
-    }
-    program
-        .body
-        .iter()
-        .filter_map(|statement| match statement.as_declaration() {
-            Some(Declaration::TSExternalModuleDeclaration(module)) if module.declare => {
-                Some(no_mistakes_ts_facts::ast::js_literal(&module.id).into_owned())
-            }
-            _ => None,
+) -> Vec<super::super::ResolveCheckWarning> {
+    warnings
+        .into_iter()
+        .map(|warning| super::super::ResolveCheckWarning {
+            kind: "ambient-declaration-incomplete",
+            file: rel_str(&warning.file, root),
+            message: warning.message,
         })
         .collect()
+}
+
+fn make_warning(root: &Path, file: &Path, reason: &str) -> AmbientWarning {
+    let file = normalize_path(file);
+    let rel = rel_str(&file, root);
+    AmbientWarning {
+        file,
+        message: format!("{rel}: {reason}; ambient module declarations may be incomplete"),
+    }
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

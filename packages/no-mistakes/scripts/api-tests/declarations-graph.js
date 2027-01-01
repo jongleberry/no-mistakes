@@ -100,6 +100,8 @@ test("resolveCheck declarations mirror its mutually exclusive runtime inputs", (
   );
   assert.match(declarations, /"require-resolve" \| "url";/);
   assert.match(declarations, /ignoredBy\?: ResolveCheckIgnoredBy;/);
+  assert.match(declarations, /export interface ResolveCheckWarning \{/);
+  assert.match(declarations, /warnings\?: ResolveCheckWarning\[\];/);
 });
 
 test("resource call kinds declare module URL references", () => {

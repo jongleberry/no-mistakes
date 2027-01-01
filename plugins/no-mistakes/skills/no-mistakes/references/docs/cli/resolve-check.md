@@ -149,12 +149,23 @@ entries), or absent on disk in an installed package without `exports` is
 `unresolved`, even if an unexported file exists on disk. For erased and
 type-only imports, matching `@types` packages are checked before reporting
 the subpath `unresolved`. Before reporting a subpath `unresolved`, the check
-scans script declaration files included by the importing file’s `tsconfig.json`
-(including generated files such as `.next/types`) for a matching exact or
+scans script `.ts`/`.tsx`/`.mts`/`.cts` and declaration files
+(`.d.ts`/`.d.mts`/`.d.cts`) included by the importing file’s `tsconfig.json`
+(including generated files such as `.next/types`, with `files` bypassing
+`exclude` and literal `include` respecting `exclude`), files reached through
+`/// <reference path>` and `/// <reference types>`, `compilerOptions.types` and
+automatic `@types` / `typeRoots` packages, and owning referenced projects when
+the nearest config has `files: []` with `references` for a matching exact or
 single-`*` ambient `declare module` declaration (module augmentations with
-top-level `import`/`export` do not qualify). If a declaration matches, or if the
-tsconfig or included declaration files cannot all be read, the import stays
-`external`. Ordinary runs do not read those declaration files. For a mapped
+top-level `import`/`export` do not qualify). Ambient declarations that live only
+in un-included files reached via ordinary `import` edges are not walked. If a
+declaration matches, the import stays `external`. If the tsconfig, an extended
+base, a directory, a package manifest, a declaration/script file, or a
+`typesVersions`-only type package without a fallback entry cannot be read or
+parsed, the import stays `external` and the report emits a structured warning in
+`warnings` (`{ type: "ambient-declaration-incomplete", file, message }`) naming
+the failing path in both CLI and Node output. Ordinary runs do not read those
+files. For a mapped
 subpath the check looks for the target named by `exports`. Without an export
 map the file at the path itself can satisfy the check, walking outer
 `node_modules` copies if the nearer one lacks it. A wildcard key such as

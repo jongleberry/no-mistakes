@@ -56,11 +56,21 @@ entries), or lacks both `exports` and matching files on disk in `bundler`,
 `@types` packages before failing. Before reporting a subpath missing, the check
 looks for an ambient `declare module` declaration matching the exact name or a
 single-`*` pattern (such as `declare module 'next/root-params'` or
-`declare module '*.gql'`) in script declaration files included by the importing
-file's `tsconfig.json`, including generated files such as `.next/types`.
-Matching imports—and imports whose tsconfig or included declaration files
-cannot all be read—stay `external`. Ordinary runs do not read those declaration
-files. A file on disk cannot override a package's `exports` boundary. Node and
+`declare module '*.gql'`) in script `.ts`/`.tsx`/`.mts`/`.cts` and declaration
+files (`.d.ts`/`.d.mts`/`.d.cts`) included by the importing file's
+`tsconfig.json` (generated files such as `.next/types` included, with `files`
+bypassing `exclude` and `include` respecting `exclude`), files reached through
+`/// <reference path>` and `/// <reference types>`, `compilerOptions.types` and
+automatic `@types` / `typeRoots` packages, and owning referenced projects when
+the nearest config has `files: []` with `references`. Ambient declarations that
+only appear in un-included files reached via ordinary `import` edges are not
+walked. Matching imports stay `external`. When the tsconfig, an extended base,
+a directory, a package manifest, a declaration/script file, or a
+`typesVersions`-only type package without a fallback entry cannot be read or
+parsed, the import stays `external` and the report records the failing path in a
+structured `warnings` entry (`{ type: "ambient-declaration-incomplete", file,
+message }`) in both CLI and Node output. Ordinary runs do not read those files.
+A file on disk cannot override a package's `exports` boundary. Node and
 Bun builtins stay `external`, and packages with `typesVersions` (without
 `exports`) or unreadable manifests stay `external`. Legacy `node` mode keeps
 treating the bare import as external when no alias matches.

@@ -179,7 +179,7 @@ fn workspace_target_outside_prepared_visibility_is_unresolved() {
         .find(|(_, imp)| imp.specifier == "@fx/lib/target")
         .unwrap();
     let ambient = super::classification::AmbientModulesCache::default();
-    let row = classify(
+    let (row, warnings) = classify(
         import,
         index,
         &import.specifier,
@@ -198,6 +198,7 @@ fn workspace_target_outside_prepared_visibility_is_unresolved() {
         &target.session.workspace(&root),
         &visible,
     );
+    assert!(warnings.is_empty());
     assert!(row.status == Status::Unresolved);
     assert!(row.resolved.is_none());
 }

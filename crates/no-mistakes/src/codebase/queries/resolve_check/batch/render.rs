@@ -39,6 +39,9 @@ impl Report for BatchResolveCheckReport {
                     _ => writeln!(w, "- external: `{}`", row.specifier)?,
                 }
             }
+            for warning in &result.warnings {
+                writeln!(w, "- warning: `{}` — {}", warning.file, warning.message)?;
+            }
         }
         Ok(())
     }

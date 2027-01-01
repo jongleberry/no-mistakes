@@ -181,4 +181,26 @@ fn resolve_check_napi_matches_ambient_module_declarations() {
         }),
     );
     assert_eq!(unreadable["allResolve"], true);
+    assert_eq!(
+        unreadable["warnings"][0]["type"],
+        json!("ambient-declaration-incomplete")
+    );
+    assert_eq!(
+        unreadable["warnings"][0]["file"],
+        json!("broken-types/invalid.d.ts")
+    );
+
+    let prog_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/resolve-check-ambient-program/fixture")
+        .display()
+        .to_string();
+    let prog = call_compact_query(
+        resolve_check_json_impl,
+        json!({ "root": prog_root, "file": "src/index.ts" }),
+    );
+    assert_eq!(
+        prog["unresolved"],
+        json!(["canvas-kit/from-augment", "canvas-kit/missing"])
+    );
+    assert!(prog.get("warnings").is_none());
 }

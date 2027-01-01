@@ -1,14 +1,31 @@
-/// Declaration-file scope derived from a single `tsconfig.json` for lazy ambient
-/// `declare module` lookup.
+/// Declaration-file and script-file scope derived from a single `tsconfig.json`
+/// for lazy ambient `declare module` lookup.
 #[doc(hidden)]
 pub struct TsConfigDeclarationScope {
+    config_dir: PathBuf,
     matcher: ConfigMatcher,
     explicit_files: Vec<PathBuf>,
     walk_roots: Vec<PathBuf>,
     include_node_modules: bool,
+    types: Option<(Vec<String>, PathBuf)>,
+    type_roots: Option<Vec<PathBuf>>,
+    solution_references: Vec<PathBuf>,
+}
+
+/// Reason a tsconfig could not be loaded completely for ambient lookup.
+#[doc(hidden)]
+#[derive(Clone, Debug)]
+pub struct TsConfigScopeError {
+    pub file: PathBuf,
+    pub message: String,
 }
 
 impl TsConfigDeclarationScope {
+    #[doc(hidden)]
+    pub fn config_dir(&self) -> &Path {
+        &self.config_dir
+    }
+
     #[doc(hidden)]
     pub fn explicit_files(&self) -> &[PathBuf] {
         &self.explicit_files
@@ -20,8 +37,30 @@ impl TsConfigDeclarationScope {
     }
 
     #[doc(hidden)]
-    pub fn owns_declaration(&self, path: &Path) -> bool {
-        is_declaration_path(path) && self.matcher.owns_source(path)
+    pub fn types(&self) -> Option<(&[String], &Path)> {
+        self.types
+            .as_ref()
+            .map(|(names, dir)| (names.as_slice(), dir.as_path()))
+    }
+
+    #[doc(hidden)]
+    pub fn type_roots(&self) -> Option<&[PathBuf]> {
+        self.type_roots.as_deref()
+    }
+
+    #[doc(hidden)]
+    pub fn solution_references(&self) -> &[PathBuf] {
+        &self.solution_references
+    }
+
+    #[doc(hidden)]
+    pub fn owns_ts_source(&self, path: &Path) -> bool {
+        is_ts_only_source(path) && self.matcher.owns_source(path)
+    }
+
+    #[doc(hidden)]
+    pub fn owns_importer(&self, path: &Path) -> bool {
+        self.matcher.owns_source(path)
     }
 
     #[doc(hidden)]
@@ -36,15 +75,15 @@ impl TsConfigDeclarationScope {
     }
 }
 
-/// Load the declaration files and walk roots covered by `tsconfig_path`.
-/// Returns `None` when the config (or an extended base) cannot be read completely.
+/// Load the TypeScript sources, walk roots, `types`/`typeRoots`, and solution
+/// references covered by `tsconfig_path`.
 #[doc(hidden)]
 pub fn load_tsconfig_declaration_scope(
     root: &Path,
     tsconfig_path: &Path,
     sources: &dyn crate::source_access::SourceAccess,
     workspace: &crate::workspace_resolution::IndexedWorkspaceMap,
-) -> Option<TsConfigDeclarationScope> {
+) -> Result<TsConfigDeclarationScope, TsConfigScopeError> {
     let path = normalize_path(tsconfig_path);
     let mut builder = CatalogBuilder::new(
         root,
@@ -53,22 +92,51 @@ pub fn load_tsconfig_declaration_scope(
         Some(sources),
         Some(workspace),
     );
-    let effective = builder.load_effective(&path).ok()?;
+    let effective = builder
+        .load_effective(&path)
+        .map_err(|message| TsConfigScopeError {
+            file: path.clone(),
+            message,
+        })?;
     if effective.missing_base {
-        return None;
+        let message = builder
+            .diagnostics
+            .iter()
+            .find(|diag| matches!(diag.kind, TsConfigDiagnosticKind::InvalidExtends))
+            .or_else(|| builder.diagnostics.first())
+            .map(|diag| diag.detail.clone())
+            .unwrap_or_else(|| "extended tsconfig could not be loaded".to_owned());
+        return Err(TsConfigScopeError {
+            file: path,
+            message,
+        });
     }
+    let matcher = effective.matcher();
+    let solution_references = if effective.files.as_ref().is_some_and(BTreeSet::is_empty)
+        && effective.includes.as_ref().is_none_or(Vec::is_empty)
+        && !effective.references.is_empty()
+    {
+        effective
+            .references
+            .iter()
+            .map(|reference| normalize_path(reference))
+            .collect()
+    } else {
+        Vec::new()
+    };
     let mut explicit_files = Vec::new();
     if let Some(files) = &effective.files {
+        // TypeScript `files` bypasses `exclude`.
         explicit_files.extend(
             files
                 .iter()
-                .filter(|file| is_declaration_path(file))
+                .filter(|file| is_ts_only_source(file))
                 .map(|file| normalize_path(file)),
         );
     }
     let mut walk_roots = Vec::new();
     if let Some(includes) = &effective.includes {
-        collect_include_targets(includes, &mut explicit_files, &mut walk_roots);
+        collect_include_targets(includes, &matcher, &mut explicit_files, &mut walk_roots);
     } else if effective.files.is_none() {
         walk_roots.push(normalize_path(&effective.dir));
     }
@@ -78,16 +146,21 @@ pub fn load_tsconfig_declaration_scope(
         .includes
         .as_ref()
         .is_some_and(|rules| rules.iter().any(|rule| rule.value.contains("node_modules")));
-    Some(TsConfigDeclarationScope {
-        matcher: effective.matcher(),
+    Ok(TsConfigDeclarationScope {
+        config_dir: normalize_path(&effective.dir),
+        matcher,
         explicit_files,
         walk_roots: collapse_walk_roots(walk_roots),
         include_node_modules,
+        types: effective.type_options.types.flatten(),
+        type_roots: effective.type_options.type_roots.flatten(),
+        solution_references,
     })
 }
 
 fn collect_include_targets(
     includes: &[PatternInput],
+    matcher: &ConfigMatcher,
     explicit_files: &mut Vec<PathBuf>,
     walk_roots: &mut Vec<PathBuf>,
 ) {
@@ -101,8 +174,11 @@ fn collect_include_targets(
             continue;
         }
         let full = normalize_path(&base.join(clean));
-        if is_declaration_path(&full) {
-            explicit_files.push(full);
+        if is_ts_only_source(&full) {
+            // Literal `include` entries still respect `exclude` and `outDir`.
+            if matcher.owns_source(&full) {
+                explicit_files.push(full);
+            }
         } else if full.extension().is_none() {
             walk_roots.push(full);
         }

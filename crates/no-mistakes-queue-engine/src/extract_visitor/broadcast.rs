@@ -40,6 +40,14 @@ impl<'a> QueueVisitor<'a> {
 
     pub(crate) fn broadcast_subject_filter(&self, arguments: &[Argument<'a>]) -> SubjectFilter {
         let mut filter = SubjectFilter::default();
+        if arguments
+            .iter()
+            .take(3)
+            .any(|argument| matches!(argument, Argument::SpreadElement(_)))
+        {
+            filter.unreadable = true;
+            return filter;
+        }
         let Some(options) = arguments
             .get(2)
             .and_then(Argument::as_expression)

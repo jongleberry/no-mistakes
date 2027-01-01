@@ -20,8 +20,10 @@ one dot-separated segment, and a final `>` matches one or more trailing
 segments. Local and imported string constants resolve like job names. Direct
 subscribers, subclasses of `BroadcastWorker`, and configured factories whose
 implementations construct one are followed; a fixed implementation filter or
-a forwarded call-site options object supplies the filter. Subscriptions do
-not become nodes; the subscriber file is the worker endpoint. `Queue` and
+a forwarded call-site options object supplies the filter. The implementation
+is followed through named, renamed, and star re-exports. A missing or
+ambiguous implementation, or a spread at or before that options argument,
+makes the filter unreadable. Subscriptions do not become nodes; the subscriber file is the worker endpoint. `Queue` and
 `Broadcast` with one name share the glide-mq stream, so `add` can reach a
 `BroadcastWorker` and `publish` can reach a plain `Worker`. An unreadable
 subject or filter is reported as unresolved and adds no certain edge, while

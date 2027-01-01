@@ -45,15 +45,17 @@ fn broadcast_edges_follow_subject_filters_and_streams() {
         "src/events-broadcast.ts#audit.created.deep -> src/filtered-subscriber.ts",
         "src/events-broadcast.ts#audit.created.deep -> src/unfiltered-subscriber.ts",
         "src/events-broadcast.ts#inventory.updated -> src/unfiltered-subscriber.ts",
-        "src/events-broadcast.ts#orders.placed -> src/filtered-subscriber.ts",
-        "src/events-broadcast.ts#orders.placed -> src/class-subscriber.ts",
-        "src/events-broadcast.ts#orders.placed -> src/factory-filtered-subscriber.ts",
-        "src/events-broadcast.ts#orders.placed -> src/factory-fixed-subscriber.ts",
-        "src/events-broadcast.ts#orders.placed -> src/unfiltered-subscriber.ts",
+        "src/events-broadcast.ts#inventory.updated -> src/star-barrel-subscriber.ts",
+        "src/events-broadcast.ts#orders.created -> src/barrel-subscriber.ts",
+        "src/events-broadcast.ts#orders.created -> src/filtered-subscriber.ts",
+        "src/events-broadcast.ts#orders.created -> src/class-subscriber.ts",
+        "src/events-broadcast.ts#orders.created -> src/factory-filtered-subscriber.ts",
+        "src/events-broadcast.ts#orders.created -> src/factory-fixed-subscriber.ts",
+        "src/events-broadcast.ts#orders.created -> src/unfiltered-subscriber.ts",
         "src/events-broadcast.ts#orders.placed.customer -> src/unfiltered-subscriber.ts",
         "src/inventory-publisher.ts -> src/events-broadcast.ts#inventory.updated",
         "src/nested-order-publisher.ts -> src/events-broadcast.ts#orders.placed.customer",
-        "src/order-publisher.ts -> src/events-broadcast.ts#orders.placed",
+        "src/order-publisher.ts -> src/events-broadcast.ts#orders.created",
         "src/other-broadcast.ts#orders.placed -> src/other-stream-subscriber.ts",
         "src/other-order-publisher.ts -> src/other-broadcast.ts#orders.placed",
     ]
@@ -73,6 +75,13 @@ fn broadcast_edges_do_not_link_unreadable_filters_as_certain() {
     assert!(!text.contains("factory-unreadable-subscriber.ts"), "{text}");
     assert!(
         !text.contains("factory-internal-unreadable-subscriber.ts"),
+        "{text}"
+    );
+    assert!(!text.contains("renamed-barrel-subscriber.ts"), "{text}");
+    assert!(!text.contains("ambiguous-barrel-subscriber.ts"), "{text}");
+    assert!(!text.contains("spread-subscriber.ts"), "{text}");
+    assert!(
+        !text.contains("spread-before-options-subscriber.ts"),
         "{text}"
     );
     assert!(!text.contains("dynamic-publisher.ts"), "{text}");
@@ -118,6 +127,9 @@ fn unreadable_broadcast_details_are_reported_as_uncertain() {
         "src/class-unreadable-subscriber.ts",
         "src/factory-unreadable-subscriber.ts",
         "src/factory-internal-unreadable-subscriber.ts",
+        "src/ambiguous-barrel-subscriber.ts",
+        "src/spread-subscriber.ts",
+        "src/spread-before-options-subscriber.ts",
     ] {
         assert!(
             diagnostics.iter().any(|diagnostic| {
@@ -127,13 +139,20 @@ fn unreadable_broadcast_details_are_reported_as_uncertain() {
             "{file} {report}"
         );
     }
-    assert!(
-        !diagnostics.iter().any(|diagnostic| {
-            diagnostic["file"] == "src/filtered-subscriber.ts"
-                && diagnostic["message"] == "dynamic or unresolved queue worker"
-        }),
-        "{report}"
-    );
+    for file in [
+        "src/filtered-subscriber.ts",
+        "src/barrel-subscriber.ts",
+        "src/renamed-barrel-subscriber.ts",
+        "src/star-barrel-subscriber.ts",
+    ] {
+        assert!(
+            !diagnostics.iter().any(|diagnostic| {
+                diagnostic["file"] == file
+                    && diagnostic["message"] == "dynamic or unresolved queue worker"
+            }),
+            "{file} {report}"
+        );
+    }
 }
 
 #[test]
@@ -167,6 +186,18 @@ fn changed_broadcast_subscribers_select_publishing_tests() {
                 "src/factory-fixed-subscriber.ts",
                 &["src/dynamic.test.ts", "src/order.test.ts"][..],
             ),
+            (
+                "src/barrel-subscriber.ts",
+                &["src/dynamic.test.ts", "src/order.test.ts"][..],
+            ),
+            ("src/renamed-barrel-subscriber.ts", &[][..]),
+            (
+                "src/star-barrel-subscriber.ts",
+                &["src/dynamic.test.ts", "src/inventory.test.ts"][..],
+            ),
+            ("src/ambiguous-barrel-subscriber.ts", &events_tests[..]),
+            ("src/spread-subscriber.ts", &events_tests[..]),
+            ("src/spread-before-options-subscriber.ts", &events_tests[..]),
             ("src/unfiltered-subscriber.ts", &events_tests[..]),
             ("src/class-unreadable-subscriber.ts", &events_tests[..]),
             ("src/factory-unreadable-subscriber.ts", &events_tests[..]),

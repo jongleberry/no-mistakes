@@ -1,13 +1,15 @@
 //! Broadcast constructor metadata propagated through configured worker factories.
 use crate::extract::FileFacts;
-use crate::extract_model::WorkerFactory;
 use crate::PathRemapper;
 use no_mistakes_ts_analysis::ts_resolver::ImportResolverFacade;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
+#[path = "factory_broadcast_owner.rs"]
+mod owner;
+
 #[derive(Clone, PartialEq, Eq)]
-enum Shape {
+pub(super) enum Shape {
     Forwarded(usize),
     Fixed(Vec<String>),
     Unreadable,
@@ -24,10 +26,9 @@ pub(crate) fn resolve<R: ImportResolverFacade>(
             let Some(factory) = &worker.worker_factory else {
                 continue;
             };
-            let Some((owner, exported)) = owner(file, path, factory, resolver, remapper) else {
-                continue;
-            };
-            if let Some(shape) = shape(facts, &owner, &exported) {
+            if let Some(shape) =
+                owner::factory_shape(facts, file, path, factory, resolver, remapper)
+            {
                 updates.push((path.clone(), index, shape));
             }
         }
@@ -39,56 +40,33 @@ pub(crate) fn resolve<R: ImportResolverFacade>(
         else {
             continue;
         };
-        worker.broadcast = true;
-        match shape {
-            Shape::Forwarded(2) => {
-                // Extraction already read the third call argument into the subject fields.
-            }
-            Shape::Forwarded(_) => {
-                worker.subjects.clear();
-                worker.subject_imports.clear();
-                worker.subjects_unreadable = true;
-            }
-            Shape::Fixed(subjects) => {
-                worker.subjects = subjects;
-                worker.subject_imports.clear();
-                worker.subjects_unreadable = false;
-            }
-            Shape::Unreadable => {
-                worker.subjects.clear();
-                worker.subject_imports.clear();
-                worker.subjects_unreadable = true;
-            }
-        }
+        apply_shape(worker, shape);
     }
 }
 
-fn owner<R: ImportResolverFacade>(
-    file: &FileFacts,
-    path: &std::path::Path,
-    factory: &WorkerFactory,
-    resolver: &R,
-    remapper: &dyn PathRemapper,
-) -> Option<(PathBuf, String)> {
-    let (source, exported) = if let Some(namespace) = &factory.namespace {
-        (
-            file.namespace_imports.get(namespace)?.clone(),
-            factory.callee.clone(),
-        )
-    } else {
-        let import = file
-            .imports
-            .iter()
-            .find(|import| import.local == factory.callee)?;
-        (import.source.clone(), import.imported.clone())
-    };
-    let owner = resolver
-        .resolve(&source, path)
-        .and_then(|path| remapper.remap(&path))?;
-    Some((owner, exported))
+fn apply_shape(worker: &mut crate::extract_model::WorkerSite, shape: Shape) {
+    worker.broadcast = true;
+    match shape {
+        Shape::Forwarded(2) => {
+            // Extraction already read the third call argument into the subject fields.
+        }
+        Shape::Forwarded(_) => unreadable(worker),
+        Shape::Fixed(subjects) => {
+            worker.subjects = subjects;
+            worker.subject_imports.clear();
+            worker.subjects_unreadable = false;
+        }
+        Shape::Unreadable => unreadable(worker),
+    }
 }
 
-fn shape(
+fn unreadable(worker: &mut crate::extract_model::WorkerSite) {
+    worker.subjects.clear();
+    worker.subject_imports.clear();
+    worker.subjects_unreadable = true;
+}
+
+fn implementation_shape(
     facts: &HashMap<PathBuf, FileFacts>,
     owner: &std::path::Path,
     exported: &str,

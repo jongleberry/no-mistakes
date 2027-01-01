@@ -861,7 +861,8 @@ TS/JS producers to virtual job nodes to workers. glide-mq `Broadcast` publishes
 link to same-stream `BroadcastWorker` subscribers through the same edge shape,
 with `subjects` filters (`*` for one segment, a final `>` for trailing segments)
 deciding certain edges. Direct, subclassed, and configured-factory subscribers
-are followed. Because glide-mq shares one stream between `Queue` and
+are followed, including factories behind named, renamed, and star re-exports.
+Because glide-mq shares one stream between `Queue` and
 `Broadcast` of the same name, `add`/`Worker` and `publish`/`BroadcastWorker`
 are not separated. Unreadable subjects and filters stay uncertain rather
 than becoming certain links; test plans keep the possible publisher/subscriber

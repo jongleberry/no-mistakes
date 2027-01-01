@@ -545,8 +545,11 @@ one or more trailing segments. The subscriber can be constructed directly,
 extended in a class whose `super` call carries the filter, or created by a
 configured worker factory whose implementation constructs a `BroadcastWorker`;
 a fixed filter in that implementation applies to its call sites, and a filter
-options parameter forwarded by the implementation is read at the call.
-Subscriptions are not separate graph nodes: the subscriber file is the worker
+options parameter forwarded by the implementation is read at the call. The
+implementation is followed through named, renamed, and star re-exports. A
+missing or ambiguous implementation, or a spread at or before that options
+argument, makes the filter unreadable. Subscriptions are not separate graph
+nodes: the subscriber file is the worker
 endpoint, as for a queue processor. The same subject on another stream is a
 different job. glide-mq puts `Queue.add` and `Broadcast.publish` messages for
 one name on the same Redis stream, which `Worker` and `BroadcastWorker` read

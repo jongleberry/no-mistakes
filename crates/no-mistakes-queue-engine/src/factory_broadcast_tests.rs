@@ -1,4 +1,4 @@
-use super::{shape, Shape};
+use super::{implementation_shape, Shape};
 use crate::extract_model::{FileFacts, WorkerSite};
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -51,7 +51,7 @@ fn owner(workers: Vec<WorkerSite>) -> HashMap<PathBuf, FileFacts> {
 }
 
 fn shape_for(workers: Vec<WorkerSite>) -> Option<Shape> {
-    shape(
+    implementation_shape(
         &owner(workers),
         PathBuf::from("factory.mts").as_path(),
         "createWorker",

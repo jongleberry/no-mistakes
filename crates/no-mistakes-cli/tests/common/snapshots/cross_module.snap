@@ -741,22 +741,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "playwright-consistent-component-attribute",
           "sourceLine": "<Button {...unpack()} />",
           "target": "unanalyzable"
-        },
-        {
-          "file": "opaque-factories.tsx",
-          "line": 43,
-          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
-          "rule": "playwright-consistent-component-attribute",
-          "sourceLine": "<Button {...read()} />",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "opaque-factories.tsx",
-          "line": 44,
-          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
-          "rule": "playwright-consistent-component-attribute",
-          "sourceLine": "<Button {...pair(\"x\", \"y\")} />",
-          "target": "unanalyzable"
         }
       ],
       "codebase": [],

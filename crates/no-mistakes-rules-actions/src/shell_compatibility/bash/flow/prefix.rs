@@ -24,7 +24,10 @@ impl<'a> Flow<'a> {
         let mut compound = false;
         while let Some((first, rest)) = words.split_first() {
             match first.raw {
-                "!" if rest.first().is_some_and(|word| word.raw == "case") => {
+                "!" if rest
+                    .first()
+                    .is_some_and(|word| matches!(word.raw, "case" | "while")) =>
+                {
                     words = rest;
                     continue;
                 }
@@ -52,6 +55,21 @@ impl<'a> Flow<'a> {
                     }
                 }
                 "if" => {
+                    if let Some(condition) = negated_while(rest) {
+                        // A replay starts at the same header. Only the loop repeats.
+                        if !matches!(self.frames.last(), Some(Frame::Repeat(frame)) if frame.header_index == index)
+                        {
+                            self.enter_if(index, &[], outgoing, redirected);
+                        }
+                        self.enter_loop(
+                            (index, hits_len),
+                            ("while", condition),
+                            outgoing,
+                            redirected,
+                            write_sets,
+                        );
+                        return (condition, true);
+                    }
                     self.enter_if(index, rest, outgoing, redirected);
                     return (rest, true);
                 }
@@ -138,5 +156,12 @@ impl<'a> Flow<'a> {
                 self.observe_statement(leave);
             }
         }
+    }
+}
+
+fn negated_while<'s, 'w, 'a>(words: &'s [&'w Word<'a>]) -> Option<&'s [&'w Word<'a>]> {
+    match words {
+        [bang, keyword, rest @ ..] if bang.raw == "!" && keyword.raw == "while" => Some(rest),
+        _ => None,
     }
 }

@@ -41,6 +41,10 @@ setup adds tests to a plan or impact report. The diagnostic identifies the
 expression and suggests a static rewrite. In generic plans, `--include-glob`
 limits this diagnostic to setup fallbacks that contribute a matching test.
 
+For a Vitest `exclude` or `includeSource` warning, check `fallback_triggered`
+before expanding the run. A test already selected by the same config with
+no importers can stay targeted. Keep the warning for strict config checks.
+
 When `jest-callback-scope` appears, compare the returned settings with
 `jest --listTests --config <config>`. A readable callback can narrow the
 default matches. Both runners fall back if a statement before the return

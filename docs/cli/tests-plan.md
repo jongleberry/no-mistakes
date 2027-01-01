@@ -182,6 +182,12 @@ can still depend on the change. The planner also checks files in that project
 that import Vitest or call a global test API, respecting exclusions. A readable
 list keeps its exact scope.
 
+An unreadable Vitest `exclude` or `includeSource` pattern still produces a
+warning. If the same config already runs every changed test and the graph
+shows no importers, those tests cover the change. A shared helper can also
+affect an undiscovered test, so the plan keeps the full-suite recommendation
+when a helper changes or the graph lacks evidence.
+
 Jest can map many import names to different files with one pattern.
 The planner applies captures to readable paths, including paths built from
 the config directory, and expands imported TypeScript paths with the

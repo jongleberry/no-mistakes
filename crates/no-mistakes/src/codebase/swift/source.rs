@@ -70,9 +70,7 @@ pub(super) fn parse_swift_file_with_sources(
     if http::may_have_facts(&code_mask) || http::may_have_facts(&declaration_mask) {
         http::collect(&tree, &source, &mut file);
     }
-    if source.contains('"') {
-        file.file_reads = file_reads::extract_swift_file_reads(&tree, &source);
-    }
+    file.file_reads = file_reads::extract_swift_file_reads(&tree, &source);
     if demand.invocations {
         file.invocations =
             invocations::extract_swift_invocations(&tree, &source, file.target.as_deref());

@@ -1,3 +1,4 @@
+use super::anchors::{is_anchor_array, is_root_anchor, is_temp_path};
 use super::syntax::{call_arg_nodes, split_call_target, unquote_csharp_string};
 use super::{clean_ident, PathTemplate};
 use std::collections::BTreeMap;
@@ -43,15 +44,31 @@ fn eval_interpolated(
     let mut cursor = node.walk();
     for child in node.named_children(&mut cursor) {
         match child.kind() {
-            "string_content" => joined.push_str(&source[child.byte_range()]),
+            "string_content" | "interpolated_string_text" => {
+                joined.push_str(&source[child.byte_range()]);
+            }
             "interpolation" => {
-                let value = eval_path_template(child.named_child(0)?, source, bindings)?;
-                joined.push_str(&value.as_literals()?.join("/"));
+                let expr = child.child_by_field_name("expression").or_else(|| {
+                    let mut ic = child.walk();
+                    let found = child.named_children(&mut ic).find(|n| {
+                        !matches!(
+                            n.kind(),
+                            "interpolation_brace"
+                                | "interpolation_alignment_clause"
+                                | "interpolation_format_clause"
+                        )
+                    });
+                    found
+                })?;
+                let value = eval_path_template(expr, source, bindings)?;
+                for lit in value.as_literals()? {
+                    joined.push_str(&lit);
+                }
             }
             _ => {}
         }
     }
-    Some(PathTemplate::from_literals(vec![joined]))
+    (!joined.is_empty()).then(|| PathTemplate::from_literals(vec![joined]))
 }
 
 fn eval_concat(
@@ -145,55 +162,10 @@ fn eval_combine_args(
     (!parts.is_empty()).then_some(PathTemplate { parts })
 }
 
-pub(super) fn is_temp_path(node: Node<'_>, source: &str) -> bool {
-    let text = &source[node.byte_range()];
-    text.contains("GetTempPath") || text.contains("GetTempFileName")
-}
-
-pub(super) fn is_root_anchor(node: Node<'_>, source: &str) -> bool {
-    if is_temp_path(node, source) {
-        return false;
-    }
-    let text = source[node.byte_range()].trim();
-    text.ends_with(".FullName")
-        || text.ends_with(".BaseDirectory")
-        || text.contains("GetCurrentDirectory(")
-        || text.contains("GetDirectoryName(")
-        || text.contains("GetFullPath(")
-        || text == "sourceFile"
-}
-
 pub(super) fn eval_arg_literals(
     node: Node<'_>,
     source: &str,
     bindings: &BTreeMap<String, PathTemplate>,
 ) -> Option<Vec<String>> {
     eval_path_template(node, source, bindings)?.as_literals()
-}
-
-fn is_anchor_array(node: Node<'_>, source: &str) -> bool {
-    if !matches!(
-        node.kind(),
-        "array_creation_expression"
-            | "implicit_array_creation_expression"
-            | "collection_expression"
-    ) {
-        return false;
-    }
-    let init = if node.kind() == "collection_expression" {
-        Some(node)
-    } else {
-        let mut c = node.walk();
-        let found = node
-            .named_children(&mut c)
-            .find(|n| n.kind() == "initializer_expression");
-        found
-    };
-    let Some(init) = init else { return false };
-    let mut c = init.walk();
-    let mut items = init.named_children(&mut c);
-    let Some(only) = items.next() else {
-        return false;
-    };
-    items.next().is_none() && is_root_anchor(only, source)
 }

@@ -186,3 +186,16 @@ fn swift_manifest_without_baseline_selects_own_target_tests() {
         "{plan}"
     );
 }
+
+#[test]
+fn swift_local_url_reader_selects_only_reading_test() {
+    let root = fixture_root("swift-local-url-reader");
+    let plan = plan_json("swift", &root, "apps/shell/Routing.swift");
+    assert_eq!(plan["fallback_triggered"], false, "{plan}");
+    assert_eq!(
+        selected_files(&plan),
+        vec!["packages/ui/Tests/UITests/LocalUrlReaderTests.swift"],
+        "{plan}"
+    );
+    assert_has_resource_reason(&plan, "packages/ui/Tests/UITests/LocalUrlReaderTests.swift");
+}

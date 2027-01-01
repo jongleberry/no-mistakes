@@ -63,11 +63,7 @@ fn build_helper_call(
     Some(SwiftPathHelperCall { name, args, inside_sink })
 }
 
-fn parse_delegate(
-    mut node: Node<'_>,
-    source: &str,
-    bindings: &BTreeMap<String, SwiftPathTemplate>,
-) -> Option<(String, Vec<Option<SwiftPathTemplate>>)> {
+fn unwrap_swift_expr(mut node: Node<'_>) -> Option<Node<'_>> {
     while matches!(node.kind(), "try_expression" | "parenthesized_expression") {
         node = if node.kind() == "try_expression" {
             node.child_by_field_name("expr")?
@@ -75,8 +71,17 @@ fn parse_delegate(
             node.named_child(0)?
         };
     }
-    let name = call_name(node, source)?;
-    let args = call_args(node, source)
+    Some(node)
+}
+
+fn parse_delegate(
+    node: Node<'_>,
+    source: &str,
+    bindings: &BTreeMap<String, SwiftPathTemplate>,
+) -> Option<(String, Vec<Option<SwiftPathTemplate>>)> {
+    let inner = unwrap_swift_expr(node)?;
+    let name = call_name(inner, source)?;
+    let args = call_args(inner, source)
         .into_iter()
         .map(|(_, expr)| eval_template(expr, source, bindings))
         .collect();
@@ -112,6 +117,7 @@ fn record_sink_read(
     call: Node<'_>,
     source: &str,
     bindings: &BTreeMap<String, SwiftPathTemplate>,
+    local_calls: &BTreeMap<String, SwiftPathHelperCall>,
     facts: &mut SwiftFileReadFacts,
 ) {
     let Some(arg) = sink_path_arg(call, source).filter(|e| !is_temp_expr(*e, source)) else {
@@ -119,9 +125,46 @@ fn record_sink_read(
     };
     if let Some(segs) = eval_template(arg, source, bindings).and_then(|t| t.as_literals()) {
         facts.direct_paths.push(split_slashes(segs));
-    } else if call_name(arg, source).is_some() {
-        if let Some(hc) = build_helper_call(arg, source, bindings, true) {
+        return;
+    }
+    let Some(inner) = unwrap_swift_expr(arg) else {
+        return;
+    };
+    if call_name(inner, source).is_some() {
+        if let Some(hc) = build_helper_call(inner, source, bindings, true) {
             facts.helper_calls.push(hc);
+        }
+    } else if inner.kind() == "simple_identifier" {
+        if let Some(hc) = local_calls.get(source[inner.byte_range()].trim()) {
+            facts.helper_calls.push(hc.clone());
+        }
+    }
+}
+
+fn resolve_local_helpers(helpers: &mut [SwiftPathHelper]) {
+    for _ in 0..6 {
+        let mut changed = false;
+        let snapshot = helpers.to_vec();
+        for helper in helpers.iter_mut() {
+            if helper.template.is_some() {
+                continue;
+            }
+            let Some((ref target_name, ref args)) = helper.delegate else {
+                continue;
+            };
+            if let Some(target) = snapshot
+                .iter()
+                .find(|h| h.name == *target_name && h.template.is_some())
+            {
+                if let Some(resolved) = target.template.as_ref().and_then(|t| t.compose(args)) {
+                    helper.template = Some(resolved);
+                    helper.is_reader |= target.is_reader;
+                    changed = true;
+                }
+            }
+        }
+        if !changed {
+            break;
         }
     }
 }

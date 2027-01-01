@@ -1,4 +1,6 @@
+mod anchors;
 mod bindings;
+mod delegates;
 mod eval;
 mod helpers;
 mod syntax;
@@ -126,7 +128,7 @@ pub(super) fn extract_csharp_file_reads(tree: &Tree, source: &str) -> CSharpFile
             raw_helpers.push(helper);
         }
     }
-    helpers::resolve_local_delegates(&mut raw_helpers);
+    delegates::resolve_local_delegates(&mut raw_helpers);
     facts.helpers = raw_helpers;
     for (owner, method) in &methods {
         helpers::collect_method_reads(owner.as_deref(), *method, source, &mut facts);
@@ -137,8 +139,8 @@ pub(super) fn extract_csharp_file_reads(tree: &Tree, source: &str) -> CSharpFile
 }
 
 fn may_have_file_reads(source: &str) -> bool {
-    // Any file containing a string literal may call a cross-file path/read helper.
-    source.contains('"')
+    // Any file with a call may define a quote-free path/read helper or invoke one.
+    source.contains('(')
 }
 
 fn collect_methods<'a>(

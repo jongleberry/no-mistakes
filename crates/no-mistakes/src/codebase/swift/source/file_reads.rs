@@ -20,14 +20,14 @@ impl SwiftPathTemplate {
     }
 
     pub(crate) fn as_literals(&self) -> Option<Vec<String>> {
-        let mut out = Vec::new();
+        let mut joined = String::new();
         for part in &self.parts {
             match part {
-                SwiftPathPart::Literal(value) => out.push(value.clone()),
+                SwiftPathPart::Literal(value) => joined.push_str(value),
                 SwiftPathPart::Param(_) => return None,
             }
         }
-        (!out.is_empty()).then_some(out)
+        (!joined.is_empty()).then(|| vec![joined])
     }
 
     pub(crate) fn substitute(&self, args: &[Option<Vec<String>>]) -> Option<Vec<String>> {
@@ -35,7 +35,11 @@ impl SwiftPathTemplate {
         for part in &self.parts {
             match part {
                 SwiftPathPart::Literal(value) => joined.push_str(value),
-                SwiftPathPart::Param(idx) => joined.push_str(&args.get(*idx)?.as_ref()?.join("/")),
+                SwiftPathPart::Param(idx) => {
+                    for lit in args.get(*idx)?.as_ref()? {
+                        joined.push_str(lit);
+                    }
+                }
             }
         }
         let segs: Vec<String> = joined
@@ -83,7 +87,7 @@ pub(crate) struct SwiftFileReadFacts {
 }
 
 pub(super) fn extract_swift_file_reads(tree: &Tree, source: &str) -> SwiftFileReadFacts {
-    if !source.contains('"') {
+    if !source.contains("func ") {
         return SwiftFileReadFacts::default();
     }
     let mut funcs = Vec::new();
@@ -121,6 +125,7 @@ fn summarize_function(func: Node<'_>, source: &str) -> Option<SwiftPathHelper> {
         .child_by_field_name("name")
         .map(|n| source[n.byte_range()].trim().to_string())?;
     let bindings = collect_bindings(func, source, func_params(func, source));
+    let local_delegates = collect_local_delegates(func, source, &bindings);
     let mut calls = Vec::new();
     collect_calls(func, &mut calls);
     let mut is_reader = false;
@@ -134,7 +139,16 @@ fn summarize_function(func: Node<'_>, source: &str) -> Option<SwiftPathHelper> {
     if let Some(arg) = target_expr.filter(|e| !is_temp_expr(*e, source)) {
         template = eval_template(arg, source, &bindings);
         if template.is_none() {
-            delegate = parse_delegate(arg, source, &bindings);
+            delegate = parse_delegate(arg, source, &bindings).or_else(|| {
+                let inner = unwrap_swift_expr(arg)?;
+                (inner.kind() == "simple_identifier")
+                    .then(|| {
+                        local_delegates
+                            .get(source[inner.byte_range()].trim())
+                            .cloned()
+                    })
+                    .flatten()
+            });
         }
     }
     if !is_reader && template.is_none() && delegate.is_none() {
@@ -148,41 +162,14 @@ fn summarize_function(func: Node<'_>, source: &str) -> Option<SwiftPathHelper> {
     })
 }
 
-fn resolve_local_helpers(helpers: &mut [SwiftPathHelper]) {
-    for _ in 0..6 {
-        let mut changed = false;
-        let snapshot = helpers.to_vec();
-        for helper in helpers.iter_mut() {
-            if helper.template.is_some() {
-                continue;
-            }
-            let Some((ref target_name, ref args)) = helper.delegate else {
-                continue;
-            };
-            if let Some(target) = snapshot
-                .iter()
-                .find(|h| h.name == *target_name && h.template.is_some())
-            {
-                if let Some(resolved) = target.template.as_ref().and_then(|t| t.compose(args)) {
-                    helper.template = Some(resolved);
-                    helper.is_reader |= target.is_reader;
-                    changed = true;
-                }
-            }
-        }
-        if !changed {
-            break;
-        }
-    }
-}
-
 fn collect_function_reads(func: Node<'_>, source: &str, facts: &mut SwiftFileReadFacts) {
     let bindings = collect_bindings(func, source, func_params(func, source));
+    let local_calls = collect_local_calls(func, source, &bindings);
     let mut calls = Vec::new();
     collect_calls(func, &mut calls);
     for call in calls {
         if is_sink_call(call, source) {
-            record_sink_read(call, source, &bindings, facts);
+            record_sink_read(call, source, &bindings, &local_calls, facts);
         } else if let Some(hc) = build_helper_call(call, source, &bindings, false) {
             facts.helper_calls.push(hc);
         }

@@ -72,3 +72,50 @@ fn extracts_swift_reader_helpers_and_ignores_plain_mentions() {
     assert!(noise_facts.direct_paths.is_empty(), "{noise_facts:#?}");
     assert!(noise_facts.helpers.is_empty(), "{noise_facts:#?}");
 }
+
+#[test]
+fn handles_quote_free_helpers_interpolation_and_local_helper_calls() {
+    let quote_free = r#"
+func read(_ path: String) throws -> String {
+    return try String(contentsOfFile: path, encoding: .utf8)
+}"#;
+    let qf_facts = extract_swift_file_reads(&parse_tree(quote_free), quote_free);
+    assert!(
+        qf_facts
+            .helpers
+            .iter()
+            .any(|h| h.name == "read" && h.is_reader && h.template.is_some()),
+        "{qf_facts:#?}"
+    );
+
+    let interp = r#"
+func check() throws {
+    let stem = "Routing"
+    _ = try String(contentsOfFile: "apps/shell/\(stem).swift", encoding: .utf8)
+}"#;
+    let interp_facts = extract_swift_file_reads(&parse_tree(interp), interp);
+    assert_eq!(
+        interp_facts.direct_paths,
+        vec![vec![
+            "apps".to_string(),
+            "shell".to_string(),
+            "Routing.swift".to_string(),
+        ]],
+        "{interp_facts:#?}"
+    );
+
+    let local_url = r#"
+func check() throws {
+    let url = repoURL("apps/shell/Routing.swift")
+    _ = try String(contentsOf: url, encoding: .utf8)
+}"#;
+    let lu_facts = extract_swift_file_reads(&parse_tree(local_url), local_url);
+    assert!(
+        lu_facts.helper_calls.iter().any(|c| {
+            c.name == "repoURL"
+                && c.inside_sink
+                && c.args == vec![Some(vec!["apps/shell/Routing.swift".to_string()])]
+        }),
+        "{lu_facts:#?}"
+    );
+}

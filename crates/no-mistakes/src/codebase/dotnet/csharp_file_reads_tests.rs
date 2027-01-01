@@ -58,3 +58,67 @@ fn extracts_inline_data_helper_chain_and_ignores_temp_reads() {
     let noise_facts = extract_csharp_file_reads(&noise_tree, &noise);
     assert!(noise_facts.direct_paths.is_empty(), "{noise_facts:#?}");
 }
+
+#[test]
+fn handles_quote_free_helpers_interpolation_inline_data_locals_and_local_calls() {
+    let quote_free = "class Reader { static string Read(string path) => File.ReadAllText(path); }";
+    let qf_facts = extract_csharp_file_reads(&parse_csharp_tree(quote_free), quote_free);
+    assert!(
+        qf_facts
+            .helpers
+            .iter()
+            .any(|h| h.name == "Read" && h.is_reader && h.template.is_some()),
+        "{qf_facts:#?}"
+    );
+
+    let interp = r#"
+class Tests {
+    void Check() {
+        var name = "BannerPage";
+        File.ReadAllText($"App/Pages/{name}.xaml");
+    }
+}"#;
+    let interp_facts = extract_csharp_file_reads(&parse_csharp_tree(interp), interp);
+    assert_eq!(
+        interp_facts.direct_paths,
+        vec![vec!["App/Pages/BannerPage.xaml".to_string()]],
+        "{interp_facts:#?}"
+    );
+
+    let inline_local = r#"
+class Tests {
+    [InlineData("BannerPage.xaml")]
+    void Check(string page) {
+        var path = Path.Combine("App", "Pages", page);
+        File.ReadAllText(path);
+    }
+}"#;
+    let il_facts = extract_csharp_file_reads(&parse_csharp_tree(inline_local), inline_local);
+    assert_eq!(
+        il_facts.direct_paths,
+        vec![vec![
+            "App".to_string(),
+            "Pages".to_string(),
+            "BannerPage.xaml".to_string(),
+        ]],
+        "{il_facts:#?}"
+    );
+
+    let local_call = r#"
+class Tests {
+    static string Locate(string name) => Path.Combine("App", "Pages", name);
+    void Check() {
+        var path = Locate("BannerPage.xaml");
+        File.ReadAllText(path);
+    }
+}"#;
+    let lc_facts = extract_csharp_file_reads(&parse_csharp_tree(local_call), local_call);
+    assert!(
+        lc_facts.helper_calls.iter().any(|c| {
+            c.name == "Locate"
+                && c.inside_sink
+                && c.args == vec![Some(vec!["BannerPage.xaml".to_string()])]
+        }),
+        "{lc_facts:#?}"
+    );
+}

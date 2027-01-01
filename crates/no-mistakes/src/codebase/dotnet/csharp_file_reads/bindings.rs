@@ -24,10 +24,11 @@ pub(super) fn collect_local_bindings(
     bindings
 }
 
-fn record_declarator(node: Node<'_>, source: &str, bindings: &mut BTreeMap<String, PathTemplate>) {
-    let Some(name) = node.child_by_field_name("name") else {
-        return;
-    };
+pub(super) fn declarator_name_and_expr<'a>(
+    node: Node<'a>,
+    source: &str,
+) -> Option<(String, Node<'a>)> {
+    let name = node.child_by_field_name("name")?;
     let init = node
         .child_by_field_name("initializer")
         .or_else(|| {
@@ -41,20 +42,23 @@ fn record_declarator(node: Node<'_>, source: &str, bindings: &mut BTreeMap<Strin
             // tree-sitter-c-sharp attaches the initializer expression directly as
             // the second named child of `variable_declarator` (no wrapper node).
             node.named_child(1)
-        });
-    let Some(expr) = init.and_then(|n| {
-        if n.kind() == "equals_value_clause" {
-            n.named_child(0)
-        } else {
-            Some(n)
-        }
-    }) else {
+        })?;
+    let expr = if init.kind() == "equals_value_clause" {
+        init.named_child(0)?
+    } else {
+        init
+    };
+    Some((clean_ident(name, source), expr))
+}
+
+fn record_declarator(node: Node<'_>, source: &str, bindings: &mut BTreeMap<String, PathTemplate>) {
+    let Some((name, expr)) = declarator_name_and_expr(node, source) else {
         return;
     };
     let val = eval_path_template(expr, source, bindings)
         .or_else(|| eval_list_creation(expr, source, bindings));
     if let Some(val) = val {
-        bindings.insert(clean_ident(name, source), val);
+        bindings.insert(name, val);
     }
 }
 

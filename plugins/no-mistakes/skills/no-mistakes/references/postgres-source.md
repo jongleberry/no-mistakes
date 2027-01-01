@@ -64,6 +64,23 @@ A returned parameter append chain qualifies only when its caller discards the
 result. Used aliases and nested captures stay unanalyzable.
 
 For JSON stdin, use [postgres parse-sql](docs/cli/postgres-parse-sql.md).
+### Check selected SQL variants
+
+Call `await postgresRequireMatches({ inputs, requireMatches })` with ordered
+`{ fileName, sql }` inputs. The name is an opaque identity, so give each
+variant its own name. No file is opened. Use the same nonempty list of
+`{ sourceTable, sourceColumn, table, column }` pairs as the rule.
+Select variants by `sqlOutputs.condition` before calling. Keep incomplete
+outputs unproven even when a recovered prefix would pass.
+
+Read `status` for each result. Only `valid` proves one or more protected reads
+and every required match. `noProtectedReads` means the count is zero.
+`violation` includes the line and check for each missing match.
+`incomplete` includes the reason in `incompleteReasons`. Inspect that array
+even on violations. Counts can be partial when a statement cannot be analyzed.
+`protectedReads` counts distinct read sites and `matchedReads` counts sites
+satisfying every applicable pair.
+
 Use the async Node `parsePostgresSql({ sql, fileName })` export for migration
 text and schema-authoring facts. Pass an array for a source batch. It needs no
 root, database, catalog, invocation lock, or raw AST traversal.

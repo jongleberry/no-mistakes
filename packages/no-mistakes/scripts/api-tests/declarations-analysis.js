@@ -99,7 +99,7 @@ test("declarations expose invocation controls on every analysis", () => {
     /export function (\w+)\([\s\S]*?\): Promise<[^;]+>;/g,
   );
   const lockFree = new Set(
-    "version runCli parsePostgresSql postgresIdempotentInsert diagnosticsSnapshot lockStatus listSkills getSkill".split(
+    "version runCli parsePostgresSql postgresRequireMatches postgresIdempotentInsert diagnosticsSnapshot lockStatus listSkills getSkill".split(
       " ",
     ),
   );
@@ -207,4 +207,26 @@ test("Playwright reports separate possible matches from confirmed coverage", () 
     const body = types.split("export interface PlaywrightCoverage" + kind + " {")[1].split("}")[0];
     assert.match(body, /possibleTests\?: string\[\]/);
   }
+});
+
+test("requireMatches has named async input, report and diagnostic types", () => {
+  const types = readFileSync(join(packageRoot, "postgres-required-predicates-types.d.ts"), "utf8");
+  assert.match(
+    types,
+    /export function postgresRequireMatches\(\s*options: PostgresRequireMatchesOptions,\s*\): Promise<PostgresMatchReport\[\]>;/,
+  );
+  for (const name of [
+    "PostgresMatchInput",
+    "PostgresRequireMatchesOptions",
+    "PostgresMatchReport",
+    "PostgresMatchViolation",
+    "PostgresMatchStatus",
+    "PostgresMatchReason",
+  ]) {
+    assert.match(types, new RegExp("export (?:interface|type) " + name + " "));
+  }
+  assert.match(
+    readFileSync(join(packageRoot, "diagnostics-collector.d.ts"), "utf8"),
+    /operation: "postgresRequireMatches",\s*options: Api.PostgresRequireMatchesOptions,\s*\): Promise<DiagnosticsResult<Api.PostgresMatchReport\[\]>>;/,
+  );
 });

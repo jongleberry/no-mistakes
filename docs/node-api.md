@@ -402,6 +402,12 @@ pushed and executed SQL values and the configured imports that contributed to
 them. [SQL output facts](node-api/postgres-extraction.md#sql-output-facts)
 distinguish a discarded call from a fragment that reaches an output.
 
+The asynchronous `postgresRequireMatches` API applies
+[`requireMatches`](rules/postgres-required-predicates.md) to caller-selected SQL
+variants in input order. Each source keeps its identity. A valid read has a
+proven match, while a statement with no protected read has a separate status.
+Missing matches and incomplete proofs stay visible even in the same input.
+
 The asynchronous `postgresIdempotentInsert` API runs `postgres-idempotent-insert`
 over ordered `{ fileName, sql }` inputs and a catalog typed as
 `PostgresCompleteCatalogInput` without executing SQL or caller code. A generated

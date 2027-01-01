@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 mod part1;
 mod part2;
 mod part3;
+mod require_matches;
 
 mod undeclared;
 

@@ -145,6 +145,10 @@ test("route coverage declarations expose integration ownership and helper argume
   );
   assert.match(declarations, /urlArgument: number;/);
   assert.match(declarations, /httpClientHelpers\?: HttpClientHelper\[\];/);
+  assert.match(declarations, /function\?: boolean;/);
+  assert.match(declarations, /methodArgument\?: number;/);
+  const reports = readFileSync(join(packageRoot, "report-types.d.ts"), "utf8");
+  assert.match(reports, /calls\?: ServerHttpCallSite\[\];/);
   assert.match(declarations, /urlArgument\?: number;/);
 });
 

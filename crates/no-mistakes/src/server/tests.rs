@@ -27,6 +27,7 @@ fn sample_report() -> ProjectReport {
         summary: Default::default(),
         routes: vec![sample_route()],
         edges: vec![Edge {
+            calls: Vec::new(),
             from: "src/users.ts".into(),
             to: "/users".into(),
             kind: EdgeKind::ServerRoute,

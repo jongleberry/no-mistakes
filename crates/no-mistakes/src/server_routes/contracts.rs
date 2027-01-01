@@ -122,6 +122,9 @@ pub fn analyze_contracts_with_prepared(
             unjudged: &mut unjudged,
         };
         for (path, file_facts) in &facts {
+            for call in &file_facts.project_http_calls {
+                collector.push_helper(path, call);
+            }
             for route_ref in &file_facts.route_refs {
                 collector.push(
                     path,

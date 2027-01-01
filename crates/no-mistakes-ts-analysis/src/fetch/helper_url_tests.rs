@@ -14,6 +14,8 @@ fn resolves_template_literals_and_const_bindings_and_skips_unprefixed() {
         module: "@app/client".into(),
         export: "serverApi".into(),
         method: "get".into(),
+        function: false,
+        method_argument: None,
         url_argument: 0,
     }];
     no_mistakes_ts_facts::ast::with_program(

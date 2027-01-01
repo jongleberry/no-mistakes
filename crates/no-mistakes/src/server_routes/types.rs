@@ -121,6 +121,15 @@ pub struct Edge {
     pub from: String,
     pub to: String,
     pub kind: EdgeKind,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub calls: Vec<HttpCallSite>,
+}
+
+#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize)]
+pub struct HttpCallSite {
+    pub line: usize,
+    pub method: String,
+    pub path: String,
 }
 
 #[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd, Hash)]

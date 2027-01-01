@@ -94,6 +94,9 @@ pub fn collect_file_facts_from_program_with_semantic(
     let string_literals = plan
         .string_literals
         .then(|| Arc::new(string_literals::collect(program)));
+    let symbols = plan
+        .symbols
+        .then(|| Arc::new(extract_planned_symbols(program, source, plan.member_reads)));
     let mut facts = TsFileFacts {
         router,
         kafka_ts: kafka_ts::for_plan(plan, context, path, source, program, semantic),
@@ -165,18 +168,20 @@ pub fn collect_file_facts_from_program_with_semantic(
             && module_initialization::is_inert(program),
         has_goto_member: import_facts.has_goto_member,
         jsdoc: jsdoc::collect(program, plan),
-        symbols: plan
-            .symbols
-            .then(|| Arc::new(extract_planned_symbols(program, source, plan.member_reads))),
         cross_module,
         react_components,
         playwright_navigation,
         next_mount: mount::prepared(path, plan.next_mappings && parsed, program, source),
         next_metadata_exports: if plan.next_mappings && parsed {
-            no_mistakes_playwright::next_metadata_exports::generated_exports(path, program, source)
+            no_mistakes_playwright::next_metadata_exports::generated_exports(
+                program,
+                source,
+                symbols.as_deref(),
+            )
         } else {
             Default::default()
         },
+        symbols,
         ..Default::default()
     };
     domain_fields::apply(&mut facts, domain);

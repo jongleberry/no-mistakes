@@ -13,7 +13,10 @@ names, including route-group and parallel-route hash suffixes and `-`
 placeholders where Next.js uses them; static metadata files keep their
 literal filenames. A metadata file outside the app route root adds no route.
 Runtime-generated sitemap or image ids and an unreadable `basePath` omit the
-route with a diagnostic rather than guessing its address.
+route with a diagnostic. Follow local runtime `export *` chains when checking
+an omitted metadata route. A missing or external star target also causes
+omission because the generator cannot be ruled out. Type-only stars and
+`export * as name` do not forward generators.
 
 TanStack Start server routes registered with
 `createFileRoute("/api/...")({ server: { handlers: { ... } } })` (including

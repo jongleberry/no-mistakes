@@ -1,12 +1,11 @@
 use super::next_metadata_exports::generated_exports;
-use std::path::Path;
 
-fn exports_for(file: &str, source: &str) -> super::next_metadata_exports::MetadataGeneratedExports {
+fn exports_for(source: &str) -> super::next_metadata_exports::MetadataGeneratedExports {
     let allocator = oxc_allocator::Allocator::default();
     let source_type = oxc_span::SourceType::ts();
     let parsed = oxc_parser::Parser::new(&allocator, source, source_type).parse();
     assert!(parsed.diagnostics.is_empty(), "{:?}", parsed.diagnostics);
-    generated_exports(Path::new(file), &parsed.program, source)
+    generated_exports(&parsed.program, source, None)
 }
 
 #[test]
@@ -35,22 +34,18 @@ fn generated_exports_cover_direct_variable_list_and_reexport_forms() {
             true,
         ),
     ] {
-        let exports = exports_for("sitemap.ts", source);
+        let exports = exports_for(source);
         assert_eq!(exports.generate_sitemaps, sitemaps, "{source}");
         assert_eq!(exports.generate_image_metadata, image_metadata, "{source}");
     }
 }
 
 #[test]
-fn generated_exports_ignore_type_only_and_non_metadata_files() {
-    let type_only = exports_for(
-        "sitemap.ts",
-        "type X = () => []; export type { X as generateSitemaps };",
-    );
+fn generated_exports_keep_only_plain_runtime_stars() {
+    let type_only = exports_for("type X = () => []; export type { X as generateSitemaps };");
     assert!(!type_only.generate_sitemaps);
-    assert!(!exports_for("page.ts", "export function generateSitemaps() {}").generate_sitemaps);
-    assert!(
-        !exports_for("icon.png", "export function generateImageMetadata() {}")
-            .generate_image_metadata
+    let exports = exports_for(
+        "export * from './runtime'; export type * from './types'; export * as ns from './ns';",
     );
+    assert_eq!(&*exports.stars, &["./runtime"]);
 }

@@ -25,11 +25,7 @@ pub(crate) fn routes_from_prepared_facts_with_catalog(
         files.metadata_apps,
         files.all_files,
         &mut facts,
-        |path, export| {
-            prepared
-                .get_ts_facts(path)
-                .is_some_and(|facts| facts.next_metadata_exports.has(export))
-        },
+        crate::server_routes::next_metadata::generator_lookup(prepared, files.all_files),
         |path| {
             prepared.get_ts_facts(path).map(|facts| {
                 if facts.parse_error.is_some() {

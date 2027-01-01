@@ -45,7 +45,26 @@ fn next_metadata_modules_are_get_routes_without_becoming_pages() {
     let report = analyze_project(&fixture("next-metadata-routes"), None, &[]).unwrap();
     let routes = route_pairs(&report);
 
+    for (file, generator) in [
+        ("app/star/sitemap.ts", "generateSitemaps"),
+        ("app/chain/icon.ts", "generateImageMetadata"),
+        ("app/missing/sitemap.ts", "generateSitemaps"),
+        ("app/external/icon.ts", "generateImageMetadata"),
+    ] {
+        assert!(
+            !report.routes.iter().any(|route| route.file == file),
+            "{file}"
+        );
+        assert!(
+            report.diagnostics.iter().any(|diagnostic| {
+                diagnostic.file == file && diagnostic.message.contains(generator)
+            }),
+            "{file}"
+        );
+    }
     for (file, route) in [
+        ("app/plain/sitemap.ts", "/plain/sitemap.xml"),
+        ("app/namespace/icon.ts", "/namespace/icon"),
         ("app/robots.ts", "/robots.txt"),
         ("app/manifest.ts", "/manifest.webmanifest"),
         ("app/sitemap.ts", "/sitemap.xml"),

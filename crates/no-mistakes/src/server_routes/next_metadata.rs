@@ -1,3 +1,5 @@
+mod generators;
+pub(crate) use generators::generator_lookup;
 use std::path::{Path, PathBuf};
 
 use crate::codebase::config::NEXT_CONFIG_NAMES;
@@ -81,12 +83,7 @@ pub(crate) fn merge_prepared_next_metadata_facts(
         &apps,
         &visible_paths,
         facts,
-        |path, export| {
-            prepared
-                .facts
-                .get(path)
-                .is_some_and(|facts| facts.next_metadata_exports.has(export))
-        },
+        generator_lookup(&prepared.facts, &visible_paths),
         |path| {
             prepared.facts.get(path).map(|facts| {
                 if facts.parse_error.is_some() {

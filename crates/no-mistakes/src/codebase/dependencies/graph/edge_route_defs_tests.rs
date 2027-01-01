@@ -76,6 +76,8 @@ fn next_metadata_routes_join_the_shared_route_graph() {
     );
     let client = root.join("src/client.ts");
     for target in [
+        "app/plain/sitemap.ts",
+        "app/namespace/icon.ts",
         "app/robots.ts",
         "app/(shop)/icon1.png",
         "app/shop/[slug]/icon.png",
@@ -90,7 +92,18 @@ fn next_metadata_routes_join_the_shared_route_graph() {
             "missing client edge to {target:?}: {edges:#?}"
         );
     }
-    assert!(!edges.iter().any(|(_from, to, kind)| {
-        *kind == EdgeKind::RouteRef && to.as_file() == Some(sitemap.as_path())
-    }));
+    for omitted in [
+        sitemap,
+        root.join("app/star/sitemap.ts"),
+        root.join("app/chain/icon.ts"),
+        root.join("app/missing/sitemap.ts"),
+        root.join("app/external/icon.ts"),
+    ] {
+        assert!(
+            !edges.iter().any(|(_from, to, kind)| {
+                *kind == EdgeKind::RouteRef && to.as_file() == Some(omitted.as_path())
+            }),
+            "{omitted:?}"
+        );
+    }
 }

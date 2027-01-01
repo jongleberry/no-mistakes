@@ -82,24 +82,20 @@ pub fn collect_file_facts_from_program_with_semantic(
         sql_relations::for_plan(plan, context, path, program, source, parse_error.as_deref());
     let erased_imports =
         no_mistakes_ts_facts::erased_imports::for_plan(program, plan.erased_imports);
-    let router = (parsed && plan.symbols)
-        .then(|| router::collect(path, program))
-        .flatten();
     let effect_calls = if plan.effect_calls {
         domain::collect_effect_calls(&import_facts.function_calls, &context.effect_functions)
     } else {
         Vec::new()
     };
-    let string_literals = plan
-        .string_literals
-        .then(|| Arc::new(string_literals::collect(program)));
     let symbols = plan
         .symbols
         .then(|| Arc::new(extract_planned_symbols(program, source, plan.member_reads)));
     let cross_module =
         super::super::cross_module::collect(plan, source, program, semantic, symbols.as_deref());
     let mut facts = TsFileFacts {
-        router,
+        router: (parsed && plan.symbols)
+            .then(|| router::collect(path, program))
+            .flatten(),
         kafka_ts: kafka_ts::for_plan(plan, context, path, source, program, semantic),
         sql_relations,
         next_mappings: domain::next_mappings(path, program, plan.next_mappings, !parsed),
@@ -107,7 +103,9 @@ pub fn collect_file_facts_from_program_with_semantic(
             .literal_properties
             .then(|| Arc::new(literal_sets::imports::shapes(program))),
         literal_sets: literal_sets::for_file(context, path, program),
-        string_literals,
+        string_literals: plan
+            .string_literals
+            .then(|| Arc::new(string_literals::collect(program))),
         erased_imports,
         static_calls: static_calls::for_plan(plan, context, path, program, semantic),
         builtin_receiver_calls: builtin_calls.calls,

@@ -221,7 +221,7 @@ projects that read it and avoid a wider fallback.
 
 Prefer a list of named triggers when the matching paths are not owned by a
 real top-level `projects:` entry. Paths are repository-relative. Empty
-`targets` is a framework-wide fallback for those paths:
+`targets` and `tests` is a framework-wide fallback for those paths:
 
 ```yaml
 testPlan:
@@ -233,11 +233,28 @@ testPlan:
           - db/migrations/**
         targets:
           - backend
+      - name: palette-readers
+        paths:
+          - palette.txt
+        tests:
+          - qa/color.test.mts
+          - qa/helper.test.mts
       - name: root-config
         paths:
           - package.json
           - vitest.config.ts
 ```
+
+Use `tests` (repository-relative test paths or globs, ordered with `!`
+exclusions like `paths`) when a test or helper reads a changed file through an
+unresolved computed path and you want to select only those test files rather
+than a whole runner project or the full suite. It works with or without named
+runner projects and may be combined with `targets`. Each positive `tests`
+pattern and the ordered `tests` list as a whole must match at least one
+discovered test for that runner; planning fails with the config file, field,
+and pattern when none match (and does not report that error while planning a
+different runner). A change-category `fallback` naming the trigger selects both
+its `targets` and `tests`.
 
 `vitest-ci-path-coverage` `projectFilters` keys off runner-project `targets`
 when a trigger has them, and off the trigger `name` only when `targets` is
@@ -255,9 +272,9 @@ is the behavior of v0.109.124. Move its paths to a named
 (`paths` and `targets`) with no matching top-level project is a configuration
 error.
 
-Named triggers with non-empty `targets` are structured triggers. When a
+Named triggers with non-empty `targets` or `tests` are structured triggers. When a
 matching changed file is itself a discovered test, the planner runs that test
-and its normal graph dependents without expanding the trigger targets. Opt in
+and its normal graph dependents without expanding the trigger targets or tests. Opt in
 only the trigger that intentionally represents a changed-test policy suite:
 
 ```yaml

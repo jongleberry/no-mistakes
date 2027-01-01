@@ -42,7 +42,7 @@ mod unaccounted;
 mod unconfigured_runner;
 pub mod unread_sources;
 mod vitest_setup;
-mod warnings;
+pub(crate) mod warnings;
 
 include!("plan/extra_inputs.rs");
 include!("plan/bfs.rs");
@@ -139,7 +139,6 @@ fn generate_plan_with_prepared_inner(
     }) {
         return Ok(fallback_plan);
     }
-
     no_mistakes_core::perf_trace::trace("tests_plan.select", || -> Result<()> {
         warnings::extend_analysis_warnings(prepared, &mut warnings, &mut warnings_seen);
         trace_deleted_files(
@@ -178,15 +177,16 @@ fn generate_plan_with_prepared_inner(
         )
     })?;
     Ok(trace("tests_plan.assemble", || {
+        let starts: Vec<NodeId> = changed_files.iter().map(NodeId::file).collect();
+        let ctx = (root.as_path(), graph, &starts[..], &test_filter);
+        let (w, s, f) = (&mut warnings, &mut warnings_seen, args.warning_files());
+        warnings::resource_warnings::finish_generic(ctx, &selected_map, w, s, f);
         let mut selected_tests: Vec<SelectedTest> = selected_map.into_values().collect();
         for test in &mut selected_tests {
             test.reasons
                 .sort_by(|a, b| a.changed_file.cmp(&b.changed_file));
         }
         selected_tests.sort_by(|a, b| a.test_file.cmp(&b.test_file));
-        warnings.sort_by(|a, b| {
-            (&a.file, a.line, &a.r#type, &a.message).cmp(&(&b.file, b.line, &b.r#type, &b.message))
-        });
         TestPlan {
             changed_files: Vec::new(),
             selected_tests,

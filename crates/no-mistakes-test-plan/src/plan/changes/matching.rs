@@ -1,6 +1,5 @@
-use super::{framework_plan, relative_path, test_runner, PreparedTestPlanRequest, TestFramework};
+use super::{relative_path, PreparedTestPlanRequest};
 use globset::{Glob, GlobSetBuilder};
-use no_mistakes_core::changes::config::ChangeCategory;
 use no_mistakes_core::codebase::test_discovery::DiscoveredTests;
 use no_mistakes_core::codebase::ts_source::FixtureReadIndex;
 use rayon::prelude::*;
@@ -110,57 +109,4 @@ impl<'a> CategoryMatches<'a> {
             .collect();
         Ok(Self { tests, unmatched })
     }
-}
-
-pub(super) type RunnerTargets = BTreeMap<&'static str, BTreeSet<String>>;
-
-pub(super) fn fallback_targets(
-    prepared: &PreparedTestPlanRequest,
-    frameworks: &[TestFramework],
-    category: &ChangeCategory,
-    discovered: &DiscoveredTests,
-) -> Result<Option<RunnerTargets>, String> {
-    let Some(name) = category.fallback.as_deref() else {
-        return Ok(None);
-    };
-    if name == "full-suite" {
-        return Ok(None);
-    }
-    let mut targets = RunnerTargets::new();
-    for &framework in frameworks {
-        let Some(trigger) = framework_plan(&prepared.config, framework)
-            .full_suite_triggers
-            .triggers
-            .iter()
-            .find(|trigger| trigger.name == name)
-        else {
-            continue;
-        };
-        if trigger.targets.is_empty() {
-            return Ok(None);
-        }
-        targets.insert(
-            test_runner(framework).as_str(),
-            trigger.targets.iter().cloned().collect(),
-        );
-    }
-    if targets.is_empty() {
-        return Err(format!("No fallback trigger named `{name}`"));
-    }
-    let discovered_projects = discovered
-        .targets_by_path
-        .values()
-        .flatten()
-        .filter_map(|target| Some((target.runner.as_str(), target.project.as_deref()?)))
-        .collect::<BTreeSet<_>>();
-    for (runner, projects) in &targets {
-        for project in projects {
-            if !discovered_projects.contains(&(*runner, project.as_str())) {
-                return Err(format!(
-                    "Fallback trigger `{name}` has no discovered tests for {runner} project `{project}`"
-                ));
-            }
-        }
-    }
-    Ok(Some(targets))
 }

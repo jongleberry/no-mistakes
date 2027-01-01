@@ -43,6 +43,26 @@ pub(super) fn collect(config: &NoMistakesConfig, refs: &mut Vec<Ref>, origins: b
                     );
                 }
             }
+            for (test_index, test_path) in trigger.tests.iter().enumerate() {
+                let trimmed = test_path.trim();
+                if !trimmed.is_empty() && !trimmed.starts_with('!') {
+                    let kind = if trimmed.contains(['*', '?', '{', '[']) {
+                        Kind::Glob
+                    } else {
+                        Kind::File
+                    };
+                    push(
+                        refs,
+                        field
+                            .key("triggers")
+                            .index(index)
+                            .key("tests")
+                            .index(test_index),
+                        kind,
+                        trimmed,
+                    );
+                }
+            }
         }
     }
 }

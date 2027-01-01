@@ -1,0 +1,11 @@
+testPlan:
+  vitest:
+    fullSuiteTriggers:
+      - name: palette-readers
+        paths: [palette.txt]
+        tests:
+          - "qa/*.test.mts"
+          - "!qa/diamond-only.test.mts"
+          - "!qa/many-reads.test.mts"
+          - "!qa/unreached.test.mts"
+          - "!qa/direct-reader.test.mts"
